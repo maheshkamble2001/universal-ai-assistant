@@ -147,3 +147,22 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+
+
+# Local SQLite database files
+backend/data/*.sqlite
+backend/data/*.sqlite3
+backend/data/*.db
+
+# SQLite temporary journal and WAL files
+backend/data/*.sqlite-journal
+backend/data/*.sqlite-wal
+backend/data/*.sqlite-shm
+backend/data/*.db-journal
+backend/data/*.db-wal
+backend/data/*.db-shm
+
+# Local environment overrides
+.env.local
+.env.*.local
