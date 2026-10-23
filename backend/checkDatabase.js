@@ -20,6 +20,7 @@ console.table(tables);
 
 console.log("\nRoles:");
 console.table(roles);
+// 
 
 console.log("\nPermissions:");
 console.table(permissions);

@@ -1,61 +1,61 @@
 
-import { randomBytes } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
-const SESSION_TTL_MS = 10 * 60 * 1000;
-const MAX_SESSIONS = 500;
-
+const SESSION_TTL_MS = 5 * 60 * 1000;
 const sessions = new Map();
 
-function cleanupExpiredSessions() {
+function removeExpiredSessions() {
   const now = Date.now();
 
-  for (const [sessionId, session] of sessions) {
+  for (const [sessionId, session] of sessions.entries()) {
     if (session.expiresAt <= now) {
+      session.key.fill(0);
       sessions.delete(sessionId);
     }
   }
 }
 
-export function createCryptoSession(key) {
-  if (!Buffer.isBuffer(key) || key.length !== 32) {
-    throw new TypeError("Session key must be a 32-byte Buffer.");
+export function createCryptoSession(
+  sessionKey,
+  ttlMs = SESSION_TTL_MS
+) {
+  if (!Buffer.isBuffer(sessionKey) || sessionKey.length !== 32) {
+    throw new Error("Session key must be a 32-byte Buffer.");
   }
 
-  cleanupExpiredSessions();
-
-  if (sessions.size >= MAX_SESSIONS) {
-    throw new Error("Maximum active crypto sessions reached.");
+  if (
+    !Number.isFinite(ttlMs) ||
+    ttlMs <= 0
+  ) {
+    throw new Error("Session TTL must be a positive number.");
   }
 
-  const sessionId = randomBytes(32).toString("base64url");
+  removeExpiredSessions();
+
+  const sessionId = randomUUID();
+  const expiresAt = Date.now() + ttlMs;
 
   sessions.set(sessionId, {
-    key: Buffer.from(key),
-    expiresAt: Date.now() + SESSION_TTL_MS,
+    key: Buffer.from(sessionKey),
+    expiresAt,
   });
 
   return {
     sessionId,
-    expiresAt: Date.now() + SESSION_TTL_MS,
+    expiresAt,
   };
 }
 
 export function getCryptoSessionKey(sessionId) {
-  if (
-    typeof sessionId !== "string" ||
-    !/^[A-Za-z0-9_-]{43}$/.test(sessionId)
-  ) {
+  if (typeof sessionId !== "string" || !sessionId) {
     return null;
   }
+
+  removeExpiredSessions();
 
   const session = sessions.get(sessionId);
 
-  if (!session) {
-    return null;
-  }
-
-  if (session.expiresAt <= Date.now()) {
-    sessions.delete(sessionId);
+  if (!session || session.expiresAt <= Date.now()) {
     return null;
   }
 
@@ -73,9 +73,4 @@ export function deleteCryptoSession(sessionId) {
   sessions.delete(sessionId);
 
   return true;
-}
-
-export function getCryptoSessionCount() {
-  cleanupExpiredSessions();
-  return sessions.size;
 }

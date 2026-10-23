@@ -1,35 +1,75 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { Navigate, Route, Routes } from "react-router-dom";
 
-function App() {
-  const [count, setCount] = useState(0)
+import AdminLayout from "./layouts/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminModulePage from "./pages/admin/AdminModulePage";
+import UsersPage from "./pages/admin/UsersPage";
+import WorkspacesPage from "./pages/admin/WorkspacesPage";
+import AIProvidersPage from "./pages/admin/AIProvidersPage";
+import Login from "./pages/Login";
+import ChatPage from "./pages/ChatPage";
 
-  return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+import "./App.css";
+
+function RequireAuth({ children }) {
+  const token = sessionStorage.getItem("accessToken");
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
 }
 
-export default App
+function RequireMasterAdmin({ children }) {
+  const token = sessionStorage.getItem("accessToken");
+  const userRaw = sessionStorage.getItem("user");
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  let user;
+
+  try {
+    user = userRaw ? JSON.parse(userRaw) : null;
+  } catch {
+    user = null;
+  }
+
+  if (!user?.isMasterAdmin) {
+    return <Navigate to="/chat" replace />;
+  }
+
+  return children;
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+
+      <Route path="/chat" element={<ChatPage />} />
+      <Route
+        path="/admin"
+        element={
+          <RequireMasterAdmin>
+            <AdminLayout />
+          </RequireMasterAdmin>
+        }
+      >
+        <Route index element={<AdminDashboard />} />
+        <Route path="users" element={<UsersPage />} />
+        <Route path="workspaces" element={<WorkspacesPage />} />
+        <Route path="ai-providers" element={<AIProvidersPage />} />
+        <Route path="features" element={<AdminModulePage />} />
+        <Route path="requests" element={<AdminModulePage />} />
+        <Route path="audit-logs" element={<AdminModulePage />} />
+      </Route>
+
+      <Route path="/" element={<Navigate to="/admin" replace />} />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

@@ -1,0 +1,563 @@
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { sendEncryptedChat } from "../utils/crypto.js";
+
+const API_BASE_URL = "http://localhost:5000/api/ai";
+
+const INITIAL_MESSAGE = {
+  role: "assistant",
+  content:
+    "Hello! 👋 I am your Universal AI Assistant. How can I help you today?",
+};
+
+export default function ChatPage() {
+  const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const [messages, setMessages] = useState([INITIAL_MESSAGE]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [providerInfo, setProviderInfo] = useState(null);
+
+  const [conversationId, setConversationId] = useState(null);
+  const [conversations, setConversations] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const getToken = () => sessionStorage.getItem("accessToken");
+
+  const loadConversations = useCallback(async () => {
+    const token = getToken();
+
+    if (!token) {
+      setConversations([]);
+      return;
+    }
+
+    setHistoryLoading(true);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/conversations`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        sessionStorage.removeItem("accessToken");
+        setConversations([]);
+        return;
+      }
+
+      if (!response.ok || result?.success !== true) {
+        throw new Error(
+          result?.message || "Unable to load chat history.",
+        );
+      }
+
+      setConversations(
+        Array.isArray(result.data) ? result.data : [],
+      );
+    } catch (err) {
+      console.error("Chat history error:", err);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadConversations();
+  }, [loadConversations]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "end",
+    });
+  }, [messages, loading]);
+
+  async function createConversation(token) {
+    const response = await fetch(`${API_BASE_URL}/conversations`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        title: "New Chat",
+      }),
+    });
+
+    const result = await response.json().catch(() => null);
+
+    if (response.status === 401) {
+      sessionStorage.removeItem("accessToken");
+    }
+
+    if (!response.ok || result?.success !== true) {
+      throw new Error(
+        result?.message || "Unable to create a new conversation.",
+      );
+    }
+
+    setConversationId(result.data.id);
+    await loadConversations();
+
+    return result.data.id;
+  }
+
+  async function openConversation(id) {
+    if (loading) return;
+
+    const token = getToken();
+
+    if (!token) {
+      setError("Please log in to access your saved chat history.");
+      setConversations([]);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setProviderInfo(null);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/conversations/${id}/messages`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        sessionStorage.removeItem("accessToken");
+        setConversations([]);
+        throw new Error(
+          "Your session has expired. Please log in again.",
+        );
+      }
+
+      if (!response.ok || result?.success !== true) {
+        throw new Error(
+          result?.message || "Unable to open this conversation.",
+        );
+      }
+
+      setConversationId(result.data.conversation.id);
+
+      const savedMessages = Array.isArray(result.data.messages)
+        ? result.data.messages
+        : [];
+
+      setMessages(
+        savedMessages.length > 0
+          ? savedMessages.map((item) => ({
+              role: item.role,
+              content: item.content,
+            }))
+          : [INITIAL_MESSAGE],
+      );
+
+      setSidebarOpen(false);
+    } catch (err) {
+      setError(err.message || "Unable to open conversation.");
+    } finally {
+      setLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  function handleNewChat() {
+    if (loading) return;
+
+    setConversationId(null);
+    setMessages([INITIAL_MESSAGE]);
+    setInput("");
+    setError("");
+    setProviderInfo(null);
+    inputRef.current?.focus();
+  }
+
+  async function handleDeleteConversation(event, id) {
+    event.stopPropagation();
+
+    if (loading) return;
+
+    const confirmed = window.confirm(
+      "Delete this conversation and all its messages?",
+    );
+
+    if (!confirmed) return;
+
+    const token = getToken();
+
+    if (!token) {
+      setError("Please log in to delete saved conversations.");
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/conversations/${id}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        sessionStorage.removeItem("accessToken");
+        setConversations([]);
+        throw new Error(
+          "Your session has expired. Please log in again.",
+        );
+      }
+
+      if (!response.ok || result?.success !== true) {
+        throw new Error(
+          result?.message || "Unable to delete conversation.",
+        );
+      }
+
+      setConversations((previous) =>
+        previous.filter((item) => item.id !== id),
+      );
+
+      if (conversationId === id) {
+        handleNewChat();
+      }
+    } catch (err) {
+      setError(err.message || "Unable to delete conversation.");
+    }
+  }
+
+  async function handleSendMessage(event) {
+    event.preventDefault();
+
+    const message = input.trim();
+
+    if (!message || loading) return;
+
+    const token = getToken();
+
+    setInput("");
+    setError("");
+    setMessages((previous) => [
+      ...previous,
+      { role: "user", content: message },
+    ]);
+    setLoading(true);
+
+    try {
+      let activeConversationId = conversationId;
+
+      // Save conversation metadata for logged-in users.
+      if (token && !activeConversationId) {
+        activeConversationId = await createConversation(token);
+      }
+
+      // Message and conversationId are encrypted inside sendEncryptedChat.
+      const result = await sendEncryptedChat(message, {
+        accessToken: token,
+        conversationId:
+          token && activeConversationId
+            ? activeConversationId
+            : undefined,
+      });
+
+      if (result?.success !== true) {
+        throw new Error(
+          result?.message || "Unable to generate an AI response.",
+        );
+      }
+
+      const reply = result?.data?.reply;
+
+      if (typeof reply !== "string" || !reply.trim()) {
+        throw new Error(
+          "The AI provider returned an empty response.",
+        );
+      }
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          content: reply.trim(),
+        },
+      ]);
+
+      setProviderInfo({
+        provider: result.data.provider,
+        model: result.data.model,
+      });
+
+      if (token && activeConversationId) {
+        await loadConversations();
+      }
+    } catch (err) {
+      setError(
+        err.message ||
+          "Unable to connect to the AI server. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  const loggedIn = Boolean(getToken());
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-gray-950 text-gray-100">
+      {/* Sidebar */}
+      <aside
+        className={`${
+          sidebarOpen ? "flex" : "hidden"
+        } w-72 shrink-0 flex-col border-r border-gray-800 bg-gray-900 md:flex`}
+      >
+        <div className="border-b border-gray-800 p-4">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold">
+              AI
+            </div>
+
+            <div>
+              <h1 className="font-semibold">Universal AI</h1>
+              <p className="text-xs text-gray-400">AI Assistant</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleNewChat}
+            disabled={loading}
+            className="w-full rounded-xl border border-gray-700 px-4 py-3 text-left transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span className="mr-2">＋</span>
+            New Chat
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-3">
+          <div className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            Chat History
+          </div>
+
+          {!loggedIn ? (
+            <div className="rounded-lg p-3 text-sm text-gray-400">
+              Log in to save and access your conversations.
+            </div>
+          ) : historyLoading ? (
+            <p className="p-3 text-sm text-gray-400">
+              Loading history...
+            </p>
+          ) : conversations.length === 0 ? (
+            <p className="p-3 text-sm text-gray-500">
+              No saved conversations yet.
+            </p>
+          ) : (
+            <div className="space-y-1">
+              {conversations.map((conversation) => (
+                <div
+                  key={conversation.id}
+                  onClick={() => openConversation(conversation.id)}
+                  className={`group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-3 transition hover:bg-gray-800 ${
+                    conversationId === conversation.id
+                      ? "bg-gray-800"
+                      : ""
+                  }`}
+                >
+                  <span className="shrink-0">💬</span>
+
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {conversation.title || "New Chat"}
+                  </span>
+
+                  <button
+                    type="button"
+                    title="Delete conversation"
+                    aria-label="Delete conversation"
+                    onClick={(event) =>
+                      handleDeleteConversation(event, conversation.id)
+                    }
+                    className="rounded px-2 py-1 text-gray-500 hover:bg-red-950 hover:text-red-400"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-gray-800 p-4">
+          <p className="text-xs text-gray-500">
+            {loggedIn
+              ? "Your chats are saved to your account."
+              : "Public mode · Chats are not saved."}
+          </p>
+        </div>
+      </aside>
+
+      {/* Main Chat */}
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between border-b border-gray-800 px-4 py-4 md:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((previous) => !previous)}
+              className="rounded-lg px-3 py-2 text-gray-300 hover:bg-gray-800 md:hidden"
+              aria-label="Toggle sidebar"
+            >
+              ☰
+            </button>
+
+            <div>
+              <h2 className="font-semibold">AI Chat</h2>
+              <p className="text-xs text-gray-400">
+                {loggedIn ? "Personal workspace" : "Public chat"}
+              </p>
+            </div>
+          </div>
+
+          {providerInfo && (
+            <div className="hidden text-right sm:block">
+              <p className="text-xs text-gray-300">
+                {providerInfo.provider}
+              </p>
+              <p className="text-xs text-gray-500">
+                {providerInfo.model}
+              </p>
+            </div>
+          )}
+        </header>
+
+        {/* Messages */}
+        <section className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
+          <div className="mx-auto max-w-3xl space-y-6">
+            {messages.map((message, index) => (
+              <div
+                key={`${index}-${message.role}`}
+                className={`flex gap-3 ${
+                  message.role === "user"
+                    ? "justify-end"
+                    : "justify-start"
+                }`}
+              >
+                {message.role !== "user" && (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-semibold">
+                    AI
+                  </div>
+                )}
+
+                <div
+                  className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-7 md:max-w-[80%] ${
+                    message.role === "user"
+                      ? "rounded-br-md bg-indigo-600 text-white"
+                      : "rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100"
+                  }`}
+                >
+                  {message.content}
+                </div>
+
+                {message.role === "user" && (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-700">
+                    U
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {loading && (
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 font-semibold">
+                  AI
+                </div>
+
+                <div className="rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 text-sm text-gray-400">
+                  AI is thinking...
+                </div>
+              </div>
+            )}
+
+            <div ref={messagesEndRef} />
+          </div>
+        </section>
+
+        {/* Error */}
+        {error && (
+          <div className="mx-auto w-full max-w-3xl px-4">
+            <div
+              role="alert"
+              className="flex items-start justify-between gap-3 rounded-lg border border-red-900 bg-red-950/50 px-4 py-3 text-sm text-red-300"
+            >
+              <span>{error}</span>
+
+              <button
+                type="button"
+                onClick={() => setError("")}
+                className="shrink-0 text-red-300 hover:text-white"
+                aria-label="Dismiss error"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Input */}
+        <footer className="border-t border-gray-800 p-4 md:px-8">
+          <form
+            onSubmit={handleSendMessage}
+            className="mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border border-gray-700 bg-gray-900 p-2 focus-within:border-indigo-500"
+          >
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Message your AI assistant..."
+              rows={1}
+              maxLength={4000}
+              disabled={loading}
+              className="max-h-40 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 disabled:opacity-50"
+            />
+
+            <button
+              type="submit"
+              disabled={loading || !input.trim()}
+              className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {loading ? "..." : "Send"}
+            </button>
+          </form>
+
+          <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
+            AI can make mistakes. Verify important information.
+          </p>
+        </footer>
+      </main>
+    </div>
+  );
+}
