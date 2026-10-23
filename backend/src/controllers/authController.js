@@ -1,5 +1,9 @@
+
 import bcrypt from "bcrypt";
-import { createUser, findUserByEmail } from "../models/userModel.js";
+import {
+  createUser,
+  findUserByEmail,
+} from "../models/userModel.js";
 import { signAccessToken } from "../utils/jwt.js";
 
 export async function register(req, res) {
@@ -18,7 +22,7 @@ export async function register(req, res) {
     }
 
     const cleanName = name.trim();
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
 
     if (cleanName.length < 2 || cleanName.length > 100) {
       return res.status(400).json({
@@ -37,10 +41,15 @@ export async function register(req, res) {
       });
     }
 
-    if (password.length < 12 || password.length > 72) {
+    // bcrypt only processes up to 72 bytes of password input.
+    if (
+      password.length < 12 ||
+      Buffer.byteLength(password, "utf8") > 72
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Password must be 12–72 characters long.",
+        message:
+          "Password must be at least 12 characters and no more than 72 UTF-8 bytes.",
       });
     }
 
@@ -53,6 +62,8 @@ export async function register(req, res) {
 
     const passwordHash = await bcrypt.hash(password, 12);
 
+    // createUser assigns the default user role.
+    // Never accept roleId or isMasterAdmin from public input.
     const result = createUser({
       name: cleanName,
       email: cleanEmail,
@@ -86,8 +97,6 @@ export async function register(req, res) {
   }
 }
 
-
-
 export async function login(req, res) {
   try {
     const { email, password } = req.body ?? {};
@@ -96,9 +105,9 @@ export async function login(req, res) {
       typeof email !== "string" ||
       typeof password !== "string" ||
       email.trim().length === 0 ||
+      email.trim().length > 254 ||
       password.length === 0 ||
-      email.length > 254 ||
-      password.length > 72
+      Buffer.byteLength(password, "utf8") > 72
     ) {
       return res.status(400).json({
         success: false,
@@ -106,9 +115,11 @@ export async function login(req, res) {
       });
     }
 
-    const user = findUserByEmail(email);
+    const cleanEmail = email.trim().toLowerCase();
+    const user = findUserByEmail(cleanEmail);
 
-    // Use the same message for unknown email and incorrect password.
+    // Use the same response for an unknown email
+    // and an incorrect password.
     if (!user) {
       return res.status(401).json({
         success: false,

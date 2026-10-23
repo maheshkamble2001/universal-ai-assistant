@@ -11,11 +11,12 @@ import {
   encryptApiKey,
 } from "../utils/aiProviderEncryption.js";
 import { testAiProvider } from "../utils/testAiProvider.js";
+import { requireMasterAdmin } from "../middleware/requireMasterAdmin.js";
 
 const router = express.Router();
 
 // All routes require authentication.
-router.use(authenticateToken);
+router.use(authenticateToken, requireMasterAdmin);
 
 // Master Admin dashboard
 router.get(
