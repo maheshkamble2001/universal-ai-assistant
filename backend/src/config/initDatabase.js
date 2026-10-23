@@ -1,4 +1,3 @@
-
 import db from "./database.js";
 
 const initializeDatabase = db.transaction(() => {
@@ -68,6 +67,36 @@ const initializeDatabase = db.transaction(() => {
       FOREIGN KEY (user_id)
         REFERENCES users(id) ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS conversations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  title TEXT NOT NULL DEFAULT 'New Chat',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversations_user_updated
+ON conversations(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  conversation_id INTEGER NOT NULL,
+  role TEXT NOT NULL
+    CHECK (role IN ('user', 'assistant', 'system')),
+  content TEXT NOT NULL,
+  provider TEXT,
+  model TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  FOREIGN KEY (conversation_id)
+    REFERENCES conversations(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_conversation_created
+ON messages(conversation_id, created_at, id);
   `);
 
   const insertRole = db.prepare(`
@@ -75,15 +104,9 @@ const initializeDatabase = db.transaction(() => {
     VALUES (?, ?)
   `);
 
-  insertRole.run(
-    "MASTER_ADMIN",
-    "Full system administration access"
-  );
+  insertRole.run("MASTER_ADMIN", "Full system administration access");
 
-  insertRole.run(
-    "USER",
-    "Standard user access"
-  );
+  insertRole.run("USER", "Standard user access");
 
   const insertPermission = db.prepare(`
     INSERT OR IGNORE INTO permissions (name, description)
@@ -108,9 +131,7 @@ const initializeDatabase = db.transaction(() => {
     .prepare("SELECT id FROM roles WHERE name = ?")
     .get("MASTER_ADMIN");
 
-  const allPermissions = db
-    .prepare("SELECT id FROM permissions")
-    .all();
+  const allPermissions = db.prepare("SELECT id FROM permissions").all();
 
   const assignPermission = db.prepare(`
     INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
