@@ -1,27 +1,81 @@
+
 import express from "express";
 import rateLimit from "express-rate-limit";
+import { createHash } from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
 import db from "../config/database.js";
 import { decryptApiKey } from "../utils/aiProviderEncryption.js";
 import { authenticateToken } from "../middleware/authMiddleware.js";
+import { getCryptoSessionKey } from "../services/cryptoSessionStore.js";
+import { encryptJson, decryptJson } from "../utils/crypto.js";
 
 const router = express.Router();
 
 function optionalAuthenticateToken(req, res, next) {
   const authHeader = req.get("Authorization");
 
-  // Login नसल्यास public chat चालू ठेवा
   if (!authHeader) {
     return next();
   }
 
-  // Token दिला असेल तर त्याची validity तपासा
   return authenticateToken(req, res, next);
 }
 
 const MAX_MESSAGE_LENGTH = 4000;
 const REQUEST_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_TOKENS = 2048;
+
+const REPLAY_WINDOW_MS = 5 * 60 * 1000;
+const MAX_REPLAY_ENTRIES = 10000;
+
+const processedEncryptedRequests = new Map();
+
+function isReplayRequest(sessionId, encryptedPayload) {
+  const now = Date.now();
+
+  // Remove expired replay records.
+  for (const [key, expiresAt] of processedEncryptedRequests) {
+    if (expiresAt <= now) {
+      processedEncryptedRequests.delete(key);
+    }
+  }
+
+  // Fingerprint the encrypted envelope.
+  const fingerprint = createHash("sha256")
+    .update(
+      JSON.stringify({
+        version: encryptedPayload?.version,
+        iv: encryptedPayload?.iv,
+        ciphertext: encryptedPayload?.ciphertext,
+        tag: encryptedPayload?.tag,
+      }),
+    )
+    .digest("hex");
+
+  const replayKey = `${sessionId}:${fingerprint}`;
+
+  if (processedEncryptedRequests.has(replayKey)) {
+    return true;
+  }
+
+  // Limit memory usage.
+  while (processedEncryptedRequests.size >= MAX_REPLAY_ENTRIES) {
+    const oldestKey = processedEncryptedRequests.keys().next().value;
+
+    if (oldestKey === undefined) {
+      break;
+    }
+
+    processedEncryptedRequests.delete(oldestKey);
+  }
+
+  processedEncryptedRequests.set(
+    replayKey,
+    now + REPLAY_WINDOW_MS,
+  );
+
+  return false;
+}
 
 const publicChatLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -34,7 +88,6 @@ const publicChatLimiter = rateLimit({
   },
 });
 
-// Send a request to Google Gemini.
 async function sendGeminiMessage(message, apiKey, model) {
   let timeout;
 
@@ -58,8 +111,8 @@ async function sendGeminiMessage(message, apiKey, model) {
     });
 
     const response = await Promise.race([request, timeoutPromise]);
-
-    const reply = typeof response.text === "string" ? response.text.trim() : "";
+    const reply =
+      typeof response.text === "string" ? response.text.trim() : "";
 
     if (!reply) {
       return {
@@ -79,7 +132,10 @@ async function sendGeminiMessage(message, apiKey, model) {
       },
     };
   } catch (error) {
-    if (error.name === "TimeoutError" || error.name === "AbortError") {
+    if (
+      error.name === "TimeoutError" ||
+      error.name === "AbortError"
+    ) {
       return {
         success: false,
         status: 504,
@@ -104,7 +160,6 @@ async function sendGeminiMessage(message, apiKey, model) {
   }
 }
 
-// Send a request to an enabled OpenAI-compatible provider.
 async function sendConfiguredProviderMessage(provider, message) {
   if (!provider.base_url || !provider.default_model) {
     return {
@@ -141,7 +196,7 @@ async function sendConfiguredProviderMessage(provider, message) {
         iv: provider.encryption_iv,
         authTag: provider.encryption_auth_tag,
       });
-    } catch (error) {
+    } catch {
       console.error("AI provider key decryption failed:", {
         providerId: provider.id,
       });
@@ -157,8 +212,10 @@ async function sendConfiguredProviderMessage(provider, message) {
   }
 
   const controller = new AbortController();
-
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(
+    () => controller.abort(),
+    REQUEST_TIMEOUT_MS,
+  );
 
   try {
     const response = await fetch(`${baseUrl}/chat/completions`, {
@@ -166,12 +223,7 @@ async function sendConfiguredProviderMessage(provider, message) {
       headers,
       body: JSON.stringify({
         model: provider.default_model,
-        messages: [
-          {
-            role: "user",
-            content: message,
-          },
-        ],
+        messages: [{ role: "user", content: message }],
         max_tokens: MAX_OUTPUT_TOKENS,
       }),
       signal: controller.signal,
@@ -238,7 +290,6 @@ async function sendConfiguredProviderMessage(provider, message) {
   }
 }
 
-// Get the most recently enabled database provider.
 function getEnabledProvider() {
   return db
     .prepare(
@@ -261,20 +312,167 @@ function getEnabledProvider() {
     .get();
 }
 
-/* POST /api/ai/conversations
-   Create a new conversation for the logged-in user. */
+async function generateAIResponse(message) {
+  let geminiError = null;
+
+  const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+
+  if (geminiApiKey) {
+    const model =
+      process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+
+    const result = await sendGeminiMessage(
+      message,
+      geminiApiKey,
+      model,
+    );
+
+    if (result.success) {
+      return {
+        status: 200,
+        body: {
+          success: true,
+          message: "AI response generated successfully.",
+          data: result.data,
+        },
+      };
+    }
+
+    geminiError = result;
+    console.warn("Gemini failed; trying the configured database provider.");
+  }
+
+  const provider = getEnabledProvider();
+
+  if (!provider) {
+    return {
+      status: geminiError?.status || 400,
+      body: {
+        success: false,
+        message:
+          geminiError?.message ||
+          "No AI provider is configured. Configure Gemini in backend/.env or enable an AI provider in the admin panel.",
+      },
+    };
+  }
+
+  const result = await sendConfiguredProviderMessage(provider, message);
+
+  if (!result.success) {
+    return {
+      status: result.status,
+      body: {
+        success: false,
+        message: result.message,
+      },
+    };
+  }
+
+  return {
+    status: 200,
+    body: {
+      success: true,
+      message: "AI response generated successfully.",
+      data: result.data,
+    },
+  };
+}
+
+function saveUserMessage(conversationId, message) {
+  db.prepare(
+    `
+    INSERT INTO messages (conversation_id, role, content)
+    VALUES (?, 'user', ?)
+    `,
+  ).run(conversationId, message);
+
+  db.prepare(
+    `
+    UPDATE conversations
+    SET
+      title = CASE
+        WHEN title = 'New Chat' THEN ?
+        ELSE title
+      END,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+    `,
+  ).run(message.slice(0, 60), conversationId);
+}
+
+function saveAssistantMessage(conversationId, data) {
+  db.prepare(
+    `
+    INSERT INTO messages (
+      conversation_id,
+      role,
+      content,
+      provider,
+      model
+    )
+    VALUES (?, 'assistant', ?, ?, ?)
+    `,
+  ).run(
+    conversationId,
+    data.reply,
+    data.provider ?? null,
+    data.model ?? null,
+  );
+
+  db.prepare(
+    `
+    UPDATE conversations
+    SET updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+    `,
+  ).run(conversationId);
+}
+
+function validateMessage(message) {
+  return (
+    typeof message === "string" &&
+    message.trim().length > 0 &&
+    message.trim().length <= MAX_MESSAGE_LENGTH
+  );
+}
+
+function validateConversationId(rawId) {
+  if (rawId === undefined || rawId === null) {
+    return { valid: true, id: null };
+  }
+
+  const id = Number(rawId);
+
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return { valid: false, id: null };
+  }
+
+  return { valid: true, id };
+}
+
+function getOwnedConversation(conversationId, userId) {
+  return db
+    .prepare(
+      `
+      SELECT id
+      FROM conversations
+      WHERE id = ? AND user_id = ?
+      `,
+    )
+    .get(conversationId, userId);
+}
+
+/* POST /api/ai/conversations */
 router.post("/conversations", authenticateToken, (req, res, next) => {
   try {
-    const title = "New Chat";
-
     const result = db
       .prepare(
         `
         INSERT INTO conversations (user_id, title)
         VALUES (?, ?)
-      `,
+        `,
       )
-      .run(req.user.id, title);
+      .run(req.user.id, "New Chat");
 
     const conversation = db
       .prepare(
@@ -282,7 +480,7 @@ router.post("/conversations", authenticateToken, (req, res, next) => {
         SELECT id, title, created_at, updated_at
         FROM conversations
         WHERE id = ? AND user_id = ?
-      `,
+        `,
       )
       .get(result.lastInsertRowid, req.user.id);
 
@@ -296,8 +494,7 @@ router.post("/conversations", authenticateToken, (req, res, next) => {
   }
 });
 
-/* GET /api/ai/conversations
-   List only the logged-in user's conversations. */
+/* GET /api/ai/conversations */
 router.get("/conversations", authenticateToken, (req, res, next) => {
   try {
     const conversations = db
@@ -319,7 +516,7 @@ router.get("/conversations", authenticateToken, (req, res, next) => {
         WHERE c.user_id = ?
         ORDER BY c.updated_at DESC, c.id DESC
         LIMIT 100
-      `,
+        `,
       )
       .all(req.user.id);
 
@@ -333,8 +530,7 @@ router.get("/conversations", authenticateToken, (req, res, next) => {
   }
 });
 
-/* GET /api/ai/conversations/:id/messages
-   Retrieve messages only if the conversation belongs to this user. */
+/* GET /api/ai/conversations/:id/messages */
 router.get(
   "/conversations/:id/messages",
   authenticateToken,
@@ -355,7 +551,7 @@ router.get(
           SELECT id, title, created_at, updated_at
           FROM conversations
           WHERE id = ? AND user_id = ?
-        `,
+          `,
         )
         .get(conversationId, req.user.id);
 
@@ -373,17 +569,14 @@ router.get(
           FROM messages
           WHERE conversation_id = ?
           ORDER BY id ASC
-        `,
+          `,
         )
         .all(conversationId);
 
       return res.status(200).json({
         success: true,
         message: "Messages retrieved successfully.",
-        data: {
-          conversation,
-          messages,
-        },
+        data: { conversation, messages },
       });
     } catch (error) {
       next(error);
@@ -391,91 +584,48 @@ router.get(
   },
 );
 
-/* DELETE /api/ai/conversations/:id
-   Delete only the logged-in user's conversation. */
-router.delete("/conversations/:id", authenticateToken, (req, res, next) => {
-  try {
-    const conversationId = Number(req.params.id);
+/* DELETE /api/ai/conversations/:id */
+router.delete(
+  "/conversations/:id",
+  authenticateToken,
+  (req, res, next) => {
+    try {
+      const conversationId = Number(req.params.id);
 
-    if (!Number.isSafeInteger(conversationId) || conversationId < 1) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid conversation ID.",
-      });
-    }
+      if (!Number.isSafeInteger(conversationId) || conversationId < 1) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid conversation ID.",
+        });
+      }
 
-    const result = db
-      .prepare(
-        `
+      const result = db
+        .prepare(
+          `
           DELETE FROM conversations
           WHERE id = ? AND user_id = ?
-        `,
-      )
-      .run(conversationId, req.user.id);
+          `,
+        )
+        .run(conversationId, req.user.id);
 
-    if (result.changes === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Conversation not found.",
+      if (result.changes === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "Conversation not found.",
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Conversation deleted successfully.",
       });
+    } catch (error) {
+      next(error);
     }
+  },
+);
 
-    return res.status(200).json({
-      success: true,
-      message: "Conversation deleted successfully.",
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-function saveUserMessage(conversationId, message) {
-  db.prepare(
-    `
-    INSERT INTO messages (conversation_id, role, content)
-    VALUES (?, 'user', ?)
-  `,
-  ).run(conversationId, message);
-
-  db.prepare(
-    `
-    UPDATE conversations
-    SET
-      title = CASE
-        WHEN title = 'New Chat' THEN ?
-        ELSE title
-      END,
-      updated_at = CURRENT_TIMESTAMP
-    WHERE id = ?
-  `,
-  ).run(message.slice(0, 60), conversationId);
-}
-
-function saveAssistantMessage(conversationId, data) {
-  db.prepare(
-    `
-    INSERT INTO messages (
-      conversation_id,
-      role,
-      content,
-      provider,
-      model
-    )
-    VALUES (?, 'assistant', ?, ?, ?)
-  `,
-  ).run(conversationId, data.reply, data.provider ?? null, data.model ?? null);
-
-  db.prepare(
-    `
-    UPDATE conversations
-    SET updated_at = CURRENT_TIMESTAMP
-    WHERE id = ?
-  `,
-  ).run(conversationId);
-}
-
-// POST /api/ai/chat
-// Public endpoint: login is not required.
+/* POST /api/ai/chat - normal JSON chat */
 router.post(
   "/chat",
   publicChatLimiter,
@@ -483,20 +633,29 @@ router.post(
   async (req, res, next) => {
     try {
       const message =
-        typeof req.body?.message === "string" ? req.body.message.trim() : "";
+        typeof req.body?.message === "string"
+          ? req.body.message.trim()
+          : "";
 
-      let conversationId = null;
+      if (!validateMessage(message)) {
+        return res.status(400).json({
+          success: false,
+          message: `Message is required and must not exceed ${MAX_MESSAGE_LENGTH} characters.`,
+        });
+      }
 
-      if (req.body?.conversationId !== undefined) {
-        const id = Number(req.body.conversationId);
+      const validation = validateConversationId(req.body?.conversationId);
 
-        if (!Number.isSafeInteger(id) || id < 1) {
-          return res.status(400).json({
-            success: false,
-            message: "Invalid conversation ID.",
-          });
-        }
+      if (!validation.valid) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid conversation ID.",
+        });
+      }
 
+      const conversationId = validation.id;
+
+      if (conversationId !== null) {
         if (!req.user) {
           return res.status(401).json({
             success: false,
@@ -504,95 +663,162 @@ router.post(
           });
         }
 
-        const conversation = db
-          .prepare(
-            `
-    SELECT id
-    FROM conversations
-    WHERE id = ? AND user_id = ?
-  `,
-          )
-          .get(id, req.user.id);
-
-        if (!conversation) {
+        if (!getOwnedConversation(conversationId, req.user.id)) {
           return res.status(404).json({
             success: false,
             message: "Conversation not found.",
           });
         }
 
-        conversationId = conversation.id;
         saveUserMessage(conversationId, message);
       }
 
-      if (!message || message.length > MAX_MESSAGE_LENGTH) {
-        return res.status(400).json({
-          success: false,
-          message: `Message is required and must not exceed ${MAX_MESSAGE_LENGTH} characters.`,
-        });
+      const aiResult = await generateAIResponse(message);
+
+      if (!aiResult.body.success) {
+        return res.status(aiResult.status).json(aiResult.body);
       }
 
-      let geminiError = null;
-
-      // Priority 1: Gemini server-side API key.
-      const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
-
-      if (geminiApiKey) {
-        const model =
-          process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
-
-        const result = await sendGeminiMessage(message, geminiApiKey, model);
-
-        if (result.success) {
-          if (conversationId) {
-            saveAssistantMessage(conversationId, result.data);
-          }
-
-          return res.status(200).json({
-            success: true,
-            message: "AI response generated successfully.",
-            data: result.data,
-          });
-        }
-        geminiError = result;
-
-        console.warn("Gemini failed; trying the configured database provider.");
+      if (conversationId !== null) {
+        saveAssistantMessage(conversationId, aiResult.body.data);
       }
 
-      // Priority 2: Enabled database provider.
-      const provider = getEnabledProvider();
-
-      if (!provider) {
-        return res.status(geminiError?.status || 400).json({
-          success: false,
-          message:
-            geminiError?.message ||
-            "No AI provider is configured. Configure Gemini in backend/.env or enable an AI provider in the admin panel.",
-        });
-      }
-
-      const providerResult = await sendConfiguredProviderMessage(
-        provider,
-        message,
-      );
-
-      if (!providerResult.success) {
-        return res.status(providerResult.status).json({
-          success: false,
-          message: providerResult.message,
-        });
-      }
-      if (conversationId) {
-        saveAssistantMessage(conversationId, providerResult.data);
-      }
-
-      return res.status(200).json({
-        success: true,
-        message: "AI response generated successfully.",
-        data: providerResult.data,
-      });
+      return res.status(aiResult.status).json(aiResult.body);
     } catch (error) {
       next(error);
+    }
+  },
+);
+
+/* POST /api/ai/chat/encrypted */
+router.post(
+  "/chat/encrypted",
+  publicChatLimiter,
+  optionalAuthenticateToken,
+  async (req, res) => {
+    const sessionId = req.get("x-crypto-session-id");
+    const sessionKey = getCryptoSessionKey(sessionId);
+
+    if (!sessionKey) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired crypto session.",
+      });
+    }
+
+    try {
+      // Reject an exact encrypted request that has already been seen.
+      if (isReplayRequest(sessionId, req.body)) {
+        return res.status(409).json(
+          encryptJson(
+            {
+              success: false,
+              message: "Duplicate encrypted request rejected.",
+            },
+            sessionKey,
+          ),
+        );
+      }
+
+      const payload = decryptJson(req.body, sessionKey);
+
+      const message =
+        typeof payload?.message === "string"
+          ? payload.message.trim()
+          : "";
+
+      if (!validateMessage(message)) {
+        return res.status(400).json(
+          encryptJson(
+            {
+              success: false,
+              message: `Message is required and must not exceed ${MAX_MESSAGE_LENGTH} characters.`,
+            },
+            sessionKey,
+          ),
+        );
+      }
+
+      const validation = validateConversationId(payload?.conversationId);
+
+      if (!validation.valid) {
+        return res.status(400).json(
+          encryptJson(
+            {
+              success: false,
+              message: "Invalid conversation ID.",
+            },
+            sessionKey,
+          ),
+        );
+      }
+
+      const conversationId = validation.id;
+
+      if (conversationId !== null) {
+        if (!req.user) {
+          return res.status(401).json(
+            encryptJson(
+              {
+                success: false,
+                message: "Please log in to save chat history.",
+              },
+              sessionKey,
+            ),
+          );
+        }
+
+        if (!getOwnedConversation(conversationId, req.user.id)) {
+          return res.status(404).json(
+            encryptJson(
+              {
+                success: false,
+                message: "Conversation not found.",
+              },
+              sessionKey,
+            ),
+          );
+        }
+      }
+
+      const aiResult = await generateAIResponse(message);
+
+      if (!aiResult.body.success) {
+        return res.status(aiResult.status).json(
+          encryptJson(aiResult.body, sessionKey),
+        );
+      }
+
+      if (conversationId !== null) {
+        saveUserMessage(conversationId, message);
+        saveAssistantMessage(conversationId, aiResult.body.data);
+      }
+
+      return res.status(aiResult.status).json(
+        encryptJson(aiResult.body, sessionKey),
+      );
+    } catch (error) {
+      console.error("Encrypted AI chat request failed:", {
+        name: error.name,
+        message: error.message,
+      });
+
+      try {
+        return res.status(400).json(
+          encryptJson(
+            {
+              success: false,
+              message: "Unable to process encrypted chat request.",
+            },
+            sessionKey,
+          ),
+        );
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: "Unable to process encrypted chat request.",
+        });
+      }
     }
   },
 );

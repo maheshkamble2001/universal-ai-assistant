@@ -1,8 +1,12 @@
 
-const API_BASE_URL = "http://localhost:5000/api/crypto";
+const CRYPTO_BASE_URL = "http://localhost:5000/api/crypto";
+const AI_BASE_URL = "http://localhost:5000/api/ai";
+
 const HKDF_INFO = new TextEncoder().encode(
-  "universal-ai-assistant:v1"
+  "universal-ai-assistant:v1",
 );
+
+const MAX_DATA_BYTES = 1024 * 1024;
 
 function toBase64Url(buffer) {
   const bytes = new Uint8Array(buffer);
@@ -19,11 +23,16 @@ function toBase64Url(buffer) {
 }
 
 function fromBase64Url(value) {
-  const base64 = value
-    .replace(/-/g, "+")
-    .replace(/_/g, "/");
+  if (
+    typeof value !== "string" ||
+    !/^[A-Za-z0-9_-]+$/.test(value)
+  ) {
+    throw new Error("Invalid Base64URL encoding.");
+  }
 
-  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded =
+    base64 + "=".repeat((4 - (base64.length % 4)) % 4);
   const binary = atob(padded);
 
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
@@ -36,15 +45,15 @@ async function createSession() {
       namedCurve: "P-256",
     },
     true,
-    ["deriveBits"]
+    ["deriveBits"],
   );
 
   const clientPublicKey = await crypto.subtle.exportKey(
     "spki",
-    clientKeyPair.publicKey
+    clientKeyPair.publicKey,
   );
 
-  const response = await fetch(`${API_BASE_URL}/session`, {
+  const response = await fetch(`${CRYPTO_BASE_URL}/session`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -57,7 +66,9 @@ async function createSession() {
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(result.message || "Unable to create crypto session.");
+    throw new Error(
+      result.message || "Unable to create crypto session.",
+    );
   }
 
   const { sessionId, serverPublicKey, salt, expiresAt } = result.data;
@@ -70,7 +81,7 @@ async function createSession() {
       namedCurve: "P-256",
     },
     false,
-    []
+    [],
   );
 
   const sharedSecret = await crypto.subtle.deriveBits(
@@ -79,7 +90,7 @@ async function createSession() {
       public: importedServerKey,
     },
     clientKeyPair.privateKey,
-    256
+    256,
   );
 
   const hkdfKey = await crypto.subtle.importKey(
@@ -87,7 +98,7 @@ async function createSession() {
     sharedSecret,
     "HKDF",
     false,
-    ["deriveKey"]
+    ["deriveKey"],
   );
 
   const sessionKey = await crypto.subtle.deriveKey(
@@ -103,7 +114,7 @@ async function createSession() {
       length: 256,
     },
     false,
-    ["encrypt", "decrypt"]
+    ["encrypt", "decrypt"],
   );
 
   return {
@@ -114,12 +125,13 @@ async function createSession() {
 }
 
 async function encryptJson(data, sessionKey) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintext = new TextEncoder().encode(JSON.stringify(data));
 
-  if (plaintext.byteLength > 1024 * 1024) {
+  if (plaintext.byteLength > MAX_DATA_BYTES) {
     throw new Error("Message exceeds the 1 MB limit.");
   }
+
+  const iv = crypto.getRandomValues(new Uint8Array(12));
 
   const encrypted = await crypto.subtle.encrypt(
     {
@@ -128,10 +140,10 @@ async function encryptJson(data, sessionKey) {
       tagLength: 128,
     },
     sessionKey,
-    plaintext
+    plaintext,
   );
 
-  // Web Crypto returns ciphertext followed by the 16-byte GCM tag.
+  // Web Crypto appends the 16-byte GCM tag to ciphertext.
   const encryptedBytes = new Uint8Array(encrypted);
   const ciphertext = encryptedBytes.slice(0, -16);
   const tag = encryptedBytes.slice(-16);
@@ -159,7 +171,11 @@ async function decryptJson(payload, sessionKey) {
   const ciphertext = fromBase64Url(payload.ciphertext);
   const tag = fromBase64Url(payload.tag);
 
-  if (iv.length !== 12 || tag.length !== 16) {
+  if (
+    iv.length !== 12 ||
+    tag.length !== 16 ||
+    ciphertext.length > MAX_DATA_BYTES
+  ) {
     throw new Error("Invalid encrypted response size.");
   }
 
@@ -174,21 +190,97 @@ async function decryptJson(payload, sessionKey) {
       tagLength: 128,
     },
     sessionKey,
-    combined
+    combined,
   );
 
   return JSON.parse(new TextDecoder().decode(decrypted));
 }
 
-export async function testEncryptedEcho(message = "Hello from React") {
+
+async function readResponseBody(response, sessionKey) {
+  const payload = await response.json().catch(() => null);
+
+  let result;
+
+  if (payload?.version === 1) {
+    try {
+      result = await decryptJson(payload, sessionKey);
+    } catch {
+      throw new Error("Unable to decrypt the server response.");
+    }
+  } else {
+    // Some errors, such as an expired session, are returned
+    // before the server can encrypt the response.
+    if (!response.ok) {
+      throw new Error(
+        payload?.message || `Encrypted request failed (${response.status}).`,
+      );
+    }
+
+    throw new Error("The server returned an invalid encrypted response.");
+  }
+
+  // Encrypted error responses must also be handled as errors.
+  if (!response.ok) {
+    throw new Error(
+      result?.message || `Encrypted request failed (${response.status}).`,
+    );
+  }
+
+  return result;
+}
+
+
+export async function sendEncryptedChat(
+  message,
+  {
+    conversationId,
+    accessToken,
+  } = {},
+) {
+  // Create a fresh session for this request.
+  const session = await createSession();
+
+  const requestData = { message };
+
+  if (conversationId !== undefined && conversationId !== null) {
+    requestData.conversationId = conversationId;
+  }
+
+  const encryptedPayload = await encryptJson(
+    requestData,
+    session.sessionKey,
+  );
+
+  const headers = {
+    "Content-Type": "application/json",
+    "x-crypto-session-id": session.sessionId,
+  };
+
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+
+  const response = await fetch(`${AI_BASE_URL}/chat/encrypted`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(encryptedPayload),
+  });
+
+  return readResponseBody(response, session.sessionKey);
+}
+
+export async function testEncryptedEcho(
+  message = "Hello from React",
+) {
   const session = await createSession();
 
   const encryptedPayload = await encryptJson(
     { message, test: true },
-    session.sessionKey
+    session.sessionKey,
   );
 
-  const response = await fetch(`${API_BASE_URL}/echo`, {
+  const response = await fetch(`${CRYPTO_BASE_URL}/echo`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -197,13 +289,14 @@ export async function testEncryptedEcho(message = "Hello from React") {
     body: JSON.stringify(encryptedPayload),
   });
 
-  const encryptedResponse = await response.json();
-
   if (!response.ok) {
+    const result = await response.json().catch(() => null);
     throw new Error(
-      encryptedResponse.message || "Encrypted echo request failed."
+      result?.message || "Encrypted echo request failed.",
     );
   }
+
+  const encryptedResponse = await response.json();
 
   return decryptJson(encryptedResponse, session.sessionKey);
 }

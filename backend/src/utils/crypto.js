@@ -8,12 +8,29 @@ import {
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
-const MAX_DATA_BYTES = 1024 * 1024; // 1 MB
+const MAX_DATA_BYTES = 1024 * 1024;
 
 function validateKey(key) {
   if (!Buffer.isBuffer(key) || key.length !== 32) {
     throw new Error("Encryption key must be a 32-byte Buffer.");
   }
+}
+
+function decodeBase64Url(value) {
+  if (
+    typeof value !== "string" ||
+    !/^[A-Za-z0-9_-]+$/.test(value)
+  ) {
+    throw new Error("Invalid Base64URL encoding.");
+  }
+
+  const decoded = Buffer.from(value, "base64url");
+
+  if (decoded.toString("base64url") !== value) {
+    throw new Error("Invalid Base64URL encoding.");
+  }
+
+  return decoded;
 }
 
 export function encryptJson(data, key) {
@@ -48,6 +65,7 @@ export function decryptJson(payload, key) {
 
   if (
     !payload ||
+    typeof payload !== "object" ||
     payload.version !== 1 ||
     typeof payload.iv !== "string" ||
     typeof payload.ciphertext !== "string" ||
@@ -56,23 +74,11 @@ export function decryptJson(payload, key) {
     throw new Error("Invalid encrypted payload.");
   }
 
-  const isBase64Url = (value) =>
-    /^[A-Za-z0-9_-]*$/.test(value);
-
-  if (
-    !isBase64Url(payload.iv) ||
-    !isBase64Url(payload.ciphertext) ||
-    !isBase64Url(payload.tag)
-  ) {
-    throw new Error("Invalid encrypted payload encoding.");
-  }
-
-  const iv = Buffer.from(payload.iv, "base64url");
-  const ciphertext = Buffer.from(
-    payload.ciphertext,
-    "base64url"
-  );
-  const tag = Buffer.from(payload.tag, "base64url");
+  const iv = decodeBase64Url(payload.iv);
+  const ciphertext = payload.ciphertext === ""
+    ? Buffer.alloc(0)
+    : decodeBase64Url(payload.ciphertext);
+  const tag = decodeBase64Url(payload.tag);
 
   if (
     iv.length !== IV_LENGTH ||
@@ -85,11 +91,14 @@ export function decryptJson(payload, key) {
   const decipher = createDecipheriv(ALGORITHM, key, iv);
   decipher.setAuthTag(tag);
 
-  // Authentication failure causes final() to throw.
   const plaintext = Buffer.concat([
     decipher.update(ciphertext),
     decipher.final(),
   ]);
+
+  if (plaintext.length > MAX_DATA_BYTES) {
+    throw new Error("Decrypted data exceeds the 1 MB limit.");
+  }
 
   return JSON.parse(plaintext.toString("utf8"));
 }

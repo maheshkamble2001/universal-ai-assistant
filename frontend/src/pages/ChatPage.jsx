@@ -1,8 +1,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sendEncryptedChat } from "../utils/crypto.js";
 
 const API_BASE_URL = "http://localhost:5000/api/ai";
-const API_URL = `${API_BASE_URL}/chat`;
 
 const INITIAL_MESSAGE = {
   role: "assistant",
@@ -54,12 +54,12 @@ export default function ChatPage() {
 
       if (!response.ok || result?.success !== true) {
         throw new Error(
-          result?.message || "Unable to load chat history."
+          result?.message || "Unable to load chat history.",
         );
       }
 
       setConversations(
-        Array.isArray(result.data) ? result.data : []
+        Array.isArray(result.data) ? result.data : [],
       );
     } catch (err) {
       console.error("Chat history error:", err);
@@ -99,7 +99,7 @@ export default function ChatPage() {
 
     if (!response.ok || result?.success !== true) {
       throw new Error(
-        result?.message || "Unable to create a new conversation."
+        result?.message || "Unable to create a new conversation.",
       );
     }
 
@@ -131,7 +131,7 @@ export default function ChatPage() {
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        }
+        },
       );
 
       const result = await response.json().catch(() => null);
@@ -139,12 +139,14 @@ export default function ChatPage() {
       if (response.status === 401) {
         sessionStorage.removeItem("accessToken");
         setConversations([]);
-        throw new Error("Your session has expired. Please log in again.");
+        throw new Error(
+          "Your session has expired. Please log in again.",
+        );
       }
 
       if (!response.ok || result?.success !== true) {
         throw new Error(
-          result?.message || "Unable to open this conversation."
+          result?.message || "Unable to open this conversation.",
         );
       }
 
@@ -160,7 +162,7 @@ export default function ChatPage() {
               role: item.role,
               content: item.content,
             }))
-          : [INITIAL_MESSAGE]
+          : [INITIAL_MESSAGE],
       );
 
       setSidebarOpen(false);
@@ -189,7 +191,7 @@ export default function ChatPage() {
     if (loading) return;
 
     const confirmed = window.confirm(
-      "Delete this conversation and all its messages?"
+      "Delete this conversation and all its messages?",
     );
 
     if (!confirmed) return;
@@ -209,7 +211,7 @@ export default function ChatPage() {
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        }
+        },
       );
 
       const result = await response.json().catch(() => null);
@@ -217,17 +219,19 @@ export default function ChatPage() {
       if (response.status === 401) {
         sessionStorage.removeItem("accessToken");
         setConversations([]);
-        throw new Error("Your session has expired. Please log in again.");
+        throw new Error(
+          "Your session has expired. Please log in again.",
+        );
       }
 
       if (!response.ok || result?.success !== true) {
         throw new Error(
-          result?.message || "Unable to delete conversation."
+          result?.message || "Unable to delete conversation.",
         );
       }
 
       setConversations((previous) =>
-        previous.filter((item) => item.id !== id)
+        previous.filter((item) => item.id !== id),
       );
 
       if (conversationId === id) {
@@ -258,46 +262,23 @@ export default function ChatPage() {
     try {
       let activeConversationId = conversationId;
 
-      // Create a saved conversation only for logged-in users.
+      // Save conversation metadata for logged-in users.
       if (token && !activeConversationId) {
         activeConversationId = await createConversation(token);
       }
 
-      const headers = {
-        "Content-Type": "application/json",
-      };
-
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-
-      const body = {
-        message,
-      };
-
-      if (token && activeConversationId) {
-        body.conversationId = activeConversationId;
-      }
-
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
+      // Message and conversationId are encrypted inside sendEncryptedChat.
+      const result = await sendEncryptedChat(message, {
+        accessToken: token,
+        conversationId:
+          token && activeConversationId
+            ? activeConversationId
+            : undefined,
       });
 
-      const result = await response.json().catch(() => null);
-
-      if (response.status === 401) {
-        sessionStorage.removeItem("accessToken");
-        setConversations([]);
+      if (result?.success !== true) {
         throw new Error(
-          "Your session has expired. Please log in again."
-        );
-      }
-
-      if (!response.ok || result?.success !== true) {
-        throw new Error(
-          result?.message || `Request failed (${response.status}).`
+          result?.message || "Unable to generate an AI response.",
         );
       }
 
@@ -305,7 +286,7 @@ export default function ChatPage() {
 
       if (typeof reply !== "string" || !reply.trim()) {
         throw new Error(
-          "The AI provider returned an empty response."
+          "The AI provider returned an empty response.",
         );
       }
 
@@ -328,7 +309,7 @@ export default function ChatPage() {
     } catch (err) {
       setError(
         err.message ||
-          "Unable to connect to the AI server. Please try again."
+          "Unable to connect to the AI server. Please try again.",
       );
     } finally {
       setLoading(false);

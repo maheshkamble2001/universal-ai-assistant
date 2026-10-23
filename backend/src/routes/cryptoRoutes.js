@@ -1,7 +1,6 @@
 
 import express from "express";
 import {
-  createECDH,
   createPublicKey,
   diffieHellman,
   generateKeyPairSync,
@@ -28,6 +27,7 @@ const HKDF_INFO = Buffer.from(
 
 router.post("/session", (req, res) => {
   let sessionKey;
+  let sharedSecret;
 
   try {
     const { clientPublicKey } = req.body ?? {};
@@ -43,11 +43,7 @@ router.post("/session", (req, res) => {
       });
     }
 
-    const clientKey = createPublicKey({
-      key: Buffer.from(clientPublicKey, "base64url"),
-      format: "der",
-      type: "spki",
-    });
+    const clientKey = createPublicKeyFromClient(clientPublicKey);
 
     if (
       clientKey.asymmetricKeyType !== "ec" ||
@@ -63,26 +59,22 @@ router.post("/session", (req, res) => {
       namedCurve: "prime256v1",
     });
 
-    const sharedSecret = diffieHellman({
+    sharedSecret = diffieHellman({
       privateKey,
       publicKey: clientKey,
     });
 
     const salt = randomBytes(32);
 
-    try {
-      sessionKey = Buffer.from(
-        hkdfSync(
-          "sha256",
-          sharedSecret,
-          salt,
-          HKDF_INFO,
-          32
-        )
-      );
-    } finally {
-      sharedSecret.fill(0);
-    }
+    sessionKey = Buffer.from(
+      hkdfSync(
+        "sha256",
+        sharedSecret,
+        salt,
+        HKDF_INFO,
+        32
+      )
+    );
 
     const session = createCryptoSession(sessionKey);
 
@@ -106,10 +98,24 @@ router.post("/session", (req, res) => {
       message: "Unable to create crypto session.",
     });
   } finally {
+    sharedSecret?.fill(0);
     sessionKey?.fill(0);
   }
 });
 
+function createPublicKeyFromClient(clientPublicKey) {
+  const { createPublicKey } = requireCryptoModule();
+
+  return createPublicKey({
+    key: Buffer.from(clientPublicKey, "base64url"),
+    format: "der",
+    type: "spki",
+  });
+}
+
+function requireCryptoModule() {
+  return { createPublicKey };
+}
 
 router.post("/echo", (req, res) => {
   const sessionId = req.get("x-crypto-session-id");
@@ -142,6 +148,5 @@ router.post("/echo", (req, res) => {
     });
   }
 });
-
 
 export default router;
