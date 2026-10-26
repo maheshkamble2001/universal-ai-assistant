@@ -1,10 +1,7 @@
-
 import bcrypt from "bcrypt";
-import {
-  createUser,
-  findUserByEmail,
-} from "../models/userModel.js";
-import { signAccessToken } from "../utils/jwt.js";
+import { createUser, findUserByEmail } from "../models/userModel.js";
+import { signAccessToken, verifyAccessToken } from "../utils/jwt.js";
+import db from "../config/database.js";
 
 export async function register(req, res) {
   try {
@@ -42,10 +39,7 @@ export async function register(req, res) {
     }
 
     // bcrypt only processes up to 72 bytes of password input.
-    if (
-      password.length < 12 ||
-      Buffer.byteLength(password, "utf8") > 72
-    ) {
+    if (password.length < 12 || Buffer.byteLength(password, "utf8") > 72) {
       return res.status(400).json({
         success: false,
         message:
@@ -96,30 +90,27 @@ export async function register(req, res) {
     });
   }
 }
+// Keep your existing register function unchanged.
 
-export async function login(req, res) {
+export const login = async (req, res) => {
   try {
-    const { email, password } = req.body ?? {};
+    const { email, password } = req.body;
 
     if (
       typeof email !== "string" ||
       typeof password !== "string" ||
-      email.trim().length === 0 ||
-      email.trim().length > 254 ||
-      password.length === 0 ||
-      Buffer.byteLength(password, "utf8") > 72
+      !email.trim() ||
+      !password
     ) {
       return res.status(400).json({
         success: false,
-        message: "Valid email and password are required.",
+        message: "Email and password are required.",
       });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const user = findUserByEmail(cleanEmail);
+    const user = findUserByEmail(email.trim().toLowerCase());
 
-    // Use the same response for an unknown email
-    // and an incorrect password.
+    // Use the same error for an unknown email and an incorrect password.
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -127,12 +118,18 @@ export async function login(req, res) {
       });
     }
 
-    const passwordMatches = await bcrypt.compare(
-      password,
-      user.password_hash
-    );
+    if (typeof user.password_hash !== "string" || !user.password_hash) {
+      console.error("Login failed: password hash is missing from user record.");
 
-    if (!passwordMatches) {
+      return res.status(500).json({
+        success: false,
+        message: "Unable to verify account credentials.",
+      });
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+
+    if (!isPasswordValid) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password.",
@@ -142,11 +139,25 @@ export async function login(req, res) {
     if (user.is_active !== 1) {
       return res.status(403).json({
         success: false,
-        message: "This account is disabled.",
+        message: "Your account is inactive.",
       });
     }
 
-    const accessToken = signAccessToken(user);
+    const { accessToken, sessionId } = signAccessToken(user);
+    const decodedToken = verifyAccessToken(accessToken);
+
+    if (!decodedToken?.exp || !decodedToken?.sid || !sessionId) {
+      throw new Error("Invalid access token or session information.");
+    }
+
+    const expiresAt = new Date(decodedToken.exp * 1000).toISOString();
+
+    const insertSession = db.prepare(`
+      INSERT INTO auth_sessions (id, user_id, expires_at)
+      VALUES (?, ?, ?)
+    `);
+
+    insertSession.run(sessionId, user.id, expiresAt);
 
     return res.status(200).json({
       success: true,
@@ -165,11 +176,54 @@ export async function login(req, res) {
       },
     });
   } catch (error) {
-    console.error("Login failed:", error.message);
+    console.error("Login error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Unable to complete login.",
+      message: "An error occurred while logging in.",
     });
   }
-}
+};
+
+export const logout = (req, res) => {
+  try {
+    if (!req.user?.sessionId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication session is required.",
+      });
+    }
+
+    const result = db
+      .prepare(
+        `
+      UPDATE auth_sessions
+      SET is_active = 0,
+          revoked_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+        AND user_id = ?
+        AND is_active = 1
+    `,
+      )
+      .run(req.user.sessionId, req.user.id);
+
+    if (result.changes === 0) {
+      return res.status(401).json({
+        success: false,
+        message: "Session is already invalid or revoked.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Logout successful.",
+    });
+  } catch (error) {
+    console.error("Logout error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "An error occurred while logging out.",
+    });
+  }
+};

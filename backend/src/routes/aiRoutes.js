@@ -1,13 +1,13 @@
-
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { createHash } from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
 import db from "../config/database.js";
 import { decryptApiKey } from "../utils/aiProviderEncryption.js";
-import { authenticateToken } from "../middleware/authMiddleware.js";
+import authMiddleware from "../middleware/authMiddleware.js";
 import { getCryptoSessionKey } from "../services/cryptoSessionStore.js";
 import { encryptJson, decryptJson } from "../utils/crypto.js";
+import { validateProviderUrl } from "../utils/providerUrlSecurity.js";
 
 const router = express.Router();
 
@@ -18,7 +18,7 @@ function optionalAuthenticateToken(req, res, next) {
     return next();
   }
 
-  return authenticateToken(req, res, next);
+  return authMiddleware(req, res, next);
 }
 
 const MAX_MESSAGE_LENGTH = 4000;
@@ -69,10 +69,7 @@ function isReplayRequest(sessionId, encryptedPayload) {
     processedEncryptedRequests.delete(oldestKey);
   }
 
-  processedEncryptedRequests.set(
-    replayKey,
-    now + REPLAY_WINDOW_MS,
-  );
+  processedEncryptedRequests.set(replayKey, now + REPLAY_WINDOW_MS);
 
   return false;
 }
@@ -111,8 +108,7 @@ async function sendGeminiMessage(message, apiKey, model) {
     });
 
     const response = await Promise.race([request, timeoutPromise]);
-    const reply =
-      typeof response.text === "string" ? response.text.trim() : "";
+    const reply = typeof response.text === "string" ? response.text.trim() : "";
 
     if (!reply) {
       return {
@@ -132,10 +128,7 @@ async function sendGeminiMessage(message, apiKey, model) {
       },
     };
   } catch (error) {
-    if (
-      error.name === "TimeoutError" ||
-      error.name === "AbortError"
-    ) {
+    if (error.name === "TimeoutError" || error.name === "AbortError") {
       return {
         success: false,
         status: 504,
@@ -160,8 +153,136 @@ async function sendGeminiMessage(message, apiKey, model) {
   }
 }
 
-async function sendConfiguredProviderMessage(provider, message) {
-  if (!provider.base_url || !provider.default_model) {
+async function readJsonResponseLimited(response, maxBytes = 1024 * 1024) {
+  if (!response.body) {
+    throw new Error("AI provider returned an empty response body.");
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) break;
+
+      totalBytes += value.byteLength;
+
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error("AI provider response exceeded the size limit.");
+      }
+
+      chunks.push(value);
+    }
+  } catch (error) {
+    try {
+      await reader.cancel();
+    } catch {
+      // Ignore cancellation errors.
+    }
+
+    throw error;
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(combined);
+  return JSON.parse(text);
+}
+
+function getAuthorizedAIProfile(profileId, userId) {
+  if (!userId) {
+    return {
+      success: false,
+      status: 401,
+      message: "Login is required to use an AI Profile.",
+    };
+  }
+
+  const id = Number(profileId);
+
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return {
+      success: false,
+      status: 400,
+      message: "Invalid AI Profile ID.",
+    };
+  }
+
+  const profile = db
+    .prepare(
+      `
+    SELECT
+      ap.id,
+      ap.workspace_id,
+      ap.name,
+      ap.model,
+      ap.system_instructions,
+      ap.is_enabled,
+      p.id AS provider_id,
+      p.name AS provider_name,
+      p.provider_type,
+      p.base_url,
+      p.encrypted_api_key,
+      p.encryption_iv,
+      p.encryption_auth_tag,
+      p.default_model,
+      p.is_enabled AS provider_enabled
+    FROM ai_profiles ap
+    JOIN ai_providers p ON p.id = ap.provider_id
+    WHERE ap.id = ?
+      AND ap.is_enabled = 1
+      AND p.is_enabled = 1
+      AND (
+        EXISTS (
+          SELECT 1
+          FROM workspace_members wm
+          WHERE wm.workspace_id = ap.workspace_id
+            AND wm.user_id = ?
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM workspaces w
+          WHERE w.id = ap.workspace_id
+            AND w.owner_user_id = ?
+        )
+      )
+  `,
+    )
+    .get(id, userId, userId);
+
+  if (!profile) {
+    return {
+      success: false,
+      status: 404,
+      message: "AI Profile not found or unavailable.",
+    };
+  }
+
+  return {
+    success: true,
+    profile,
+  };
+}
+
+async function sendConfiguredProviderMessage(
+  provider,
+  message,
+  modelOverride,
+  systemInstructions = "",
+) {
+  const selectedModel = modelOverride || provider.default_model;
+
+  if (!provider.base_url || !selectedModel) {
     return {
       success: false,
       status: 400,
@@ -169,7 +290,24 @@ async function sendConfiguredProviderMessage(provider, message) {
     };
   }
 
-  const baseUrl = provider.base_url.replace(/\/+$/, "");
+  let baseUrl;
+
+  try {
+    baseUrl = await validateProviderUrl(
+      provider.base_url,
+      provider.provider_type,
+    );
+  } catch (error) {
+    console.error("AI provider URL validation failed:", {
+      providerId: provider.id,
+    });
+
+    return {
+      success: false,
+      status: 400,
+      message: "The configured AI provider URL is invalid or restricted.",
+    };
+  }
 
   const headers = {
     "Content-Type": "application/json",
@@ -212,24 +350,55 @@ async function sendConfiguredProviderMessage(provider, message) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT_MS,
-  );
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers,
+
       body: JSON.stringify({
-        model: provider.default_model,
-        messages: [{ role: "user", content: message }],
+        model: selectedModel,
+        messages: [
+          ...(typeof systemInstructions === "string" &&
+          systemInstructions.trim()
+            ? [{ role: "system", content: systemInstructions.trim() }]
+            : []),
+          { role: "user", content: message },
+        ],
         max_tokens: MAX_OUTPUT_TOKENS,
       }),
       signal: controller.signal,
+      redirect: "error",
     });
 
-    const result = await response.json().catch(() => null);
+    let result;
+
+    try {
+      result = await readJsonResponseLimited(response);
+    } catch (error) {
+      if (error.message === "AI provider response exceeded the size limit.") {
+        console.error("AI provider response exceeded size limit:", {
+          providerId: provider.id,
+        });
+
+        return {
+          success: false,
+          status: 502,
+          message: "AI provider returned a response that was too large.",
+        };
+      }
+
+      console.error("AI provider returned an invalid response:", {
+        providerId: provider.id,
+      });
+
+      return {
+        success: false,
+        status: 502,
+        message: "AI provider returned an invalid response.",
+      };
+    }
 
     if (!response.ok) {
       console.error("Configured AI provider request failed:", {
@@ -261,7 +430,7 @@ async function sendConfiguredProviderMessage(provider, message) {
       status: 200,
       data: {
         provider: provider.name,
-        model: provider.default_model,
+        model: selectedModel,
         reply: reply.trim(),
       },
     };
@@ -312,20 +481,45 @@ function getEnabledProvider() {
     .get();
 }
 
-async function generateAIResponse(message) {
-  let geminiError = null;
+async function generateAIResponse(message, profile = null) {
+  // When a profile is explicitly selected, use only that profile's
+  // configured provider and model. Do not silently switch providers.
+  if (profile) {
+    const result = await sendConfiguredProviderMessage(
+      profile,
+      message,
+      profile.model,
+      profile.system_instructions,
+    );
 
+    if (!result.success) {
+      return {
+        status: result.status,
+        body: {
+          success: false,
+          message: result.message,
+        },
+      };
+    }
+
+    return {
+      status: 200,
+      body: {
+        success: true,
+        message: "AI response generated successfully.",
+        data: result.data,
+      },
+    };
+  }
+
+  // Preserve the existing default behavior when no profile is selected.
+  let geminiError = null;
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
 
   if (geminiApiKey) {
-    const model =
-      process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 
-    const result = await sendGeminiMessage(
-      message,
-      geminiApiKey,
-      model,
-    );
+    const result = await sendGeminiMessage(message, geminiApiKey, model);
 
     if (result.success) {
       return {
@@ -412,12 +606,7 @@ function saveAssistantMessage(conversationId, data) {
     )
     VALUES (?, 'assistant', ?, ?, ?)
     `,
-  ).run(
-    conversationId,
-    data.reply,
-    data.provider ?? null,
-    data.model ?? null,
-  );
+  ).run(conversationId, data.reply, data.provider ?? null, data.model ?? null);
 
   db.prepare(
     `
@@ -454,7 +643,7 @@ function getOwnedConversation(conversationId, userId) {
   return db
     .prepare(
       `
-      SELECT id
+      SELECT id, profile_id
       FROM conversations
       WHERE id = ? AND user_id = ?
       `,
@@ -462,22 +651,65 @@ function getOwnedConversation(conversationId, userId) {
     .get(conversationId, userId);
 }
 
+function validateConversationProfile(conversation, requestedProfileId) {
+  const storedProfileId = conversation.profile_id ?? null;
+
+  const requestedId =
+    requestedProfileId === undefined ||
+    requestedProfileId === null ||
+    requestedProfileId === ""
+      ? null
+      : Number(requestedProfileId);
+
+  if (storedProfileId !== requestedId) {
+    return {
+      valid: false,
+      status: 409,
+      message:
+        "This conversation is linked to a different AI Profile. Start a new conversation to change profiles.",
+    };
+  }
+
+  return { valid: true };
+}
+
 /* POST /api/ai/conversations */
-router.post("/conversations", authenticateToken, (req, res, next) => {
+
+/* POST /api/ai/conversations */
+router.post("/conversations", authMiddleware, (req, res, next) => {
   try {
+    const rawProfileId = req.body?.profileId;
+    let profileId = null;
+
+    if (rawProfileId !== undefined && rawProfileId !== null && rawProfileId !== "") {
+      const profileResult = getAuthorizedAIProfile(
+        rawProfileId,
+        req.user.id,
+      );
+
+      if (!profileResult.success) {
+        return res.status(profileResult.status).json({
+          success: false,
+          message: profileResult.message,
+        });
+      }
+
+      profileId = profileResult.profile.id;
+    }
+
     const result = db
       .prepare(
         `
-        INSERT INTO conversations (user_id, title)
-        VALUES (?, ?)
+        INSERT INTO conversations (user_id, title, profile_id)
+        VALUES (?, ?, ?)
         `,
       )
-      .run(req.user.id, "New Chat");
+      .run(req.user.id, "New Chat", profileId);
 
     const conversation = db
       .prepare(
         `
-        SELECT id, title, created_at, updated_at
+        SELECT id, title, profile_id, created_at, updated_at
         FROM conversations
         WHERE id = ? AND user_id = ?
         `,
@@ -494,8 +726,11 @@ router.post("/conversations", authenticateToken, (req, res, next) => {
   }
 });
 
+
 /* GET /api/ai/conversations */
-router.get("/conversations", authenticateToken, (req, res, next) => {
+
+/* GET /api/ai/conversations */
+router.get("/conversations", authMiddleware, (req, res, next) => {
   try {
     const conversations = db
       .prepare(
@@ -503,6 +738,7 @@ router.get("/conversations", authenticateToken, (req, res, next) => {
         SELECT
           c.id,
           c.title,
+          c.profile_id,
           c.created_at,
           c.updated_at,
           (
@@ -530,100 +766,93 @@ router.get("/conversations", authenticateToken, (req, res, next) => {
   }
 });
 
+
 /* GET /api/ai/conversations/:id/messages */
-router.get(
-  "/conversations/:id/messages",
-  authenticateToken,
-  (req, res, next) => {
-    try {
-      const conversationId = Number(req.params.id);
+router.get("/conversations/:id/messages", authMiddleware, (req, res, next) => {
+  try {
+    const conversationId = Number(req.params.id);
 
-      if (!Number.isSafeInteger(conversationId) || conversationId < 1) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid conversation ID.",
-        });
-      }
+    if (!Number.isSafeInteger(conversationId) || conversationId < 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid conversation ID.",
+      });
+    }
 
-      const conversation = db
-        .prepare(
-          `
+    const conversation = db
+      .prepare(
+        `
           SELECT id, title, created_at, updated_at
           FROM conversations
           WHERE id = ? AND user_id = ?
           `,
-        )
-        .get(conversationId, req.user.id);
+      )
+      .get(conversationId, req.user.id);
 
-      if (!conversation) {
-        return res.status(404).json({
-          success: false,
-          message: "Conversation not found.",
-        });
-      }
+    if (!conversation) {
+      return res.status(404).json({
+        success: false,
+        message: "Conversation not found.",
+      });
+    }
 
-      const messages = db
-        .prepare(
-          `
+    const messages = db
+      .prepare(
+        `
           SELECT id, role, content, provider, model, created_at
           FROM messages
           WHERE conversation_id = ?
           ORDER BY id ASC
           `,
-        )
-        .all(conversationId);
+      )
+      .all(conversationId);
 
-      return res.status(200).json({
-        success: true,
-        message: "Messages retrieved successfully.",
-        data: { conversation, messages },
-      });
-    } catch (error) {
-      next(error);
-    }
-  },
-);
+    return res.status(200).json({
+      success: true,
+      message: "Messages retrieved successfully.",
+      data: { conversation, messages },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 /* DELETE /api/ai/conversations/:id */
-router.delete(
-  "/conversations/:id",
-  authenticateToken,
-  (req, res, next) => {
-    try {
-      const conversationId = Number(req.params.id);
+router.delete("/conversations/:id", authMiddleware, (req, res, next) => {
+  try {
+    const conversationId = Number(req.params.id);
 
-      if (!Number.isSafeInteger(conversationId) || conversationId < 1) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid conversation ID.",
-        });
-      }
+    if (!Number.isSafeInteger(conversationId) || conversationId < 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid conversation ID.",
+      });
+    }
 
-      const result = db
-        .prepare(
-          `
+    const result = db
+      .prepare(
+        `
           DELETE FROM conversations
           WHERE id = ? AND user_id = ?
           `,
-        )
-        .run(conversationId, req.user.id);
+      )
+      .run(conversationId, req.user.id);
 
-      if (result.changes === 0) {
-        return res.status(404).json({
-          success: false,
-          message: "Conversation not found.",
-        });
-      }
-
-      return res.status(200).json({
-        success: true,
-        message: "Conversation deleted successfully.",
+    if (result.changes === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Conversation not found.",
       });
-    } catch (error) {
-      next(error);
     }
-  },
-);
+
+    return res.status(200).json({
+      success: true,
+      message: "Conversation deleted successfully.",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 /* POST /api/ai/chat - normal JSON chat */
 router.post(
@@ -633,15 +862,29 @@ router.post(
   async (req, res, next) => {
     try {
       const message =
-        typeof req.body?.message === "string"
-          ? req.body.message.trim()
-          : "";
+        typeof req.body?.message === "string" ? req.body.message.trim() : "";
 
       if (!validateMessage(message)) {
         return res.status(400).json({
           success: false,
           message: `Message is required and must not exceed ${MAX_MESSAGE_LENGTH} characters.`,
         });
+      }
+
+      const profileId = req.body?.profileId;
+      let selectedProfile = null;
+
+      if (profileId !== undefined && profileId !== null) {
+        const profileResult = getAuthorizedAIProfile(profileId, req.user?.id);
+
+        if (!profileResult.success) {
+          return res.status(profileResult.status).json({
+            success: false,
+            message: profileResult.message,
+          });
+        }
+
+        selectedProfile = profileResult.profile;
       }
 
       const validation = validateConversationId(req.body?.conversationId);
@@ -663,17 +906,34 @@ router.post(
           });
         }
 
-        if (!getOwnedConversation(conversationId, req.user.id)) {
+                const conversation = getOwnedConversation(
+          conversationId,
+          req.user.id,
+        );
+
+        if (!conversation) {
           return res.status(404).json({
             success: false,
             message: "Conversation not found.",
           });
         }
 
+        const profileValidation = validateConversationProfile(
+          conversation,
+          selectedProfile?.id ?? null,
+        );
+
+        if (!profileValidation.valid) {
+          return res.status(profileValidation.status).json({
+            success: false,
+            message: profileValidation.message,
+          });
+        }
+
         saveUserMessage(conversationId, message);
       }
 
-      const aiResult = await generateAIResponse(message);
+      const aiResult = await generateAIResponse(message, selectedProfile);
 
       if (!aiResult.body.success) {
         return res.status(aiResult.status).json(aiResult.body);
@@ -723,9 +983,28 @@ router.post(
       const payload = decryptJson(req.body, sessionKey);
 
       const message =
-        typeof payload?.message === "string"
-          ? payload.message.trim()
-          : "";
+        typeof payload?.message === "string" ? payload.message.trim() : "";
+
+      const profileId = payload?.profileId;
+      let selectedProfile = null;
+
+      if (profileId !== undefined && profileId !== null) {
+        const profileResult = getAuthorizedAIProfile(profileId, req.user?.id);
+
+        if (!profileResult.success) {
+          return res.status(profileResult.status).json(
+            encryptJson(
+              {
+                success: false,
+                message: profileResult.message,
+              },
+              sessionKey,
+            ),
+          );
+        }
+
+        selectedProfile = profileResult.profile;
+      }
 
       if (!validateMessage(message)) {
         return res.status(400).json(
@@ -768,7 +1047,12 @@ router.post(
           );
         }
 
-        if (!getOwnedConversation(conversationId, req.user.id)) {
+                const conversation = getOwnedConversation(
+          conversationId,
+          req.user.id,
+        );
+
+        if (!conversation) {
           return res.status(404).json(
             encryptJson(
               {
@@ -779,14 +1063,31 @@ router.post(
             ),
           );
         }
+
+        const profileValidation = validateConversationProfile(
+          conversation,
+          selectedProfile?.id ?? null,
+        );
+
+        if (!profileValidation.valid) {
+          return res.status(profileValidation.status).json(
+            encryptJson(
+              {
+                success: false,
+                message: profileValidation.message,
+              },
+              sessionKey,
+            ),
+          );
+        }
       }
 
-      const aiResult = await generateAIResponse(message);
+      const aiResult = await generateAIResponse(message, selectedProfile);
 
       if (!aiResult.body.success) {
-        return res.status(aiResult.status).json(
-          encryptJson(aiResult.body, sessionKey),
-        );
+        return res
+          .status(aiResult.status)
+          .json(encryptJson(aiResult.body, sessionKey));
       }
 
       if (conversationId !== null) {
@@ -794,9 +1095,9 @@ router.post(
         saveAssistantMessage(conversationId, aiResult.body.data);
       }
 
-      return res.status(aiResult.status).json(
-        encryptJson(aiResult.body, sessionKey),
-      );
+      return res
+        .status(aiResult.status)
+        .json(encryptJson(aiResult.body, sessionKey));
     } catch (error) {
       console.error("Encrypted AI chat request failed:", {
         name: error.name,
@@ -822,5 +1123,50 @@ router.post(
     }
   },
 );
+
+/* GET /api/ai/profiles - List AI profiles available to the logged-in user */
+router.get("/profiles", authMiddleware, (req, res, next) => {
+  try {
+    const profiles = db
+      .prepare(
+        `
+      SELECT
+        ap.id,
+        ap.workspace_id,
+        ap.name,
+        ap.model,
+        p.name AS provider_name
+      FROM ai_profiles ap
+      JOIN ai_providers p ON p.id = ap.provider_id
+      WHERE ap.is_enabled = 1
+        AND p.is_enabled = 1
+        AND (
+          EXISTS (
+            SELECT 1
+            FROM workspace_members wm
+            WHERE wm.workspace_id = ap.workspace_id
+              AND wm.user_id = ?
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM workspaces w
+            WHERE w.id = ap.workspace_id
+              AND w.owner_user_id = ?
+          )
+        )
+      ORDER BY ap.name COLLATE NOCASE ASC, ap.id ASC
+    `,
+      )
+      .all(req.user.id, req.user.id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Available AI Profiles retrieved successfully.",
+      data: profiles,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 export default router;

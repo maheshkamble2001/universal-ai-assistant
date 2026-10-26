@@ -1,6 +1,6 @@
 
 import express from "express";
-import { authenticateToken } from "../middleware/authMiddleware.js";
+import authMiddleware from "../middleware/authMiddleware.js";
 import { requirePermission } from "../middleware/permissionMiddleware.js";
 import db from "../config/database.js";
 import {
@@ -16,7 +16,7 @@ import { requireMasterAdmin } from "../middleware/requireMasterAdmin.js";
 const router = express.Router();
 
 // All routes require authentication.
-router.use(authenticateToken, requireMasterAdmin);
+router.use(authMiddleware, requireMasterAdmin);
 
 // Master Admin dashboard
 router.get(
@@ -966,6 +966,349 @@ router.get(
   }
 );
 
+
+/* AI Profile management */
+
+// List AI profiles
+router.get(
+  "/ai-profiles",
+  requirePermission("ai.providers.manage"),
+  (req, res, next) => {
+    try {
+      const { page, limit } = getPagination(req.query);
+
+      const search =
+        typeof req.query.search === "string"
+          ? req.query.search.trim().slice(0, 100)
+          : "";
+
+      const conditions = [];
+      const params = [];
+
+      if (search) {
+        conditions.push(
+          "(p.name LIKE ? OR p.model LIKE ? OR w.name LIKE ?)"
+        );
+
+        const value = `%${search}%`;
+        params.push(value, value, value);
+      }
+
+      const whereClause = conditions.length
+        ? `WHERE ${conditions.join(" AND ")}`
+        : "";
+
+      const count = db.prepare(`
+        SELECT COUNT(*) AS total
+        FROM ai_profiles p
+        JOIN workspaces w ON w.id = p.workspace_id
+        JOIN ai_providers ap ON ap.id = p.provider_id
+        ${whereClause}
+      `).get(...params);
+
+      const totalRecords = count.total;
+      const totalPages = Math.ceil(totalRecords / limit);
+      const currentPage =
+        totalPages === 0 ? 1 : Math.min(page, totalPages);
+      const offset = (currentPage - 1) * limit;
+
+      const profiles = db.prepare(`
+        SELECT
+          p.id,
+          p.workspace_id,
+          w.name AS workspace_name,
+          p.name,
+          p.provider_id,
+          ap.name AS provider_name,
+          p.model,
+          p.system_instructions,
+          p.is_enabled,
+          p.created_by,
+          p.created_at,
+          p.updated_at
+        FROM ai_profiles p
+        JOIN workspaces w ON w.id = p.workspace_id
+        JOIN ai_providers ap ON ap.id = p.provider_id
+        ${whereClause}
+        ORDER BY p.id DESC
+        LIMIT ? OFFSET ?
+      `).all(...params, limit, offset);
+
+      return res.status(200).json({
+        success: true,
+        message: "AI profiles retrieved successfully.",
+        data: profiles,
+        pagination: getPaginationMetadata(
+          currentPage,
+          limit,
+          totalRecords
+        ),
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// Create AI profile
+router.post(
+  "/ai-profiles",
+  requirePermission("ai.providers.manage"),
+  (req, res, next) => {
+    try {
+      const workspaceId = Number(req.body?.workspaceId);
+      const providerId = Number(req.body?.providerId);
+
+      const name =
+        typeof req.body?.name === "string"
+          ? req.body.name.trim()
+          : "";
+
+      const model =
+        typeof req.body?.model === "string"
+          ? req.body.model.trim()
+          : "";
+
+      const systemInstructions =
+        typeof req.body?.systemInstructions === "string"
+          ? req.body.systemInstructions.trim()
+          : "";
+
+      if (
+        !Number.isSafeInteger(workspaceId) ||
+        workspaceId <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "A valid workspace ID is required.",
+        });
+      }
+
+      if (
+        !Number.isSafeInteger(providerId) ||
+        providerId <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "A valid provider ID is required.",
+        });
+      }
+
+      if (name.length < 2 || name.length > 100) {
+        return res.status(400).json({
+          success: false,
+          message: "Profile name must be between 2 and 100 characters.",
+        });
+      }
+
+      if (model.length < 1 || model.length > 200) {
+        return res.status(400).json({
+          success: false,
+          message: "Model must be between 1 and 200 characters.",
+        });
+      }
+
+      if (systemInstructions.length > 10000) {
+        return res.status(400).json({
+          success: false,
+          message: "System instructions must not exceed 10000 characters.",
+        });
+      }
+
+      const workspace = db.prepare(`
+        SELECT id
+        FROM workspaces
+        WHERE id = ?
+      `).get(workspaceId);
+
+      if (!workspace) {
+        return res.status(404).json({
+          success: false,
+          message: "Workspace not found.",
+        });
+      }
+
+      const provider = db.prepare(`
+        SELECT id, name, default_model, is_enabled
+        FROM ai_providers
+        WHERE id = ?
+      `).get(providerId);
+
+      if (!provider) {
+        return res.status(404).json({
+          success: false,
+          message: "AI provider not found.",
+        });
+      }
+
+      if (provider.is_enabled !== 1) {
+        return res.status(400).json({
+          success: false,
+          message: "Enable the AI provider before assigning it to a profile.",
+        });
+      }
+
+      const duplicate = db.prepare(`
+        SELECT id
+        FROM ai_profiles
+        WHERE workspace_id = ? AND name = ?
+      `).get(workspaceId, name);
+
+      if (duplicate) {
+        return res.status(409).json({
+          success: false,
+          message: "A profile with this name already exists in this workspace.",
+        });
+      }
+
+      const result = db.prepare(`
+        INSERT INTO ai_profiles (
+          workspace_id,
+          name,
+          provider_id,
+          model,
+          system_instructions,
+          is_enabled,
+          created_by
+        )
+        VALUES (?, ?, ?, ?, ?, 0, ?)
+      `).run(
+        workspaceId,
+        name,
+        providerId,
+        model,
+        systemInstructions,
+        req.user.id
+      );
+
+      const profile = db.prepare(`
+        SELECT
+          p.id,
+          p.workspace_id,
+          w.name AS workspace_name,
+          p.name,
+          p.provider_id,
+          ap.name AS provider_name,
+          p.model,
+          p.system_instructions,
+          p.is_enabled,
+          p.created_by,
+          p.created_at,
+          p.updated_at
+        FROM ai_profiles p
+        JOIN workspaces w ON w.id = p.workspace_id
+        JOIN ai_providers ap ON ap.id = p.provider_id
+        WHERE p.id = ?
+      `).get(Number(result.lastInsertRowid));
+
+      return res.status(201).json({
+        success: true,
+        message: "AI profile created successfully. It is disabled by default.",
+        data: profile,
+      });
+    } catch (error) {
+      if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+        return res.status(409).json({
+          success: false,
+          message: "A profile with this name already exists in this workspace.",
+        });
+      }
+
+      next(error);
+    }
+  }
+);
+
+
+/* AI Profile status management */
+router.patch(
+  "/ai-profiles/:id/status",
+  requirePermission("ai.providers.manage"),
+  (req, res, next) => {
+    try {
+      const id = Number(req.params.id);
+      const isEnabled = req.body?.isEnabled;
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "A valid AI profile ID is required.",
+        });
+      }
+
+      if (typeof isEnabled !== "boolean") {
+        return res.status(400).json({
+          success: false,
+          message: "isEnabled must be a boolean value.",
+        });
+      }
+
+      const profile = db.prepare(`
+        SELECT id, name, provider_id
+        FROM ai_profiles
+        WHERE id = ?
+      `).get(id);
+
+      if (!profile) {
+        return res.status(404).json({
+          success: false,
+          message: "AI profile not found.",
+        });
+      }
+
+      if (isEnabled) {
+        const provider = db.prepare(`
+          SELECT id
+          FROM ai_providers
+          WHERE id = ? AND is_enabled = 1
+        `).get(profile.provider_id);
+
+        if (!provider) {
+          return res.status(400).json({
+            success: false,
+            message: "Enable the associated AI provider first.",
+          });
+        }
+      }
+
+      db.prepare(`
+        UPDATE ai_profiles
+        SET is_enabled = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(isEnabled ? 1 : 0, id);
+
+      const updated = db.prepare(`
+        SELECT
+          p.id,
+          p.workspace_id,
+          w.name AS workspace_name,
+          p.name,
+          p.provider_id,
+          ap.name AS provider_name,
+          p.model,
+          p.system_instructions,
+          p.is_enabled,
+          p.created_by,
+          p.created_at,
+          p.updated_at
+        FROM ai_profiles p
+        JOIN workspaces w ON w.id = p.workspace_id
+        JOIN ai_providers ap ON ap.id = p.provider_id
+        WHERE p.id = ?
+      `).get(id);
+
+      return res.status(200).json({
+        success: true,
+        message: isEnabled
+          ? "AI profile enabled successfully."
+          : "AI profile disabled successfully.",
+        data: updated,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 
 export default router;

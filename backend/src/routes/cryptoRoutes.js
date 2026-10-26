@@ -117,36 +117,43 @@ function requireCryptoModule() {
   return { createPublicKey };
 }
 
-router.post("/echo", (req, res) => {
-  const sessionId = req.get("x-crypto-session-id");
-  const key = getCryptoSessionKey(sessionId);
 
-  if (!key) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or expired crypto session.",
-    });
-  }
 
-  try {
-    const receivedData = decryptJson(req.body, key);
+if (process.env.NODE_ENV !== "production") {
+  router.post("/echo", (req, res) => {
+    const sessionId = req.get("x-crypto-session-id");
+    const key = getCryptoSessionKey(sessionId);
 
-    const encryptedResponse = encryptJson(
-      {
-        success: true,
-        message: "Encrypted communication successful.",
-        receivedData,
-      },
-      key
-    );
+    if (!key) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired crypto session.",
+      });
+    }
 
-    return res.status(200).json(encryptedResponse);
-  } catch (error) {
-    return res.status(400).json({
-      success: false,
-      message: "Unable to process encrypted payload.",
-    });
-  }
-});
+    try {
+      const receivedData = decryptJson(req.body, key);
+
+      const encryptedResponse = encryptJson(
+        {
+          success: true,
+          message: "Encrypted communication successful.",
+          receivedData,
+        },
+        key,
+      );
+
+      return res.status(200).json(encryptedResponse);
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "Unable to process encrypted payload.",
+      });
+    } finally {
+      key.fill(0);
+    }
+  });
+}
+
 
 export default router;

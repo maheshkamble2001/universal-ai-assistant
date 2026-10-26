@@ -1,97 +1,122 @@
 
 import { verifyAccessToken } from "../utils/jwt.js";
-import { findUserById } from "../models/userModel.js";
+import db from "../config/database.js";
 
-export function authenticateToken(req, res, next) {
-  const authHeader = req.get("Authorization");
-
-  // 1. Authorization header check
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({
-      success: false,
-      message: "Authentication required. Please provide a Bearer token.",
-    });
-  }
-
-  const token = authHeader.slice(7).trim();
-
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      message: "Access token is missing.",
-    });
-  }
-
-  // 2. Verify JWT signature, issuer, audience and expiry
-  let payload;
-
+export const authMiddleware = (req, res, next) => {
   try {
-    payload = verifyAccessToken(token);
-  } catch (error) {
-    if (error.name === "TokenExpiredError") {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
         success: false,
-        message: "Access token has expired. Please log in again.",
+        message: "Authentication token is required.",
       });
     }
 
+    const token = authHeader.slice(7).trim();
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication token is required.",
+      });
+    }
+
+    const decoded = verifyAccessToken(token);
+
+    if (!decoded?.sub || !decoded?.sid) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication token.",
+      });
+    }
+
+    const userId = Number(decoded.sub);
+
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication token.",
+      });
+    }
+
+    const session = db.prepare(`
+      SELECT
+        s.id AS session_id,
+        s.user_id,
+        s.is_active AS session_is_active,
+        s.expires_at,
+        u.full_name,
+        u.email,
+        u.role_id,
+        u.is_master_admin,
+        u.is_active AS user_is_active
+      FROM auth_sessions s
+      INNER JOIN users u ON u.id = s.user_id
+      WHERE s.id = ? AND s.user_id = ?
+      LIMIT 1
+    `).get(decoded.sid, userId);
+
+    if (!session || session.session_is_active !== 1) {
+      return res.status(401).json({
+        success: false,
+        message: "Session is invalid or has been revoked. Please log in again.",
+      });
+    }
+
+    if (session.user_is_active !== 1) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account is inactive.",
+      });
+    }
+
+    const expiresAt = Date.parse(session.expires_at);
+
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      db.prepare(`
+        UPDATE auth_sessions
+        SET is_active = 0,
+            revoked_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND is_active = 1
+      `).run(session.session_id);
+
+      return res.status(401).json({
+        success: false,
+        message: "Session has expired. Please log in again.",
+      });
+    }
+
+    req.user = {
+      id: session.user_id,
+      userId: session.user_id,
+      name: session.full_name,
+      email: session.email,
+      roleId: session.role_id,
+      isMasterAdmin: session.is_master_admin === 1,
+      sessionId: session.session_id,
+    };
+
+    next();
+  } catch (error) {
     if (
       error.name === "JsonWebTokenError" ||
+      error.name === "TokenExpiredError" ||
       error.name === "NotBeforeError"
     ) {
       return res.status(401).json({
         success: false,
-        message: "Invalid access token.",
+        message: "Invalid or expired authentication token.",
       });
     }
 
-    // Configuration or unexpected errors should reach Express
-    return next(error);
-  }
+    console.error("Authentication middleware error:", error);
 
-  // 3. Validate the subject (user ID)
-  if (
-    typeof payload.sub !== "string" ||
-    !/^[1-9]\d*$/.test(payload.sub)
-  ) {
-    return res.status(401).json({
+    return res.status(500).json({
       success: false,
-      message: "Invalid access token subject.",
+      message: "An error occurred during authentication.",
     });
   }
+};
 
-  // 4. Fetch the current user from SQLite
-  let user;
-
-  try {
-    user = findUserById(Number(payload.sub));
-  } catch (error) {
-    return next(error);
-  }
-
-  if (!user) {
-    return res.status(401).json({
-      success: false,
-      message: "User account not found.",
-    });
-  }
-
-  // 5. Reject disabled accounts
-  if (user.is_active !== 1) {
-    return res.status(401).json({
-      success: false,
-      message: "Your account is inactive. Please contact the administrator.",
-    });
-  }
-
-  // 6. Trust current database values, not role claims in the JWT
-  req.user = {
-    id: user.id,
-    email: user.email,
-    roleId: user.role_id,
-    isMasterAdmin: user.is_master_admin === 1,
-    createdAt: user.created_at,
-  };
-
-  next();
-}
+export default authMiddleware;

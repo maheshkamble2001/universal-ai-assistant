@@ -1,37 +1,47 @@
-
 import jwt from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
 
-function getJwtSecret() {
+const JWT_ISSUER = "universal-ai-assistant";
+const JWT_AUDIENCE = "universal-ai-assistant-api";
+const JWT_ALGORITHM = "HS256";
+
+const getJwtSecret = () => {
   const secret = process.env.JWT_SECRET;
 
-  if (!secret || secret.length < 64) {
-    throw new Error("JWT_SECRET must contain at least 64 characters.");
+  if (!secret) {
+    throw new Error("JWT_SECRET is not configured.");
   }
 
   return secret;
-}
+};
 
-export function signAccessToken(user) {
-  return jwt.sign(
+export const signAccessToken = (user, sessionId = randomUUID()) => {
+  const accessToken = jwt.sign(
     {
       roleId: user.role_id,
       isMasterAdmin: user.is_master_admin === 1,
+      sid: sessionId,
     },
     getJwtSecret(),
     {
-      subject: String(user.id),
-      issuer: "universal-ai-assistant",
-      audience: "universal-ai-assistant-api",
+      algorithm: JWT_ALGORITHM,
       expiresIn: process.env.JWT_EXPIRES_IN || "15m",
-      algorithm: "HS256",
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+      subject: String(user.id),
     }
   );
-}
 
-export function verifyAccessToken(token) {
+  return {
+    accessToken,
+    sessionId,
+  };
+};
+
+export const verifyAccessToken = (token) => {
   return jwt.verify(token, getJwtSecret(), {
-    issuer: "universal-ai-assistant",
-    audience: "universal-ai-assistant-api",
-    algorithms: ["HS256"],
+    algorithms: [JWT_ALGORITHM],
+    issuer: JWT_ISSUER,
+    audience: JWT_AUDIENCE,
   });
-}
+};

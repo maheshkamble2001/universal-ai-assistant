@@ -67,6 +67,40 @@ const initializeDatabase = db.transaction(() => {
       FOREIGN KEY (user_id)
         REFERENCES users(id) ON DELETE CASCADE
     );
+
+    
+CREATE TABLE IF NOT EXISTS ai_profiles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+  workspace_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  provider_id INTEGER NOT NULL,
+  model TEXT NOT NULL,
+  system_instructions TEXT NOT NULL DEFAULT '',
+
+  is_enabled INTEGER NOT NULL DEFAULT 0
+    CHECK (is_enabled IN (0, 1)),
+
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  UNIQUE (workspace_id, name),
+
+  FOREIGN KEY (workspace_id)
+    REFERENCES workspaces(id)
+    ON DELETE CASCADE,
+
+  FOREIGN KEY (provider_id)
+    REFERENCES ai_providers(id)
+    ON DELETE RESTRICT,
+
+  FOREIGN KEY (created_by)
+    REFERENCES users(id)
+    ON DELETE SET NULL
+);
+
+
     CREATE TABLE IF NOT EXISTS conversations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL,
@@ -97,6 +131,21 @@ CREATE TABLE IF NOT EXISTS messages (
 
 CREATE INDEX IF NOT EXISTS idx_messages_conversation_created
 ON messages(conversation_id, created_at, id);
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  is_active INTEGER NOT NULL DEFAULT 1
+    CHECK (is_active IN (0, 1)),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at TEXT NOT NULL,
+  revoked_at TEXT,
+  FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_user
+ON auth_sessions(user_id);
   `);
 
   const insertRole = db.prepare(`
