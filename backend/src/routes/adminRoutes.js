@@ -1311,5 +1311,127 @@ router.patch(
   }
 );
 
+// Register a new AI model
+router.post(
+  "/ai-models",
+  requirePermission("ai.providers.manage"),
+  (req, res, next) => {
+    try {
+      const providerId = Number(req.body?.providerId);
+
+      const modelKey =
+        typeof req.body?.modelKey === "string"
+          ? req.body.modelKey.trim()
+          : "";
+
+      const displayName =
+        typeof req.body?.displayName === "string"
+          ? req.body.displayName.trim()
+          : "";
+
+      const versionLabel =
+        typeof req.body?.versionLabel === "string"
+          ? req.body.versionLabel.trim()
+          : "";
+
+      if (!Number.isSafeInteger(providerId) || providerId <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "A valid provider ID is required.",
+        });
+      }
+
+      if (!modelKey || modelKey.length > 200) {
+        return res.status(400).json({
+          success: false,
+          message: "Model key is required and must not exceed 200 characters.",
+        });
+      }
+
+      if (!displayName || displayName.length > 100) {
+        return res.status(400).json({
+          success: false,
+          message: "Display name is required and must not exceed 100 characters.",
+        });
+      }
+
+      if (versionLabel.length > 100) {
+        return res.status(400).json({
+          success: false,
+          message: "Version label must not exceed 100 characters.",
+        });
+      }
+
+      const provider = db.prepare(`
+        SELECT id, name, is_enabled
+        FROM ai_providers
+        WHERE id = ?
+      `).get(providerId);
+
+      if (!provider) {
+        return res.status(404).json({
+          success: false,
+          message: "AI provider not found.",
+        });
+      }
+
+      if (provider.is_enabled !== 1) {
+        return res.status(400).json({
+          success: false,
+          message: "Enable the provider before registering its model.",
+        });
+      }
+
+      const result = db.prepare(`
+        INSERT INTO ai_models (
+          provider_id,
+          model_key,
+          display_name,
+          version_label,
+          configuration_json,
+          is_enabled,
+          last_test_status,
+          created_by
+        )
+        VALUES (?, ?, ?, ?, '{}', 0, 'unknown', ?)
+      `).run(
+        providerId,
+        modelKey,
+        displayName,
+        versionLabel || null,
+        req.user.id
+      );
+
+      const model = db.prepare(`
+        SELECT
+          id,
+          provider_id,
+          model_key,
+          display_name,
+          version_label,
+          is_enabled,
+          last_test_status,
+          created_at
+        FROM ai_models
+        WHERE id = ?
+      `).get(Number(result.lastInsertRowid));
+
+      return res.status(201).json({
+        success: true,
+        message: "AI model registered successfully. It is disabled until tested and enabled by Master Admin.",
+        data: model,
+      });
+    } catch (error) {
+      if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+        return res.status(409).json({
+          success: false,
+          message: "This model is already registered for the selected provider.",
+        });
+      }
+
+      next(error);
+    }
+  }
+);
 
 export default router;
