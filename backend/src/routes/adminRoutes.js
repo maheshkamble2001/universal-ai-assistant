@@ -11,6 +11,7 @@ import {
   encryptApiKey,
 } from "../utils/aiProviderEncryption.js";
 import { testAiProvider } from "../utils/testAiProvider.js";
+import { sendConfiguredProviderMessage } from "../utils/configuredProviderRequest.js";
 import { requireMasterAdmin } from "../middleware/requireMasterAdmin.js";
 
 const router = express.Router();

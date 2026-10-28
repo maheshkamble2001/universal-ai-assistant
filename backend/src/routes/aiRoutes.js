@@ -8,6 +8,7 @@ import authMiddleware from "../middleware/authMiddleware.js";
 import { getCryptoSessionKey } from "../services/cryptoSessionStore.js";
 import { encryptJson, decryptJson } from "../utils/crypto.js";
 import { validateProviderUrl } from "../utils/providerUrlSecurity.js";
+import { sendConfiguredProviderMessage } from "../utils/configuredProviderRequest.js";
 
 const router = express.Router();
 
@@ -274,191 +275,6 @@ function getAuthorizedAIProfile(profileId, userId) {
   };
 }
 
-async function sendConfiguredProviderMessage(
-  provider,
-  message,
-  modelOverride,
-  systemInstructions = "",
-) {
-  const selectedModel = modelOverride || provider.default_model;
-
-  if (!provider.base_url || !selectedModel) {
-    return {
-      success: false,
-      status: 400,
-      message: "The selected AI provider is not fully configured.",
-    };
-  }
-
-  let baseUrl;
-
-  try {
-    baseUrl = await validateProviderUrl(
-      provider.base_url,
-      provider.provider_type,
-    );
-  } catch (error) {
-    console.error("AI provider URL validation failed:", {
-      providerId: provider.id,
-    });
-
-    return {
-      success: false,
-      status: 400,
-      message: "The configured AI provider URL is invalid or restricted.",
-    };
-  }
-
-  const headers = {
-    "Content-Type": "application/json",
-  };
-
-  if (provider.provider_type === "external") {
-    if (
-      !provider.encrypted_api_key ||
-      !provider.encryption_iv ||
-      !provider.encryption_auth_tag
-    ) {
-      return {
-        success: false,
-        status: 400,
-        message: "The selected provider has no API key configured.",
-      };
-    }
-
-    let apiKey;
-
-    try {
-      apiKey = decryptApiKey({
-        encryptedApiKey: provider.encrypted_api_key,
-        iv: provider.encryption_iv,
-        authTag: provider.encryption_auth_tag,
-      });
-    } catch {
-      console.error("AI provider key decryption failed:", {
-        providerId: provider.id,
-      });
-
-      return {
-        success: false,
-        status: 500,
-        message: "Unable to use the configured AI provider.",
-      };
-    }
-
-    headers.Authorization = `Bearer ${apiKey}`;
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers,
-
-      body: JSON.stringify({
-        model: selectedModel,
-        messages: [
-          ...(typeof systemInstructions === "string" &&
-          systemInstructions.trim()
-            ? [{ role: "system", content: systemInstructions.trim() }]
-            : []),
-          { role: "user", content: message },
-        ],
-        max_tokens: MAX_OUTPUT_TOKENS,
-      }),
-      signal: controller.signal,
-      redirect: "error",
-    });
-
-    let result;
-
-    try {
-      result = await readJsonResponseLimited(response);
-    } catch (error) {
-      if (error.message === "AI provider response exceeded the size limit.") {
-        console.error("AI provider response exceeded size limit:", {
-          providerId: provider.id,
-        });
-
-        return {
-          success: false,
-          status: 502,
-          message: "AI provider returned a response that was too large.",
-        };
-      }
-
-      console.error("AI provider returned an invalid response:", {
-        providerId: provider.id,
-      });
-
-      return {
-        success: false,
-        status: 502,
-        message: "AI provider returned an invalid response.",
-      };
-    }
-
-    if (!response.ok) {
-      console.error("Configured AI provider request failed:", {
-        providerId: provider.id,
-        status: response.status,
-        errorCode: result?.error?.code || null,
-        errorType: result?.error?.type || null,
-      });
-
-      return {
-        success: false,
-        status: 502,
-        message: "AI provider request failed. Check provider settings.",
-      };
-    }
-
-    const reply = result?.choices?.[0]?.message?.content;
-
-    if (typeof reply !== "string" || !reply.trim()) {
-      return {
-        success: false,
-        status: 502,
-        message: "The AI provider returned an unexpected response.",
-      };
-    }
-
-    return {
-      success: true,
-      status: 200,
-      data: {
-        provider: provider.name,
-        model: selectedModel,
-        reply: reply.trim(),
-      },
-    };
-  } catch (error) {
-    if (error.name === "AbortError") {
-      return {
-        success: false,
-        status: 504,
-        message: "AI provider request timed out.",
-      };
-    }
-
-    console.error("Configured AI provider connection error:", {
-      providerId: provider.id,
-      name: error.name,
-      code: error.cause?.code || null,
-    });
-
-    return {
-      success: false,
-      status: 502,
-      message: "Unable to connect to the configured AI provider.",
-    };
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 function getEnabledProvider() {
   return db
     .prepare(
@@ -493,6 +309,13 @@ async function generateAIResponse(message, profile = null) {
     );
 
     if (!result.success) {
+      console.error("Selected AI profile request failed:", {
+        profileId: profile.id,
+        providerId: profile.provider_id,
+        model: profile.model,
+        status: result.status,
+        message: result.message,
+      });
       return {
         status: result.status,
         body: {
@@ -681,11 +504,12 @@ router.post("/conversations", authMiddleware, (req, res, next) => {
     const rawProfileId = req.body?.profileId;
     let profileId = null;
 
-    if (rawProfileId !== undefined && rawProfileId !== null && rawProfileId !== "") {
-      const profileResult = getAuthorizedAIProfile(
-        rawProfileId,
-        req.user.id,
-      );
+    if (
+      rawProfileId !== undefined &&
+      rawProfileId !== null &&
+      rawProfileId !== ""
+    ) {
+      const profileResult = getAuthorizedAIProfile(rawProfileId, req.user.id);
 
       if (!profileResult.success) {
         return res.status(profileResult.status).json({
@@ -726,7 +550,6 @@ router.post("/conversations", authMiddleware, (req, res, next) => {
   }
 });
 
-
 /* GET /api/ai/conversations */
 
 /* GET /api/ai/conversations */
@@ -765,7 +588,6 @@ router.get("/conversations", authMiddleware, (req, res, next) => {
     next(error);
   }
 });
-
 
 /* GET /api/ai/conversations/:id/messages */
 router.get("/conversations/:id/messages", authMiddleware, (req, res, next) => {
@@ -906,10 +728,7 @@ router.post(
           });
         }
 
-                const conversation = getOwnedConversation(
-          conversationId,
-          req.user.id,
-        );
+        const conversation = getOwnedConversation(conversationId, req.user.id);
 
         if (!conversation) {
           return res.status(404).json({
@@ -1047,10 +866,7 @@ router.post(
           );
         }
 
-                const conversation = getOwnedConversation(
-          conversationId,
-          req.user.id,
-        );
+        const conversation = getOwnedConversation(conversationId, req.user.id);
 
         if (!conversation) {
           return res.status(404).json(
