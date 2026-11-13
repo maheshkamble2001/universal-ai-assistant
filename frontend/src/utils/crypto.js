@@ -231,20 +231,38 @@ async function readResponseBody(response, sessionKey) {
 }
 
 
+
+
 export async function sendEncryptedChat(
   message,
   {
     conversationId,
     accessToken,
+    profileId,
+    responseLanguage = "auto",
   } = {},
 ) {
+  // Validate the requested response language.
+  const allowedLanguages = ["auto", "en", "mr", "hi"];
+
+  if (!allowedLanguages.includes(responseLanguage)) {
+    throw new Error("Invalid response language.");
+  }
+
   // Create a fresh session for this request.
   const session = await createSession();
 
-  const requestData = { message };
+  const requestData = {
+    message,
+    responseLanguage,
+  };
 
   if (conversationId !== undefined && conversationId !== null) {
     requestData.conversationId = conversationId;
+  }
+
+  if (profileId !== undefined && profileId !== null) {
+    requestData.profileId = profileId;
   }
 
   const encryptedPayload = await encryptJson(
@@ -269,6 +287,8 @@ export async function sendEncryptedChat(
 
   return readResponseBody(response, session.sessionKey);
 }
+
+
 
 export async function testEncryptedEcho(
   message = "Hello from React",

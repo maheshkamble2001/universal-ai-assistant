@@ -1,41 +1,58 @@
+
 import { hasPermission } from "../models/permissionModel.js";
+import {
+  UnauthorizedError,
+  ForbiddenError,
+} from "../core/errors/AppError.js";
 
+/**
+ * Checks whether the authenticated user has a specific permission.
+ *
+ * Authentication middleware must run before this middleware.
+ *
+ * @param {string} permissionName
+ * @returns {Function}
+ */
 export function requirePermission(permissionName) {
-  return function (req, res, next) {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication required.",
-      });
-    }
+  if (
+    typeof permissionName !== "string" ||
+    !permissionName.trim()
+  ) {
+    throw new TypeError("A valid permission name is required.");
+  }
 
+  return async function (req, res, next) {
     try {
-      const permission = hasPermission(
+      if (!req.user) {
+        throw new UnauthorizedError("Authentication required.");
+      }
+
+      const permission = await hasPermission(
         req.user.roleId,
-        permissionName
+        permissionName.trim()
       );
 
       if (!permission) {
-        return res.status(403).json({
-          success: false,
-          message: "You do not have permission to perform this action.",
-        });
+        throw new ForbiddenError(
+          "You do not have permission to perform this action."
+        );
       }
 
-      // MASTER_ADMIN role साठी अतिरिक्त सुरक्षा तपासणी
+      // Additional Master Admin verification
       if (
         permission.role_name === "MASTER_ADMIN" &&
         req.user.isMasterAdmin !== true
       ) {
-        return res.status(403).json({
-          success: false,
-          message: "Master Admin privileges are required.",
-        });
+        throw new ForbiddenError(
+          "Master Admin privileges are required."
+        );
       }
 
-      next();
+      return next();
     } catch (error) {
-      next(error);
+      return next(error);
     }
   };
 }
+
+export default requirePermission;

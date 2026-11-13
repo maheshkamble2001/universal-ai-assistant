@@ -1,121 +1,144 @@
-
 import { verifyAccessToken } from "../utils/jwt.js";
-import db from "../config/database.js";
+import { AuthSession, User } from "../database/models/index.js";
 
-export const authMiddleware = (req, res, next) => {
+import {
+  AppError,
+  UnauthorizedError,
+  ForbiddenError,
+} from "../core/errors/AppError.js";
+
+export const authMiddleware = async (req, res, next) => {
   try {
+    // 1. Validate Authorization header
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication token is required.",
-      });
+      throw new UnauthorizedError("Authentication token is required.");
     }
 
     const token = authHeader.slice(7).trim();
 
     if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication token is required.",
-      });
+      throw new UnauthorizedError("Authentication token is required.");
     }
 
-    const decoded = verifyAccessToken(token);
+    // 2. Verify JWT
+    let decoded;
 
+    try {
+      decoded = verifyAccessToken(token);
+    } catch (error) {
+      if (
+        ["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(
+          error.name,
+        )
+      ) {
+        throw new UnauthorizedError("Invalid or expired authentication token.");
+      }
+
+      throw error;
+    }
+
+    // 3. Validate token payload
     if (!decoded?.sub || !decoded?.sid) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid authentication token.",
-      });
+      throw new UnauthorizedError("Invalid authentication token.");
     }
 
     const userId = Number(decoded.sub);
 
     if (!Number.isSafeInteger(userId) || userId <= 0) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid authentication token.",
-      });
+      throw new UnauthorizedError("Invalid authentication token.");
     }
 
-    const session = db.prepare(`
-      SELECT
-        s.id AS session_id,
-        s.user_id,
-        s.is_active AS session_is_active,
-        s.expires_at,
-        u.full_name,
-        u.email,
-        u.role_id,
-        u.is_master_admin,
-        u.is_active AS user_is_active
-      FROM auth_sessions s
-      INNER JOIN users u ON u.id = s.user_id
-      WHERE s.id = ? AND s.user_id = ?
-      LIMIT 1
-    `).get(decoded.sid, userId);
+    // 4. Find session and associated user in one query
+    const session = await AuthSession.findOne({
+      where: {
+        id: decoded.sid,
+        user_id: userId,
+      },
+      attributes: ["id", "user_id", "is_active", "expires_at"],
+      include: [
+        {
+          model: User,
+          as: "User",
+          required: true,
+          attributes: [
+            "id",
+            "full_name",
+            "email",
+            "role_id",
+            "is_master_admin",
+            "is_active",
+          ],
+        },
+      ],
+    });
 
-    if (!session || session.session_is_active !== 1) {
-      return res.status(401).json({
-        success: false,
-        message: "Session is invalid or has been revoked. Please log in again.",
-      });
+    if (!session || session.is_active !== 1) {
+      throw new UnauthorizedError(
+        "Session is invalid or has been revoked. Please log in again.",
+      );
     }
 
-    if (session.user_is_active !== 1) {
-      return res.status(403).json({
-        success: false,
-        message: "Your account is inactive.",
-      });
-    }
+    const user = session.User;
 
+    if (user.is_active !== 1) {
+      throw new ForbiddenError("Your account is inactive.");
+    }
+    
+    // 6. Check session expiry
     const expiresAt = Date.parse(session.expires_at);
 
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-      db.prepare(`
-        UPDATE auth_sessions
-        SET is_active = 0,
-            revoked_at = CURRENT_TIMESTAMP
-        WHERE id = ? AND is_active = 1
-      `).run(session.session_id);
+      await AuthSession.update(
+        {
+          is_active: 0,
+          revoked_at: new Date().toISOString(),
+        },
+        {
+          where: {
+            id: session.id,
+            is_active: 1,
+          },
+        },
+      );
 
-      return res.status(401).json({
-        success: false,
-        message: "Session has expired. Please log in again.",
-      });
+      throw new UnauthorizedError("Session has expired. Please log in again.");
     }
 
+    // 7. Attach authenticated user to request
     req.user = {
-      id: session.user_id,
-      userId: session.user_id,
-      name: session.full_name,
-      email: session.email,
-      roleId: session.role_id,
-      isMasterAdmin: session.is_master_admin === 1,
-      sessionId: session.session_id,
+      id: user.id,
+      userId: user.id,
+      name: user.full_name,
+      email: user.email,
+      roleId: user.role_id,
+      isMasterAdmin: user.is_master_admin === 1,
+      sessionId: session.id,
     };
 
-    next();
+    return next();
   } catch (error) {
     if (
-      error.name === "JsonWebTokenError" ||
-      error.name === "TokenExpiredError" ||
-      error.name === "NotBeforeError"
+      error instanceof UnauthorizedError ||
+      error instanceof ForbiddenError ||
+      error instanceof AppError
     ) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid or expired authentication token.",
-      });
+      return next(error);
     }
 
-    console.error("Authentication middleware error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "An error occurred during authentication.",
+    console.error("Authentication middleware error:", {
+      name: error?.name,
+      message: error?.message,
     });
+
+    return next(
+      new AppError(
+        "An error occurred during authentication.",
+        500,
+        "AUTHENTICATION_ERROR",
+      ),
+    );
   }
 };
 

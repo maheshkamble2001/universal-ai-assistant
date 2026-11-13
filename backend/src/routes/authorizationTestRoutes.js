@@ -1,8 +1,8 @@
 
 import express from "express";
-import { requireRole } from "../middleware/roleMiddleware.js";
-import { requirePermission } from "../middleware/permissionMiddleware.js";
-import authMiddleware from "../middleware/authMiddleware.js";
+import { requireRole } from "../../middleware/roleMiddleware.js";
+import { requirePermission } from "../../middleware/permissionMiddleware.js";
+import authMiddleware from "../../middleware/authMiddleware.js";
 
 const router = express.Router();
 

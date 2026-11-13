@@ -1,10 +1,51 @@
-
 import { decryptApiKey } from "./aiProviderEncryption.js";
 import { validateProviderUrl } from "./providerUrlSecurity.js";
 
 const REQUEST_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_TOKENS = 2048;
 const MAX_PROVIDER_RESPONSE_BYTES = 1024 * 1024;
+
+// Conversation context limits
+const MAX_CONTEXT_MESSAGES = 15;
+const MAX_CONTEXT_MESSAGE_CHARS = 4000;
+const MAX_CONTEXT_TOTAL_CHARS = 20000;
+
+function prepareConversationHistory(conversationMessages = []) {
+  if (!Array.isArray(conversationMessages)) {
+    return [];
+  }
+
+  const validMessages = conversationMessages
+    .filter(
+      (item) =>
+        item &&
+        ["user", "assistant"].includes(item.role) &&
+        typeof item.content === "string" &&
+        item.content.trim(),
+    )
+    .slice(-MAX_CONTEXT_MESSAGES)
+    .map((item) => ({
+      role: item.role,
+      content: item.content.trim().slice(-MAX_CONTEXT_MESSAGE_CHARS),
+    }));
+
+  // Prioritize the most recent messages when enforcing total size.
+  const selectedMessages = [];
+  let totalChars = 0;
+
+  for (let i = validMessages.length - 1; i >= 0; i--) {
+    const item = validMessages[i];
+
+    if (totalChars + item.content.length > MAX_CONTEXT_TOTAL_CHARS) {
+      continue;
+    }
+
+    selectedMessages.unshift(item);
+    totalChars += item.content.length;
+  }
+
+  return selectedMessages;
+}
 
 async function readJsonResponseLimited(
   response,
@@ -55,11 +96,27 @@ async function readJsonResponseLimited(
   return JSON.parse(text);
 }
 
+const RESPONSE_LANGUAGE_INSTRUCTIONS = {
+  auto: "Respond in the same language as the latest user message. If the user mixes languages, respond naturally in the dominant language.",
+  en: "Always respond in English, regardless of the language used by the user.",
+  mr: "Always respond in Marathi (मराठी), regardless of the language used by the user.",
+  hi: "Always respond in Hindi (हिन्दी), regardless of the language used by the user.",
+};
+
+function getResponseLanguageInstruction(language) {
+  return (
+    RESPONSE_LANGUAGE_INSTRUCTIONS[language] ||
+    RESPONSE_LANGUAGE_INSTRUCTIONS.auto
+  );
+}
+
 export async function sendConfiguredProviderMessage(
   provider,
   message,
   modelOverride,
   systemInstructions = "",
+  conversationMessages = [],
+  responseLanguage = "auto",
 ) {
   const selectedModel = modelOverride || provider.default_model;
 
@@ -131,24 +188,39 @@ export async function sendConfiguredProviderMessage(
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT_MS,
-  );
+
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
+    const history = prepareConversationHistory(conversationMessages);
+
+    const languageInstruction =
+      getResponseLanguageInstruction(responseLanguage);
+
+    const combinedSystemInstructions = [
+      typeof systemInstructions === "string" ? systemInstructions.trim() : "",
+      languageInstruction,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const messages = [
+      {
+        role: "system",
+        content: combinedSystemInstructions,
+      },
+
+      ...history,
+
+      { role: "user", content: message },
+    ];
+
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers,
       body: JSON.stringify({
         model: selectedModel,
-        messages: [
-          ...(typeof systemInstructions === "string" &&
-          systemInstructions.trim()
-            ? [{ role: "system", content: systemInstructions.trim() }]
-            : []),
-          { role: "user", content: message },
-        ],
+        messages,
         max_tokens: MAX_OUTPUT_TOKENS,
       }),
       signal: controller.signal,

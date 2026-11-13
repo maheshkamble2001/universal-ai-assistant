@@ -1,8 +1,20 @@
-import bcrypt from "bcrypt";
-import { createUser, findUserByEmail } from "../models/userModel.js";
-import { signAccessToken, verifyAccessToken } from "../utils/jwt.js";
-import db from "../config/database.js";
 
+import bcrypt from "bcrypt";
+
+import {
+  createUser,
+  findUserByEmail,
+} from "../users/userModel.js";
+
+import {
+  signAccessToken,
+  verifyAccessToken,
+} from "../../utils/jwt.js";
+
+import sequelize from "../../database/config/database.js";
+import { AuthSession } from "../../database/models/index.js";
+
+// REGISTER
 export async function register(req, res) {
   try {
     const { name, email, password } = req.body ?? {};
@@ -38,8 +50,11 @@ export async function register(req, res) {
       });
     }
 
-    // bcrypt only processes up to 72 bytes of password input.
-    if (password.length < 12 || Buffer.byteLength(password, "utf8") > 72) {
+    // bcrypt processes up to 72 bytes of password input.
+    if (
+      password.length < 12 ||
+      Buffer.byteLength(password, "utf8") > 72
+    ) {
       return res.status(400).json({
         success: false,
         message:
@@ -47,7 +62,9 @@ export async function register(req, res) {
       });
     }
 
-    if (findUserByEmail(cleanEmail)) {
+    const existingUser = await findUserByEmail(cleanEmail);
+
+    if (existingUser) {
       return res.status(409).json({
         success: false,
         message: "An account with this email already exists.",
@@ -56,9 +73,9 @@ export async function register(req, res) {
 
     const passwordHash = await bcrypt.hash(password, 12);
 
-    // createUser assigns the default user role.
+    // createUser always assigns the normal USER role.
     // Never accept roleId or isMasterAdmin from public input.
-    const result = createUser({
+    const result = await createUser({
       name: cleanName,
       email: cleanEmail,
       passwordHash,
@@ -68,14 +85,17 @@ export async function register(req, res) {
       success: true,
       message: "Registration successful.",
       data: {
-        id: result.lastInsertRowid,
+        id: result.id,
         name: cleanName,
         email: cleanEmail,
         role: "user",
       },
     });
   } catch (error) {
-    if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+    if (
+      error.name === "SequelizeUniqueConstraintError" ||
+      error.code === "SQLITE_CONSTRAINT_UNIQUE"
+    ) {
       return res.status(409).json({
         success: false,
         message: "An account with this email already exists.",
@@ -90,11 +110,11 @@ export async function register(req, res) {
     });
   }
 }
-// Keep your existing register function unchanged.
 
+// LOGIN
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
     if (
       typeof email !== "string" ||
@@ -108,9 +128,11 @@ export const login = async (req, res) => {
       });
     }
 
-    const user = findUserByEmail(email.trim().toLowerCase());
+    const user = await findUserByEmail(
+      email.trim().toLowerCase()
+    );
 
-    // Use the same error for an unknown email and an incorrect password.
+    // Same error for unknown email and incorrect password.
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -118,8 +140,13 @@ export const login = async (req, res) => {
       });
     }
 
-    if (typeof user.password_hash !== "string" || !user.password_hash) {
-      console.error("Login failed: password hash is missing from user record.");
+    if (
+      typeof user.password_hash !== "string" ||
+      !user.password_hash
+    ) {
+      console.error(
+        "Login failed: password hash is missing from user record."
+      );
 
       return res.status(500).json({
         success: false,
@@ -127,7 +154,10 @@ export const login = async (req, res) => {
       });
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user.password_hash
+    );
 
     if (!isPasswordValid) {
       return res.status(401).json({
@@ -150,14 +180,19 @@ export const login = async (req, res) => {
       throw new Error("Invalid access token or session information.");
     }
 
-    const expiresAt = new Date(decodedToken.exp * 1000).toISOString();
+    const expiresAt = new Date(
+      decodedToken.exp * 1000
+    ).toISOString();
 
-    const insertSession = db.prepare(`
-      INSERT INTO auth_sessions (id, user_id, expires_at)
-      VALUES (?, ?, ?)
-    `);
-
-    insertSession.run(sessionId, user.id, expiresAt);
+    // Create login session using Sequelize.
+    await AuthSession.create({
+      id: sessionId,
+      user_id: user.id,
+      is_active: 1,
+      created_at: sequelize.literal("CURRENT_TIMESTAMP"),
+      expires_at: expiresAt,
+      revoked_at: null,
+    });
 
     return res.status(200).json({
       success: true,
@@ -185,7 +220,8 @@ export const login = async (req, res) => {
   }
 };
 
-export const logout = (req, res) => {
+// LOGOUT
+export const logout = async (req, res) => {
   try {
     if (!req.user?.sessionId) {
       return res.status(401).json({
@@ -194,20 +230,21 @@ export const logout = (req, res) => {
       });
     }
 
-    const result = db
-      .prepare(
-        `
-      UPDATE auth_sessions
-      SET is_active = 0,
-          revoked_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-        AND user_id = ?
-        AND is_active = 1
-    `,
-      )
-      .run(req.user.sessionId, req.user.id);
+    const [updatedRows] = await AuthSession.update(
+      {
+        is_active: 0,
+        revoked_at: sequelize.literal("CURRENT_TIMESTAMP"),
+      },
+      {
+        where: {
+          id: req.user.sessionId,
+          user_id: req.user.id,
+          is_active: 1,
+        },
+      }
+    );
 
-    if (result.changes === 0) {
+    if (updatedRows === 0) {
       return res.status(401).json({
         success: false,
         message: "Session is already invalid or revoked.",

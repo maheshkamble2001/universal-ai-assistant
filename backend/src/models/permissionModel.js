@@ -1,15 +1,54 @@
-import db from "../config/database.js";
 
-export function hasPermission(roleId, permissionName) {
-  const result = db.prepare(`
-    SELECT r.name AS role_name, p.name AS permission_name
-    FROM role_permissions rp
-    INNER JOIN roles r ON r.id = rp.role_id
-    INNER JOIN permissions p ON p.id = rp.permission_id
-    WHERE rp.role_id = ?
-      AND p.name = ?
-    LIMIT 1
-  `).get(roleId, permissionName);
+import { Role, Permission } from "../database/models/index.js";
 
-  return result || null;
+/**
+ * Checks whether a role has a specific permission.
+ *
+ * @param {number} roleId
+ * @param {string} permissionName
+ * @returns {Promise<object|null>}
+ */
+export async function hasPermission(roleId, permissionName) {
+  const normalizedRoleId = Number(roleId);
+
+  if (
+    !Number.isSafeInteger(normalizedRoleId) ||
+    normalizedRoleId <= 0 ||
+    typeof permissionName !== "string" ||
+    !permissionName.trim()
+  ) {
+    return null;
+  }
+
+  const role = await Role.findOne({
+    attributes: ["id", "name"],
+    where: {
+      id: normalizedRoleId,
+    },
+    include: [
+      {
+        model: Permission,
+        as: "permissions",
+        attributes: ["name"],
+        through: {
+          attributes: [],
+        },
+        where: {
+          name: permissionName.trim(),
+        },
+        required: true,
+      },
+    ],
+  });
+
+  if (!role || !role.permissions?.length) {
+    return null;
+  }
+
+  return {
+    role_name: role.name,
+    permission_name: role.permissions[0].name,
+  };
 }
+
+export default hasPermission;

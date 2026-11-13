@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sendEncryptedChat } from "../utils/crypto.js";
 
@@ -24,6 +23,11 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const [profiles, setProfiles] = useState([]);
+  const [profilesLoading, setProfilesLoading] = useState(false);
+  const [selectedProfileId, setSelectedProfileId] = useState("");
+  const [responseLanguage, setResponseLanguage] = useState("auto");
 
   const getToken = () => sessionStorage.getItem("accessToken");
 
@@ -53,14 +57,10 @@ export default function ChatPage() {
       }
 
       if (!response.ok || result?.success !== true) {
-        throw new Error(
-          result?.message || "Unable to load chat history.",
-        );
+        throw new Error(result?.message || "Unable to load chat history.");
       }
 
-      setConversations(
-        Array.isArray(result.data) ? result.data : [],
-      );
+      setConversations(Array.isArray(result.data) ? result.data : []);
     } catch (err) {
       console.error("Chat history error:", err);
     } finally {
@@ -68,9 +68,66 @@ export default function ChatPage() {
     }
   }, []);
 
+  const loadProfiles = useCallback(async () => {
+    const token = getToken();
+
+    if (!token) {
+      setProfiles([]);
+      setSelectedProfileId("");
+      return;
+    }
+
+    setProfilesLoading(true);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/profiles`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (response.status === 401) {
+        sessionStorage.removeItem("accessToken");
+        setProfiles([]);
+        setSelectedProfileId("");
+        setConversations([]);
+        return;
+      }
+
+      if (!response.ok || result?.success !== true) {
+        throw new Error(result?.message || "Unable to load AI Profiles.");
+      }
+
+      const availableProfiles = Array.isArray(result.data) ? result.data : [];
+
+      setProfiles(availableProfiles);
+
+      // If a previously selected profile is no longer available,
+      // return to the default assistant.
+      setSelectedProfileId((currentId) => {
+        if (
+          currentId &&
+          availableProfiles.some((profile) => String(profile.id) === currentId)
+        ) {
+          return currentId;
+        }
+
+        return "";
+      });
+    } catch (err) {
+      console.error("AI Profiles error:", err);
+      setError(err.message || "Unable to load AI Profiles.");
+    } finally {
+      setProfilesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadConversations();
-  }, [loadConversations]);
+    loadProfiles();
+  }, [loadConversations, loadProfiles]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -79,7 +136,7 @@ export default function ChatPage() {
     });
   }, [messages, loading]);
 
-  async function createConversation(token) {
+  async function createConversation(token, profileId = null) {
     const response = await fetch(`${API_BASE_URL}/conversations`, {
       method: "POST",
       headers: {
@@ -88,6 +145,7 @@ export default function ChatPage() {
       },
       body: JSON.stringify({
         title: "New Chat",
+        profileId: profileId ? Number(profileId) : null,
       }),
     });
 
@@ -139,18 +197,34 @@ export default function ChatPage() {
       if (response.status === 401) {
         sessionStorage.removeItem("accessToken");
         setConversations([]);
-        throw new Error(
-          "Your session has expired. Please log in again.",
-        );
+        throw new Error("Your session has expired. Please log in again.");
       }
 
       if (!response.ok || result?.success !== true) {
-        throw new Error(
-          result?.message || "Unable to open this conversation.",
-        );
+        throw new Error(result?.message || "Unable to open this conversation.");
       }
 
-      setConversationId(result.data.conversation.id);
+      const conversation = result.data.conversation;
+      const savedProfileId = conversation.profile_id;
+
+      setConversationId(conversation.id);
+
+      // Restore the AI Profile saved with this conversation.
+      if (savedProfileId === null || savedProfileId === undefined) {
+        setSelectedProfileId("");
+      } else {
+        const profileIsAvailable = profiles.some(
+          (profile) => Number(profile.id) === Number(savedProfileId),
+        );
+
+        setSelectedProfileId(profileIsAvailable ? String(savedProfileId) : "");
+
+        if (!profileIsAvailable) {
+          setError(
+            "This conversation's AI Profile is unavailable. Select its original enabled profile before continuing.",
+          );
+        }
+      }
 
       const savedMessages = Array.isArray(result.data.messages)
         ? result.data.messages
@@ -185,6 +259,16 @@ export default function ChatPage() {
     inputRef.current?.focus();
   }
 
+  function handleProfileChange(event) {
+    if (loading) return;
+
+    const nextProfileId = event.target.value;
+
+    // A conversation must not mix messages from different profiles.
+    setSelectedProfileId(nextProfileId);
+    handleNewChat();
+  }
+
   async function handleDeleteConversation(event, id) {
     event.stopPropagation();
 
@@ -204,35 +288,26 @@ export default function ChatPage() {
     }
 
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/conversations/${id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${API_BASE_URL}/conversations/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       const result = await response.json().catch(() => null);
 
       if (response.status === 401) {
         sessionStorage.removeItem("accessToken");
         setConversations([]);
-        throw new Error(
-          "Your session has expired. Please log in again.",
-        );
+        throw new Error("Your session has expired. Please log in again.");
       }
 
       if (!response.ok || result?.success !== true) {
-        throw new Error(
-          result?.message || "Unable to delete conversation.",
-        );
+        throw new Error(result?.message || "Unable to delete conversation.");
       }
 
-      setConversations((previous) =>
-        previous.filter((item) => item.id !== id),
-      );
+      setConversations((previous) => previous.filter((item) => item.id !== id));
 
       if (conversationId === id) {
         handleNewChat();
@@ -251,6 +326,11 @@ export default function ChatPage() {
 
     const token = getToken();
 
+    if (selectedProfileId && !token) {
+      setError("Please log in to use an AI Profile.");
+      return;
+    }
+
     setInput("");
     setError("");
     setMessages((previous) => [
@@ -264,18 +344,20 @@ export default function ChatPage() {
 
       // Save conversation metadata for logged-in users.
       if (token && !activeConversationId) {
-        activeConversationId = await createConversation(token);
+        activeConversationId = await createConversation(
+          token,
+          selectedProfileId,
+        );
       }
 
-      // Message and conversationId are encrypted inside sendEncryptedChat.
+      // The profileId is included in the encrypted request payload.
       const result = await sendEncryptedChat(message, {
         accessToken: token,
         conversationId:
-          token && activeConversationId
-            ? activeConversationId
-            : undefined,
+          token && activeConversationId ? activeConversationId : undefined,
+        profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
+        responseLanguage,
       });
-
       if (result?.success !== true) {
         throw new Error(
           result?.message || "Unable to generate an AI response.",
@@ -285,9 +367,7 @@ export default function ChatPage() {
       const reply = result?.data?.reply;
 
       if (typeof reply !== "string" || !reply.trim()) {
-        throw new Error(
-          "The AI provider returned an empty response.",
-        );
+        throw new Error("The AI provider returned an empty response.");
       }
 
       setMessages((previous) => [
@@ -308,8 +388,7 @@ export default function ChatPage() {
       }
     } catch (err) {
       setError(
-        err.message ||
-          "Unable to connect to the AI server. Please try again.",
+        err.message || "Unable to connect to the AI server. Please try again.",
       );
     } finally {
       setLoading(false);
@@ -318,6 +397,10 @@ export default function ChatPage() {
   }
 
   const loggedIn = Boolean(getToken());
+
+  const selectedProfile = profiles.find(
+    (profile) => String(profile.id) === selectedProfileId,
+  );
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-950 text-gray-100">
@@ -360,9 +443,7 @@ export default function ChatPage() {
               Log in to save and access your conversations.
             </div>
           ) : historyLoading ? (
-            <p className="p-3 text-sm text-gray-400">
-              Loading history...
-            </p>
+            <p className="p-3 text-sm text-gray-400">Loading history...</p>
           ) : conversations.length === 0 ? (
             <p className="p-3 text-sm text-gray-500">
               No saved conversations yet.
@@ -374,9 +455,7 @@ export default function ChatPage() {
                   key={conversation.id}
                   onClick={() => openConversation(conversation.id)}
                   className={`group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-3 transition hover:bg-gray-800 ${
-                    conversationId === conversation.id
-                      ? "bg-gray-800"
-                      : ""
+                    conversationId === conversation.id ? "bg-gray-800" : ""
                   }`}
                 >
                   <span className="shrink-0">💬</span>
@@ -413,7 +492,7 @@ export default function ChatPage() {
 
       {/* Main Chat */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-gray-800 px-4 py-4 md:px-6">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 px-4 py-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -432,15 +511,77 @@ export default function ChatPage() {
             </div>
           </div>
 
+          <div className="min-w-0 flex-1 sm:max-w-sm">
+            <label
+              htmlFor="ai-profile-select"
+              className="mb-1 block text-xs font-medium text-gray-400"
+            >
+              AI Profile
+            </label>
+
+            <select
+              id="ai-profile-select"
+              value={selectedProfileId}
+              onChange={handleProfileChange}
+              disabled={!loggedIn || profilesLoading || loading}
+              className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-100 outline-none focus:border-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <option value="">Default Assistant</option>
+
+              {profiles.map((profile) => (
+                <option key={profile.id} value={String(profile.id)}>
+                  {profile.name} — {profile.provider_name}
+                </option>
+              ))}
+            </select>
+
+            {!loggedIn && (
+              <p className="mt-1 text-xs text-gray-500">
+                Log in to use AI Profiles.
+              </p>
+            )}
+
+            {loggedIn && !profilesLoading && profiles.length === 0 && (
+              <p className="mt-1 text-xs text-gray-500">
+                No enabled profiles available.
+              </p>
+            )}
+
+            {selectedProfile && (
+              <p className="mt-1 truncate text-xs text-gray-500">
+                Model: {selectedProfile.model}
+              </p>
+            )}
+          </div>
+
           {providerInfo && (
-            <div className="hidden text-right sm:block">
-              <p className="text-xs text-gray-300">
-                {providerInfo.provider}
-              </p>
-              <p className="text-xs text-gray-500">
-                {providerInfo.model}
-              </p>
-            </div>
+            <>
+              <div className="w-full sm:w-40">
+                <label
+                  htmlFor="response-language-select"
+                  className="mb-1 block text-xs font-medium text-gray-400"
+                >
+                  Response Language
+                </label>
+
+                <select
+                  id="response-language-select"
+                  value={responseLanguage}
+                  onChange={(event) => setResponseLanguage(event.target.value)}
+                  disabled={loading}
+                  className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-100 outline-none focus:border-indigo-500 disabled:opacity-50"
+                >
+                  <option value="auto">Auto Detect</option>
+                  <option value="en">English</option>
+                  <option value="mr">मराठी (Marathi)</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                </select>
+              </div>
+              <div className="hidden text-right sm:block">
+                <p className="text-xs text-gray-300">{providerInfo.provider}</p>
+                <p className="text-xs text-gray-500">{providerInfo.model}</p>
+              </div>
+            </>
           )}
         </header>
 
@@ -451,9 +592,7 @@ export default function ChatPage() {
               <div
                 key={`${index}-${message.role}`}
                 className={`flex gap-3 ${
-                  message.role === "user"
-                    ? "justify-end"
-                    : "justify-start"
+                  message.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
                 {message.role !== "user" && (
@@ -537,7 +676,11 @@ export default function ChatPage() {
                   event.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder="Message your AI assistant..."
+              placeholder={
+                selectedProfile
+                  ? `Message ${selectedProfile.name}...`
+                  : "Message your AI assistant..."
+              }
               rows={1}
               maxLength={4000}
               disabled={loading}

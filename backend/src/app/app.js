@@ -1,0 +1,57 @@
+
+import express from "express";
+import cors from "cors";
+import rateLimit from "express-rate-limit";
+
+import cryptoRoutes from "../modules/crypto/cryptoRoutes.js";
+import authRoutes from "../modules/auth/authRoutes.js";
+import authorizationTestRoutes from "../modules/admin/authorizationTestRoutes.js";
+import adminRoutes from "../modules/admin/adminRoutes.js";
+import aiRoutes from "../modules/ai/aiRoutes.js";
+
+import { notFoundMiddleware } from "../middleware/notFoundMiddleware.js";
+import { errorMiddleware } from "../middleware/errorMiddleware.js";
+
+const app = express();
+
+// Common middleware
+app.use(cors());
+app.use(express.json({ limit: "100kb" }));
+
+// Crypto session rate limiter
+const cryptoSessionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many crypto session requests. Please try again later.",
+  },
+});
+
+app.use("/api/crypto/session", cryptoSessionLimiter);
+
+// API routes
+app.use("/api/crypto", cryptoRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/test/authorization", authorizationTestRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/ai", aiRoutes);
+
+// Health check
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Universal AI Assistant API is running",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Handle unknown routes
+app.use(notFoundMiddleware);
+
+// Centralized error handler (must be last)
+app.use(errorMiddleware);
+
+export default app;

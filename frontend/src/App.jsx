@@ -8,6 +8,7 @@ import WorkspacesPage from "./pages/admin/WorkspacesPage";
 import AIProvidersPage from "./pages/admin/AIProvidersPage";
 import Login from "./pages/Login";
 import ChatPage from "./pages/ChatPage";
+import AIProfilesPage from "./pages/admin/AIProfilesPage";
 
 import "./App.css";
 
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="users" element={<UsersPage />} />
         <Route path="workspaces" element={<WorkspacesPage />} />
         <Route path="ai-providers" element={<AIProvidersPage />} />
+        <Route path="ai-profiles" element={<AIProfilesPage />} />
         <Route path="features" element={<AdminModulePage />} />
         <Route path="requests" element={<AdminModulePage />} />
         <Route path="audit-logs" element={<AdminModulePage />} />

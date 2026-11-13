@@ -26,10 +26,40 @@ const MAX_MESSAGE_LENGTH = 4000;
 const REQUEST_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_TOKENS = 2048;
 
+const MAX_CONTEXT_MESSAGES = 15;
+const MAX_CONTEXT_MESSAGE_CHARS = 4000;
+const MAX_CONTEXT_TOTAL_CHARS = 20000;
+
 const REPLAY_WINDOW_MS = 5 * 60 * 1000;
 const MAX_REPLAY_ENTRIES = 10000;
 
 const processedEncryptedRequests = new Map();
+
+const SUPPORTED_RESPONSE_LANGUAGES = ["auto", "en", "mr", "hi"];
+
+function validateResponseLanguage(value) {
+  if (value === undefined || value === null) {
+    return {
+      valid: true,
+      language: "auto",
+    };
+  }
+
+  if (
+    typeof value !== "string" ||
+    !SUPPORTED_RESPONSE_LANGUAGES.includes(value)
+  ) {
+    return {
+      valid: false,
+      language: null,
+    };
+  }
+
+  return {
+    valid: true,
+    language: value,
+  };
+}
 
 function isReplayRequest(sessionId, encryptedPayload) {
   const now = Date.now();
@@ -86,17 +116,46 @@ const publicChatLimiter = rateLimit({
   },
 });
 
-async function sendGeminiMessage(message, apiKey, model) {
+async function sendGeminiMessage(
+  message,
+  apiKey,
+  model,
+  conversationMessages = [],
+  responseLanguage = "auto",
+) {
   let timeout;
 
   try {
     const ai = new GoogleGenAI({ apiKey });
 
+    const contents = [
+      ...conversationMessages.map((item) => ({
+        role: item.role === "assistant" ? "model" : "user",
+        parts: [{ text: item.content }],
+      })),
+      {
+        role: "user",
+        parts: [{ text: message }],
+      },
+    ];
+
     const request = ai.models.generateContent({
       model,
-      contents: message,
+      contents,
       config: {
         maxOutputTokens: MAX_OUTPUT_TOKENS,
+      },
+      systemInstruction: {
+        parts: [
+          {
+            text: {
+              auto: "Respond in the same language as the latest user message. If the user mixes languages, respond naturally in the dominant language.",
+              en: "Always respond in English, regardless of the language used by the user.",
+              mr: "Always respond in Marathi (मराठी), regardless of the language used by the user.",
+              hi: "Always respond in Hindi (हिन्दी), regardless of the language used by the user.",
+            }[responseLanguage],
+          },
+        ],
       },
     });
 
@@ -297,15 +356,22 @@ function getEnabledProvider() {
     .get();
 }
 
-async function generateAIResponse(message, profile = null) {
+async function generateAIResponse(
+  message,
+  profile = null,
+  conversationMessages = [],
+  responseLanguage = "auto",
+) {
   // When a profile is explicitly selected, use only that profile's
-  // configured provider and model. Do not silently switch providers.
+  // configured provider and model.
   if (profile) {
     const result = await sendConfiguredProviderMessage(
       profile,
       message,
       profile.model,
       profile.system_instructions,
+      conversationMessages,
+      responseLanguage,
     );
 
     if (!result.success) {
@@ -316,6 +382,7 @@ async function generateAIResponse(message, profile = null) {
         status: result.status,
         message: result.message,
       });
+
       return {
         status: result.status,
         body: {
@@ -335,14 +402,20 @@ async function generateAIResponse(message, profile = null) {
     };
   }
 
-  // Preserve the existing default behavior when no profile is selected.
+  // Preserve the existing default behavior.
   let geminiError = null;
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
 
   if (geminiApiKey) {
     const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 
-    const result = await sendGeminiMessage(message, geminiApiKey, model);
+    const result = await sendGeminiMessage(
+      message,
+      geminiApiKey,
+      model,
+      conversationMessages,
+      responseLanguage,
+    );
 
     if (result.success) {
       return {
@@ -373,7 +446,14 @@ async function generateAIResponse(message, profile = null) {
     };
   }
 
-  const result = await sendConfiguredProviderMessage(provider, message);
+  const result = await sendConfiguredProviderMessage(
+    provider,
+    message,
+    undefined,
+    "",
+    conversationMessages,
+    responseLanguage,
+  );
 
   if (!result.success) {
     return {
@@ -472,6 +552,61 @@ function getOwnedConversation(conversationId, userId) {
       `,
     )
     .get(conversationId, userId);
+}
+
+function getConversationContext(conversationId, userId) {
+  if (!conversationId || !userId) {
+    return [];
+  }
+
+  const rows = db
+    .prepare(
+      `
+        SELECT m.role, m.content
+        FROM messages m
+        INNER JOIN conversations c
+          ON c.id = m.conversation_id
+        WHERE m.conversation_id = ?
+          AND c.user_id = ?
+          AND m.role IN ('user', 'assistant')
+        ORDER BY m.id DESC
+        LIMIT ?
+      `,
+    )
+    .all(conversationId, userId, MAX_CONTEXT_MESSAGES);
+
+  const selectedMessages = [];
+  let totalChars = 0;
+
+  // Start with the newest messages.
+  for (const row of rows) {
+    if (
+      !["user", "assistant"].includes(row.role) ||
+      typeof row.content !== "string"
+    ) {
+      continue;
+    }
+
+    const content = row.content.trim().slice(-MAX_CONTEXT_MESSAGE_CHARS);
+
+    if (!content) {
+      continue;
+    }
+
+    if (totalChars + content.length > MAX_CONTEXT_TOTAL_CHARS) {
+      continue;
+    }
+
+    selectedMessages.push({
+      role: row.role,
+      content,
+    });
+
+    totalChars += content.length;
+  }
+
+  // Return messages in chronological order.
+  return selectedMessages.reverse();
 }
 
 function validateConversationProfile(conversation, requestedProfileId) {
@@ -693,6 +828,20 @@ router.post(
         });
       }
 
+      const languageValidation = validateResponseLanguage(
+        req.body?.responseLanguage,
+      );
+
+      if (!languageValidation.valid) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Invalid response language. Supported values: auto, en, mr, hi.",
+        });
+      }
+
+      const responseLanguage = languageValidation.language;
+
       const profileId = req.body?.profileId;
       let selectedProfile = null;
 
@@ -719,6 +868,7 @@ router.post(
       }
 
       const conversationId = validation.id;
+      let conversationMessages = [];
 
       if (conversationId !== null) {
         if (!req.user) {
@@ -749,10 +899,21 @@ router.post(
           });
         }
 
+        // Load previous messages BEFORE saving the current message.
+        conversationMessages = getConversationContext(
+          conversationId,
+          req.user.id,
+        );
+
         saveUserMessage(conversationId, message);
       }
 
-      const aiResult = await generateAIResponse(message, selectedProfile);
+      const aiResult = await generateAIResponse(
+        message,
+        selectedProfile,
+        conversationMessages,
+        responseLanguage,
+      );
 
       if (!aiResult.body.success) {
         return res.status(aiResult.status).json(aiResult.body);
@@ -800,6 +961,25 @@ router.post(
       }
 
       const payload = decryptJson(req.body, sessionKey);
+
+      const languageValidation = validateResponseLanguage(
+        payload?.responseLanguage,
+      );
+
+      if (!languageValidation.valid) {
+        return res.status(400).json(
+          encryptJson(
+            {
+              success: false,
+              message:
+                "Invalid response language. Supported values: auto, en, mr, hi.",
+            },
+            sessionKey,
+          ),
+        );
+      }
+
+      const responseLanguage = languageValidation.language;
 
       const message =
         typeof payload?.message === "string" ? payload.message.trim() : "";
@@ -852,6 +1032,7 @@ router.post(
       }
 
       const conversationId = validation.id;
+      let conversationMessages = [];
 
       if (conversationId !== null) {
         if (!req.user) {
@@ -898,7 +1079,18 @@ router.post(
         }
       }
 
-      const aiResult = await generateAIResponse(message, selectedProfile);
+      // Load previous messages belonging to this user.
+      conversationMessages = getConversationContext(
+        conversationId,
+        req.user.id,
+      );
+
+      const aiResult = await generateAIResponse(
+        message,
+        selectedProfile,
+        conversationMessages,
+        responseLanguage,
+      );
 
       if (!aiResult.body.success) {
         return res

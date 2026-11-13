@@ -1,28 +1,38 @@
-
 import { NavLink, useNavigate } from "react-router-dom";
+import { apiRequest } from "../../api/adminApi";
 
 const navigationItems = [
   { label: "Overview", path: "/admin", icon: "◫", end: true },
   { label: "Users", path: "/admin/users", icon: "♙" },
   { label: "Workspaces", path: "/admin/workspaces", icon: "▦" },
   { label: "AI Providers", path: "/admin/ai-providers", icon: "✳" },
+  { label: "AI Profiles", path: "/admin/ai-profiles", icon: "⚙" },
   { label: "Features", path: "/admin/features", icon: "◇" },
   { label: "Requests", path: "/admin/requests", icon: "↗" },
   { label: "Audit Logs", path: "/admin/audit-logs", icon: "≡" },
 ];
 
-export default function AdminSidebar({
-  mobileOpen = false,
-  onClose,
-}) {
+export default function AdminSidebar({ mobileOpen = false, onClose }) {
   const navigate = useNavigate();
 
-  function handleLogout() {
-    sessionStorage.removeItem("accessToken");
-    onClose?.();
-    navigate("/login", { replace: true });
-  }
+  const handleLogout = async () => {
+    try {
+      await apiRequest("/auth/logout", {
+        method: "POST",
+      });
+    } catch (error) {
+      console.error("Logout API failed:", error);
+    } finally {
+      sessionStorage.removeItem("accessToken");
+      sessionStorage.removeItem("user");
 
+      onClose?.();
+
+      navigate("/login", {
+        replace: true,
+      });
+    }
+  };
   return (
     <aside
       className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 md:translate-x-0 ${
@@ -38,9 +48,7 @@ export default function AdminSidebar({
           <h2 className="truncate text-sm font-bold text-slate-900">
             Universal AI
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Administration
-          </p>
+          <p className="mt-0.5 text-xs text-slate-500">Administration</p>
         </div>
 
         <button
@@ -100,9 +108,7 @@ export default function AdminSidebar({
 
       <div className="border-t border-slate-200 p-4">
         <div className="mb-3 rounded-xl bg-slate-50 p-3">
-          <p className="text-xs font-semibold text-slate-800">
-            Master Admin
-          </p>
+          <p className="text-xs font-semibold text-slate-800">Master Admin</p>
           <p className="mt-1 text-xs text-slate-500">
             System management access
           </p>
