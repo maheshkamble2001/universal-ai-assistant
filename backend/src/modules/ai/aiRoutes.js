@@ -990,7 +990,7 @@ router.post(
       // Load previous messages belonging to this user.
       conversationMessages = getConversationContext(
         conversationId,
-        req.user.id,
+        req.user?.id,
       );
 
       const aiResult = await generateAIResponse(
