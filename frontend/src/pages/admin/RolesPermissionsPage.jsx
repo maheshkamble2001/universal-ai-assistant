@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../../api/adminApi";
 import AdminPageContainer from "../../components/common/AdminPageContainer";
 import PageHeader from "../../components/common/PageHeader";
@@ -15,7 +15,7 @@ export default function RolesPermissionsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function loadRoles() {
+  const loadRoles = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -33,9 +33,9 @@ export default function RolesPermissionsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [selectedRoleId]);
 
-  useEffect(() => { loadRoles(); }, []);
+  useEffect(() => { loadRoles(); }, [loadRoles]);
 
   const selectedRole = useMemo(
     () => roles.find((role) => String(role.id) === selectedRoleId),
