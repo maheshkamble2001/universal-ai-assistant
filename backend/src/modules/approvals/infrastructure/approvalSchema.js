@@ -1,5 +1,20 @@
 export function initializeApprovalSchema(db) {
-  db.exec(`
+  const migrate = db.transaction(() => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS app_schema_migrations (
+        name TEXT PRIMARY KEY,
+        applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    const migrationName = "202611170001-create-approval-tables";
+    const alreadyApplied = db.prepare(
+      "SELECT name FROM app_schema_migrations WHERE name = ?"
+    ).get(migrationName);
+
+    if (alreadyApplied) return;
+
+    db.exec(`
     CREATE TABLE IF NOT EXISTS approval_requests (
       id TEXT PRIMARY KEY,
       request_type TEXT NOT NULL,
@@ -56,7 +71,14 @@ export function initializeApprovalSchema(db) {
 
     CREATE INDEX IF NOT EXISTS idx_approval_events_request_created
       ON approval_events(approval_request_id, created_at, id);
-  `);
+    `);
+
+    db.prepare(
+      "INSERT INTO app_schema_migrations (name) VALUES (?)"
+    ).run(migrationName);
+  });
+
+  migrate();
 }
 
 export default initializeApprovalSchema;
