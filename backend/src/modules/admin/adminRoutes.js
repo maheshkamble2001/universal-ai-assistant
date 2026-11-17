@@ -919,19 +919,129 @@ router.post(
 
 
 
-// Feature management permission check
+// Feature registry management. Registry status is metadata only; it does not
+// activate runtime capabilities or deploy generated resources.
 router.get(
   "/features",
   requirePermission("features.manage"),
-  (req, res) => {
-    return res.status(200).json({
-      success: true,
-      message: "Feature management access granted.",
-      data: {
-        requestedBy: req.user.id,
-        permission: "features.manage",
-      },
-    });
+  (req, res, next) => {
+    try {
+      const { page, limit } = getPagination(req.query);
+      const search = typeof req.query.search === "string"
+        ? req.query.search.trim().slice(0, 100)
+        : "";
+      const status = ["PLANNED", "AVAILABLE", "DEPRECATED"].includes(req.query.status)
+        ? req.query.status
+        : "";
+      const conditions = [];
+      const params = [];
+      if (search) {
+        conditions.push("(feature_key LIKE ? OR name LIKE ? OR category LIKE ?)");
+        const value = `%${search}%`;
+        params.push(value, value, value);
+      }
+      if (status) {
+        conditions.push("lifecycle_status = ?");
+        params.push(status);
+      }
+      const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+      const total = db.prepare(
+        `SELECT COUNT(*) AS total FROM feature_registry ${where}`
+      ).get(...params).total;
+      const pages = Math.ceil(total / limit);
+      const currentPage = pages === 0 ? 1 : Math.min(page, pages);
+      const offset = (currentPage - 1) * limit;
+      const features = db.prepare(`
+        SELECT id, feature_key, name, description, category,
+               lifecycle_status, created_by, created_at, updated_at
+        FROM feature_registry
+        ${where}
+        ORDER BY name COLLATE NOCASE ASC
+        LIMIT ? OFFSET ?
+      `).all(...params, limit, offset);
+      return res.status(200).json({
+        success: true,
+        message: "Feature registry retrieved successfully.",
+        data: features,
+        pagination: getPaginationMetadata(currentPage, limit, total),
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.post(
+  "/features",
+  requirePermission("features.manage"),
+  (req, res, next) => {
+    try {
+      const featureKey = typeof req.body?.featureKey === "string"
+        ? req.body.featureKey.trim().toLowerCase()
+        : "";
+      const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+      const description = typeof req.body?.description === "string" ? req.body.description.trim() : "";
+      const category = typeof req.body?.category === "string" ? req.body.category.trim() : "General";
+      if (!/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/.test(featureKey) || featureKey.length > 100) {
+        return res.status(400).json({ success: false, message: "Feature key must use lowercase letters, numbers, dots, underscores or hyphens (max 100 characters)." });
+      }
+      if (name.length < 2 || name.length > 100) {
+        return res.status(400).json({ success: false, message: "Feature name must be between 2 and 100 characters." });
+      }
+      if (description.length > 1000 || category.length < 2 || category.length > 60) {
+        return res.status(400).json({ success: false, message: "Description must be at most 1000 characters and category between 2 and 60 characters." });
+      }
+      const result = db.prepare(`
+        INSERT INTO feature_registry (feature_key, name, description, category, created_by)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(featureKey, name, description, category, req.user.id);
+      const feature = db.prepare(`
+        SELECT id, feature_key, name, description, category, lifecycle_status, created_by, created_at, updated_at
+        FROM feature_registry WHERE id = ?
+      `).get(Number(result.lastInsertRowid));
+      return res.status(201).json({ success: true, message: "Feature registered as PLANNED. Runtime activation is not performed.", data: feature });
+    } catch (error) {
+      if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+        return res.status(409).json({ success: false, message: "This feature key is already registered." });
+      }
+      next(error);
+    }
+  }
+);
+
+router.patch(
+  "/features/:id/lifecycle",
+  requirePermission("features.manage"),
+  (req, res, next) => {
+    try {
+      const id = Number(req.params.id);
+      const lifecycleStatus = req.body?.lifecycleStatus;
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({ success: false, message: "A valid feature ID is required." });
+      }
+      if (!["PLANNED", "AVAILABLE", "DEPRECATED"].includes(lifecycleStatus)) {
+        return res.status(400).json({ success: false, message: "Lifecycle status must be PLANNED, AVAILABLE or DEPRECATED." });
+      }
+      const result = db.prepare(`
+        UPDATE feature_registry
+        SET lifecycle_status = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(lifecycleStatus, id);
+      if (result.changes === 0) {
+        return res.status(404).json({ success: false, message: "Feature not found." });
+      }
+      const feature = db.prepare(`
+        SELECT id, feature_key, name, description, category, lifecycle_status, created_by, created_at, updated_at
+        FROM feature_registry WHERE id = ?
+      `).get(id);
+      return res.status(200).json({
+        success: true,
+        message: "Feature registry lifecycle updated. This does not enable or disable runtime code.",
+        data: feature,
+      });
+    } catch (error) {
+      next(error);
+    }
   }
 );
 
