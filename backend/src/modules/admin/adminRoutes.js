@@ -17,6 +17,7 @@ import { recordAuditEvent } from "./services/auditLogService.js";
 import { getApprovalRequests } from "../approvals/services/approvalService.js";
 import { approvalListQuerySchema, parseApprovalPayload } from "../approvals/approvalValidators.js";
 import { BadRequestError } from "../../core/errors/AppError.js";
+import { listAdminSettings, updateAdminSecuritySetting } from "./services/adminSettingsService.js";
 
 const router = express.Router();
 
@@ -37,6 +38,149 @@ router.get(
         isMasterAdmin: req.user.isMasterAdmin,
       },
     });
+  }
+);
+
+// Admin security settings and active session controls.
+router.get(
+  "/settings/security",
+  requirePermission("users.read"),
+  (req, res, next) => {
+    try {
+      return res.status(200).json({
+        success: true,
+        message: "Security settings retrieved successfully.",
+        data: listAdminSettings(),
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.patch(
+  "/settings/security/:settingKey",
+  requirePermission("users.manage"),
+  (req, res, next) => {
+    try {
+      const updated = updateAdminSecuritySetting(
+        req.params.settingKey,
+        req.body?.value,
+        req.user.id
+      );
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "SECURITY_SETTING_UPDATED",
+        entityType: "ADMIN_SETTING",
+        entityId: updated.setting_key,
+        metadata: { settingKey: updated.setting_key, value: updated.setting_value },
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Security setting updated. The new limit applies to subsequent authentication requests.",
+        data: updated,
+      });
+    } catch (error) {
+      if (error.statusCode === 400) {
+        return res.status(400).json({ success: false, message: error.message });
+      }
+      next(error);
+    }
+  }
+);
+
+router.get(
+  "/sessions",
+  requirePermission("users.read"),
+  (req, res, next) => {
+    try {
+      const sessions = db.prepare(`
+        SELECT s.id, s.user_id, u.full_name, u.email,
+               s.created_at, s.expires_at, s.is_active,
+               CASE WHEN s.id = ? THEN 1 ELSE 0 END AS is_current
+        FROM auth_sessions s
+        JOIN users u ON u.id = s.user_id
+        WHERE s.is_active = 1
+        ORDER BY s.created_at DESC
+        LIMIT 100
+      `).all(req.user.sessionId,);
+      return res.status(200).json({
+        success: true,
+        message: "Active sessions retrieved successfully.",
+        data: sessions,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.patch(
+  "/sessions/:sessionId/revoke",
+  requirePermission("users.manage"),
+  (req, res, next) => {
+    try {
+      const sessionId = typeof req.params.sessionId === "string"
+        ? req.params.sessionId.trim()
+        : "";
+      if (!sessionId || sessionId.length > 64) {
+        return res.status(400).json({ success: false, message: "A valid session ID is required." });
+      }
+      if (sessionId === req.user.sessionId) {
+        return res.status(409).json({ success: false, message: "You cannot revoke your current administrator session from this screen." });
+      }
+      const target = db.prepare(
+        "SELECT id, user_id FROM auth_sessions WHERE id = ? AND is_active = 1"
+      ).get(sessionId);
+      if (!target) {
+        return res.status(404).json({ success: false, message: "Active session not found." });
+      }
+      db.prepare(`
+        UPDATE auth_sessions
+        SET is_active = 0, revoked_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND is_active = 1
+      `).run(sessionId);
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "AUTH_SESSION_REVOKED",
+        entityType: "AUTH_SESSION",
+        entityId: sessionId,
+        metadata: { targetUserId: target.user_id },
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Session revoked. Its next authenticated request will be rejected.",
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.post(
+  "/sessions/revoke-others",
+  requirePermission("users.manage"),
+  (req, res, next) => {
+    try {
+      const result = db.prepare(`
+        UPDATE auth_sessions
+        SET is_active = 0, revoked_at = CURRENT_TIMESTAMP
+        WHERE is_active = 1 AND id != ?
+      `).run(req.user.sessionId);
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "OTHER_AUTH_SESSIONS_REVOKED",
+        entityType: "AUTH_SESSION",
+        metadata: { revokedCount: result.changes },
+      });
+      return res.status(200).json({
+        success: true,
+        message: "All other active sessions have been revoked.",
+        data: { revokedCount: result.changes },
+      });
+    } catch (error) {
+      next(error);
+    }
   }
 );
 
