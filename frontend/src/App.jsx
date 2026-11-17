@@ -11,6 +11,7 @@ import ChatPage from "./pages/ChatPage";
 import AIProfilesPage from "./pages/admin/AIProfilesPage";
 import ApprovalsPage from "./pages/admin/ApprovalsPage";
 import RolesPermissionsPage from "./pages/admin/RolesPermissionsPage";
+import AdminSecurityPage from "./pages/admin/AdminSecurityPage";
 
 import "./App.css";
 
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="ai-profiles" element={<AIProfilesPage />} />
         <Route path="approvals" element={<ApprovalsPage />} />
         <Route path="roles" element={<RolesPermissionsPage />} />
+        <Route path="security" element={<AdminSecurityPage />} />
         <Route path="features" element={<AdminModulePage />} />
         <Route path="requests" element={<AdminModulePage />} />
         <Route path="audit-logs" element={<AdminModulePage />} />
