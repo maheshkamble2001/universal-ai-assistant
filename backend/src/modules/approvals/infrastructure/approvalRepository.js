@@ -250,7 +250,7 @@ export function expireOverdueApprovals(now = new Date()) {
       const result = update.run(timestamp, row.id, row.status);
 
       if (result.changes === 1) {
-        insertEvent(insertEventStatement, {
+        insertEvent({
           requestId: row.id,
           eventType: "REQUEST_EXPIRED",
           actorType: "SYSTEM_SERVICE",
