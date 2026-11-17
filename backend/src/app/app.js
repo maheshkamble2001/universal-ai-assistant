@@ -12,10 +12,12 @@ import approvalRoutes from "../modules/approvals/approvalRoutes.js";
 
 import { notFoundMiddleware } from "../middleware/notFoundMiddleware.js";
 import { errorMiddleware } from "../middleware/errorMiddleware.js";
+import { requestContextMiddleware } from "../middleware/requestContextMiddleware.js";
 
 const app = express();
 
 // Common middleware
+app.use(requestContextMiddleware);
 app.use(cors());
 app.use(express.json({ limit: "100kb" }));
 
