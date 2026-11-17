@@ -57,6 +57,8 @@ test("canonical plan hash is independent of object key order", () => {
     action: { operation: "UPDATE", name: "setting-a" },
     plan: { value: true, nested: { b: 2, a: 1 } },
     planVersion: 1,
+    riskLevel: "LOW",
+    requiredPermissions: ["config.update"],
   });
   const second = computeApprovalPlanHash({
     requestType: "CONFIG_CHANGE",
@@ -64,6 +66,8 @@ test("canonical plan hash is independent of object key order", () => {
     action: { name: "setting-a", operation: "UPDATE" },
     plan: { nested: { a: 1, b: 2 }, value: true },
     planVersion: 1,
+    riskLevel: "LOW",
+    requiredPermissions: ["config.update"],
   });
 
   assert.equal(first, second);
@@ -139,9 +143,38 @@ test("invalidates approval when the proposed plan changes", () => {
     action: request.action,
     plan: { ...request.plan, scope: "system" },
     planVersion: request.planVersion,
+    riskLevel: request.riskLevel,
+    requiredPermissions: request.requiredPermissions,
   }, "2026-11-17T10:20:00.000Z");
 
   assert.equal(changed.status, "INVALIDATED");
+});
+
+test("invalidates approval when risk classification or permissions change", () => {
+  const approved = approve(createRequest());
+
+  const changedRisk = authorizeApprovedPlan(approved, {
+    requestType: approved.requestType,
+    target: approved.target,
+    action: approved.action,
+    plan: approved.plan,
+    planVersion: approved.planVersion,
+    riskLevel: "CRITICAL",
+    requiredPermissions: approved.requiredPermissions,
+  }, "2026-11-17T10:20:00.000Z");
+
+  const changedPermissions = authorizeApprovedPlan(approved, {
+    requestType: approved.requestType,
+    target: approved.target,
+    action: approved.action,
+    plan: approved.plan,
+    planVersion: approved.planVersion,
+    riskLevel: approved.riskLevel,
+    requiredPermissions: ["library.install", "system.modify"],
+  }, "2026-11-17T10:20:00.000Z");
+
+  assert.equal(changedRisk.status, "INVALIDATED");
+  assert.equal(changedPermissions.status, "INVALIDATED");
 });
 
 test("authorizes, starts and finishes an unchanged approved plan", () => {
@@ -152,6 +185,8 @@ test("authorizes, starts and finishes an unchanged approved plan", () => {
     action: approved.action,
     plan: approved.plan,
     planVersion: approved.planVersion,
+    riskLevel: approved.riskLevel,
+    requiredPermissions: approved.requiredPermissions,
   }, "2026-11-17T10:20:00.000Z");
 
   assert.equal(authorized.status, "EXECUTION_AUTHORIZED");
@@ -177,6 +212,8 @@ test("does not start execution after the approval expiry", () => {
     action: approved.action,
     plan: approved.plan,
     planVersion: approved.planVersion,
+    riskLevel: approved.riskLevel,
+    requiredPermissions: approved.requiredPermissions,
   }, "2026-11-17T10:59:00.000Z");
 
   assert.equal(authorized.status, "EXECUTION_AUTHORIZED");
