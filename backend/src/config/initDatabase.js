@@ -1,7 +1,10 @@
 import db from "./database.js";
 import { initializeApprovalSchema } from "../modules/approvals/infrastructure/approvalSchema.js";
+import { initializeAiProviderSchema } from "../database/schema/aiProviderSchema.js";
 
 const initializeDatabase = db.transaction(() => {
+  initializeAiProviderSchema(db);
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS roles (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
