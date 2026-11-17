@@ -39,9 +39,9 @@ export default function WorkspacesPage() {
 
   // Search is applied after the debounce delay.
   // Updating a filter resets pagination to page 1.
-  const applySearch = (value) => {
-    setFilter("search", value);
-  };
+  // const applySearch = (value) => {
+  //   setFilter("search", value);
+  // };
 
   // The debounce hook returns the latest stable search value.
   // This effect-free synchronization is handled below through
