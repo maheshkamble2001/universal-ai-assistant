@@ -56,6 +56,14 @@ test("accepts only explicit approve or reject decisions", () => {
     true,
   );
   assert.equal(
+    parseApprovalPayload(decideApprovalSchema, { decision: "REJECT" }).success,
+    false,
+  );
+  assert.equal(
+    parseApprovalPayload(decideApprovalSchema, { decision: "REJECT", reason: "   " }).success,
+    false,
+  );
+  assert.equal(
     parseApprovalPayload(decideApprovalSchema, { decision: "DELETE" }).success,
     false,
   );
