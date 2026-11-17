@@ -3,11 +3,13 @@ import { initializeApprovalSchema } from "../modules/approvals/infrastructure/ap
 import { initializeAiProviderSchema } from "../database/schema/aiProviderSchema.js";
 import { initializeFeatureRegistrySchema } from "../database/schema/featureRegistrySchema.js";
 import { initializeAuditLogSchema } from "../database/schema/auditLogSchema.js";
+import { initializeAdminSettingsSchema } from "../database/schema/adminSettingsSchema.js";
 
 const initializeDatabase = db.transaction(() => {
   initializeAiProviderSchema(db);
   initializeFeatureRegistrySchema(db);
   initializeAuditLogSchema(db);
+  initializeAdminSettingsSchema(db);
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS roles (
