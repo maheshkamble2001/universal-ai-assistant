@@ -100,7 +100,7 @@ router.get(
                CASE WHEN s.id = ? THEN 1 ELSE 0 END AS is_current
         FROM auth_sessions s
         JOIN users u ON u.id = s.user_id
-        WHERE s.is_active = 1
+        WHERE s.is_active = 1 AND s.expires_at > CURRENT_TIMESTAMP
         ORDER BY s.created_at DESC
         LIMIT 100
       `).all(req.user.sessionId,);
