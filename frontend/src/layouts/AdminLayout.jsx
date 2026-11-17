@@ -13,6 +13,7 @@ const pageTitles = {
   "/admin/ai-providers": "AI Providers",
   "/admin/ai-profiles": "AI Profiles",
   "/admin/ai-operations": "AI Operations Center",
+  "/admin/diagnostics": "Debugging & Diagnostics",
   "/admin/approvals": "Approval Center",
   "/admin/features": "Feature Management",
   "/admin/requests": "Requests",
