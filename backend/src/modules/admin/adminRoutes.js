@@ -19,6 +19,7 @@ import { approvalListQuerySchema, parseApprovalPayload } from "../approvals/appr
 import { BadRequestError } from "../../core/errors/AppError.js";
 import { listAdminSettings, updateAdminSecuritySetting } from "./services/adminSettingsService.js";
 import { createDatabaseBackup, getSystemMonitoringSnapshot, getUsageReport, listDatabaseBackups } from "./services/operationsService.js";
+import { getAIRequestSummary } from "../ai/services/aiRequestTelemetry.js";
 
 const router = express.Router();
 
@@ -178,6 +179,30 @@ router.post(
         success: true,
         message: "All other active sessions have been revoked.",
         data: { revokedCount: result.changes },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// AI Operations Center: request outcomes, latency and provider/model aggregates.
+router.get(
+  "/ai-operations",
+  requirePermission("ai.providers.manage"),
+  (req, res, next) => {
+    try {
+      const requestedDays = req.query.days === undefined ? 7 : Number(req.query.days);
+      if (!Number.isInteger(requestedDays) || requestedDays < 1 || requestedDays > 90) {
+        return res.status(400).json({
+          success: false,
+          message: "days must be an integer between 1 and 90.",
+        });
+      }
+      return res.status(200).json({
+        success: true,
+        message: "AI operations summary retrieved successfully.",
+        data: getAIRequestSummary(db, requestedDays),
       });
     } catch (error) {
       next(error);
