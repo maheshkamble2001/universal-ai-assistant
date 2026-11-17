@@ -1,6 +1,5 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { createHash } from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
 import db from "../../config/database.js";
 import { decryptApiKey } from "../../utils/aiProviderEncryption.js";
@@ -9,6 +8,13 @@ import { getCryptoSessionKey } from "../../services/cryptoSessionStore.js";
 import { encryptJson, decryptJson } from "../../utils/crypto.js";
 import { validateProviderUrl } from "../../utils/providerUrlSecurity.js";
 import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
+import {
+  MAX_MESSAGE_LENGTH,
+  validateConversationId,
+  validateMessage,
+  validateResponseLanguage,
+} from "./validators/chatRequest.js";
+import { isReplayRequest } from "./services/encryptedChatReplayGuard.js";
 
 const router = express.Router();
 
@@ -22,88 +28,12 @@ function optionalAuthenticateToken(req, res, next) {
   return authMiddleware(req, res, next);
 }
 
-const MAX_MESSAGE_LENGTH = 4000;
 const REQUEST_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_TOKENS = 2048;
 
 const MAX_CONTEXT_MESSAGES = 15;
 const MAX_CONTEXT_MESSAGE_CHARS = 4000;
 const MAX_CONTEXT_TOTAL_CHARS = 20000;
-
-const REPLAY_WINDOW_MS = 5 * 60 * 1000;
-const MAX_REPLAY_ENTRIES = 10000;
-
-const processedEncryptedRequests = new Map();
-
-const SUPPORTED_RESPONSE_LANGUAGES = ["auto", "en", "mr", "hi"];
-
-function validateResponseLanguage(value) {
-  if (value === undefined || value === null) {
-    return {
-      valid: true,
-      language: "auto",
-    };
-  }
-
-  if (
-    typeof value !== "string" ||
-    !SUPPORTED_RESPONSE_LANGUAGES.includes(value)
-  ) {
-    return {
-      valid: false,
-      language: null,
-    };
-  }
-
-  return {
-    valid: true,
-    language: value,
-  };
-}
-
-function isReplayRequest(sessionId, encryptedPayload) {
-  const now = Date.now();
-
-  // Remove expired replay records.
-  for (const [key, expiresAt] of processedEncryptedRequests) {
-    if (expiresAt <= now) {
-      processedEncryptedRequests.delete(key);
-    }
-  }
-
-  // Fingerprint the encrypted envelope.
-  const fingerprint = createHash("sha256")
-    .update(
-      JSON.stringify({
-        version: encryptedPayload?.version,
-        iv: encryptedPayload?.iv,
-        ciphertext: encryptedPayload?.ciphertext,
-        tag: encryptedPayload?.tag,
-      }),
-    )
-    .digest("hex");
-
-  const replayKey = `${sessionId}:${fingerprint}`;
-
-  if (processedEncryptedRequests.has(replayKey)) {
-    return true;
-  }
-
-  // Limit memory usage.
-  while (processedEncryptedRequests.size >= MAX_REPLAY_ENTRIES) {
-    const oldestKey = processedEncryptedRequests.keys().next().value;
-
-    if (oldestKey === undefined) {
-      break;
-    }
-
-    processedEncryptedRequests.delete(oldestKey);
-  }
-
-  processedEncryptedRequests.set(replayKey, now + REPLAY_WINDOW_MS);
-
-  return false;
-}
 
 const publicChatLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -518,28 +448,6 @@ function saveAssistantMessage(conversationId, data) {
     WHERE id = ?
     `,
   ).run(conversationId);
-}
-
-function validateMessage(message) {
-  return (
-    typeof message === "string" &&
-    message.trim().length > 0 &&
-    message.trim().length <= MAX_MESSAGE_LENGTH
-  );
-}
-
-function validateConversationId(rawId) {
-  if (rawId === undefined || rawId === null) {
-    return { valid: true, id: null };
-  }
-
-  const id = Number(rawId);
-
-  if (!Number.isSafeInteger(id) || id < 1) {
-    return { valid: false, id: null };
-  }
-
-  return { valid: true, id };
 }
 
 function getOwnedConversation(conversationId, userId) {
