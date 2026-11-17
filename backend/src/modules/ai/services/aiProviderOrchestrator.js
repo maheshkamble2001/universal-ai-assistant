@@ -5,7 +5,16 @@ import { sendConfiguredProviderMessage } from "../../../utils/configuredProvider
 const REQUEST_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_TOKENS = 2048;
 
+const RESPONSE_LANGUAGE_INSTRUCTIONS = {
+  auto: "Respond in the same language as the latest user message. If the user mixes languages, respond naturally in the dominant language.",
+  en: "Always respond in English, regardless of the language used by the user.",
+  mr: "Always respond in Marathi (मराठी), regardless of the language used by the user.",
+  hi: "Always respond in Hindi (हिन्दी), regardless of the language used by the user.",
+};
+
 async function sendGeminiMessage(
+  GeminiClient,
+  timeoutMs,
   message,
   apiKey,
   model,
@@ -15,7 +24,7 @@ async function sendGeminiMessage(
   let timeout;
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GeminiClient({ apiKey });
 
     const contents = [
       ...conversationMessages.map((item) => ({
@@ -37,12 +46,9 @@ async function sendGeminiMessage(
       systemInstruction: {
         parts: [
           {
-            text: {
-              auto: "Respond in the same language as the latest user message. If the user mixes languages, respond naturally in the dominant language.",
-              en: "Always respond in English, regardless of the language used by the user.",
-              mr: "Always respond in Marathi (मराठी), regardless of the language used by the user.",
-              hi: "Always respond in Hindi (हिन्दी), regardless of the language used by the user.",
-            }[responseLanguage],
+            text:
+              RESPONSE_LANGUAGE_INSTRUCTIONS[responseLanguage] ||
+              RESPONSE_LANGUAGE_INSTRUCTIONS.auto,
           },
         ],
       },
@@ -53,7 +59,7 @@ async function sendGeminiMessage(
         const error = new Error("Gemini request timed out.");
         error.name = "TimeoutError";
         reject(error);
-      }, REQUEST_TIMEOUT_MS);
+      }, timeoutMs);
     });
 
     const response = await Promise.race([request, timeoutPromise]);
@@ -102,8 +108,8 @@ async function sendGeminiMessage(
   }
 }
 
-function getEnabledProvider() {
-  return db
+function getEnabledProvider(database) {
+  return database
     .prepare(
       `
       SELECT
@@ -124,120 +130,121 @@ function getEnabledProvider() {
     .get();
 }
 
-export async function generateAIResponse(
-  message,
-  profile = null,
-  conversationMessages = [],
-  responseLanguage = "auto",
-) {
-  // An explicitly selected profile must use only its configured provider.
-  if (profile) {
-    const result = await sendConfiguredProviderMessage(
-      profile,
-      message,
-      profile.model,
-      profile.system_instructions,
-      conversationMessages,
-      responseLanguage,
-    );
-
-    if (!result.success) {
-      console.error("Selected AI profile request failed:", {
-        profileId: profile.id,
-        providerId: profile.provider_id,
-        model: profile.model,
-        status: result.status,
-        message: result.message,
-      });
-
-      return {
-        status: result.status,
-        body: {
-          success: false,
-          message: result.message,
-        },
-      };
-    }
-
-    return {
-      status: 200,
-      body: {
-        success: true,
-        message: "AI response generated successfully.",
-        data: result.data,
-      },
-    };
-  }
-
-  // Preserve the existing default behavior and Gemini-to-provider fallback.
-  let geminiError = null;
-  const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
-
-  if (geminiApiKey) {
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
-
-    const result = await sendGeminiMessage(
-      message,
-      geminiApiKey,
-      model,
-      conversationMessages,
-      responseLanguage,
-    );
-
-    if (result.success) {
-      return {
-        status: 200,
-        body: {
-          success: true,
-          message: "AI response generated successfully.",
-          data: result.data,
-        },
-      };
-    }
-
-    geminiError = result;
-    console.warn("Gemini failed; trying the configured database provider.");
-  }
-
-  const provider = getEnabledProvider();
-
-  if (!provider) {
-    return {
-      status: geminiError?.status || 400,
-      body: {
-        success: false,
-        message:
-          geminiError?.message ||
-          "No AI provider is configured. Configure Gemini in backend/.env or enable an AI provider in the admin panel.",
-      },
-    };
-  }
-
-  const result = await sendConfiguredProviderMessage(
-    provider,
-    message,
-    undefined,
-    "",
-    conversationMessages,
-    responseLanguage,
-  );
-
-  if (!result.success) {
-    return {
-      status: result.status,
-      body: {
-        success: false,
-        message: result.message,
-      },
-    };
-  }
-
+function successResponse(data) {
   return {
     status: 200,
     body: {
       success: true,
       message: "AI response generated successfully.",
-      data: result.data,
+      data,
     },
   };
 }
+
+function failureResponse(status, message) {
+  return {
+    status,
+    body: {
+      success: false,
+      message,
+    },
+  };
+}
+
+/**
+ * Creates an AI response orchestrator with injectable dependencies.
+ * Dependency injection keeps provider routing testable without live APIs or
+ * access to the application's real SQLite database.
+ */
+export function createAIProviderOrchestrator({
+  database = db,
+  sendProviderMessage = sendConfiguredProviderMessage,
+  GeminiClient = GoogleGenAI,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+} = {}) {
+  return async function generateAIResponse(
+    message,
+    profile = null,
+    conversationMessages = [],
+    responseLanguage = "auto",
+  ) {
+    // An explicitly selected profile must use only its configured provider.
+    if (profile) {
+      const result = await sendProviderMessage(
+        profile,
+        message,
+        profile.model,
+        profile.system_instructions,
+        conversationMessages,
+        responseLanguage,
+      );
+
+      if (!result.success) {
+        console.error("Selected AI profile request failed:", {
+          profileId: profile.id,
+          providerId: profile.provider_id,
+          model: profile.model,
+          status: result.status,
+          message: result.message,
+        });
+
+        return failureResponse(result.status, result.message);
+      }
+
+      return successResponse(result.data);
+    }
+
+    // Preserve the existing default behavior and Gemini-to-provider fallback.
+    let geminiError = null;
+    const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+
+    if (geminiApiKey) {
+      const model =
+        process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+
+      const result = await sendGeminiMessage(
+        GeminiClient,
+        timeoutMs,
+        message,
+        geminiApiKey,
+        model,
+        conversationMessages,
+        responseLanguage,
+      );
+
+      if (result.success) {
+        return successResponse(result.data);
+      }
+
+      geminiError = result;
+      console.warn("Gemini failed; trying the configured database provider.");
+    }
+
+    const provider = getEnabledProvider(database);
+
+    if (!provider) {
+      return failureResponse(
+        geminiError?.status || 400,
+        geminiError?.message ||
+          "No AI provider is configured. Configure Gemini in backend/.env or enable an AI provider in the admin panel.",
+      );
+    }
+
+    const result = await sendProviderMessage(
+      provider,
+      message,
+      undefined,
+      "",
+      conversationMessages,
+      responseLanguage,
+    );
+
+    if (!result.success) {
+      return failureResponse(result.status, result.message);
+    }
+
+    return successResponse(result.data);
+  };
+}
+
+export const generateAIResponse = createAIProviderOrchestrator();
