@@ -11,6 +11,7 @@ const navigationItems = [
   { label: "AI Providers", path: "/admin/ai-providers", icon: "✳" },
   { label: "AI Profiles", path: "/admin/ai-profiles", icon: "⚙" },
   { label: "AI Operations", path: "/admin/ai-operations", icon: "◉" },
+  { label: "Diagnostics", path: "/admin/diagnostics", icon: "⌕" },
   { label: "Approvals", path: "/admin/approvals", icon: "✓" },
   { label: "Features", path: "/admin/features", icon: "◇" },
   { label: "Requests", path: "/admin/requests", icon: "↗" },
