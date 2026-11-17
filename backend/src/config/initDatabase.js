@@ -1,4 +1,5 @@
 import db from "./database.js";
+import { initializeApprovalSchema } from "../modules/approvals/infrastructure/approvalSchema.js";
 
 const initializeDatabase = db.transaction(() => {
   db.exec(`
@@ -193,6 +194,7 @@ ON auth_sessions(user_id);
 });
 
 initializeDatabase();
+initializeApprovalSchema(db);
 
 console.log("Database schema initialized successfully.");
 
