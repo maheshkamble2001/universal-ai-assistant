@@ -33,6 +33,8 @@ export default function AdminModulePage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [features, setFeatures] = useState([]);
+  const [auditRows, setAuditRows] = useState([]);
+  const [requestRows, setRequestRows] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [form, setForm] = useState(initialForm);
@@ -59,6 +61,12 @@ export default function AdminModulePage() {
         if (!result?.success) throw new Error(result?.message || "Unable to load this module.");
         if (location.pathname === "/admin/features") {
           setFeatures(Array.isArray(result.data) ? result.data : []);
+        } else if (location.pathname === "/admin/audit-logs") {
+          setAuditRows(Array.isArray(result.data) ? result.data : []);
+          setNotice(result.message || "");
+        } else if (location.pathname === "/admin/requests") {
+          setRequestRows(Array.isArray(result.data) ? result.data : []);
+          setNotice(result.message || "");
         } else {
           setNotice(result.message || "Module access verified.");
         }
@@ -167,11 +175,20 @@ export default function AdminModulePage() {
             )}
           </section>
         </div>
+      ) : location.pathname === "/admin/audit-logs" ? (
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 p-5"><h2 className="font-semibold text-slate-900">System audit trail</h2><p className="mt-1 text-sm text-slate-500">Recorded administrative actions; sensitive request bodies, tokens and credentials are not displayed.</p></div>
+          {loading ? <LoadingState message="Loading audit history..." /> : auditRows.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">No audit events recorded yet.</p> : <div className="overflow-x-auto"><table className="min-w-full divide-y divide-slate-200 text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Time</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Entity</th><th className="px-4 py-3">Actor</th><th className="px-4 py-3">Outcome</th></tr></thead><tbody className="divide-y divide-slate-100">{auditRows.map((row) => <tr key={row.id}><td className="whitespace-nowrap px-4 py-3 text-slate-500">{new Date(row.created_at).toLocaleString()}</td><td className="px-4 py-3 font-medium text-slate-800">{row.action}</td><td className="px-4 py-3 text-slate-600">{row.entity_type} / {row.entity_id || "—"}</td><td className="px-4 py-3 text-slate-600">{row.actor_user_id ?? "System"}</td><td className="px-4 py-3">{row.outcome}</td></tr>)}</tbody></table></div>}
+        </section>
+      ) : location.pathname === "/admin/requests" ? (
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5"><div><h2 className="font-semibold text-slate-900">Approval request queue</h2><p className="mt-1 text-sm text-slate-500">Requests are governed by the same approval lifecycle and Master Admin decision controls.</p></div><a href="/admin/approvals" className="text-sm font-semibold text-indigo-700 hover:text-indigo-900">Open Approval Center →</a></div>
+          {loading ? <LoadingState message="Loading request queue..." /> : requestRows.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">No requests found.</p> : <div className="divide-y divide-slate-100">{requestRows.map((row) => <div key={row.requestId} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="font-medium text-slate-900">{row.requestType}</p><p className="mt-1 font-mono text-xs text-slate-500">{row.requestId}</p><p className="mt-1 text-xs text-slate-500">Requester {row.requestedBy?.id || "—"} · Risk {row.riskLevel}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{row.status}</span></div>)}</div>}
+        </section>
       ) : (
         <section className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="font-semibold text-slate-900">Module status</h2>
           {loading ? <LoadingState message="Checking module access..." /> : <p className="mt-2 text-sm text-slate-600">{notice || "Module access check complete."}</p>}
-          <p className="mt-3 text-sm text-slate-500">The full management interface for this module is part of a subsequent implementation step.</p>
         </section>
       )}
     </AdminPageContainer>
