@@ -106,6 +106,17 @@ export default function SystemOperationsPage() {
             <Metric label="Database size" value={formatBytes(monitoring.database.fileBytes)} hint={`${monitoring.database.pageCount} pages · ${formatBytes(monitoring.database.pageSize)} each`} />
           </div></section>
 
+          <section><h2 className="mb-3 font-semibold text-slate-900">Runtime resources</h2><div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+            <Metric label="Node.js" value={monitoring.runtime.nodeVersion} />
+            <Metric label="Platform" value={monitoring.runtime.platform} />
+            <Metric label="Process uptime" value={`${Math.floor(monitoring.runtime.uptimeSeconds / 3600)}h ${Math.floor((monitoring.runtime.uptimeSeconds % 3600) / 60)}m`} />
+            <Metric label="CPU cores" value={monitoring.runtime.cpuCount} />
+            <Metric label="Heap used" value={formatBytes(monitoring.runtime.processMemory.heapUsedBytes)} hint={`of ${formatBytes(monitoring.runtime.processMemory.heapTotalBytes)} allocated`} />
+            <Metric label="Process memory" value={formatBytes(monitoring.runtime.processMemory.rssBytes)} />
+            <Metric label="Host memory free" value={formatBytes(monitoring.runtime.hostMemory.freeBytes)} hint={`of ${formatBytes(monitoring.runtime.hostMemory.totalBytes)} total`} />
+            <Metric label="External memory" value={formatBytes(monitoring.runtime.processMemory.externalBytes)} />
+          </div></section>
+
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">Usage reports</h2><p className="mt-1 text-sm text-slate-500">Activity aggregated from stored conversations and messages.</p></div><select value={days} onChange={(event) => setDays(event.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>
             <div className="mt-4 grid gap-3 sm:grid-cols-4"><Metric label="Messages in period" value={report.totals.messagesInPeriod} /><Metric label="New conversations" value={report.totals.conversationsInPeriod} /><Metric label="Audit events" value={report.totals.auditEventsInPeriod} /><Metric label="Report window" value={`${report.periodDays} days`} /></div>
