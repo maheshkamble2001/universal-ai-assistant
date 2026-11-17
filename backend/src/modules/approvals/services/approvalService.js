@@ -3,6 +3,9 @@ import { randomUUID } from "node:crypto";
 import {
   createApprovalRequest,
   decideApproval,
+  authorizeApprovedPlan,
+  startApprovedExecution,
+  finishApprovedExecution,
   ApprovalDomainError,
 } from "../domain/approvalLifecycle.js";
 import {
@@ -171,6 +174,129 @@ export function decideApprovalRequest(requestId, input, approver) {
 
     if (!saved) {
       throw new ConflictError("Approval request was already changed. Refresh and try again.");
+    }
+
+    return getApprovalById(requestId);
+  } catch (error) {
+    translateDomainError(error);
+  }
+}
+
+
+function requireInternalActor(actor) {
+  if (
+    !actor ||
+    !["SYSTEM_SERVICE", "DEVICE_AGENT"].includes(actor.type) ||
+    (typeof actor.id !== "string" && typeof actor.id !== "number") ||
+    String(actor.id).trim() === ""
+  ) {
+    throw new ForbiddenError("A trusted internal execution actor is required.");
+  }
+
+  return { type: actor.type, id: String(actor.id) };
+}
+
+export function authorizeApprovalExecution(requestId, proposedPlan, actor) {
+  const internalActor = requireInternalActor(actor);
+  const current = getApprovalById(requestId);
+
+  if (!current) {
+    throw new NotFoundError("Approval request not found.");
+  }
+
+  try {
+    const updated = authorizeApprovedPlan(current, proposedPlan, new Date());
+    const invalidated = updated.status === "INVALIDATED";
+    const expired = updated.status === "EXPIRED";
+
+    const saved = updateApprovalLifecycle({
+      request: updated,
+      expectedStatus: "APPROVED",
+      eventType: invalidated
+        ? "APPROVAL_INVALIDATED"
+        : expired
+          ? "REQUEST_EXPIRED"
+          : "EXECUTION_AUTHORIZED",
+      actorType: internalActor.type,
+      actorId: internalActor.id,
+      details: {
+        suppliedPlanHash: invalidated ? undefined : updated.execution?.planHash,
+      },
+      occurredAt: invalidated
+        ? updated.invalidatedAt
+        : expired
+          ? updated.expiredAt
+          : updated.execution.authorizedAt,
+    });
+
+    if (!saved) {
+      throw new ConflictError("Approval request changed before execution authorization.");
+    }
+
+    if (invalidated) {
+      throw new ConflictError("Approval was invalidated because the proposed plan changed.");
+    }
+
+    if (expired) {
+      throw new ConflictError("Approval request has expired.");
+    }
+
+    return getApprovalById(requestId);
+  } catch (error) {
+    translateDomainError(error);
+  }
+}
+
+export function markApprovalExecutionStarted(requestId, actor) {
+  const internalActor = requireInternalActor(actor);
+  const current = getApprovalById(requestId);
+
+  if (!current) {
+    throw new NotFoundError("Approval request not found.");
+  }
+
+  try {
+    const updated = startApprovedExecution(current, new Date());
+    const saved = updateApprovalLifecycle({
+      request: updated,
+      expectedStatus: "EXECUTION_AUTHORIZED",
+      eventType: "EXECUTION_STARTED",
+      actorType: internalActor.type,
+      actorId: internalActor.id,
+      occurredAt: updated.execution.startedAt,
+    });
+
+    if (!saved) {
+      throw new ConflictError("Approval execution state changed before it could start.");
+    }
+
+    return getApprovalById(requestId);
+  } catch (error) {
+    translateDomainError(error);
+  }
+}
+
+export function completeApprovalExecution(requestId, outcome, actor) {
+  const internalActor = requireInternalActor(actor);
+  const current = getApprovalById(requestId);
+
+  if (!current) {
+    throw new NotFoundError("Approval request not found.");
+  }
+
+  try {
+    const updated = finishApprovedExecution(current, outcome, new Date());
+    const saved = updateApprovalLifecycle({
+      request: updated,
+      expectedStatus: "EXECUTING",
+      eventType: `EXECUTION_${outcome}`,
+      actorType: internalActor.type,
+      actorId: internalActor.id,
+      occurredAt: updated.execution.completedAt,
+    });
+
+    if (!saved) {
+      throw new ConflictError("Approval execution state changed before completion.");
     }
 
     return getApprovalById(requestId);
