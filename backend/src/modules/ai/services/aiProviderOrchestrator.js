@@ -1,5 +1,4 @@
 import { GoogleGenAI } from "@google/genai";
-import db from "../../../config/database.js";
 import { sendConfiguredProviderMessage } from "../../../utils/configuredProviderRequest.js";
 
 const REQUEST_TIMEOUT_MS = 30000;
@@ -157,7 +156,7 @@ function failureResponse(status, message) {
  * access to the application's real SQLite database.
  */
 export function createAIProviderOrchestrator({
-  database = db,
+  database,
   sendProviderMessage = sendConfiguredProviderMessage,
   GeminiClient = GoogleGenAI,
   timeoutMs = REQUEST_TIMEOUT_MS,
@@ -247,4 +246,3 @@ export function createAIProviderOrchestrator({
   };
 }
 
-export const generateAIResponse = createAIProviderOrchestrator();
