@@ -80,6 +80,13 @@ test("rejects invalid request data and non-JSON plan values", () => {
   );
 });
 
+test("rejects raw secret values inside approval plans", () => {
+  assert.throws(
+    () => createRequest({ plan: { apiKey: "must-not-be-stored" } }),
+    (error) => error instanceof ApprovalDomainError && error.code === "SECRET_IN_PLAN",
+  );
+});
+
 test("only the Master Admin can approve a pending request", () => {
   const request = createRequest();
 
