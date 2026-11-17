@@ -1,0 +1,116 @@
+import express from "express";
+
+import authMiddleware from "../../middleware/authMiddleware.js";
+import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
+import { BadRequestError } from "../../core/errors/AppError.js";
+import {
+  submitApprovalRequest,
+  getApprovalRequest,
+  getApprovalRequests,
+  getApprovalRequestEvents,
+  decideApprovalRequest,
+} from "./services/approvalService.js";
+import {
+  createApprovalSchema,
+  decideApprovalSchema,
+  approvalListQuerySchema,
+  parseApprovalPayload,
+} from "./approvalValidators.js";
+
+const router = express.Router();
+
+router.use(authMiddleware);
+
+router.get("/", (req, res, next) => {
+  try {
+    const parsed = parseApprovalPayload(approvalListQuerySchema, req.query);
+
+    if (!parsed.success) {
+      throw new BadRequestError("Invalid approval list query.", parsed.details);
+    }
+
+    const result = getApprovalRequests({
+      requester: req.user,
+      ...parsed.data,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Approval requests retrieved successfully.",
+      data: result.data,
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post("/", (req, res, next) => {
+  try {
+    const parsed = parseApprovalPayload(createApprovalSchema, req.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError("Invalid approval request.", parsed.details);
+    }
+
+    const request = submitApprovalRequest(parsed.data, req.user);
+
+    return res.status(201).json({
+      success: true,
+      message: "Approval request submitted for Master Admin review.",
+      data: request,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get("/:id/events", (req, res, next) => {
+  try {
+    const events = getApprovalRequestEvents(req.params.id, req.user);
+
+    return res.status(200).json({
+      success: true,
+      message: "Approval events retrieved successfully.",
+      data: events,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get("/:id", (req, res, next) => {
+  try {
+    const request = getApprovalRequest(req.params.id, req.user);
+
+    return res.status(200).json({
+      success: true,
+      message: "Approval request retrieved successfully.",
+      data: request,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post("/:id/decision", requireMasterAdmin, (req, res, next) => {
+  try {
+    const parsed = parseApprovalPayload(decideApprovalSchema, req.body);
+
+    if (!parsed.success) {
+      throw new BadRequestError("Invalid approval decision.", parsed.details);
+    }
+
+    const request = decideApprovalRequest(req.params.id, parsed.data, req.user);
+
+    return res.status(200).json({
+      success: true,
+      message: `Approval request ${parsed.data.decision.toLowerCase()}d successfully.`,
+      data: request,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+export default router;
