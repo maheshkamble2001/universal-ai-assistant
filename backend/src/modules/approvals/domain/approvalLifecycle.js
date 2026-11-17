@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export class ApprovalDomainError extends Error {
   constructor(message, code) {
     super(message);
@@ -101,8 +103,6 @@ export function computeApprovalPlanHash({
 
   return createHash("sha256").update(canonicalize(envelope), "utf8").digest("hex");
 }
-
-import { createHash } from "node:crypto";
 
 export function createApprovalRequest(input) {
   const requestId = requireNonEmptyString(input?.requestId, "requestId");
@@ -265,12 +265,18 @@ export function startApprovedExecution(request, startedAt = new Date()) {
     throw new ApprovalDomainError("Execution must be authorized before it starts.", "EXECUTION_NOT_AUTHORIZED");
   }
 
+  const timestamp = normalizeTimestamp(startedAt, "startedAt");
+
+  if (Date.parse(timestamp) >= Date.parse(request.expiresAt)) {
+    throw new ApprovalDomainError("Approval expired before execution started.", "APPROVAL_EXPIRED");
+  }
+
   return {
     ...request,
     status: "EXECUTING",
     execution: {
       ...request.execution,
-      startedAt: normalizeTimestamp(startedAt, "startedAt"),
+      startedAt: timestamp,
     },
   };
 }
