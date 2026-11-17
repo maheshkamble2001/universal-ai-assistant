@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sendEncryptedChat } from "../utils/crypto.js";
-
-const API_BASE_URL = "http://localhost:5000/api/ai";
+import { AI_API_BASE_URL } from "../config/api.js";
 
 const INITIAL_MESSAGE = {
   role: "assistant",
@@ -42,7 +41,7 @@ export default function ChatPage() {
     setHistoryLoading(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/conversations`, {
+      const response = await fetch(`${AI_API_BASE_URL}/conversations`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -80,7 +79,7 @@ export default function ChatPage() {
     setProfilesLoading(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/profiles`, {
+      const response = await fetch(`${AI_API_BASE_URL}/profiles`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -137,7 +136,7 @@ export default function ChatPage() {
   }, [messages, loading]);
 
   async function createConversation(token, profileId = null) {
-    const response = await fetch(`${API_BASE_URL}/conversations`, {
+    const response = await fetch(`${AI_API_BASE_URL}/conversations`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -184,7 +183,7 @@ export default function ChatPage() {
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/conversations/${id}/messages`,
+        `${AI_API_BASE_URL}/conversations/${id}/messages`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -288,7 +287,7 @@ export default function ChatPage() {
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/conversations/${id}`, {
+      const response = await fetch(`${AI_API_BASE_URL}/conversations/${id}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,

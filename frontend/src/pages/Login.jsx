@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { API_BASE_URL } from "../config/api.js";
 import { useNavigate } from "react-router-dom";
 
 export default function Login() {
@@ -21,7 +22,7 @@ export default function Login() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/auth/login",
+        `${API_BASE_URL}/auth/login`,
         {
           method: "POST",
           headers: {
@@ -46,7 +47,7 @@ export default function Login() {
       }
 
       const meResponse = await fetch(
-        "http://localhost:5000/api/auth/me",
+        `${API_BASE_URL}/auth/me`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
