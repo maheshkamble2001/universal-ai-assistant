@@ -11,12 +11,12 @@ import {
 import {
   createCryptoSession,
   getCryptoSessionKey,
-} from "../services/cryptoSessionStore.js";
+} from "../../services/cryptoSessionStore.js";
 
 import {
   encryptJson,
   decryptJson,
-} from "../utils/crypto.js";
+} from "../../utils/crypto.js";
 
 const router = express.Router();
 

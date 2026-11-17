@@ -1,18 +1,18 @@
 
 import express from "express";
-import authMiddleware from "../middleware/authMiddleware.js";
-import { requirePermission } from "../middleware/permissionMiddleware.js";
-import db from "../config/database.js";
+import authMiddleware from "../../middleware/authMiddleware.js";
+import { requirePermission } from "../../middleware/permissionMiddleware.js";
+import db from "../../config/database.js";
 import {
   getPagination,
   getPaginationMetadata,
-} from "../utils/pagination.js";
+} from "../../utils/pagination.js";
 import {
   encryptApiKey,
-} from "../utils/aiProviderEncryption.js";
-import { testAiProvider } from "../utils/testAiProvider.js";
-import { sendConfiguredProviderMessage } from "../utils/configuredProviderRequest.js";
-import { requireMasterAdmin } from "../middleware/requireMasterAdmin.js";
+} from "../../utils/aiProviderEncryption.js";
+import { testAiProvider } from "../../utils/testAiProvider.js";
+import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
+import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
 
 const router = express.Router();
 
