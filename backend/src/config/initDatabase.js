@@ -2,10 +2,12 @@ import db from "./database.js";
 import { initializeApprovalSchema } from "../modules/approvals/infrastructure/approvalSchema.js";
 import { initializeAiProviderSchema } from "../database/schema/aiProviderSchema.js";
 import { initializeFeatureRegistrySchema } from "../database/schema/featureRegistrySchema.js";
+import { initializeAuditLogSchema } from "../database/schema/auditLogSchema.js";
 
 const initializeDatabase = db.transaction(() => {
   initializeAiProviderSchema(db);
   initializeFeatureRegistrySchema(db);
+  initializeAuditLogSchema(db);
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS roles (
