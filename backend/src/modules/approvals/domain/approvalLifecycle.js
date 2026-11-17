@@ -60,6 +60,9 @@ function canonicalize(value) {
     const keys = Object.keys(value).sort();
 
     return `{${keys.map((key) => {
+      if (/^(password|secret|token|api_?key|access_?token|refresh_?token|private_?key|credential)$/i.test(key)) {
+        throw new ApprovalDomainError("Approval plans must reference secrets, not contain secret values.", "SECRET_IN_PLAN");
+      }
       if (value[key] === undefined) {
         throw new ApprovalDomainError("Plan must not contain undefined values.", "INVALID_PLAN");
       }
