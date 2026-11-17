@@ -6,6 +6,7 @@ const modules = [
   { title: "Users", description: "Review registered accounts and account status.", path: "/admin/users", icon: "♙", category: "Access" },
   { title: "Roles & Permissions", description: "Manage access permissions for non-protected roles.", path: "/admin/roles", icon: "♧", category: "Access" },
   { title: "Settings & Security", description: "Manage authentication protection and active sessions.", path: "/admin/security", icon: "⚿", category: "Security" },
+  { title: "Monitoring & Reports", description: "Review system health, usage metrics and database backups.", path: "/admin/system-operations", icon: "▤", category: "Operations" },
   { title: "Workspaces", description: "Manage workspaces and memberships.", path: "/admin/workspaces", icon: "▦", category: "Access" },
   { title: "AI Providers", description: "Configure provider connections and credentials.", path: "/admin/ai-providers", icon: "✧", category: "AI platform" },
   { title: "AI Profiles", description: "Manage workspace AI profiles and model selection.", path: "/admin/ai-profiles", icon: "⚙", category: "AI platform" },
