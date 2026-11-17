@@ -33,7 +33,10 @@ function normalizeTimestamp(value, field) {
   return new Date(timestamp).toISOString();
 }
 
-function canonicalize(value) {
+function canonicalize(value, depth = 0) {
+  if (depth > 20) {
+    throw new ApprovalDomainError("Plan nesting exceeds the maximum depth of 20.", "PLAN_TOO_DEEP");
+  }
   if (value === null || typeof value === "string" || typeof value === "boolean") {
     return JSON.stringify(value);
   }
@@ -47,7 +50,7 @@ function canonicalize(value) {
   }
 
   if (Array.isArray(value)) {
-    return `[${value.map(canonicalize).join(",")}]`;
+    return `[${value.map((item) => canonicalize(item, depth + 1)).join(",")}]`;
   }
 
   if (typeof value === "object") {
@@ -67,7 +70,7 @@ function canonicalize(value) {
         throw new ApprovalDomainError("Plan must not contain undefined values.", "INVALID_PLAN");
       }
 
-      return `${JSON.stringify(key)}:${canonicalize(value[key])}`;
+      return `${JSON.stringify(key)}:${canonicalize(value[key], depth + 1)}`;
     }).join(",")}}`;
   }
 
@@ -93,6 +96,8 @@ export function computeApprovalPlanHash({
   action,
   plan,
   planVersion,
+  riskLevel,
+  requiredPermissions,
 }) {
   const normalizedRequestType = requireNonEmptyString(requestType, "requestType");
 
@@ -100,8 +105,23 @@ export function computeApprovalPlanHash({
     throw new ApprovalDomainError("planVersion must be a positive integer.", "INVALID_PLAN_VERSION");
   }
 
+  if (!RISK_LEVELS.has(riskLevel)) {
+    throw new ApprovalDomainError("riskLevel is invalid.", "INVALID_RISK_LEVEL");
+  }
+
+  if (
+    !Array.isArray(requiredPermissions) ||
+    requiredPermissions.some((permission) => typeof permission !== "string" || !permission.trim())
+  ) {
+    throw new ApprovalDomainError("requiredPermissions must be an array of non-empty strings.", "INVALID_PERMISSIONS");
+  }
+
+  const normalizedPermissions = [...new Set(requiredPermissions.map((permission) => permission.trim()))].sort();
+
   const envelope = {
     requestType: normalizedRequestType,
+    riskLevel,
+    requiredPermissions: normalizedPermissions,
     target: requirePlainObject(target, "target"),
     action: requirePlainObject(action, "action"),
     plan: requirePlainObject(plan, "plan"),
@@ -149,6 +169,8 @@ export function createApprovalRequest(input) {
     action,
     plan,
     planVersion,
+    riskLevel: input.riskLevel,
+    requiredPermissions: input.requiredPermissions,
   });
 
   return {
@@ -249,6 +271,8 @@ export function authorizeApprovedPlan(request, proposedPlan, authorizedAt = new 
     action: proposedPlan?.action,
     plan: proposedPlan?.plan,
     planVersion: proposedPlan?.planVersion,
+    riskLevel: proposedPlan?.riskLevel,
+    requiredPermissions: proposedPlan?.requiredPermissions,
   });
 
   if (proposedHash !== request.planHash) {
