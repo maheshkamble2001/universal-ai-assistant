@@ -6,6 +6,7 @@ const navigationItems = [
   { label: "Users", path: "/admin/users", icon: "♙" },
   { label: "Roles & Permissions", path: "/admin/roles", icon: "♧" },
   { label: "Settings & Security", path: "/admin/security", icon: "⚿" },
+  { label: "Monitoring & Reports", path: "/admin/system-operations", icon: "▤" },
   { label: "Workspaces", path: "/admin/workspaces", icon: "▦" },
   { label: "AI Providers", path: "/admin/ai-providers", icon: "✳" },
   { label: "AI Profiles", path: "/admin/ai-profiles", icon: "⚙" },
