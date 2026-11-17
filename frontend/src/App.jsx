@@ -14,6 +14,7 @@ import RolesPermissionsPage from "./pages/admin/RolesPermissionsPage";
 import AdminSecurityPage from "./pages/admin/AdminSecurityPage";
 import SystemOperationsPage from "./pages/admin/SystemOperationsPage";
 import AIOperationsPage from "./pages/admin/AIOperationsPage";
+import DiagnosticsPage from "./pages/admin/DiagnosticsPage";
 
 import "./App.css";
 
@@ -74,6 +75,7 @@ export default function App() {
         <Route path="security" element={<AdminSecurityPage />} />
         <Route path="system-operations" element={<SystemOperationsPage />} />
         <Route path="ai-operations" element={<AIOperationsPage />} />
+        <Route path="diagnostics" element={<DiagnosticsPage />} />
         <Route path="features" element={<AdminModulePage />} />
         <Route path="requests" element={<AdminModulePage />} />
         <Route path="audit-logs" element={<AdminModulePage />} />
