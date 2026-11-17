@@ -57,17 +57,33 @@ function insertEvent(statement, {
   );
 }
 
-const insertEventStatement = db.prepare(`
-  INSERT INTO approval_events (
-    approval_request_id,
-    event_type,
-    actor_type,
-    actor_id,
-    details_json,
-    created_at
-  )
-  VALUES (?, ?, ?, ?, ?, ?)
-`);
+function insertEvent({
+  requestId,
+  eventType,
+  actorType,
+  actorId,
+  details = {},
+  createdAt,
+}) {
+  db.prepare(`
+    INSERT INTO approval_events (
+      approval_request_id,
+      event_type,
+      actor_type,
+      actor_id,
+      details_json,
+      created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    requestId,
+    eventType,
+    actorType,
+    String(actorId),
+    JSON.stringify(details),
+    createdAt,
+  );
+}
 
 export function createApprovalRecord(request) {
   const persist = db.transaction(() => {
@@ -106,7 +122,7 @@ export function createApprovalRecord(request) {
       request.expiresAt,
     );
 
-    insertEvent(insertEventStatement, {
+    insertEvent({
       requestId: request.requestId,
       eventType: "REQUEST_CREATED",
       actorType: request.requestedBy.type,
