@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --test src/modules/ai/services/encryptedChatReplayGuard.test.js src/modules/ai/services/aiProviderOrchestrator.test.js src/modules/approvals/approvalValidators.test.js src/modules/approvals/domain/approvalLifecycle.test.js src/modules/approvals/infrastructure/approvalSchema.test.js tests/ai/chatRequest.test.js tests/ai/encryptedChatReplayGuard.test.js src/database/schema/aiProviderSchema.test.js src/utils/password.test.js src/database/schema/featureRegistrySchema.test.js",
+    "test": "node --test src/modules/ai/services/encryptedChatReplayGuard.test.js src/modules/ai/services/aiProviderOrchestrator.test.js src/modules/approvals/approvalValidators.test.js src/modules/approvals/domain/approvalLifecycle.test.js src/modules/approvals/infrastructure/approvalSchema.test.js tests/ai/chatRequest.test.js tests/ai/encryptedChatReplayGuard.test.js src/database/schema/aiProviderSchema.test.js src/utils/password.test.js src/database/schema/featureRegistrySchema.test.js src/database/schema/auditLogSchema.test.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "test:crypto:integration": "node test-crypto.js && node test-crypto-validation.js && node test-replay-attack.js && node test-concurrent-replay.js",
