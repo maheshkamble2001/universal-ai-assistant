@@ -105,7 +105,9 @@ router.post("/:id/decision", requireMasterAdmin, (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: `Approval request ${parsed.data.decision.toLowerCase()}d successfully.`,
+      message: parsed.data.decision === "APPROVE"
+        ? "Approval request approved successfully."
+        : "Approval request rejected successfully.",
       data: request,
     });
   } catch (error) {
