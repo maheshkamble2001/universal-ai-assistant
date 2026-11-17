@@ -4,14 +4,15 @@ import Database from "better-sqlite3";
 
 import { initializeAiProviderSchema } from "./aiProviderSchema.js";
 
-test("AI provider schema is created idempotently with providers disabled by default", () => {
+test("AI provider schema initializes before users and is idempotent", () => {
   const db = new Database(":memory:");
 
   try {
     db.pragma("foreign_keys = ON");
-    db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY)");
 
+    // Startup creates the provider table before the users table.
     initializeAiProviderSchema(db);
+    db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY)");
 
     const columns = db.pragma("table_info(ai_providers)");
     assert.ok(columns.some((column) => column.name === "encrypted_api_key"));
