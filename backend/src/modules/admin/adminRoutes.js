@@ -20,6 +20,7 @@ import { BadRequestError } from "../../core/errors/AppError.js";
 import { listAdminSettings, updateAdminSecuritySetting } from "./services/adminSettingsService.js";
 import { createDatabaseBackup, getSystemMonitoringSnapshot, getUsageReport, listDatabaseBackups } from "./services/operationsService.js";
 import { getAIRequestSummary } from "../ai/services/aiRequestTelemetry.js";
+import { getDiagnosticEvents } from "./services/diagnosticService.js";
 
 const router = express.Router();
 
@@ -203,6 +204,30 @@ router.get(
         success: true,
         message: "AI operations summary retrieved successfully.",
         data: getAIRequestSummary(db, requestedDays),
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// Debugging & Diagnostics: server-side failures with correlation IDs and no payloads.
+router.get(
+  "/diagnostics/events",
+  requirePermission("audit_logs.read"),
+  (req, res, next) => {
+    try {
+      const requestedDays = req.query.days === undefined ? 7 : Number(req.query.days);
+      if (!Number.isInteger(requestedDays) || requestedDays < 1 || requestedDays > 90) {
+        return res.status(400).json({
+          success: false,
+          message: "days must be an integer between 1 and 90.",
+        });
+      }
+      return res.status(200).json({
+        success: true,
+        message: "System diagnostic events retrieved successfully.",
+        data: getDiagnosticEvents(db, requestedDays),
       });
     } catch (error) {
       next(error);
