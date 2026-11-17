@@ -923,6 +923,96 @@ router.post(
 
 
 
+// Role and permission administration. The protected MASTER_ADMIN role is immutable.
+router.get(
+  "/roles",
+  requirePermission("users.read"),
+  (req, res, next) => {
+    try {
+      const roles = db.prepare(`
+        SELECT r.id, r.name, r.description,
+          CASE WHEN r.name = 'MASTER_ADMIN' THEN 1 ELSE 0 END AS is_protected
+        FROM roles r
+        ORDER BY r.id
+      `).all().map((role) => ({
+        ...role,
+        permissions: db.prepare(`
+          SELECT p.id, p.name, p.description
+          FROM role_permissions rp
+          JOIN permissions p ON p.id = rp.permission_id
+          WHERE rp.role_id = ?
+          ORDER BY p.name
+        `).all(role.id),
+      }));
+      const permissions = db.prepare(
+        "SELECT id, name, description FROM permissions ORDER BY name"
+      ).all();
+      return res.status(200).json({
+        success: true,
+        message: "Roles and permissions retrieved successfully.",
+        data: { roles, permissions },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.put(
+  "/roles/:id/permissions",
+  requirePermission("users.manage"),
+  (req, res, next) => {
+    try {
+      const roleId = Number(req.params.id);
+      const permissionIds = req.body?.permissionIds;
+      if (!Number.isSafeInteger(roleId) || roleId <= 0) {
+        return res.status(400).json({ success: false, message: "A valid role ID is required." });
+      }
+      if (!Array.isArray(permissionIds) || permissionIds.length > 100 ||
+          permissionIds.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+          new Set(permissionIds).size !== permissionIds.length) {
+        return res.status(400).json({ success: false, message: "permissionIds must be a unique array of valid permission IDs." });
+      }
+      const role = db.prepare("SELECT id, name FROM roles WHERE id = ?").get(roleId);
+      if (!role) return res.status(404).json({ success: false, message: "Role not found." });
+      if (role.name === "MASTER_ADMIN") {
+        return res.status(403).json({ success: false, message: "The protected MASTER_ADMIN role cannot be modified." });
+      }
+      const available = db.prepare(
+        `SELECT id FROM permissions WHERE id IN (${permissionIds.map(() => "?").join(",") || "NULL"})`
+      ).all(...permissionIds);
+      if (available.length !== permissionIds.length) {
+        return res.status(400).json({ success: false, message: "One or more permission IDs do not exist." });
+      }
+      const updatePermissions = db.transaction(() => {
+        db.prepare("DELETE FROM role_permissions WHERE role_id = ?").run(roleId);
+        const insert = db.prepare("INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)");
+        for (const permissionId of permissionIds) insert.run(roleId, permissionId);
+      });
+      updatePermissions();
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "ROLE_PERMISSIONS_UPDATED",
+        entityType: "ROLE",
+        entityId: roleId,
+        metadata: { roleName: role.name, permissionCount: permissionIds.length },
+      });
+      const assigned = db.prepare(`
+        SELECT p.id, p.name, p.description
+        FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
+        WHERE rp.role_id = ? ORDER BY p.name
+      `).all(roleId);
+      return res.status(200).json({
+        success: true,
+        message: "Role permissions updated. MASTER_ADMIN remains protected.",
+        data: { roleId, roleName: role.name, permissions: assigned },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
 // Feature registry management. Registry status is metadata only; it does not
 // activate runtime capabilities or deploy generated resources.
 router.get(
