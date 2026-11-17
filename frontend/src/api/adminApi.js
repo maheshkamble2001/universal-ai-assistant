@@ -1,5 +1,6 @@
 
-const API_BASE_URL = "http://localhost:5000/api";
+import { API_BASE_URL } from "../config/api.js";
+
 
 export async function apiRequest(endpoint, options = {}) {
   const token = sessionStorage.getItem("accessToken");
