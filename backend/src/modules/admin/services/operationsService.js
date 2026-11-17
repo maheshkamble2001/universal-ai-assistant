@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
+import { statSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import db from "../../../config/database.js";
 
@@ -21,7 +22,7 @@ export function getSystemMonitoringSnapshot() {
   let databaseFileBytes = databaseBytes;
   if (db.name && db.name !== ":memory:") {
     try {
-      databaseFileBytes = Number((awaitableStat(db.name)) || databaseBytes);
+      databaseFileBytes = statSync(db.name).size;
     } catch {
       databaseFileBytes = databaseBytes;
     }
@@ -67,10 +68,6 @@ export function getSystemMonitoringSnapshot() {
   };
 }
 
-function awaitableStat(filePath) {
-  // Synchronous metadata lookup is intentionally avoided in request handlers.
-  return fs.stat(filePath).then((stat) => stat.size);
-}
 
 export function getUsageReport(days = 7) {
   const safeDays = Number.isInteger(days) ? Math.min(Math.max(days, 1), 90) : 7;
