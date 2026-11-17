@@ -18,6 +18,7 @@ import { getApprovalRequests } from "../approvals/services/approvalService.js";
 import { approvalListQuerySchema, parseApprovalPayload } from "../approvals/approvalValidators.js";
 import { BadRequestError } from "../../core/errors/AppError.js";
 import { listAdminSettings, updateAdminSecuritySetting } from "./services/adminSettingsService.js";
+import { createDatabaseBackup, getSystemMonitoringSnapshot, getUsageReport, listDatabaseBackups } from "./services/operationsService.js";
 
 const router = express.Router();
 
@@ -177,6 +178,86 @@ router.post(
         success: true,
         message: "All other active sessions have been revoked.",
         data: { revokedCount: result.changes },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// System monitoring, usage reports and safe SQLite backups.
+router.get(
+  "/system/monitoring",
+  requirePermission("users.read"),
+  (req, res, next) => {
+    try {
+      return res.status(200).json({
+        success: true,
+        message: "System monitoring snapshot retrieved successfully.",
+        data: getSystemMonitoringSnapshot(),
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.get(
+  "/reports/usage",
+  requirePermission("users.read"),
+  (req, res, next) => {
+    try {
+      const requestedDays = req.query.days === undefined ? 7 : Number(req.query.days);
+      if (!Number.isInteger(requestedDays) || requestedDays < 1 || requestedDays > 90) {
+        return res.status(400).json({
+          success: false,
+          message: "days must be an integer between 1 and 90.",
+        });
+      }
+      return res.status(200).json({
+        success: true,
+        message: "Usage report generated successfully.",
+        data: getUsageReport(requestedDays),
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.get(
+  "/backups",
+  requirePermission("users.read"),
+  async (req, res, next) => {
+    try {
+      return res.status(200).json({
+        success: true,
+        message: "Backup inventory retrieved successfully.",
+        data: await listDatabaseBackups(),
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.post(
+  "/backups",
+  requirePermission("users.manage"),
+  async (req, res, next) => {
+    try {
+      const backup = await createDatabaseBackup();
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "DATABASE_BACKUP_CREATED",
+        entityType: "DATABASE_BACKUP",
+        entityId: backup.filename,
+        metadata: { sizeBytes: backup.sizeBytes, status: backup.status },
+      });
+      return res.status(201).json({
+        success: true,
+        message: "Database backup created successfully.",
+        data: backup,
       });
     } catch (error) {
       next(error);
