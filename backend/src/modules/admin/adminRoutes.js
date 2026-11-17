@@ -13,6 +13,7 @@ import {
 import { testAiProvider } from "../../utils/testAiProvider.js";
 import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
 import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
+import { recordAuditEvent } from "./services/auditLogService.js";
 
 const router = express.Router();
 
@@ -999,6 +1000,13 @@ router.post(
         SELECT id, feature_key, name, description, category, lifecycle_status, created_by, created_at, updated_at
         FROM feature_registry WHERE id = ?
       `).get(Number(result.lastInsertRowid));
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "FEATURE_REGISTERED",
+        entityType: "FEATURE",
+        entityId: feature.id,
+        metadata: { featureKey: feature.feature_key, lifecycleStatus: feature.lifecycle_status },
+      });
       return res.status(201).json({ success: true, message: "Feature registered as PLANNED. Runtime activation is not performed.", data: feature });
     } catch (error) {
       if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
@@ -1034,6 +1042,13 @@ router.patch(
         SELECT id, feature_key, name, description, category, lifecycle_status, created_by, created_at, updated_at
         FROM feature_registry WHERE id = ?
       `).get(id);
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "FEATURE_LIFECYCLE_UPDATED",
+        entityType: "FEATURE",
+        entityId: feature.id,
+        metadata: { featureKey: feature.feature_key, lifecycleStatus: feature.lifecycle_status },
+      });
       return res.status(200).json({
         success: true,
         message: "Feature registry lifecycle updated. This does not enable or disable runtime code.",
@@ -1061,19 +1076,47 @@ router.get(
   }
 );
 
-// Audit log permission check
+// Audit log viewer. Stored metadata is deliberately limited to non-secret fields.
 router.get(
   "/audit-logs",
   requirePermission("audit_logs.read"),
-  (req, res) => {
-    return res.status(200).json({
-      success: true,
-      message: "Audit log access granted.",
-      data: {
-        requestedBy: req.user.id,
-        permission: "audit_logs.read",
-      },
-    });
+  (req, res, next) => {
+    try {
+      const { page, limit } = getPagination(req.query);
+      const entityType = typeof req.query.entityType === "string"
+        ? req.query.entityType.trim().slice(0, 100)
+        : "";
+      const conditions = [];
+      const params = [];
+      if (entityType) {
+        conditions.push("entity_type = ?");
+        params.push(entityType);
+      }
+      const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+      const total = db.prepare(`SELECT COUNT(*) AS total FROM audit_logs ${where}`).get(...params).total;
+      const pages = Math.ceil(total / limit);
+      const currentPage = pages === 0 ? 1 : Math.min(page, pages);
+      const rows = db.prepare(`
+        SELECT id, actor_user_id, action, entity_type, entity_id,
+               outcome, metadata_json, created_at
+        FROM audit_logs
+        ${where}
+        ORDER BY created_at DESC, id DESC
+        LIMIT ? OFFSET ?
+      `).all(...params, limit, (currentPage - 1) * limit).map((row) => ({
+        ...row,
+        metadata: JSON.parse(row.metadata_json || "{}"),
+        metadata_json: undefined,
+      }));
+      return res.status(200).json({
+        success: true,
+        message: "Audit logs retrieved successfully.",
+        data: rows,
+        pagination: getPaginationMetadata(currentPage, limit, total),
+      });
+    } catch (error) {
+      next(error);
+    }
   }
 );
 
