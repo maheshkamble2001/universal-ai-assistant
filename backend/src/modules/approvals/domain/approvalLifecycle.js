@@ -20,6 +20,10 @@ function requireNonEmptyString(value, field) {
 }
 
 function normalizeTimestamp(value, field) {
+  if (!(value instanceof Date) && typeof value !== "string") {
+    throw new ApprovalDomainError(`${field} must be a valid timestamp.`, "INVALID_TIMESTAMP");
+  }
+
   const timestamp = value instanceof Date ? value.getTime() : Date.parse(value);
 
   if (!Number.isFinite(timestamp)) {
@@ -105,6 +109,8 @@ export function computeApprovalPlanHash({
 }
 
 export function createApprovalRequest(input) {
+  requirePlainObject(input, "input");
+
   const requestId = requireNonEmptyString(input?.requestId, "requestId");
   const requestType = requireNonEmptyString(input?.requestType, "requestType");
   const requestedBy = requirePlainObject(input?.requestedBy, "requestedBy");
