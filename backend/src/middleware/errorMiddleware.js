@@ -1,5 +1,7 @@
 
 import { AppError } from "../core/errors/AppError.js";
+import db from "../config/database.js";
+import { recordDiagnosticEvent } from "../modules/admin/services/diagnosticService.js";
 
 /**
  * Centralized Express error handler.
@@ -34,14 +36,14 @@ export const errorMiddleware = (err, req, res, next) => {
     return res.status(err.statusCode).json(response);
   }
 
-  // Unexpected errors
+  // Unexpected errors. Detailed messages and stack traces stay in server logs only.
   console.error("Express middleware error:", {
     name: err?.name,
     message: err?.message,
     stack: err?.stack,
   });
 
-  // Preserve existing behavior for other client errors
+  // Preserve existing behavior for other client errors.
   const statusCode =
     Number.isInteger(err?.status) &&
     err.status >= 400 &&
@@ -49,12 +51,34 @@ export const errorMiddleware = (err, req, res, next) => {
       ? err.status
       : 500;
 
+  if (statusCode >= 500) {
+    try {
+      const routePath = typeof req.route?.path === "string"
+        ? `${req.baseUrl || ""}${req.route.path}`
+        : "<unmatched>";
+      recordDiagnosticEvent(db, {
+        requestId: req.requestId,
+        userId: req.user?.id ?? null,
+        errorType: err?.name,
+        errorCode: err?.code,
+        httpStatus: statusCode,
+        method: req.method,
+        route: routePath,
+      });
+    } catch {
+      // Diagnostics must never prevent the existing error response.
+    }
+  }
+
   return res.status(statusCode).json({
     success: false,
     message:
       statusCode < 500
         ? "Invalid request."
         : "Internal server error.",
+    ...(statusCode >= 500 && req.requestId
+      ? { requestId: req.requestId }
+      : {}),
   });
 };
 
