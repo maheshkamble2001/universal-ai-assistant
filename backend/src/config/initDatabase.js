@@ -5,6 +5,7 @@ import { initializeFeatureRegistrySchema } from "../database/schema/featureRegis
 import { initializeAuditLogSchema } from "../database/schema/auditLogSchema.js";
 import { initializeAdminSettingsSchema } from "../database/schema/adminSettingsSchema.js";
 import { initializeAIOperationsSchema } from "../database/schema/aiOperationsSchema.js";
+import { initializeDiagnosticSchema } from "../database/schema/diagnosticSchema.js";
 
 const initializeDatabase = db.transaction(() => {
   initializeAiProviderSchema(db);
@@ -206,6 +207,7 @@ ON auth_sessions(user_id);
 initializeDatabase();
 initializeApprovalSchema(db);
 initializeAIOperationsSchema(db);
+initializeDiagnosticSchema(db);
 
 console.log("Database schema initialized successfully.");
 
