@@ -14,6 +14,9 @@ import { testAiProvider } from "../../utils/testAiProvider.js";
 import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
 import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
 import { recordAuditEvent } from "./services/auditLogService.js";
+import { getApprovalRequests } from "../approvals/services/approvalService.js";
+import { approvalListQuerySchema, parseApprovalPayload } from "../approvals/approvalValidators.js";
+import { BadRequestError } from "../../core/errors/AppError.js";
 
 const router = express.Router();
 
@@ -1060,19 +1063,26 @@ router.patch(
   }
 );
 
-// Feature and access request review permission check
+// Admin request queue reuses the approval domain service and lifecycle rules.
 router.get(
   "/requests",
   requirePermission("requests.review"),
-  (req, res) => {
-    return res.status(200).json({
-      success: true,
-      message: "Request review access granted.",
-      data: {
-        requestedBy: req.user.id,
-        permission: "requests.review",
-      },
-    });
+  (req, res, next) => {
+    try {
+      const parsed = parseApprovalPayload(approvalListQuerySchema, req.query);
+      if (!parsed.success) {
+        throw new BadRequestError("Invalid request queue query.", parsed.details);
+      }
+      const result = getApprovalRequests({ requester: req.user, ...parsed.data });
+      return res.status(200).json({
+        success: true,
+        message: "Admin request queue retrieved successfully.",
+        data: result.data,
+        pagination: result.pagination,
+      });
+    } catch (error) {
+      next(error);
+    }
   }
 );
 
