@@ -1,0 +1,188 @@
+import { randomUUID } from "node:crypto";
+
+import {
+  createApprovalRequest,
+  decideApproval,
+  ApprovalDomainError,
+} from "../domain/approvalLifecycle.js";
+import {
+  createApprovalRecord,
+  getApprovalById,
+  listApprovals,
+  updateApprovalLifecycle,
+  expireOverdueApprovals,
+  listApprovalEvents,
+} from "../infrastructure/approvalRepository.js";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from "../../../core/errors/AppError.js";
+
+const MAX_EXPIRY_MINUTES = 24 * 60;
+const DEFAULT_EXPIRY_MINUTES = 60;
+const MAX_PAGE_SIZE = 100;
+
+function translateDomainError(error) {
+  if (!(error instanceof ApprovalDomainError)) {
+    throw error;
+  }
+
+  if (["MASTER_ADMIN_REQUIRED"].includes(error.code)) {
+    throw new ForbiddenError(error.message);
+  }
+
+  if (["INVALID_APPROVAL_STATE", "APPROVAL_EXPIRED", "APPROVAL_REQUIRED"].includes(error.code)) {
+    throw new ConflictError(error.message, { reason: error.code });
+  }
+
+  throw new BadRequestError(error.message, { reason: error.code });
+}
+
+function assertValidExpiryMinutes(value) {
+  const minutes = value ?? DEFAULT_EXPIRY_MINUTES;
+
+  if (!Number.isSafeInteger(minutes) || minutes < 1 || minutes > MAX_EXPIRY_MINUTES) {
+    throw new BadRequestError(`expiresInMinutes must be an integer between 1 and ${MAX_EXPIRY_MINUTES}.`);
+  }
+
+  return minutes;
+}
+
+export function submitApprovalRequest(input, requester) {
+  const createdAt = new Date();
+  const expiresInMinutes = assertValidExpiryMinutes(input.expiresInMinutes);
+  const expiresAt = new Date(createdAt.getTime() + expiresInMinutes * 60_000);
+
+  try {
+    const request = createApprovalRequest({
+      requestId: randomUUID(),
+      requestType: input.requestType,
+      requestedBy: {
+        type: "USER",
+        id: String(requester.id),
+      },
+      target: input.target,
+      action: input.action,
+      plan: input.plan,
+      planVersion: input.planVersion,
+      riskLevel: input.riskLevel,
+      requiredPermissions: input.requiredPermissions,
+      createdAt,
+      expiresAt,
+    });
+
+    return createApprovalRecord(request);
+  } catch (error) {
+    translateDomainError(error);
+  }
+}
+
+export function getApprovalRequest(requestId, requester) {
+  expireOverdueApprovals();
+
+  const request = getApprovalById(requestId);
+
+  if (!request) {
+    throw new NotFoundError("Approval request not found.");
+  }
+
+  if (!requester.isMasterAdmin && request.requestedBy.id !== String(requester.id)) {
+    throw new ForbiddenError("You cannot access this approval request.");
+  }
+
+  return request;
+}
+
+export function getApprovalRequestEvents(requestId, requester) {
+  const request = getApprovalRequest(requestId, requester);
+
+  return listApprovalEvents(request.requestId);
+}
+
+export function getApprovalRequests({
+  requester,
+  status,
+  page = 1,
+  limit = 20,
+}) {
+  expireOverdueApprovals();
+
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new BadRequestError("page must be a positive integer.");
+  }
+
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
+    throw new BadRequestError(`limit must be between 1 and ${MAX_PAGE_SIZE}.`);
+  }
+
+  const result = listApprovals({
+    requesterId: requester.id,
+    isMasterAdmin: requester.isMasterAdmin === true,
+    status,
+    limit,
+    offset: (page - 1) * limit,
+  });
+
+  return {
+    ...result,
+    pagination: {
+      page,
+      limit,
+      total: result.total,
+      totalPages: Math.ceil(result.total / limit),
+    },
+  };
+}
+
+export function decideApprovalRequest(requestId, input, approver) {
+  expireOverdueApprovals();
+
+  const current = getApprovalById(requestId);
+
+  if (!current) {
+    throw new NotFoundError("Approval request not found.");
+  }
+
+  try {
+    const updated = decideApproval(current, {
+      approver: {
+        id: approver.id,
+        isMasterAdmin: approver.isMasterAdmin === true,
+      },
+      decision: input.decision,
+      reason: input.reason ?? "",
+      decidedAt: new Date(),
+    });
+
+    const saved = updateApprovalLifecycle({
+      request: updated,
+      expectedStatus: "PENDING_APPROVAL",
+      eventType: input.decision === "APPROVE" ? "REQUEST_APPROVED" : "REQUEST_REJECTED",
+      actorType: "MASTER_ADMIN",
+      actorId: approver.id,
+      details: {
+        reason: updated.decision.reason,
+        planHash: current.planHash,
+      },
+      occurredAt: updated.decision.decidedAt,
+    });
+
+    if (!saved) {
+      throw new ConflictError("Approval request was already changed. Refresh and try again.");
+    }
+
+    return getApprovalById(requestId);
+  } catch (error) {
+    translateDomainError(error);
+  }
+}
+
+export function getApprovalServiceLimits() {
+  return {
+    defaultExpiryMinutes: DEFAULT_EXPIRY_MINUTES,
+    maxExpiryMinutes: MAX_EXPIRY_MINUTES,
+    maxPageSize: MAX_PAGE_SIZE,
+  };
+}
