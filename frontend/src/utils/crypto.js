@@ -1,6 +1,6 @@
 
-const CRYPTO_BASE_URL = "http://localhost:5000/api/crypto";
-const AI_BASE_URL = "http://localhost:5000/api/ai";
+import { AI_API_BASE_URL, CRYPTO_API_BASE_URL } from "../config/api.js";
+
 
 const HKDF_INFO = new TextEncoder().encode(
   "universal-ai-assistant:v1",
@@ -53,7 +53,7 @@ async function createSession() {
     clientKeyPair.publicKey,
   );
 
-  const response = await fetch(`${CRYPTO_BASE_URL}/session`, {
+  const response = await fetch(`${CRYPTO_API_BASE_URL}/session`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -279,7 +279,7 @@ export async function sendEncryptedChat(
     headers.Authorization = `Bearer ${accessToken}`;
   }
 
-  const response = await fetch(`${AI_BASE_URL}/chat/encrypted`, {
+  const response = await fetch(`${AI_API_BASE_URL}/chat/encrypted`, {
     method: "POST",
     headers,
     body: JSON.stringify(encryptedPayload),
@@ -300,7 +300,7 @@ export async function testEncryptedEcho(
     session.sessionKey,
   );
 
-  const response = await fetch(`${CRYPTO_BASE_URL}/echo`, {
+  const response = await fetch(`${CRYPTO_API_BASE_URL}/echo`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
