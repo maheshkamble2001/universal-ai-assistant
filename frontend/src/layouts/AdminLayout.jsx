@@ -7,6 +7,7 @@ const pageTitles = {
   "/admin": "Overview",
   "/admin/users": "User Management",
   "/admin/roles": "Roles & Permissions",
+  "/admin/security": "Settings & Security",
   "/admin/workspaces": "Workspace Management",
   "/admin/ai-providers": "AI Providers",
   "/admin/ai-profiles": "AI Profiles",
