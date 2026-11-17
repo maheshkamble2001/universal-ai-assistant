@@ -3051,12 +3051,13 @@ D:.
 |       |       permissionModel.js
 |       |       userModel.js
 |       |       
-|       +---routes
-|       |       adminRoutes.js
-|       |       aiRoutes.js
-|       |       authorizationTestRoutes.js
-|       |       authRoutes.js
-|       |       cryptoRoutes.js
+|       +---legacy
+|       |   \---routes
+|       |           adminRoutes.js
+|       |           aiRoutes.js
+|       |           authorizationTestRoutes.js
+|       |           authRoutes.js
+|       |           cryptoRoutes.js
 |       |       
 |       +---scripts
 |       |       createAiProvidersTable.js
