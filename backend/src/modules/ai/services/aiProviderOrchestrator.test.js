@@ -226,3 +226,79 @@ test("an explicitly selected profile never falls back to another provider", asyn
     },
   );
 });
+
+
+test("returns a timeout response when Gemini exceeds the configured deadline", async () => {
+  await withGeminiEnvironment(
+    { GEMINI_API_KEY: "test-gemini-key" },
+    async () => {
+      const database = createDatabase(null);
+      const GeminiClient = createGeminiClient(
+        () => new Promise(() => {}),
+      );
+      const generateAIResponse = createAIProviderOrchestrator({
+        database,
+        GeminiClient,
+        timeoutMs: 5,
+      });
+
+      const result = await generateAIResponse("hello");
+
+      assert.equal(result.status, 504);
+      assert.equal(result.body.success, false);
+      assert.equal(result.body.message, "Gemini request timed out.");
+      assert.equal(database.queryCount, 1);
+    },
+  );
+});
+
+test("returns a clear error when Gemini responds without text", async () => {
+  await withGeminiEnvironment(
+    { GEMINI_API_KEY: "test-gemini-key" },
+    async () => {
+      const database = createDatabase(null);
+      const GeminiClient = createGeminiClient(async () => ({ text: "   " }));
+      const generateAIResponse = createAIProviderOrchestrator({
+        database,
+        GeminiClient,
+      });
+
+      const result = await generateAIResponse("hello");
+
+      assert.equal(result.status, 502);
+      assert.equal(result.body.success, false);
+      assert.equal(
+        result.body.message,
+        "Gemini returned no text response.",
+      );
+      assert.equal(database.queryCount, 1);
+    },
+  );
+});
+
+test("returns the configured provider error when fallback provider fails", async () => {
+  await withGeminiEnvironment(
+    { GEMINI_API_KEY: undefined, GEMINI_MODEL: undefined },
+    async () => {
+      const database = createDatabase({ id: 11, name: "Unavailable provider" });
+      const generateAIResponse = createAIProviderOrchestrator({
+        database,
+        sendProviderMessage: async () => ({
+          success: false,
+          status: 504,
+          message: "AI provider request timed out.",
+        }),
+      });
+
+      const result = await generateAIResponse("hello");
+
+      assert.equal(result.status, 504);
+      assert.equal(result.body.success, false);
+      assert.equal(
+        result.body.message,
+        "AI provider request timed out.",
+      );
+      assert.equal(database.queryCount, 1);
+    },
+  );
+});
