@@ -16,7 +16,15 @@ export const createApprovalSchema = z.object({
 export const decideApprovalSchema = z.object({
   decision: z.enum(["APPROVE", "REJECT"]),
   reason: z.string().max(2000).optional().default(""),
-}).strict();
+}).strict().superRefine((data, context) => {
+  if (data.decision === "REJECT" && !data.reason.trim()) {
+    context.addIssue({
+      code: "custom",
+      path: ["reason"],
+      message: "A reason is required when rejecting an approval request.",
+    });
+  }
+});
 
 export const approvalListQuerySchema = z.object({
   status: z.enum([
