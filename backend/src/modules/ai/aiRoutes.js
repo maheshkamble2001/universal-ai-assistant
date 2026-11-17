@@ -11,9 +11,10 @@ import {
   validateResponseLanguage,
 } from "./validators/chatRequest.js";
 import { isReplayRequest } from "./services/encryptedChatReplayGuard.js";
-import { generateAIResponse } from "./services/aiProviderOrchestrator.js";
+import { createAIProviderOrchestrator } from "./services/aiProviderOrchestrator.js";
 
 const router = express.Router();
+const generateAIResponse = createAIProviderOrchestrator({ database: db });
 
 function optionalAuthenticateToken(req, res, next) {
   const authHeader = req.get("Authorization");
