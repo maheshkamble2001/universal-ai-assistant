@@ -39,24 +39,6 @@ function mapApprovalRow(row) {
   };
 }
 
-function insertEvent(statement, {
-  requestId,
-  eventType,
-  actorType,
-  actorId,
-  details = {},
-  createdAt,
-}) {
-  statement.run(
-    requestId,
-    eventType,
-    actorType,
-    String(actorId),
-    JSON.stringify(details),
-    createdAt,
-  );
-}
-
 function insertEvent({
   requestId,
   eventType,
@@ -227,7 +209,7 @@ export function updateApprovalLifecycle({
       return false;
     }
 
-    insertEvent(insertEventStatement, {
+    insertEvent({
       requestId: request.requestId,
       eventType,
       actorType,
