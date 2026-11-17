@@ -12,9 +12,66 @@ import {
 } from "./validators/chatRequest.js";
 import { isReplayRequest } from "./services/encryptedChatReplayGuard.js";
 import { createAIProviderOrchestrator } from "./services/aiProviderOrchestrator.js";
+import { recordAIRequestEvent } from "./services/aiRequestTelemetry.js";
 
 const router = express.Router();
 const generateAIResponse = createAIProviderOrchestrator({ database: db });
+const generateAIResponseWithTelemetry = async (
+  message,
+  profile,
+  conversationMessages,
+  responseLanguage,
+  userId,
+) => {
+  const startedAt = Date.now();
+  let result;
+
+  try {
+    result = await generateAIResponse(
+      message,
+      profile,
+      conversationMessages,
+      responseLanguage,
+    );
+  } catch (error) {
+    try {
+      recordAIRequestEvent(db, {
+        userId,
+        profileId: profile?.id ?? null,
+        providerName: profile?.provider_name ?? null,
+        modelName: profile?.model ?? null,
+        outcome: "FAILURE",
+        httpStatus: Number.isInteger(error.statusCode) ? error.statusCode : 500,
+        latencyMs: Date.now() - startedAt,
+        failureCode: "UNHANDLED_PROVIDER_ERROR",
+      });
+    } catch {
+      // Telemetry must never interrupt the chat response path.
+    }
+    throw error;
+  }
+
+  try {
+    const data = result?.body?.data ?? {};
+    recordAIRequestEvent(db, {
+      userId,
+      profileId: profile?.id ?? null,
+      providerName: data.provider ?? profile?.provider_name ?? null,
+      modelName: data.model ?? profile?.model ?? null,
+      outcome: result?.body?.success === true ? "SUCCESS" : "FAILURE",
+      httpStatus: result?.status ?? 500,
+      latencyMs: Date.now() - startedAt,
+      failureCode: result?.body?.success === true
+        ? null
+        : `HTTP_${result?.status ?? 500}`,
+    });
+  } catch {
+    // Telemetry must never interrupt the chat response path.
+  }
+
+  return result;
+};
+
 
 function optionalAuthenticateToken(req, res, next) {
   const authHeader = req.get("Authorization");
@@ -527,11 +584,12 @@ router.post(
         saveUserMessage(conversationId, message);
       }
 
-      const aiResult = await generateAIResponse(
+      const aiResult = await generateAIResponseWithTelemetry(
         message,
         selectedProfile,
         conversationMessages,
         responseLanguage,
+        req.user?.id ?? null,
       );
 
       if (!aiResult.body.success) {
@@ -704,11 +762,12 @@ router.post(
         req.user?.id,
       );
 
-      const aiResult = await generateAIResponse(
+      const aiResult = await generateAIResponseWithTelemetry(
         message,
         selectedProfile,
         conversationMessages,
         responseLanguage,
+        req.user?.id ?? null,
       );
 
       if (!aiResult.body.success) {
