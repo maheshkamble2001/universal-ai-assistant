@@ -1,4 +1,7 @@
-import bcrypt from "bcrypt";
+import {
+  hashPassword,
+  verifyPassword,
+} from "../../utils/password.js";
 
 import {
   createUser,
@@ -69,7 +72,7 @@ export async function register(req, res) {
       });
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
+    const passwordHash = await hashPassword(password);
 
     const result = await createUser({
       name: cleanName,
@@ -145,7 +148,7 @@ export async function login(req, res) {
       });
     }
 
-    const isPasswordValid = await bcrypt.compare(
+    const isPasswordValid = await verifyPassword(
       password,
       user.password_hash
     );
