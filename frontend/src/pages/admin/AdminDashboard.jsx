@@ -1,50 +1,16 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiRequest } from "../../api/adminApi";
 
 const modules = [
-  {
-    title: "User Management",
-    description: "Manage accounts and access permissions.",
-    path: "/admin/users",
-    icon: "♙",
-    iconStyle: "from-blue-500/20 to-cyan-500/10 text-cyan-300",
-  },
-  {
-    title: "Workspaces",
-    description: "Manage user workspaces and memberships.",
-    path: "/admin/workspaces",
-    icon: "▦",
-    iconStyle: "from-violet-500/20 to-purple-500/10 text-violet-300",
-  },
-  {
-    title: "AI Providers",
-    description: "Configure AI providers and models.",
-    path: "/admin/ai-providers",
-    icon: "✧",
-    iconStyle: "from-fuchsia-500/20 to-pink-500/10 text-fuchsia-300",
-  },
-  {
-    title: "Features",
-    description: "Control available assistant features.",
-    path: "/admin/features",
-    icon: "◇",
-    iconStyle: "from-emerald-500/20 to-teal-500/10 text-emerald-300",
-  },
-  {
-    title: "Requests",
-    description: "Review feature and access requests.",
-    path: "/admin/requests",
-    icon: "↗",
-    iconStyle: "from-amber-500/20 to-orange-500/10 text-amber-300",
-  },
-  {
-    title: "Audit Logs",
-    description: "Review system activity and audit records.",
-    path: "/admin/audit-logs",
-    icon: "≡",
-    iconStyle: "from-rose-500/20 to-red-500/10 text-rose-300",
-  },
+  { title: "Users", description: "Review registered accounts and account status.", path: "/admin/users", icon: "♙", category: "Access" },
+  { title: "Workspaces", description: "Manage workspaces and memberships.", path: "/admin/workspaces", icon: "▦", category: "Access" },
+  { title: "AI Providers", description: "Configure provider connections and credentials.", path: "/admin/ai-providers", icon: "✧", category: "AI platform" },
+  { title: "AI Profiles", description: "Manage workspace AI profiles and model selection.", path: "/admin/ai-profiles", icon: "⚙", category: "AI platform" },
+  { title: "Approvals", description: "Review proposed protected actions before execution.", path: "/admin/approvals", icon: "✓", category: "Governance" },
+  { title: "Features", description: "Review platform feature controls.", path: "/admin/features", icon: "◇", category: "Governance" },
+  { title: "Requests", description: "Review user requests and access needs.", path: "/admin/requests", icon: "↗", category: "Governance" },
+  { title: "Audit Logs", description: "Inspect administrative activity records.", path: "/admin/audit-logs", icon: "≡", category: "Governance" },
 ];
 
 export default function AdminDashboard() {
@@ -52,263 +18,134 @@ export default function AdminDashboard() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadDashboard() {
-      try {
-        const result = await apiRequest("/admin/dashboard");
-
-        if (!cancelled) {
-          setDashboard(result.data);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await apiRequest("/admin/dashboard");
+      if (!result?.success || !result.data) {
+        throw new Error(result?.message || "Unable to load administrator session.");
       }
+      setDashboard(result.data);
+    } catch (err) {
+      setError(err.message || "Unable to load administrator session.");
+    } finally {
+      setLoading(false);
     }
-
-    loadDashboard();
-
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-7 pb-8">
-      {/* Page heading */}
-      <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+    <div className="mx-auto w-full max-w-[1600px] space-y-8 pb-10">
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="mb-2 flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
-            <p className="text-xs font-bold tracking-[0.22em] text-violet-300">
-              SYSTEM OVERVIEW
-            </p>
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Admin Dashboard
-          </h1>
-
-          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400 sm:text-base">
-            Manage your Universal AI Assistant platform from one central
-            control center.
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Master administration</p>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Control center</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+            Manage platform access, AI configuration and approval workflows from one place.
           </p>
         </div>
-
-        <div className="inline-flex w-fit items-center gap-3 rounded-2xl border border-emerald-400/20 bg-slate-900/80 px-4 py-3 shadow-lg shadow-black/10">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-40" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
-          </span>
-
-          <div>
-            <p className="text-sm font-semibold text-white">Master Admin</p>
-            <p className="mt-0.5 text-xs text-emerald-300">
-              Administrator access
-            </p>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={loadDashboard}
+          disabled={loading}
+          className="inline-flex w-fit items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+        >
+          {loading ? "Refreshing..." : "Refresh overview"}
+        </button>
       </section>
 
-      {/* Loading state */}
       {loading && (
-        <div
-          className="flex items-center gap-3 rounded-2xl border border-slate-700/70 bg-slate-900/70 p-5 text-sm text-slate-300"
-          role="status"
-        >
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-violet-400/30 border-t-violet-400" />
-          Loading dashboard...
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600" role="status">
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
+          Loading administrator session...
         </div>
       )}
 
-      {/* Error state */}
       {error && (
-        <div
-          className="rounded-2xl border border-red-400/30 bg-red-950/30 p-5"
-          role="alert"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-400/10 text-lg text-red-300">
-              !
-            </span>
-
-            <div>
-              <strong className="text-sm font-semibold text-red-200">
-                Unable to load dashboard
-              </strong>
-              <p className="mt-1 text-sm leading-6 text-red-300/90">
-                {error}
-              </p>
-              <p className="mt-2 text-xs leading-5 text-slate-400">
-                Check your login session and ensure the backend is running.
-              </p>
-            </div>
+        <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between" role="alert">
+          <div>
+            <h2 className="text-sm font-semibold text-red-900">Dashboard unavailable</h2>
+            <p className="mt-1 text-sm text-red-700">{error}</p>
           </div>
+          <button type="button" onClick={loadDashboard} className="w-fit rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-100">
+            Try again
+          </button>
         </div>
       )}
 
-      {/* Welcome banner */}
       {dashboard && (
-        <section className="relative isolate overflow-hidden rounded-3xl border border-violet-300/20 bg-gradient-to-br from-[#25245a] via-[#29205b] to-[#111b35] p-6 shadow-xl shadow-violet-950/20 sm:p-8 lg:p-10">
-          <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-28 right-1/3 -z-10 h-64 w-64 rounded-full bg-blue-500/10 blur-3xl" />
-
-          <div className="flex flex-col justify-between gap-8 sm:flex-row sm:items-center">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-violet-200/20 bg-white/[0.07] px-3 py-1.5 text-[11px] font-bold tracking-[0.16em] text-violet-100">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                SECURE ADMIN SESSION
-              </span>
-
-              <h2 className="mt-5 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
-                Welcome to your control center
-              </h2>
-
-              <p className="mt-3 max-w-xl text-sm leading-7 text-indigo-100/80 sm:text-base">
-                Your dashboard API connection is active. Manage users,
-                workspaces, AI providers and platform features from here.
-              </p>
-
-              <div className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white">
-                <span>System administration</span>
-                <span aria-hidden="true" className="text-violet-300">
-                  →
-                </span>
+        <section className="overflow-hidden rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-950 via-indigo-900 to-slate-900 p-6 text-white shadow-sm sm:p-8">
+          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1 text-xs font-semibold text-emerald-200">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                Authenticated administrator session
               </div>
+              <h2 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">Welcome to your control center</h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-indigo-100/80">
+                Administrative actions remain protected by server-side authentication, Master Admin checks and permission validation.
+              </p>
             </div>
-
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center self-start rounded-3xl border border-white/15 bg-white/[0.08] shadow-2xl shadow-black/10 sm:h-28 sm:w-28 sm:self-center">
-              <span className="bg-gradient-to-br from-white via-violet-200 to-indigo-300 bg-clip-text text-6xl font-black text-transparent sm:text-7xl">
-                U
-              </span>
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center self-start rounded-2xl border border-white/15 bg-white/10 text-4xl font-bold sm:self-center">
+              U
             </div>
           </div>
         </section>
       )}
 
-      {/* Module heading */}
-      <section className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-bold tracking-[0.18em] text-violet-300">
-            CONTROL CENTER
-          </p>
-          <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl">
-            Administration modules
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            Choose a module to manage your platform.
-          </p>
+      <section>
+        <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+          <div>
+            <h2 className="text-lg font-bold text-slate-950">Administration modules</h2>
+            <p className="mt-1 text-sm text-slate-600">Open a module to review its current management tools.</p>
+          </div>
+          <span className="text-xs font-medium text-slate-500">{modules.length} modules</span>
         </div>
-
-        <span className="w-fit rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300">
-          {modules.length} modules available
-        </span>
-      </section>
-
-      {/* Module cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {modules.map((module) => (
-          <a
-            className="group flex min-h-56 flex-col rounded-2xl border border-slate-700/70 bg-slate-900/75 p-5 shadow-lg shadow-black/5 transition duration-200 hover:-translate-y-1 hover:border-violet-400/50 hover:bg-slate-800/90 hover:shadow-xl hover:shadow-violet-950/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400 sm:p-6"
-            href={module.path}
-            key={module.path}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div
-                className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-white/5 bg-gradient-to-br ${module.iconStyle} text-2xl`}
-                aria-hidden="true"
-              >
-                {module.icon}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {modules.map((module) => (
+            <Link
+              key={module.path}
+              to={module.path}
+              className="group flex min-h-48 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-xl text-indigo-700" aria-hidden="true">{module.icon}</span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{module.category}</span>
               </div>
-
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700/80 text-slate-400 transition group-hover:border-violet-400/30 group-hover:bg-violet-400/10 group-hover:text-violet-200">
-                <span aria-hidden="true">↗</span>
-              </span>
-            </div>
-
-            <h3 className="mt-5 text-base font-bold text-white transition group-hover:text-violet-200 sm:text-lg">
-              {module.title}
-            </h3>
-
-            <p className="mt-2 text-sm leading-6 text-slate-400">
-              {module.description}
-            </p>
-
-            <div className="mt-auto flex items-center gap-2 pt-5 text-sm font-semibold text-violet-300 transition group-hover:text-violet-200">
-              <span>Open module</span>
-              <span
-                aria-hidden="true"
-                className="transition-transform group-hover:translate-x-1"
-              >
-                →
-              </span>
-            </div>
-          </a>
-        ))}
+              <h3 className="mt-5 text-base font-semibold text-slate-900 group-hover:text-indigo-700">{module.title}</h3>
+              <p className="mt-2 text-sm leading-5 text-slate-600">{module.description}</p>
+              <span className="mt-auto pt-4 text-sm font-semibold text-indigo-700">Open module <span aria-hidden="true">→</span></span>
+            </Link>
+          ))}
+        </div>
       </section>
 
-      {/* Session information */}
       {dashboard && (
-        <section className="overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-900/70 shadow-lg shadow-black/5">
-          <div className="border-b border-slate-700/70 px-5 py-5 sm:px-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-400/10 text-lg text-violet-300">
-                ◈
-              </div>
-
-              <div>
-                <h2 className="font-bold text-white">Session information</h2>
-                <p className="mt-1 text-xs text-slate-400">
-                  Current administrator session details
-                </p>
-              </div>
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-semibold text-slate-900">Session verification</h2>
+              <p className="mt-1 text-sm text-slate-600">Identity details returned by the protected dashboard API.</p>
             </div>
+            <span className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${dashboard.isMasterAdmin ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
+              <span className={`h-2 w-2 rounded-full ${dashboard.isMasterAdmin ? "bg-emerald-500" : "bg-red-500"}`} />
+              {dashboard.isMasterAdmin ? "Master Admin verified" : "Master Admin not verified"}
+            </span>
           </div>
-
-          <div className="grid grid-cols-1 divide-y divide-slate-700/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="flex items-center justify-between gap-4 px-5 py-5 sm:block sm:px-6">
-              <span className="text-sm text-slate-400">Admin user ID</span>
-              <strong className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-semibold tabular-nums text-white">
-                {dashboard.adminId}
-              </strong>
+          <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-lg bg-slate-50 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Administrator ID</dt>
+              <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{dashboard.adminId ?? "—"}</dd>
             </div>
-
-            <div className="flex items-center justify-between gap-4 px-5 py-5 sm:block sm:px-6">
-              <span className="text-sm text-slate-400">Role ID</span>
-              <strong className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-semibold tabular-nums text-white">
-                {dashboard.roleId}
-              </strong>
+            <div className="rounded-lg bg-slate-50 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Role ID</dt>
+              <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{dashboard.roleId ?? "—"}</dd>
             </div>
-
-            <div className="flex items-center justify-between gap-4 px-5 py-5 sm:block sm:px-6">
-              <span className="text-sm text-slate-400">
-                Master Admin status
-              </span>
-              <span
-                className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold ${
-                  dashboard.isMasterAdmin
-                    ? "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
-                    : "border border-red-400/20 bg-red-400/10 text-red-300"
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    dashboard.isMasterAdmin
-                      ? "bg-emerald-400"
-                      : "bg-red-400"
-                  }`}
-                />
-                {dashboard.isMasterAdmin ? "Verified" : "Not verified"}
-              </span>
-            </div>
-          </div>
+          </dl>
         </section>
       )}
     </div>
