@@ -2167,10 +2167,20 @@ router.post("/knowledge/documents/:documentId/archive", requirePermission("ai.pr
     const document = archiveKnowledgeDocument(db, id);
     recordAuditEvent({ actorUserId: req.user.id, action: "KNOWLEDGE_ARCHIVED", entityType: "KNOWLEDGE_DOCUMENT", entityId: id });
     return res.status(200).json({ success: true, message: "Published knowledge archived.", data: document });
-  } catch (error) { if ([404, 409].includes(error.statusCode)) return res.status(errrouter.post("/knowledge/answer-grounding/evaluate", requirePermission("ai.providers.manage"), (req, res, next) => {
+  } catch (error) {
+    if ([404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
+});
+
+router.post("/knowledge/answer-grounding/evaluate", requirePermission("ai.providers.manage"), (req, res, next) => {
   try {
     const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
     const answer = typeof req.body?.answer === "string" ? req.body.answer : "";
+    if (!query || !answer.trim()) {
+      return res.status(400).json({ success: false, message: "Both query and answer are required." });
+    }
+
     const evidence = retrievePublishedKnowledge(db, query, 10);
     const result = evaluateAnswerGrounding({
       query,
@@ -2203,11 +2213,6 @@ router.post("/knowledge/documents/:documentId/archive", requirePermission("ai.pr
     return next(error);
   }
 });
-
-or.statusCode).json({ success: false, message: error.message }); return next(error); }
-});
-
-
 
 router.post("/knowledge/retrieval/evaluate", requirePermission("ai.providers.manage"), async (req, res, next) => {
   try {
