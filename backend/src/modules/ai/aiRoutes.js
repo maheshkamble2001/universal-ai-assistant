@@ -13,7 +13,8 @@ import {
 import { isReplayRequest } from "./services/encryptedChatReplayGuard.js";
 import { createAIProviderOrchestrator } from "./services/aiProviderOrchestrator.js";
 import { recordAIRequestEvent } from "./services/aiRequestTelemetry.js";
-import { buildKnowledgeContext, retrievePublishedKnowledge } from "./services/knowledgeRetrievalService.js";
+import { buildKnowledgeContext, mergeKnowledgeMatches, retrievePublishedKnowledge } from "./services/knowledgeRetrievalService.js";
+import { createGeminiEmbeddingProvider, retrieveSemanticPublishedKnowledge } from "./services/knowledgeEmbeddingService.js";
 
 const router = express.Router();
 const generateAIResponse = createAIProviderOrchestrator({ database: db });
@@ -90,7 +91,7 @@ const MAX_CONTEXT_MESSAGES = 15;
 const MAX_CONTEXT_MESSAGE_CHARS = 4000;
 const MAX_CONTEXT_TOTAL_CHARS = 20000;
 
-function getPublishedKnowledgeContext(message) {
+let knowledgeEmbeddingProvider = null;\ntry {\n  knowledgeEmbeddingProvider = createGeminiEmbeddingProvider();\n} catch (error) {\n  console.error("Knowledge embedding provider configuration is invalid:", { name: error?.name || "Error" });\n}\n\nasync function getPublishedKnowledgeContext(message) {
   try {
     const matches = retrievePublishedKnowledge(db, message, 5);
     return buildKnowledgeContext(matches).instruction;
@@ -600,7 +601,7 @@ router.post(
         saveUserMessage(conversationId, message);
       }
 
-      const knowledgeContext = getPublishedKnowledgeContext(message);
+      const knowledgeContext = await getPublishedKnowledgeContext(message);
       const aiResult = await generateAIResponseWithTelemetry(
         message,
         selectedProfile,
