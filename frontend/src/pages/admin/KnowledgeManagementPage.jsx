@@ -32,6 +32,7 @@ export default function KnowledgeManagementPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [importingUrl, setImportingUrl] = useState(false);
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
@@ -100,6 +101,38 @@ export default function KnowledgeManagementPage() {
     } catch (error) { setNotice({ type: "error", message: error.message }); }
   }
 
+  async function importUrlSource() {
+    const url = form.sourceUrl.trim();
+    if (!url) {
+      setNotice({ type: "error", message: "Enter a website URL before importing." });
+      return;
+    }
+    setImportingUrl(true);
+    setNotice(null);
+    try {
+      const result = await apiRequest("/admin/knowledge/import-url", {
+        method: "POST",
+        body: { url },
+      });
+      setForm((current) => ({
+        ...current,
+        title: current.title.trim() ? current.title : result.data.title || result.data.sourceName,
+        sourceType: "URL_REFERENCE",
+        sourceUrl: result.data.sourceUrl,
+        sourceName: result.data.sourceName,
+        content: result.data.content,
+      }));
+      setNotice({
+        type: "success",
+        message: "Website content extracted. Review the title and text, then save it as a draft. Nothing has been published.",
+      });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setImportingUrl(false);
+    }
+  }
+
   async function importTextFile(event) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -151,7 +184,7 @@ export default function KnowledgeManagementPage() {
       <PageHeader title="Knowledge Management" description="Ingest, version, review and publish trusted knowledge sources under Master Admin control." actions={<button type="button" onClick={() => { setCreating((value) => !value); setSelected(null); setForm(emptyForm); }} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">{creating ? "Close form" : "Add knowledge"}</button>} />
       <Notice notice={notice} />
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <strong>Controlled ingestion:</strong> URL entries are stored as source references only; this version does not fetch remote websites. Only explicitly approved and published content is returned by knowledge search. No embeddings or automatic AI activation are performed.
+        <strong>Controlled ingestion:</strong> Website imports are fetched with public-network, redirect, timeout and size restrictions. Imported text remains a draft until Master Admin review, approval and explicit publication. No automatic AI activation is performed.
       </div>
 
       {creating && <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -165,7 +198,11 @@ export default function KnowledgeManagementPage() {
           </label>
           {form.sourceName && <p className="text-xs text-slate-500">Imported from: {form.sourceName}</p>}
           <select value={form.sourceType} onChange={(event) => setForm({ ...form, sourceType: event.target.value, sourceUrl: "" })} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="MANUAL_TEXT">Manual text</option><option value="URL_REFERENCE">URL reference + supplied excerpt</option></select>
-          {form.sourceType === "URL_REFERENCE" && <input type="url" required value={form.sourceUrl} onChange={(event) => setForm({ ...form, sourceUrl: event.target.value })} placeholder="https://source.example/documentation" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />}
+          {form.sourceType === "URL_REFERENCE" && <>
+            <input type="url" required value={form.sourceUrl} onChange={(event) => setForm({ ...form, sourceUrl: event.target.value })} placeholder="https://source.example/documentation" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <button type="button" disabled={importingUrl || saving} onClick={importUrlSource} className="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-700 disabled:opacity-50">{importingUrl ? "Fetching website..." : "Fetch website content"}</button>
+            <p className="text-xs text-slate-500">Only public HTTP/HTTPS websites on standard ports. HTML/XHTML/plain text, up to 2 MB and 50,000 extracted characters. Review fetched text before saving.</p>
+          </>}
           <textarea required minLength={1} maxLength={50000} rows={9} value={form.content} onChange={(event) => setForm({ ...form, content: event.target.value })} placeholder="Paste trusted source text or the excerpt you reviewed (maximum 50,000 characters)." className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           <button disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : "Save draft"}</button>
         </form>
