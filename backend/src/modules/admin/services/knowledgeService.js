@@ -51,7 +51,7 @@ function splitChunks(content) {
 function documentRow(db, id) {
   return db.prepare(`
     SELECT d.id, d.title, d.source_type AS sourceType, d.source_url AS sourceUrl,
-      d.status, d.created_by AS createdBy, d.reviewed_by AS reviewedBy,
+      d.status, d.source_name AS sourceName, d.created_by AS createdBy, d.reviewed_by AS reviewedBy,
       d.published_at AS publishedAt, d.created_at AS createdAt, d.updated_at AS updatedAt,
       (SELECT COUNT(*) FROM knowledge_document_versions v WHERE v.document_id = d.id) AS versionCount,
       (SELECT MAX(version_number) FROM knowledge_document_versions v WHERE v.document_id = d.id) AS currentVersion
@@ -78,12 +78,14 @@ export function createKnowledgeDocument(db, input, actorUserId) {
   if (title.length < 2) fail("Title must contain at least 2 characters.");
   const sourceType = input?.sourceType;
   const sourceUrl = validateSource(sourceType, input?.sourceUrl);
+  const sourceName = input?.sourceName === undefined || input?.sourceName === null ? null : cleanText(input.sourceName, 180, "Source filename");
+  if (sourceName && /[\\/\u0000-\u001f]/.test(sourceName)) fail("Source filename must not contain path separators or control characters.");
   const content = cleanText(input?.content, MAX_CONTENT_LENGTH, "Content");
   const hash = createHash("sha256").update(content, "utf8").digest("hex");
   const existing = db.prepare("SELECT d.id FROM knowledge_documents d JOIN knowledge_document_versions v ON v.document_id = d.id WHERE v.version_number = 1 AND v.content_hash = ? LIMIT 1").get(hash);
   if (existing) fail("An identical knowledge document already exists (document #" + existing.id + ").", 409);
   const create = db.transaction(() => {
-    const result = db.prepare("INSERT INTO knowledge_documents (title, source_type, source_url, created_by) VALUES (?, ?, ?, ?)").run(title, sourceType, sourceUrl, actorUserId);
+    const result = db.prepare("INSERT INTO knowledge_documents (title, source_type, source_url, source_name, created_by) VALUES (?, ?, ?, ?, ?)").run(title, sourceType, sourceUrl, sourceName, actorUserId);
     const id = Number(result.lastInsertRowid);
     makeVersion(db, id, content, actorUserId);
     return documentRow(db, id);
@@ -100,7 +102,9 @@ export function updateKnowledgeDraft(db, documentId, input, actorUserId) {
   const sourceType = input?.sourceType || current.sourceType;
   const sourceUrl = validateSource(sourceType, input?.sourceUrl === undefined ? current.sourceUrl : input.sourceUrl);
   const save = db.transaction(() => {
-    db.prepare("UPDATE knowledge_documents SET title = ?, source_type = ?, source_url = ?, status = 'DRAFT', reviewed_by = NULL, published_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(title, sourceType, sourceUrl, documentId);
+    const sourceName = input?.sourceName === undefined || input?.sourceName === null ? current.sourceName : cleanText(input.sourceName, 180, "Source filename");
+    if (sourceName && /[\\/\u0000-\u001f]/.test(sourceName)) fail("Source filename must not contain path separators or control characters.");
+    db.prepare("UPDATE knowledge_documents SET title = ?, source_type = ?, source_url = ?, source_name = ?, status = 'DRAFT', reviewed_by = NULL, published_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(title, sourceType, sourceUrl, sourceName, documentId);
     const latest = db.prepare("SELECT content_hash AS hash FROM knowledge_document_versions WHERE document_id = ? ORDER BY version_number DESC LIMIT 1").get(documentId);
     const hash = createHash("sha256").update(content, "utf8").digest("hex");
     if (latest?.hash !== hash) makeVersion(db, documentId, content, actorUserId);
@@ -160,7 +164,7 @@ export function listKnowledgeDocuments(db, { status, search = "", page = 1, limi
   const where = conditions.length ? "WHERE " + conditions.join(" AND ") : "";
   const total = db.prepare("SELECT COUNT(*) AS total FROM knowledge_documents d " + where).get(...params).total;
   const rows = db.prepare(`
-    SELECT d.id, d.title, d.source_type AS sourceType, d.source_url AS sourceUrl, d.status,
+    SELECT d.id, d.title, d.source_type AS sourceType, d.source_url AS sourceUrl, d.source_name AS sourceName, d.status,
       d.created_at AS createdAt, d.updated_at AS updatedAt,
       (SELECT COUNT(*) FROM knowledge_document_versions v WHERE v.document_id = d.id) AS versionCount,
       (SELECT MAX(version_number) FROM knowledge_document_versions v WHERE v.document_id = d.id) AS currentVersion
