@@ -21,7 +21,7 @@ import { listAdminSettings, updateAdminSecuritySetting } from "./services/adminS
 import { createDatabaseBackup, getSystemMonitoringSnapshot, getUsageReport, listDatabaseBackups } from "./services/operationsService.js";
 import { getAIRequestSummary } from "../ai/services/aiRequestTelemetry.js";
 import { getDiagnosticEvents } from "./services/diagnosticService.js";
-import { addEvaluationCase, createEvaluationDataset, executeEvaluationRun, getEvaluationDataset, getEvaluationRun, listEvaluationDatasets } from "./services/aiEvaluationService.js";
+import { addEvaluationCase, compareEvaluationRuns, createEvaluationDataset, executeEvaluationRun, getEvaluationDataset, getEvaluationRun, listEvaluationDatasets } from "./services/aiEvaluationService.js";
 
 const router = express.Router();
 
@@ -2009,6 +2009,20 @@ router.post('/ai-evaluation/runs', requirePermission('ai.providers.manage'), asy
     return res.status(201).json({ success: true, message: 'AI evaluation run completed.', data: run });
   } catch (error) {
     if ([400, 404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
+});
+
+router.get('/ai-evaluation/compare', requirePermission('ai.providers.manage'), (req, res, next) => {
+  try {
+    const baselineRunId = Number(req.query.baselineRunId);
+    const candidateRunId = Number(req.query.candidateRunId);
+    if (!Number.isSafeInteger(baselineRunId) || baselineRunId < 1 || !Number.isSafeInteger(candidateRunId) || candidateRunId < 1) {
+      return res.status(400).json({ success: false, message: 'Valid baselineRunId and candidateRunId are required.' });
+    }
+    return res.status(200).json({ success: true, data: compareEvaluationRuns(db, baselineRunId, candidateRunId) });
+  } catch (error) {
+    if ([400, 404].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message });
     return next(error);
   }
 });
