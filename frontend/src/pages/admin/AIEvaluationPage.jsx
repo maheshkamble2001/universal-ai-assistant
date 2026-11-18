@@ -18,6 +18,10 @@ export default function AIEvaluationPage() {
   const [datasetDescription, setDatasetDescription] = useState('');
   const [prompt, setPrompt] = useState('');
   const [expectedOutput, setExpectedOutput] = useState('');
+  const [language, setLanguage] = useState('auto');
+  const [baselineRunId, setBaselineRunId] = useState('');
+  const [candidateRunId, setCandidateRunId] = useState('');
+  const [comparison, setComparison] = useState(null);
   const [providerId, setProviderId] = useState('');
   const [modelName, setModelName] = useState('');
   const [loading, setLoading] = useState(true);
@@ -72,8 +76,8 @@ export default function AIEvaluationPage() {
     event.preventDefault(); if (!selectedId) return;
     setSaving(true); setNotice(null);
     try {
-      await apiRequest(`/admin/ai-evaluation/datasets/${selectedId}/cases`, { method: 'POST', body: { prompt, expectedOutput } });
-      setPrompt(''); setExpectedOutput('');
+      await apiRequest(`/admin/ai-evaluation/datasets/${selectedId}/cases`, { method: 'POST', body: { prompt, expectedOutput, language } });
+      setPrompt(''); setExpectedOutput(''); setLanguage('auto');
       await loadDataset(selectedId); await loadDatasets();
       setNotice({ type: 'success', message: 'Test case added to dataset.' });
     } catch (err) { setNotice({ type: 'error', message: err.message }); }
@@ -92,6 +96,16 @@ export default function AIEvaluationPage() {
       setNotice({ type: 'success', message: `Benchmark run #${result.data.id} finished with status ${result.data.status}.` });
     } catch (err) { setNotice({ type: 'error', message: err.message }); }
     finally { setRunning(false); }
+  }
+
+  async function compareRuns(event) {
+    event.preventDefault();
+    setComparison(null);
+    try {
+      const query = new URLSearchParams({ baselineRunId, candidateRunId }).toString();
+      const result = await apiRequest(`/admin/ai-evaluation/compare?${query}`);
+      setComparison(result.data);
+    } catch (err) { setNotice({ type: 'error', message: err.message }); }
   }
 
   async function openRun(runId) {
@@ -127,6 +141,7 @@ export default function AIEvaluationPage() {
                 <h3 className='text-sm font-semibold text-slate-800'>Add test case</h3>
                 <textarea required maxLength={4000} rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder='Test prompt sent to the model' className='w-full rounded-lg border border-slate-300 px-3 py-2 text-sm' />
                 <textarea required maxLength={4000} rows={3} value={expectedOutput} onChange={(event) => setExpectedOutput(event.target.value)} placeholder='Expected/reference answer' className='w-full rounded-lg border border-slate-300 px-3 py-2 text-sm' />
+                <select aria-label='Test language' value={language} onChange={(event) => setLanguage(event.target.value)} className='rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm'><option value='auto'>Auto / unspecified</option><option value='en'>English</option><option value='mr'>Marathi</option><option value='hi'>Hindi</option><option value='mixed'>Mixed language</option></select>
                 <button type='submit' disabled={saving || selected.cases.length >= 30} className='rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50'>Add test case ({selected.cases.length}/30)</button>
               </form>
             </div>
@@ -142,11 +157,17 @@ export default function AIEvaluationPage() {
             </div>
             <div className='rounded-xl border border-slate-200 bg-white p-5 shadow-sm'>
               <h2 className='font-semibold text-slate-900'>Test cases</h2>
-              {selected.cases.length === 0 ? <p className='mt-3 text-sm text-slate-500'>No cases added.</p> : <div className='mt-3 space-y-3'>{selected.cases.map((item, index) => <article key={item.id} className='rounded-lg border border-slate-100 p-3'><p className='text-xs font-semibold uppercase text-slate-500'>Case {index + 1}</p><p className='mt-2 whitespace-pre-wrap text-sm text-slate-800'>{item.prompt}</p><p className='mt-2 whitespace-pre-wrap text-xs text-slate-500'>Expected: {item.expectedOutput}</p></article>)}</div>}
+              {selected.cases.length === 0 ? <p className='mt-3 text-sm text-slate-500'>No cases added.</p> : <div className='mt-3 space-y-3'>{selected.cases.map((item, index) => <article key={item.id} className='rounded-lg border border-slate-100 p-3'><p className='text-xs font-semibold uppercase text-slate-500'>Case {index + 1}</p><p className='mt-1 text-xs text-slate-500'>Language: {item.language || 'auto'}</p><p className='mt-2 whitespace-pre-wrap text-sm text-slate-800'>{item.prompt}</p><p className='mt-2 whitespace-pre-wrap text-xs text-slate-500'>Expected: {item.expectedOutput}</p></article>)}</div>}
             </div>
             <div className='rounded-xl border border-slate-200 bg-white p-5 shadow-sm'>
               <h2 className='font-semibold text-slate-900'>Run history</h2>
               {selected.runs.length === 0 ? <p className='mt-3 text-sm text-slate-500'>No benchmark runs yet.</p> : <div className='mt-3 overflow-x-auto'><table className='min-w-full text-left text-sm'><thead className='border-b bg-slate-50 text-xs uppercase text-slate-500'><tr><th className='p-3'>Run</th><th className='p-3'>Provider / model</th><th className='p-3'>Status</th><th className='p-3'>Score</th><th className='p-3'>Latency</th><th className='p-3'>Details</th></tr></thead><tbody>{selected.runs.map((run) => <tr key={run.id} className='border-b border-slate-100'><td className='p-3'>#{run.id}</td><td className='p-3'>{run.providerName} / {run.modelName}</td><td className='p-3'>{run.status}</td><td className='p-3'>{run.averageScore}%</td><td className='p-3'>{run.averageLatencyMs} ms</td><td className='p-3'><button type='button' onClick={() => openRun(run.id)} className='font-semibold text-indigo-700 hover:underline'>View</button></td></tr>)}</tbody></table></div>}
+              <form onSubmit={compareRuns} className='mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-3'>
+                <select required value={baselineRunId} onChange={(event) => setBaselineRunId(event.target.value)} className='rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm'><option value=''>Baseline run</option>{selected.runs.map((run) => <option key={run.id} value={run.id}>Run #{run.id} · {run.modelName}</option>)}</select>
+                <select required value={candidateRunId} onChange={(event) => setCandidateRunId(event.target.value)} className='rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm'><option value=''>Candidate run</option>{selected.runs.map((run) => <option key={run.id} value={run.id}>Run #{run.id} · {run.modelName}</option>)}</select>
+                <button type='submit' disabled={!baselineRunId || !candidateRunId || selected.runs.length < 2} className='rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-700 disabled:opacity-50'>Compare runs</button>
+              </form>
+              {comparison && <div className='mt-4 grid gap-3 rounded-lg bg-slate-50 p-4 md:grid-cols-2'><div><p className='text-xs font-semibold uppercase text-slate-500'>Baseline · #{comparison.baseline.id}</p><p className='mt-1 text-sm font-semibold'>{comparison.baseline.providerName} / {comparison.baseline.modelName}</p><p className='mt-1 text-sm'>Score {comparison.baseline.averageScore}% · {comparison.baseline.averageLatencyMs} ms</p></div><div><p className='text-xs font-semibold uppercase text-slate-500'>Candidate · #{comparison.candidate.id}</p><p className='mt-1 text-sm font-semibold'>{comparison.candidate.providerName} / {comparison.candidate.modelName}</p><p className='mt-1 text-sm'>Score {comparison.candidate.averageScore}% · {comparison.candidate.averageLatencyMs} ms</p></div><p className='text-sm font-semibold md:col-span-2'>Score delta: {comparison.scoreDelta > 0 ? '+' : ''}{comparison.scoreDelta}% · Latency delta: {comparison.latencyDeltaMs > 0 ? '+' : ''}{comparison.latencyDeltaMs} ms</p><p className='text-xs text-slate-500 md:col-span-2'>{comparison.interpretation}</p></div>}
             </div>
           </>}</div>
       </section>
