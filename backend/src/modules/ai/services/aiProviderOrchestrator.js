@@ -179,7 +179,6 @@ export function createAIProviderOrchestrator({
         [profile.system_instructions, knowledgeContext].filter((value) => typeof value === "string" && value.trim()).join("\n\n"),
         conversationMessages,
         responseLanguage,
-        knowledgeContext,
       );
 
       if (!result.success) {
@@ -213,6 +212,7 @@ export function createAIProviderOrchestrator({
         model,
         conversationMessages,
         responseLanguage,
+        knowledgeContext,
       );
 
       if (result.success) {
