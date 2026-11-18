@@ -66,7 +66,7 @@ export async function extractPdfText(file, {
           .filter((item) => typeof item.str === "string")
           .map((item) => item.str)
           .join(" ")
-          .replace(/[\\t ]+/g, " ")
+          .replace(/[\t ]+/g, " ")
           .trim();
         pageTexts[pageNumber - 1] = text;
         characterCount += text.length;
