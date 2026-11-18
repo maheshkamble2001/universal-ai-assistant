@@ -21,17 +21,13 @@ function tokenizeQuery(query) {
   return [...new Set(tokens.filter((token) => !STOP_WORDS.has(token)))].slice(0, MAX_QUERY_TERMS);
 }
 
-function escapeLike(value) {
-  return value.replace(/[\\%_]/g, "\\$&");
-}
-
 export function retrievePublishedKnowledge(database, query, limit = MAX_CONTEXT_CHUNKS) {
   const terms = tokenizeQuery(query);
   if (!terms.length) return [];
 
   const safeLimit = Number.isSafeInteger(limit) ? Math.max(1, Math.min(limit, 10)) : MAX_CONTEXT_CHUNKS;
-  const predicates = terms.map(() => "c.content LIKE ? ESCAPE '\\\\'").join(" OR ");
-  const parameters = terms.map((term) => "%" + escapeLike(term) + "%");
+  const predicates = terms.map(() => "c.content LIKE ?").join(" OR ");
+  const parameters = terms.map((term) => "%" + term + "%");
 
   const rows = database.prepare(`
     SELECT d.id AS documentId, d.title, d.source_name AS sourceName,
