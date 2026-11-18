@@ -108,7 +108,24 @@ export function buildKnowledgeContext(matches, {
         title: String(match.title || "Knowledge document").slice(0, 160),
         sourceName: typeof match.sourceName === "string" ? match.sourceName : null,
         versionNumber: Number.isSafeInteger(match.versionNumber) ? match.versionNumber : null,
+        chunkIndexes: [match.chunkIndex].filter(Number.isSafeInteger),
+        retrievalMethods: Array.isArray(match.retrievalMethods)
+          ? match.retrievalMethods.slice(0, 2)
+          : [match.retrievalMethod || "keyword"],
       });
+    } else {
+      const source = sources.find((item) => item.documentId === match.documentId);
+      if (source && Number.isSafeInteger(match.chunkIndex) && !source.chunkIndexes.includes(match.chunkIndex)) {
+        source.chunkIndexes.push(match.chunkIndex);
+      }
+      if (source) {
+        const methods = Array.isArray(match.retrievalMethods)
+          ? match.retrievalMethods
+          : [match.retrievalMethod || "keyword"];
+        for (const method of methods) {
+          if (!source.retrievalMethods.includes(method)) source.retrievalMethods.push(method);
+        }
+      }
     }
   }
 
