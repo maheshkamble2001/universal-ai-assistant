@@ -60,8 +60,6 @@ export function initializeKnowledgeSchema(db) {
     db.prepare("INSERT INTO app_schema_migrations (name) VALUES (?)").run(migrationName);
   });
   sourceNameMigration();
-}
-export default initializeKnowledgeSchema;
 
   const embeddingMigration = db.transaction(() => {
     const migrationName = "202611180003-add-knowledge-embeddings";
@@ -90,3 +88,6 @@ export default initializeKnowledgeSchema;
     db.prepare("INSERT INTO app_schema_migrations (name) VALUES (?)").run(migrationName);
   });
   embeddingMigration();
+
+}
+export default initializeKnowledgeSchema;
