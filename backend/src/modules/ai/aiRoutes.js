@@ -805,7 +805,7 @@ router.post(
         req.user?.id,
       );
 
-      const knowledgeContext = getPublishedKnowledgeContext(message);
+      const knowledgeContext = await getPublishedKnowledgeContext(message);
       const aiResult = await generateAIResponseWithTelemetry(
         message,
         selectedProfile,
