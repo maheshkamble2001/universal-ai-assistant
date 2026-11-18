@@ -56,13 +56,17 @@ test("retrieval ranks relevant published chunks and excludes unpublished documen
 test("retrieval uses only the latest published version and handles Marathi terms", () => {
   const db = makeDb();
   try {
-    const doc = publish(db, "Marathi guide", "मास्टर अॅडमिन मंजुरीनंतरच ज्ञान प्रकाशित करतो.");
+    const doc = createKnowledgeDocument(db, {
+      title: "Marathi guide",
+      sourceType: "MANUAL_TEXT",
+      content: "मास्टर अॅडमिन मंजुरीनंतरच ज्ञान प्रकाशित करतो.",
+    }, 1);
     const revised = updateKnowledgeDraft(db, doc.id, {
       title: "Marathi guide",
       content: "मास्टर अॅडमिन मंजुरीनंतरच ज्ञान प्रकाशित करतो. नवीन आवृत्तीमध्ये सुरक्षित पुनरावलोकन आहे.",
     }, 1);
     submitKnowledgeForReview(db, doc.id, 1);
-    reviewKnowledgeDocument(db, doc.id, "APPROVE", "Updated", 1);
+    reviewKnowledgeDocument(db, doc.id, "APPROVE", "Reviewed", 1);
     publishKnowledgeDocument(db, doc.id, 1);
 
     const matches = retrievePublishedKnowledge(db, "मंजुरीनंतरच सुरक्षित पुनरावलोकन", 5);
