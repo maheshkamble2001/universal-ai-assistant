@@ -23,7 +23,12 @@ async function loadOcrWorkerFactory() {
   return tesseract.createWorker;
 }
 
-export async function extractPdfText(file, { onProgress, createWorkerImpl } = {}) {
+export async function extractPdfText(file, {
+  onProgress,
+  createWorkerImpl,
+  pdfjsLibImpl = pdfjsLib,
+  canvasFactory,
+} = {}) {
   if (!file || !file.name?.toLowerCase().endsWith(".pdf")) {
     throw new Error("Choose a .pdf document.");
   }
@@ -43,7 +48,7 @@ export async function extractPdfText(file, { onProgress, createWorkerImpl } = {}
   let loadingTask;
   let pdf;
   try {
-    loadingTask = pdfjsLib.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: false });
+    loadingTask = pdfjsLibImpl.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: false });
     pdf = await loadingTask.promise;
     if (pdf.numPages < 1 || pdf.numPages > MAX_PAGES) {
       throw new Error("PDF must contain between 1 and 100 pages.");
@@ -86,6 +91,7 @@ export async function extractPdfText(file, { onProgress, createWorkerImpl } = {}
       const createWorker = createWorkerImpl || await loadOcrWorkerFactory();
       const ocrResults = await recognizePdfPages(pdf, scannedPageNumbers, {
         createWorker,
+        canvasFactory,
         onProgress,
       });
       for (const [pageNumber, ocrText] of ocrResults) {
