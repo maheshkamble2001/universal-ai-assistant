@@ -108,3 +108,36 @@ npm run build
 ## Development branch
 
 Current architecture work is being carried out on `architecture-improvement`. Do not merge it into `main` without an explicit decision and verification.
+
+## Published knowledge retrieval quality checks
+
+Chat retrieval uses the published knowledge base only. Assistant chat responses may include a `knowledgeSources` array with document ID, title, version, and one-based chunk references; the chat UI displays these references beneath the answer. These are source references, not a guarantee that every generated sentence is fully supported.
+
+A Master Admin can evaluate retrieval ranking using a small labelled test set:
+
+```http
+POST /api/admin/knowledge/retrieval/evaluate
+Content-Type: application/json
+```
+
+Example request body:
+
+```json
+{
+  "k": 5,
+  "cases": [
+    {
+      "query": "How do I protect SQLite backups?",
+      "relevantDocumentIds": [12, 18]
+    },
+    {
+      "query": "मास्टर अॅडमिन मंजुरी कशी देतो?",
+      "relevantDocumentIds": [21]
+    }
+  ]
+}
+```
+
+The response reports Precision@K, Recall@K, Mean Reciprocal Rank (MRR), and Hit Rate@K. Relevant document IDs must refer to Published knowledge documents. Use a labelled dataset with representative English, Marathi, Hindi, and mixed-language queries. These metrics evaluate retrieval ranking; they do not score answer faithfulness or prove that a response is free of hallucinations.
+
+If semantic embeddings are enabled, the endpoint sends evaluation queries to the configured embedding provider. In that case, the request must also include `"confirmExternalEmbedding": true`. Without that explicit confirmation, evaluation is rejected. The endpoint is protected by Master Admin authentication and the `ai.providers.manage` permission.
