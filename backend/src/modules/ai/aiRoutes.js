@@ -119,12 +119,12 @@ async function getPublishedKnowledgeContext(message) {
       }
     }
     const matches = mergeKnowledgeMatches(keywordMatches, semanticMatches, 5);
-    return buildKnowledgeContext(matches).instruction;
+    return buildKnowledgeContext(matches);
   } catch (error) {
     console.error("Published knowledge retrieval failed:", {
       name: error?.name || "Error",
     });
-    return "";
+    return { instruction: "", sources: [] };
   }
 }
 
@@ -632,11 +632,15 @@ router.post(
         conversationMessages,
         responseLanguage,
         req.user?.id ?? null,
-        knowledgeContext,
+        knowledgeContext.instruction,
       );
 
       if (!aiResult.body.success) {
         return res.status(aiResult.status).json(aiResult.body);
+      }
+
+      if (knowledgeContext.sources.length) {
+        aiResult.body.data.knowledgeSources = knowledgeContext.sources;
       }
 
       if (conversationId !== null) {
@@ -812,13 +816,17 @@ router.post(
         conversationMessages,
         responseLanguage,
         req.user?.id ?? null,
-        knowledgeContext,
+        knowledgeContext.instruction,
       );
 
       if (!aiResult.body.success) {
         return res
           .status(aiResult.status)
           .json(encryptJson(aiResult.body, sessionKey));
+      }
+
+      if (knowledgeContext.sources.length) {
+        aiResult.body.data.knowledgeSources = knowledgeContext.sources;
       }
 
       if (conversationId !== null) {
