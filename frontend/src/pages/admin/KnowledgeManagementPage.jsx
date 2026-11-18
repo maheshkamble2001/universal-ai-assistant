@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AdminPageContainer from "../../components/common/AdminPageContainer";
 import PageHeader from "../../components/common/PageHeader";
 import { apiRequest } from "../../api/adminApi";
+import { extractDocxText } from "../../utils/docxTextExtractor";
 
 const emptyForm = { title: "", sourceType: "MANUAL_TEXT", sourceUrl: "", sourceName: "", content: "" };
 const statuses = ["ALL", "DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "ARCHIVED"];
@@ -100,20 +101,25 @@ export default function KnowledgeManagementPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     setNotice(null);
-    if (!file.name.toLowerCase().endsWith(".txt")) {
-      setNotice({ type: "error", message: "Only .txt files are supported in this ingestion step." });
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    if (!["txt", "docx"].includes(extension)) {
+      setNotice({ type: "error", message: "Supported formats in this step are UTF-8 .txt and .docx files." });
       event.target.value = "";
       return;
     }
-    if (file.size < 1 || file.size > 45 * 1024) {
-      setNotice({ type: "error", message: "Text file must be between 1 byte and 45 KB to fit the current API request limit." });
+    if (file.size < 1 || file.size > (extension === "txt" ? 45 * 1024 : 5 * 1024 * 1024)) {
+      setNotice({ type: "error", message: extension === "txt" ? "Text file must be between 1 byte and 45 KB." : "DOCX file must be between 1 byte and 5 MB." });
       event.target.value = "";
       return;
     }
     try {
-      const bytes = await file.arrayBuffer();
-      const content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      const content = extension === "docx"
+        ? await extractDocxText(file)
+        : new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
       if (!content.trim() || content.includes("\u0000")) throw new Error("File is empty or contains binary data.");
+      if (new TextEncoder().encode(content).byteLength > 45 * 1024) {
+        throw new Error("Extracted text exceeds the current 45 KB API payload limit. Split the document into smaller parts.");
+      }
       setForm((current) => ({
         ...current,
         title: current.title.trim() ? current.title : file.name.replace(/\.txt$/i, "").slice(0, 160),
@@ -122,7 +128,7 @@ export default function KnowledgeManagementPage() {
         sourceName: file.name,
         content,
       }));
-      setNotice({ type: "success", message: "UTF-8 text loaded. Review the content, then save it as a draft." });
+      setNotice({ type: "success", message: `${extension.toUpperCase()} text extracted. Review the content, then save it as a draft.` });
     } catch (error) {
       setNotice({ type: "error", message: error.message || "Unable to decode this file as UTF-8 text." });
     }
@@ -143,9 +149,9 @@ export default function KnowledgeManagementPage() {
         <form onSubmit={createDocument} className="mt-4 space-y-3">
           <input required minLength={2} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Document title" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           <label className="block rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-700">
-            <span className="font-semibold">Import a UTF-8 .txt file (maximum 45 KB)</span>
-            <input type="file" accept=".txt,text/plain" onChange={importTextFile} className="mt-2 block w-full text-xs" />
-            <span className="mt-1 block text-xs text-slate-500">The file is read in the browser and saved as a draft; it is not stored on the server filesystem.</span>
+            <span className="font-semibold">Import UTF-8 .txt (45 KB) or .docx (5 MB)</span>
+            <input type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={importTextFile} className="mt-2 block w-full text-xs" />
+            <span className="mt-1 block text-xs text-slate-500">Text is extracted in your browser and saved as a draft; the original file is not stored on the server filesystem.</span>
           </label>
           {form.sourceName && <p className="text-xs text-slate-500">Imported from: {form.sourceName}</p>}
           <select value={form.sourceType} onChange={(event) => setForm({ ...form, sourceType: event.target.value, sourceUrl: "" })} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="MANUAL_TEXT">Manual text</option><option value="URL_REFERENCE">URL reference + supplied excerpt</option></select>
