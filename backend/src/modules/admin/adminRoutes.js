@@ -2173,7 +2173,7 @@ router.post("/knowledge/embeddings/rebuild", requirePermission("ai.providers.man
     if (!provider) {
       return res.status(503).json({
         success: false,
-        message: "Configure GEMINI_API_KEY before rebuilding semantic knowledge embeddings.",
+        message: "Enable KNOWLEDGE_EMBEDDINGS_ENABLED=true and configure GEMINI_API_KEY before rebuilding semantic knowledge embeddings.",
       });
     }
     const result = await rebuildPublishedKnowledgeEmbeddings(db, provider);
