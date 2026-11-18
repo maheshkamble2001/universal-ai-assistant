@@ -78,6 +78,14 @@ export function evaluateAnswerGrounding({ query, answer, evidence }) {
     groundingCoverage: assessed.length ? Number((supportedCount / assessed.length).toFixed(4)) : 0,
     evidenceChunkCount: evidence.length,
     evidenceDocumentIds: [...new Set(evidence.map((item) => item.documentId).filter(Number.isSafeInteger))],
+    evidenceSources: evidence
+      .filter((item) => Number.isSafeInteger(item.documentId) && Number.isSafeInteger(item.chunkIndex))
+      .map((item) => ({
+        documentId: item.documentId,
+        title: typeof item.title === "string" ? item.title.slice(0, 160) : "Knowledge document",
+        versionNumber: Number.isSafeInteger(item.versionNumber) ? item.versionNumber : null,
+        chunkIndex: item.chunkIndex,
+      })),
     results,
   };
 }
