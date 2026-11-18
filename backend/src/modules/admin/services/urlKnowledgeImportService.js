@@ -188,6 +188,7 @@ export async function fetchUrlKnowledgeSource(inputUrl, dependencies = {}) {
 
   while (true) {
     const address = await resolveAddress(url.hostname);
+    if (!isPublicIpv4(address)) fail("The website resolves to a private or reserved IP address.");
     response = await requestOnce(url, address, {
       timeoutMs: REQUEST_TIMEOUT_MS,
       maxBytes: MAX_RESPONSE_BYTES,
