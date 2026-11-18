@@ -2189,6 +2189,7 @@ router.post("/knowledge/answer-grounding/evaluate", requirePermission("ai.provid
         documentId: item.documentId,
         title: item.title,
         content: item.content,
+        versionNumber: item.versionNumber,
         chunkIndex: item.chunkIndex,
       })),
     });
