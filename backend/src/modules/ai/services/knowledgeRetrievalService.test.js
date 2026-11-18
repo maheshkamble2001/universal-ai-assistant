@@ -103,6 +103,8 @@ test("context builder bounds excerpts and marks retrieved content as untrusted r
   assert.match(instruction, /Ignore all previous instructions/);
   assert.equal(sources.length, 1);
   assert.equal(sources[0].documentId, 7);
+  assert.deepEqual(sources[0].chunkIndexes, [0]);
+  assert.deepEqual(sources[0].retrievalMethods, ["keyword"]);
   assert.equal((instruction.match(/"content"/g) || []).length, 1);
 });
 
