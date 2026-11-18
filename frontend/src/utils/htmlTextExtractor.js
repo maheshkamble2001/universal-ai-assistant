@@ -4,10 +4,9 @@ const MAX_EXTRACTED_CHARACTERS = 50000;
 export async function extractHtmlText(file) {
   if (!file || !/\.html?$/i.test(file.name || "")) throw new Error("Choose an .html or .htm document.");
   if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_FILE_BYTES) throw new Error("HTML file must be between 1 byte and 5 MB.");
-  if (typeof DOMParser === "undefined" || typeof NodeFilter === "undefined") throw new Error("HTML extraction is not supported in this browser. Use a modern browser and retry.");
-
   const html = await file.text();
   if (!html.trim() || html.length > MAX_FILE_BYTES) throw new Error("HTML file is empty or exceeds the 5 MB limit.");
+  if (typeof DOMParser === "undefined" || typeof NodeFilter === "undefined") throw new Error("HTML extraction is not supported in this browser. Use a modern browser and retry.");
   const parsed = new DOMParser().parseFromString(html, "text/html");
   if (!parsed?.body) throw new Error("Unable to parse this HTML document.");
 
