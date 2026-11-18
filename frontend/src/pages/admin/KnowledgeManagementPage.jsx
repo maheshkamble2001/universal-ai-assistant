@@ -311,7 +311,6 @@ export default function KnowledgeManagementPage() {
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-slate-900">Answer grounding review</h2>
         <p className="mt-1 text-xs leading-5 text-slate-500">Checks sentence-level lexical overlap against matching Published Knowledge. This is a heuristic, not proof of factual correctness; paraphrases can be flagged and incorrect claims can still overlap.</p>
         <form onSubmit={runAnswerGroundingEvaluation} className="mt-3 space-y-3">
@@ -328,6 +327,19 @@ export default function KnowledgeManagementPage() {
             <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Evidence chunks</p><p className="mt-1 text-lg font-semibold text-slate-900">{groundingResult.evidenceChunkCount}</p></div>
           </div>
           <p className="text-xs text-amber-800">{groundingResult.disclaimer}</p>
+          <div className="rounded-lg border border-slate-200 p-3">
+            <h3 className="text-xs font-semibold text-slate-800">Retrieved evidence sources</h3>
+            {groundingResult.evidenceSources?.length ? (
+              <ul className="mt-2 space-y-2">
+                {groundingResult.evidenceSources.map((source, index) => (
+                  <li key={`${source.documentId}-${source.versionNumber}-${source.chunkIndex}-${index}`} className="text-xs text-slate-700">
+                    <span className="font-semibold">{source.title}</span>
+                    <span className="text-slate-500"> · Document #{source.documentId} · Version {source.versionNumber ?? "—"} · Chunk {source.chunkIndex + 1}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-2 text-xs text-slate-500">No matching published evidence was retrieved for this query.</p>}
+          </div>
           {groundingResult.results.map((item) => <article key={item.sentenceNumber} className="rounded-lg border border-slate-200 p-3">
             <p className="text-xs font-semibold text-slate-700">Sentence {item.sentenceNumber} · {item.assessment.replaceAll("_", " ")}</p>
             <p className="mt-1 text-sm text-slate-800">{item.sentence}</p>
