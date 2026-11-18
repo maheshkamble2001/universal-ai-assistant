@@ -22,6 +22,8 @@ export async function recognizePdfPages(
 
   let worker;
   let activePageNumber = null;
+  let activePageIndex = 0;
+  const totalPages = pageNumbers.length;
   const results = new Map();
 
   try {
@@ -32,6 +34,8 @@ export async function recognizePdfPages(
       logger: (message) => onProgress({
         stage: "ocr",
         pageNumber: activePageNumber,
+        pageIndex: activePageIndex,
+        totalPages,
         status: message.status,
         progress: Number.isFinite(message.progress) ? message.progress : 0,
       }),
@@ -39,6 +43,7 @@ export async function recognizePdfPages(
 
     for (let index = 0; index < pageNumbers.length; index += 1) {
       activePageNumber = pageNumbers[index];
+      activePageIndex = index + 1;
       onProgress({
         stage: "ocr",
         pageNumber: activePageNumber,
