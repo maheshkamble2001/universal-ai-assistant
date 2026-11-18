@@ -62,3 +62,31 @@ export function initializeKnowledgeSchema(db) {
   sourceNameMigration();
 }
 export default initializeKnowledgeSchema;
+
+  const embeddingMigration = db.transaction(() => {
+    const migrationName = "202611180003-add-knowledge-embeddings";
+    if (db.prepare("SELECT name FROM app_schema_migrations WHERE name = ?").get(migrationName)) return;
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS knowledge_chunk_embeddings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chunk_id INTEGER NOT NULL,
+        document_id INTEGER NOT NULL,
+        version_id INTEGER NOT NULL,
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL,
+        dimensions INTEGER NOT NULL CHECK (dimensions > 0 AND dimensions <= 3072),
+        embedding_json TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(chunk_id, provider, model, content_hash),
+        FOREIGN KEY (chunk_id) REFERENCES knowledge_chunks(id) ON DELETE CASCADE,
+        FOREIGN KEY (document_id) REFERENCES knowledge_documents(id) ON DELETE CASCADE,
+        FOREIGN KEY (version_id) REFERENCES knowledge_document_versions(id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_knowledge_embeddings_provider_model
+        ON knowledge_chunk_embeddings(provider, model, document_id, version_id);
+    `);
+    db.prepare("INSERT INTO app_schema_migrations (name) VALUES (?)").run(migrationName);
+  });
+  embeddingMigration();
