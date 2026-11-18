@@ -187,6 +187,12 @@ export async function fetchUrlKnowledgeSource(inputUrl, dependencies = {}) {
   let response;
 
   while (true) {
+    if (isIP(url.hostname) === 4 && !isPublicIpv4(url.hostname)) {
+      fail("The website resolves to a private or reserved IP address.");
+    }
+    if (isIP(url.hostname) === 6) {
+      fail("IPv6 website addresses are not supported by the secure importer.");
+    }
     const address = await resolveAddress(url.hostname);
     if (!isPublicIpv4(address)) fail("The website resolves to a private or reserved IP address.");
     response = await requestOnce(url, address, {
