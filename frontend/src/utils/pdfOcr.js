@@ -64,7 +64,7 @@ export async function recognizePdfPages(
         await page.render({ canvasContext: context, viewport }).promise;
         const recognition = await worker.recognize(canvas);
         results.set(activePageNumber, typeof recognition?.data?.text === "string"
-          ? recognition.data.text.replace(/[\\t ]+/g, " ").trim()
+          ? recognition.data.text.replace(/[\t ]+/g, " ").trim()
           : "");
       } finally {
         if (canvas) {
