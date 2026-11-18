@@ -25,6 +25,9 @@ import { addEvaluationCase, compareEvaluationRuns, createEvaluationDataset, exec
 import { archiveKnowledgeDocument, createKnowledgeDocument, getKnowledgeDocument, listKnowledgeDocuments, publishKnowledgeDocument, reviewKnowledgeDocument, searchPublishedKnowledge, submitKnowledgeForReview, updateKnowledgeDraft } from "./services/knowledgeService.js";
 import { fetchUrlKnowledgeSource } from "./services/urlKnowledgeImportService.js";
 import { createGeminiEmbeddingProvider, indexPublishedKnowledgeDocument, rebuildPublishedKnowledgeEmbeddings } from "../ai/services/knowledgeEmbeddingService.js";
+import { evaluateKnowledgeRetrieval } from "../ai/services/knowledgeRetrievalEvaluationService.js";
+import { buildKnowledgeContext, mergeKnowledgeMatches, retrievePublishedKnowledge } from "../ai/services/knowledgeRetrievalService.js";
+import { retrieveSemanticPublishedKnowledge } from "../ai/services/knowledgeEmbeddingService.js";
 import rateLimit from "express-rate-limit";
 
 const router = express.Router();
@@ -2166,6 +2169,41 @@ router.post("/knowledge/documents/:documentId/archive", requirePermission("ai.pr
   } catch (error) { if ([404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
 });
 
+
+
+router.post("/knowledge/retrieval/evaluate", requirePermission("ai.providers.manage"), async (req, res, next) => {
+  try {
+    const cases = req.body?.cases;
+    const k = req.body?.k;
+    const result = await evaluateKnowledgeRetrieval(cases, async (query, limit) => {
+      const keywordMatches = retrievePublishedKnowledge(db, query, limit);
+      let semanticMatches = [];
+      try {
+        const provider = createGeminiEmbeddingProvider();
+        if (provider) semanticMatches = await retrieveSemanticPublishedKnowledge(db, query, provider, limit);
+      } catch (error) {
+        console.warn("Semantic retrieval evaluation unavailable; using keyword retrieval:", {
+          name: error?.name || "Error",
+        });
+      }
+      return mergeKnowledgeMatches(keywordMatches, semanticMatches, limit);
+    }, k);
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "KNOWLEDGE_RETRIEVAL_EVALUATED",
+      entityType: "KNOWLEDGE_RETRIEVAL",
+      metadata: { caseCount: result.caseCount, k: result.k, metrics: result.metrics },
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Published knowledge retrieval evaluation completed.",
+      data: result,
+    });
+  } catch (error) {
+    if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
+  }
+});
 
 router.post("/knowledge/embeddings/rebuild", requirePermission("ai.providers.manage"), async (req, res, next) => {
   try {
