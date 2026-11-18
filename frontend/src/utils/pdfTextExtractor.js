@@ -1,15 +1,29 @@
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
+import { recognizePdfPages } from "./pdfOcr.js";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PAGES = 100;
 const MAX_EXTRACTED_CHARACTERS = 50000;
+const MIN_SELECTABLE_TEXT_PER_PAGE = 24;
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url
 ).toString();
 
-export async function extractPdfText(file) {
+async function loadOcrWorkerFactory() {
+  // Keep the PDF and rendered page images in the browser. Only the pinned OCR
+  // engine, WASM core and English language data are fetched from their CDNs.
+  const tesseract = await import(
+    /* @vite-ignore */ "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/+esm"
+  );
+  if (typeof tesseract.createWorker !== "function") {
+    throw new Error("OCR engine is unavailable.");
+  }
+  return tesseract.createWorker;
+}
+
+export async function extractPdfText(file, { onProgress, createWorkerImpl } = {}) {
   if (!file || !file.name?.toLowerCase().endsWith(".pdf")) {
     throw new Error("Choose a .pdf document.");
   }
@@ -35,35 +49,67 @@ export async function extractPdfText(file) {
       throw new Error("PDF must contain between 1 and 100 pages.");
     }
 
-    const pages = [];
+    const pageTexts = new Array(pdf.numPages).fill("");
+    const scannedPageNumbers = [];
     let characterCount = 0;
+
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
       const page = await pdf.getPage(pageNumber);
-      const content = await page.getTextContent();
-      const text = content.items
-        .filter((item) => typeof item.str === "string")
-        .map((item) => item.str)
-        .join(" ")
-        .replace(/[\\t ]+/g, " ")
-        .trim();
-      if (text) {
+      try {
+        const content = await page.getTextContent();
+        const text = content.items
+          .filter((item) => typeof item.str === "string")
+          .map((item) => item.str)
+          .join(" ")
+          .replace(/[\\t ]+/g, " ")
+          .trim();
+        pageTexts[pageNumber - 1] = text;
         characterCount += text.length;
+        if (text.length < MIN_SELECTABLE_TEXT_PER_PAGE) {
+          scannedPageNumbers.push(pageNumber);
+        }
         if (characterCount > MAX_EXTRACTED_CHARACTERS) {
           throw new Error("Extracted PDF text exceeds 50,000 characters. Split the document into smaller parts.");
         }
-        pages.push(text);
+      } finally {
+        page.cleanup?.();
+      }
+      onProgress?.({
+        stage: "extract",
+        pageNumber,
+        totalPages: pdf.numPages,
+        progress: pageNumber / pdf.numPages,
+      });
+    }
+
+    if (scannedPageNumbers.length > 0) {
+      const createWorker = createWorkerImpl || await loadOcrWorkerFactory();
+      const ocrResults = await recognizePdfPages(pdf, scannedPageNumbers, {
+        createWorker,
+        onProgress,
+      });
+      for (const [pageNumber, ocrText] of ocrResults) {
+        if (ocrText) {
+          pageTexts[pageNumber - 1] = [pageTexts[pageNumber - 1], ocrText]
+            .filter(Boolean)
+            .join("\n");
+        }
       }
     }
-    const extracted = pages.join("\n\n").trim();
+
+    const extracted = pageTexts.join("\n\n").trim();
     if (!extracted) {
-      throw new Error("No selectable text was found. Scanned/image-only PDFs need OCR and are not supported in this step.");
+      throw new Error("No readable text was found. The PDF may contain blank pages or unsupported image content.");
+    }
+    if (extracted.length > MAX_EXTRACTED_CHARACTERS) {
+      throw new Error("Extracted PDF text exceeds 50,000 characters. Split the document into smaller parts.");
     }
     return extracted;
   } catch (error) {
     if (error?.name === "PasswordException") {
       throw new Error("Password-protected PDFs are not supported. Remove the password and retry.");
     }
-    if (error instanceof Error && /^(PDF must|Extracted PDF|No selectable text)/.test(error.message)) throw error;
+    if (error instanceof Error && /^(PDF must|Extracted PDF|No readable text|OCR )/.test(error.message)) throw error;
     throw new Error("Unable to read this PDF. It may be malformed, damaged, encrypted, or use unsupported features.");
   } finally {
     if (pdf) await pdf.destroy();
