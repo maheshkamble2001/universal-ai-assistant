@@ -33,6 +33,8 @@ export default function KnowledgeManagementPage() {
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
   const [importingUrl, setImportingUrl] = useState(false);
+  const [importingFile, setImportingFile] = useState(false);
+  const [fileImportProgress, setFileImportProgress] = useState(null);
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
@@ -137,23 +139,27 @@ export default function KnowledgeManagementPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     setNotice(null);
+    setImportingFile(true);
+    setFileImportProgress(null);
     const extension = file.name.split(".").pop()?.toLowerCase();
     if (!["txt", "docx", "pdf", "html", "htm", "md", "markdown"].includes(extension)) {
       setNotice({ type: "error", message: "Supported formats are UTF-8 .txt, .docx, text-based .pdf, .html/.htm and .md/.markdown files." });
       event.target.value = "";
+      setImportingFile(false);
       return;
     }
     const maxSize = extension === "txt" ? 45 * 1024 : extension === "docx" || extension === "html" || extension === "htm" || extension === "md" || extension === "markdown" ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
     if (file.size < 1 || file.size > maxSize) {
       setNotice({ type: "error", message: extension === "txt" ? "Text file must be between 1 byte and 45 KB." : extension === "docx" ? "DOCX file must be between 1 byte and 5 MB." : extension === "html" || extension === "htm" ? "HTML file must be between 1 byte and 5 MB." : extension === "md" || extension === "markdown" ? "Markdown file must be between 1 byte and 5 MB." : "PDF file must be between 1 byte and 10 MB." });
       event.target.value = "";
+      setImportingFile(false);
       return;
     }
     try {
       const content = extension === "docx"
         ? await extractDocxText(file)
         : extension === "pdf"
-          ? await extractPdfText(file)
+          ? await extractPdfText(file, { onProgress: setFileImportProgress })
           : extension === "html" || extension === "htm"
             ? await extractHtmlText(file)
             : extension === "md" || extension === "markdown"
@@ -176,6 +182,8 @@ export default function KnowledgeManagementPage() {
       setNotice({ type: "error", message: error.message || "Unable to decode this file as UTF-8 text." });
     }
     event.target.value = "";
+    setImportingFile(false);
+    setFileImportProgress(null);
   }
 
   const canEdit = selected && ["DRAFT", "REJECTED"].includes(selected.status);
@@ -193,8 +201,9 @@ export default function KnowledgeManagementPage() {
           <input required minLength={2} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Document title" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           <label className="block rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-700">
             <span className="font-semibold">Import .txt (45 KB), .docx (5 MB), .pdf (10 MB), .html/.htm (5 MB) or .md/.markdown (5 MB)</span>
-            <input type="file" accept=".txt,.docx,.pdf,.html,.htm,.md,.markdown,text/plain,application/pdf,text/html,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={importTextFile} className="mt-2 block w-full text-xs" />
-            <span className="mt-1 block text-xs text-slate-500">Text is extracted in your browser (PDFs: up to 100 pages; scanned PDFs need OCR; HTML scripts/styles and Markdown formatting are removed) and saved as a draft; the original file is not stored on the server filesystem.</span>
+            <input type="file" disabled={importingFile || saving} accept=".txt,.docx,.pdf,.html,.htm,.md,.markdown,text/plain,application/pdf,text/html,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={importTextFile} className="mt-2 block w-full text-xs disabled:opacity-50" />
+            {importingFile && <div className="mt-3 rounded-lg bg-indigo-50 p-3 text-xs text-indigo-800" role="status" aria-live="polite"><p className="font-semibold">{fileImportProgress?.stage === "ocr" ? `OCR page ${fileImportProgress.pageNumber || ""} of ${fileImportProgress.totalPages || ""}` : "Reading document..."}</p><p className="mt-1">{fileImportProgress?.status ? `OCR: ${fileImportProgress.status}` : "Keep this page open while extraction runs."}</p>{Number.isFinite(fileImportProgress?.progress) && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-indigo-100"><div className="h-full rounded-full bg-indigo-600" style={{ width: `${Math.max(0, Math.min(100, fileImportProgress.progress * 100))}%` }} /></div>}</div>}
+            <span className="mt-1 block text-xs text-slate-500">Text and scanned PDF pages are processed in your browser (PDFs: up to 100 pages; English OCR is used for pages without selectable text). OCR downloads its engine and language data when needed. The original PDF is not uploaded; review the extracted text before saving a draft.</span>
           </label>
           {form.sourceName && <p className="text-xs text-slate-500">Imported from: {form.sourceName}</p>}
           <select value={form.sourceType} onChange={(event) => setForm({ ...form, sourceType: event.target.value, sourceUrl: "" })} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="MANUAL_TEXT">Manual text</option><option value="URL_REFERENCE">URL reference + supplied excerpt</option></select>
