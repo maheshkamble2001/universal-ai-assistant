@@ -21,6 +21,7 @@ import { listAdminSettings, updateAdminSecuritySetting } from "./services/adminS
 import { createDatabaseBackup, getSystemMonitoringSnapshot, getUsageReport, listDatabaseBackups } from "./services/operationsService.js";
 import { getAIRequestSummary } from "../ai/services/aiRequestTelemetry.js";
 import { getDiagnosticEvents } from "./services/diagnosticService.js";
+import { addEvaluationCase, createEvaluationDataset, executeEvaluationRun, getEvaluationDataset, getEvaluationRun, listEvaluationDatasets } from "./services/aiEvaluationService.js";
 
 const router = express.Router();
 
@@ -1961,5 +1962,65 @@ router.post(
     }
   }
 );
+
+// AI Evaluation & Benchmark Center. The router is already Master Admin protected.
+router.get('/ai-evaluation/datasets', requirePermission('ai.providers.manage'), (req, res, next) => {
+  try { return res.status(200).json({ success: true, data: listEvaluationDatasets(db) }); }
+  catch (error) { return next(error); }
+});
+
+router.post('/ai-evaluation/datasets', requirePermission('ai.providers.manage'), (req, res, next) => {
+  try {
+    const dataset = createEvaluationDataset(db, req.body, req.user.id);
+    recordAuditEvent({ actorUserId: req.user.id, action: 'AI_EVALUATION_DATASET_CREATED', entityType: 'AI_EVALUATION_DATASET', entityId: dataset.id, metadata: { name: dataset.name } });
+    return res.status(201).json({ success: true, message: 'Evaluation dataset created.', data: dataset });
+  } catch (error) { if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message }); return next(error); }
+});
+
+router.get('/ai-evaluation/datasets/:datasetId', requirePermission('ai.providers.manage'), (req, res, next) => {
+  try {
+    const id = Number(req.params.datasetId);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: 'Invalid dataset ID.' });
+    const dataset = getEvaluationDataset(db, id);
+    if (!dataset) return res.status(404).json({ success: false, message: 'Evaluation dataset not found.' });
+    return res.status(200).json({ success: true, data: dataset });
+  } catch (error) { return next(error); }
+});
+
+router.post('/ai-evaluation/datasets/:datasetId/cases', requirePermission('ai.providers.manage'), (req, res, next) => {
+  try {
+    const id = Number(req.params.datasetId);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: 'Invalid dataset ID.' });
+    const item = addEvaluationCase(db, id, req.body);
+    recordAuditEvent({ actorUserId: req.user.id, action: 'AI_EVALUATION_CASE_CREATED', entityType: 'AI_EVALUATION_DATASET', entityId: id, metadata: { caseId: item.id } });
+    return res.status(201).json({ success: true, message: 'Evaluation case added.', data: item });
+  } catch (error) { if (error.statusCode === 400 || error.statusCode === 404 || error.statusCode === 409) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
+});
+
+router.post('/ai-evaluation/runs', requirePermission('ai.providers.manage'), async (req, res, next) => {
+  try {
+    const datasetId = Number(req.body?.datasetId);
+    const providerId = Number(req.body?.providerId);
+    const modelName = typeof req.body?.modelName === 'string' ? req.body.modelName.trim() : '';
+    if (!Number.isSafeInteger(datasetId) || datasetId < 1 || !Number.isSafeInteger(providerId) || providerId < 1) return res.status(400).json({ success: false, message: 'Valid dataset and provider IDs are required.' });
+    if (req.body?.confirmRun !== true) return res.status(400).json({ success: false, message: 'Explicit confirmation is required before sending evaluation prompts to the selected provider.' });
+    const run = await executeEvaluationRun(db, { datasetId, providerId, modelName, actorUserId: req.user.id, sendProviderMessage: sendConfiguredProviderMessage });
+    recordAuditEvent({ actorUserId: req.user.id, action: 'AI_EVALUATION_RUN_COMPLETED', entityType: 'AI_EVALUATION_RUN', entityId: run.id, metadata: { datasetId, providerId, modelName: run.modelName, status: run.status, totalCases: run.totalCases, successfulCases: run.successfulCases, failedCases: run.failedCases, averageScore: run.averageScore } });
+    return res.status(201).json({ success: true, message: 'AI evaluation run completed.', data: run });
+  } catch (error) {
+    if ([400, 404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
+});
+
+router.get('/ai-evaluation/runs/:runId', requirePermission('ai.providers.manage'), (req, res, next) => {
+  try {
+    const id = Number(req.params.runId);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: 'Invalid run ID.' });
+    const run = getEvaluationRun(db, id);
+    if (!run) return res.status(404).json({ success: false, message: 'Evaluation run not found.' });
+    return res.status(200).json({ success: true, data: run });
+  } catch (error) { return next(error); }
+});
 
 export default router;
