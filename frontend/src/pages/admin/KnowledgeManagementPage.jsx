@@ -32,6 +32,10 @@ export default function KnowledgeManagementPage() {
   const [retrievalK, setRetrievalK] = useState("5");
   const [retrievalEvaluation, setRetrievalEvaluation] = useState(null);
   const [evaluatingRetrieval, setEvaluatingRetrieval] = useState(false);
+  const [groundingQuery, setGroundingQuery] = useState("");
+  const [groundingAnswer, setGroundingAnswer] = useState("");
+  const [groundingResult, setGroundingResult] = useState(null);
+  const [evaluatingGrounding, setEvaluatingGrounding] = useState(false);
   const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -132,6 +136,25 @@ export default function KnowledgeManagementPage() {
       setNotice({ type: "error", message: error.message });
     } finally {
       setEvaluatingRetrieval(false);
+    }
+  }
+
+  async function runAnswerGroundingEvaluation(event) {
+    event.preventDefault();
+    setNotice(null);
+    setGroundingResult(null);
+    setEvaluatingGrounding(true);
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/evaluate", {
+        method: "POST",
+        body: { query: groundingQuery, answer: groundingAnswer },
+      });
+      setGroundingResult(result.data);
+      setNotice({ type: "success", message: "Grounding heuristic completed. Review flagged sentences manually." });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setEvaluatingGrounding(false);
     }
   }
 
@@ -288,6 +311,31 @@ export default function KnowledgeManagementPage() {
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="font-semibold text-slate-900">Answer grounding review</h2>
+        <p className="mt-1 text-xs leading-5 text-slate-500">Checks sentence-level lexical overlap against matching Published Knowledge. This is a heuristic, not proof of factual correctness; paraphrases can be flagged and incorrect claims can still overlap.</p>
+        <form onSubmit={runAnswerGroundingEvaluation} className="mt-3 space-y-3">
+          <label className="block text-xs font-semibold text-slate-700" htmlFor="grounding-query">Knowledge query</label>
+          <input id="grounding-query" required maxLength={500} value={groundingQuery} onChange={(event) => setGroundingQuery(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="e.g. SQLite database backup" />
+          <label className="block text-xs font-semibold text-slate-700" htmlFor="grounding-answer">Answer to review</label>
+          <textarea id="grounding-answer" required maxLength={8000} rows={5} value={groundingAnswer} onChange={(event) => setGroundingAnswer(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Paste an AI answer to compare with retrieved knowledge." />
+          <button type="submit" disabled={evaluatingGrounding} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{evaluatingGrounding ? "Checking..." : "Evaluate answer grounding"}</button>
+        </form>
+        {groundingResult && <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Potential coverage</p><p className="mt-1 text-lg font-semibold text-slate-900">{(groundingResult.groundingCoverage * 100).toFixed(1)}%</p></div>
+            <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Needs review</p><p className="mt-1 text-lg font-semibold text-slate-900">{groundingResult.needsReviewCount}</p></div>
+            <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Evidence chunks</p><p className="mt-1 text-lg font-semibold text-slate-900">{groundingResult.evidenceChunkCount}</p></div>
+          </div>
+          <p className="text-xs text-amber-800">{groundingResult.disclaimer}</p>
+          {groundingResult.results.map((item) => <article key={item.sentenceNumber} className="rounded-lg border border-slate-200 p-3">
+            <p className="text-xs font-semibold text-slate-700">Sentence {item.sentenceNumber} · {item.assessment.replaceAll("_", " ")}</p>
+            <p className="mt-1 text-sm text-slate-800">{item.sentence}</p>
+            <p className="mt-1 text-xs text-slate-500">Evidence token overlap: {(item.overlapRatio * 100).toFixed(1)}%</p>
+          </article>)}
+        </div>}
+      </section>
+
         <h2 className="font-semibold text-slate-900">RAG retrieval quality evaluation</h2>
         <p className="mt-1 text-xs leading-5 text-slate-500">Compare retrieved Published Knowledge document IDs against a labelled test set. Metrics evaluate retrieval ranking, not answer correctness or hallucination rate. Maximum 20 queries per run.</p>
         <form onSubmit={runRetrievalEvaluation} className="mt-3 space-y-3">
