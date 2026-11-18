@@ -122,7 +122,7 @@ export default function KnowledgeManagementPage() {
       }
       setForm((current) => ({
         ...current,
-        title: current.title.trim() ? current.title : file.name.replace(/\.txt$/i, "").slice(0, 160),
+        title: current.title.trim() ? current.title : file.name.replace(/\.(txt|docx)$/i, "").slice(0, 160),
         sourceType: "MANUAL_TEXT",
         sourceUrl: "",
         sourceName: file.name,
