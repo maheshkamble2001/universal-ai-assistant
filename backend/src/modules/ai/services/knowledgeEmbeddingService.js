@@ -63,6 +63,22 @@ export function createGeminiEmbeddingProvider({
       });
       return validateVector(response?.embeddings?.[0]?.values, dimensions);
     },
+    async embedMany(texts, taskType = "RETRIEVAL_DOCUMENT") {
+      if (!Array.isArray(texts) || texts.length < 1 || texts.length > 16 ||
+          texts.some((text) => typeof text !== "string" || !text.trim() || text.length > MAX_EMBEDDING_TEXT)) {
+        throw new Error("Embedding batches must contain 1 to 16 valid text chunks.");
+      }
+      const response = await client.models.embedContent({
+        model,
+        contents: texts,
+        config: { taskType, outputDimensionality: dimensions },
+      });
+      const vectors = response?.embeddings?.map((item) => item.values);
+      if (!Array.isArray(vectors) || vectors.length !== texts.length) {
+        throw new Error("Embedding provider returned an incomplete batch.");
+      }
+      return vectors.map((values) => validateVector(values, dimensions));
+    },
   };
 }
 
@@ -98,17 +114,26 @@ export async function indexPublishedKnowledgeDocument(database, documentId, prov
   `).all(documentId, MAX_INDEX_BATCH);
 
   let indexed = 0;
-  for (const row of rows) {
-    const hash = vectorHash(row.content);
-    const existing = database.prepare(`
-      SELECT id FROM knowledge_chunk_embeddings
-      WHERE chunk_id = ? AND provider = ? AND model = ? AND content_hash = ?
-      LIMIT 1
-    `).get(row.chunkId, provider.provider, provider.model, hash);
-    if (existing) continue;
-    const values = await provider.embed(row.content, "RETRIEVAL_DOCUMENT", row.title);
-    persistEmbedding(database, row, provider, validateVector(values, provider.dimensions));
-    indexed += 1;
+  const pending = rows.filter((row) => !database.prepare(`
+    SELECT id FROM knowledge_chunk_embeddings
+    WHERE chunk_id = ? AND provider = ? AND model = ? AND content_hash = ?
+    LIMIT 1
+  `).get(row.chunkId, provider.provider, provider.model, vectorHash(row.content)));
+  for (let offset = 0; offset < pending.length; offset += 16) {
+    const batch = pending.slice(offset, offset + 16);
+    const vectors = typeof provider.embedMany === "function"
+      ? await provider.embedMany(batch.map((row) => row.content), "RETRIEVAL_DOCUMENT")
+      : await Promise.all(batch.map((row) => provider.embed(row.content, "RETRIEVAL_DOCUMENT", row.title)));
+    if (!Array.isArray(vectors) || vectors.length !== batch.length) {
+      throw new Error("Embedding provider returned an incomplete batch.");
+    }
+    const saveBatch = database.transaction(() => {
+      batch.forEach((row, index) => {
+        persistEmbedding(database, row, provider, validateVector(vectors[index], provider.dimensions));
+      });
+    });
+    saveBatch();
+    indexed += batch.length;
   }
   return { indexed, skipped: false };
 }
@@ -128,6 +153,13 @@ export async function rebuildPublishedKnowledgeEmbeddings(database, provider) {
 
 export async function retrieveSemanticPublishedKnowledge(database, query, provider, limit = 5) {
   if (!provider || typeof query !== "string" || !query.trim()) return [];
+  const available = database.prepare(`
+    SELECT 1 FROM knowledge_chunk_embeddings e
+    JOIN knowledge_documents d ON d.id = e.document_id
+    WHERE d.status = 'PUBLISHED' AND e.provider = ? AND e.model = ? AND e.dimensions = ?
+    LIMIT 1
+  `).get(provider.provider, provider.model, provider.dimensions);
+  if (!available) return [];
   const queryVector = validateVector(await provider.embed(query.slice(0, 500), "RETRIEVAL_QUERY"), provider.dimensions);
   const rows = database.prepare(`
     SELECT e.embedding_json AS embeddingJson, e.dimensions, e.provider, e.model,
