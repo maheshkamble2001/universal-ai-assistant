@@ -29,3 +29,68 @@ test("rejects invalid PDF signatures", async () => {
     /valid PDF signature/
   );
 });
+
+function createPdfFixture(pageTexts) {
+  const destroyed = { value: false };
+  const pages = pageTexts.map((text) => ({
+    getTextContent: async () => ({
+      items: text ? [{ str: text }] : [],
+    }),
+    getViewport: ({ scale }) => ({ width: 100 * scale, height: 140 * scale }),
+    render: () => ({ promise: Promise.resolve() }),
+    cleanup() {},
+  }));
+  return {
+    destroyed,
+    pdfjsLibImpl: {
+      getDocument: () => ({
+        promise: Promise.resolve({
+          numPages: pages.length,
+          getPage: async (pageNumber) => pages[pageNumber - 1],
+          destroy: async () => { destroyed.value = true; },
+        }),
+        destroy: async () => { destroyed.value = true; },
+      }),
+    },
+  };
+}
+
+function validPdfFile() {
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  return {
+    name: "scan.pdf",
+    size: bytes.byteLength,
+    arrayBuffer: async () => bytes.buffer,
+  };
+}
+
+test("OCR extracts scanned pages in a PDF while preserving page order", async () => {
+  const fixture = createPdfFixture(["Selectable text from page one.", ""]);
+  const result = await extractPdfText(validPdfFile(), {
+    pdfjsLibImpl: fixture.pdfjsLibImpl,
+    createWorkerImpl: async () => ({
+      recognize: async () => ({ data: { text: "Recognized scanned page two." } }),
+      terminate: async () => {},
+    }),
+    canvasFactory: () => ({ width: 0, height: 0, getContext: () => ({}) }),
+  });
+
+  assert.equal(result, "Selectable text from page one.\\n\\nRecognized scanned page two.");
+  assert.equal(fixture.destroyed.value, true);
+});
+
+test("selectable PDF text does not initialize OCR", async () => {
+  const fixture = createPdfFixture(["This page already has enough selectable text to avoid OCR."]);
+  let workerCreated = false;
+  const result = await extractPdfText(validPdfFile(), {
+    pdfjsLibImpl: fixture.pdfjsLibImpl,
+    createWorkerImpl: async () => {
+      workerCreated = true;
+      throw new Error("OCR should not run");
+    },
+  });
+
+  assert.equal(result, "This page already has enough selectable text to avoid OCR.");
+  assert.equal(workerCreated, false);
+  assert.equal(fixture.destroyed.value, true);
+});
