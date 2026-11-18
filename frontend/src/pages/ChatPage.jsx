@@ -374,6 +374,7 @@ export default function ChatPage() {
         {
           role: "assistant",
           content: reply.trim(),
+          knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
         },
       ]);
 
@@ -609,6 +610,21 @@ export default function ChatPage() {
                 >
                   {message.content}
                 </div>
+
+                {message.role === "assistant" && Array.isArray(message.knowledgeSources) && message.knowledgeSources.length > 0 && (
+                  <div className="mt-2 max-w-2xl rounded-lg border border-gray-800 bg-gray-900/70 p-3 text-xs text-gray-400">
+                    <p className="mb-2 font-semibold text-gray-300">Knowledge sources</p>
+                    <ul className="space-y-1">
+                      {message.knowledgeSources.map((source) => (
+                        <li key={source.documentId}>
+                          <span className="text-gray-200">{source.title}</span>
+                          {Number.isSafeInteger(source.versionNumber) && <span> · v{source.versionNumber}</span>}
+                          {Array.isArray(source.chunkIndexes) && source.chunkIndexes.length > 0 && <span> · chunks {source.chunkIndexes.map((index) => index + 1).join(", ")}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {message.role === "user" && (
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-700">
