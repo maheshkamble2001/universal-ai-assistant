@@ -13,11 +13,11 @@ const STOP_WORDS = new Set([
 ]);
 
 function tokenizeQuery(query) {
-  if (typeof query !== "string" || !query.trim() || query.length > MAX_QUERY_LENGTH) {
+  if (typeof query !== "string" || !query.trim()) {
     return [];
   }
 
-  const tokens = query.toLocaleLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
+  const tokens = query.slice(0, MAX_QUERY_LENGTH).toLocaleLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
   return [...new Set(tokens.filter((token) => !STOP_WORDS.has(token)))].slice(0, MAX_QUERY_TERMS);
 }
 
@@ -121,7 +121,7 @@ export function buildKnowledgeContext(matches, {
     "If the excerpts do not answer the question, say so and answer only from other reliable knowledge when appropriate.",
     "Published knowledge excerpts (JSON):",
     JSON.stringify(chunks),
-  ].join("\\n\\n");
+  ].join("\n\n");
 
   return { instruction, sources };
 }
