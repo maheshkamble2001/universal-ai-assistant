@@ -83,6 +83,27 @@ test("search returns only published content and chunks are bounded", () => {
   } finally { db.close(); }
 });
 
+
+test("text-file source names are stored as metadata and path traversal is rejected", () => {
+  const db = makeDb();
+  try {
+    const doc = createKnowledgeDocument(db, {
+      title: "Imported handbook",
+      sourceType: "MANUAL_TEXT",
+      sourceName: "handbook.txt",
+      content: "Text extracted from an uploaded UTF-8 file.",
+    }, 1);
+    assert.equal(doc.sourceName, "handbook.txt");
+    assert.equal(listKnowledgeDocuments(db).data[0].sourceName, "handbook.txt");
+    assert.throws(() => createKnowledgeDocument(db, {
+      title: "Unsafe filename",
+      sourceType: "MANUAL_TEXT",
+      sourceName: "../secrets.txt",
+      content: "This must not be accepted.",
+    }, 1), /path separators/);
+  } finally { db.close(); }
+});
+
 test("schema initialization is repeatable and preserves existing document records", () => {
   const db = makeDb();
   try {
