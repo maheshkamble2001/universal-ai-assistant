@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
 import { initializeAIEvaluationSchema } from '../../../database/schema/aiEvaluationSchema.js';
-import { addEvaluationCase, calculateLexicalScore, createEvaluationDataset, executeEvaluationRun, getEvaluationRun, listEvaluationDatasets } from './aiEvaluationService.js';
+import { addEvaluationCase, calculateLexicalScore, compareEvaluationRuns, createEvaluationDataset, executeEvaluationRun, getEvaluationRun, listEvaluationDatasets } from './aiEvaluationService.js';
 
 function makeDb() {
   const db = new Database(':memory:');
@@ -24,7 +24,8 @@ test('datasets and cases are created with bounded input', () => {
   const db = makeDb();
   try {
     const dataset = createEvaluationDataset(db, { name: 'Marathi basics', description: 'Small regression suite' }, 1);
-    addEvaluationCase(db, dataset.id, { prompt: 'Namaskar meaning?', expectedOutput: 'Namaskar means hello.' });
+    const item = addEvaluationCase(db, dataset.id, { prompt: 'Namaskar meaning?', expectedOutput: 'Namaskar means hello.', language: 'mr' });
+    assert.equal(item.language, 'mr');
     assert.equal(listEvaluationDatasets(db)[0].caseCount, 1);
     assert.throws(() => addEvaluationCase(db, dataset.id, { prompt: '', expectedOutput: 'answer' }), /Prompt must be/);
   } finally { db.close(); }
@@ -54,6 +55,28 @@ test('benchmark refuses disabled or missing providers', async () => {
     const dataset = createEvaluationDataset(db, { name: 'Provider checks' }, 1);
     addEvaluationCase(db, dataset.id, { prompt: 'test', expectedOutput: 'test' });
     await assert.rejects(() => executeEvaluationRun(db, { datasetId: dataset.id, providerId: 99, modelName: 'm', actorUserId: 1, sendProviderMessage: async () => ({ success: true, data: { reply: 'test' } }) }), /Select an enabled AI provider/);
+  } finally { db.close(); }
+});
+
+
+test('benchmark run comparison reports score and latency deltas for the same dataset', async () => {
+  const db = makeDb();
+  try {
+    const dataset = createEvaluationDataset(db, { name: 'Regression suite' }, 1);
+    addEvaluationCase(db, dataset.id, { prompt: 'Say hello', expectedOutput: 'hello world', language: 'en' });
+    const first = await executeEvaluationRun(db, {
+      datasetId: dataset.id, providerId: 1, modelName: 'model-a', actorUserId: 1,
+      sendProviderMessage: async () => ({ success: true, data: { reply: 'hello world' } }),
+    });
+    const second = await executeEvaluationRun(db, {
+      datasetId: dataset.id, providerId: 1, modelName: 'model-b', actorUserId: 1,
+      sendProviderMessage: async () => ({ success: true, data: { reply: 'hello' } }),
+    });
+    const comparison = compareEvaluationRuns(db, first.id, second.id);
+    assert.equal(comparison.scoreDelta, -33.3);
+    assert.equal(comparison.baseline.id, first.id);
+    assert.equal(comparison.candidate.id, second.id);
+    assert.throws(() => compareEvaluationRuns(db, first.id, first.id), /different benchmark runs/);
   } finally { db.close(); }
 });
 
