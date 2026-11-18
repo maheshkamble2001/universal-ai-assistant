@@ -24,6 +24,15 @@ function validateSource(sourceType, sourceUrl) {
   if (sourceUrl) fail("Manual text sources must not include a URL.");
   return null;
 }
+function validateSourceName(value, fallback = null) {
+  if (value === undefined || value === null || value === "") return fallback;
+  const name = cleanText(value, 180, "Source filename");
+  if (name.includes("/") || name.includes("\\") || /[\u0000-\u001f]/.test(name)) {
+    fail("Source filename must not contain path separators or control characters.");
+  }
+  return name;
+}
+
 function splitChunks(content) {
   const paragraphs = content.split(/\n{2,}/).map((item) => item.trim()).filter(Boolean);
   const chunks = [];
@@ -78,8 +87,7 @@ export function createKnowledgeDocument(db, input, actorUserId) {
   if (title.length < 2) fail("Title must contain at least 2 characters.");
   const sourceType = input?.sourceType;
   const sourceUrl = validateSource(sourceType, input?.sourceUrl);
-  const sourceName = input?.sourceName === undefined || input?.sourceName === null ? null : cleanText(input.sourceName, 180, "Source filename");
-  if (sourceName && /[\\/\u0000-\u001f]/.test(sourceName)) fail("Source filename must not contain path separators or control characters.");
+  const sourceName = validateSourceName(input?.sourceName);
   const content = cleanText(input?.content, MAX_CONTENT_LENGTH, "Content");
   const hash = createHash("sha256").update(content, "utf8").digest("hex");
   const existing = db.prepare("SELECT d.id FROM knowledge_documents d JOIN knowledge_document_versions v ON v.document_id = d.id WHERE v.version_number = 1 AND v.content_hash = ? LIMIT 1").get(hash);
@@ -102,8 +110,7 @@ export function updateKnowledgeDraft(db, documentId, input, actorUserId) {
   const sourceType = input?.sourceType || current.sourceType;
   const sourceUrl = validateSource(sourceType, input?.sourceUrl === undefined ? current.sourceUrl : input.sourceUrl);
   const save = db.transaction(() => {
-    const sourceName = input?.sourceName === undefined || input?.sourceName === null ? current.sourceName : cleanText(input.sourceName, 180, "Source filename");
-    if (sourceName && /[\\/\u0000-\u001f]/.test(sourceName)) fail("Source filename must not contain path separators or control characters.");
+    const sourceName = validateSourceName(input?.sourceName, current.sourceName);
     db.prepare("UPDATE knowledge_documents SET title = ?, source_type = ?, source_url = ?, source_name = ?, status = 'DRAFT', reviewed_by = NULL, published_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(title, sourceType, sourceUrl, sourceName, documentId);
     const latest = db.prepare("SELECT content_hash AS hash FROM knowledge_document_versions WHERE document_id = ? ORDER BY version_number DESC LIMIT 1").get(documentId);
     const hash = createHash("sha256").update(content, "utf8").digest("hex");
