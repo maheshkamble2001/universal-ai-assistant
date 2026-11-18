@@ -44,7 +44,7 @@ function fakeProvider() {
     dimensions: 3,
     async embed(text, taskType, title) {
       calls.push({ text, taskType, title });
-      if (/database|storage|SQLite/i.test(text)) return [1, 0, 0];
+      if (taskType === "RETRIEVAL_QUERY" || /database|storage|SQLite/i.test(text)) return [1, 0, 0];
       if (/food|recipe|cooking/i.test(text)) return [0, 1, 0];
       return [0, 0, 1];
     },
