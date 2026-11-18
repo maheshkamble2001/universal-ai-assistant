@@ -3,6 +3,7 @@ import AdminPageContainer from "../../components/common/AdminPageContainer";
 import PageHeader from "../../components/common/PageHeader";
 import { apiRequest } from "../../api/adminApi";
 import { extractDocxText } from "../../utils/docxTextExtractor";
+import { extractPdfText } from "../../utils/pdfTextExtractor";
 
 const emptyForm = { title: "", sourceType: "MANUAL_TEXT", sourceUrl: "", sourceName: "", content: "" };
 const statuses = ["ALL", "DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "ARCHIVED"];
@@ -102,20 +103,23 @@ export default function KnowledgeManagementPage() {
     if (!file) return;
     setNotice(null);
     const extension = file.name.split(".").pop()?.toLowerCase();
-    if (!["txt", "docx"].includes(extension)) {
-      setNotice({ type: "error", message: "Supported formats in this step are UTF-8 .txt and .docx files." });
+    if (!["txt", "docx", "pdf"].includes(extension)) {
+      setNotice({ type: "error", message: "Supported formats are UTF-8 .txt, .docx and text-based .pdf files." });
       event.target.value = "";
       return;
     }
-    if (file.size < 1 || file.size > (extension === "txt" ? 45 * 1024 : 5 * 1024 * 1024)) {
-      setNotice({ type: "error", message: extension === "txt" ? "Text file must be between 1 byte and 45 KB." : "DOCX file must be between 1 byte and 5 MB." });
+    const maxSize = extension === "txt" ? 45 * 1024 : extension === "docx" ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+    if (file.size < 1 || file.size > maxSize) {
+      setNotice({ type: "error", message: extension === "txt" ? "Text file must be between 1 byte and 45 KB." : extension === "docx" ? "DOCX file must be between 1 byte and 5 MB." : "PDF file must be between 1 byte and 10 MB." });
       event.target.value = "";
       return;
     }
     try {
       const content = extension === "docx"
         ? await extractDocxText(file)
-        : new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+        : extension === "pdf"
+          ? await extractPdfText(file)
+          : new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
       if (!content.trim() || content.includes("\u0000")) throw new Error("File is empty or contains binary data.");
       if (new TextEncoder().encode(content).byteLength > 45 * 1024) {
         throw new Error("Extracted text exceeds the current 45 KB API payload limit. Split the document into smaller parts.");
@@ -149,9 +153,9 @@ export default function KnowledgeManagementPage() {
         <form onSubmit={createDocument} className="mt-4 space-y-3">
           <input required minLength={2} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Document title" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           <label className="block rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-700">
-            <span className="font-semibold">Import UTF-8 .txt (45 KB) or .docx (5 MB)</span>
-            <input type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={importTextFile} className="mt-2 block w-full text-xs" />
-            <span className="mt-1 block text-xs text-slate-500">Text is extracted in your browser and saved as a draft; the original file is not stored on the server filesystem.</span>
+            <span className="font-semibold">Import .txt (45 KB), .docx (5 MB) or text-based .pdf (10 MB)</span>
+            <input type="file" accept=".txt,.docx,.pdf,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={importTextFile} className="mt-2 block w-full text-xs" />
+            <span className="mt-1 block text-xs text-slate-500">Text is extracted in your browser (PDFs: up to 100 pages; scanned PDFs need OCR) and saved as a draft; the original file is not stored on the server filesystem.</span>
           </label>
           {form.sourceName && <p className="text-xs text-slate-500">Imported from: {form.sourceName}</p>}
           <select value={form.sourceType} onChange={(event) => setForm({ ...form, sourceType: event.target.value, sourceUrl: "" })} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="MANUAL_TEXT">Manual text</option><option value="URL_REFERENCE">URL reference + supplied excerpt</option></select>
