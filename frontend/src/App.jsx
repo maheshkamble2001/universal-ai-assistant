@@ -16,6 +16,7 @@ import SystemOperationsPage from "./pages/admin/SystemOperationsPage";
 import AIOperationsPage from "./pages/admin/AIOperationsPage";
 import DiagnosticsPage from "./pages/admin/DiagnosticsPage";
 import AIEvaluationPage from "./pages/admin/AIEvaluationPage";
+import KnowledgeManagementPage from "./pages/admin/KnowledgeManagementPage";
 
 import "./App.css";
 
@@ -77,6 +78,7 @@ export default function App() {
         <Route path="system-operations" element={<SystemOperationsPage />} />
         <Route path="ai-operations" element={<AIOperationsPage />} />
         <Route path="ai-evaluation" element={<AIEvaluationPage />} />
+        <Route path="knowledge" element={<KnowledgeManagementPage />} />
         <Route path="diagnostics" element={<DiagnosticsPage />} />
         <Route path="features" element={<AdminModulePage />} />
         <Route path="requests" element={<AdminModulePage />} />
