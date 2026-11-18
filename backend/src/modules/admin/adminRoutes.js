@@ -26,6 +26,7 @@ import { archiveKnowledgeDocument, createKnowledgeDocument, getKnowledgeDocument
 import { fetchUrlKnowledgeSource } from "./services/urlKnowledgeImportService.js";
 import { createGeminiEmbeddingProvider, indexPublishedKnowledgeDocument, rebuildPublishedKnowledgeEmbeddings } from "../ai/services/knowledgeEmbeddingService.js";
 import { evaluateKnowledgeRetrieval } from "../ai/services/knowledgeRetrievalEvaluationService.js";
+import { evaluateAnswerGrounding } from "../ai/services/answerGroundingEvaluationService.js";
 import { mergeKnowledgeMatches, retrievePublishedKnowledge } from "../ai/services/knowledgeRetrievalService.js";
 import { retrieveSemanticPublishedKnowledge } from "../ai/services/knowledgeEmbeddingService.js";
 import rateLimit from "express-rate-limit";
@@ -2166,7 +2167,44 @@ router.post("/knowledge/documents/:documentId/archive", requirePermission("ai.pr
     const document = archiveKnowledgeDocument(db, id);
     recordAuditEvent({ actorUserId: req.user.id, action: "KNOWLEDGE_ARCHIVED", entityType: "KNOWLEDGE_DOCUMENT", entityId: id });
     return res.status(200).json({ success: true, message: "Published knowledge archived.", data: document });
-  } catch (error) { if ([404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
+  } catch (error) { if ([404, 409].includes(error.statusCode)) return res.status(errrouter.post("/knowledge/answer-grounding/evaluate", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
+    const answer = typeof req.body?.answer === "string" ? req.body.answer : "";
+    const evidence = retrievePublishedKnowledge(db, query, 10);
+    const result = evaluateAnswerGrounding({
+      query,
+      answer,
+      evidence: evidence.map((item) => ({
+        documentId: item.documentId,
+        title: item.title,
+        content: item.content,
+        chunkIndex: item.chunkIndex,
+      })),
+    });
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED",
+      entityType: "KNOWLEDGE_ANSWER",
+      metadata: {
+        evidenceChunkCount: result.evidenceChunkCount,
+        sentenceCount: result.sentenceCount,
+        needsReviewCount: result.needsReviewCount,
+        method: result.method,
+      },
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Answer grounding heuristic evaluation completed. Manual fact review is still required.",
+      data: result,
+    });
+  } catch (error) {
+    if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
+  }
+});
+
+or.statusCode).json({ success: false, message: error.message }); return next(error); }
 });
 
 
