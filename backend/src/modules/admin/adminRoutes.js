@@ -22,6 +22,7 @@ import { createDatabaseBackup, getSystemMonitoringSnapshot, getUsageReport, list
 import { getAIRequestSummary } from "../ai/services/aiRequestTelemetry.js";
 import { getDiagnosticEvents } from "./services/diagnosticService.js";
 import { addEvaluationCase, compareEvaluationRuns, createEvaluationDataset, executeEvaluationRun, getEvaluationDataset, getEvaluationRun, listEvaluationDatasets } from "./services/aiEvaluationService.js";
+import { archiveKnowledgeDocument, createKnowledgeDocument, getKnowledgeDocument, listKnowledgeDocuments, publishKnowledgeDocument, reviewKnowledgeDocument, searchPublishedKnowledge, submitKnowledgeForReview, updateKnowledgeDraft } from "./services/knowledgeService.js";
 
 const router = express.Router();
 
@@ -2035,6 +2036,93 @@ router.get('/ai-evaluation/runs/:runId', requirePermission('ai.providers.manage'
     if (!run) return res.status(404).json({ success: false, message: 'Evaluation run not found.' });
     return res.status(200).json({ success: true, data: run });
   } catch (error) { return next(error); }
+});
+
+
+ // Knowledge Management: content is never available to AI search until approved and explicitly published.
+router.get("/knowledge/documents", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    const limit = req.query.limit === undefined ? 20 : Number(req.query.limit);
+    if (!Number.isSafeInteger(page) || !Number.isSafeInteger(limit)) return res.status(400).json({ success: false, message: "Invalid pagination." });
+    const result = listKnowledgeDocuments(db, { status: req.query.status, search: req.query.search, page, limit });
+    return res.status(200).json({ success: true, data: result.data, pagination: result.pagination });
+  } catch (error) { if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message }); return next(error); }
+});
+
+router.post("/knowledge/documents", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const document = createKnowledgeDocument(db, req.body, req.user.id);
+    recordAuditEvent({ actorUserId: req.user.id, action: "KNOWLEDGE_DOCUMENT_CREATED", entityType: "KNOWLEDGE_DOCUMENT", entityId: document.id, metadata: { sourceType: document.sourceType, version: document.currentVersion } });
+    return res.status(201).json({ success: true, message: "Knowledge draft created.", data: document });
+  } catch (error) { if ([400, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
+});
+
+router.get("/knowledge/documents/:documentId", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const id = Number(req.params.documentId);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid document ID." });
+    const document = getKnowledgeDocument(db, id);
+    if (!document) return res.status(404).json({ success: false, message: "Knowledge document not found." });
+    return res.status(200).json({ success: true, data: document });
+  } catch (error) { return next(error); }
+});
+
+router.patch("/knowledge/documents/:documentId", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const id = Number(req.params.documentId);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid document ID." });
+    const document = updateKnowledgeDraft(db, id, req.body, req.user.id);
+    recordAuditEvent({ actorUserId: req.user.id, action: "KNOWLEDGE_DRAFT_UPDATED", entityType: "KNOWLEDGE_DOCUMENT", entityId: id, metadata: { version: document.currentVersion } });
+    return res.status(200).json({ success: true, message: "Knowledge draft updated.", data: document });
+  } catch (error) { if ([400, 404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
+});
+
+router.post("/knowledge/documents/:documentId/submit", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const id = Number(req.params.documentId);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid document ID." });
+    const document = submitKnowledgeForReview(db, id, req.user.id);
+    recordAuditEvent({ actorUserId: req.user.id, action: "KNOWLEDGE_SUBMITTED_FOR_REVIEW", entityType: "KNOWLEDGE_DOCUMENT", entityId: id, metadata: { version: document.currentVersion } });
+    return res.status(200).json({ success: true, message: "Knowledge submitted for Master Admin review.", data: document });
+  } catch (error) { if ([404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
+});
+
+router.post("/knowledge/documents/:documentId/review", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const id = Number(req.params.documentId);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid document ID." });
+    const document = reviewKnowledgeDocument(db, id, req.body?.decision, req.body?.note, req.user.id);
+    recordAuditEvent({ actorUserId: req.user.id, action: document.status === "APPROVED" ? "KNOWLEDGE_APPROVED" : "KNOWLEDGE_REJECTED", entityType: "KNOWLEDGE_DOCUMENT", entityId: id, metadata: { version: document.currentVersion, status: document.status } });
+    return res.status(200).json({ success: true, message: "Knowledge review decision saved.", data: document });
+  } catch (error) { if ([400, 404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
+});
+
+router.post("/knowledge/documents/:documentId/publish", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const id = Number(req.params.documentId);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid document ID." });
+    const document = publishKnowledgeDocument(db, id, req.user.id);
+    recordAuditEvent({ actorUserId: req.user.id, action: "KNOWLEDGE_PUBLISHED", entityType: "KNOWLEDGE_DOCUMENT", entityId: id, metadata: { version: document.currentVersion } });
+    return res.status(200).json({ success: true, message: "Approved knowledge published.", data: document });
+  } catch (error) { if ([404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
+});
+
+router.post("/knowledge/documents/:documentId/archive", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const id = Number(req.params.documentId);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid document ID." });
+    const document = archiveKnowledgeDocument(db, id);
+    recordAuditEvent({ actorUserId: req.user.id, action: "KNOWLEDGE_ARCHIVED", entityType: "KNOWLEDGE_DOCUMENT", entityId: id });
+    return res.status(200).json({ success: true, message: "Published knowledge archived.", data: document });
+  } catch (error) { if ([404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
+});
+
+router.get("/knowledge/search", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const results = searchPublishedKnowledge(db, req.query.q, Number(req.query.limit || 10));
+    return res.status(200).json({ success: true, data: results });
+  } catch (error) { if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message }); return next(error); }
 });
 
 export default router;
