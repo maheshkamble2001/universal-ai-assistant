@@ -49,5 +49,16 @@ export function initializeKnowledgeSchema(db) {
     db.prepare("INSERT INTO app_schema_migrations (name) VALUES (?)").run(migrationName);
   });
   migrate();
+
+  const sourceNameMigration = db.transaction(() => {
+    const migrationName = "202611180002-add-knowledge-source-name";
+    if (db.prepare("SELECT name FROM app_schema_migrations WHERE name = ?").get(migrationName)) return;
+    const columns = db.prepare("PRAGMA table_info(knowledge_documents)").all();
+    if (!columns.some((column) => column.name === "source_name")) {
+      db.exec("ALTER TABLE knowledge_documents ADD COLUMN source_name TEXT");
+    }
+    db.prepare("INSERT INTO app_schema_migrations (name) VALUES (?)").run(migrationName);
+  });
+  sourceNameMigration();
 }
 export default initializeKnowledgeSchema;
