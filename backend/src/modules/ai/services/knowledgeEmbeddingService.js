@@ -118,9 +118,9 @@ export async function indexPublishedKnowledgeDocument(database, documentId, prov
   let indexed = 0;
   const pending = rows.filter((row) => !database.prepare(`
     SELECT id FROM knowledge_chunk_embeddings
-    WHERE chunk_id = ? AND provider = ? AND model = ? AND content_hash = ?
+    WHERE chunk_id = ? AND provider = ? AND model = ? AND content_hash = ? AND dimensions = ?
     LIMIT 1
-  `).get(row.chunkId, provider.provider, provider.model, vectorHash(row.content)));
+  `).get(row.chunkId, provider.provider, provider.model, vectorHash(row.content), provider.dimensions));
   for (let offset = 0; offset < pending.length; offset += 16) {
     const batch = pending.slice(offset, offset + 16);
     const vectors = typeof provider.embedMany === "function"
