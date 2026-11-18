@@ -30,7 +30,7 @@ export function retrievePublishedKnowledge(database, query, limit = MAX_CONTEXT_
   const parameters = terms.map((term) => "%" + term + "%");
 
   const rows = database.prepare(`
-    SELECT d.id AS documentId, d.title, d.source_name AS sourceName,
+    SELECT c.id AS chunkId, d.id AS documentId, d.title, d.source_name AS sourceName,
       v.version_number AS versionNumber, c.chunk_index AS chunkIndex,
       c.content, d.published_at AS publishedAt
     FROM knowledge_chunks c
@@ -124,4 +124,27 @@ export function buildKnowledgeContext(matches, {
   ].join("\n\n");
 
   return { instruction, sources };
+}
+
+export function mergeKnowledgeMatches(keywordMatches, semanticMatches, limit = MAX_CONTEXT_CHUNKS) {
+  const ranked = new Map();
+  const add = (items, weight) => {
+    (Array.isArray(items) ? items : []).forEach((item, index) => {
+      if (!item || !Number.isSafeInteger(item.documentId) || !Number.isSafeInteger(item.chunkIndex)) return;
+      const key = Number.isSafeInteger(item.chunkId)
+        ? String(item.chunkId)
+        : String(item.documentId) + ":" + String(item.versionNumber) + ":" + String(item.chunkIndex);
+      const current = ranked.get(key) || { ...item, combinedScore: 0, retrievalMethods: [] };
+      current.combinedScore += weight / (60 + index + 1);
+      if (item.retrievalMethod && !current.retrievalMethods.includes(item.retrievalMethod)) current.retrievalMethods.push(item.retrievalMethod);
+      if (!item.retrievalMethod && !current.retrievalMethods.includes("keyword")) current.retrievalMethods.push("keyword");
+      ranked.set(key, current);
+    });
+  };
+  add(keywordMatches, 1);
+  add(semanticMatches, 1);
+  const safeLimit = Number.isSafeInteger(limit) ? Math.max(1, Math.min(limit, 10)) : MAX_CONTEXT_CHUNKS;
+  return [...ranked.values()]
+    .sort((a, b) => b.combinedScore - a.combinedScore || a.documentId - b.documentId || a.chunkIndex - b.chunkIndex)
+    .slice(0, safeLimit);
 }
