@@ -23,8 +23,19 @@ import { getAIRequestSummary } from "../ai/services/aiRequestTelemetry.js";
 import { getDiagnosticEvents } from "./services/diagnosticService.js";
 import { addEvaluationCase, compareEvaluationRuns, createEvaluationDataset, executeEvaluationRun, getEvaluationDataset, getEvaluationRun, listEvaluationDatasets } from "./services/aiEvaluationService.js";
 import { archiveKnowledgeDocument, createKnowledgeDocument, getKnowledgeDocument, listKnowledgeDocuments, publishKnowledgeDocument, reviewKnowledgeDocument, searchPublishedKnowledge, submitKnowledgeForReview, updateKnowledgeDraft } from "./services/knowledgeService.js";
+import { fetchUrlKnowledgeSource } from "./services/urlKnowledgeImportService.js";
+import rateLimit from "express-rate-limit";
 
 const router = express.Router();
+
+const knowledgeUrlImportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "Too many website import requests. Please try again later." },
+});
+
 
 // All routes require authentication.
 router.use(authMiddleware, requireMasterAdmin);
@@ -2039,7 +2050,35 @@ router.get('/ai-evaluation/runs/:runId', requirePermission('ai.providers.manage'
 });
 
 
- // Knowledge Management: content is never available to AI search until approved and explicitly published.
+ // URL import only returns a preview; it never creates or publishes a knowledge document.
+router.post("/knowledge/import-url", knowledgeUrlImportLimiter, requirePermission("ai.providers.manage"), async (req, res, next) => {
+  try {
+    const url = typeof req.body?.url === "string" ? req.body.url.trim() : "";
+    if (!url || url.length > 2048) {
+      return res.status(400).json({ success: false, message: "A website URL between 1 and 2048 characters is required." });
+    }
+    const result = await fetchUrlKnowledgeSource(url);
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "KNOWLEDGE_SOURCE_FETCHED",
+      entityType: "KNOWLEDGE_SOURCE",
+      entityId: result.sourceName,
+      metadata: { hostname: result.sourceName, contentType: result.contentType, bytesRead: result.bytesRead, redirectCount: result.redirectCount },
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Website text extracted. Review it before saving as a knowledge draft.",
+      data: result,
+    });
+  } catch (error) {
+    if ([400, 413, 415, 422, 502].includes(error.statusCode)) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
+    return next(error);
+  }
+});
+
+// Knowledge Management: content is never available to AI search until approved and explicitly published.
 router.get("/knowledge/documents", requirePermission("ai.providers.manage"), (req, res, next) => {
   try {
     const page = req.query.page === undefined ? 1 : Number(req.query.page);
