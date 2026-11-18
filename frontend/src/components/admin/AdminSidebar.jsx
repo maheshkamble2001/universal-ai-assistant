@@ -12,6 +12,7 @@ const navigationItems = [
   { label: "AI Profiles", path: "/admin/ai-profiles", icon: "⚙" },
   { label: "AI Operations", path: "/admin/ai-operations", icon: "◉" },
   { label: "AI Evaluation", path: "/admin/ai-evaluation", icon: "▥" },
+  { label: "Knowledge Management", path: "/admin/knowledge", icon: "▤" },
   { label: "Diagnostics", path: "/admin/diagnostics", icon: "⌕" },
   { label: "Approvals", path: "/admin/approvals", icon: "✓" },
   { label: "Features", path: "/admin/features", icon: "◇" },
