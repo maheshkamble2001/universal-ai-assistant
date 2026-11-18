@@ -93,6 +93,10 @@ export async function extractPdfText(file, { onProgress, createWorkerImpl } = {}
           pageTexts[pageNumber - 1] = [pageTexts[pageNumber - 1], ocrText]
             .filter(Boolean)
             .join("\n");
+          const currentLength = pageTexts.reduce((total, pageText) => total + pageText.length, 0);
+          if (currentLength > MAX_EXTRACTED_CHARACTERS) {
+            throw new Error("Extracted PDF text exceeds 50,000 characters. Split the document into smaller parts.");
+          }
         }
       }
     }
