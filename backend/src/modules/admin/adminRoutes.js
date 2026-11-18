@@ -26,7 +26,7 @@ import { archiveKnowledgeDocument, createKnowledgeDocument, getKnowledgeDocument
 import { fetchUrlKnowledgeSource } from "./services/urlKnowledgeImportService.js";
 import { createGeminiEmbeddingProvider, indexPublishedKnowledgeDocument, rebuildPublishedKnowledgeEmbeddings } from "../ai/services/knowledgeEmbeddingService.js";
 import { evaluateKnowledgeRetrieval } from "../ai/services/knowledgeRetrievalEvaluationService.js";
-import { buildKnowledgeContext, mergeKnowledgeMatches, retrievePublishedKnowledge } from "../ai/services/knowledgeRetrievalService.js";
+import { mergeKnowledgeMatches, retrievePublishedKnowledge } from "../ai/services/knowledgeRetrievalService.js";
 import { retrieveSemanticPublishedKnowledge } from "../ai/services/knowledgeEmbeddingService.js";
 import rateLimit from "express-rate-limit";
 
@@ -2175,16 +2175,24 @@ router.post("/knowledge/retrieval/evaluate", requirePermission("ai.providers.man
   try {
     const cases = req.body?.cases;
     const k = req.body?.k;
+    const provider = createGeminiEmbeddingProvider();
+    if (provider && req.body?.confirmExternalEmbedding !== true) {
+      return res.status(400).json({
+        success: false,
+        message: "Explicit confirmation is required before sending evaluation queries to the configured embedding provider.",
+      });
+    }
     const result = await evaluateKnowledgeRetrieval(cases, async (query, limit) => {
       const keywordMatches = retrievePublishedKnowledge(db, query, limit);
       let semanticMatches = [];
-      try {
-        const provider = createGeminiEmbeddingProvider();
-        if (provider) semanticMatches = await retrieveSemanticPublishedKnowledge(db, query, provider, limit);
-      } catch (error) {
-        console.warn("Semantic retrieval evaluation unavailable; using keyword retrieval:", {
-          name: error?.name || "Error",
-        });
+      if (provider) {
+        try {
+          semanticMatches = await retrieveSemanticPublishedKnowledge(db, query, provider, limit);
+        } catch (error) {
+          console.warn("Semantic retrieval evaluation unavailable; using keyword retrieval:", {
+            name: error?.name || "Error",
+          });
+        }
       }
       return mergeKnowledgeMatches(keywordMatches, semanticMatches, limit);
     }, k);
