@@ -91,9 +91,34 @@ const MAX_CONTEXT_MESSAGES = 15;
 const MAX_CONTEXT_MESSAGE_CHARS = 4000;
 const MAX_CONTEXT_TOTAL_CHARS = 20000;
 
-let knowledgeEmbeddingProvider = null;\ntry {\n  knowledgeEmbeddingProvider = createGeminiEmbeddingProvider();\n} catch (error) {\n  console.error("Knowledge embedding provider configuration is invalid:", { name: error?.name || "Error" });\n}\n\nasync function getPublishedKnowledgeContext(message) {
+let knowledgeEmbeddingProvider = null;
+try {
+  knowledgeEmbeddingProvider = createGeminiEmbeddingProvider();
+} catch (error) {
+  console.error("Knowledge embedding provider configuration is invalid:", {
+    name: error?.name || "Error",
+  });
+}
+
+async function getPublishedKnowledgeContext(message) {
   try {
-    const matches = retrievePublishedKnowledge(db, message, 5);
+    const keywordMatches = retrievePublishedKnowledge(db, message, 5);
+    let semanticMatches = [];
+    if (knowledgeEmbeddingProvider) {
+      try {
+        semanticMatches = await retrieveSemanticPublishedKnowledge(
+          db,
+          message,
+          knowledgeEmbeddingProvider,
+          5,
+        );
+      } catch (error) {
+        console.warn("Semantic knowledge retrieval unavailable; using keyword retrieval:", {
+          name: error?.name || "Error",
+        });
+      }
+    }
+    const matches = mergeKnowledgeMatches(keywordMatches, semanticMatches, 5);
     return buildKnowledgeContext(matches).instruction;
   } catch (error) {
     console.error("Published knowledge retrieval failed:", {
@@ -102,7 +127,6 @@ let knowledgeEmbeddingProvider = null;\ntry {\n  knowledgeEmbeddingProvider = cr
     return "";
   }
 }
-
 
 const publicChatLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
