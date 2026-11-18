@@ -3,7 +3,7 @@ import AdminPageContainer from "../../components/common/AdminPageContainer";
 import PageHeader from "../../components/common/PageHeader";
 import { apiRequest } from "../../api/adminApi";
 
-const emptyForm = { title: "", sourceType: "MANUAL_TEXT", sourceUrl: "", content: "" };
+const emptyForm = { title: "", sourceType: "MANUAL_TEXT", sourceUrl: "", sourceName: "", content: "" };
 const statuses = ["ALL", "DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "ARCHIVED"];
 
 function Notice({ notice }) {
@@ -46,7 +46,7 @@ export default function KnowledgeManagementPage() {
     try {
       const result = await apiRequest(`/admin/knowledge/documents/${id}`);
       setSelected(result.data);
-      setForm({ title: result.data.title, sourceType: result.data.sourceType, sourceUrl: result.data.sourceUrl || "", content: result.data.content || "" });
+      setForm({ title: result.data.title, sourceType: result.data.sourceType, sourceUrl: result.data.sourceUrl || "", sourceName: result.data.sourceName || "", content: result.data.content || "" });
     } catch (error) { setNotice({ type: "error", message: error.message }); }
   }, []);
 
@@ -55,7 +55,7 @@ export default function KnowledgeManagementPage() {
   async function createDocument(event) {
     event.preventDefault(); setSaving(true); setNotice(null);
     try {
-      const body = { ...form, sourceUrl: form.sourceType === "URL_REFERENCE" ? form.sourceUrl : null };
+      const body = { ...form, sourceUrl: form.sourceType === "URL_REFERENCE" ? form.sourceUrl : null, sourceName: form.sourceName || null };
       const result = await apiRequest("/admin/knowledge/documents", { method: "POST", body });
       setCreating(false); setForm(emptyForm);
       await loadDocuments(); await loadDocument(result.data.id);
@@ -68,7 +68,7 @@ export default function KnowledgeManagementPage() {
     event.preventDefault(); if (!selected) return;
     setSaving(true); setNotice(null);
     try {
-      const body = { ...form, sourceUrl: form.sourceType === "URL_REFERENCE" ? form.sourceUrl : null };
+      const body = { ...form, sourceUrl: form.sourceType === "URL_REFERENCE" ? form.sourceUrl : null, sourceName: form.sourceName || null };
       await apiRequest(`/admin/knowledge/documents/${selected.id}`, { method: "PATCH", body });
       await loadDocuments(); await loadDocument(selected.id);
       setNotice({ type: "success", message: "Draft saved as a new immutable version when content changed." });
@@ -96,6 +96,39 @@ export default function KnowledgeManagementPage() {
     } catch (error) { setNotice({ type: "error", message: error.message }); }
   }
 
+  async function importTextFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setNotice(null);
+    if (!file.name.toLowerCase().endsWith(".txt")) {
+      setNotice({ type: "error", message: "Only .txt files are supported in this ingestion step." });
+      event.target.value = "";
+      return;
+    }
+    if (file.size < 1 || file.size > 45 * 1024) {
+      setNotice({ type: "error", message: "Text file must be between 1 byte and 45 KB to fit the current API request limit." });
+      event.target.value = "";
+      return;
+    }
+    try {
+      const bytes = await file.arrayBuffer();
+      const content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (!content.trim() || content.includes("\\u0000")) throw new Error("File is empty or contains binary data.");
+      setForm((current) => ({
+        ...current,
+        title: current.title.trim() ? current.title : file.name.replace(/\\.txt$/i, "").slice(0, 160),
+        sourceType: "MANUAL_TEXT",
+        sourceUrl: "",
+        sourceName: file.name,
+        content,
+      }));
+      setNotice({ type: "success", message: "UTF-8 text loaded. Review the content, then save it as a draft." });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message || "Unable to decode this file as UTF-8 text." });
+    }
+    event.target.value = "";
+  }
+
   const canEdit = selected && ["DRAFT", "REJECTED"].includes(selected.status);
   return (
     <AdminPageContainer>
@@ -109,6 +142,12 @@ export default function KnowledgeManagementPage() {
         <h2 className="font-semibold text-slate-900">Create knowledge draft</h2>
         <form onSubmit={createDocument} className="mt-4 space-y-3">
           <input required minLength={2} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Document title" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <label className="block rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-700">
+            <span className="font-semibold">Import a UTF-8 .txt file (maximum 45 KB)</span>
+            <input type="file" accept=".txt,text/plain" onChange={importTextFile} className="mt-2 block w-full text-xs" />
+            <span className="mt-1 block text-xs text-slate-500">The file is read in the browser and saved as a draft; it is not stored on the server filesystem.</span>
+          </label>
+          {form.sourceName && <p className="text-xs text-slate-500">Imported from: {form.sourceName}</p>}
           <select value={form.sourceType} onChange={(event) => setForm({ ...form, sourceType: event.target.value, sourceUrl: "" })} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="MANUAL_TEXT">Manual text</option><option value="URL_REFERENCE">URL reference + supplied excerpt</option></select>
           {form.sourceType === "URL_REFERENCE" && <input type="url" required value={form.sourceUrl} onChange={(event) => setForm({ ...form, sourceUrl: event.target.value })} placeholder="https://source.example/documentation" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />}
           <textarea required minLength={1} maxLength={50000} rows={9} value={form.content} onChange={(event) => setForm({ ...form, content: event.target.value })} placeholder="Paste trusted source text or the excerpt you reviewed (maximum 50,000 characters)." className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
@@ -128,7 +167,7 @@ export default function KnowledgeManagementPage() {
           {!selected ? <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Select a knowledge document to review its versions and lifecycle.</div> : <>
             <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{selected.title}</h2><p className="mt-1 text-xs text-slate-500">Document #{selected.id} · {selected.sourceType} · Version {selected.currentVersion}</p></div><Status value={selected.status} /></div>
-              {selected.sourceUrl && <p className="mt-3 break-all text-xs text-indigo-700">Source reference: {selected.sourceUrl}</p>}
+              {selected.sourceUrl && <p className="mt-3 break-all text-xs text-indigo-700">Source reference: {selected.sourceUrl}</p>}{selected.sourceName && <p className="mt-2 text-xs text-slate-500">Imported file: {selected.sourceName}</p>}
               <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-500">{selected.versions.map((version) => <span key={version.id} className="rounded bg-slate-100 px-2 py-1">v{version.versionNumber} · {version.contentHash.slice(0, 12)}</span>)}</div>
               {canEdit ? <form onSubmit={saveDraft} className="mt-4 space-y-3 border-t border-slate-100 pt-4">
                 <input required minLength={2} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
