@@ -13,6 +13,7 @@ import {
 import { isReplayRequest } from "./services/encryptedChatReplayGuard.js";
 import { createAIProviderOrchestrator } from "./services/aiProviderOrchestrator.js";
 import { recordAIRequestEvent } from "./services/aiRequestTelemetry.js";
+import { buildKnowledgeContext, retrievePublishedKnowledge } from "./services/knowledgeRetrievalService.js";
 
 const router = express.Router();
 const generateAIResponse = createAIProviderOrchestrator({ database: db });
@@ -86,6 +87,19 @@ function optionalAuthenticateToken(req, res, next) {
 const MAX_CONTEXT_MESSAGES = 15;
 const MAX_CONTEXT_MESSAGE_CHARS = 4000;
 const MAX_CONTEXT_TOTAL_CHARS = 20000;
+
+function getPublishedKnowledgeContext(message) {
+  try {
+    const matches = retrievePublishedKnowledge(db, message, 5);
+    return buildKnowledgeContext(matches).instruction;
+  } catch (error) {
+    console.error("Published knowledge retrieval failed:", {
+      name: error?.name || "Error",
+    });
+    return "";
+  }
+}
+
 
 const publicChatLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -584,12 +598,14 @@ router.post(
         saveUserMessage(conversationId, message);
       }
 
+      const knowledgeContext = getPublishedKnowledgeContext(message);
       const aiResult = await generateAIResponseWithTelemetry(
         message,
         selectedProfile,
         conversationMessages,
         responseLanguage,
         req.user?.id ?? null,
+        knowledgeContext,
       );
 
       if (!aiResult.body.success) {
@@ -762,12 +778,14 @@ router.post(
         req.user?.id,
       );
 
+      const knowledgeContext = getPublishedKnowledgeContext(message);
       const aiResult = await generateAIResponseWithTelemetry(
         message,
         selectedProfile,
         conversationMessages,
         responseLanguage,
         req.user?.id ?? null,
+        knowledgeContext,
       );
 
       if (!aiResult.body.success) {
