@@ -5,6 +5,7 @@ import { apiRequest } from "../../api/adminApi";
 import { extractDocxText } from "../../utils/docxTextExtractor";
 import { extractPdfText } from "../../utils/pdfTextExtractor";
 import { extractHtmlText } from "../../utils/htmlTextExtractor";
+import { extractMarkdownText } from "../../utils/markdownTextExtractor";
 
 const emptyForm = { title: "", sourceType: "MANUAL_TEXT", sourceUrl: "", sourceName: "", content: "" };
 const statuses = ["ALL", "DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "ARCHIVED"];
@@ -104,14 +105,14 @@ export default function KnowledgeManagementPage() {
     if (!file) return;
     setNotice(null);
     const extension = file.name.split(".").pop()?.toLowerCase();
-    if (!["txt", "docx", "pdf", "html", "htm"].includes(extension)) {
-      setNotice({ type: "error", message: "Supported formats are UTF-8 .txt, .docx, text-based .pdf and .html/.htm files." });
+    if (!["txt", "docx", "pdf", "html", "htm", "md", "markdown"].includes(extension)) {
+      setNotice({ type: "error", message: "Supported formats are UTF-8 .txt, .docx, text-based .pdf, .html/.htm and .md/.markdown files." });
       event.target.value = "";
       return;
     }
-    const maxSize = extension === "txt" ? 45 * 1024 : extension === "docx" || extension === "html" || extension === "htm" ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+    const maxSize = extension === "txt" ? 45 * 1024 : extension === "docx" || extension === "html" || extension === "htm" || extension === "md" || extension === "markdown" ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
     if (file.size < 1 || file.size > maxSize) {
-      setNotice({ type: "error", message: extension === "txt" ? "Text file must be between 1 byte and 45 KB." : extension === "docx" ? "DOCX file must be between 1 byte and 5 MB." : extension === "html" || extension === "htm" ? "HTML file must be between 1 byte and 5 MB." : "PDF file must be between 1 byte and 10 MB." });
+      setNotice({ type: "error", message: extension === "txt" ? "Text file must be between 1 byte and 45 KB." : extension === "docx" ? "DOCX file must be between 1 byte and 5 MB." : extension === "html" || extension === "htm" ? "HTML file must be between 1 byte and 5 MB." : extension === "md" || extension === "markdown" ? "Markdown file must be between 1 byte and 5 MB." : "PDF file must be between 1 byte and 10 MB." });
       event.target.value = "";
       return;
     }
@@ -122,14 +123,16 @@ export default function KnowledgeManagementPage() {
           ? await extractPdfText(file)
           : extension === "html" || extension === "htm"
             ? await extractHtmlText(file)
-            : new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+            : extension === "md" || extension === "markdown"
+              ? await extractMarkdownText(file)
+              : new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
       if (!content.trim() || content.includes("\u0000")) throw new Error("File is empty or contains binary data.");
       if (new TextEncoder().encode(content).byteLength > 45 * 1024) {
         throw new Error("Extracted text exceeds the current 45 KB API payload limit. Split the document into smaller parts.");
       }
       setForm((current) => ({
         ...current,
-        title: current.title.trim() ? current.title : file.name.replace(/\.(txt|docx|pdf|html|htm)$/i, "").slice(0, 160),
+        title: current.title.trim() ? current.title : file.name.replace(/\.(txt|docx|pdf|html|htm|md|markdown)$/i, "").slice(0, 160),
         sourceType: "MANUAL_TEXT",
         sourceUrl: "",
         sourceName: file.name,
@@ -156,9 +159,9 @@ export default function KnowledgeManagementPage() {
         <form onSubmit={createDocument} className="mt-4 space-y-3">
           <input required minLength={2} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Document title" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           <label className="block rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-700">
-            <span className="font-semibold">Import .txt (45 KB), .docx (5 MB), .pdf (10 MB) or .html/.htm (5 MB)</span>
-            <input type="file" accept=".txt,.docx,.pdf,.html,.htm,text/plain,application/pdf,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={importTextFile} className="mt-2 block w-full text-xs" />
-            <span className="mt-1 block text-xs text-slate-500">Text is extracted in your browser (PDFs: up to 100 pages; scanned PDFs need OCR; HTML scripts/styles are excluded) and saved as a draft; the original file is not stored on the server filesystem.</span>
+            <span className="font-semibold">Import .txt (45 KB), .docx (5 MB), .pdf (10 MB), .html/.htm (5 MB) or .md/.markdown (5 MB)</span>
+            <input type="file" accept=".txt,.docx,.pdf,.html,.htm,.md,.markdown,text/plain,application/pdf,text/html,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={importTextFile} className="mt-2 block w-full text-xs" />
+            <span className="mt-1 block text-xs text-slate-500">Text is extracted in your browser (PDFs: up to 100 pages; scanned PDFs need OCR; HTML scripts/styles and Markdown formatting are removed) and saved as a draft; the original file is not stored on the server filesystem.</span>
           </label>
           {form.sourceName && <p className="text-xs text-slate-500">Imported from: {form.sourceName}</p>}
           <select value={form.sourceType} onChange={(event) => setForm({ ...form, sourceType: event.target.value, sourceUrl: "" })} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="MANUAL_TEXT">Manual text</option><option value="URL_REFERENCE">URL reference + supplied excerpt</option></select>
