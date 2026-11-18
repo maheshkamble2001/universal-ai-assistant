@@ -24,6 +24,7 @@ import { getDiagnosticEvents } from "./services/diagnosticService.js";
 import { addEvaluationCase, compareEvaluationRuns, createEvaluationDataset, executeEvaluationRun, getEvaluationDataset, getEvaluationRun, listEvaluationDatasets } from "./services/aiEvaluationService.js";
 import { archiveKnowledgeDocument, createKnowledgeDocument, getKnowledgeDocument, listKnowledgeDocuments, publishKnowledgeDocument, reviewKnowledgeDocument, searchPublishedKnowledge, submitKnowledgeForReview, updateKnowledgeDraft } from "./services/knowledgeService.js";
 import { fetchUrlKnowledgeSource } from "./services/urlKnowledgeImportService.js";
+import { createGeminiEmbeddingProvider, indexPublishedKnowledgeDocument, rebuildPublishedKnowledgeEmbeddings } from "../ai/services/knowledgeEmbeddingService.js";
 import rateLimit from "express-rate-limit";
 
 const router = express.Router();
@@ -2137,13 +2138,21 @@ router.post("/knowledge/documents/:documentId/review", requirePermission("ai.pro
   } catch (error) { if ([400, 404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
 });
 
-router.post("/knowledge/documents/:documentId/publish", requirePermission("ai.providers.manage"), (req, res, next) => {
+router.post("/knowledge/documents/:documentId/publish", requirePermission("ai.providers.manage"), async (req, res, next) => {
   try {
     const id = Number(req.params.documentId);
     if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid document ID." });
     const document = publishKnowledgeDocument(db, id, req.user.id);
+    let embeddingIndex = { indexed: 0, skipped: true, reason: "Embedding provider is not configured." };
+    try {
+      const provider = createGeminiEmbeddingProvider();
+      embeddingIndex = await indexPublishedKnowledgeDocument(db, id, provider);
+    } catch (error) {
+      console.warn("Knowledge published, but semantic indexing failed:", { name: error?.name || "Error" });
+      embeddingIndex = { indexed: 0, skipped: true, reason: "Semantic indexing failed. Use the Master Admin reindex action to retry." };
+    }
     recordAuditEvent({ actorUserId: req.user.id, action: "KNOWLEDGE_PUBLISHED", entityType: "KNOWLEDGE_DOCUMENT", entityId: id, metadata: { version: document.currentVersion } });
-    return res.status(200).json({ success: true, message: "Approved knowledge published.", data: document });
+    return res.status(200).json({ success: true, message: "Approved knowledge published.", data: { ...document, embeddingIndex } });
   } catch (error) { if ([404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
 });
 
@@ -2155,6 +2164,35 @@ router.post("/knowledge/documents/:documentId/archive", requirePermission("ai.pr
     recordAuditEvent({ actorUserId: req.user.id, action: "KNOWLEDGE_ARCHIVED", entityType: "KNOWLEDGE_DOCUMENT", entityId: id });
     return res.status(200).json({ success: true, message: "Published knowledge archived.", data: document });
   } catch (error) { if ([404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message }); return next(error); }
+});
+
+
+router.post("/knowledge/embeddings/rebuild", requirePermission("ai.providers.manage"), async (req, res, next) => {
+  try {
+    const provider = createGeminiEmbeddingProvider();
+    if (!provider) {
+      return res.status(503).json({
+        success: false,
+        message: "Configure GEMINI_API_KEY before rebuilding semantic knowledge embeddings.",
+      });
+    }
+    const result = await rebuildPublishedKnowledgeEmbeddings(db, provider);
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "KNOWLEDGE_EMBEDDINGS_REBUILT",
+      entityType: "KNOWLEDGE_EMBEDDINGS",
+      entityId: provider.model,
+      metadata: { indexed: result.indexed, documents: result.documents, provider: provider.provider, model: provider.model },
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Published knowledge embedding rebuild completed.",
+      data: { ...result, provider: provider.provider, model: provider.model, dimensions: provider.dimensions },
+    });
+  } catch (error) {
+    if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
+  }
 });
 
 router.get("/knowledge/search", requirePermission("ai.providers.manage"), (req, res, next) => {
