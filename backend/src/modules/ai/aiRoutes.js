@@ -23,6 +23,7 @@ const generateAIResponseWithTelemetry = async (
   conversationMessages,
   responseLanguage,
   userId,
+  knowledgeContext = "",
 ) => {
   const startedAt = Date.now();
   let result;
@@ -33,6 +34,7 @@ const generateAIResponseWithTelemetry = async (
       profile,
       conversationMessages,
       responseLanguage,
+      knowledgeContext,
     );
   } catch (error) {
     try {
