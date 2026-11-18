@@ -14,6 +14,7 @@ const pageTitles = {
   "/admin/ai-profiles": "AI Profiles",
   "/admin/ai-operations": "AI Operations Center",
   "/admin/ai-evaluation": "AI Evaluation & Benchmark",
+  "/admin/knowledge": "Knowledge Management",
   "/admin/diagnostics": "Debugging & Diagnostics",
   "/admin/approvals": "Approval Center",
   "/admin/features": "Feature Management",
