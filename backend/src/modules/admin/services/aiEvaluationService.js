@@ -3,7 +3,7 @@ const MAX_CASES_PER_RUN = 10;
 const MAX_OUTPUT_LENGTH = 8000;
 
 function normalizeText(value) {
-  return String(value || '').toLowerCase().normalize('NFKC').replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim().replace(/\\s+/g, ' ');
+  return String(value || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
 }
 
 export function calculateLexicalScore(expected, actual) {
