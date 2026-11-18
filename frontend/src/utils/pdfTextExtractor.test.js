@@ -75,7 +75,7 @@ test("OCR extracts scanned pages in a PDF while preserving page order", async ()
     canvasFactory: () => ({ width: 0, height: 0, getContext: () => ({}) }),
   });
 
-  assert.equal(result, "Selectable text from page one.\\n\\nRecognized scanned page two.");
+  assert.equal(result, "Selectable text from page one.\n\nRecognized scanned page two.");
   assert.equal(fixture.destroyed.value, true);
 });
 
