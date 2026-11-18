@@ -66,7 +66,8 @@ test("Gemini embedding provider uses retrieval task types and validates response
     models = {
       embedContent: async (request) => {
         requests.push(request);
-        return { embeddings: [{ values: [0.1, 0.2, 0.3] }] };
+        const inputs = Array.isArray(request.contents) ? request.contents : [request.contents];
+        return { embeddings: inputs.map(() => ({ values: [0.1, 0.2, 0.3] })) };
       },
     };
   }
