@@ -60,5 +60,15 @@ export function initializeAIEvaluationSchema(db) {
     db.prepare('INSERT INTO app_schema_migrations (name) VALUES (?)').run(migrationName);
   });
   migrate();
+
+  const addLanguageColumn = db.transaction(() => {
+    const columns = db.prepare("PRAGMA table_info(ai_evaluation_cases)").all();
+    if (!columns.some((column) => column.name === "language")) {
+      db.exec("ALTER TABLE ai_evaluation_cases ADD COLUMN language TEXT NOT NULL DEFAULT 'auto' CHECK (language IN ('auto', 'en', 'mr', 'hi', 'mixed'))");
+    }
+    const migrationName = "202611180002-add-evaluation-language";
+    db.prepare("INSERT OR IGNORE INTO app_schema_migrations (name) VALUES (?)").run(migrationName);
+  });
+  addLanguageColumn();
 }
 export default initializeAIEvaluationSchema;
