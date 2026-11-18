@@ -36,15 +36,16 @@ export function createEvaluationDataset(database, input, actorUserId) {
 export function addEvaluationCase(database, datasetId, input) {
   const prompt = typeof input?.prompt === 'string' ? input.prompt.trim() : '';
   const expectedOutput = typeof input?.expectedOutput === 'string' ? input.expectedOutput.trim() : '';
+  const language = ['auto', 'en', 'mr', 'hi', 'mixed'].includes(input?.language) ? input.language : 'auto';
   if (prompt.length < 1 || prompt.length > 4000) throw Object.assign(new Error('Prompt must be between 1 and 4000 characters.'), { statusCode: 400 });
   if (expectedOutput.length < 1 || expectedOutput.length > 4000) throw Object.assign(new Error('Expected output must be between 1 and 4000 characters.'), { statusCode: 400 });
   const dataset = database.prepare('SELECT id FROM ai_evaluation_datasets WHERE id = ?').get(datasetId);
   if (!dataset) throw Object.assign(new Error('Evaluation dataset not found.'), { statusCode: 404 });
   const count = database.prepare('SELECT COUNT(*) AS total FROM ai_evaluation_cases WHERE dataset_id = ?').get(datasetId).total;
   if (count >= MAX_CASES_PER_DATASET) throw Object.assign(new Error('A dataset can contain at most 30 cases.'), { statusCode: 409 });
-  const result = database.prepare('INSERT INTO ai_evaluation_cases (dataset_id, prompt, expected_output) VALUES (?, ?, ?)').run(datasetId, prompt, expectedOutput);
+  const result = database.prepare('INSERT INTO ai_evaluation_cases (dataset_id, prompt, expected_output, language) VALUES (?, ?, ?, ?)').run(datasetId, prompt, expectedOutput, language);
   database.prepare('UPDATE ai_evaluation_datasets SET updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(datasetId);
-  return database.prepare('SELECT id, dataset_id AS datasetId, prompt, expected_output AS expectedOutput, created_at AS createdAt FROM ai_evaluation_cases WHERE id = ?').get(Number(result.lastInsertRowid));
+  return database.prepare('SELECT id, dataset_id AS datasetId, prompt, expected_output AS expectedOutput, language, created_at AS createdAt FROM ai_evaluation_cases WHERE id = ?').get(Number(result.lastInsertRowid));
 }
 
 export function listEvaluationDatasets(database) {
@@ -54,7 +55,7 @@ export function listEvaluationDatasets(database) {
 export function getEvaluationDataset(database, datasetId) {
   const dataset = database.prepare('SELECT id, name, description, created_by AS createdBy, created_at AS createdAt, updated_at AS updatedAt FROM ai_evaluation_datasets WHERE id = ?').get(datasetId);
   if (!dataset) return null;
-  const cases = database.prepare('SELECT id, dataset_id AS datasetId, prompt, expected_output AS expectedOutput, created_at AS createdAt FROM ai_evaluation_cases WHERE dataset_id = ? ORDER BY id').all(datasetId);
+  const cases = database.prepare('SELECT id, dataset_id AS datasetId, prompt, expected_output AS expectedOutput, language, created_at AS createdAt FROM ai_evaluation_cases WHERE dataset_id = ? ORDER BY id').all(datasetId);
   const runs = database.prepare('SELECT id, provider_name AS providerName, model_name AS modelName, status, total_cases AS totalCases, successful_cases AS successfulCases, failed_cases AS failedCases, average_score AS averageScore, average_latency_ms AS averageLatencyMs, created_at AS createdAt, completed_at AS completedAt FROM ai_evaluation_runs WHERE dataset_id = ? ORDER BY id DESC LIMIT 10').all(datasetId);
   return { ...dataset, cases, runs };
 }
@@ -62,7 +63,7 @@ export function getEvaluationDataset(database, datasetId) {
 export function getEvaluationRun(database, runId) {
   const run = database.prepare('SELECT id, dataset_id AS datasetId, provider_id AS providerId, provider_name AS providerName, model_name AS modelName, status, total_cases AS totalCases, successful_cases AS successfulCases, failed_cases AS failedCases, average_score AS averageScore, average_latency_ms AS averageLatencyMs, created_at AS createdAt, completed_at AS completedAt FROM ai_evaluation_runs WHERE id = ?').get(runId);
   if (!run) return null;
-  const results = database.prepare('SELECT r.id, r.case_id AS caseId, c.prompt, c.expected_output AS expectedOutput, r.status, r.score, r.latency_ms AS latencyMs, r.actual_output AS actualOutput, r.error_message AS errorMessage FROM ai_evaluation_results r LEFT JOIN ai_evaluation_cases c ON c.id = r.case_id WHERE r.run_id = ? ORDER BY r.id').all(runId);
+  const results = database.prepare('SELECT r.id, r.case_id AS caseId, c.prompt, c.expected_output AS expectedOutput, c.language, r.status, r.score, r.latency_ms AS latencyMs, r.actual_output AS actualOutput, r.error_message AS errorMessage FROM ai_evaluation_results r LEFT JOIN ai_evaluation_cases c ON c.id = r.case_id WHERE r.run_id = ? ORDER BY r.id').all(runId);
   return { ...run, results };
 }
 
@@ -107,6 +108,28 @@ export async function executeEvaluationRun(database, { datasetId, providerId, mo
   const completed = successfulCases + failedCases;
   database.prepare('UPDATE ai_evaluation_runs SET status = ?, successful_cases = ?, failed_cases = ?, average_score = ?, average_latency_ms = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?').run(failedCases === dataset.cases.length ? 'FAILED' : 'COMPLETED', successfulCases, failedCases, successfulCases ? Number((totalScore / successfulCases).toFixed(1)) : 0, completed ? Math.round(totalLatency / completed) : 0, runId);
   return getEvaluationRun(database, runId);
+}
+
+
+export function compareEvaluationRuns(database, baselineRunId, candidateRunId) {
+  if (baselineRunId === candidateRunId) {
+    throw Object.assign(new Error("Choose two different benchmark runs."), { statusCode: 400 });
+  }
+  const baseline = database.prepare("SELECT id, dataset_id AS datasetId, provider_name AS providerName, model_name AS modelName, status, average_score AS averageScore, average_latency_ms AS averageLatencyMs, created_at AS createdAt FROM ai_evaluation_runs WHERE id = ?").get(baselineRunId);
+  const candidate = database.prepare("SELECT id, dataset_id AS datasetId, provider_name AS providerName, model_name AS modelName, status, average_score AS averageScore, average_latency_ms AS averageLatencyMs, created_at AS createdAt FROM ai_evaluation_runs WHERE id = ?").get(candidateRunId);
+  if (!baseline || !candidate) {
+    throw Object.assign(new Error("One or both benchmark runs were not found."), { statusCode: 404 });
+  }
+  if (baseline.datasetId !== candidate.datasetId) {
+    throw Object.assign(new Error("Runs can only be compared when they use the same dataset."), { statusCode: 400 });
+  }
+  return {
+    baseline,
+    candidate,
+    scoreDelta: Number((candidate.averageScore - baseline.averageScore).toFixed(1)),
+    latencyDeltaMs: candidate.averageLatencyMs - baseline.averageLatencyMs,
+    interpretation: "Score delta is lexical overlap only. It does not represent semantic correctness or safety.",
+  };
 }
 
 export const evaluationLimits = { maxCasesPerDataset: MAX_CASES_PER_DATASET, maxCasesPerRun: MAX_CASES_PER_RUN };
