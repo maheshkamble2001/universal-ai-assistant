@@ -7,6 +7,7 @@ import { initializeAdminSettingsSchema } from "../database/schema/adminSettingsS
 import { initializeAIOperationsSchema } from "../database/schema/aiOperationsSchema.js";
 import { initializeDiagnosticSchema } from "../database/schema/diagnosticSchema.js";
 import { initializeAIEvaluationSchema } from "../database/schema/aiEvaluationSchema.js";
+import { initializeKnowledgeSchema } from "../database/schema/knowledgeSchema.js";
 
 const initializeDatabase = db.transaction(() => {
   initializeAiProviderSchema(db);
@@ -210,6 +211,7 @@ initializeApprovalSchema(db);
 initializeAIOperationsSchema(db);
 initializeDiagnosticSchema(db);
 initializeAIEvaluationSchema(db);
+initializeKnowledgeSchema(db);
 
 console.log("Database schema initialized successfully.");
 
