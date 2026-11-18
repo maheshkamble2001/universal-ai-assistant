@@ -5,6 +5,7 @@ import { isIP } from "node:net";
 
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_EXTRACTED_CHARACTERS = 50000;
+const MAX_EXTRACTED_BYTES = 45 * 1024;
 const REQUEST_TIMEOUT_MS = 8000;
 const MAX_REDIRECTS = 3;
 
@@ -44,7 +45,7 @@ function isPublicIpv4(address) {
   if (a === 100 && b >= 64 && b <= 127) return false;
   if (a === 169 && b === 254) return false;
   if (a === 172 && b >= 16 && b <= 31) return false;
-  if (a === 192 && (b === 168 || b === 0 && c === 0 || b === 0 && c === 2 || b === 88 && c === 99)) return false;
+  if (a === 192 && (b === 168 || b === 0 || b === 88 && c === 99 || b === 52 && c === 193 || b === 175 && c === 48)) return false;
   if (a === 198 && (b === 18 || b === 19 || b === 51 && c === 100)) return false;
   if (a === 203 && b === 0 && c === 113) return false;
   return true;
@@ -58,7 +59,7 @@ async function resolvePublicAddress(hostname) {
   if (isIP(hostname) === 6) fail("IPv6 website addresses are not supported by the secure importer.");
   let records;
   try {
-    records = await dnsLookup(hostname, { all: true, verbatim: true });
+    records = await dnsLookup(hostname, { all: true, family: 4, verbatim: true });
   } catch {
     fail("The website hostname could not be resolved.", 502);
   }
@@ -162,6 +163,17 @@ function extractPage(contentType, body) {
   if (!content) fail("No readable text was found on this website.", 422);
   if (content.length > MAX_EXTRACTED_CHARACTERS) {
     content = content.slice(0, MAX_EXTRACTED_CHARACTERS).trim();
+  }
+  if (Buffer.byteLength(content, "utf8") > MAX_EXTRACTED_BYTES) {
+    let output = "";
+    let byteCount = 0;
+    for (const character of content) {
+      const characterBytes = Buffer.byteLength(character, "utf8");
+      if (byteCount + characterBytes > MAX_EXTRACTED_BYTES) break;
+      output += character;
+      byteCount += characterBytes;
+    }
+    content = output.trim();
   }
   if (!content) fail("No readable text was found on this website.", 422);
   return { title, content };
