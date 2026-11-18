@@ -35,11 +35,13 @@ function validateVector(values, expectedDimensions = DEFAULT_DIMENSIONS) {
 }
 
 export function createGeminiEmbeddingProvider({
+  enabled = process.env.KNOWLEDGE_EMBEDDINGS_ENABLED === "true",
   apiKey = process.env.GEMINI_API_KEY,
   model = process.env.GEMINI_EMBEDDING_MODEL || DEFAULT_MODEL,
   dimensions = Number(process.env.GEMINI_EMBEDDING_DIMENSIONS || DEFAULT_DIMENSIONS),
   GeminiClient = GoogleGenAI,
 } = {}) {
+  if (enabled !== true) return null;
   const normalizedKey = typeof apiKey === "string" ? apiKey.trim() : "";
   if (!normalizedKey) return null;
   if (!Number.isSafeInteger(dimensions) || dimensions < 128 || dimensions > 3072) {
