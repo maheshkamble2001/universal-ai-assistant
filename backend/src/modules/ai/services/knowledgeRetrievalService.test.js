@@ -4,6 +4,7 @@ import Database from "better-sqlite3";
 import { initializeKnowledgeSchema } from "../../../database/schema/knowledgeSchema.js";
 import {
   buildKnowledgeContext,
+  mergeKnowledgeMatches,
   retrievePublishedKnowledge,
 } from "./knowledgeRetrievalService.js";
 import {
@@ -114,4 +115,20 @@ test("empty and non-text queries return no matches", () => {
   } finally {
     db.close();
   }
+});
+
+test("hybrid ranking deduplicates chunks and combines keyword with semantic matches", () => {
+  const keyword = [
+    { chunkId: 1, documentId: 1, versionNumber: 1, chunkIndex: 0, content: "Keyword match", relevanceScore: 3 },
+    { chunkId: 2, documentId: 1, versionNumber: 1, chunkIndex: 1, content: "Another keyword match", relevanceScore: 2 },
+  ];
+  const semantic = [
+    { chunkId: 1, documentId: 1, versionNumber: 1, chunkIndex: 0, content: "Keyword match", relevanceScore: 0.95, retrievalMethod: "semantic" },
+    { chunkId: 3, documentId: 2, versionNumber: 1, chunkIndex: 0, content: "Semantic-only match", relevanceScore: 0.9, retrievalMethod: "semantic" },
+  ];
+  const combined = mergeKnowledgeMatches(keyword, semantic, 5);
+  assert.equal(combined.length, 3);
+  assert.equal(combined[0].chunkId, 1);
+  assert.deepEqual(combined[0].retrievalMethods, ["keyword", "semantic"]);
+  assert.ok(combined.some((item) => item.chunkId === 3));
 });
