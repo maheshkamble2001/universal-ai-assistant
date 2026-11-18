@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useState } from "react";
+import AdminPageContainer from "../../components/common/AdminPageContainer";
+import PageHeader from "../../components/common/PageHeader";
+import { apiRequest } from "../../api/adminApi";
+
+const emptyForm = { title: "", sourceType: "MANUAL_TEXT", sourceUrl: "", content: "" };
+const statuses = ["ALL", "DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "ARCHIVED"];
+
+function Notice({ notice }) {
+  if (!notice) return null;
+  return <div role="status" className={`rounded-lg border p-3 text-sm ${notice.type === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{notice.message}</div>;
+}
+function Status({ value }) {
+  const styles = { PUBLISHED: "bg-emerald-50 text-emerald-700", APPROVED: "bg-blue-50 text-blue-700", PENDING_REVIEW: "bg-amber-50 text-amber-700", REJECTED: "bg-red-50 text-red-700", ARCHIVED: "bg-slate-100 text-slate-600" };
+  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[value] || "bg-slate-100 text-slate-600"}`}>{value?.replaceAll("_", " ")}</span>;
+}
+
+export default function KnowledgeManagementPage() {
+  const [documents, setDocuments] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [filter, setFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [reviewNote, setReviewNote] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [notice, setNotice] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  const loadDocuments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const query = new URLSearchParams({ page: "1", limit: "100" });
+      if (filter !== "ALL") query.set("status", filter);
+      if (search.trim()) query.set("search", search.trim());
+      const result = await apiRequest(`/admin/knowledge/documents?${query}`);
+      setDocuments(result.data || []);
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setLoading(false); }
+  }, [filter, search]);
+
+  const loadDocument = useCallback(async (id) => {
+    if (!id) { setSelected(null); return; }
+    try {
+      const result = await apiRequest(`/admin/knowledge/documents/${id}`);
+      setSelected(result.data);
+      setForm({ title: result.data.title, sourceType: result.data.sourceType, sourceUrl: result.data.sourceUrl || "", content: result.data.content || "" });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }, []);
+
+  useEffect(() => { loadDocuments(); }, [loadDocuments]);
+
+  async function createDocument(event) {
+    event.preventDefault(); setSaving(true); setNotice(null);
+    try {
+      const body = { ...form, sourceUrl: form.sourceType === "URL_REFERENCE" ? form.sourceUrl : null };
+      const result = await apiRequest("/admin/knowledge/documents", { method: "POST", body });
+      setCreating(false); setForm(emptyForm);
+      await loadDocuments(); await loadDocument(result.data.id);
+      setNotice({ type: "success", message: "Knowledge draft created. It is not searchable until reviewed and published." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setSaving(false); }
+  }
+
+  async function saveDraft(event) {
+    event.preventDefault(); if (!selected) return;
+    setSaving(true); setNotice(null);
+    try {
+      const body = { ...form, sourceUrl: form.sourceType === "URL_REFERENCE" ? form.sourceUrl : null };
+      await apiRequest(`/admin/knowledge/documents/${selected.id}`, { method: "PATCH", body });
+      await loadDocuments(); await loadDocument(selected.id);
+      setNotice({ type: "success", message: "Draft saved as a new immutable version when content changed." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setSaving(false); }
+  }
+
+  async function action(path, body, successMessage) {
+    if (!selected) return;
+    setSaving(true); setNotice(null);
+    try {
+      await apiRequest(`/admin/knowledge/documents/${selected.id}/${path}`, { method: "POST", body });
+      await loadDocuments(); await loadDocument(selected.id);
+      setNotice({ type: "success", message: successMessage });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setSaving(false); }
+  }
+
+  async function runSearch(event) {
+    event.preventDefault();
+    try {
+      const query = new URLSearchParams({ q: searchQuery, limit: "20" });
+      const result = await apiRequest(`/admin/knowledge/search?${query}`);
+      setSearchResults(result.data || []);
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  const canEdit = selected && ["DRAFT", "REJECTED"].includes(selected.status);
+  return (
+    <AdminPageContainer>
+      <PageHeader title="Knowledge Management" description="Ingest, version, review and publish trusted knowledge sources under Master Admin control." actions={<button type="button" onClick={() => { setCreating((value) => !value); setSelected(null); setForm(emptyForm); }} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">{creating ? "Close form" : "Add knowledge"}</button>} />
+      <Notice notice={notice} />
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <strong>Controlled ingestion:</strong> URL entries are stored as source references only; this version does not fetch remote websites. Only explicitly approved and published content is returned by knowledge search. No embeddings or automatic AI activation are performed.
+      </div>
+
+      {creating && <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="font-semibold text-slate-900">Create knowledge draft</h2>
+        <form onSubmit={createDocument} className="mt-4 space-y-3">
+          <input required minLength={2} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Document title" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <select value={form.sourceType} onChange={(event) => setForm({ ...form, sourceType: event.target.value, sourceUrl: "" })} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="MANUAL_TEXT">Manual text</option><option value="URL_REFERENCE">URL reference + supplied excerpt</option></select>
+          {form.sourceType === "URL_REFERENCE" && <input type="url" required value={form.sourceUrl} onChange={(event) => setForm({ ...form, sourceUrl: event.target.value })} placeholder="https://source.example/documentation" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />}
+          <textarea required minLength={1} maxLength={50000} rows={9} value={form.content} onChange={(event) => setForm({ ...form, content: event.target.value })} placeholder="Paste trusted source text or the excerpt you reviewed (maximum 50,000 characters)." className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <button disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : "Save draft"}</button>
+        </form>
+      </section>}
+
+      <section className="grid gap-4 xl:grid-cols-[minmax(260px,0.85fr)_minmax(0,1.7fr)]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h2 className="font-semibold text-slate-900">Knowledge library</h2>
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search titles..." className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <select value={filter} onChange={(event) => setFilter(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{statuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select>
+          {loading ? <p className="mt-4 text-sm text-slate-500">Loading knowledge documents...</p> : documents.length === 0 ? <p className="mt-4 text-sm text-slate-500">No matching documents. Add a draft to begin.</p> : <div className="mt-3 space-y-2">{documents.map((doc) => <button key={doc.id} type="button" onClick={() => { setCreating(false); loadDocument(doc.id); }} className={`w-full rounded-lg border p-3 text-left ${selected?.id === doc.id ? "border-indigo-300 bg-indigo-50" : "border-slate-200 hover:bg-slate-50"}`}><span className="block text-sm font-semibold text-slate-900">{doc.title}</span><span className="mt-2 flex flex-wrap items-center gap-2"><Status value={doc.status} /><span className="text-xs text-slate-500">v{doc.currentVersion} · {doc.versionCount} versions</span></span></button>)}</div>}
+        </div>
+
+        <div className="space-y-4">
+          {!selected ? <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Select a knowledge document to review its versions and lifecycle.</div> : <>
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{selected.title}</h2><p className="mt-1 text-xs text-slate-500">Document #{selected.id} · {selected.sourceType} · Version {selected.currentVersion}</p></div><Status value={selected.status} /></div>
+              {selected.sourceUrl && <p className="mt-3 break-all text-xs text-indigo-700">Source reference: {selected.sourceUrl}</p>}
+              <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-500">{selected.versions.map((version) => <span key={version.id} className="rounded bg-slate-100 px-2 py-1">v{version.versionNumber} · {version.contentHash.slice(0, 12)}</span>)}</div>
+              {canEdit ? <form onSubmit={saveDraft} className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                <input required minLength={2} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <select value={form.sourceType} onChange={(event) => setForm({ ...form, sourceType: event.target.value, sourceUrl: "" })} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="MANUAL_TEXT">Manual text</option><option value="URL_REFERENCE">URL reference</option></select>
+                {form.sourceType === "URL_REFERENCE" && <input type="url" required value={form.sourceUrl} onChange={(event) => setForm({ ...form, sourceUrl: event.target.value })} placeholder="Source URL" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />}
+                <textarea required maxLength={50000} rows={9} value={form.content} onChange={(event) => setForm({ ...form, content: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <button disabled={saving} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">Save draft version</button>
+              </form> : <div className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-50 p-4 text-sm leading-6 text-slate-700">{selected.content}</div>}
+              {selected.status === "DRAFT" || selected.status === "REJECTED" ? <button type="button" disabled={saving} onClick={() => action("submit", {}, "Document submitted for Master Admin review.")} className="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Submit for review</button> : null}
+              {selected.status === "PENDING_REVIEW" && <div className="mt-4 space-y-2 border-t border-slate-100 pt-4"><textarea rows={2} maxLength={1000} value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} placeholder="Review note (optional)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /><div className="flex flex-wrap gap-2"><button type="button" disabled={saving} onClick={() => action("review", { decision: "APPROVE", note: reviewNote }, "Knowledge approved. It is not published yet.")} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Approve</button><button type="button" disabled={saving} onClick={() => action("review", { decision: "REJECT", note: reviewNote }, "Knowledge rejected. It can be revised and resubmitted.")} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">Reject</button></div></div>}
+              {selected.status === "APPROVED" && <button type="button" disabled={saving} onClick={() => { if (window.confirm("Publish this approved version to the knowledge search index?")) action("publish", {}, "Approved knowledge is now published and searchable."); }} className="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Publish approved version</button>}
+              {selected.status === "PUBLISHED" && <button type="button" disabled={saving} onClick={() => { if (window.confirm("Archive this document and remove it from published knowledge search?")) action("archive", {}, "Document archived and excluded from knowledge search."); }} className="mt-4 rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">Archive published knowledge</button>}
+            </section>
+          </>}
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="font-semibold text-slate-900">Published knowledge search</h2>
+        <p className="mt-1 text-xs text-slate-500">Keyword search across published chunks only. Drafts, pending reviews, rejected and archived content are excluded.</p>
+        <form onSubmit={runSearch} className="mt-3 flex flex-col gap-2 sm:flex-row"><input required value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search published knowledge" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" /><button className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Search</button></form>
+        {searchResults.length > 0 && <div className="mt-4 space-y-2">{searchResults.map((item) => <article key={`${item.documentId}-${item.chunkIndex}`} className="rounded-lg border border-slate-200 p-3"><p className="text-xs font-semibold text-indigo-700">{item.title} · v{item.versionNumber} · chunk {item.chunkIndex + 1}</p><p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{item.content}</p></article>)}</div>}
+        {searchResults.length === 0 && searchQuery && <p className="mt-3 text-sm text-slate-500">No published matches found.</p>}
+      </section>
+    </AdminPageContainer>
+  );
+}
