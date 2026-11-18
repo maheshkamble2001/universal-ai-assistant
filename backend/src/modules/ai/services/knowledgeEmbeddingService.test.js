@@ -82,6 +82,8 @@ test("Gemini embedding provider uses retrieval task types and validates response
   assert.equal(requests[0].config.title, "A title");
   assert.equal(requests[1].config.taskType, "RETRIEVAL_QUERY");
   assert.equal(requests[0].config.outputDimensionality, 3);
+  assert.deepEqual(await provider.embedMany(["first chunk", "second chunk"]), [[0.1, 0.2, 0.3], [0.1, 0.2, 0.3]]);
+  assert.deepEqual(requests[2].contents, ["first chunk", "second chunk"]);
   assert.equal(createGeminiEmbeddingProvider({ apiKey: "" }), null);
 });
 
