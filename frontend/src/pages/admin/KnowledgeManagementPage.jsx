@@ -113,10 +113,10 @@ export default function KnowledgeManagementPage() {
     try {
       const bytes = await file.arrayBuffer();
       const content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-      if (!content.trim() || content.includes("\\u0000")) throw new Error("File is empty or contains binary data.");
+      if (!content.trim() || content.includes("\u0000")) throw new Error("File is empty or contains binary data.");
       setForm((current) => ({
         ...current,
-        title: current.title.trim() ? current.title : file.name.replace(/\\.txt$/i, "").slice(0, 160),
+        title: current.title.trim() ? current.title : file.name.replace(/\.txt$/i, "").slice(0, 160),
         sourceType: "MANUAL_TEXT",
         sourceUrl: "",
         sourceName: file.name,
