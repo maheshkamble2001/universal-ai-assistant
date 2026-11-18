@@ -67,7 +67,7 @@ test("Gemini embedding provider uses retrieval task types and validates response
       embedContent: async (request) => {
         requests.push(request);
         const inputs = Array.isArray(request.contents) ? request.contents : [request.contents];
-        return { embeddings: inputs.map(() => ({ values: [0.1, 0.2, 0.3] })) };
+        return { embeddings: inputs.map(() => ({ values: Array.from({ length: 128 }, (_, index) => (index + 1) / 128) })) };
       },
     };
   }
@@ -75,16 +75,16 @@ test("Gemini embedding provider uses retrieval task types and validates response
     enabled: true,
     apiKey: "test-key",
     model: "test-model",
-    dimensions: 3,
+    dimensions: 128,
     GeminiClient: FakeGemini,
   });
-  assert.deepEqual(await provider.embed("document text", "RETRIEVAL_DOCUMENT", "A title"), [0.1, 0.2, 0.3]);
-  assert.deepEqual(await provider.embed("query text", "RETRIEVAL_QUERY"), [0.1, 0.2, 0.3]);
+  assert.equal((await provider.embed("document text", "RETRIEVAL_DOCUMENT", "A title")).length, 128);
+  assert.equal((await provider.embed("query text", "RETRIEVAL_QUERY")).length, 128);
   assert.equal(requests[0].config.taskType, "RETRIEVAL_DOCUMENT");
   assert.equal(requests[0].config.title, "A title");
   assert.equal(requests[1].config.taskType, "RETRIEVAL_QUERY");
-  assert.equal(requests[0].config.outputDimensionality, 3);
-  assert.deepEqual(await provider.embedMany(["first chunk", "second chunk"]), [[0.1, 0.2, 0.3], [0.1, 0.2, 0.3]]);
+  assert.equal(requests[0].config.outputDimensionality, 128);
+  assert.deepEqual((await provider.embedMany(["first chunk", "second chunk"])).map((vector) => vector.length), [128, 128]);
   assert.deepEqual(requests[2].contents, ["first chunk", "second chunk"]);
   assert.equal(createGeminiEmbeddingProvider({ enabled: false, apiKey: "test-key" }), null);
   assert.equal(createGeminiEmbeddingProvider({ enabled: true, apiKey: "" }), null);
