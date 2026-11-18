@@ -71,6 +71,7 @@ test("Gemini embedding provider uses retrieval task types and validates response
     };
   }
   const provider = createGeminiEmbeddingProvider({
+    enabled: true,
     apiKey: "test-key",
     model: "test-model",
     dimensions: 3,
@@ -84,7 +85,8 @@ test("Gemini embedding provider uses retrieval task types and validates response
   assert.equal(requests[0].config.outputDimensionality, 3);
   assert.deepEqual(await provider.embedMany(["first chunk", "second chunk"]), [[0.1, 0.2, 0.3], [0.1, 0.2, 0.3]]);
   assert.deepEqual(requests[2].contents, ["first chunk", "second chunk"]);
-  assert.equal(createGeminiEmbeddingProvider({ apiKey: "" }), null);
+  assert.equal(createGeminiEmbeddingProvider({ enabled: false, apiKey: "test-key" }), null);
+  assert.equal(createGeminiEmbeddingProvider({ enabled: true, apiKey: "" }), null);
 });
 
 test("only published current-version chunks are indexed and repeated indexing is idempotent", async () => {
