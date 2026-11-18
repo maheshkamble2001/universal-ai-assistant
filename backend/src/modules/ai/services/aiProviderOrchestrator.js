@@ -19,6 +19,7 @@ async function sendGeminiMessage(
   model,
   conversationMessages = [],
   responseLanguage = "auto",
+  knowledgeContext = "",
 ) {
   let timeout;
 
@@ -45,9 +46,10 @@ async function sendGeminiMessage(
       systemInstruction: {
         parts: [
           {
-            text:
-              RESPONSE_LANGUAGE_INSTRUCTIONS[responseLanguage] ||
-              RESPONSE_LANGUAGE_INSTRUCTIONS.auto,
+            text: [
+              RESPONSE_LANGUAGE_INSTRUCTIONS[responseLanguage] || RESPONSE_LANGUAGE_INSTRUCTIONS.auto,
+              typeof knowledgeContext === "string" ? knowledgeContext.trim() : "",
+            ].filter(Boolean).join("\n\n"),
           },
         ],
       },
@@ -166,6 +168,7 @@ export function createAIProviderOrchestrator({
     profile = null,
     conversationMessages = [],
     responseLanguage = "auto",
+    knowledgeContext = "",
   ) {
     // An explicitly selected profile must use only its configured provider.
     if (profile) {
@@ -173,9 +176,10 @@ export function createAIProviderOrchestrator({
         profile,
         message,
         profile.model,
-        profile.system_instructions,
+        [profile.system_instructions, knowledgeContext].filter((value) => typeof value === "string" && value.trim()).join("\n\n"),
         conversationMessages,
         responseLanguage,
+        knowledgeContext,
       );
 
       if (!result.success) {
@@ -233,7 +237,7 @@ export function createAIProviderOrchestrator({
       provider,
       message,
       undefined,
-      "",
+      knowledgeContext,
       conversationMessages,
       responseLanguage,
     );
