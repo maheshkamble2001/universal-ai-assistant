@@ -76,6 +76,7 @@ test("returns a Gemini response and forwards conversation and language context",
         null,
         [{ role: "assistant", content: "Hello" }],
         "mr",
+        "Published knowledge excerpt: local test context.",
       );
 
       assert.equal(result.status, 200);
@@ -89,6 +90,10 @@ test("returns a Gemini response and forwards conversation and language context",
       assert.match(
         requestOptions.systemInstruction.parts[0].text,
         /Marathi/,
+      );
+      assert.match(
+        requestOptions.systemInstruction.parts[0].text,
+        /Published knowledge excerpt: local test context/,
       );
       assert.equal(database.queryCount, 0);
     },
@@ -211,7 +216,7 @@ test("an explicitly selected profile never falls back to another provider", asyn
         },
       });
 
-      const result = await generateAIResponse("hello", profile);
+      const result = await generateAIResponse("hello", profile, [], "en", "Published knowledge excerpt: profile context.");
 
       assert.equal(result.status, 503);
       assert.equal(result.body.success, false);
@@ -222,6 +227,8 @@ test("an explicitly selected profile never falls back to another provider", asyn
       assert.equal(providerCalls.length, 1);
       assert.equal(providerCalls[0][0], profile);
       assert.equal(providerCalls[0][2], "profile-model");
+      assert.match(providerCalls[0][3], /Profile instructions/);
+      assert.match(providerCalls[0][3], /Published knowledge excerpt: profile context/);
       assert.equal(database.queryCount, 0);
     },
   );
