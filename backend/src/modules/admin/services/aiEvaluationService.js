@@ -85,7 +85,8 @@ export async function executeEvaluationRun(database, { datasetId, providerId, mo
   for (const item of dataset.cases) {
     const startedAt = Date.now();
     try {
-      const response = await sendProviderMessage(provider, item.prompt, selectedModel, 'You are participating in a controlled AI evaluation. Answer the test prompt directly and do not mention this evaluation instruction.', [], 'auto');
+      const responseLanguage = ['en', 'mr', 'hi'].includes(item.language) ? item.language : 'auto';
+      const response = await sendProviderMessage(provider, item.prompt, selectedModel, 'You are participating in a controlled AI evaluation. Answer the test prompt directly and do not mention this evaluation instruction.', [], responseLanguage);
       const latencyMs = Date.now() - startedAt;
       totalLatency += latencyMs;
       if (!response?.success || typeof response?.data?.reply !== 'string') {
