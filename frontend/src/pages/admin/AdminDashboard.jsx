@@ -11,6 +11,7 @@ const modules = [
   { title: "AI Providers", description: "Configure provider connections and credentials.", path: "/admin/ai-providers", icon: "✧", category: "AI platform" },
   { title: "AI Profiles", description: "Manage workspace AI profiles and model selection.", path: "/admin/ai-profiles", icon: "⚙", category: "AI platform" },
   { title: "AI Operations Center", description: "Monitor AI request health, provider/model traffic and latency.", path: "/admin/ai-operations", icon: "◉", category: "AI platform" },
+  { title: "AI Evaluation & Benchmark", description: "Create test datasets and compare model responses and latency.", path: "/admin/ai-evaluation", icon: "▥", category: "AI platform" },
   { title: "Debugging & Diagnostics", description: "Inspect sanitized server failures and correlate requests across logs.", path: "/admin/diagnostics", icon: "⌕", category: "Operations" },
   { title: "Approvals", description: "Review proposed protected actions before execution.", path: "/admin/approvals", icon: "✓", category: "Governance" },
   { title: "Features", description: "Review platform feature controls.", path: "/admin/features", icon: "◇", category: "Governance" },
