@@ -37,7 +37,25 @@ export function initializeGroundingReportSchema(database = db) {
     );
     CREATE INDEX IF NOT EXISTS idx_grounding_report_runs_schedule
       ON grounding_report_runs(schedule_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS admin_notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      notification_type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      metadata_json TEXT NOT NULL DEFAULT '{}',
+      is_read INTEGER NOT NULL DEFAULT 0 CHECK(is_read IN (0, 1)),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      read_at TEXT,
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_admin_notifications_user
+      ON admin_notifications(user_id, is_read, created_at DESC);
   `);
+  const scheduleColumns = database.prepare("PRAGMA table_info(grounding_report_schedules)").all();
+  if (!scheduleColumns.some((column) => column.name === "notify_in_app")) {
+    database.exec("ALTER TABLE grounding_report_schedules ADD COLUMN notify_in_app INTEGER NOT NULL DEFAULT 1 CHECK(notify_in_app IN (0, 1))");
+  }
 }
 
 function nextRunDate(schedule, after = new Date()) {
@@ -60,7 +78,7 @@ function parseSchedule(row) {
   return {
     id: row.id, name: row.name, frequency: row.frequency, runAtUtc: row.run_at_utc,
     dayOfWeek: row.day_of_week, dayOfMonth: row.day_of_month,
-    isEnabled: Boolean(row.is_enabled), nextRunAt: row.next_run_at,
+    isEnabled: Boolean(row.is_enabled), notifyInApp: row.notify_in_app === undefined ? true : Boolean(row.notify_in_app), nextRunAt: row.next_run_at,
     lastRunAt: row.last_run_at, createdAt: row.created_at,
   };
 }
@@ -71,11 +89,13 @@ export function createGroundingReportSchedule(input, actorUserId) {
   const runAtUtc = input.runAtUtc;
   const dayOfWeek = input.dayOfWeek === undefined ? null : Number(input.dayOfWeek);
   const dayOfMonth = input.dayOfMonth === undefined ? null : Number(input.dayOfMonth);
+  const notifyInApp = input.notifyInApp === undefined ? true : input.notifyInApp;
   if (name.length < 2 || name.length > 100 ||
       !["DAILY", "WEEKLY", "MONTHLY"].includes(frequency) ||
       typeof runAtUtc !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(runAtUtc) ||
       (frequency === "WEEKLY" && (!Number.isInteger(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6)) ||
-      (frequency === "MONTHLY" && (!Number.isInteger(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28))) {
+      (frequency === "MONTHLY" && (!Number.isInteger(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28)) ||
+      typeof notifyInApp !== "boolean") {
     const error = new Error("Provide a valid name, frequency, UTC time, and required calendar day.");
     error.statusCode = 400;
     throw error;
@@ -89,10 +109,10 @@ export function createGroundingReportSchedule(input, actorUserId) {
   const nextRunAt = nextRunDate({ frequency, runAtUtc, dayOfWeek, dayOfMonth });
   const result = db.prepare(`
     INSERT INTO grounding_report_schedules
-      (name, frequency, run_at_utc, day_of_week, day_of_month, next_run_at, created_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+      (name, frequency, run_at_utc, day_of_week, day_of_month, next_run_at, created_by, notify_in_app)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `).run(name, frequency, runAtUtc, frequency === "WEEKLY" ? dayOfWeek : null,
-    frequency === "MONTHLY" ? dayOfMonth : null, nextRunAt, actorUserId);
+    frequency === "MONTHLY" ? dayOfMonth : null, nextRunAt, actorUserId, notifyInApp ? 1 : 0);
   recordAuditEvent({ actorUserId, action: "GROUNDING_REPORT_SCHEDULE_CREATED",
     entityType: "GROUNDING_REPORT_SCHEDULE", entityId: String(result.lastInsertRowid),
     metadata: { frequency, runAtUtc } });
@@ -113,6 +133,41 @@ export function setGroundingReportScheduleEnabled(id, enabled, actorUserId) {
   recordAuditEvent({ actorUserId, action: enabled ? "GROUNDING_REPORT_SCHEDULE_ENABLED" : "GROUNDING_REPORT_SCHEDULE_PAUSED",
     entityType: "GROUNDING_REPORT_SCHEDULE", entityId: String(id), metadata: {} });
   return parseSchedule(db.prepare("SELECT * FROM grounding_report_schedules WHERE id = ?").get(id));
+}
+
+export function setGroundingReportNotificationPreference(scheduleId, enabled, actorUserId) {
+  const result = db.prepare(`
+    UPDATE grounding_report_schedules
+    SET notify_in_app = ?, updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(enabled ? 1 : 0, scheduleId);
+  if (!result.changes) return null;
+  recordAuditEvent({ actorUserId, action: enabled ? "GROUNDING_REPORT_NOTIFICATIONS_ENABLED" : "GROUNDING_REPORT_NOTIFICATIONS_DISABLED",
+    entityType: "GROUNDING_REPORT_SCHEDULE", entityId: String(scheduleId), metadata: {} });
+  return parseSchedule(db.prepare("SELECT * FROM grounding_report_schedules WHERE id = ?").get(scheduleId));
+}
+
+export function listAdminNotifications(userId, limit = 30) {
+  const safeLimit = Math.max(1, Math.min(100, Number(limit) || 30));
+  const rows = db.prepare(`
+    SELECT id, notification_type, title, message, metadata_json, is_read, created_at, read_at
+    FROM admin_notifications WHERE user_id = ?
+    ORDER BY id DESC LIMIT ?
+  `).all(userId, safeLimit);
+  return rows.map((row) => {
+    let metadata = {};
+    try { metadata = JSON.parse(row.metadata_json || "{}"); } catch { metadata = {}; }
+    return { id: row.id, type: row.notification_type, title: row.title, message: row.message,
+      metadata, isRead: Boolean(row.is_read), createdAt: row.created_at, readAt: row.read_at };
+  });
+}
+
+export function markAdminNotificationRead(notificationId, userId) {
+  const result = db.prepare(`
+    UPDATE admin_notifications SET is_read = 1, read_at = CURRENT_TIMESTAMP
+    WHERE id = ? AND user_id = ?
+  `).run(notificationId, userId);
+  return result.changes > 0;
 }
 
 export function getGroundingReportRun(scheduleId, runId) {
@@ -192,10 +247,19 @@ export function runDueGroundingReports(now = new Date()) {
       dayOfWeek: row.day_of_week, dayOfMonth: row.day_of_month };
     const nextRunAt = nextRunDate(schedule, now);
     const persist = db.transaction(() => {
-      db.prepare(`
+      const runResult = db.prepare(`
         INSERT INTO grounding_report_runs (schedule_id, period_start, period_end, report_json)
         VALUES (?, ?, ?, ?)
       `).run(row.id, periodStart, periodEnd, JSON.stringify(report));
+      if (row.notify_in_app && row.created_by) {
+        db.prepare(`
+          INSERT INTO admin_notifications
+            (user_id, notification_type, title, message, metadata_json)
+          VALUES (?, 'GROUNDING_REPORT_READY', ?, ?, ?)
+        `).run(row.created_by, "Scheduled grounding report is ready",
+          `Your report for "${row.name}" has been generated.`,
+          JSON.stringify({ scheduleId: row.id, reportRunId: Number(runResult.lastInsertRowid) }));
+      }
       db.prepare(`
         UPDATE grounding_report_schedules
         SET last_run_at = ?, next_run_at = ?, updated_at = CURRENT_TIMESTAMP
