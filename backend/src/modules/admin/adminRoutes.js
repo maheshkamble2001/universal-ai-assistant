@@ -1469,6 +1469,74 @@ router.get(
   }
 );
 
+// Grounding history exposes an immutable event timeline and the latest effective decision per sentence.
+router.get(
+  "/knowledge/answer-grounding/history",
+  requirePermission("audit_logs.read"),
+  (req, res, next) => {
+    try {
+      const { page, limit } = getPagination(req.query);
+      const actions = [
+        "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED",
+        "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED",
+        "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED",
+      ];
+      const placeholders = actions.map(() => "?").join(", ");
+      const allRows = db.prepare(
+        `SELECT id, actor_user_id, action, entity_type, entity_id, outcome, metadata_json, created_at
+         FROM audit_logs
+         WHERE entity_type = ? AND action IN (${placeholders})
+         ORDER BY id DESC`
+      ).all("KNOWLEDGE_ANSWER", ...actions).map((row) => {
+        let metadata = {};
+        try { metadata = JSON.parse(row.metadata_json || "{}"); } catch { metadata = {}; }
+        return { ...row, metadata, metadata_json: undefined };
+      });
+
+      const latestBySentence = new Map();
+      for (const row of allRows) {
+        const evaluationAuditId = Number(row.metadata?.evaluationAuditId ?? row.entity_id);
+        const sentenceNumber = Number(row.metadata?.sentenceNumber);
+        const decision = row.metadata?.decision;
+        if (!Number.isSafeInteger(evaluationAuditId) || evaluationAuditId < 1 ||
+            !Number.isSafeInteger(sentenceNumber) || sentenceNumber < 1 ||
+            !["APPROVED", "FLAGGED", "CORRECTION_REQUESTED"].includes(decision)) continue;
+        const key = `${evaluationAuditId}:${sentenceNumber}`;
+        if (!latestBySentence.has(key)) {
+          latestBySentence.set(key, {
+            evaluationAuditId, sentenceNumber, decision, auditId: row.id,
+            actorUserId: row.actor_user_id, createdAt: row.created_at,
+          });
+        }
+      }
+      const latestDecisions = Array.from(latestBySentence.values());
+      const summary = {
+        evaluations: allRows.filter((row) => row.action === actions[0]).length,
+        decisionSentences: latestDecisions.length,
+        approved: latestDecisions.filter((row) => row.decision === "APPROVED").length,
+        flagged: latestDecisions.filter((row) => row.decision === "FLAGGED").length,
+        corrections: latestDecisions.filter((row) => row.decision === "CORRECTION_REQUESTED").length,
+      };
+      const total = allRows.length;
+      const totalPages = Math.ceil(total / limit);
+      const currentPage = totalPages === 0 ? 1 : Math.min(page, totalPages);
+      const offset = (currentPage - 1) * limit;
+      return res.status(200).json({
+        success: true,
+        message: "Grounding decision history retrieved successfully.",
+        data: {
+          events: allRows.slice(offset, offset + limit),
+          latestDecisions: latestDecisions.sort((a, b) => a.evaluationAuditId - b.evaluationAuditId || a.sentenceNumber - b.sentenceNumber),
+          summary,
+        },
+        pagination: getPaginationMetadata(currentPage, limit, total),
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
+
 // Audit log viewer. Stored metadata is deliberately limited to non-secret fields.
 router.get(
   "/audit-logs",
