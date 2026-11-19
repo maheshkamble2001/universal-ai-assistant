@@ -348,6 +348,7 @@ export default function KnowledgeManagementPage() {
         </div>}
       </section>
 
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-slate-900">RAG retrieval quality evaluation</h2>
         <p className="mt-1 text-xs leading-5 text-slate-500">Compare retrieved Published Knowledge document IDs against a labelled test set. Metrics evaluate retrieval ranking, not answer correctness or hallucination rate. Maximum 20 queries per run.</p>
         <form onSubmit={runRetrievalEvaluation} className="mt-3 space-y-3">
