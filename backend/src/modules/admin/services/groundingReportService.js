@@ -241,12 +241,16 @@ export function getAdminNotificationDeliveryHealth() {
   return { counts, failedItems };
 }
 
-export function retryFailedAdminNotificationDeliveries() {
+export function retryFailedAdminNotificationDeliveries(actorUserId) {
   const result = db.prepare(`
     UPDATE admin_notification_outbox
     SET status = 'PENDING', attempts = 0, next_attempt_at = CURRENT_TIMESTAMP, last_error = NULL
     WHERE status = 'FAILED'
   `).run();
+  if (result.changes > 0) {
+    recordAuditEvent({ actorUserId, action: "ADMIN_NOTIFICATION_DELIVERY_RETRY_REQUESTED",
+      entityType: "ADMIN_NOTIFICATION_OUTBOX", metadata: { queuedCount: result.changes } });
+  }
   return { queued: result.changes };
 }
 
