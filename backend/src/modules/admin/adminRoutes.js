@@ -1730,16 +1730,20 @@ router.post("/notifications/retry-exhausted", requirePermission("audit_logs.read
 
 router.get("/notifications", requirePermission("audit_logs.read"), (req, res) => {
   const status = String(req.query.status || "all").toLowerCase();
+  const type = typeof req.query.type === "string" ? req.query.type : "all";
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
   const page = Number(req.query.page || 1);
   const pageSize = Number(req.query.pageSize || 10);
   if (!["all", "unread", "read"].includes(status) ||
+      !["all", "GROUNDING_REPORT_READY"].includes(type) ||
+      search.length > 100 ||
       !Number.isSafeInteger(page) || page < 1 ||
       !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 50) {
-    return res.status(400).json({ success: false, message: "Invalid notification filter or pagination values." });
+    return res.status(400).json({ success: false, message: "Invalid notification filter, search or pagination values." });
   }
   return res.status(200).json({
     success: true,
-    data: listAdminNotifications(req.user.id, { status, page, pageSize })
+    data: listAdminNotifications(req.user.id, { status, type, search, page, pageSize })
   });
 });
 
