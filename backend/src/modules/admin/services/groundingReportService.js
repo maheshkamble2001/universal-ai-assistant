@@ -115,6 +115,23 @@ export function setGroundingReportScheduleEnabled(id, enabled, actorUserId) {
   return parseSchedule(db.prepare("SELECT * FROM grounding_report_schedules WHERE id = ?").get(id));
 }
 
+export function getGroundingReportRun(scheduleId, runId) {
+  const row = db.prepare(`
+    SELECT id, schedule_id, period_start, period_end, report_json, created_at
+    FROM grounding_report_runs WHERE schedule_id = ? AND id = ?
+  `).get(scheduleId, runId);
+  if (!row) return null;
+  let report;
+  try { report = JSON.parse(row.report_json); }
+  catch {
+    const error = new Error("Stored report data is invalid.");
+    error.statusCode = 500;
+    throw error;
+  }
+  return { id: row.id, scheduleId: row.schedule_id, periodStart: row.period_start,
+    periodEnd: row.period_end, report, createdAt: row.created_at };
+}
+
 export function listGroundingReportRuns(scheduleId, limit = 20) {
   const safeLimit = Math.max(1, Math.min(100, Number(limit) || 20));
   return db.prepare(`
