@@ -189,6 +189,22 @@ export function markAllAdminNotificationsRead(userId) {
   return { updated: result.changes };
 }
 
+export function cleanupExpiredReadAdminNotifications(now = new Date()) {
+  const setting = db.prepare(
+    "SELECT setting_value FROM admin_settings WHERE setting_key = ?"
+  ).get("notifications.retention_days");
+  const configuredDays = Number(setting?.setting_value);
+  const retentionDays = Number.isInteger(configuredDays) && configuredDays >= 1 && configuredDays <= 3650
+    ? configuredDays : 90;
+  const result = db.prepare(`
+    DELETE FROM admin_notifications
+    WHERE is_read = 1
+      AND read_at IS NOT NULL
+      AND read_at < datetime(?, '-' || ? || ' days')
+  `).run(now.toISOString(), retentionDays);
+  return { deleted: result.changes, retentionDays };
+}
+
 export function deleteReadAdminNotifications(userId) {
   const result = db.prepare(`
     DELETE FROM admin_notifications
