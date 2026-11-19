@@ -298,7 +298,7 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
           )
         `).run(event.user_id, event.user_id);
         return true;
-      });
+      }).immediate();
       if (deliver()) delivered += 1;
     } catch (error) {
       const safeError = String(error?.message || "Notification delivery failed").slice(0, 300);
@@ -319,7 +319,7 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
           WHERE id = ? AND status != 'DELIVERED' AND suppressed_at IS NULL AND attempts < ?
         `).run(attempts, delaySeconds, safeError, item.id, maxAttempts);
         return result.changes ? { attempts, delaySeconds } : null;
-      })();
+      }).immediate();
 
       if (failure) {
         try {
