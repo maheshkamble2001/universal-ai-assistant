@@ -301,20 +301,36 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
       });
       if (deliver()) delivered += 1;
     } catch (error) {
-      const current = database.prepare("SELECT attempts FROM admin_notification_outbox WHERE id = ?").get(item.id);
-      const attempts = Number(current?.attempts || 0) + 1;
-      const delaySeconds = Math.min(3600, 60 * (2 ** Math.min(attempts - 1, 6)));
       const safeError = String(error?.message || "Notification delivery failed").slice(0, 300);
-      database.prepare(`
-        UPDATE admin_notification_outbox
-        SET status = 'FAILED', attempts = ?, next_attempt_at = datetime('now', '+' || ? || ' seconds'),
-            last_error = ?
-        WHERE id = ? AND status != 'DELIVERED'
-      `).run(attempts, delaySeconds, safeError, item.id);
-      audit({ actorUserId: null, action: "ADMIN_NOTIFICATION_DELIVERY_FAILED",
-        entityType: "ADMIN_NOTIFICATION_OUTBOX", entityId: String(item.id),
-        metadata: { attempts, retryInSeconds: delaySeconds, error: safeError } });
-      failed += 1;
+      const failure = database.transaction(() => {
+        const current = database.prepare(
+          "SELECT attempts, status, suppressed_at FROM admin_notification_outbox WHERE id = ?"
+        ).get(item.id);
+        if (!current || current.status === "DELIVERED" || current.suppressed_at ||
+            current.attempts >= maxAttempts) {
+          return null;
+        }
+        const attempts = Number(current.attempts || 0) + 1;
+        const delaySeconds = Math.min(3600, 60 * (2 ** Math.min(attempts - 1, 6)));
+        const result = database.prepare(`
+          UPDATE admin_notification_outbox
+          SET status = 'FAILED', attempts = ?, next_attempt_at = datetime('now', '+' || ? || ' seconds'),
+              last_error = ?
+          WHERE id = ? AND status != 'DELIVERED' AND suppressed_at IS NULL AND attempts < ?
+        `).run(attempts, delaySeconds, safeError, item.id, maxAttempts);
+        return result.changes ? { attempts, delaySeconds } : null;
+      })();
+
+      if (failure) {
+        try {
+          audit({ actorUserId: null, action: "ADMIN_NOTIFICATION_DELIVERY_FAILED",
+            entityType: "ADMIN_NOTIFICATION_OUTBOX", entityId: String(item.id),
+            metadata: { attempts: failure.attempts, retryInSeconds: failure.delaySeconds, error: safeError } });
+        } catch (auditError) {
+          console.error("Failed to record notification delivery failure audit event:", auditError);
+        }
+        failed += 1;
+      }
     }
   }
   return { processed: due.length, delivered, failed };
