@@ -352,7 +352,29 @@ export function getAdminNotificationDeliveryHealth(database = db) {
     WHERE status = 'FAILED' AND suppressed_at IS NULL
     ORDER BY id DESC LIMIT 10
   `).all();
-  return { counts, failedItems };
+  const backlog = database.prepare(`
+    SELECT
+      SUM(CASE WHEN status = 'PENDING' AND next_attempt_at <= CURRENT_TIMESTAMP
+        THEN 1 ELSE 0 END) AS duePending,
+      SUM(CASE WHEN status = 'FAILED' AND suppressed_at IS NULL AND attempts < 8
+        THEN 1 ELSE 0 END) AS retryableFailed,
+      SUM(CASE WHEN status = 'FAILED' AND suppressed_at IS NULL AND attempts >= 8
+        THEN 1 ELSE 0 END) AS exhausted,
+      MIN(CASE WHEN status IN ('PENDING', 'FAILED') AND suppressed_at IS NULL
+        THEN created_at ELSE NULL END) AS oldestOutstandingAt
+    FROM admin_notification_outbox
+  `).get();
+
+  return {
+    counts,
+    failedItems,
+    backlog: {
+      duePending: Number(backlog?.duePending || 0),
+      retryableFailed: Number(backlog?.retryableFailed || 0),
+      exhausted: Number(backlog?.exhausted || 0),
+      oldestOutstandingAt: backlog?.oldestOutstandingAt || null,
+    },
+  };
 }
 
 export function retryFailedAdminNotificationDeliveries(actorUserId, options = {}) {
