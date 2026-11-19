@@ -1561,9 +1561,25 @@ router.get("/notifications/recovery-history", requirePermission("audit_logs.read
   try {
     const { page, limit } = getPagination(req.query);
     const action = "ADMIN_NOTIFICATION_EXHAUSTED_DELIVERY_MANUALLY_REQUEUED";
-    const total = db.prepare(
-      "SELECT COUNT(*) AS total FROM audit_logs WHERE action = ? AND entity_type = 'ADMIN_NOTIFICATION_OUTBOX'"
-    ).get(action).total;
+    const search = typeof req.query.search === "string"
+      ? req.query.search.trim().slice(0, 100)
+      : "";
+    const whereClause = `
+      WHERE a.action = ?
+        AND a.entity_type = 'ADMIN_NOTIFICATION_OUTBOX'
+        AND (
+          ? = ''
+          OR COALESCE(u.full_name, '') LIKE ?
+          OR COALESCE(a.metadata_json, '') LIKE ?
+        )
+    `;
+    const searchPattern = `%${search}%`;
+    const total = db.prepare(`
+      SELECT COUNT(*) AS total
+      FROM audit_logs a
+      LEFT JOIN users u ON u.id = a.actor_user_id
+      ${whereClause}
+    `).get(action, search, searchPattern, searchPattern).total;
     const pages = Math.ceil(total / limit);
     const currentPage = pages === 0 ? 1 : Math.min(page, pages);
     const rows = db.prepare(`
@@ -1571,10 +1587,10 @@ router.get("/notifications/recovery-history", requirePermission("audit_logs.read
              a.metadata_json, a.created_at
       FROM audit_logs a
       LEFT JOIN users u ON u.id = a.actor_user_id
-      WHERE a.action = ? AND a.entity_type = 'ADMIN_NOTIFICATION_OUTBOX'
+      ${whereClause}
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT ? OFFSET ?
-    `).all(action, limit, (currentPage - 1) * limit).map((row) => {
+    `).all(action, search, searchPattern, searchPattern, limit, (currentPage - 1) * limit).map((row) => {
       let metadata = {};
       try {
         const parsed = JSON.parse(row.metadata_json || "{}");
