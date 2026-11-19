@@ -1588,6 +1588,13 @@ router.get(
         corrections: latestDecisions.filter((item) => item.decision === "CORRECTION_REQUESTED").length,
       };
       const exportedAt = new Date().toISOString();
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "KNOWLEDGE_ANSWER_GROUNDING_HISTORY_EXPORTED",
+        entityType: "KNOWLEDGE_ANSWER",
+        entityId: "GROUNDING_REVIEW_AUDIT",
+        metadata: { format, eventCount: events.length, latestDecisionCount: latestDecisions.length },
+      });
       const payload = { exportedAt, recordType: "GROUNDING_REVIEW_AUDIT", summary, latestDecisions, events };
       if (format === "json") {
         res.setHeader("Content-Disposition", `attachment; filename="grounding-review-${Date.now()}.json"`);
@@ -1595,7 +1602,8 @@ router.get(
       }
       const columns = ["id", "actorUserId", "action", "entityType", "entityId", "outcome", "createdAt", "metadata"];
       const escapeCsv = (value) => {
-        const text = typeof value === "string" ? value : JSON.stringify(value ?? "");
+        let text = typeof value === "string" ? value : JSON.stringify(value ?? "");
+        if (/^[=+\\-@\\t\\r]/.test(text)) text = "'" + text;
         return `"${text.replace(/"/g, '""')}"`;
       };
       const csv = [columns.join(","), ...events.map((event) => columns.map((column) => escapeCsv(event[column])).join(","))].join("\r\n");
