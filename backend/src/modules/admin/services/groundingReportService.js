@@ -371,8 +371,48 @@ export function getAdminNotificationDeliveryHealth(database = db) {
     FROM admin_notification_outbox
   `).get();
 
+  const activity = database.prepare(`
+    SELECT
+      SUM(CASE WHEN status = 'DELIVERED'
+        AND delivered_at >= datetime('now', '-24 hours') THEN 1 ELSE 0 END) AS deliveredLast24Hours,
+      SUM(CASE WHEN status = 'FAILED'
+        AND suppressed_at IS NULL
+        AND created_at >= datetime('now', '-24 hours') THEN 1 ELSE 0 END) AS failedLast24Hours,
+      SUM(CASE WHEN suppressed_at IS NOT NULL
+        AND suppressed_at >= datetime('now', '-24 hours') THEN 1 ELSE 0 END) AS suppressedLast24Hours,
+      SUM(CASE WHEN status = 'DELIVERED'
+        AND delivered_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS deliveredLast7Days,
+      SUM(CASE WHEN status = 'FAILED'
+        AND suppressed_at IS NULL
+        AND created_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS failedLast7Days,
+      SUM(CASE WHEN suppressed_at IS NOT NULL
+        AND suppressed_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS suppressedLast7Days,
+      AVG(CASE WHEN status = 'DELIVERED'
+        AND delivered_at >= datetime('now', '-7 days') THEN attempts ELSE NULL END) AS averageAttemptsForDeliveryLast7Days,
+      MAX(delivered_at) AS latestDeliveryAt,
+      MAX(CASE WHEN status = 'FAILED' AND suppressed_at IS NULL THEN created_at ELSE NULL END) AS latestFailureAt
+    FROM admin_notification_outbox
+  `).get();
+
   return {
     counts,
+    activity: {
+      last24Hours: {
+        delivered: Number(activity?.deliveredLast24Hours || 0),
+        failed: Number(activity?.failedLast24Hours || 0),
+        suppressed: Number(activity?.suppressedLast24Hours || 0),
+      },
+      last7Days: {
+        delivered: Number(activity?.deliveredLast7Days || 0),
+        failed: Number(activity?.failedLast7Days || 0),
+        suppressed: Number(activity?.suppressedLast7Days || 0),
+        averageAttemptsForDelivery: activity?.averageAttemptsForDeliveryLast7Days === null
+          ? null
+          : Number(Number(activity.averageAttemptsForDeliveryLast7Days).toFixed(2)),
+      },
+      latestDeliveryAt: activity?.latestDeliveryAt || null,
+      latestFailureAt: activity?.latestFailureAt || null,
+    },
     failedItems,
     exhaustedItems,
     backlog: {
