@@ -517,66 +517,117 @@ function buildReport(periodStart, periodEnd) {
 }
 
 export function runDueGroundingReports(now = new Date()) {
-  const due = db.prepare(`
-    SELECT * FROM grounding_report_schedules
-    WHERE is_enabled = 1 AND next_run_at <= ?
-    ORDER BY next_run_at ASC LIMIT 20
-  `).all(now.toISOString());
-  let completed = 0;
-  for (const row of due) {
-    const periodStart = row.last_run_at || new Date(new Date(row.next_run_at).getTime() - 7 * 86400000).toISOString();
-    const periodEnd = now.toISOString();
-    const report = buildReport(periodStart, periodEnd);
-    const schedule = { frequency: row.frequency, runAtUtc: row.run_at_utc,
-      dayOfWeek: row.day_of_week, dayOfMonth: row.day_of_month };
-    const nextRunAt = nextRunDate(schedule, now);
-    const persist = db.transaction(() => {
-      const runResult = db.prepare(`
-        INSERT INTO grounding_report_runs (schedule_id, period_start, period_end, report_json)
-        VALUES (?, ?, ?, ?)
-      `).run(row.id, periodStart, periodEnd, JSON.stringify(report));
-      if (row.notify_in_app && row.created_by) {
-        const reportRunId = Number(runResult.lastInsertRowid);
-        const eventKey = `GROUNDING_REPORT_READY:${row.id}:${reportRunId}`;
-        if (!isNotificationAllowed(row.created_by, "GROUNDING_REPORT_READY")) {
-          recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_SUPPRESSED_BY_PREFERENCE",
-            entityType: "ADMIN_NOTIFICATION_PREFERENCE",
-            entityId: "GROUNDING_REPORT_READY",
-            metadata: { recipientUserId: row.created_by, scheduleId: row.id, reportRunId } });
-        } else {
-          const queued = db.prepare(`
-            INSERT OR IGNORE INTO admin_notification_outbox
-              (event_key, user_id, notification_type, title, message, metadata_json)
-            VALUES (?, ?, 'GROUNDING_REPORT_READY', ?, ?, ?)
-          `).run(eventKey, row.created_by, "Scheduled grounding report is ready",
-            `Your report for "${row.name}" has been generated.`,
-            JSON.stringify({ scheduleId: row.id, reportRunId }));
-          if (queued.changes > 0) {
-            recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_QUEUED",
-              entityType: "ADMIN_NOTIFICATION_OUTBOX", entityId: String(queued.lastInsertRowid),
-              metadata: { eventKey, notificationType: "GROUNDING_REPORT_READY", recipientUserId: row.created_by } });
+  // Acquire SQLite's write reservation before reading due schedules. This makes
+  // the due-read + report persistence atomic across multiple server processes.
+  const runDueSchedules = db.transaction(() => {
+    const due = db.prepare(`
+      SELECT * FROM grounding_report_schedules
+      WHERE is_enabled = 1 AND next_run_at <= ?
+      ORDER BY next_run_at ASC, id ASC LIMIT 20
+    `).all(now.toISOString());
+    let completed = 0;
+
+    for (const row of due) {
+      const persistSchedule = db.transaction(() => {
+        // Re-read and conditionally claim the schedule inside the write transaction.
+        const current = db.prepare(`
+          SELECT * FROM grounding_report_schedules
+          WHERE id = ? AND is_enabled = 1 AND next_run_at <= ?
+        `).get(row.id, now.toISOString());
+        if (!current) return false;
+
+        const periodStart = current.last_run_at ||
+          new Date(new Date(current.next_run_at).getTime() - 7 * 86400000).toISOString();
+        const periodEnd = now.toISOString();
+        const report = buildReport(periodStart, periodEnd);
+        const schedule = {
+          frequency: current.frequency,
+          runAtUtc: current.run_at_utc,
+          dayOfWeek: current.day_of_week,
+          dayOfMonth: current.day_of_month,
+        };
+        const nextRunAt = nextRunDate(schedule, now);
+        const runResult = db.prepare(`
+          INSERT INTO grounding_report_runs (schedule_id, period_start, period_end, report_json)
+          VALUES (?, ?, ?, ?)
+        `).run(current.id, periodStart, periodEnd, JSON.stringify(report));
+
+        if (current.notify_in_app && current.created_by) {
+          const reportRunId = Number(runResult.lastInsertRowid);
+          const eventKey = `GROUNDING_REPORT_READY:${current.id}:${reportRunId}`;
+          if (!isNotificationAllowed(current.created_by, "GROUNDING_REPORT_READY")) {
+            recordAuditEvent({
+              actorUserId: null,
+              action: "ADMIN_NOTIFICATION_SUPPRESSED_BY_PREFERENCE",
+              entityType: "ADMIN_NOTIFICATION_PREFERENCE",
+              entityId: "GROUNDING_REPORT_READY",
+              metadata: { recipientUserId: current.created_by, scheduleId: current.id, reportRunId },
+            });
+          } else {
+            const queued = db.prepare(`
+              INSERT OR IGNORE INTO admin_notification_outbox
+                (event_key, user_id, notification_type, title, message, metadata_json)
+              VALUES (?, ?, 'GROUNDING_REPORT_READY', ?, ?, ?)
+            `).run(
+              eventKey,
+              current.created_by,
+              "Scheduled grounding report is ready",
+              `Your report for "${current.name}" has been generated.`,
+              JSON.stringify({ scheduleId: current.id, reportRunId }),
+            );
+            if (queued.changes > 0) {
+              recordAuditEvent({
+                actorUserId: null,
+                action: "ADMIN_NOTIFICATION_QUEUED",
+                entityType: "ADMIN_NOTIFICATION_OUTBOX",
+                entityId: String(queued.lastInsertRowid),
+                metadata: {
+                  eventKey,
+                  notificationType: "GROUNDING_REPORT_READY",
+                  recipientUserId: current.created_by,
+                },
+              });
+            }
           }
         }
+
+        const advanced = db.prepare(`
+          UPDATE grounding_report_schedules
+          SET last_run_at = ?, next_run_at = ?, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ? AND is_enabled = 1 AND next_run_at = ?
+        `).run(periodEnd, nextRunAt, current.id, current.next_run_at);
+        if (advanced.changes !== 1) {
+          throw new Error(`Grounding report schedule ${current.id} changed while being processed.`);
+        }
+
+        db.prepare(`
+          DELETE FROM grounding_report_runs
+          WHERE schedule_id = ?
+            AND id NOT IN (
+              SELECT id FROM grounding_report_runs
+              WHERE schedule_id = ? ORDER BY id DESC LIMIT 100
+            )
+        `).run(current.id, current.id);
+
+        recordAuditEvent({
+          actorUserId: current.created_by,
+          action: "GROUNDING_REPORT_GENERATED",
+          entityType: "GROUNDING_REPORT_SCHEDULE",
+          entityId: String(current.id),
+          metadata: { reportRunAt: periodEnd, eventCount: report.eventCount },
+        });
+        return true;
+      });
+
+      try {
+        if (persistSchedule()) completed += 1;
+      } catch (error) {
+        console.error(`Failed to generate grounding report for schedule ${row.id}:`, error);
       }
-      db.prepare(`
-        UPDATE grounding_report_schedules
-        SET last_run_at = ?, next_run_at = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `).run(periodEnd, nextRunAt, row.id);
-      db.prepare(`
-        DELETE FROM grounding_report_runs
-        WHERE schedule_id = ?
-          AND id NOT IN (
-            SELECT id FROM grounding_report_runs
-            WHERE schedule_id = ? ORDER BY id DESC LIMIT 100
-          )
-      `).run(row.id, row.id);
-    });
-    persist();
-    recordAuditEvent({ actorUserId: row.created_by, action: "GROUNDING_REPORT_GENERATED",
-      entityType: "GROUNDING_REPORT_SCHEDULE", entityId: String(row.id),
-      metadata: { reportRunAt: periodEnd, eventCount: report.eventCount } });
-    completed += 1;
-  }
-  return completed;
+    }
+
+    return completed;
+  });
+
+  return runDueSchedules.immediate();
 }
