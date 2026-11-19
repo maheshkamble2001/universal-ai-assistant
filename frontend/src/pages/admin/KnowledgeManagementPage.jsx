@@ -88,6 +88,23 @@ export default function KnowledgeManagementPage() {
   }, []);
 
   useEffect(() => { loadDocuments(); }, [loadDocuments]);
+  useEffect(() => {
+    let isActive = true;
+    const refreshNotifications = async () => {
+      try {
+        const result = await apiRequest("/admin/notifications?limit=50");
+        if (isActive) setAdminNotifications(Array.isArray(result.data) ? result.data : []);
+      } catch {
+        // Background refresh is intentionally quiet; manual refresh reports errors.
+      }
+    };
+    refreshNotifications();
+    const intervalId = window.setInterval(refreshNotifications, 30000);
+    return () => {
+      isActive = false;
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   async function createDocument(event) {
     event.preventDefault(); setSaving(true); setNotice(null);
@@ -508,6 +525,7 @@ export default function KnowledgeManagementPage() {
     return matchesType && searchText.includes(groundingAuditSearch.trim().toLowerCase());
   });
   const groundingAuditSummary = groundingServerSummary || { evaluations: 0, decisionSentences: 0, approved: 0, flagged: 0, corrections: 0 };
+  const unreadNotificationCount = adminNotifications.filter((notification) => !notification.isRead).length;
 
 
   return (
@@ -776,7 +794,7 @@ export default function KnowledgeManagementPage() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="font-semibold text-slate-900">Admin notifications</h2><p className="mt-1 text-xs text-slate-500">In-app alerts for completed scheduled grounding reports.</p></div>
+          <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold text-slate-900">Admin notifications</h2><span aria-live="polite" aria-label={`${unreadNotificationCount} unread notifications`} className="inline-flex min-w-6 items-center justify-center rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-700">{unreadNotificationCount}</span><p className="w-full mt-1 text-xs text-slate-500">In-app alerts for completed scheduled grounding reports. Automatically refreshes every 30 seconds.</p></div>
           <button type="button" onClick={loadAdminNotifications} disabled={loadingNotifications} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{loadingNotifications ? "Loading..." : "Refresh notifications"}</button>
         </div>
         {adminNotifications.length > 0 ? <div className="mt-3 space-y-2">{adminNotifications.map((notification) => <article key={notification.id} className={"rounded-lg border p-3 " + (notification.isRead ? "border-slate-200 bg-white" : "border-indigo-200 bg-indigo-50/40")}>
