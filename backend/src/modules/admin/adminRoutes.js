@@ -2193,7 +2193,7 @@ router.post("/knowledge/answer-grounding/evaluate", requirePermission("ai.provid
         chunkIndex: item.chunkIndex,
       })),
     });
-    recordAuditEvent({
+    const evaluationAuditId = recordAuditEvent({
       actorUserId: req.user.id,
       action: "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED",
       entityType: "KNOWLEDGE_ANSWER",
@@ -2207,10 +2207,48 @@ router.post("/knowledge/answer-grounding/evaluate", requirePermission("ai.provid
     return res.status(200).json({
       success: true,
       message: "Answer grounding heuristic evaluation completed. Manual fact review is still required.",
-      data: result,
+      data: { ...result, evaluationAuditId },
     });
   } catch (error) {
     if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message });
+    return next(error);
+  }
+});
+
+router.post("/knowledge/answer-grounding/decisions", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const evaluationAuditId = Number(req.body?.evaluationAuditId);
+    const sentenceNumber = Number(req.body?.sentenceNumber);
+    const decision = typeof req.body?.decision === "string" ? req.body.decision : "";
+    const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
+
+    if (!Number.isSafeInteger(evaluationAuditId) || evaluationAuditId < 1 ||
+        !Number.isSafeInteger(sentenceNumber) || sentenceNumber < 1 ||
+        !["APPROVED", "FLAGGED", "CORRECTION_REQUESTED"].includes(decision) ||
+        note.length > 500) {
+      return res.status(400).json({ success: false, message: "Provide a valid evaluation, sentence number, decision, and a note up to 500 characters." });
+    }
+
+    const evaluation = db.prepare("SELECT id FROM audit_logs WHERE id = ? AND action = ? AND entity_type = ?").get(
+      evaluationAuditId, "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED", "KNOWLEDGE_ANSWER"
+    );
+    if (!evaluation) {
+      return res.status(404).json({ success: false, message: "Grounding evaluation record was not found." });
+    }
+
+    const decisionAuditId = recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED",
+      entityType: "KNOWLEDGE_ANSWER",
+      entityId: String(evaluationAuditId),
+      metadata: { evaluationAuditId, sentenceNumber, decision, note: note || null },
+    });
+    return res.status(201).json({
+      success: true,
+      message: "Grounding review decision recorded in the audit log.",
+      data: { decisionAuditId, evaluationAuditId, sentenceNumber, decision },
+    });
+  } catch (error) {
     return next(error);
   }
 });
