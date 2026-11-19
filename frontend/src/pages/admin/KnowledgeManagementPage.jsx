@@ -49,6 +49,8 @@ export default function KnowledgeManagementPage() {
   const [exportingGroundingHistory, setExportingGroundingHistory] = useState(false);
   const [groundingReportSchedules, setGroundingReportSchedules] = useState([]);
   const [adminNotifications, setAdminNotifications] = useState([]);
+  const [notificationDeliveryHealth, setNotificationDeliveryHealth] = useState({ counts: { pending: 0, delivered: 0, failed: 0 }, failedItems: [] });
+  const [retryingNotifications, setRetryingNotifications] = useState(false);
   const [notificationFilter, setNotificationFilter] = useState("all");
   const [notificationPage, setNotificationPage] = useState(1);
   const [notificationPagination, setNotificationPagination] = useState({ total: 0, unreadCount: 0, page: 1, pageSize: 10, totalPages: 1 });
@@ -99,6 +101,8 @@ export default function KnowledgeManagementPage() {
       try {
         const params = new URLSearchParams({ status: notificationFilter, page: String(notificationPage), pageSize: "10" });
         const result = await apiRequest("/admin/notifications?" + params.toString());
+        const healthResult = await apiRequest("/admin/notifications/delivery-health");
+        if (isActive) setNotificationDeliveryHealth(healthResult.data || { counts: { pending: 0, delivered: 0, failed: 0 }, failedItems: [] });
         if (isActive) {
           const data = result.data || {};
           setAdminNotifications(Array.isArray(data.items) ? data.items : []);
@@ -307,6 +311,17 @@ export default function KnowledgeManagementPage() {
       if (matchingNotification) await loadAdminNotifications();
     } catch (error) { setNotice({ type: "error", message: error.message }); }
     finally { setLoadingSelectedReport(false); }
+  }
+
+  async function retryFailedNotificationDeliveries() {
+    setRetryingNotifications(true);
+    try {
+      const result = await apiRequest("/admin/notifications/retry-failed", { method: "POST" });
+      setNotice({ type: "success", message: (result.data?.queued || 0) + " failed notification(s) queued for retry." });
+      const health = await apiRequest("/admin/notifications/delivery-health");
+      setNotificationDeliveryHealth(health.data || { counts: { pending: 0, delivered: 0, failed: 0 }, failedItems: [] });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setRetryingNotifications(false); }
   }
 
   async function markAllAdminNotificationsRead() {
@@ -862,6 +877,17 @@ export default function KnowledgeManagementPage() {
             <button type="button" onClick={clearReadAdminNotifications} disabled={loadingNotifications || notificationFilter === "unread" || notificationPagination.total === 0} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-40">Clear read</button>
             <button type="button" onClick={loadAdminNotifications} disabled={loadingNotifications} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{loadingNotifications ? "Loading..." : "Refresh notifications"}</button>
           </div>
+        </div>
+        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-4 text-xs text-slate-600">
+              <span>Pending: <strong>{notificationDeliveryHealth.counts?.pending || 0}</strong></span>
+              <span>Delivered: <strong>{notificationDeliveryHealth.counts?.delivered || 0}</strong></span>
+              <span>Failed: <strong className="text-rose-700">{notificationDeliveryHealth.counts?.failed || 0}</strong></span>
+            </div>
+            <button type="button" onClick={retryFailedNotificationDeliveries} disabled={retryingNotifications || !(notificationDeliveryHealth.counts?.failed > 0)} className="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-40">{retryingNotifications ? "Queuing..." : "Retry failed deliveries"}</button>
+          </div>
+          {(notificationDeliveryHealth.failedItems || []).length > 0 && <ul className="mt-3 space-y-1 border-t border-slate-200 pt-2">{notificationDeliveryHealth.failedItems.map((item) => <li key={item.id} className="text-xs text-slate-600">{item.notification_type} · {item.attempts} attempt(s) · {item.last_error || "Delivery failed"}</li>)}</ul>}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter notifications">
           {[["all", "All"], ["unread", "Unread"], ["read", "Read"]].map(([filter, label]) => <button key={filter} type="button" onClick={() => changeNotificationFilter(filter)} aria-pressed={notificationFilter === filter} className={"rounded-lg border px-3 py-1.5 text-xs font-semibold " + (notificationFilter === filter ? "border-indigo-300 bg-indigo-50 text-indigo-700" : "border-slate-300 text-slate-600")}>{label}{filter === "unread" ? " (" + unreadNotificationCount + ")" : ""}</button>)}
