@@ -97,8 +97,14 @@ export default function KnowledgeManagementPage() {
     let isActive = true;
     const refreshNotifications = async () => {
       try {
-        const result = await apiRequest("/admin/notifications?limit=50");
-        if (isActive) setAdminNotifications(Array.isArray(result.data) ? result.data : []);
+        const params = new URLSearchParams({ status: notificationFilter, page: String(notificationPage), pageSize: "10" });
+        const result = await apiRequest("/admin/notifications?" + params.toString());
+        if (isActive) {
+          const data = result.data || {};
+          setAdminNotifications(Array.isArray(data.items) ? data.items : []);
+          setNotificationPagination({ total: Number(data.total || 0), unreadCount: Number(data.unreadCount || 0),
+            page: Number(data.page || notificationPage), pageSize: Number(data.pageSize || 10), totalPages: Number(data.totalPages || 1) });
+        }
       } catch {
         // Background refresh is intentionally quiet; manual refresh reports errors.
       }
@@ -109,7 +115,7 @@ export default function KnowledgeManagementPage() {
       isActive = false;
       window.clearInterval(intervalId);
     };
-  }, []);
+  }, [notificationFilter, notificationPage]);
 
   async function createDocument(event) {
     event.preventDefault(); setSaving(true); setNotice(null);
@@ -294,11 +300,11 @@ export default function KnowledgeManagementPage() {
       if (!result.data) throw new Error("Report details were not returned.");
       const matchingNotification = adminNotifications.find((item) =>
         item.metadata?.scheduleId === scheduleId && item.metadata?.reportRunId === reportRunId && !item.isRead);
-      if (matchingNotification) await apiRequest("/admin/notifications/" + matchingNotification.id + "/read", { method: "PATCH" });
+      if (matchingNotification) {
+        await apiRequest("/admin/notifications/" + matchingNotification.id + "/read", { method: "PATCH" });
+      }
       setSelectedGroundingReport(result.data);
-      if (matchingNotification) setAdminNotifications((current) => current.map((item) =>
-        item.id === matchingNotification.id ? { ...item, isRead: true } : item));
-      setNotificationPagination((current) => ({ ...current, unreadCount: Math.max(0, current.unreadCount - 1) }));
+      if (matchingNotification) await loadAdminNotifications();
     } catch (error) { setNotice({ type: "error", message: error.message }); }
     finally { setLoadingSelectedReport(false); }
   }
@@ -306,8 +312,7 @@ export default function KnowledgeManagementPage() {
   async function markAdminNotificationRead(notificationId) {
     try {
       await apiRequest("/admin/notifications/" + notificationId + "/read", { method: "PATCH" });
-      setAdminNotifications((current) => current.map((item) => item.id === notificationId ? { ...item, isRead: true } : item));
-      setNotificationPagination((current) => ({ ...current, unreadCount: Math.max(0, current.unreadCount - 1) }));
+      await loadAdminNotifications();
     } catch (error) { setNotice({ type: "error", message: error.message }); }
   }
 
