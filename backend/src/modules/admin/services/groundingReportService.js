@@ -545,29 +545,59 @@ export function retryFailedAdminNotificationDeliveries(actorUserId, options = {}
   return { queued: result.changes, exhaustedSkipped: Number(exhausted) };
 }
 
+const ADMIN_NOTIFICATION_CLASSIFICATION = {
+  GROUNDING_REPORT_READY: { category: "KNOWLEDGE", priority: "NORMAL" },
+};
+
 export function listAdminNotifications(userId, options = {}) {
   const status = options.status || "all";
   const page = Math.max(1, Number(options.page) || 1);
   const pageSize = Math.max(1, Math.min(50, Number(options.pageSize) || 10));
+  const search = typeof options.search === "string" ? options.search.trim().slice(0, 100) : "";
+  const type = typeof options.type === "string" ? options.type : "all";
   const offset = (page - 1) * pageSize;
-  const statusClause = status === "unread" ? "AND is_read = 0" : status === "read" ? "AND is_read = 1" : "";
+  const conditions = ["user_id = ?"];
+  const parameters = [userId];
+  if (status === "unread") conditions.push("is_read = 0");
+  if (status === "read") conditions.push("is_read = 1");
+  if (type !== "all") {
+    conditions.push("notification_type = ?");
+    parameters.push(type);
+  }
+  if (search) {
+    conditions.push("(title LIKE ? OR message LIKE ? OR notification_type LIKE ?)");
+    const pattern = `%${search}%`;
+    parameters.push(pattern, pattern, pattern);
+  }
+  const whereClause = conditions.join(" AND ");
   const total = db.prepare(`
-    SELECT COUNT(*) AS count FROM admin_notifications
-    WHERE user_id = ? ${statusClause}
-  `).get(userId).count;
-  const unreadCount = db.prepare("SELECT COUNT(*) AS count FROM admin_notifications WHERE user_id = ? AND is_read = 0").get(userId).count;
+    SELECT COUNT(*) AS count FROM admin_notifications WHERE ${whereClause}
+  `).get(...parameters).count;
+  const unreadCount = db.prepare(
+    "SELECT COUNT(*) AS count FROM admin_notifications WHERE user_id = ? AND is_read = 0"
+  ).get(userId).count;
   const rows = db.prepare(`
     SELECT id, notification_type, title, message, metadata_json, is_read, created_at, read_at
-    FROM admin_notifications WHERE user_id = ? ${statusClause}
+    FROM admin_notifications WHERE ${whereClause}
     ORDER BY id DESC LIMIT ? OFFSET ?
-  `).all(userId, pageSize, offset);
+  `).all(...parameters, pageSize, offset);
   const items = rows.map((row) => {
     let metadata = {};
     try { metadata = JSON.parse(row.metadata_json || "{}"); } catch { metadata = {}; }
-    return { id: row.id, type: row.notification_type, title: row.title, message: row.message,
-      metadata, isRead: Boolean(row.is_read), createdAt: row.created_at, readAt: row.read_at };
+    const classification = ADMIN_NOTIFICATION_CLASSIFICATION[row.notification_type] || {
+      category: "GENERAL", priority: "NORMAL",
+    };
+    return {
+      id: row.id, type: row.notification_type, category: classification.category,
+      priority: classification.priority, title: row.title, message: row.message,
+      metadata, isRead: Boolean(row.is_read), createdAt: row.created_at, readAt: row.read_at,
+    };
   });
-  return { items, total, unreadCount, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+  return {
+    items, total, unreadCount, page, pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    filters: { status, type, search },
+  };
 }
 
 export function markAdminNotificationRead(notificationId, userId) {
