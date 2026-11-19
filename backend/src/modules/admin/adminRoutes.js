@@ -1557,6 +1557,19 @@ router.get("/notifications/delivery-health", requirePermission("audit_logs.read"
   return res.status(200).json({ success: true, data: getAdminNotificationDeliveryHealth() });
 });
 
+router.get("/notifications/operational-alerts", requirePermission("audit_logs.read"), (req, res) => {
+  const health = getAdminNotificationDeliveryHealth();
+  return res.status(200).json({
+    success: true,
+    data: {
+      status: health.operationalStatus,
+      thresholds: health.alertThresholds,
+      alerts: health.alerts,
+      observedAt: new Date().toISOString(),
+    },
+  });
+});
+
 router.get("/notifications/recovery-history/export", requirePermission("audit_logs.read"), (req, res, next) => {
   try {
     const search = typeof req.query.search === "string"
