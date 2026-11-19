@@ -147,19 +147,29 @@ export function setGroundingReportNotificationPreference(scheduleId, enabled, ac
   return parseSchedule(db.prepare("SELECT * FROM grounding_report_schedules WHERE id = ?").get(scheduleId));
 }
 
-export function listAdminNotifications(userId, limit = 30) {
-  const safeLimit = Math.max(1, Math.min(100, Number(limit) || 30));
+export function listAdminNotifications(userId, options = {}) {
+  const status = options.status || "all";
+  const page = Math.max(1, Number(options.page) || 1);
+  const pageSize = Math.max(1, Math.min(50, Number(options.pageSize) || 10));
+  const offset = (page - 1) * pageSize;
+  const statusClause = status === "unread" ? "AND is_read = 0" : status === "read" ? "AND is_read = 1" : "";
+  const total = db.prepare(`
+    SELECT COUNT(*) AS count FROM admin_notifications
+    WHERE user_id = ? ${statusClause}
+  `).get(userId).count;
+  const unreadCount = db.prepare("SELECT COUNT(*) AS count FROM admin_notifications WHERE user_id = ? AND is_read = 0").get(userId).count;
   const rows = db.prepare(`
     SELECT id, notification_type, title, message, metadata_json, is_read, created_at, read_at
-    FROM admin_notifications WHERE user_id = ?
-    ORDER BY id DESC LIMIT ?
-  `).all(userId, safeLimit);
-  return rows.map((row) => {
+    FROM admin_notifications WHERE user_id = ? ${statusClause}
+    ORDER BY id DESC LIMIT ? OFFSET ?
+  `).all(userId, pageSize, offset);
+  const items = rows.map((row) => {
     let metadata = {};
     try { metadata = JSON.parse(row.metadata_json || "{}"); } catch { metadata = {}; }
     return { id: row.id, type: row.notification_type, title: row.title, message: row.message,
       metadata, isRead: Boolean(row.is_read), createdAt: row.created_at, readAt: row.read_at };
   });
+  return { items, total, unreadCount, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
 export function markAdminNotificationRead(notificationId, userId) {
