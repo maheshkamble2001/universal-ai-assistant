@@ -1540,7 +1540,18 @@ router.get(
 
 // In-app notifications for the authenticated Master Admin.
 router.get("/notifications", requirePermission("audit_logs.read"), (req, res) => {
-  return res.status(200).json({ success: true, data: listAdminNotifications(req.user.id, req.query.limit) });
+  const status = String(req.query.status || "all").toLowerCase();
+  const page = Number(req.query.page || 1);
+  const pageSize = Number(req.query.pageSize || 10);
+  if (!["all", "unread", "read"].includes(status) ||
+      !Number.isSafeInteger(page) || page < 1 ||
+      !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 50) {
+    return res.status(400).json({ success: false, message: "Invalid notification filter or pagination values." });
+  }
+  return res.status(200).json({
+    success: true,
+    data: listAdminNotifications(req.user.id, { status, page, pageSize })
+  });
 });
 
 router.patch("/notifications/:id/read", requirePermission("audit_logs.read"), (req, res) => {
