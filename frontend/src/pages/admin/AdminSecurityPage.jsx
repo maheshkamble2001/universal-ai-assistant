@@ -14,6 +14,10 @@ const settingLabels = {
     title: "Registration attempts",
     description: "Maximum registration requests from one client within the 15-minute rate-limit window.",
   },
+  "notifications.retention_days": {
+    title: "Read notification retention (days)",
+    description: "Automatically delete read notifications older than this many days. Unread notifications are never removed by this policy.",
+  },
 };
 
 export default function AdminSecurityPage() {
@@ -131,11 +135,14 @@ export default function AdminSecurityPage() {
               {settings.map((setting) => {
                 const label = settingLabels[setting.setting_key] || { title: setting.setting_key, description: "" };
                 const dirty = String(setting.setting_value) !== setting.draftValue;
+                const minValue = 1;
+                const maxValue = setting.setting_key === "notifications.retention_days" ? 3650 : 20;
+                const validDraft = Number.isInteger(Number(setting.draftValue)) && Number(setting.draftValue) >= minValue && Number(setting.draftValue) <= maxValue;
                 return <div key={setting.setting_key} className="flex flex-col gap-4 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                   <div className="max-w-2xl"><h3 className="text-sm font-semibold text-slate-900">{label.title}</h3><p className="mt-1 text-sm text-slate-500">{label.description}</p><p className="mt-1 font-mono text-xs text-slate-400">{setting.setting_key}</p></div>
                   <div className="flex items-center gap-2">
-                    <input type="number" min="1" max="20" step="1" value={setting.draftValue} onChange={(event) => changeDraft(setting.setting_key, event.target.value)} aria-label={label.title} className="w-24 rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
-                    <button type="button" onClick={() => saveSetting(setting)} disabled={!dirty || savingKey === setting.setting_key || !/^(?:[1-9]|1\d|20)$/.test(setting.draftValue)} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40">{savingKey === setting.setting_key ? "Saving..." : "Save"}</button>
+                    <input type="number" min={minValue} max={maxValue} step="1" value={setting.draftValue} onChange={(event) => changeDraft(setting.setting_key, event.target.value)} aria-label={label.title} className="w-24 rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+                    <button type="button" onClick={() => saveSetting(setting)} disabled={!dirty || savingKey === setting.setting_key || !validDraft} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40">{savingKey === setting.setting_key ? "Saving..." : "Save"}</button>
                   </div>
                 </div>;
               })}
