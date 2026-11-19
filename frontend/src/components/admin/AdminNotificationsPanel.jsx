@@ -161,7 +161,12 @@ export default function AdminNotificationsPanel() {
     setMessage("");
     try {
       const result = await apiRequest("/admin/notifications/retry-failed", { method: "POST" });
-      setMessage(result?.message || "Failed notifications queued for retry.");
+      const queued = Number(result?.data?.queued || 0);
+      const exhaustedSkipped = Number(result?.data?.exhaustedSkipped || 0);
+      setMessage(
+        result?.message ||
+        `${queued} failed notification(s) queued for retry. ${exhaustedSkipped} exhausted item(s) require manual recovery.`
+      );
       await loadPanel();
     } catch (err) {
       setError(err.message || "Unable to queue failed notifications for retry.");
