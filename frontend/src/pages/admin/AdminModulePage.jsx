@@ -37,6 +37,7 @@ export default function AdminModulePage() {
   const [requestRows, setRequestRows] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [auditEntityType, setAuditEntityType] = useState("");
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -53,7 +54,8 @@ export default function AdminModulePage() {
         const query = new URLSearchParams();
         if (search.trim()) query.set("search", search.trim());
         if (status) query.set("status", status);
-        const suffix = location.pathname === "/admin/features" && query.size
+        if (location.pathname === "/admin/audit-logs" && auditEntityType) query.set("entityType", auditEntityType);
+        const suffix = (location.pathname === "/admin/features" || location.pathname === "/admin/audit-logs") && query.size
           ? `?${query.toString()}`
           : "";
         const result = await apiRequest(`${config.endpoint}${suffix}`);
@@ -78,7 +80,7 @@ export default function AdminModulePage() {
     }
     loadModule();
     return () => { cancelled = true; };
-  }, [config?.endpoint, location.pathname, refreshKey, search, status]);
+  }, [config?.endpoint, location.pathname, refreshKey, search, status, auditEntityType]);
 
   async function createFeature(event) {
     event.preventDefault();
@@ -177,7 +179,7 @@ export default function AdminModulePage() {
         </div>
       ) : location.pathname === "/admin/audit-logs" ? (
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 p-5"><h2 className="font-semibold text-slate-900">System audit trail</h2><p className="mt-1 text-sm text-slate-500">Recorded administrative actions; sensitive request bodies, tokens and credentials are not displayed.</p></div>
+          <div className="flex flex-col gap-3 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-semibold text-slate-900">System audit trail</h2><p className="mt-1 text-sm text-slate-500">Recorded administrative actions; sensitive request bodies, tokens and credentials are not displayed.</p></div><label className="text-xs font-medium text-slate-600">Filter events<select value={auditEntityType} onChange={(event) => setAuditEntityType(event.target.value)} className="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">All audit events</option><option value="ADMIN_NOTIFICATION">Notification events</option><option value="GROUNDING_REPORT_SCHEDULE">Grounding report events</option></select></label></div>
           {loading ? <LoadingState message="Loading audit history..." /> : auditRows.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">No audit events recorded yet.</p> : <div className="overflow-x-auto"><table className="min-w-full divide-y divide-slate-200 text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Time</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Entity</th><th className="px-4 py-3">Actor</th><th className="px-4 py-3">Outcome</th></tr></thead><tbody className="divide-y divide-slate-100">{auditRows.map((row) => <tr key={row.id}><td className="whitespace-nowrap px-4 py-3 text-slate-500">{new Date(row.created_at).toLocaleString()}</td><td className="px-4 py-3 font-medium text-slate-800">{row.action}</td><td className="px-4 py-3 text-slate-600">{row.entity_type} / {row.entity_id || "—"}</td><td className="px-4 py-3 text-slate-600">{row.actor_user_id ?? "System"}</td><td className="px-4 py-3">{row.outcome}</td></tr>)}</tbody></table></div>}
         </section>
       ) : location.pathname === "/admin/requests" ? (
