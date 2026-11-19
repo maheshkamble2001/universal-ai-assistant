@@ -241,7 +241,10 @@ export default function AdminNotificationsPanel() {
   const counts = health?.counts || { pending: 0, delivered: 0, failed: 0, suppressed: 0 };
   const backlog = health?.backlog || {
     duePending: 0, retryableFailed: 0, exhausted: 0, oldestOutstandingAt: null,
+    oldestOutstandingAgeMinutes: null,
   };
+  const operationalStatus = health?.operationalStatus || "HEALTHY";
+  const operationalAlerts = Array.isArray(health?.alerts) ? health.alerts : [];
   const activity = health?.activity || {
     last24Hours: { delivered: 0, failed: 0, suppressed: 0 },
     last7Days: { delivered: 0, failed: 0, suppressed: 0, averageAttemptsForDelivery: null },
@@ -283,6 +286,43 @@ export default function AdminNotificationsPanel() {
                 <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{value ?? 0}</p>
               </div>
             ))}
+          </div>
+
+          <div
+            role="status"
+            aria-live="polite"
+            className={`rounded-xl border p-4 ${
+              operationalStatus === "CRITICAL"
+                ? "border-red-300 bg-red-50"
+                : operationalStatus === "WARNING"
+                  ? "border-amber-300 bg-amber-50"
+                  : "border-emerald-200 bg-emerald-50"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-900">Notification operational status</h3>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                operationalStatus === "CRITICAL"
+                  ? "bg-red-100 text-red-800"
+                  : operationalStatus === "WARNING"
+                    ? "bg-amber-100 text-amber-800"
+                    : "bg-emerald-100 text-emerald-800"
+              }`}>{operationalStatus}</span>
+            </div>
+            {operationalAlerts.length ? (
+              <ul className="mt-3 space-y-2">
+                {operationalAlerts.map((alert) => (
+                  <li key={alert.code} className="text-sm text-slate-800">
+                    <span className="font-semibold">{alert.severity.toUpperCase()}:</span> {alert.message}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-slate-700">No notification delivery thresholds are currently breached.</p>
+            )}
+            <p className="mt-2 text-xs text-slate-600">
+              Thresholds: due backlog warning at 10 / critical at 50; oldest outstanding warning at 15 minutes / critical at 60 minutes; exhausted retries are critical.
+            </p>
           </div>
 
           <div className="space-y-3 rounded-xl border border-slate-200 p-4">
@@ -327,13 +367,16 @@ export default function AdminNotificationsPanel() {
             </div>
             <p className="text-xs text-slate-500 sm:col-span-3">
               Oldest outstanding notification: {formatDate(backlog.oldestOutstandingAt)}
+              {backlog.oldestOutstandingAgeMinutes !== null && (
+                <span> · Age: {backlog.oldestOutstandingAgeMinutes} minute(s)</span>
+              )}
             </p>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">Failed delivery queue</h3>
-              <p className="mt-1 text-xs text-slate-500">{failedItems.length} recent failed item(s) shown. Retry requeues all failed items.</p>
+              <p className="mt-1 text-xs text-slate-500">{failedItems.length} recent failed item(s) shown. Automatic retry excludes exhausted items; those require reason-recorded manual recovery below.</p>
             </div>
             <button type="button" onClick={retryFailed} disabled={!counts.failed || Boolean(busy)} className="w-fit rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50">
               {busy === "retry" ? "Queuing..." : "Retry failed deliveries"}
