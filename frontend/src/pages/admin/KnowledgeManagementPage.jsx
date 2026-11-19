@@ -41,6 +41,8 @@ export default function KnowledgeManagementPage() {
   const [savingGroundingDecision, setSavingGroundingDecision] = useState(false);
   const [evaluatingGrounding, setEvaluatingGrounding] = useState(false);
   const [groundingAuditHistory, setGroundingAuditHistory] = useState([]);
+  const [groundingLatestDecisions, setGroundingLatestDecisions] = useState([]);
+  const [groundingServerSummary, setGroundingServerSummary] = useState(null);
   const [groundingAuditPagination, setGroundingAuditPagination] = useState(null);
   const [loadingGroundingAudit, setLoadingGroundingAudit] = useState(false);
   const [groundingAuditTypeFilter, setGroundingAuditTypeFilter] = useState("ALL");
@@ -230,14 +232,12 @@ export default function KnowledgeManagementPage() {
     setLoadingGroundingAudit(true);
     setNotice(null);
     try {
-      const query = new URLSearchParams({
-        page: String(page),
-        limit: "20",
-        entityType: "KNOWLEDGE_ANSWER",
-      });
-      const result = await apiRequest(`/admin/audit-logs?${query}`);
-      const entries = Array.isArray(result.data) ? result.data : [];
-      setGroundingAuditHistory(entries.filter((item) => ["KNOWLEDGE_ANSWER_GROUNDING_EVALUATED", "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED", "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED"].includes(item.action)));
+      const query = new URLSearchParams({ page: String(page), limit: "20" });
+      const result = await apiRequest(`/admin/knowledge/answer-grounding/history?${query}`);
+      const entries = Array.isArray(result.data?.events) ? result.data.events : [];
+      setGroundingAuditHistory(entries);
+      setGroundingLatestDecisions(Array.isArray(result.data?.latestDecisions) ? result.data.latestDecisions : []);
+      setGroundingServerSummary(result.data?.summary || null);
       setGroundingAuditPagination(result.pagination || null);
     } catch (error) {
       setNotice({ type: "error", message: error.message });
@@ -333,7 +333,7 @@ export default function KnowledgeManagementPage() {
   const filteredGroundingAuditHistory = groundingAuditHistory.filter((item) => {
     const matchesType = groundingAuditTypeFilter === "ALL" ||
       (groundingAuditTypeFilter === "EVALUATIONS" && item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED") ||
-      (groundingAuditTypeFilter === "DECISIONS" && item.action === "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED");
+      (groundingAuditTypeFilter === "DECISIONS" && item.action !== "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED");
     const searchText = [
       item.id,
       item.actor_user_id,
@@ -345,13 +345,8 @@ export default function KnowledgeManagementPage() {
     ].filter(Boolean).join(" ").toLowerCase();
     return matchesType && searchText.includes(groundingAuditSearch.trim().toLowerCase());
   });
-  const groundingAuditSummary = {
-    evaluations: groundingAuditHistory.filter((item) => item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED").length,
-    decisions: groundingAuditHistory.filter((item) => item.action === "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED").length,
-    approved: groundingAuditHistory.filter((item) => item.metadata?.decision === "APPROVED").length,
-    flagged: groundingAuditHistory.filter((item) => item.metadata?.decision === "FLAGGED").length,
-    corrections: groundingAuditHistory.filter((item) => item.metadata?.decision === "CORRECTION_REQUESTED").length,
-  };
+  const groundingAuditSummary = groundingServerSummary || { evaluations: 0, decisionSentences: 0, approved: 0, flagged: 0, corrections: 0 };
+
 
   return (
     <AdminPageContainer>
