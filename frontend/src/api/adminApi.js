@@ -28,9 +28,15 @@ export async function apiRequest(endpoint, options = {}) {
   });
 
   const contentType = response.headers.get("content-type") || "";
-  const result = contentType.includes("application/json")
-    ? await response.json()
-    : null;
+  let result = null;
+  if (contentType.includes("application/json")) {
+    try {
+      result = await response.json();
+    } catch {
+      // Empty or malformed JSON responses should still produce the HTTP status error below.
+      result = null;
+    }
+  }
 
   if (!response.ok) {
     throw new Error(
