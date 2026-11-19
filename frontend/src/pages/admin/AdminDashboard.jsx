@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../api/adminApi";
+import AdminNotificationsPanel from "../../components/admin/AdminNotificationsPanel";
 
 const modules = [
   { title: "Users", description: "Review registered accounts and account status.", path: "/admin/users", icon: "♙", category: "Access" },
@@ -103,6 +104,8 @@ export default function AdminDashboard() {
           </div>
         </section>
       )}
+
+      <AdminNotificationsPanel />
 
       <section>
         <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
