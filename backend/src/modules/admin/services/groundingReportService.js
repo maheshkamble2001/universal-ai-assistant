@@ -318,10 +318,14 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
 
 export function getAdminNotificationDeliveryHealth() {
   const rows = db.prepare(`
-    SELECT status, COUNT(*) AS count FROM admin_notification_outbox GROUP BY status
+    SELECT
+      CASE WHEN suppressed_at IS NOT NULL THEN 'SUPPRESSED' ELSE status END AS effective_status,
+      COUNT(*) AS count
+    FROM admin_notification_outbox
+    GROUP BY effective_status
   `).all();
-  const counts = { pending: 0, delivered: 0, failed: 0 };
-  for (const row of rows) counts[row.status.toLowerCase()] = Number(row.count);
+  const counts = { pending: 0, delivered: 0, failed: 0, suppressed: 0 };
+  for (const row of rows) counts[row.effective_status.toLowerCase()] = Number(row.count);
   const failedItems = db.prepare(`
     SELECT id, event_key, notification_type, attempts, next_attempt_at, last_error, created_at
     FROM admin_notification_outbox
