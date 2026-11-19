@@ -1707,7 +1707,7 @@ router.post("/notifications/retry-failed", requirePermission("audit_logs.read"),
   const result = retryFailedAdminNotificationDeliveries(req.user.id);
   return res.status(200).json({
     success: true,
-    message: "Failed notification deliveries queued for retry.",
+    message: `${result.queued} retryable failed notification(s) queued. ${result.exhaustedSkipped} exhausted item(s) require manual recovery.`,
     data: result
   });
 });
