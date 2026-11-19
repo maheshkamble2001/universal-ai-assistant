@@ -394,7 +394,50 @@ export function getAdminNotificationDeliveryHealth(database = db) {
     FROM admin_notification_outbox
   `).get();
 
+  const duePending = Number(backlog?.duePending || 0);
+  const retryableFailed = Number(backlog?.retryableFailed || 0);
+  const exhausted = Number(backlog?.exhausted || 0);
+  const oldestOutstandingAt = backlog?.oldestOutstandingAt || null;
+  const oldestOutstandingAgeMinutes = oldestOutstandingAt
+    ? Math.max(0, Math.floor((Date.now() - new Date(oldestOutstandingAt.replace(" ", "T") + "Z").getTime()) / 60000))
+    : null;
+  const alerts = [];
+  if (exhausted > 0) {
+    alerts.push({ code: "EXHAUSTED_DELIVERIES", severity: "critical",
+      message: `${exhausted} notification delivery item(s) exhausted automatic retries and require manual recovery.` });
+  }
+  if (duePending >= 50) {
+    alerts.push({ code: "LARGE_DUE_BACKLOG", severity: "critical",
+      message: `${duePending} notification(s) are waiting for delivery.` });
+  } else if (duePending >= 10) {
+    alerts.push({ code: "ELEVATED_DUE_BACKLOG", severity: "warning",
+      message: `${duePending} notification(s) are waiting for delivery.` });
+  }
+  if (oldestOutstandingAgeMinutes !== null && oldestOutstandingAgeMinutes >= 60) {
+    alerts.push({ code: "STALE_NOTIFICATION_BACKLOG", severity: "critical",
+      message: `The oldest outstanding notification is ${oldestOutstandingAgeMinutes} minute(s) old.` });
+  } else if (oldestOutstandingAgeMinutes !== null && oldestOutstandingAgeMinutes >= 15) {
+    alerts.push({ code: "AGING_NOTIFICATION_BACKLOG", severity: "warning",
+      message: `The oldest outstanding notification is ${oldestOutstandingAgeMinutes} minute(s) old.` });
+  }
+  if (retryableFailed >= 10) {
+    alerts.push({ code: "ELEVATED_RETRYABLE_FAILURES", severity: "warning",
+      message: `${retryableFailed} failed notification(s) remain eligible for automatic retry.` });
+  }
+
   return {
+    operationalStatus: alerts.some((item) => item.severity === "critical")
+      ? "CRITICAL"
+      : alerts.length ? "WARNING" : "HEALTHY",
+    alertThresholds: {
+      duePendingWarning: 10,
+      duePendingCritical: 50,
+      oldestOutstandingWarningMinutes: 15,
+      oldestOutstandingCriticalMinutes: 60,
+      retryableFailedWarning: 10,
+      exhaustedCritical: 1,
+    },
+    alerts,
     counts,
     activity: {
       last24Hours: {
@@ -416,10 +459,11 @@ export function getAdminNotificationDeliveryHealth(database = db) {
     failedItems,
     exhaustedItems,
     backlog: {
-      duePending: Number(backlog?.duePending || 0),
-      retryableFailed: Number(backlog?.retryableFailed || 0),
-      exhausted: Number(backlog?.exhausted || 0),
-      oldestOutstandingAt: backlog?.oldestOutstandingAt || null,
+      duePending,
+      retryableFailed,
+      exhausted,
+      oldestOutstandingAt,
+      oldestOutstandingAgeMinutes,
     },
   };
 }
@@ -480,16 +524,25 @@ export function retryExhaustedAdminNotificationDeliveries(actorUserId, input = {
 export function retryFailedAdminNotificationDeliveries(actorUserId, options = {}) {
   const database = options.database || db;
   const audit = options.recordAuditEvent || recordAuditEvent;
+  const maxAttempts = 8;
   const result = database.prepare(`
     UPDATE admin_notification_outbox
     SET status = 'PENDING', attempts = 0, next_attempt_at = CURRENT_TIMESTAMP, last_error = NULL
-    WHERE status = 'FAILED' AND suppressed_at IS NULL
-  `).run();
+    WHERE status = 'FAILED'
+      AND suppressed_at IS NULL
+      AND attempts < ?
+  `).run(maxAttempts);
+  const exhausted = database.prepare(`
+    SELECT COUNT(*) AS count
+    FROM admin_notification_outbox
+    WHERE status = 'FAILED' AND suppressed_at IS NULL AND attempts >= ?
+  `).get(maxAttempts).count;
   if (result.changes > 0) {
     audit({ actorUserId, action: "ADMIN_NOTIFICATION_DELIVERY_RETRY_REQUESTED",
-      entityType: "ADMIN_NOTIFICATION_OUTBOX", metadata: { queuedCount: result.changes } });
+      entityType: "ADMIN_NOTIFICATION_OUTBOX",
+      metadata: { queuedCount: result.changes, exhaustedSkipped: Number(exhausted) } });
   }
-  return { queued: result.changes };
+  return { queued: result.changes, exhaustedSkipped: Number(exhausted) };
 }
 
 export function listAdminNotifications(userId, options = {}) {
