@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AdminPageContainer from "../../components/common/AdminPageContainer";
 import PageHeader from "../../components/common/PageHeader";
 import { apiRequest } from "../../api/adminApi";
+import { API_BASE_URL } from "../../config/api.js";
 import { extractDocxText } from "../../utils/docxTextExtractor";
 import { extractPdfText } from "../../utils/pdfTextExtractor";
 import { extractHtmlText } from "../../utils/htmlTextExtractor";
@@ -45,6 +46,7 @@ export default function KnowledgeManagementPage() {
   const [groundingServerSummary, setGroundingServerSummary] = useState(null);
   const [groundingAuditPagination, setGroundingAuditPagination] = useState(null);
   const [loadingGroundingAudit, setLoadingGroundingAudit] = useState(false);
+  const [exportingGroundingHistory, setExportingGroundingHistory] = useState(false);
   const [groundingAuditTypeFilter, setGroundingAuditTypeFilter] = useState("ALL");
   const [groundingAuditSearch, setGroundingAuditSearch] = useState("");
   const [notice, setNotice] = useState(null);
@@ -246,6 +248,39 @@ export default function KnowledgeManagementPage() {
     }
   }
 
+  async function exportGroundingHistory(format) {
+    if (!["json", "csv"].includes(format)) return;
+    setExportingGroundingHistory(true);
+    setNotice(null);
+    try {
+      const token = sessionStorage.getItem("accessToken");
+      if (!token) throw new Error("Please log in to continue.");
+      const endpoint = API_BASE_URL + "/admin/knowledge/answer-grounding/history/export?format=" + format;
+      const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) {
+        const contentType = response.headers.get("content-type") || "";
+        const errorBody = contentType.includes("application/json") ? await response.json() : null;
+        throw new Error(errorBody?.message || `Export failed (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") || "";
+      const filenameMatch = disposition.match(/filename="([^"]+)"/i);
+      const filename = filenameMatch?.[1] || ("grounding-review." + format);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+      setNotice({ type: "success", message: "Grounding review " + format.toUpperCase() + " export downloaded." });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setExportingGroundingHistory(false);
+    }
+  }
   async function importUrlSource() {
     const url = form.sourceUrl.trim();
     if (!url) {
@@ -492,9 +527,17 @@ export default function KnowledgeManagementPage() {
             <h2 className="font-semibold text-slate-900">Answer grounding audit history</h2>
             <p className="mt-1 text-xs text-slate-500">Review recent grounding evaluation events. Original questions and answers are not stored in this history.</p>
           </div>
-          <button type="button" onClick={() => loadGroundingAuditHistory(1)} disabled={loadingGroundingAudit} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
-            {loadingGroundingAudit ? "Loading..." : "Load audit history"}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => loadGroundingAuditHistory(1)} disabled={loadingGroundingAudit || exportingGroundingHistory} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+              {loadingGroundingAudit ? "Loading..." : "Load audit history"}
+            </button>
+            <button type="button" onClick={() => exportGroundingHistory("csv")} disabled={exportingGroundingHistory} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+              {exportingGroundingHistory ? "Exporting..." : "Export CSV"}
+            </button>
+            <button type="button" onClick={() => exportGroundingHistory("json")} disabled={exportingGroundingHistory} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+              {exportingGroundingHistory ? "Exporting..." : "Export JSON"}
+            </button>
+          </div>
         </div>
         {groundingAuditHistory.length > 0 ? (
           <div className="mt-4 space-y-3">
