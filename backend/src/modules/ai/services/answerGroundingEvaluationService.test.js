@@ -25,6 +25,24 @@ test("flags sentences with little lexical overlap and labels short sentences not
   assert.match(result.disclaimer, /does not establish factual correctness/);
 });
 
+test("matches each sentence to individual evidence chunks instead of combining unrelated chunks", () => {
+  const result = evaluateAnswerGrounding({
+    query: "system configuration",
+    answer: "Alpha bravo charlie delta echo foxtrot.",
+    evidence: [
+      { documentId: 8, title: "First source", versionNumber: 2, chunkIndex: 0, content: "Alpha bravo unrelated words." },
+      { documentId: 9, title: "Second source", versionNumber: 1, chunkIndex: 3, content: "Charlie delta unrelated words." },
+    ],
+  });
+  assert.equal(result.results[0].assessment, "NEEDS_REVIEW");
+  assert.equal(result.results[0].matchedTokenCount, 2);
+  assert.equal(result.results[0].overlapRatio, 0.3333);
+  assert.deepEqual(result.results[0].evidenceMatches, [
+    { documentId: 8, title: "First source", versionNumber: 2, chunkIndex: 0, matchedTokenCount: 2, overlapRatio: 0.3333 },
+    { documentId: 9, title: "Second source", versionNumber: 1, chunkIndex: 3, matchedTokenCount: 2, overlapRatio: 0.3333 },
+  ]);
+});
+
 test("validates query, answer, and evidence bounds", () => {
   assert.throws(() => evaluateAnswerGrounding({ query: "", answer: "A valid answer.", evidence: [] }), { statusCode: 400 });
   assert.throws(() => evaluateAnswerGrounding({ query: "q", answer: "x".repeat(8001), evidence: [] }), { statusCode: 400 });
