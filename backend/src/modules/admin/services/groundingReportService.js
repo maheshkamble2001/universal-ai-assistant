@@ -259,6 +259,14 @@ export function runDueGroundingReports(now = new Date()) {
         `).run(row.created_by, "Scheduled grounding report is ready",
           `Your report for "${row.name}" has been generated.`,
           JSON.stringify({ scheduleId: row.id, reportRunId: Number(runResult.lastInsertRowid) }));
+        db.prepare(`
+          DELETE FROM admin_notifications
+          WHERE user_id = ?
+            AND id NOT IN (
+              SELECT id FROM admin_notifications
+              WHERE user_id = ? ORDER BY id DESC LIMIT 200
+            )
+        `).run(row.created_by, row.created_by);
       }
       db.prepare(`
         UPDATE grounding_report_schedules
