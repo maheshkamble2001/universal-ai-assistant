@@ -403,21 +403,23 @@ export function markAllAdminNotificationsRead(userId) {
   return { updated: result.changes };
 }
 
-export function cleanupExpiredReadAdminNotifications(now = new Date()) {
-  const setting = db.prepare(
+export function cleanupExpiredReadAdminNotifications(now = new Date(), options = {}) {
+  const database = options.database || db;
+  const audit = options.recordAuditEvent || recordAuditEvent;
+  const setting = database.prepare(
     "SELECT setting_value FROM admin_settings WHERE setting_key = ?"
   ).get("notifications.retention_days");
   const configuredDays = Number(setting?.setting_value);
   const retentionDays = Number.isInteger(configuredDays) && configuredDays >= 1 && configuredDays <= 3650
     ? configuredDays : 90;
-  const result = db.prepare(`
+  const result = database.prepare(`
     DELETE FROM admin_notifications
     WHERE is_read = 1
       AND read_at IS NOT NULL
       AND read_at < datetime(?, '-' || ? || ' days')
   `).run(now.toISOString(), retentionDays);
   if (result.changes > 0) {
-    recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATIONS_RETENTION_CLEANUP",
+    audit({ actorUserId: null, action: "ADMIN_NOTIFICATIONS_RETENTION_CLEANUP",
       entityType: "ADMIN_NOTIFICATION", metadata: { deletedCount: result.changes, retentionDays } });
   }
   return { deleted: result.changes, retentionDays };
