@@ -420,13 +420,18 @@ export function runDueGroundingReports(now = new Date()) {
       if (row.notify_in_app && row.created_by) {
         const reportRunId = Number(runResult.lastInsertRowid);
         const eventKey = `GROUNDING_REPORT_READY:${row.id}:${reportRunId}`;
-        db.prepare(`
+        const queued = db.prepare(`
           INSERT OR IGNORE INTO admin_notification_outbox
             (event_key, user_id, notification_type, title, message, metadata_json)
           VALUES (?, ?, 'GROUNDING_REPORT_READY', ?, ?, ?)
         `).run(eventKey, row.created_by, "Scheduled grounding report is ready",
           `Your report for "${row.name}" has been generated.`,
           JSON.stringify({ scheduleId: row.id, reportRunId }));
+        if (queued.changes > 0) {
+          recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_QUEUED",
+            entityType: "ADMIN_NOTIFICATION_OUTBOX", entityId: String(queued.lastInsertRowid),
+            metadata: { eventKey, notificationType: "GROUNDING_REPORT_READY", recipientUserId: row.created_by } });
+        }
       }
       db.prepare(`
         UPDATE grounding_report_schedules
