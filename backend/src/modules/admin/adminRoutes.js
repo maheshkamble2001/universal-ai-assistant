@@ -14,7 +14,7 @@ import { testAiProvider } from "../../utils/testAiProvider.js";
 import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
 import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
 import { recordAuditEvent } from "./services/auditLogService.js";
-import { createGroundingReportSchedule, deleteReadAdminNotifications, getGroundingReportRun, listAdminNotifications, listGroundingReportSchedules, listGroundingReportRuns, markAdminNotificationRead, markAllAdminNotificationsRead, setGroundingReportNotificationPreference, setGroundingReportScheduleEnabled } from "./services/groundingReportService.js";
+import { createGroundingReportSchedule, deleteReadAdminNotifications, getAdminNotificationDeliveryHealth, getGroundingReportRun, listAdminNotifications, listGroundingReportSchedules, listGroundingReportRuns, markAdminNotificationRead, markAllAdminNotificationsRead, retryFailedAdminNotificationDeliveries, setGroundingReportNotificationPreference, setGroundingReportScheduleEnabled } from "./services/groundingReportService.js";
 import { getApprovalRequests } from "../approvals/services/approvalService.js";
 import { approvalListQuerySchema, parseApprovalPayload } from "../approvals/approvalValidators.js";
 import { BadRequestError } from "../../core/errors/AppError.js";
@@ -1539,6 +1539,19 @@ router.get(
 );
 
 // In-app notifications for the authenticated Master Admin.
+router.get("/notifications/delivery-health", requirePermission("audit_logs.read"), (req, res) => {
+  return res.status(200).json({ success: true, data: getAdminNotificationDeliveryHealth() });
+});
+
+router.post("/notifications/retry-failed", requirePermission("audit_logs.read"), (req, res) => {
+  const result = retryFailedAdminNotificationDeliveries();
+  return res.status(200).json({
+    success: true,
+    message: "Failed notification deliveries queued for retry.",
+    data: result
+  });
+});
+
 router.get("/notifications", requirePermission("audit_logs.read"), (req, res) => {
   const status = String(req.query.status || "all").toLowerCase();
   const page = Number(req.query.page || 1);
