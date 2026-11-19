@@ -14,7 +14,7 @@ import { testAiProvider } from "../../utils/testAiProvider.js";
 import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
 import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
 import { recordAuditEvent } from "./services/auditLogService.js";
-import { createGroundingReportSchedule, listGroundingReportSchedules, listGroundingReportRuns, setGroundingReportScheduleEnabled } from "./services/groundingReportService.js";
+import { createGroundingReportSchedule, getGroundingReportRun, listGroundingReportSchedules, listGroundingReportRuns, setGroundingReportScheduleEnabled } from "./services/groundingReportService.js";
 import { getApprovalRequests } from "../approvals/services/approvalService.js";
 import { approvalListQuerySchema, parseApprovalPayload } from "../approvals/approvalValidators.js";
 import { BadRequestError } from "../../core/errors/AppError.js";
@@ -1561,6 +1561,56 @@ router.patch("/knowledge/answer-grounding/reports/schedules/:id/status", require
   const schedule = setGroundingReportScheduleEnabled(id, req.body.enabled, req.user.id);
   if (!schedule) return res.status(404).json({ success: false, message: "Report schedule not found." });
   return res.status(200).json({ success: true, data: schedule });
+});
+
+router.get("/knowledge/answer-grounding/reports/schedules/:id/runs/:runId/export", requirePermission("audit_logs.read"), (req, res, next) => {
+  try {
+    const scheduleId = Number(req.params.id);
+    const runId = Number(req.params.runId);
+    const format = typeof req.query.format === "string" ? req.query.format.toLowerCase() : "json";
+    if (!Number.isSafeInteger(scheduleId) || scheduleId < 1 || !Number.isSafeInteger(runId) || runId < 1) {
+      return res.status(400).json({ success: false, message: "Invalid schedule or report ID." });
+    }
+    if (!["json", "csv"].includes(format)) {
+      return res.status(400).json({ success: false, message: "Export format must be json or csv." });
+    }
+    const reportRun = getGroundingReportRun(scheduleId, runId);
+    if (!reportRun) return res.status(404).json({ success: false, message: "Report not found for this schedule." });
+    const csvCell = (value) => {
+      const text = String(value ?? "");
+      const safe = /^[=+\\-@\\t\\r]/.test(text) ? "'" + text : text;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
+    const rows = [
+      ["Report ID", reportRun.id],
+      ["Schedule ID", reportRun.scheduleId],
+      ["Period Start", reportRun.periodStart],
+      ["Period End", reportRun.periodEnd],
+      ["Generated At", reportRun.createdAt],
+      ["Event Count", reportRun.report.eventCount],
+      ["Evaluation Count", reportRun.report.evaluationCount],
+      ["Decision Sentence Count", reportRun.report.decisionSentenceCount],
+      ["Approved Count", reportRun.report.approvedCount],
+      ["Flagged Count", reportRun.report.flaggedCount],
+      ["Correction Requested Count", reportRun.report.correctionRequestedCount],
+    ];
+    const filename = `grounding-report-${scheduleId}-${runId}.${format}`;
+    recordAuditEvent({ actorUserId: req.user.id, action: "GROUNDING_REPORT_EXPORTED",
+      entityType: "GROUNDING_REPORT_SCHEDULE", entityId: String(scheduleId),
+      metadata: { reportRunId: runId, format } });
+    if (format === "csv") {
+      const csv = ["Field,Value", ...rows.map(([key, value]) => `${csvCell(key)},${csvCell(value)}`)].join("\\r\\n");
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      return res.status(200).send("\\uFEFF" + csv);
+    }
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    return res.status(200).send(JSON.stringify({ success: true, data: reportRun }, null, 2));
+  } catch (error) {
+    if (error.statusCode === 500) return res.status(500).json({ success: false, message: error.message });
+    return next(error);
+  }
 });
 
 router.get("/knowledge/answer-grounding/reports/schedules/:id/runs", requirePermission("audit_logs.read"), (req, res) => {
