@@ -51,6 +51,8 @@ export default function KnowledgeManagementPage() {
   const [adminNotifications, setAdminNotifications] = useState([]);
   const [notificationDeliveryHealth, setNotificationDeliveryHealth] = useState({ counts: { pending: 0, delivered: 0, failed: 0 }, failedItems: [] });
   const [retryingNotifications, setRetryingNotifications] = useState(false);
+  const [notificationPreferences, setNotificationPreferences] = useState([]);
+  const [savingNotificationPreference, setSavingNotificationPreference] = useState(false);
   const [notificationFilter, setNotificationFilter] = useState("all");
   const [notificationPage, setNotificationPage] = useState(1);
   const [notificationPagination, setNotificationPagination] = useState({ total: 0, unreadCount: 0, page: 1, pageSize: 10, totalPages: 1 });
@@ -102,6 +104,8 @@ export default function KnowledgeManagementPage() {
         const params = new URLSearchParams({ status: notificationFilter, page: String(notificationPage), pageSize: "10" });
         const result = await apiRequest("/admin/notifications?" + params.toString());
         const healthResult = await apiRequest("/admin/notifications/delivery-health");
+        const preferencesResult = await apiRequest("/admin/notifications/preferences");
+        if (isActive) setNotificationPreferences(Array.isArray(preferencesResult.data) ? preferencesResult.data : []);
         if (isActive) setNotificationDeliveryHealth(healthResult.data || { counts: { pending: 0, delivered: 0, failed: 0 }, failedItems: [] });
         if (isActive) {
           const data = result.data || {};
@@ -311,6 +315,22 @@ export default function KnowledgeManagementPage() {
       if (matchingNotification) await loadAdminNotifications();
     } catch (error) { setNotice({ type: "error", message: error.message }); }
     finally { setLoadingSelectedReport(false); }
+  }
+
+  async function saveNotificationPreference(notificationType, enabled, mutedUntil = null) {
+    setSavingNotificationPreference(true);
+    try {
+      const result = await apiRequest("/admin/notifications/preferences/" + encodeURIComponent(notificationType), {
+        method: "PATCH",
+        body: { enabled, mutedUntil },
+      });
+      setNotificationPreferences(Array.isArray(result.data) ? result.data : []);
+      setNotice({ type: "success", message: "Notification preference saved." });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setSavingNotificationPreference(false);
+    }
   }
 
   async function retryFailedNotificationDeliveries() {
@@ -876,6 +896,23 @@ export default function KnowledgeManagementPage() {
             <button type="button" onClick={markAllAdminNotificationsRead} disabled={loadingNotifications || unreadNotificationCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40">Mark all as read</button>
             <button type="button" onClick={clearReadAdminNotifications} disabled={loadingNotifications || notificationFilter === "unread" || notificationPagination.total === 0} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-40">Clear read</button>
             <button type="button" onClick={loadAdminNotifications} disabled={loadingNotifications} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{loadingNotifications ? "Loading..." : "Refresh notifications"}</button>
+          </div>
+        </div>
+        <div className="mt-4 rounded-lg border border-slate-200 p-3">
+          <h3 className="text-sm font-semibold text-slate-800">Notification preferences</h3>
+          <p className="mt-1 text-xs text-slate-500">Choose which in-app notification types you want. Muting pauses notifications for 24 hours.</p>
+          <div className="mt-3 space-y-3">
+            {notificationPreferences.map((preference) => (
+              <div key={preference.notificationType} className="flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-sm font-medium text-slate-700">{preference.label}</p><p className="text-xs text-slate-500">{preference.mutedUntil ? "Muted until " + new Date(preference.mutedUntil).toLocaleString() : preference.enabled ? "Notifications enabled" : "Notifications disabled"}</p></div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={preference.enabled} disabled={savingNotificationPreference} onChange={(event) => saveNotificationPreference(preference.notificationType, event.target.checked, null)} /> Enabled</label>
+                  <button type="button" disabled={savingNotificationPreference || !preference.enabled || Boolean(preference.mutedUntil)} onClick={() => saveNotificationPreference(preference.notificationType, true, new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString())} className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 disabled:opacity-40">Mute 24h</button>
+                  {preference.mutedUntil && <button type="button" disabled={savingNotificationPreference} onClick={() => saveNotificationPreference(preference.notificationType, preference.enabled, null)} className="rounded-lg border border-indigo-300 px-2.5 py-1 text-xs font-semibold text-indigo-700 disabled:opacity-40">Unmute</button>}
+                </div>
+              </div>
+            ))}
+            {notificationPreferences.length === 0 && <p className="text-xs text-slate-500">Loading notification preferences...</p>}
           </div>
         </div>
         <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
