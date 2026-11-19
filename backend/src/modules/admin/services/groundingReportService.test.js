@@ -179,3 +179,83 @@ test("manual retry requeues failed events and delivery health reports suppressed
     database.close();
   }
 });
+
+
+test("expired mute permits delivery while an active mute suppresses it", () => {
+  const database = createTestDatabase();
+  const auditEvents = [];
+  try {
+    const now = new Date("2026-11-19T12:00:00.000Z");
+    enqueue(database, "report:active-mute", 1);
+    enqueue(database, "report:expired-mute", 2);
+    database.prepare(`
+      INSERT INTO admin_notification_preferences (user_id, notification_type, is_enabled, muted_until)
+      VALUES
+        (1, 'GROUNDING_REPORT_READY', 1, '2026-11-19T13:00:00.000Z'),
+        (2, 'GROUNDING_REPORT_READY', 1, '2026-11-19T11:00:00.000Z')
+    `).run();
+    const result = processPendingAdminNotificationDeliveries(now, {
+      database, recordAuditEvent: (event) => auditEvents.push(event),
+    });
+    assert.deepEqual(result, { processed: 2, delivered: 1, failed: 0 });
+    const active = database.prepare("SELECT suppressed_at FROM admin_notification_outbox WHERE event_key = 'report:active-mute'").get();
+    const expired = database.prepare("SELECT status, suppressed_at FROM admin_notification_outbox WHERE event_key = 'report:expired-mute'").get();
+    assert.ok(active.suppressed_at);
+    assert.equal(expired.status, "DELIVERED");
+    assert.equal(expired.suppressed_at, null);
+    assert.equal(database.prepare("SELECT COUNT(*) AS count FROM admin_notifications").get().count, 1);
+  } finally {
+    database.close();
+  }
+});
+
+test("delivery stops retrying after the configured maximum attempt count", () => {
+  const database = createTestDatabase();
+  const auditEvents = [];
+  try {
+    const now = new Date("2026-11-19T12:00:00.000Z");
+    enqueue(database, "report:max-attempts");
+    database.prepare(`
+      UPDATE admin_notification_outbox
+      SET attempts = 7, next_attempt_at = '2026-11-19T11:00:00.000Z'
+      WHERE event_key = 'report:max-attempts'
+    `).run();
+    database.exec(`
+      CREATE TRIGGER reject_notification_insert
+      BEFORE INSERT ON admin_notifications
+      BEGIN SELECT RAISE(ABORT, 'persistent delivery failure'); END;
+    `);
+    const options = { database, recordAuditEvent: (event) => auditEvents.push(event) };
+    assert.deepEqual(processPendingAdminNotificationDeliveries(now, options), {
+      processed: 1, delivered: 0, failed: 1,
+    });
+    const exhausted = database.prepare("SELECT status, attempts FROM admin_notification_outbox").get();
+    assert.equal(exhausted.status, "FAILED");
+    assert.equal(exhausted.attempts, 8);
+    assert.deepEqual(processPendingAdminNotificationDeliveries(new Date("2026-11-20T12:00:00.000Z"), options), {
+      processed: 0, delivered: 0, failed: 0,
+    });
+    assert.equal(database.prepare("SELECT attempts FROM admin_notification_outbox").get().attempts, 8);
+  } finally {
+    database.close();
+  }
+});
+
+test("notification preference rejects invalid mute expiry without changing saved settings", () => {
+  const database = createTestDatabase();
+  const auditEvents = [];
+  try {
+    const options = { database, recordAuditEvent: (event) => auditEvents.push(event) };
+    assert.throws(() => updateAdminNotificationPreference(1, "GROUNDING_REPORT_READY", {
+      enabled: true, mutedUntil: "not-a-date",
+    }, options), { statusCode: 400 });
+    assert.throws(() => updateAdminNotificationPreference(1, "GROUNDING_REPORT_READY", {
+      enabled: true, mutedUntil: new Date(Date.now() + 31 * 24 * 60 * 60 * 1000).toISOString(),
+    }, options), { statusCode: 400 });
+    assert.equal(getAdminNotificationPreferences(1, database)[0].enabled, true);
+    assert.equal(getAdminNotificationPreferences(1, database)[0].mutedUntil, null);
+    assert.equal(auditEvents.length, 0);
+  } finally {
+    database.close();
+  }
+});
