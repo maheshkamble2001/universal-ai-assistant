@@ -159,6 +159,7 @@ export default function KnowledgeManagementPage() {
       });
       setGroundingResult(result.data);
       setGroundingDecisionNotes({});
+      setGroundingDecisionStatus({});
       setNotice({ type: "success", message: "Grounding heuristic completed. Review flagged sentences manually." });
     } catch (error) {
       setNotice({ type: "error", message: error.message });
