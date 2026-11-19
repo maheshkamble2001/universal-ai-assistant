@@ -332,3 +332,25 @@ test("delivery transaction rolls back notification insert when audit recording f
     database.close();
   }
 });
+
+
+test("notification processor respects the requested batch limit", () => {
+  const database = createTestDatabase();
+  try {
+    enqueue(database, "report:batch:1");
+    enqueue(database, "report:batch:2");
+    enqueue(database, "report:batch:3");
+    const options = { database, recordAuditEvent: () => {}, limit: 2 };
+    assert.deepEqual(processPendingAdminNotificationDeliveries(new Date(), options), {
+      processed: 2, delivered: 2, failed: 0,
+    });
+    assert.equal(database.prepare("SELECT COUNT(*) AS count FROM admin_notifications").get().count, 2);
+    assert.equal(database.prepare("SELECT COUNT(*) AS count FROM admin_notification_outbox WHERE status = 'PENDING'").get().count, 1);
+    assert.deepEqual(processPendingAdminNotificationDeliveries(new Date(), options), {
+      processed: 1, delivered: 1, failed: 0,
+    });
+    assert.equal(database.prepare("SELECT COUNT(*) AS count FROM admin_notifications").get().count, 3);
+  } finally {
+    database.close();
+  }
+});
