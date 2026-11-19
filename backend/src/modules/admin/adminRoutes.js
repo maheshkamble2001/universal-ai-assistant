@@ -1586,6 +1586,17 @@ router.patch("/knowledge/answer-grounding/reports/schedules/:id/status", require
   return res.status(200).json({ success: true, data: schedule });
 });
 
+router.get("/knowledge/answer-grounding/reports/schedules/:id/runs/:runId", requirePermission("audit_logs.read"), (req, res) => {
+  const scheduleId = Number(req.params.id);
+  const runId = Number(req.params.runId);
+  if (!Number.isSafeInteger(scheduleId) || scheduleId < 1 || !Number.isSafeInteger(runId) || runId < 1) {
+    return res.status(400).json({ success: false, message: "Invalid schedule or report ID." });
+  }
+  const reportRun = getGroundingReportRun(scheduleId, runId);
+  if (!reportRun) return res.status(404).json({ success: false, message: "Report not found for this schedule." });
+  return res.status(200).json({ success: true, data: reportRun });
+});
+
 router.get("/knowledge/answer-grounding/reports/schedules/:id/runs/:runId/export", requirePermission("audit_logs.read"), (req, res, next) => {
   try {
     const scheduleId = Number(req.params.id);
