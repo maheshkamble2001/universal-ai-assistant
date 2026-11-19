@@ -1557,6 +1557,52 @@ router.get("/notifications/delivery-health", requirePermission("audit_logs.read"
   return res.status(200).json({ success: true, data: getAdminNotificationDeliveryHealth() });
 });
 
+router.get("/notifications/recovery-history", requirePermission("audit_logs.read"), (req, res, next) => {
+  try {
+    const { page, limit } = getPagination(req.query);
+    const action = "ADMIN_NOTIFICATION_EXHAUSTED_DELIVERY_MANUALLY_REQUEUED";
+    const total = db.prepare(
+      "SELECT COUNT(*) AS total FROM audit_logs WHERE action = ? AND entity_type = 'ADMIN_NOTIFICATION_OUTBOX'"
+    ).get(action).total;
+    const pages = Math.ceil(total / limit);
+    const currentPage = pages === 0 ? 1 : Math.min(page, pages);
+    const rows = db.prepare(`
+      SELECT a.id, a.actor_user_id, u.full_name AS actor_name,
+             a.metadata_json, a.created_at
+      FROM audit_logs a
+      LEFT JOIN users u ON u.id = a.actor_user_id
+      WHERE a.action = ? AND a.entity_type = 'ADMIN_NOTIFICATION_OUTBOX'
+      ORDER BY a.created_at DESC, a.id DESC
+      LIMIT ? OFFSET ?
+    `).all(action, limit, (currentPage - 1) * limit).map((row) => {
+      let metadata = {};
+      try {
+        const parsed = JSON.parse(row.metadata_json || "{}");
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) metadata = parsed;
+      } catch {
+        metadata = {};
+      }
+      return {
+        id: row.id,
+        actorUserId: row.actor_user_id,
+        actorName: row.actor_name || "Unknown administrator",
+        notificationIds: Array.isArray(metadata.notificationIds) ? metadata.notificationIds : [],
+        eventKeys: Array.isArray(metadata.eventKeys) ? metadata.eventKeys : [],
+        reason: typeof metadata.reason === "string" ? metadata.reason : "",
+        createdAt: row.created_at,
+      };
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Notification recovery history retrieved successfully.",
+      data: rows,
+      pagination: getPaginationMetadata(currentPage, limit, total),
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.post("/notifications/retry-failed", requirePermission("audit_logs.read"), (req, res) => {
   const result = retryFailedAdminNotificationDeliveries(req.user.id);
   return res.status(200).json({
