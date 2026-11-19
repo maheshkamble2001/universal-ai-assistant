@@ -15,6 +15,9 @@ function formatDate(value) {
 export default function AdminNotificationsPanel() {
   const [health, setHealth] = useState(null);
   const [notifications, setNotifications] = useState(null);
+  const [notificationStatus, setNotificationStatus] = useState("all");
+  const [notificationType, setNotificationType] = useState("all");
+  const [notificationSearch, setNotificationSearch] = useState("");
   const [preferences, setPreferences] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -76,6 +79,56 @@ export default function AdminNotificationsPanel() {
   useEffect(() => {
     loadPanel();
   }, [loadPanel]);
+
+  async function applyNotificationFilters(event) {
+    event.preventDefault();
+    setBusy("notification-filter");
+    setError("");
+    try {
+      const query = new URLSearchParams({
+        page: "1",
+        pageSize: "5",
+        status: notificationStatus,
+        type: notificationType,
+      });
+      if (notificationSearch.trim()) query.set("search", notificationSearch.trim());
+      const result = await apiRequest(`/admin/notifications?${query.toString()}`);
+      setNotifications(result?.data || null);
+    } catch (err) {
+      setError(err.message || "Unable to filter notifications.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function loadMoreNotifications() {
+    if (!notifications || notifications.page >= notifications.totalPages || busy) return;
+    setBusy("notification-more");
+    setError("");
+    try {
+      const query = new URLSearchParams({
+        page: String(notifications.page + 1),
+        pageSize: "5",
+        status: notificationStatus,
+        type: notificationType,
+      });
+      if (notificationSearch.trim()) query.set("search", notificationSearch.trim());
+      const result = await apiRequest(`/admin/notifications?${query.toString()}`);
+      const next = result?.data;
+      if (next) {
+        setNotifications((current) => ({
+          ...next,
+          items: [...(current?.items || []), ...(next.items || []).filter(
+            (item) => !(current?.items || []).some((existing) => existing.id === item.id)
+          )],
+        }));
+      }
+    } catch (err) {
+      setError(err.message || "Unable to load more notifications.");
+    } finally {
+      setBusy("");
+    }
+  }
 
   async function loadMoreRecoveryHistory() {
     if (!recoveryHistoryPagination.hasNextPage || busy) return;
@@ -514,11 +567,36 @@ export default function AdminNotificationsPanel() {
           )}
 
           <div className="border-t border-slate-200 pt-5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Recent notifications</h3>
                 <p className="mt-1 text-xs text-slate-500">{notifications?.unreadCount ?? 0} unread notification(s)</p>
               </div>
+              <form onSubmit={applyNotificationFilters} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                <input
+                  type="search"
+                  value={notificationSearch}
+                  onChange={(event) => setNotificationSearch(event.target.value)}
+                  maxLength={100}
+                  aria-label="Search notifications"
+                  placeholder="Search title or message"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
+                />
+                <select value={notificationStatus} onChange={(event) => setNotificationStatus(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Notification status">
+                  <option value="all">All statuses</option>
+                  <option value="unread">Unread</option>
+                  <option value="read">Read</option>
+                </select>
+                <select value={notificationType} onChange={(event) => setNotificationType(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Notification category">
+                  <option value="all">All categories</option>
+                  <option value="GROUNDING_REPORT_READY">Knowledge reports</option>
+                </select>
+                <button type="submit" disabled={Boolean(busy)} className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:col-span-4">
+                  {busy === "notification-filter" ? "Filtering..." : "Apply filters"}
+                </button>
+              </form>
+            </div>
+            <div className="mt-3 flex justify-end">
               <button type="button" onClick={markAllRead} disabled={!notifications?.unreadCount || Boolean(busy)} className="text-sm font-semibold text-indigo-700 hover:text-indigo-900 disabled:opacity-50">
                 {busy === "read-all" ? "Saving..." : "Mark all read"}
               </button>
@@ -543,7 +621,14 @@ export default function AdminNotificationsPanel() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No notifications yet.</p>}
+            ) : <p className="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No notifications match these filters.</p>}
+            {notifications && notifications.page < notifications.totalPages && (
+              <div className="mt-3 text-center">
+                <button type="button" onClick={loadMoreNotifications} disabled={Boolean(busy)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">
+                  {busy === "notification-more" ? "Loading..." : "Load more notifications"}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="border-t border-slate-200 pt-5">
