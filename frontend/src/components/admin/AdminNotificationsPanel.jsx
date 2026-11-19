@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../../api/adminApi";
+import { API_BASE_URL } from "../../config/api";
 
 function isMuted(mutedUntil) {
   return Boolean(mutedUntil && new Date(mutedUntil).getTime() > Date.now());
@@ -96,6 +97,40 @@ export default function AdminNotificationsPanel() {
       });
     } catch (err) {
       setError(err.message || "Unable to load more recovery history.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function exportRecoveryHistory() {
+    setBusy("recovery-export");
+    setError("");
+    try {
+      const token = sessionStorage.getItem("accessToken");
+      if (!token) throw new Error("Please log in to continue.");
+      const query = new URLSearchParams();
+      if (recoverySearch.trim()) query.set("search", recoverySearch.trim());
+      const response = await fetch(
+        `${API_BASE_URL}/admin/notifications/recovery-history/export?${query.toString()}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!response.ok) {
+        let result = null;
+        try { result = await response.json(); } catch { /* non-JSON error response */ }
+        throw new Error(result?.message || `Export failed (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = "notification-recovery-history.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+      setMessage("Recovery history CSV export downloaded.");
+    } catch (err) {
+      setError(err.message || "Unable to export recovery history.");
     } finally {
       setBusy("");
     }
@@ -344,6 +379,9 @@ export default function AdminNotificationsPanel() {
                 />
                 <button type="submit" disabled={Boolean(busy)} className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
                   {busy === "recovery-history" ? "Searching..." : "Search"}
+                </button>
+                <button type="button" onClick={exportRecoveryHistory} disabled={Boolean(busy)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">
+                  {busy === "recovery-export" ? "Exporting..." : "Export CSV"}
                 </button>
               </form>
             </div>
