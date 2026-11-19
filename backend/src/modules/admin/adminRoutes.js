@@ -14,7 +14,7 @@ import { testAiProvider } from "../../utils/testAiProvider.js";
 import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
 import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
 import { recordAuditEvent } from "./services/auditLogService.js";
-import { createGroundingReportSchedule, deleteReadAdminNotifications, getAdminNotificationDeliveryHealth, getAdminNotificationPreferences, getGroundingReportRun, listAdminNotifications, listGroundingReportSchedules, listGroundingReportRuns, markAdminNotificationRead, markAllAdminNotificationsRead, retryFailedAdminNotificationDeliveries, setGroundingReportNotificationPreference, setGroundingReportScheduleEnabled, updateAdminNotificationPreference } from "./services/groundingReportService.js";
+import { createGroundingReportSchedule, deleteReadAdminNotifications, getAdminNotificationDeliveryHealth, getAdminNotificationPreferences, getGroundingReportRun, listAdminNotifications, listGroundingReportSchedules, listGroundingReportRuns, markAdminNotificationRead, markAllAdminNotificationsRead, retryExhaustedAdminNotificationDeliveries, retryFailedAdminNotificationDeliveries, setGroundingReportNotificationPreference, setGroundingReportScheduleEnabled, updateAdminNotificationPreference } from "./services/groundingReportService.js";
 import { getApprovalRequests } from "../approvals/services/approvalService.js";
 import { approvalListQuerySchema, parseApprovalPayload } from "../approvals/approvalValidators.js";
 import { BadRequestError } from "../../core/errors/AppError.js";
@@ -1564,6 +1564,22 @@ router.post("/notifications/retry-failed", requirePermission("audit_logs.read"),
     message: "Failed notification deliveries queued for retry.",
     data: result
   });
+});
+
+router.post("/notifications/retry-exhausted", requirePermission("audit_logs.read"), (req, res, next) => {
+  try {
+    const result = retryExhaustedAdminNotificationDeliveries(req.user.id, req.body || {});
+    return res.status(200).json({
+      success: true,
+      message: "Selected exhausted notification deliveries were manually requeued.",
+      data: result,
+    });
+  } catch (error) {
+    if ([400, 409].includes(error.statusCode)) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
+    return next(error);
+  }
 });
 
 router.get("/notifications", requirePermission("audit_logs.read"), (req, res) => {
