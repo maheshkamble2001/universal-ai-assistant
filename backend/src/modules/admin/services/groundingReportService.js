@@ -236,8 +236,8 @@ export function updateAdminNotificationPreference(userId, notificationType, inpu
   return getAdminNotificationPreferences(userId);
 }
 
-function isNotificationAllowed(userId, notificationType, now = new Date()) {
-  const preference = db.prepare(`
+function isNotificationAllowed(userId, notificationType, now = new Date(), database = db) {
+  const preference = database.prepare(`
     SELECT is_enabled, muted_until FROM admin_notification_preferences
     WHERE user_id = ? AND notification_type = ?
   `).get(userId, notificationType);
@@ -247,9 +247,11 @@ function isNotificationAllowed(userId, notificationType, now = new Date()) {
 }
 
 export function processPendingAdminNotificationDeliveries(now = new Date(), options = {}) {
+  const database = options.database || db;
+  const audit = options.recordAuditEvent || recordAuditEvent;
   const maxAttempts = 8;
   const batchSize = Math.max(1, Math.min(50, Number(options.limit) || 20));
-  const due = db.prepare(`
+  const due = database.prepare(`
     SELECT id FROM admin_notification_outbox
     WHERE status IN ('PENDING', 'FAILED')
       AND suppressed_at IS NULL
@@ -262,32 +264,32 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
 
   for (const item of due) {
     try {
-      const deliver = db.transaction(() => {
-        const event = db.prepare("SELECT * FROM admin_notification_outbox WHERE id = ?").get(item.id);
+      const deliver = database.transaction(() => {
+        const event = database.prepare("SELECT * FROM admin_notification_outbox WHERE id = ?").get(item.id);
         if (!event || event.status === "DELIVERED" || event.attempts >= maxAttempts || event.suppressed_at) return false;
-        if (!isNotificationAllowed(event.user_id, event.notification_type, now)) {
-          db.prepare("UPDATE admin_notification_outbox SET suppressed_at = CURRENT_TIMESTAMP WHERE id = ?").run(event.id);
-          recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_SUPPRESSED_BY_PREFERENCE",
+        if (!isNotificationAllowed(event.user_id, event.notification_type, now, database)) {
+          database.prepare("UPDATE admin_notification_outbox SET suppressed_at = CURRENT_TIMESTAMP WHERE id = ?").run(event.id);
+          audit({ actorUserId: null, action: "ADMIN_NOTIFICATION_SUPPRESSED_BY_PREFERENCE",
             entityType: "ADMIN_NOTIFICATION_PREFERENCE", entityId: event.notification_type,
             metadata: { recipientUserId: event.user_id, outboxId: event.id, eventKey: event.event_key } });
           return false;
         }
-        const result = db.prepare(`
+        const result = database.prepare(`
           INSERT INTO admin_notifications
             (user_id, notification_type, title, message, metadata_json)
           VALUES (?, ?, ?, ?, ?)
         `).run(event.user_id, event.notification_type, event.title, event.message, event.metadata_json);
-        db.prepare(`
+        database.prepare(`
           UPDATE admin_notification_outbox
           SET status = 'DELIVERED', attempts = attempts + 1,
               delivered_at = CURRENT_TIMESTAMP, last_error = NULL
           WHERE id = ? AND status != 'DELIVERED'
         `).run(event.id);
-        recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_CREATED",
+        audit({ actorUserId: null, action: "ADMIN_NOTIFICATION_CREATED",
           entityType: "ADMIN_NOTIFICATION", entityId: String(result.lastInsertRowid),
           metadata: { notificationType: event.notification_type, recipientUserId: event.user_id,
             outboxId: event.id, eventKey: event.event_key } });
-        db.prepare(`
+        database.prepare(`
           DELETE FROM admin_notifications
           WHERE user_id = ? AND id NOT IN (
             SELECT id FROM admin_notifications WHERE user_id = ? ORDER BY id DESC LIMIT 200
@@ -297,17 +299,17 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
       });
       if (deliver()) delivered += 1;
     } catch (error) {
-      const current = db.prepare("SELECT attempts FROM admin_notification_outbox WHERE id = ?").get(item.id);
+      const current = database.prepare("SELECT attempts FROM admin_notification_outbox WHERE id = ?").get(item.id);
       const attempts = Number(current?.attempts || 0) + 1;
       const delaySeconds = Math.min(3600, 60 * (2 ** Math.min(attempts - 1, 6)));
       const safeError = String(error?.message || "Notification delivery failed").slice(0, 300);
-      db.prepare(`
+      database.prepare(`
         UPDATE admin_notification_outbox
         SET status = 'FAILED', attempts = ?, next_attempt_at = datetime('now', '+' || ? || ' seconds'),
             last_error = ?
         WHERE id = ? AND status != 'DELIVERED'
       `).run(attempts, delaySeconds, safeError, item.id);
-      recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_DELIVERY_FAILED",
+      audit({ actorUserId: null, action: "ADMIN_NOTIFICATION_DELIVERY_FAILED",
         entityType: "ADMIN_NOTIFICATION_OUTBOX", entityId: String(item.id),
         metadata: { attempts, retryInSeconds: delaySeconds, error: safeError } });
       failed += 1;
