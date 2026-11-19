@@ -1,10 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
-import {
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
+await mkdir(path.resolve(currentDirectory, "../../../../data"), { recursive: true });
+const {
   initializeGroundingReportSchema,
   processPendingAdminNotificationDeliveries,
-} from "./groundingReportService.js";
+} = await import("./groundingReportService.js");
 
 function createTestDatabase() {
   const database = new Database(":memory:");
