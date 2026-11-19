@@ -21,6 +21,7 @@ export default function AdminNotificationsPanel() {
   const [message, setMessage] = useState("");
   const [selectedExhaustedIds, setSelectedExhaustedIds] = useState([]);
   const [recoveryReason, setRecoveryReason] = useState("");
+  const [recoveryHistory, setRecoveryHistory] = useState([]);
 
   const loadPanel = useCallback(async () => {
     setLoading(true);
@@ -30,8 +31,9 @@ export default function AdminNotificationsPanel() {
         apiRequest("/admin/notifications/delivery-health"),
         apiRequest("/admin/notifications?page=1&pageSize=5"),
         apiRequest("/admin/notifications/preferences"),
+        apiRequest("/admin/notifications/recovery-history?page=1&limit=5"),
       ]);
-      const [healthResult, notificationResult, preferenceResult] = results;
+      const [healthResult, notificationResult, preferenceResult, recoveryResult] = results;
       const failures = [];
       if (healthResult.status === "fulfilled") {
         setHealth(healthResult.value?.data || null);
@@ -47,6 +49,11 @@ export default function AdminNotificationsPanel() {
         setPreferences(Array.isArray(preferenceResult.value?.data) ? preferenceResult.value.data : []);
       } else {
         failures.push("Notification preferences could not be refreshed.");
+      }
+      if (recoveryResult.status === "fulfilled") {
+        setRecoveryHistory(Array.isArray(recoveryResult.value?.data) ? recoveryResult.value.data : []);
+      } else {
+        failures.push("Notification recovery history could not be refreshed.");
       }
       if (failures.length) {
         setError(failures.join(" "));
@@ -267,6 +274,33 @@ export default function AdminNotificationsPanel() {
               </button>
             </div>
           )}
+
+          <div className="border-t border-slate-200 pt-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Manual recovery history</h3>
+                <p className="mt-1 text-xs text-slate-500">Recent audited recovery actions, including administrator and reason.</p>
+              </div>
+            </div>
+            {recoveryHistory.length ? (
+              <ul className="mt-3 space-y-2">
+                {recoveryHistory.map((entry) => (
+                  <li key={entry.id} className="rounded-lg border border-slate-200 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-slate-900">{entry.actorName}</p>
+                      <p className="text-xs text-slate-500">{formatDate(entry.createdAt)}</p>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600">
+                      Recovered notification IDs: {entry.notificationIds.join(", ") || "Not recorded"}
+                    </p>
+                    <p className="mt-2 text-sm text-slate-700">{entry.reason || "No recovery reason recorded."}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No manual recovery actions recorded yet.</p>
+            )}
+          </div>
 
           {failedItems.length > 0 && (
             <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
