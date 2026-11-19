@@ -36,6 +36,9 @@ export default function KnowledgeManagementPage() {
   const [groundingAnswer, setGroundingAnswer] = useState("");
   const [groundingResult, setGroundingResult] = useState(null);
   const [evaluatingGrounding, setEvaluatingGrounding] = useState(false);
+  const [groundingAuditHistory, setGroundingAuditHistory] = useState([]);
+  const [groundingAuditPagination, setGroundingAuditPagination] = useState(null);
+  const [loadingGroundingAudit, setLoadingGroundingAudit] = useState(false);
   const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -155,6 +158,26 @@ export default function KnowledgeManagementPage() {
       setNotice({ type: "error", message: error.message });
     } finally {
       setEvaluatingGrounding(false);
+    }
+  }
+
+  async function loadGroundingAuditHistory(page = 1) {
+    setLoadingGroundingAudit(true);
+    setNotice(null);
+    try {
+      const query = new URLSearchParams({
+        page: String(page),
+        limit: "20",
+        entityType: "KNOWLEDGE_ANSWER",
+      });
+      const result = await apiRequest(`/admin/audit-logs?${query}`);
+      const entries = Array.isArray(result.data) ? result.data : [];
+      setGroundingAuditHistory(entries.filter((item) => item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED"));
+      setGroundingAuditPagination(result.pagination || null);
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setLoadingGroundingAudit(false);
     }
   }
 
@@ -346,6 +369,43 @@ export default function KnowledgeManagementPage() {
             <p className="mt-1 text-xs text-slate-500">Evidence token overlap: {(item.overlapRatio * 100).toFixed(1)}%</p>
           </article>)}
         </div>}
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-slate-900">Answer grounding audit history</h2>
+            <p className="mt-1 text-xs text-slate-500">Review recent grounding evaluation events. Original questions and answers are not stored in this history.</p>
+          </div>
+          <button type="button" onClick={() => loadGroundingAuditHistory(1)} disabled={loadingGroundingAudit} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+            {loadingGroundingAudit ? "Loading..." : "Load audit history"}
+          </button>
+        </div>
+        {groundingAuditHistory.length > 0 ? (
+          <div className="mt-4 space-y-2">
+            {groundingAuditHistory.map((item) => (
+              <article key={item.id} className="rounded-lg border border-slate-200 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-slate-800">Evaluation #{item.id} · {item.outcome}</p>
+                  <p className="text-xs text-slate-500">{item.created_at}</p>
+                </div>
+                <p className="mt-2 text-xs text-slate-600">Admin ID: {item.actor_user_id ?? "System"} · Method: {item.metadata?.method || "—"}</p>
+                <p className="mt-1 text-xs text-slate-600">Evidence chunks: {item.metadata?.evidenceChunkCount ?? "—"} · Sentences: {item.metadata?.sentenceCount ?? "—"} · Needs review: {item.metadata?.needsReviewCount ?? "—"}</p>
+              </article>
+            ))}
+            {groundingAuditPagination && groundingAuditPagination.totalPages > 1 && (
+              <div className="flex items-center justify-between pt-2">
+                <p className="text-xs text-slate-500">Page {groundingAuditPagination.page} of {groundingAuditPagination.totalPages}</p>
+                <div className="flex gap-2">
+                  <button type="button" disabled={loadingGroundingAudit || groundingAuditPagination.page <= 1} onClick={() => loadGroundingAuditHistory(groundingAuditPagination.page - 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs disabled:opacity-50">Previous</button>
+                  <button type="button" disabled={loadingGroundingAudit || groundingAuditPagination.page >= groundingAuditPagination.totalPages} onClick={() => loadGroundingAuditHistory(groundingAuditPagination.page + 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs disabled:opacity-50">Next</button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-slate-500">{loadingGroundingAudit ? "Loading audit records..." : "No grounding audit records loaded. Select Load audit history to view records."}</p>
+        )}
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
