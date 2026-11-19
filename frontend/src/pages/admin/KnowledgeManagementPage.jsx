@@ -49,6 +49,8 @@ export default function KnowledgeManagementPage() {
   const [exportingGroundingHistory, setExportingGroundingHistory] = useState(false);
   const [groundingReportSchedules, setGroundingReportSchedules] = useState([]);
   const [adminNotifications, setAdminNotifications] = useState([]);
+  const [selectedGroundingReport, setSelectedGroundingReport] = useState(null);
+  const [loadingSelectedReport, setLoadingSelectedReport] = useState(false);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const [groundingReportRuns, setGroundingReportRuns] = useState({});
   const [loadingReportSchedules, setLoadingReportSchedules] = useState(false);
@@ -263,6 +265,23 @@ export default function KnowledgeManagementPage() {
       setAdminNotifications(Array.isArray(result.data) ? result.data : []);
     } catch (error) { setNotice({ type: "error", message: error.message }); }
     finally { setLoadingNotifications(false); }
+  }
+
+  async function openGroundingReport(scheduleId, reportRunId) {
+    setLoadingSelectedReport(true);
+    setSelectedGroundingReport(null);
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/reports/schedules/" + scheduleId + "/runs/" + reportRunId);
+      setSelectedGroundingReport(result.data || null);
+      if (!result.data) throw new Error("Report details were not returned.");
+      setAdminNotifications((current) => current.map((item) =>
+        item.metadata?.scheduleId === scheduleId && item.metadata?.reportRunId === reportRunId
+          ? { ...item, isRead: true } : item));
+      const matchingNotification = adminNotifications.find((item) =>
+        item.metadata?.scheduleId === scheduleId && item.metadata?.reportRunId === reportRunId && !item.isRead);
+      if (matchingNotification) await apiRequest("/admin/notifications/" + matchingNotification.id + "/read", { method: "PATCH" });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setLoadingSelectedReport(false); }
   }
 
   async function markAdminNotificationRead(notificationId) {
@@ -800,9 +819,20 @@ export default function KnowledgeManagementPage() {
         {adminNotifications.length > 0 ? <div className="mt-3 space-y-2">{adminNotifications.map((notification) => <article key={notification.id} className={"rounded-lg border p-3 " + (notification.isRead ? "border-slate-200 bg-white" : "border-indigo-200 bg-indigo-50/40")}>
           <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-semibold text-slate-800">{notification.title}</p><p className="mt-1 text-xs text-slate-600">{notification.message}</p><p className="mt-1 text-xs text-slate-400">{notification.createdAt}</p></div>
           {!notification.isRead && <button type="button" onClick={() => markAdminNotificationRead(notification.id)} className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700">Mark as read</button>}</div>
-          {notification.metadata?.scheduleId && notification.metadata?.reportRunId && <p className="mt-2 text-xs text-slate-500">Schedule #{notification.metadata.scheduleId} · Report #{notification.metadata.reportRunId}</p>}
+          {notification.metadata?.scheduleId && notification.metadata?.reportRunId && <div className="mt-2 flex flex-wrap items-center gap-2"><p className="text-xs text-slate-500">Schedule #{notification.metadata.scheduleId} · Report #{notification.metadata.reportRunId}</p><button type="button" onClick={() => openGroundingReport(notification.metadata.scheduleId, notification.metadata.reportRunId)} disabled={loadingSelectedReport} className="rounded-lg border border-indigo-300 px-2.5 py-1 text-xs font-semibold text-indigo-700 disabled:opacity-50">{loadingSelectedReport ? "Opening..." : "Open report"}</button></div>}
         </article>)}</div> : <p className="mt-3 text-xs text-slate-500">No notifications loaded. Select Refresh notifications to check for new reports.</p>}
       </section>
+
+      {selectedGroundingReport && <section className="rounded-xl border border-indigo-200 bg-indigo-50/30 p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold text-slate-900">Grounding report #{selectedGroundingReport.id}</h2><p className="mt-1 text-xs text-slate-500">Schedule #{selectedGroundingReport.scheduleId} · Generated {selectedGroundingReport.createdAt}</p></div>
+          <button type="button" onClick={() => setSelectedGroundingReport(null)} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Close report</button></div>
+        <p className="mt-3 text-xs text-slate-600">Period: {selectedGroundingReport.periodStart} to {selectedGroundingReport.periodEnd}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {[["Events", selectedGroundingReport.report?.eventCount], ["Evaluations", selectedGroundingReport.report?.evaluationCount], ["Decisions", selectedGroundingReport.report?.decisionSentenceCount], ["Approved", selectedGroundingReport.report?.approvedCount], ["Flagged", selectedGroundingReport.report?.flaggedCount], ["Corrections", selectedGroundingReport.report?.correctionRequestedCount]].map(([label, value]) => <div key={label} className="rounded-lg border border-slate-200 bg-white p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-lg font-semibold text-slate-900">{Number(value || 0).toLocaleString()}</p></div>)}
+        </div>
+        <p className="mt-3 text-xs text-slate-500">This report contains aggregate counts only; original prompts and answers are not included.</p>
+        <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => exportGroundingReport(selectedGroundingReport.scheduleId, selectedGroundingReport.id, "csv")} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Download CSV</button><button type="button" onClick={() => exportGroundingReport(selectedGroundingReport.scheduleId, selectedGroundingReport.id, "json")} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Download JSON</button></div>
+      </section>}
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
