@@ -259,3 +259,41 @@ test("notification preference rejects invalid mute expiry without changing saved
     database.close();
   }
 });
+
+
+test("retry backoff grows exponentially and is capped at one hour", () => {
+  const database = createTestDatabase();
+  const auditEvents = [];
+  try {
+    const now = new Date("2026-11-19T12:00:00.000Z");
+    database.exec(`
+      CREATE TRIGGER reject_notification_insert
+      BEFORE INSERT ON admin_notifications
+      BEGIN SELECT RAISE(ABORT, 'simulated retry backoff failure'); END;
+    `);
+    const expectedDelays = [60, 120, 240, 480, 960, 1920, 3600];
+    const options = { database, recordAuditEvent: (event) => auditEvents.push(event) };
+    for (let previousAttempts = 0; previousAttempts < expectedDelays.length; previousAttempts += 1) {
+      const eventKey = `report:backoff:${previousAttempts}`;
+      enqueue(database, eventKey);
+      database.prepare(`
+        UPDATE admin_notification_outbox
+        SET attempts = ?, next_attempt_at = '2026-11-19T11:00:00.000Z'
+        WHERE event_key = ?
+      `).run(previousAttempts, eventKey);
+      const result = processPendingAdminNotificationDeliveries(now, { ...options, limit: 1 });
+      assert.equal(result.failed, 1);
+      const failureEvent = auditEvents.filter((event) =>
+        event.action === "ADMIN_NOTIFICATION_DELIVERY_FAILED"
+      ).at(-1);
+      assert.equal(failureEvent.metadata.retryInSeconds, expectedDelays[previousAttempts]);
+    }
+    const attempts = database.prepare(`
+      SELECT attempts FROM admin_notification_outbox
+      ORDER BY id ASC
+    `).all().map((row) => row.attempts);
+    assert.deepEqual(attempts, [1, 2, 3, 4, 5, 6, 7]);
+  } finally {
+    database.close();
+  }
+});
