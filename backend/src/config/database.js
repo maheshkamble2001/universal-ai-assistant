@@ -7,10 +7,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Database file: backend/data/universal-ai-assistant.sqlite
-const databasePath = path.resolve(
-  __dirname,
-  "../../data/universal-ai-assistant.sqlite"
-);
+const databasePath = process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH
+  ? path.resolve(process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH)
+  : path.resolve(__dirname, "../../data/universal-ai-assistant.sqlite");
 
 const db = new Database(databasePath);
 
