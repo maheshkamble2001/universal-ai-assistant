@@ -133,7 +133,7 @@ function buildReport(periodStart, periodEnd) {
     SELECT id, action, entity_id, created_at, metadata_json
     FROM audit_logs
     WHERE entity_type = 'KNOWLEDGE_ANSWER' AND action IN (${placeholders})
-      AND created_at > ? AND created_at <= ?
+      AND datetime(created_at) > datetime(?) AND datetime(created_at) <= datetime(?)
     ORDER BY id ASC
   `).all(...ACTIONS, periodStart, periodEnd);
   const latest = new Map();
