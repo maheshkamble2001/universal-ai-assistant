@@ -22,6 +22,9 @@ export default function AdminNotificationsPanel() {
   const [selectedExhaustedIds, setSelectedExhaustedIds] = useState([]);
   const [recoveryReason, setRecoveryReason] = useState("");
   const [recoveryHistory, setRecoveryHistory] = useState([]);
+  const [recoveryHistoryPagination, setRecoveryHistoryPagination] = useState({
+    page: 1, totalPages: 1, totalRecords: 0, hasNextPage: false,
+  });
 
   const loadPanel = useCallback(async () => {
     setLoading(true);
@@ -52,6 +55,9 @@ export default function AdminNotificationsPanel() {
       }
       if (recoveryResult.status === "fulfilled") {
         setRecoveryHistory(Array.isArray(recoveryResult.value?.data) ? recoveryResult.value.data : []);
+        setRecoveryHistoryPagination(recoveryResult.value?.pagination || {
+          page: 1, totalPages: 1, totalRecords: 0, hasNextPage: false,
+        });
       } else {
         failures.push("Notification recovery history could not be refreshed.");
       }
@@ -68,6 +74,31 @@ export default function AdminNotificationsPanel() {
   useEffect(() => {
     loadPanel();
   }, [loadPanel]);
+
+  async function loadMoreRecoveryHistory() {
+    if (!recoveryHistoryPagination.hasNextPage || busy) return;
+    const nextPage = recoveryHistoryPagination.page + 1;
+    setBusy("recovery-history");
+    setError("");
+    try {
+      const result = await apiRequest(
+        `/admin/notifications/recovery-history?page=${nextPage}&limit=5`
+      );
+      const nextItems = Array.isArray(result?.data) ? result.data : [];
+      setRecoveryHistory((current) => {
+        const knownIds = new Set(current.map((entry) => entry.id));
+        return [...current, ...nextItems.filter((entry) => !knownIds.has(entry.id))];
+      });
+      setRecoveryHistoryPagination(result?.pagination || {
+        page: nextPage, totalPages: nextPage, totalRecords: recoveryHistory.length + nextItems.length,
+        hasNextPage: false,
+      });
+    } catch (err) {
+      setError(err.message || "Unable to load more recovery history.");
+    } finally {
+      setBusy("");
+    }
+  }
 
   async function retryFailed() {
     setBusy("retry");
@@ -300,6 +331,21 @@ export default function AdminNotificationsPanel() {
             ) : (
               <p className="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No manual recovery actions recorded yet.</p>
             )}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-slate-500">
+                Showing {recoveryHistory.length} of {recoveryHistoryPagination.totalRecords} recovery action(s)
+              </p>
+              {recoveryHistoryPagination.hasNextPage && (
+                <button
+                  type="button"
+                  onClick={loadMoreRecoveryHistory}
+                  disabled={Boolean(busy)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy === "recovery-history" ? "Loading..." : "Load more history"}
+                </button>
+              )}
+            </div>
           </div>
 
           {failedItems.length > 0 && (
