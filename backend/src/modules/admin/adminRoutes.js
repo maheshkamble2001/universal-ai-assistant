@@ -1601,7 +1601,8 @@ router.get("/knowledge/answer-grounding/reports/schedules/:id/runs/:runId/export
     if (!reportRun) return res.status(404).json({ success: false, message: "Report not found for this schedule." });
     const csvCell = (value) => {
       const text = String(value ?? "");
-      const safe = /^[=+\\-@\\t\\r]/.test(text) ? "'" + text : text;
+      const firstCharacter = text.charAt(0);
+      const safe = ["=", "+", "-", "@", "\t", "\r"].includes(firstCharacter) ? "'" + text : text;
       return '"' + safe.replace(/"/g, '""') + '"';
     };
     const rows = [
