@@ -45,23 +45,43 @@ export function evaluateAnswerGrounding({ query, answer, evidence }) {
     badRequest("Evidence must be an array of up to 10 retrieved knowledge chunks.");
   }
 
-  const evidenceTokens = new Set(evidence.flatMap((item) => tokens(item.content)));
+  const evidenceTokenSets = evidence.map((item) => ({
+    item,
+    tokenSet: new Set(tokens(item.content)),
+  }));
   const sentences = splitSentences(answer);
   if (!sentences.length) badRequest("Answer must contain at least one sentence.");
 
   const results = sentences.map((sentence, index) => {
     const sentenceTokens = tokens(sentence);
-    const matchedTokens = sentenceTokens.filter((token) => evidenceTokens.has(token));
-    const overlapRatio = sentenceTokens.length ? matchedTokens.length / sentenceTokens.length : 0;
+    const chunkMatches = evidenceTokenSets.map(({ item, tokenSet }) => {
+      const matchedTokenCount = sentenceTokens.filter((token) => tokenSet.has(token)).length;
+      const overlapRatio = sentenceTokens.length ? matchedTokenCount / sentenceTokens.length : 0;
+      return {
+        documentId: Number.isSafeInteger(item.documentId) ? item.documentId : null,
+        title: typeof item.title === "string" ? item.title.slice(0, 160) : "Knowledge document",
+        versionNumber: Number.isSafeInteger(item.versionNumber) ? item.versionNumber : null,
+        chunkIndex: Number.isSafeInteger(item.chunkIndex) ? item.chunkIndex : null,
+        matchedTokenCount,
+        overlapRatio: Number(overlapRatio.toFixed(4)),
+      };
+    }).filter((match) => match.matchedTokenCount > 0)
+      .sort((a, b) => b.overlapRatio - a.overlapRatio || b.matchedTokenCount - a.matchedTokenCount)
+      .slice(0, 3);
+
+    const bestMatch = chunkMatches[0] || null;
+    const matchedTokenCount = bestMatch?.matchedTokenCount || 0;
+    const overlapRatio = bestMatch?.overlapRatio || 0;
     const eligible = sentenceTokens.length >= MIN_SENTENCE_TOKENS;
     const supported = eligible && overlapRatio >= MIN_OVERLAP_RATIO;
     return {
       sentenceNumber: index + 1,
       sentence,
       tokenCount: sentenceTokens.length,
-      matchedTokenCount: matchedTokens.length,
-      overlapRatio: Number(overlapRatio.toFixed(4)),
+      matchedTokenCount,
+      overlapRatio,
       assessment: eligible ? (supported ? "POTENTIALLY_SUPPORTED" : "NEEDS_REVIEW") : "NOT_ASSESSED",
+      evidenceMatches: chunkMatches,
     };
   });
 
