@@ -366,7 +366,16 @@ export default function KnowledgeManagementPage() {
           {groundingResult.results.map((item) => <article key={item.sentenceNumber} className="rounded-lg border border-slate-200 p-3">
             <p className="text-xs font-semibold text-slate-700">Sentence {item.sentenceNumber} · {item.assessment.replaceAll("_", " ")}</p>
             <p className="mt-1 text-sm text-slate-800">{item.sentence}</p>
-            <p className="mt-1 text-xs text-slate-500">Evidence token overlap: {(item.overlapRatio * 100).toFixed(1)}%</p>
+            <p className="mt-1 text-xs text-slate-500">Best single-chunk overlap: {(item.overlapRatio * 100).toFixed(1)}% · Matched tokens: {item.matchedTokenCount}/{item.tokenCount}</p>
+            {item.evidenceMatches?.length > 0 && (
+              <ul className="mt-2 space-y-1 border-l-2 border-slate-200 pl-3">
+                {item.evidenceMatches.map((match, matchIndex) => (
+                  <li key={`${match.documentId ?? "unknown"}-${match.versionNumber ?? "unknown"}-${match.chunkIndex ?? "unknown"}-${matchIndex}`} className="text-xs text-slate-600">
+                    {match.title} · Document #{match.documentId ?? "—"} · Version {match.versionNumber ?? "—"} · Chunk {match.chunkIndex === null ? "—" : match.chunkIndex + 1} · {(match.overlapRatio * 100).toFixed(1)}% match
+                  </li>
+                ))}
+              </ul>
+            )}
           </article>)}
         </div>}
       </section>
