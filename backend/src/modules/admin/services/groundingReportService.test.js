@@ -287,6 +287,13 @@ test("retry backoff grows exponentially and is capped at one hour", () => {
         event.action === "ADMIN_NOTIFICATION_DELIVERY_FAILED"
       ).at(-1);
       assert.equal(failureEvent.metadata.retryInSeconds, expectedDelays[previousAttempts]);
+      // Keep the just-failed event out of the fixed test-time window so the next
+      // iteration exercises the next event rather than retrying the first one.
+      database.prepare(`
+        UPDATE admin_notification_outbox
+        SET next_attempt_at = '2099-01-01T00:00:00.000Z'
+        WHERE event_key = ?
+      `).run(eventKey);
     }
     const attempts = database.prepare(`
       SELECT attempts FROM admin_notification_outbox
