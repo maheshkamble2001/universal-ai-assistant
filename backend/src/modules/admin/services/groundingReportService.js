@@ -175,8 +175,12 @@ export function listAdminNotifications(userId, options = {}) {
 export function markAdminNotificationRead(notificationId, userId) {
   const result = db.prepare(`
     UPDATE admin_notifications SET is_read = 1, read_at = CURRENT_TIMESTAMP
-    WHERE id = ? AND user_id = ?
+    WHERE id = ? AND user_id = ? AND is_read = 0
   `).run(notificationId, userId);
+  if (result.changes > 0) {
+    recordAuditEvent({ actorUserId: userId, action: "ADMIN_NOTIFICATION_READ",
+      entityType: "ADMIN_NOTIFICATION", entityId: String(notificationId), metadata: {} });
+  }
   return result.changes > 0;
 }
 
@@ -186,6 +190,10 @@ export function markAllAdminNotificationsRead(userId) {
     SET is_read = 1, read_at = CURRENT_TIMESTAMP
     WHERE user_id = ? AND is_read = 0
   `).run(userId);
+  if (result.changes > 0) {
+    recordAuditEvent({ actorUserId: userId, action: "ADMIN_NOTIFICATIONS_MARKED_READ",
+      entityType: "ADMIN_NOTIFICATION", metadata: { updatedCount: result.changes } });
+  }
   return { updated: result.changes };
 }
 
@@ -202,6 +210,10 @@ export function cleanupExpiredReadAdminNotifications(now = new Date()) {
       AND read_at IS NOT NULL
       AND read_at < datetime(?, '-' || ? || ' days')
   `).run(now.toISOString(), retentionDays);
+  if (result.changes > 0) {
+    recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATIONS_RETENTION_CLEANUP",
+      entityType: "ADMIN_NOTIFICATION", metadata: { deletedCount: result.changes, retentionDays } });
+  }
   return { deleted: result.changes, retentionDays };
 }
 
@@ -210,6 +222,10 @@ export function deleteReadAdminNotifications(userId) {
     DELETE FROM admin_notifications
     WHERE user_id = ? AND is_read = 1
   `).run(userId);
+  if (result.changes > 0) {
+    recordAuditEvent({ actorUserId: userId, action: "ADMIN_NOTIFICATIONS_CLEARED",
+      entityType: "ADMIN_NOTIFICATION", metadata: { deletedCount: result.changes } });
+  }
   return { deleted: result.changes };
 }
 
@@ -295,13 +311,17 @@ export function runDueGroundingReports(now = new Date()) {
         VALUES (?, ?, ?, ?)
       `).run(row.id, periodStart, periodEnd, JSON.stringify(report));
       if (row.notify_in_app && row.created_by) {
-        db.prepare(`
+        const notificationResult = db.prepare(`
           INSERT INTO admin_notifications
             (user_id, notification_type, title, message, metadata_json)
           VALUES (?, 'GROUNDING_REPORT_READY', ?, ?, ?)
         `).run(row.created_by, "Scheduled grounding report is ready",
           `Your report for "${row.name}" has been generated.`,
           JSON.stringify({ scheduleId: row.id, reportRunId: Number(runResult.lastInsertRowid) }));
+        recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_CREATED",
+          entityType: "ADMIN_NOTIFICATION", entityId: String(notificationResult.lastInsertRowid),
+          metadata: { notificationType: "GROUNDING_REPORT_READY", recipientUserId: row.created_by,
+            scheduleId: row.id, reportRunId: Number(runResult.lastInsertRowid) } });
         db.prepare(`
           DELETE FROM admin_notifications
           WHERE user_id = ?
