@@ -80,6 +80,12 @@ export function createGroundingReportSchedule(input, actorUserId) {
     error.statusCode = 400;
     throw error;
   }
+  const scheduleCount = db.prepare("SELECT COUNT(*) AS total FROM grounding_report_schedules").get().total;
+  if (scheduleCount >= 20) {
+    const error = new Error("The maximum of 20 grounding report schedules has been reached.");
+    error.statusCode = 400;
+    throw error;
+  }
   const nextRunAt = nextRunDate({ frequency, runAtUtc, dayOfWeek, dayOfMonth });
   const result = db.prepare(`
     INSERT INTO grounding_report_schedules
@@ -178,6 +184,14 @@ export function runDueGroundingReports(now = new Date()) {
         SET last_run_at = ?, next_run_at = ?, updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).run(periodEnd, nextRunAt, row.id);
+      db.prepare(`
+        DELETE FROM grounding_report_runs
+        WHERE schedule_id = ?
+          AND id NOT IN (
+            SELECT id FROM grounding_report_runs
+            WHERE schedule_id = ? ORDER BY id DESC LIMIT 100
+          )
+      `).run(row.id, row.id);
     });
     persist();
     recordAuditEvent({ actorUserId: row.created_by, action: "GROUNDING_REPORT_GENERATED",
