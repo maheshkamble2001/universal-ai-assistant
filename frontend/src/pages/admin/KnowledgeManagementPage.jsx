@@ -47,6 +47,10 @@ export default function KnowledgeManagementPage() {
   const [groundingAuditPagination, setGroundingAuditPagination] = useState(null);
   const [loadingGroundingAudit, setLoadingGroundingAudit] = useState(false);
   const [exportingGroundingHistory, setExportingGroundingHistory] = useState(false);
+  const [groundingReportSchedules, setGroundingReportSchedules] = useState([]);
+  const [groundingReportRuns, setGroundingReportRuns] = useState({});
+  const [loadingReportSchedules, setLoadingReportSchedules] = useState(false);
+  const [reportScheduleForm, setReportScheduleForm] = useState({ name: "Weekly grounding review", frequency: "WEEKLY", runAtUtc: "09:00", dayOfWeek: "1", dayOfMonth: "1" });
   const [groundingExportPreview, setGroundingExportPreview] = useState(null);
   const [loadingGroundingPreview, setLoadingGroundingPreview] = useState(false);
   const [groundingExportFilters, setGroundingExportFilters] = useState({ startDate: "", endDate: "", evaluationAuditId: "", decisionType: "ALL" });
@@ -231,6 +235,43 @@ export default function KnowledgeManagementPage() {
     } finally {
       setSavingGroundingDecision(false);
     }
+  }
+
+  async function loadGroundingReportSchedules() {
+    setLoadingReportSchedules(true);
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/reports/schedules");
+      setGroundingReportSchedules(Array.isArray(result.data) ? result.data : []);
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setLoadingReportSchedules(false); }
+  }
+
+  async function createGroundingReportSchedule(event) {
+    event.preventDefault();
+    setLoadingReportSchedules(true);
+    try {
+      const body = { name: reportScheduleForm.name, frequency: reportScheduleForm.frequency, runAtUtc: reportScheduleForm.runAtUtc };
+      if (body.frequency === "WEEKLY") body.dayOfWeek = Number(reportScheduleForm.dayOfWeek);
+      if (body.frequency === "MONTHLY") body.dayOfMonth = Number(reportScheduleForm.dayOfMonth);
+      await apiRequest("/admin/knowledge/answer-grounding/reports/schedules", { method: "POST", body });
+      await loadGroundingReportSchedules();
+      setNotice({ type: "success", message: "Scheduled grounding report created. Times use UTC." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setLoadingReportSchedules(false); }
+  }
+
+  async function toggleGroundingReportSchedule(schedule) {
+    try {
+      await apiRequest("/admin/knowledge/answer-grounding/reports/schedules/" + schedule.id + "/status", { method: "PATCH", body: { enabled: !schedule.isEnabled } });
+      await loadGroundingReportSchedules();
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function loadGroundingReportRuns(scheduleId) {
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/reports/schedules/" + scheduleId + "/runs");
+      setGroundingReportRuns((current) => ({ ...current, [scheduleId]: Array.isArray(result.data) ? result.data : [] }));
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
   }
 
   async function loadGroundingAuditHistory(page = 1) {
@@ -677,6 +718,27 @@ export default function KnowledgeManagementPage() {
         ) : (
           <p className="mt-3 text-xs text-slate-500">{loadingGroundingAudit ? "Loading audit records..." : "No grounding audit records loaded. Select Load audit history to view records."}</p>
         )}
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="font-semibold text-slate-900">Scheduled grounding review reports</h2><p className="mt-1 text-xs text-slate-500">Generate periodic in-app report snapshots from grounding audit events. Schedule times are UTC; no email is sent.</p></div>
+          <button type="button" onClick={loadGroundingReportSchedules} disabled={loadingReportSchedules} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{loadingReportSchedules ? "Loading..." : "Load schedules"}</button>
+        </div>
+        <form onSubmit={createGroundingReportSchedule} className="mt-4 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-xs font-medium text-slate-600">Schedule name<input required minLength={2} maxLength={100} value={reportScheduleForm.name} onChange={(event) => setReportScheduleForm((current) => ({ ...current, name: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/></label>
+          <label className="text-xs font-medium text-slate-600">Frequency<select value={reportScheduleForm.frequency} onChange={(event) => setReportScheduleForm((current) => ({ ...current, frequency: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option></select></label>
+          <label className="text-xs font-medium text-slate-600">Run time (UTC)<input required type="time" value={reportScheduleForm.runAtUtc} onChange={(event) => setReportScheduleForm((current) => ({ ...current, runAtUtc: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/></label>
+          {reportScheduleForm.frequency === "WEEKLY" && <label className="text-xs font-medium text-slate-600">Day of week<select value={reportScheduleForm.dayOfWeek} onChange={(event) => setReportScheduleForm((current) => ({ ...current, dayOfWeek: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></label>}
+          {reportScheduleForm.frequency === "MONTHLY" && <label className="text-xs font-medium text-slate-600">Day of month<select value={reportScheduleForm.dayOfMonth} onChange={(event) => setReportScheduleForm((current) => ({ ...current, dayOfMonth: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">{Array.from({ length: 28 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label>}
+          <p className="text-xs text-slate-500 sm:col-span-2 lg:col-span-4">Weekly schedules use Sunday–Saturday. Monthly schedules use days 1–28 to avoid missing dates in shorter months. The worker checks for due schedules every minute while the backend is running.</p>
+          <div className="sm:col-span-2 lg:col-span-4"><button type="submit" disabled={loadingReportSchedules} className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Create report schedule</button></div>
+        </form>
+        {groundingReportSchedules.length > 0 ? <div className="mt-4 space-y-2">{groundingReportSchedules.map((schedule) => <article key={schedule.id} className="rounded-lg border border-slate-200 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-semibold text-slate-800">{schedule.name}</p><p className="mt-1 text-xs text-slate-500">{schedule.frequency} · {schedule.runAtUtc} UTC · Next: {schedule.nextRunAt}</p><p className="text-xs text-slate-500">Last run: {schedule.lastRunAt || "Not yet generated"}</p></div>
+          <div className="flex flex-wrap gap-2"><span className={"rounded-full px-2 py-1 text-xs font-semibold " + (schedule.isEnabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600")}>{schedule.isEnabled ? "Active" : "Paused"}</span><button type="button" onClick={() => toggleGroundingReportSchedule(schedule)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700">{schedule.isEnabled ? "Pause" : "Resume"}</button><button type="button" onClick={() => loadGroundingReportRuns(schedule.id)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700">View reports</button></div></div>
+          {groundingReportRuns[schedule.id] && <div className="mt-3 space-y-2">{groundingReportRuns[schedule.id].length ? groundingReportRuns[schedule.id].map((run) => <div key={run.id} className="rounded-md bg-slate-50 p-2"><p className="text-xs font-semibold text-slate-700">Report #{run.id} · {run.createdAt}</p><p className="text-xs text-slate-500">Period: {run.periodStart} to {run.periodEnd}</p><p className="mt-1 text-xs text-slate-700">Events: {run.report.eventCount} · Evaluations: {run.report.evaluationCount} · Decisions: {run.report.decisionSentenceCount} · Approved: {run.report.approvedCount} · Flagged: {run.report.flaggedCount} · Corrections: {run.report.correctionRequestedCount}</p></div>) : <p className="text-xs text-slate-500">No reports generated yet.</p>}</div>}
+        </article>)}</div> : <p className="mt-3 text-xs text-slate-500">Load schedules to view existing report schedules.</p>}
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
