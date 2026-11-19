@@ -1554,6 +1554,16 @@ router.get("/notifications", requirePermission("audit_logs.read"), (req, res) =>
   });
 });
 
+router.patch("/notifications/read-all", requirePermission("audit_logs.read"), (req, res) => {
+  const result = markAllAdminNotificationsRead(req.user.id);
+  return res.status(200).json({ success: true, message: "Unread notifications marked as read.", data: result });
+});
+
+router.delete("/notifications/read", requirePermission("audit_logs.read"), (req, res) => {
+  const result = deleteReadAdminNotifications(req.user.id);
+  return res.status(200).json({ success: true, message: "Read notifications cleared.", data: result });
+});
+
 router.patch("/notifications/:id/read", requirePermission("audit_logs.read"), (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid notification ID." });
