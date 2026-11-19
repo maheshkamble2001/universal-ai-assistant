@@ -1,12 +1,12 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
-import { mkdir } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
-await mkdir(path.resolve(currentDirectory, "../../../../data"), { recursive: true });
+const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), "uaa-notification-tests-"));
+process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH = path.join(temporaryDirectory, "test.sqlite");
 const {
   initializeGroundingReportSchema,
   processPendingAdminNotificationDeliveries,
@@ -15,6 +15,12 @@ const {
   retryFailedAdminNotificationDeliveries,
   getAdminNotificationDeliveryHealth,
 } = await import("./groundingReportService.js");
+const { default: moduleDatabase } = await import("../../../config/database.js");
+
+after(async () => {
+  moduleDatabase.close();
+  await rm(temporaryDirectory, { recursive: true, force: true });
+});
 
 function createTestDatabase() {
   const database = new Database(":memory:");
