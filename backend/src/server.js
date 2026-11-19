@@ -3,9 +3,23 @@ import "dotenv/config";
 
 import "./config/database.js";
 import "./config/initDatabase.js";
+import { runDueGroundingReports } from "./modules/admin/services/groundingReportService.js";
 import "./modules/users/userModel.js";
 
 import app from "./app/app.js";
+
+// Run due grounding reports once at startup and then every minute.
+const runScheduledGroundingReports = () => {
+  try {
+    const completed = runDueGroundingReports();
+    if (completed > 0) console.info(`Generated ${completed} scheduled grounding report(s).`);
+  } catch (error) {
+    console.error("Scheduled grounding report worker failed:", error);
+  }
+};
+runScheduledGroundingReports();
+const groundingReportTimer = setInterval(runScheduledGroundingReports, 60 * 1000);
+groundingReportTimer.unref?.();
 
 const PORT = process.env.PORT || 5000;
 
