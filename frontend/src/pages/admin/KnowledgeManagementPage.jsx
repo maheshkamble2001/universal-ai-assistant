@@ -47,6 +47,8 @@ export default function KnowledgeManagementPage() {
   const [groundingAuditPagination, setGroundingAuditPagination] = useState(null);
   const [loadingGroundingAudit, setLoadingGroundingAudit] = useState(false);
   const [exportingGroundingHistory, setExportingGroundingHistory] = useState(false);
+  const [groundingExportPreview, setGroundingExportPreview] = useState(null);
+  const [loadingGroundingPreview, setLoadingGroundingPreview] = useState(false);
   const [groundingExportFilters, setGroundingExportFilters] = useState({ startDate: "", endDate: "", evaluationAuditId: "", decisionType: "ALL" });
   const [groundingAuditTypeFilter, setGroundingAuditTypeFilter] = useState("ALL");
   const [groundingAuditSearch, setGroundingAuditSearch] = useState("");
@@ -246,6 +248,30 @@ export default function KnowledgeManagementPage() {
       setNotice({ type: "error", message: error.message });
     } finally {
       setLoadingGroundingAudit(false);
+    }
+  }
+
+  async function loadGroundingExportPreview() {
+    setLoadingGroundingPreview(true);
+    setGroundingExportPreview(null);
+    setNotice(null);
+    try {
+      const token = sessionStorage.getItem("accessToken");
+      if (!token) throw new Error("Please log in to continue.");
+      const params = new URLSearchParams();
+      if (groundingExportFilters.startDate) params.set("startDate", groundingExportFilters.startDate);
+      if (groundingExportFilters.endDate) params.set("endDate", groundingExportFilters.endDate);
+      if (groundingExportFilters.evaluationAuditId) params.set("evaluationAuditId", groundingExportFilters.evaluationAuditId);
+      if (groundingExportFilters.decisionType !== "ALL") params.set("decisionType", groundingExportFilters.decisionType);
+      const endpoint = API_BASE_URL + "/admin/knowledge/answer-grounding/history/export/preview?" + params.toString();
+      const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.message || `Preview failed (${response.status}).`);
+      setGroundingExportPreview(result.data || null);
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setLoadingGroundingPreview(false);
     }
   }
 
@@ -557,14 +583,33 @@ export default function KnowledgeManagementPage() {
             <button type="button" onClick={() => loadGroundingAuditHistory(1)} disabled={loadingGroundingAudit || exportingGroundingHistory} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
               {loadingGroundingAudit ? "Loading..." : "Load audit history"}
             </button>
-            <button type="button" onClick={() => exportGroundingHistory("csv")} disabled={exportingGroundingHistory} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+            <button type="button" onClick={loadGroundingExportPreview} disabled={loadingGroundingPreview || exportingGroundingHistory} className="rounded-lg border border-indigo-300 px-3 py-2 text-xs font-semibold text-indigo-700 disabled:opacity-50">
+              {loadingGroundingPreview ? "Preparing preview..." : "Preview export"}
+            </button>
+            <button type="button" onClick={() => exportGroundingHistory("csv")} disabled={!groundingExportPreview || exportingGroundingHistory} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
               {exportingGroundingHistory ? "Exporting..." : "Export CSV"}
             </button>
-            <button type="button" onClick={() => exportGroundingHistory("json")} disabled={exportingGroundingHistory} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+            <button type="button" onClick={() => exportGroundingHistory("json")} disabled={!groundingExportPreview || exportingGroundingHistory} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
               {exportingGroundingHistory ? "Exporting..." : "Export JSON"}
             </button>
           </div>
         </div>
+          {groundingExportPreview && (
+            <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/50 p-3">
+              <h3 className="text-sm font-semibold text-slate-800">Export preview</h3>
+              <p className="mt-1 text-xs text-slate-600">Review the matching record counts and filters before downloading. Preview does not create an export file.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="rounded-md bg-white p-2"><p className="text-xs text-slate-500">Events</p><p className="text-lg font-semibold">{groundingExportPreview.eventCount}</p></div>
+                <div className="rounded-md bg-white p-2"><p className="text-xs text-slate-500">Evaluations</p><p className="text-lg font-semibold">{groundingExportPreview.evaluationCount}</p></div>
+                <div className="rounded-md bg-white p-2"><p className="text-xs text-slate-500">Decisions</p><p className="text-lg font-semibold">{groundingExportPreview.decisionSentenceCount}</p></div>
+                <div className="rounded-md bg-white p-2"><p className="text-xs text-slate-500">Approved</p><p className="text-lg font-semibold">{groundingExportPreview.approvedCount}</p></div>
+                <div className="rounded-md bg-white p-2"><p className="text-xs text-slate-500">Flagged</p><p className="text-lg font-semibold">{groundingExportPreview.flaggedCount}</p></div>
+                <div className="rounded-md bg-white p-2"><p className="text-xs text-slate-500">Corrections</p><p className="text-lg font-semibold">{groundingExportPreview.correctionRequestedCount}</p></div>
+              </div>
+              <p className="mt-2 text-xs text-slate-600">Filters: {groundingExportPreview.filters.startDate || "Any date"} to {groundingExportPreview.filters.endDate || "Any date"} · Evaluation: {groundingExportPreview.filters.evaluationAuditId || "All"} · Decision: {groundingExportPreview.filters.decisionType}</p>
+              <button type="button" onClick={() => setGroundingExportPreview(null)} className="mt-2 text-xs font-semibold text-slate-600 underline">Clear preview</button>
+            </div>
+          )}
         {groundingAuditHistory.length > 0 ? (
           <div className="mt-4 space-y-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
