@@ -1,6 +1,7 @@
 export const DEFAULT_ADMIN_SETTINGS = [
   { settingKey: "security.login_attempt_limit", settingValue: "5", valueType: "INTEGER", category: "SECURITY" },
   { settingKey: "security.registration_attempt_limit", settingValue: "5", valueType: "INTEGER", category: "SECURITY" },
+  { settingKey: "notifications.retention_days", settingValue: "90", valueType: "INTEGER", category: "NOTIFICATIONS" },
 ];
 
 export function initializeAdminSettingsSchema(db) {
