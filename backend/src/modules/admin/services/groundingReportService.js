@@ -352,6 +352,12 @@ export function getAdminNotificationDeliveryHealth(database = db) {
     WHERE status = 'FAILED' AND suppressed_at IS NULL
     ORDER BY id DESC LIMIT 10
   `).all();
+  const exhaustedItems = database.prepare(`
+    SELECT id, event_key, notification_type, attempts, last_error, created_at
+    FROM admin_notification_outbox
+    WHERE status = 'FAILED' AND suppressed_at IS NULL AND attempts >= 8
+    ORDER BY id DESC LIMIT 10
+  `).all();
   const backlog = database.prepare(`
     SELECT
       SUM(CASE WHEN status = 'PENDING' AND next_attempt_at <= CURRENT_TIMESTAMP
@@ -368,6 +374,7 @@ export function getAdminNotificationDeliveryHealth(database = db) {
   return {
     counts,
     failedItems,
+    exhaustedItems,
     backlog: {
       duePending: Number(backlog?.duePending || 0),
       retryableFailed: Number(backlog?.retryableFailed || 0),
@@ -375,6 +382,59 @@ export function getAdminNotificationDeliveryHealth(database = db) {
       oldestOutstandingAt: backlog?.oldestOutstandingAt || null,
     },
   };
+}
+
+export function retryExhaustedAdminNotificationDeliveries(actorUserId, input = {}, options = {}) {
+  const database = options.database || db;
+  const audit = options.recordAuditEvent || recordAuditEvent;
+  const ids = Array.isArray(input.ids) ? [...new Set(input.ids)] : [];
+  const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+  if (!ids.length || ids.length > 10 ||
+      ids.some((id) => !Number.isSafeInteger(id) || id < 1) ||
+      reason.length < 10 || reason.length > 500) {
+    const error = new Error("Select 1–10 valid notification IDs and provide a recovery reason (10–500 characters).");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const recover = database.transaction(() => {
+    const placeholders = ids.map(() => "?").join(", ");
+    const eligible = database.prepare(`
+      SELECT id, event_key, attempts
+      FROM admin_notification_outbox
+      WHERE id IN (${placeholders})
+        AND status = 'FAILED'
+        AND suppressed_at IS NULL
+        AND attempts >= 8
+    `).all(...ids);
+    if (eligible.length !== ids.length) {
+      const error = new Error("One or more selected notifications are no longer eligible for manual recovery. Refresh the delivery health and try again.");
+      error.statusCode = 409;
+      throw error;
+    }
+    const updated = database.prepare(`
+      UPDATE admin_notification_outbox
+      SET status = 'PENDING', attempts = 0, next_attempt_at = CURRENT_TIMESTAMP,
+          last_error = NULL
+      WHERE id IN (${placeholders})
+        AND status = 'FAILED'
+        AND suppressed_at IS NULL
+        AND attempts >= 8
+    `).run(...ids);
+    if (updated.changes !== ids.length) {
+      const error = new Error("The selected notifications changed during recovery. Refresh and try again.");
+      error.statusCode = 409;
+      throw error;
+    }
+    audit({
+      actorUserId,
+      action: "ADMIN_NOTIFICATION_EXHAUSTED_DELIVERY_MANUALLY_REQUEUED",
+      entityType: "ADMIN_NOTIFICATION_OUTBOX",
+      metadata: { notificationIds: ids, eventKeys: eligible.map((item) => item.event_key), reason },
+    });
+    return { queued: updated.changes, notificationIds: ids };
+  }).immediate();
+  return recover;
 }
 
 export function retryFailedAdminNotificationDeliveries(actorUserId, options = {}) {
