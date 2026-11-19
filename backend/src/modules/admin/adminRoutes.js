@@ -14,7 +14,7 @@ import { testAiProvider } from "../../utils/testAiProvider.js";
 import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
 import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
 import { recordAuditEvent } from "./services/auditLogService.js";
-import { createGroundingReportSchedule, deleteReadAdminNotifications, getAdminNotificationDeliveryHealth, getGroundingReportRun, listAdminNotifications, listGroundingReportSchedules, listGroundingReportRuns, markAdminNotificationRead, markAllAdminNotificationsRead, retryFailedAdminNotificationDeliveries, setGroundingReportNotificationPreference, setGroundingReportScheduleEnabled } from "./services/groundingReportService.js";
+import { createGroundingReportSchedule, deleteReadAdminNotifications, getAdminNotificationDeliveryHealth, getAdminNotificationPreferences, getGroundingReportRun, listAdminNotifications, listGroundingReportSchedules, listGroundingReportRuns, markAdminNotificationRead, markAllAdminNotificationsRead, retryFailedAdminNotificationDeliveries, setGroundingReportNotificationPreference, setGroundingReportScheduleEnabled, updateAdminNotificationPreference } from "./services/groundingReportService.js";
 import { getApprovalRequests } from "../approvals/services/approvalService.js";
 import { approvalListQuerySchema, parseApprovalPayload } from "../approvals/approvalValidators.js";
 import { BadRequestError } from "../../core/errors/AppError.js";
@@ -1539,6 +1539,20 @@ router.get(
 );
 
 // In-app notifications for the authenticated Master Admin.
+router.get("/notifications/preferences", requirePermission("audit_logs.read"), (req, res) => {
+  return res.status(200).json({ success: true, data: getAdminNotificationPreferences(req.user.id) });
+});
+
+router.patch("/notifications/preferences/:notificationType", requirePermission("audit_logs.read"), (req, res, next) => {
+  try {
+    const data = updateAdminNotificationPreference(req.user.id, req.params.notificationType, req.body || {});
+    return res.status(200).json({ success: true, message: "Notification preference updated.", data });
+  } catch (error) {
+    if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message });
+    next(error);
+  }
+});
+
 router.get("/notifications/delivery-health", requirePermission("audit_logs.read"), (req, res) => {
   return res.status(200).json({ success: true, data: getAdminNotificationDeliveryHealth() });
 });
