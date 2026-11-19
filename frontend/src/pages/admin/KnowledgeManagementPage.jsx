@@ -37,6 +37,7 @@ export default function KnowledgeManagementPage() {
   const [groundingResult, setGroundingResult] = useState(null);
   const [groundingDecisionNotes, setGroundingDecisionNotes] = useState({});
   const [groundingDecisionStatus, setGroundingDecisionStatus] = useState({});
+  const [groundingRevisionChoices, setGroundingRevisionChoices] = useState({});
   const [savingGroundingDecision, setSavingGroundingDecision] = useState(false);
   const [evaluatingGrounding, setEvaluatingGrounding] = useState(false);
   const [groundingAuditHistory, setGroundingAuditHistory] = useState([]);
@@ -160,6 +161,7 @@ export default function KnowledgeManagementPage() {
       setGroundingResult(result.data);
       setGroundingDecisionNotes({});
       setGroundingDecisionStatus({});
+      setGroundingRevisionChoices({});
       setNotice({ type: "success", message: "Grounding heuristic completed. Review flagged sentences manually." });
     } catch (error) {
       setNotice({ type: "error", message: error.message });
@@ -185,8 +187,37 @@ export default function KnowledgeManagementPage() {
           note: groundingDecisionNotes[sentenceNumber] || "",
         },
       });
-      setGroundingDecisionStatus((current) => ({ ...current, [sentenceNumber]: decision }));
+      setGroundingDecisionStatus((current) => ({ ...current, [sentenceNumber]: { decision, auditId: result.data?.decisionAuditId } }));
       setNotice({ type: "success", message: "Sentence " + sentenceNumber + ": " + decision.replaceAll("_", " ") + " decision recorded." });
+      await loadGroundingAuditHistory(1);
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setSavingGroundingDecision(false);
+    }
+  }
+
+  async function reviseGroundingDecision(sentenceNumber, decision) {
+    const current = groundingDecisionStatus[sentenceNumber];
+    if (!groundingResult?.evaluationAuditId || !current?.auditId) {
+      setNotice({ type: "error", message: "The current decision reference is unavailable. Refresh the evaluation before revising." });
+      return;
+    }
+    setSavingGroundingDecision(true);
+    setNotice(null);
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/decisions/revise", {
+        method: "POST",
+        body: {
+          evaluationAuditId: groundingResult.evaluationAuditId,
+          sentenceNumber,
+          previousDecisionAuditId: current.auditId,
+          decision,
+          note: groundingDecisionNotes[sentenceNumber] || "",
+        },
+      });
+      setGroundingDecisionStatus((items) => ({ ...items, [sentenceNumber]: { decision, auditId: result.data?.revisionAuditId } }));
+      setNotice({ type: "success", message: "Sentence " + sentenceNumber + " decision revised. Previous audit history is preserved." });
       await loadGroundingAuditHistory(1);
     } catch (error) {
       setNotice({ type: "error", message: error.message });
@@ -438,9 +469,17 @@ export default function KnowledgeManagementPage() {
               <input maxLength={500} value={groundingDecisionNotes[item.sentenceNumber] || ""} onChange={(event) => setGroundingDecisionNotes((current) => ({ ...current, [item.sentenceNumber]: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" placeholder="Add a short reason or correction note" />
             </label>
             {groundingDecisionStatus[item.sentenceNumber] ? (
-              <p className="mt-3 rounded-lg bg-slate-50 p-2 text-xs font-semibold text-slate-700">
-                Decision recorded: {groundingDecisionStatus[item.sentenceNumber].replaceAll("_", " ")}
-              </p>
+              <div className="mt-3 rounded-lg bg-slate-50 p-3">
+                <p className="text-xs font-semibold text-slate-700">Current decision: {groundingDecisionStatus[item.sentenceNumber].decision.replaceAll("_", " ")}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <select value={groundingRevisionChoices[item.sentenceNumber] || "FLAGGED"} onChange={(event) => setGroundingRevisionChoices((current) => ({ ...current, [item.sentenceNumber]: event.target.value }))} className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
+                    <option value="APPROVED">APPROVED</option>
+                    <option value="FLAGGED">FLAGGED</option>
+                    <option value="CORRECTION_REQUESTED">CORRECTION_REQUESTED</option>
+                  </select>
+                  <button type="button" disabled={savingGroundingDecision || groundingRevisionChoices[item.sentenceNumber] === groundingDecisionStatus[item.sentenceNumber].decision} onClick={() => reviseGroundingDecision(item.sentenceNumber, groundingRevisionChoices[item.sentenceNumber] || "FLAGGED")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-50">Revise decision</button>
+                </div>
+              </div>
             ) : (
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" disabled={savingGroundingDecision || !groundingResult.evaluationAuditId} onClick={() => recordGroundingDecision(item.sentenceNumber, "APPROVED")} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-800 disabled:opacity-50">Approve sentence</button>
