@@ -51,6 +51,24 @@ export function initializeGroundingReportSchema(database = db) {
     );
     CREATE INDEX IF NOT EXISTS idx_admin_notifications_user
       ON admin_notifications(user_id, is_read, created_at DESC);
+    CREATE TABLE IF NOT EXISTS admin_notification_outbox (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_key TEXT NOT NULL UNIQUE,
+      user_id INTEGER NOT NULL,
+      notification_type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      metadata_json TEXT NOT NULL DEFAULT '{}',
+      status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING', 'DELIVERED', 'FAILED')),
+      attempts INTEGER NOT NULL DEFAULT 0,
+      next_attempt_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      last_error TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      delivered_at TEXT,
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_admin_notification_outbox_due
+      ON admin_notification_outbox(status, next_attempt_at, attempts);
   `);
   const scheduleColumns = database.prepare("PRAGMA table_info(grounding_report_schedules)").all();
   if (!scheduleColumns.some((column) => column.name === "notify_in_app")) {
@@ -145,6 +163,91 @@ export function setGroundingReportNotificationPreference(scheduleId, enabled, ac
   recordAuditEvent({ actorUserId, action: enabled ? "GROUNDING_REPORT_NOTIFICATIONS_ENABLED" : "GROUNDING_REPORT_NOTIFICATIONS_DISABLED",
     entityType: "GROUNDING_REPORT_SCHEDULE", entityId: String(scheduleId), metadata: {} });
   return parseSchedule(db.prepare("SELECT * FROM grounding_report_schedules WHERE id = ?").get(scheduleId));
+}
+
+export function processPendingAdminNotificationDeliveries(now = new Date(), options = {}) {
+  const maxAttempts = 8;
+  const batchSize = Math.max(1, Math.min(50, Number(options.limit) || 20));
+  const due = db.prepare(`
+    SELECT id FROM admin_notification_outbox
+    WHERE status IN ('PENDING', 'FAILED')
+      AND attempts < ?
+      AND next_attempt_at <= ?
+    ORDER BY id ASC LIMIT ?
+  `).all(maxAttempts, now.toISOString(), batchSize);
+  let delivered = 0;
+  let failed = 0;
+
+  for (const item of due) {
+    try {
+      const deliver = db.transaction(() => {
+        const event = db.prepare("SELECT * FROM admin_notification_outbox WHERE id = ?").get(item.id);
+        if (!event || event.status === "DELIVERED" || event.attempts >= maxAttempts) return false;
+        const result = db.prepare(`
+          INSERT INTO admin_notifications
+            (user_id, notification_type, title, message, metadata_json)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(event.user_id, event.notification_type, event.title, event.message, event.metadata_json);
+        db.prepare(`
+          UPDATE admin_notification_outbox
+          SET status = 'DELIVERED', attempts = attempts + 1,
+              delivered_at = CURRENT_TIMESTAMP, last_error = NULL
+          WHERE id = ? AND status != 'DELIVERED'
+        `).run(event.id);
+        recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_CREATED",
+          entityType: "ADMIN_NOTIFICATION", entityId: String(result.lastInsertRowid),
+          metadata: { notificationType: event.notification_type, recipientUserId: event.user_id,
+            outboxId: event.id, eventKey: event.event_key } });
+        db.prepare(`
+          DELETE FROM admin_notifications
+          WHERE user_id = ? AND id NOT IN (
+            SELECT id FROM admin_notifications WHERE user_id = ? ORDER BY id DESC LIMIT 200
+          )
+        `).run(event.user_id, event.user_id);
+        return true;
+      });
+      if (deliver()) delivered += 1;
+    } catch (error) {
+      const current = db.prepare("SELECT attempts FROM admin_notification_outbox WHERE id = ?").get(item.id);
+      const attempts = Number(current?.attempts || 0) + 1;
+      const delaySeconds = Math.min(3600, 60 * (2 ** Math.min(attempts - 1, 6)));
+      const safeError = String(error?.message || "Notification delivery failed").slice(0, 300);
+      db.prepare(`
+        UPDATE admin_notification_outbox
+        SET status = 'FAILED', attempts = ?, next_attempt_at = datetime('now', '+' || ? || ' seconds'),
+            last_error = ?
+        WHERE id = ? AND status != 'DELIVERED'
+      `).run(attempts, delaySeconds, safeError, item.id);
+      recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_DELIVERY_FAILED",
+        entityType: "ADMIN_NOTIFICATION_OUTBOX", entityId: String(item.id),
+        metadata: { attempts, retryInSeconds: delaySeconds, error: safeError } });
+      failed += 1;
+    }
+  }
+  return { processed: due.length, delivered, failed };
+}
+
+export function getAdminNotificationDeliveryHealth() {
+  const rows = db.prepare(`
+    SELECT status, COUNT(*) AS count FROM admin_notification_outbox GROUP BY status
+  `).all();
+  const counts = { pending: 0, delivered: 0, failed: 0 };
+  for (const row of rows) counts[row.status.toLowerCase()] = Number(row.count);
+  const failedItems = db.prepare(`
+    SELECT id, event_key, notification_type, attempts, next_attempt_at, last_error, created_at
+    FROM admin_notification_outbox
+    WHERE status = 'FAILED' ORDER BY id DESC LIMIT 10
+  `).all();
+  return { counts, failedItems };
+}
+
+export function retryFailedAdminNotificationDeliveries() {
+  const result = db.prepare(`
+    UPDATE admin_notification_outbox
+    SET status = 'PENDING', attempts = 0, next_attempt_at = CURRENT_TIMESTAMP, last_error = NULL
+    WHERE status = 'FAILED'
+  `).run();
+  return { queued: result.changes };
 }
 
 export function listAdminNotifications(userId, options = {}) {
@@ -311,25 +414,15 @@ export function runDueGroundingReports(now = new Date()) {
         VALUES (?, ?, ?, ?)
       `).run(row.id, periodStart, periodEnd, JSON.stringify(report));
       if (row.notify_in_app && row.created_by) {
-        const notificationResult = db.prepare(`
-          INSERT INTO admin_notifications
-            (user_id, notification_type, title, message, metadata_json)
-          VALUES (?, 'GROUNDING_REPORT_READY', ?, ?, ?)
-        `).run(row.created_by, "Scheduled grounding report is ready",
-          `Your report for "${row.name}" has been generated.`,
-          JSON.stringify({ scheduleId: row.id, reportRunId: Number(runResult.lastInsertRowid) }));
-        recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_CREATED",
-          entityType: "ADMIN_NOTIFICATION", entityId: String(notificationResult.lastInsertRowid),
-          metadata: { notificationType: "GROUNDING_REPORT_READY", recipientUserId: row.created_by,
-            scheduleId: row.id, reportRunId: Number(runResult.lastInsertRowid) } });
+        const reportRunId = Number(runResult.lastInsertRowid);
+        const eventKey = `GROUNDING_REPORT_READY:${row.id}:${reportRunId}`;
         db.prepare(`
-          DELETE FROM admin_notifications
-          WHERE user_id = ?
-            AND id NOT IN (
-              SELECT id FROM admin_notifications
-              WHERE user_id = ? ORDER BY id DESC LIMIT 200
-            )
-        `).run(row.created_by, row.created_by);
+          INSERT OR IGNORE INTO admin_notification_outbox
+            (event_key, user_id, notification_type, title, message, metadata_json)
+          VALUES (?, ?, 'GROUNDING_REPORT_READY', ?, ?, ?)
+        `).run(eventKey, row.created_by, "Scheduled grounding report is ready",
+          `Your report for "${row.name}" has been generated.`,
+          JSON.stringify({ scheduleId: row.id, reportRunId }));
       }
       db.prepare(`
         UPDATE grounding_report_schedules
