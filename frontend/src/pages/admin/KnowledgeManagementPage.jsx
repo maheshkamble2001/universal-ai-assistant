@@ -561,16 +561,16 @@ export default function KnowledgeManagementPage() {
           </div>
           <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs font-medium text-slate-600">From date
-              <input type="date" value={groundingExportFilters.startDate} max={groundingExportFilters.endDate || undefined} onChange={(event) => setGroundingExportFilters((current) => ({ ...current, startDate: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/>
+              <input type="date" value={groundingExportFilters.startDate} max={groundingExportFilters.endDate || undefined} onChange={(event) => { setGroundingExportPreview(null); setGroundingExportFilters((current) => ({ ...current, startDate: event.target.value })); }} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/>
             </label>
             <label className="text-xs font-medium text-slate-600">To date
-              <input type="date" value={groundingExportFilters.endDate} min={groundingExportFilters.startDate || undefined} onChange={(event) => setGroundingExportFilters((current) => ({ ...current, endDate: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/>
+              <input type="date" value={groundingExportFilters.endDate} min={groundingExportFilters.startDate || undefined} onChange={(event) => { setGroundingExportPreview(null); setGroundingExportFilters((current) => ({ ...current, endDate: event.target.value })); }} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/>
             </label>
             <label className="text-xs font-medium text-slate-600">Evaluation audit ID
-              <input type="number" min="1" step="1" value={groundingExportFilters.evaluationAuditId} onChange={(event) => setGroundingExportFilters((current) => ({ ...current, evaluationAuditId: event.target.value }))} placeholder="All evaluations" className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/>
+              <input type="number" min="1" step="1" value={groundingExportFilters.evaluationAuditId} onChange={(event) => { setGroundingExportPreview(null); setGroundingExportFilters((current) => ({ ...current, evaluationAuditId: event.target.value })); }} placeholder="All evaluations" className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/>
             </label>
             <label className="text-xs font-medium text-slate-600">Decision type
-              <select value={groundingExportFilters.decisionType} onChange={(event) => setGroundingExportFilters((current) => ({ ...current, decisionType: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">
+              <select value={groundingExportFilters.decisionType} onChange={(event) => { setGroundingExportPreview(null); setGroundingExportFilters((current) => ({ ...current, decisionType: event.target.value })); }} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">
                 <option value="ALL">All decisions</option>
                 <option value="APPROVED">Approved</option>
                 <option value="FLAGGED">Flagged</option>
