@@ -35,6 +35,8 @@ export default function KnowledgeManagementPage() {
   const [groundingQuery, setGroundingQuery] = useState("");
   const [groundingAnswer, setGroundingAnswer] = useState("");
   const [groundingResult, setGroundingResult] = useState(null);
+  const [groundingDecisionNotes, setGroundingDecisionNotes] = useState({});
+  const [savingGroundingDecision, setSavingGroundingDecision] = useState(false);
   const [evaluatingGrounding, setEvaluatingGrounding] = useState(false);
   const [groundingAuditHistory, setGroundingAuditHistory] = useState([]);
   const [groundingAuditPagination, setGroundingAuditPagination] = useState(null);
@@ -153,11 +155,38 @@ export default function KnowledgeManagementPage() {
         body: { query: groundingQuery, answer: groundingAnswer },
       });
       setGroundingResult(result.data);
+      setGroundingDecisionNotes({});
       setNotice({ type: "success", message: "Grounding heuristic completed. Review flagged sentences manually." });
     } catch (error) {
       setNotice({ type: "error", message: error.message });
     } finally {
       setEvaluatingGrounding(false);
+    }
+  }
+
+  async function recordGroundingDecision(sentenceNumber, decision) {
+    if (!groundingResult?.evaluationAuditId) {
+      setNotice({ type: "error", message: "This evaluation has no audit reference. Run the evaluation again before recording a decision." });
+      return;
+    }
+    setSavingGroundingDecision(true);
+    setNotice(null);
+    try {
+      await apiRequest("/admin/knowledge/answer-grounding/decisions", {
+        method: "POST",
+        body: {
+          evaluationAuditId: groundingResult.evaluationAuditId,
+          sentenceNumber,
+          decision,
+          note: groundingDecisionNotes[sentenceNumber] || "",
+        },
+      });
+      setNotice({ type: "success", message: "Sentence " + sentenceNumber + ": " + decision.replaceAll("_", " ") + " decision recorded." });
+      await loadGroundingAuditHistory(1);
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setSavingGroundingDecision(false);
     }
   }
 
@@ -376,6 +405,15 @@ export default function KnowledgeManagementPage() {
                 ))}
               </ul>
             )}
+            <label className="mt-3 block text-xs font-medium text-slate-700">
+              Admin review note (optional)
+              <input maxLength={500} value={groundingDecisionNotes[item.sentenceNumber] || ""} onChange={(event) => setGroundingDecisionNotes((current) => ({ ...current, [item.sentenceNumber]: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" placeholder="Add a short reason or correction note" />
+            </label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" disabled={savingGroundingDecision || !groundingResult.evaluationAuditId} onClick={() => recordGroundingDecision(item.sentenceNumber, "APPROVED")} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-800 disabled:opacity-50">Approve sentence</button>
+              <button type="button" disabled={savingGroundingDecision || !groundingResult.evaluationAuditId} onClick={() => recordGroundingDecision(item.sentenceNumber, "FLAGGED")} className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-800 disabled:opacity-50">Flag for review</button>
+              <button type="button" disabled={savingGroundingDecision || !groundingResult.evaluationAuditId} onClick={() => recordGroundingDecision(item.sentenceNumber, "CORRECTION_REQUESTED")} className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-800 disabled:opacity-50">Request correction</button>
+            </div>
           </article>)}
         </div>}
       </section>
