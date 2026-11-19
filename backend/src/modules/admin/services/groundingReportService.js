@@ -69,6 +69,15 @@ export function initializeGroundingReportSchema(database = db) {
     );
     CREATE INDEX IF NOT EXISTS idx_admin_notification_outbox_due
       ON admin_notification_outbox(status, next_attempt_at, attempts);
+    CREATE TABLE IF NOT EXISTS admin_notification_preferences (
+      user_id INTEGER NOT NULL,
+      notification_type TEXT NOT NULL,
+      is_enabled INTEGER NOT NULL DEFAULT 1 CHECK(is_enabled IN (0, 1)),
+      muted_until TEXT,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY(user_id, notification_type),
+      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
   const scheduleColumns = database.prepare("PRAGMA table_info(grounding_report_schedules)").all();
   if (!scheduleColumns.some((column) => column.name === "notify_in_app")) {
@@ -163,6 +172,74 @@ export function setGroundingReportNotificationPreference(scheduleId, enabled, ac
   recordAuditEvent({ actorUserId, action: enabled ? "GROUNDING_REPORT_NOTIFICATIONS_ENABLED" : "GROUNDING_REPORT_NOTIFICATIONS_DISABLED",
     entityType: "GROUNDING_REPORT_SCHEDULE", entityId: String(scheduleId), metadata: {} });
   return parseSchedule(db.prepare("SELECT * FROM grounding_report_schedules WHERE id = ?").get(scheduleId));
+}
+
+const ADMIN_NOTIFICATION_TYPES = [
+  { type: "GROUNDING_REPORT_READY", label: "Scheduled grounding reports" },
+];
+
+export function getAdminNotificationPreferences(userId) {
+  const rows = db.prepare(`
+    SELECT notification_type, is_enabled, muted_until, updated_at
+    FROM admin_notification_preferences WHERE user_id = ?
+  `).all(userId);
+  const byType = new Map(rows.map((row) => [row.notification_type, row]));
+  return ADMIN_NOTIFICATION_TYPES.map((item) => {
+    const row = byType.get(item.type);
+    return {
+      notificationType: item.type,
+      label: item.label,
+      enabled: row ? Boolean(row.is_enabled) : true,
+      mutedUntil: row?.muted_until || null,
+      updatedAt: row?.updated_at || null,
+    };
+  });
+}
+
+export function updateAdminNotificationPreference(userId, notificationType, input = {}) {
+  if (!ADMIN_NOTIFICATION_TYPES.some((item) => item.type === notificationType)) {
+    const error = new Error("Unsupported notification type.");
+    error.statusCode = 400;
+    throw error;
+  }
+  if (typeof input.enabled !== "boolean") {
+    const error = new Error("Notification enabled must be a boolean.");
+    error.statusCode = 400;
+    throw error;
+  }
+  let mutedUntil = null;
+  if (input.mutedUntil !== undefined && input.mutedUntil !== null && input.mutedUntil !== "") {
+    const parsed = new Date(input.mutedUntil);
+    const now = Date.now();
+    if (!Number.isFinite(parsed.getTime()) || parsed.getTime() <= now || parsed.getTime() > now + 30 * 24 * 60 * 60 * 1000) {
+      const error = new Error("Mute expiry must be a future date within 30 days.");
+      error.statusCode = 400;
+      throw error;
+    }
+    mutedUntil = parsed.toISOString();
+  }
+  db.prepare(`
+    INSERT INTO admin_notification_preferences (user_id, notification_type, is_enabled, muted_until)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id, notification_type) DO UPDATE SET
+      is_enabled = excluded.is_enabled,
+      muted_until = excluded.muted_until,
+      updated_at = CURRENT_TIMESTAMP
+  `).run(userId, notificationType, input.enabled ? 1 : 0, mutedUntil);
+  recordAuditEvent({ actorUserId: userId, action: "ADMIN_NOTIFICATION_PREFERENCE_UPDATED",
+    entityType: "ADMIN_NOTIFICATION_PREFERENCE", entityId: notificationType,
+    metadata: { enabled: input.enabled, mutedUntil } });
+  return getAdminNotificationPreferences(userId);
+}
+
+function isNotificationAllowed(userId, notificationType, now = new Date()) {
+  const preference = db.prepare(`
+    SELECT is_enabled, muted_until FROM admin_notification_preferences
+    WHERE user_id = ? AND notification_type = ?
+  `).get(userId, notificationType);
+  if (!preference) return true;
+  if (!preference.is_enabled) return false;
+  return !preference.muted_until || new Date(preference.muted_until).getTime() <= now.getTime();
 }
 
 export function processPendingAdminNotificationDeliveries(now = new Date(), options = {}) {
@@ -420,17 +497,24 @@ export function runDueGroundingReports(now = new Date()) {
       if (row.notify_in_app && row.created_by) {
         const reportRunId = Number(runResult.lastInsertRowid);
         const eventKey = `GROUNDING_REPORT_READY:${row.id}:${reportRunId}`;
-        const queued = db.prepare(`
-          INSERT OR IGNORE INTO admin_notification_outbox
-            (event_key, user_id, notification_type, title, message, metadata_json)
-          VALUES (?, ?, 'GROUNDING_REPORT_READY', ?, ?, ?)
-        `).run(eventKey, row.created_by, "Scheduled grounding report is ready",
-          `Your report for "${row.name}" has been generated.`,
-          JSON.stringify({ scheduleId: row.id, reportRunId }));
-        if (queued.changes > 0) {
-          recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_QUEUED",
-            entityType: "ADMIN_NOTIFICATION_OUTBOX", entityId: String(queued.lastInsertRowid),
-            metadata: { eventKey, notificationType: "GROUNDING_REPORT_READY", recipientUserId: row.created_by } });
+        if (!isNotificationAllowed(row.created_by, "GROUNDING_REPORT_READY")) {
+          recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_SUPPRESSED_BY_PREFERENCE",
+            entityType: "ADMIN_NOTIFICATION_PREFERENCE",
+            entityId: "GROUNDING_REPORT_READY",
+            metadata: { recipientUserId: row.created_by, scheduleId: row.id, reportRunId } });
+        } else {
+          const queued = db.prepare(`
+            INSERT OR IGNORE INTO admin_notification_outbox
+              (event_key, user_id, notification_type, title, message, metadata_json)
+            VALUES (?, ?, 'GROUNDING_REPORT_READY', ?, ?, ?)
+          `).run(eventKey, row.created_by, "Scheduled grounding report is ready",
+            `Your report for "${row.name}" has been generated.`,
+            JSON.stringify({ scheduleId: row.id, reportRunId }));
+          if (queued.changes > 0) {
+            recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_QUEUED",
+              entityType: "ADMIN_NOTIFICATION_OUTBOX", entityId: String(queued.lastInsertRowid),
+              metadata: { eventKey, notificationType: "GROUNDING_REPORT_READY", recipientUserId: row.created_by } });
+          }
         }
       }
       db.prepare(`
