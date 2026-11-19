@@ -47,6 +47,7 @@ export default function KnowledgeManagementPage() {
   const [groundingAuditPagination, setGroundingAuditPagination] = useState(null);
   const [loadingGroundingAudit, setLoadingGroundingAudit] = useState(false);
   const [exportingGroundingHistory, setExportingGroundingHistory] = useState(false);
+  const [groundingExportFilters, setGroundingExportFilters] = useState({ startDate: "", endDate: "", evaluationAuditId: "", decisionType: "ALL" });
   const [groundingAuditTypeFilter, setGroundingAuditTypeFilter] = useState("ALL");
   const [groundingAuditSearch, setGroundingAuditSearch] = useState("");
   const [notice, setNotice] = useState(null);
@@ -255,7 +256,12 @@ export default function KnowledgeManagementPage() {
     try {
       const token = sessionStorage.getItem("accessToken");
       if (!token) throw new Error("Please log in to continue.");
-      const endpoint = API_BASE_URL + "/admin/knowledge/answer-grounding/history/export?format=" + format;
+      const params = new URLSearchParams({ format });
+      if (groundingExportFilters.startDate) params.set("startDate", groundingExportFilters.startDate);
+      if (groundingExportFilters.endDate) params.set("endDate", groundingExportFilters.endDate);
+      if (groundingExportFilters.evaluationAuditId) params.set("evaluationAuditId", groundingExportFilters.evaluationAuditId);
+      if (groundingExportFilters.decisionType !== "ALL") params.set("decisionType", groundingExportFilters.decisionType);
+      const endpoint = API_BASE_URL + "/admin/knowledge/answer-grounding/history/export?" + params.toString();
       const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
       if (!response.ok) {
         const contentType = response.headers.get("content-type") || "";
@@ -527,7 +533,27 @@ export default function KnowledgeManagementPage() {
             <h2 className="font-semibold text-slate-900">Answer grounding audit history</h2>
             <p className="mt-1 text-xs text-slate-500">Review recent grounding evaluation events. Original questions and answers are not stored in this history.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="text-xs font-medium text-slate-600">From date
+              <input type="date" value={groundingExportFilters.startDate} max={groundingExportFilters.endDate || undefined} onChange={(event) => setGroundingExportFilters((current) => ({ ...current, startDate: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/>
+            </label>
+            <label className="text-xs font-medium text-slate-600">To date
+              <input type="date" value={groundingExportFilters.endDate} min={groundingExportFilters.startDate || undefined} onChange={(event) => setGroundingExportFilters((current) => ({ ...current, endDate: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/>
+            </label>
+            <label className="text-xs font-medium text-slate-600">Evaluation audit ID
+              <input type="number" min="1" step="1" value={groundingExportFilters.evaluationAuditId} onChange={(event) => setGroundingExportFilters((current) => ({ ...current, evaluationAuditId: event.target.value }))} placeholder="All evaluations" className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"/>
+            </label>
+            <label className="text-xs font-medium text-slate-600">Decision type
+              <select value={groundingExportFilters.decisionType} onChange={(event) => setGroundingExportFilters((current) => ({ ...current, decisionType: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm">
+                <option value="ALL">All decisions</option>
+                <option value="APPROVED">Approved</option>
+                <option value="FLAGGED">Flagged</option>
+                <option value="CORRECTION_REQUESTED">Correction requested</option>
+              </select>
+            </label>
+            <p className="text-xs text-slate-500 sm:col-span-2 lg:col-span-4">These filters apply to both CSV and JSON exports. Leave a field empty to include all matching records for that filter.</p>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => loadGroundingAuditHistory(1)} disabled={loadingGroundingAudit || exportingGroundingHistory} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
               {loadingGroundingAudit ? "Loading..." : "Load audit history"}
             </button>
