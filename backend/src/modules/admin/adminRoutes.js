@@ -1623,10 +1623,10 @@ router.get("/knowledge/answer-grounding/reports/schedules/:id/runs/:runId/export
       entityType: "GROUNDING_REPORT_SCHEDULE", entityId: String(scheduleId),
       metadata: { reportRunId: runId, format } });
     if (format === "csv") {
-      const csv = ["Field,Value", ...rows.map(([key, value]) => `${csvCell(key)},${csvCell(value)}`)].join("\\r\\n");
+      const csv = ["Field,Value", ...rows.map(([key, value]) => `${csvCell(key)},${csvCell(value)}`)].join("\r\n");
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
       res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-      return res.status(200).send("\\uFEFF" + csv);
+      return res.status(200).send("\uFEFF" + csv);
     }
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
