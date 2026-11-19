@@ -14,7 +14,7 @@ import { testAiProvider } from "../../utils/testAiProvider.js";
 import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
 import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
 import { recordAuditEvent } from "./services/auditLogService.js";
-import { createGroundingReportSchedule, getGroundingReportRun, listGroundingReportSchedules, listGroundingReportRuns, setGroundingReportScheduleEnabled } from "./services/groundingReportService.js";
+import { createGroundingReportSchedule, getGroundingReportRun, listAdminNotifications, listGroundingReportSchedules, listGroundingReportRuns, markAdminNotificationRead, setGroundingReportNotificationPreference, setGroundingReportScheduleEnabled } from "./services/groundingReportService.js";
 import { getApprovalRequests } from "../approvals/services/approvalService.js";
 import { approvalListQuerySchema, parseApprovalPayload } from "../approvals/approvalValidators.js";
 import { BadRequestError } from "../../core/errors/AppError.js";
@@ -1537,6 +1537,29 @@ router.get(
     }
   }
 );
+
+// In-app notifications for the authenticated Master Admin.
+router.get("/notifications", requirePermission("audit_logs.read"), (req, res) => {
+  return res.status(200).json({ success: true, data: listAdminNotifications(req.user.id, req.query.limit) });
+});
+
+router.patch("/notifications/:id/read", requirePermission("audit_logs.read"), (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid notification ID." });
+  const updated = markAdminNotificationRead(id, req.user.id);
+  if (!updated) return res.status(404).json({ success: false, message: "Notification not found." });
+  return res.status(200).json({ success: true, message: "Notification marked as read." });
+});
+
+router.patch("/knowledge/answer-grounding/reports/schedules/:id/notifications", requirePermission("audit_logs.read"), (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1 || typeof req.body?.enabled !== "boolean") {
+    return res.status(400).json({ success: false, message: "Provide a valid schedule ID and enabled boolean." });
+  }
+  const schedule = setGroundingReportNotificationPreference(id, req.body.enabled, req.user.id);
+  if (!schedule) return res.status(404).json({ success: false, message: "Report schedule not found." });
+  return res.status(200).json({ success: true, data: schedule });
+});
 
 // Scheduled grounding review reports are generated and retained inside the application.
 router.get("/knowledge/answer-grounding/reports/schedules", requirePermission("audit_logs.read"), (req, res) => {
