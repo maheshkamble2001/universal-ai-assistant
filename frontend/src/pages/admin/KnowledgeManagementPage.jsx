@@ -201,7 +201,7 @@ export default function KnowledgeManagementPage() {
       });
       const result = await apiRequest(`/admin/audit-logs?${query}`);
       const entries = Array.isArray(result.data) ? result.data : [];
-      setGroundingAuditHistory(entries.filter((item) => item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED"));
+      setGroundingAuditHistory(entries.filter((item) => ["KNOWLEDGE_ANSWER_GROUNDING_EVALUATED", "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED"].includes(item.action)));
       setGroundingAuditPagination(result.pagination || null);
     } catch (error) {
       setNotice({ type: "error", message: error.message });
@@ -433,11 +433,15 @@ export default function KnowledgeManagementPage() {
             {groundingAuditHistory.map((item) => (
               <article key={item.id} className="rounded-lg border border-slate-200 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-slate-800">Evaluation #{item.id} · {item.outcome}</p>
+                  <p className="text-xs font-semibold text-slate-800">{item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED" ? "Evaluation" : "Sentence review decision"} #{item.id} · {item.outcome}</p>
                   <p className="text-xs text-slate-500">{item.created_at}</p>
                 </div>
-                <p className="mt-2 text-xs text-slate-600">Admin ID: {item.actor_user_id ?? "System"} · Method: {item.metadata?.method || "—"}</p>
-                <p className="mt-1 text-xs text-slate-600">Evidence chunks: {item.metadata?.evidenceChunkCount ?? "—"} · Sentences: {item.metadata?.sentenceCount ?? "—"} · Needs review: {item.metadata?.needsReviewCount ?? "—"}</p>
+                <p className="mt-2 text-xs text-slate-600">Admin ID: {item.actor_user_id ?? "System"}</p>
+                {item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED" ? (
+                  <p className="mt-1 text-xs text-slate-600">Method: {item.metadata?.method || "—"} · Evidence chunks: {item.metadata?.evidenceChunkCount ?? "—"} · Sentences: {item.metadata?.sentenceCount ?? "—"} · Needs review: {item.metadata?.needsReviewCount ?? "—"}</p>
+                ) : (
+                  <p className="mt-1 text-xs text-slate-600">Evaluation #{item.metadata?.evaluationAuditId ?? item.entity_id} · Sentence {item.metadata?.sentenceNumber ?? "—"} · Decision: {item.metadata?.decision ?? "—"}{item.metadata?.note ? " · Note: " + item.metadata.note : ""}</p>
+                )}
               </article>
             ))}
             {groundingAuditPagination && groundingAuditPagination.totalPages > 1 && (
