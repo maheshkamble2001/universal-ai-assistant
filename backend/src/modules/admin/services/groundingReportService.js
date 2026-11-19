@@ -182,8 +182,8 @@ const ADMIN_NOTIFICATION_TYPES = [
   { type: "GROUNDING_REPORT_READY", label: "Scheduled grounding reports" },
 ];
 
-export function getAdminNotificationPreferences(userId) {
-  const rows = db.prepare(`
+export function getAdminNotificationPreferences(userId, database = db) {
+  const rows = database.prepare(`
     SELECT notification_type, is_enabled, muted_until, updated_at
     FROM admin_notification_preferences WHERE user_id = ?
   `).all(userId);
@@ -200,7 +200,9 @@ export function getAdminNotificationPreferences(userId) {
   });
 }
 
-export function updateAdminNotificationPreference(userId, notificationType, input = {}) {
+export function updateAdminNotificationPreference(userId, notificationType, input = {}, options = {}) {
+  const database = options.database || db;
+  const audit = options.recordAuditEvent || recordAuditEvent;
   if (!ADMIN_NOTIFICATION_TYPES.some((item) => item.type === notificationType)) {
     const error = new Error("Unsupported notification type.");
     error.statusCode = 400;
@@ -222,7 +224,7 @@ export function updateAdminNotificationPreference(userId, notificationType, inpu
     }
     mutedUntil = parsed.toISOString();
   }
-  db.prepare(`
+  database.prepare(`
     INSERT INTO admin_notification_preferences (user_id, notification_type, is_enabled, muted_until)
     VALUES (?, ?, ?, ?)
     ON CONFLICT(user_id, notification_type) DO UPDATE SET
@@ -230,10 +232,10 @@ export function updateAdminNotificationPreference(userId, notificationType, inpu
       muted_until = excluded.muted_until,
       updated_at = CURRENT_TIMESTAMP
   `).run(userId, notificationType, input.enabled ? 1 : 0, mutedUntil);
-  recordAuditEvent({ actorUserId: userId, action: "ADMIN_NOTIFICATION_PREFERENCE_UPDATED",
+  audit({ actorUserId: userId, action: "ADMIN_NOTIFICATION_PREFERENCE_UPDATED",
     entityType: "ADMIN_NOTIFICATION_PREFERENCE", entityId: notificationType,
     metadata: { enabled: input.enabled, mutedUntil } });
-  return getAdminNotificationPreferences(userId);
+  return getAdminNotificationPreferences(userId, database);
 }
 
 function isNotificationAllowed(userId, notificationType, now = new Date(), database = db) {
@@ -318,8 +320,8 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
   return { processed: due.length, delivered, failed };
 }
 
-export function getAdminNotificationDeliveryHealth() {
-  const rows = db.prepare(`
+export function getAdminNotificationDeliveryHealth(database = db) {
+  const rows = database.prepare(`
     SELECT
       CASE WHEN suppressed_at IS NOT NULL THEN 'SUPPRESSED' ELSE status END AS effective_status,
       COUNT(*) AS count
@@ -328,7 +330,7 @@ export function getAdminNotificationDeliveryHealth() {
   `).all();
   const counts = { pending: 0, delivered: 0, failed: 0, suppressed: 0 };
   for (const row of rows) counts[row.effective_status.toLowerCase()] = Number(row.count);
-  const failedItems = db.prepare(`
+  const failedItems = database.prepare(`
     SELECT id, event_key, notification_type, attempts, next_attempt_at, last_error, created_at
     FROM admin_notification_outbox
     WHERE status = 'FAILED' ORDER BY id DESC LIMIT 10
@@ -336,14 +338,16 @@ export function getAdminNotificationDeliveryHealth() {
   return { counts, failedItems };
 }
 
-export function retryFailedAdminNotificationDeliveries(actorUserId) {
-  const result = db.prepare(`
+export function retryFailedAdminNotificationDeliveries(actorUserId, options = {}) {
+  const database = options.database || db;
+  const audit = options.recordAuditEvent || recordAuditEvent;
+  const result = database.prepare(`
     UPDATE admin_notification_outbox
     SET status = 'PENDING', attempts = 0, next_attempt_at = CURRENT_TIMESTAMP, last_error = NULL
     WHERE status = 'FAILED'
   `).run();
   if (result.changes > 0) {
-    recordAuditEvent({ actorUserId, action: "ADMIN_NOTIFICATION_DELIVERY_RETRY_REQUESTED",
+    audit({ actorUserId, action: "ADMIN_NOTIFICATION_DELIVERY_RETRY_REQUESTED",
       entityType: "ADMIN_NOTIFICATION_OUTBOX", metadata: { queuedCount: result.changes } });
   }
   return { queued: result.changes };
