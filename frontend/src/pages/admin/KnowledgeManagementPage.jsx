@@ -41,6 +41,8 @@ export default function KnowledgeManagementPage() {
   const [groundingAuditHistory, setGroundingAuditHistory] = useState([]);
   const [groundingAuditPagination, setGroundingAuditPagination] = useState(null);
   const [loadingGroundingAudit, setLoadingGroundingAudit] = useState(false);
+  const [groundingAuditTypeFilter, setGroundingAuditTypeFilter] = useState("ALL");
+  const [groundingAuditSearch, setGroundingAuditSearch] = useState("");
   const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -294,6 +296,29 @@ export default function KnowledgeManagementPage() {
   }
 
   const canEdit = selected && ["DRAFT", "REJECTED"].includes(selected.status);
+  const filteredGroundingAuditHistory = groundingAuditHistory.filter((item) => {
+    const matchesType = groundingAuditTypeFilter === "ALL" ||
+      (groundingAuditTypeFilter === "EVALUATIONS" && item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED") ||
+      (groundingAuditTypeFilter === "DECISIONS" && item.action === "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED");
+    const searchText = [
+      item.id,
+      item.actor_user_id,
+      item.outcome,
+      item.action,
+      item.metadata?.decision,
+      item.metadata?.sentenceNumber,
+      item.metadata?.note,
+    ].filter(Boolean).join(" ").toLowerCase();
+    return matchesType && searchText.includes(groundingAuditSearch.trim().toLowerCase());
+  });
+  const groundingAuditSummary = {
+    evaluations: groundingAuditHistory.filter((item) => item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED").length,
+    decisions: groundingAuditHistory.filter((item) => item.action === "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED").length,
+    approved: groundingAuditHistory.filter((item) => item.metadata?.decision === "APPROVED").length,
+    flagged: groundingAuditHistory.filter((item) => item.metadata?.decision === "FLAGGED").length,
+    corrections: groundingAuditHistory.filter((item) => item.metadata?.decision === "CORRECTION_REQUESTED").length,
+  };
+
   return (
     <AdminPageContainer>
       <PageHeader title="Knowledge Management" description="Ingest, version, review and publish trusted knowledge sources under Master Admin control." actions={<button type="button" onClick={() => { setCreating((value) => !value); setSelected(null); setForm(emptyForm); }} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">{creating ? "Close form" : "Add knowledge"}</button>} />
@@ -429,8 +454,26 @@ export default function KnowledgeManagementPage() {
           </button>
         </div>
         {groundingAuditHistory.length > 0 ? (
-          <div className="mt-4 space-y-2">
-            {groundingAuditHistory.map((item) => (
+          <div className="mt-4 space-y-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Evaluations</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.evaluations}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Decisions</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.decisions}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Approved</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.approved}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Flagged</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.flagged}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Corrections</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.corrections}</p></div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <select value={groundingAuditTypeFilter} onChange={(event) => setGroundingAuditTypeFilter(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+                <option value="ALL">All events</option>
+                <option value="EVALUATIONS">Evaluations only</option>
+                <option value="DECISIONS">Decisions only</option>
+              </select>
+              <input value={groundingAuditSearch} onChange={(event) => setGroundingAuditSearch(event.target.value)} placeholder="Search ID, admin, decision or note" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+              <span className="self-center text-xs text-slate-500">{filteredGroundingAuditHistory.length} shown / {groundingAuditHistory.length} loaded</span>
+            </div>
+            {filteredGroundingAuditHistory.length > 0 ? (
+              <div className="space-y-2">
+            {filteredGroundingAuditHistory.map((item) => (
               <article key={item.id} className="rounded-lg border border-slate-200 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold text-slate-800">{item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED" ? "Evaluation" : "Sentence review decision"} #{item.id} · {item.outcome}</p>
@@ -444,6 +487,10 @@ export default function KnowledgeManagementPage() {
                 )}
               </article>
             ))}
+              </div>
+            ) : (
+              <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">No audit events match the selected filters.</p>
+            )}
             {groundingAuditPagination && groundingAuditPagination.totalPages > 1 && (
               <div className="flex items-center justify-between pt-2">
                 <p className="text-xs text-slate-500">Page {groundingAuditPagination.page} of {groundingAuditPagination.totalPages}</p>
