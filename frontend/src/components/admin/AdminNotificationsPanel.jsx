@@ -24,14 +24,31 @@ export default function AdminNotificationsPanel() {
     setLoading(true);
     setError("");
     try {
-      const [healthResult, notificationResult, preferenceResult] = await Promise.all([
+      const results = await Promise.allSettled([
         apiRequest("/admin/notifications/delivery-health"),
         apiRequest("/admin/notifications?page=1&pageSize=5"),
         apiRequest("/admin/notifications/preferences"),
       ]);
-      setHealth(healthResult?.data || null);
-      setNotifications(notificationResult?.data || null);
-      setPreferences(Array.isArray(preferenceResult?.data) ? preferenceResult.data : []);
+      const [healthResult, notificationResult, preferenceResult] = results;
+      const failures = [];
+      if (healthResult.status === "fulfilled") {
+        setHealth(healthResult.value?.data || null);
+      } else {
+        failures.push("Delivery health could not be refreshed.");
+      }
+      if (notificationResult.status === "fulfilled") {
+        setNotifications(notificationResult.value?.data || null);
+      } else {
+        failures.push("Recent notifications could not be refreshed.");
+      }
+      if (preferenceResult.status === "fulfilled") {
+        setPreferences(Array.isArray(preferenceResult.value?.data) ? preferenceResult.value.data : []);
+      } else {
+        failures.push("Notification preferences could not be refreshed.");
+      }
+      if (failures.length) {
+        setError(failures.join(" "));
+      }
     } catch (err) {
       setError(err.message || "Unable to load notification center.");
     } finally {
