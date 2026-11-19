@@ -21,6 +21,7 @@ export default function AdminNotificationsPanel() {
   const [message, setMessage] = useState("");
   const [selectedExhaustedIds, setSelectedExhaustedIds] = useState([]);
   const [recoveryReason, setRecoveryReason] = useState("");
+  const [recoverySearch, setRecoverySearch] = useState("");
   const [recoveryHistory, setRecoveryHistory] = useState([]);
   const [recoveryHistoryPagination, setRecoveryHistoryPagination] = useState({
     page: 1, totalPages: 1, totalRecords: 0, hasNextPage: false,
@@ -34,7 +35,7 @@ export default function AdminNotificationsPanel() {
         apiRequest("/admin/notifications/delivery-health"),
         apiRequest("/admin/notifications?page=1&pageSize=5"),
         apiRequest("/admin/notifications/preferences"),
-        apiRequest("/admin/notifications/recovery-history?page=1&limit=5"),
+        apiRequest(`/admin/notifications/recovery-history?page=1&limit=5&search=${encodeURIComponent(recoverySearch.trim())}`),
       ]);
       const [healthResult, notificationResult, preferenceResult, recoveryResult] = results;
       const failures = [];
@@ -69,7 +70,7 @@ export default function AdminNotificationsPanel() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [recoverySearch]);
 
   useEffect(() => {
     loadPanel();
@@ -82,7 +83,7 @@ export default function AdminNotificationsPanel() {
     setError("");
     try {
       const result = await apiRequest(
-        `/admin/notifications/recovery-history?page=${nextPage}&limit=5`
+        `/admin/notifications/recovery-history?page=${nextPage}&limit=5&search=${encodeURIComponent(recoverySearch.trim())}`
       );
       const nextItems = Array.isArray(result?.data) ? result.data : [];
       setRecoveryHistory((current) => {
@@ -95,6 +96,25 @@ export default function AdminNotificationsPanel() {
       });
     } catch (err) {
       setError(err.message || "Unable to load more recovery history.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function applyRecoveryHistorySearch(event) {
+    event.preventDefault();
+    setBusy("recovery-history");
+    setError("");
+    try {
+      const result = await apiRequest(
+        `/admin/notifications/recovery-history?page=1&limit=5&search=${encodeURIComponent(recoverySearch.trim())}`
+      );
+      setRecoveryHistory(Array.isArray(result?.data) ? result.data : []);
+      setRecoveryHistoryPagination(result?.pagination || {
+        page: 1, totalPages: 1, totalRecords: 0, hasNextPage: false,
+      });
+    } catch (err) {
+      setError(err.message || "Unable to search recovery history.");
     } finally {
       setBusy("");
     }
@@ -307,11 +327,25 @@ export default function AdminNotificationsPanel() {
           )}
 
           <div className="border-t border-slate-200 pt-5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Manual recovery history</h3>
-                <p className="mt-1 text-xs text-slate-500">Recent audited recovery actions, including administrator and reason.</p>
+                <p className="mt-1 text-xs text-slate-500">Search by administrator name, notification ID or recorded recovery details.</p>
               </div>
+              <form onSubmit={applyRecoveryHistorySearch} className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                <input
+                  type="search"
+                  value={recoverySearch}
+                  onChange={(event) => setRecoverySearch(event.target.value)}
+                  maxLength={100}
+                  aria-label="Search recovery history"
+                  placeholder="Name, notification ID..."
+                  className="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-64"
+                />
+                <button type="submit" disabled={Boolean(busy)} className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                  {busy === "recovery-history" ? "Searching..." : "Search"}
+                </button>
+              </form>
             </div>
             {recoveryHistory.length ? (
               <ul className="mt-3 space-y-2">
