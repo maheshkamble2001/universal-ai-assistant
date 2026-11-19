@@ -1539,6 +1539,67 @@ router.get(
 
 // Export grounding review records without storing or exporting original prompts or answers.
 router.get(
+  "/knowledge/answer-grounding/history/export/preview",
+  requirePermission("audit_logs.read"),
+  (req, res, next) => {
+    try {
+      const startDate = typeof req.query.startDate === "string" ? req.query.startDate : "";
+      const endDate = typeof req.query.endDate === "string" ? req.query.endDate : "";
+      const evaluationAuditIdFilter = req.query.evaluationAuditId === undefined || req.query.evaluationAuditId === "" ? null : Number(req.query.evaluationAuditId);
+      const decisionFilter = typeof req.query.decisionType === "string" ? req.query.decisionType.toUpperCase() : "ALL";
+      const validDate = (value) => {
+        if (!value) return true;
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+        const parsed = new Date(value + "T00:00:00.000Z");
+        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+      };
+      if (!validDate(startDate) || !validDate(endDate) || (startDate && endDate && startDate > endDate) ||
+          (evaluationAuditIdFilter !== null && (!Number.isSafeInteger(evaluationAuditIdFilter) || evaluationAuditIdFilter < 1)) ||
+          !["ALL", "APPROVED", "FLAGGED", "CORRECTION_REQUESTED"].includes(decisionFilter)) {
+        return res.status(400).json({ success: false, message: "Invalid date range, evaluation ID, or decision type filter." });
+      }
+      const actions = ["KNOWLEDGE_ANSWER_GROUNDING_EVALUATED", "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED", "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED"];
+      const placeholders = actions.map(() => "?").join(", ");
+      let events = db.prepare(
+        `SELECT id, actor_user_id, action, entity_id, created_at, metadata_json
+         FROM audit_logs WHERE entity_type = ? AND action IN (${placeholders}) ORDER BY id ASC`
+      ).all("KNOWLEDGE_ANSWER", ...actions).map((row) => {
+        let metadata = {};
+        try { metadata = JSON.parse(row.metadata_json || "{}"); } catch { metadata = {}; }
+        return { id: row.id, action: row.action, entityId: row.entity_id, createdAt: row.created_at, metadata };
+      });
+      if (startDate) events = events.filter((event) => String(event.createdAt).slice(0, 10) >= startDate);
+      if (endDate) events = events.filter((event) => String(event.createdAt).slice(0, 10) <= endDate);
+      if (evaluationAuditIdFilter !== null) events = events.filter((event) => Number(event.metadata?.evaluationAuditId ?? event.entityId) === evaluationAuditIdFilter);
+      if (decisionFilter !== "ALL") events = events.filter((event) => event.action === actions[0] || event.metadata?.decision === decisionFilter);
+      const latestBySentence = new Map();
+      for (const event of events) {
+        const evaluationAuditId = Number(event.metadata?.evaluationAuditId ?? event.entityId);
+        const sentenceNumber = Number(event.metadata?.sentenceNumber);
+        const decision = event.metadata?.decision;
+        if (!Number.isSafeInteger(evaluationAuditId) || evaluationAuditId < 1 || !Number.isSafeInteger(sentenceNumber) || sentenceNumber < 1 || !["APPROVED", "FLAGGED", "CORRECTION_REQUESTED"].includes(decision)) continue;
+        latestBySentence.set(`${evaluationAuditId}:${sentenceNumber}`, decision);
+      }
+      const decisions = Array.from(latestBySentence.values());
+      return res.status(200).json({
+        success: true,
+        data: {
+          filters: { startDate: startDate || null, endDate: endDate || null, evaluationAuditId: evaluationAuditIdFilter, decisionType: decisionFilter },
+          eventCount: events.length,
+          evaluationCount: events.filter((event) => event.action === actions[0]).length,
+          decisionSentenceCount: decisions.length,
+          approvedCount: decisions.filter((decision) => decision === "APPROVED").length,
+          flaggedCount: decisions.filter((decision) => decision === "FLAGGED").length,
+          correctionRequestedCount: decisions.filter((decision) => decision === "CORRECTION_REQUESTED").length,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
+
+router.get(
   "/knowledge/answer-grounding/history/export",
   requirePermission("audit_logs.read"),
   (req, res, next) => {
