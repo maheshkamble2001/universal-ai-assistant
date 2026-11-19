@@ -2229,26 +2229,51 @@ router.post("/knowledge/answer-grounding/decisions", requirePermission("ai.provi
       return res.status(400).json({ success: false, message: "Provide a valid evaluation, sentence number, decision, and a note up to 500 characters." });
     }
 
-    const evaluation = db.prepare("SELECT id FROM audit_logs WHERE id = ? AND action = ? AND entity_type = ?").get(
+    const evaluation = db.prepare("SELECT id, metadata_json FROM audit_logs WHERE id = ? AND action = ? AND entity_type = ?").get(
       evaluationAuditId, "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED", "KNOWLEDGE_ANSWER"
     );
     if (!evaluation) {
       return res.status(404).json({ success: false, message: "Grounding evaluation record was not found." });
     }
+    let evaluationMetadata = {};
+    try { evaluationMetadata = JSON.parse(evaluation.metadata_json || "{}"); } catch { evaluationMetadata = {}; }
+    if (!Number.isSafeInteger(evaluationMetadata.sentenceCount) || sentenceNumber > evaluationMetadata.sentenceCount) {
+      return res.status(400).json({ success: false, message: "Sentence number is outside the selected evaluation." });
+    }
 
-    const decisionAuditId = recordAuditEvent({
-      actorUserId: req.user.id,
-      action: "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED",
-      entityType: "KNOWLEDGE_ANSWER",
-      entityId: String(evaluationAuditId),
-      metadata: { evaluationAuditId, sentenceNumber, decision, note: note || null },
-    });
+    const decisionAuditId = db.transaction(() => {
+      const priorDecisions = db.prepare(
+        "SELECT metadata_json FROM audit_logs WHERE action = ? AND entity_type = ? AND entity_id = ?"
+      ).all("KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED", "KNOWLEDGE_ANSWER", String(evaluationAuditId));
+      const alreadyDecided = priorDecisions.some((row) => {
+        try {
+          const metadata = JSON.parse(row.metadata_json || "{}");
+          return Number(metadata.evaluationAuditId) === evaluationAuditId && Number(metadata.sentenceNumber) === sentenceNumber;
+        } catch {
+          return false;
+        }
+      });
+      if (alreadyDecided) {
+        const error = new Error("A review decision has already been recorded for this sentence. Create a new evaluation if you need to review it again.");
+        error.statusCode = 409;
+        throw error;
+      }
+      return recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED",
+        entityType: "KNOWLEDGE_ANSWER",
+        entityId: String(evaluationAuditId),
+        metadata: { evaluationAuditId, sentenceNumber, decision, note: note || null },
+      });
+    }).immediate();
+
     return res.status(201).json({
       success: true,
       message: "Grounding review decision recorded in the audit log.",
       data: { decisionAuditId, evaluationAuditId, sentenceNumber, decision },
     });
   } catch (error) {
+    if (error.statusCode === 409) return res.status(409).json({ success: false, message: error.message });
     return next(error);
   }
 });
