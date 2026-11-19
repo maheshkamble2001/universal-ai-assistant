@@ -290,7 +290,7 @@ test("retry backoff grows exponentially and is capped at one hour", () => {
     }
     const attempts = database.prepare(`
       SELECT attempts FROM admin_notification_outbox
-      ORDER BY id ASC
+      ORDER BY event_key ASC
     `).all().map((row) => row.attempts);
     assert.deepEqual(attempts, [1, 2, 3, 4, 5, 6, 7]);
   } finally {
