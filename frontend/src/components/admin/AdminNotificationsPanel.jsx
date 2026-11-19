@@ -124,6 +124,9 @@ export default function AdminNotificationsPanel() {
   }
 
   const counts = health?.counts || { pending: 0, delivered: 0, failed: 0, suppressed: 0 };
+  const backlog = health?.backlog || {
+    duePending: 0, retryableFailed: 0, exhausted: 0, oldestOutstandingAt: null,
+  };
   const failedItems = Array.isArray(health?.failedItems) ? health.failedItems : [];
   const items = Array.isArray(notifications?.items) ? notifications.items : [];
 
@@ -158,6 +161,24 @@ export default function AdminNotificationsPanel() {
                 <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{value ?? 0}</p>
               </div>
             ))}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-3">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Due pending</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{backlog.duePending}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Retryable failed</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{backlog.retryableFailed}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Attempts exhausted</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{backlog.exhausted}</p>
+            </div>
+            <p className="text-xs text-slate-500 sm:col-span-3">
+              Oldest outstanding notification: {formatDate(backlog.oldestOutstandingAt)}
+            </p>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
