@@ -79,6 +79,10 @@ export function initializeGroundingReportSchema(database = db) {
       FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
     );
   `);
+  const outboxColumns = database.prepare("PRAGMA table_info(admin_notification_outbox)").all();
+  if (!outboxColumns.some((column) => column.name === "suppressed_at")) {
+    database.exec("ALTER TABLE admin_notification_outbox ADD COLUMN suppressed_at TEXT");
+  }
   const scheduleColumns = database.prepare("PRAGMA table_info(grounding_report_schedules)").all();
   if (!scheduleColumns.some((column) => column.name === "notify_in_app")) {
     database.exec("ALTER TABLE grounding_report_schedules ADD COLUMN notify_in_app INTEGER NOT NULL DEFAULT 1 CHECK(notify_in_app IN (0, 1))");
@@ -248,6 +252,7 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
   const due = db.prepare(`
     SELECT id FROM admin_notification_outbox
     WHERE status IN ('PENDING', 'FAILED')
+      AND suppressed_at IS NULL
       AND attempts < ?
       AND next_attempt_at <= ?
     ORDER BY id ASC LIMIT ?
@@ -259,7 +264,14 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
     try {
       const deliver = db.transaction(() => {
         const event = db.prepare("SELECT * FROM admin_notification_outbox WHERE id = ?").get(item.id);
-        if (!event || event.status === "DELIVERED" || event.attempts >= maxAttempts) return false;
+        if (!event || event.status === "DELIVERED" || event.attempts >= maxAttempts || event.suppressed_at) return false;
+        if (!isNotificationAllowed(event.user_id, event.notification_type, now)) {
+          db.prepare("UPDATE admin_notification_outbox SET suppressed_at = CURRENT_TIMESTAMP WHERE id = ?").run(event.id);
+          recordAuditEvent({ actorUserId: null, action: "ADMIN_NOTIFICATION_SUPPRESSED_BY_PREFERENCE",
+            entityType: "ADMIN_NOTIFICATION_PREFERENCE", entityId: event.notification_type,
+            metadata: { recipientUserId: event.user_id, outboxId: event.id, eventKey: event.event_key } });
+          return false;
+        }
         const result = db.prepare(`
           INSERT INTO admin_notifications
             (user_id, notification_type, title, message, metadata_json)
