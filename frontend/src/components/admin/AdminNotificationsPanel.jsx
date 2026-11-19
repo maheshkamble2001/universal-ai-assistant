@@ -242,6 +242,12 @@ export default function AdminNotificationsPanel() {
   const backlog = health?.backlog || {
     duePending: 0, retryableFailed: 0, exhausted: 0, oldestOutstandingAt: null,
   };
+  const activity = health?.activity || {
+    last24Hours: { delivered: 0, failed: 0, suppressed: 0 },
+    last7Days: { delivered: 0, failed: 0, suppressed: 0, averageAttemptsForDelivery: null },
+    latestDeliveryAt: null,
+    latestFailureAt: null,
+  };
   const failedItems = Array.isArray(health?.failedItems) ? health.failedItems : [];
   const exhaustedItems = Array.isArray(health?.exhaustedItems) ? health.exhaustedItems : [];
   const items = Array.isArray(notifications?.items) ? notifications.items : [];
@@ -277,6 +283,33 @@ export default function AdminNotificationsPanel() {
                 <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{value ?? 0}</p>
               </div>
             ))}
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Delivery activity</h3>
+              <p className="mt-1 text-xs text-slate-500">Recent delivery outcomes and operational timestamps.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                ["Delivered · 24 hours", activity.last24Hours.delivered],
+                ["Failed · 24 hours", activity.last24Hours.failed],
+                ["Suppressed · 24 hours", activity.last24Hours.suppressed],
+                ["Delivered · 7 days", activity.last7Days.delivered],
+                ["Failed · 7 days", activity.last7Days.failed],
+                ["Suppressed · 7 days", activity.last7Days.suppressed],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg bg-slate-50 p-3">
+                  <p className="text-xs text-slate-500">{label}</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{value ?? 0}</p>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-col gap-2 text-xs text-slate-600 sm:flex-row sm:flex-wrap sm:gap-5">
+              <p>Average attempts per delivery (7 days): <span className="font-semibold text-slate-900">{activity.last7Days.averageAttemptsForDelivery ?? "—"}</span></p>
+              <p>Latest successful delivery: <span className="font-semibold text-slate-900">{formatDate(activity.latestDeliveryAt)}</span></p>
+              <p>Latest outstanding failure: <span className="font-semibold text-slate-900">{formatDate(activity.latestFailureAt)}</span></p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-3">
