@@ -2278,6 +2278,75 @@ router.post("/knowledge/answer-grounding/decisions", requirePermission("ai.provi
   }
 });
 
+router.post("/knowledge/answer-grounding/decisions/revise", requirePermission("ai.providers.manage"), (req, res, next) => {
+  try {
+    const evaluationAuditId = Number(req.body?.evaluationAuditId);
+    const sentenceNumber = Number(req.body?.sentenceNumber);
+    const previousDecisionAuditId = Number(req.body?.previousDecisionAuditId);
+    const decision = typeof req.body?.decision === "string" ? req.body.decision : "";
+    const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
+    if (!Number.isSafeInteger(evaluationAuditId) || evaluationAuditId < 1 ||
+        !Number.isSafeInteger(sentenceNumber) || sentenceNumber < 1 ||
+        !Number.isSafeInteger(previousDecisionAuditId) || previousDecisionAuditId < 1 ||
+        !["APPROVED", "FLAGGED", "CORRECTION_REQUESTED"].includes(decision) || note.length > 500) {
+      return res.status(400).json({ success: false, message: "Provide valid evaluation, sentence, previous decision, new decision, and a note up to 500 characters." });
+    }
+
+    const evaluation = db.prepare("SELECT id, metadata_json FROM audit_logs WHERE id = ? AND action = ? AND entity_type = ?").get(
+      evaluationAuditId, "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED", "KNOWLEDGE_ANSWER"
+    );
+    if (!evaluation) return res.status(404).json({ success: false, message: "Grounding evaluation record was not found." });
+    let evaluationMetadata = {};
+    try { evaluationMetadata = JSON.parse(evaluation.metadata_json || "{}"); } catch { evaluationMetadata = {}; }
+    if (!Number.isSafeInteger(evaluationMetadata.sentenceCount) || sentenceNumber > evaluationMetadata.sentenceCount) {
+      return res.status(400).json({ success: false, message: "Sentence number is outside the selected evaluation." });
+    }
+
+    const revised = db.transaction(() => {
+      const rows = db.prepare("SELECT id, action, metadata_json FROM audit_logs WHERE entity_type = ? AND entity_id = ? AND action IN (?, ?) ORDER BY id DESC").all(
+        "KNOWLEDGE_ANSWER", String(evaluationAuditId),
+        "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED", "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED"
+      );
+      const history = rows.map((row) => {
+        try { return { ...row, metadata: JSON.parse(row.metadata_json || "{}") }; } catch { return { ...row, metadata: {} }; }
+      }).filter((row) => Number(row.metadata.evaluationAuditId) === evaluationAuditId && Number(row.metadata.sentenceNumber) === sentenceNumber);
+      const latest = history[0];
+      if (!latest) {
+        const error = new Error("No existing decision was found for this sentence. Record an initial decision first.");
+        error.statusCode = 404;
+        throw error;
+      }
+      if (Number(latest.id) !== previousDecisionAuditId) {
+        const error = new Error("The decision has changed since it was loaded. Refresh the audit history and try again.");
+        error.statusCode = 409;
+        throw error;
+      }
+      if (latest.metadata.decision === decision) {
+        const error = new Error("The new decision must be different from the current decision.");
+        error.statusCode = 400;
+        throw error;
+      }
+      const revisionAuditId = recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED",
+        entityType: "KNOWLEDGE_ANSWER",
+        entityId: String(evaluationAuditId),
+        metadata: { evaluationAuditId, sentenceNumber, previousDecisionAuditId: latest.id, previousDecision: latest.metadata.decision, decision, note: note || null },
+      });
+      return { revisionAuditId, previousDecision: latest.metadata.decision };
+    }).immediate();
+
+    return res.status(201).json({
+      success: true,
+      message: "Grounding review decision revision recorded. Previous audit history remains unchanged.",
+      data: { revisionAuditId: revised.revisionAuditId, evaluationAuditId, sentenceNumber, previousDecision: revised.previousDecision, decision },
+    });
+  } catch (error) {
+    if ([400, 404, 409].includes(error.statusCode)) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
+});
+
 router.post("/knowledge/retrieval/evaluate", requirePermission("ai.providers.manage"), async (req, res, next) => {
   try {
     const cases = req.body?.cases;
