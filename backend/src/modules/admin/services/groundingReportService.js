@@ -180,6 +180,23 @@ export function markAdminNotificationRead(notificationId, userId) {
   return result.changes > 0;
 }
 
+export function markAllAdminNotificationsRead(userId) {
+  const result = db.prepare(`
+    UPDATE admin_notifications
+    SET is_read = 1, read_at = CURRENT_TIMESTAMP
+    WHERE user_id = ? AND is_read = 0
+  `).run(userId);
+  return { updated: result.changes };
+}
+
+export function deleteReadAdminNotifications(userId) {
+  const result = db.prepare(`
+    DELETE FROM admin_notifications
+    WHERE user_id = ? AND is_read = 1
+  `).run(userId);
+  return { deleted: result.changes };
+}
+
 export function getGroundingReportRun(scheduleId, runId) {
   const row = db.prepare(`
     SELECT id, schedule_id, period_start, period_end, report_json, created_at
