@@ -3,6 +3,7 @@ import db from "../../../config/database.js";
 const ALLOWED_SETTINGS = Object.freeze({
   "security.login_attempt_limit": { min: 1, max: 20, category: "SECURITY" },
   "security.registration_attempt_limit": { min: 1, max: 20, category: "SECURITY" },
+  "notifications.retention_days": { min: 1, max: 3650, category: "NOTIFICATIONS" },
 });
 
 export function getSecurityLimit(settingKey, fallback) {
@@ -21,7 +22,7 @@ export function listAdminSettings() {
   return db.prepare(`
     SELECT setting_key, setting_value, value_type, category, updated_by, updated_at
     FROM admin_settings
-    WHERE setting_key IN ('security.login_attempt_limit', 'security.registration_attempt_limit')
+    WHERE setting_key IN ('security.login_attempt_limit', 'security.registration_attempt_limit', 'notifications.retention_days')
     ORDER BY setting_key
   `).all().map((row) => ({
     ...row,
