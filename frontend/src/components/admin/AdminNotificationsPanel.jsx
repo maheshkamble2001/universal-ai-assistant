@@ -282,6 +282,26 @@ export default function AdminNotificationsPanel() {
     }
   }
 
+  async function clearReadNotifications() {
+    setBusy("clear-read");
+    setError("");
+    setMessage("");
+    try {
+      const result = await apiRequest("/admin/notifications/read", { method: "DELETE" });
+      setMessage(result?.message || "Read notifications cleared.");
+      const query = new URLSearchParams({
+        page: "1", pageSize: "5", status: notificationStatus, type: notificationType,
+      });
+      if (notificationSearch.trim()) query.set("search", notificationSearch.trim());
+      const refreshed = await apiRequest(`/admin/notifications?${query.toString()}`);
+      setNotifications(refreshed?.data || null);
+    } catch (err) {
+      setError(err.message || "Unable to clear read notifications.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function markAllRead() {
     setBusy("read-all");
     setError("");
@@ -596,7 +616,10 @@ export default function AdminNotificationsPanel() {
                 </button>
               </form>
             </div>
-            <div className="mt-3 flex justify-end">
+            <div className="mt-3 flex flex-wrap justify-end gap-3">
+              <button type="button" onClick={clearReadNotifications} disabled={Boolean(busy) || !(notifications?.total > 0)} className="text-sm font-semibold text-slate-600 hover:text-slate-900 disabled:opacity-50">
+                {busy === "clear-read" ? "Clearing..." : "Clear read notifications"}
+              </button>
               <button type="button" onClick={markAllRead} disabled={!notifications?.unreadCount || Boolean(busy)} className="text-sm font-semibold text-indigo-700 hover:text-indigo-900 disabled:opacity-50">
                 {busy === "read-all" ? "Saving..." : "Mark all read"}
               </button>
