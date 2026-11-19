@@ -921,6 +921,7 @@ export default function KnowledgeManagementPage() {
               <span>Pending: <strong>{notificationDeliveryHealth.counts?.pending || 0}</strong></span>
               <span>Delivered: <strong>{notificationDeliveryHealth.counts?.delivered || 0}</strong></span>
               <span>Failed: <strong className="text-rose-700">{notificationDeliveryHealth.counts?.failed || 0}</strong></span>
+              <span>Suppressed: <strong>{notificationDeliveryHealth.counts?.suppressed || 0}</strong></span>
             </div>
             <button type="button" onClick={retryFailedNotificationDeliveries} disabled={retryingNotifications || !(notificationDeliveryHealth.counts?.failed > 0)} className="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-40">{retryingNotifications ? "Queuing..." : "Retry failed deliveries"}</button>
           </div>
