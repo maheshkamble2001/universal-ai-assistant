@@ -272,14 +272,13 @@ export default function KnowledgeManagementPage() {
     setSelectedGroundingReport(null);
     try {
       const result = await apiRequest("/admin/knowledge/answer-grounding/reports/schedules/" + scheduleId + "/runs/" + reportRunId);
-      setSelectedGroundingReport(result.data || null);
       if (!result.data) throw new Error("Report details were not returned.");
-      setAdminNotifications((current) => current.map((item) =>
-        item.metadata?.scheduleId === scheduleId && item.metadata?.reportRunId === reportRunId
-          ? { ...item, isRead: true } : item));
       const matchingNotification = adminNotifications.find((item) =>
         item.metadata?.scheduleId === scheduleId && item.metadata?.reportRunId === reportRunId && !item.isRead);
       if (matchingNotification) await apiRequest("/admin/notifications/" + matchingNotification.id + "/read", { method: "PATCH" });
+      setSelectedGroundingReport(result.data);
+      if (matchingNotification) setAdminNotifications((current) => current.map((item) =>
+        item.id === matchingNotification.id ? { ...item, isRead: true } : item));
     } catch (error) { setNotice({ type: "error", message: error.message }); }
     finally { setLoadingSelectedReport(false); }
   }
