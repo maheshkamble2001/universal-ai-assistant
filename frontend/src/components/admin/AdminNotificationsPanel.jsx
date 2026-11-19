@@ -383,7 +383,7 @@ export default function AdminNotificationsPanel() {
               <h3 className="text-sm font-semibold text-slate-900">Failed delivery queue</h3>
               <p className="mt-1 text-xs text-slate-500">{failedItems.length} recent failed item(s) shown. Automatic retry excludes exhausted items; those require reason-recorded manual recovery below.</p>
             </div>
-            <button type="button" onClick={retryFailed} disabled={!counts.failed || Boolean(busy)} className="w-fit rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={retryFailed} disabled={!backlog.retryableFailed || Boolean(busy)} className="w-fit rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50">
               {busy === "retry" ? "Queuing..." : "Retry failed deliveries"}
             </button>
           </div>
