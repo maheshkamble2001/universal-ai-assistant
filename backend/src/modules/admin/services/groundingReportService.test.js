@@ -14,6 +14,7 @@ const {
   updateAdminNotificationPreference,
   retryFailedAdminNotificationDeliveries,
   getAdminNotificationDeliveryHealth,
+  cleanupExpiredReadAdminNotifications,
 } = await import("./groundingReportService.js");
 const { default: moduleDatabase } = await import("../../../config/database.js");
 
@@ -350,6 +351,50 @@ test("notification processor respects the requested batch limit", () => {
       processed: 1, delivered: 1, failed: 0,
     });
     assert.equal(database.prepare("SELECT COUNT(*) AS count FROM admin_notifications").get().count, 3);
+  } finally {
+    database.close();
+  }
+});
+
+
+test("notification retention removes only read items older than configured retention", () => {
+  const database = createTestDatabase();
+  const auditEvents = [];
+  try {
+    database.exec("CREATE TABLE admin_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL);");
+    database.prepare("INSERT INTO admin_settings (setting_key, setting_value) VALUES (?, ?)").run("notifications.retention_days", "30");
+    database.prepare(`
+      INSERT INTO admin_notifications
+        (user_id, notification_type, title, message, is_read, created_at, read_at)
+      VALUES
+        (1, 'GROUNDING_REPORT_READY', 'Old read', 'Expired', 1, '2026-09-01 00:00:00', '2026-09-01 00:00:00'),
+        (1, 'GROUNDING_REPORT_READY', 'Recent read', 'Keep', 1, '2026-11-01 00:00:00', '2026-11-01 00:00:00'),
+        (1, 'GROUNDING_REPORT_READY', 'Old unread', 'Keep unread', 0, '2026-09-01 00:00:00', NULL)
+    `).run();
+    const result = cleanupExpiredReadAdminNotifications(new Date("2026-11-19T12:00:00.000Z"), {
+      database, recordAuditEvent: (event) => auditEvents.push(event),
+    });
+    assert.deepEqual(result, { deleted: 1, retentionDays: 30 });
+    const remaining = database.prepare("SELECT title FROM admin_notifications ORDER BY title").all().map((row) => row.title);
+    assert.deepEqual(remaining, ["Old unread", "Recent read"]);
+    assert.equal(auditEvents.length, 1);
+    assert.equal(auditEvents[0].action, "ADMIN_NOTIFICATIONS_RETENTION_CLEANUP");
+    assert.equal(auditEvents[0].metadata.deletedCount, 1);
+  } finally {
+    database.close();
+  }
+});
+
+test("notification retention uses safe default when configured value is invalid", () => {
+  const database = createTestDatabase();
+  try {
+    database.exec("CREATE TABLE admin_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL);");
+    database.prepare("INSERT INTO admin_settings (setting_key, setting_value) VALUES (?, ?)").run("notifications.retention_days", "0");
+    const result = cleanupExpiredReadAdminNotifications(new Date("2026-11-19T12:00:00.000Z"), {
+      database, recordAuditEvent: () => {},
+    });
+    assert.equal(result.retentionDays, 90);
+    assert.equal(result.deleted, 0);
   } finally {
     database.close();
   }
