@@ -333,7 +333,8 @@ export function getAdminNotificationDeliveryHealth(database = db) {
   const failedItems = database.prepare(`
     SELECT id, event_key, notification_type, attempts, next_attempt_at, last_error, created_at
     FROM admin_notification_outbox
-    WHERE status = 'FAILED' ORDER BY id DESC LIMIT 10
+    WHERE status = 'FAILED' AND suppressed_at IS NULL
+    ORDER BY id DESC LIMIT 10
   `).all();
   return { counts, failedItems };
 }
@@ -344,7 +345,7 @@ export function retryFailedAdminNotificationDeliveries(actorUserId, options = {}
   const result = database.prepare(`
     UPDATE admin_notification_outbox
     SET status = 'PENDING', attempts = 0, next_attempt_at = CURRENT_TIMESTAMP, last_error = NULL
-    WHERE status = 'FAILED'
+    WHERE status = 'FAILED' AND suppressed_at IS NULL
   `).run();
   if (result.changes > 0) {
     audit({ actorUserId, action: "ADMIN_NOTIFICATION_DELIVERY_RETRY_REQUESTED",
