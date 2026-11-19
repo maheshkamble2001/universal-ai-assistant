@@ -35,7 +35,7 @@ export default function AdminNotificationsPanel() {
         apiRequest("/admin/notifications/delivery-health"),
         apiRequest("/admin/notifications?page=1&pageSize=5"),
         apiRequest("/admin/notifications/preferences"),
-        apiRequest(`/admin/notifications/recovery-history?page=1&limit=5&search=${encodeURIComponent(recoverySearch.trim())}`),
+        apiRequest("/admin/notifications/recovery-history?page=1&limit=5"),
       ]);
       const [healthResult, notificationResult, preferenceResult, recoveryResult] = results;
       const failures = [];
@@ -70,7 +70,7 @@ export default function AdminNotificationsPanel() {
     } finally {
       setLoading(false);
     }
-  }, [recoverySearch]);
+  }, []);
 
   useEffect(() => {
     loadPanel();
