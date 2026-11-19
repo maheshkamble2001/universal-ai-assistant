@@ -500,11 +500,25 @@ export default function KnowledgeManagementPage() {
           <div className="mt-4 space-y-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Evaluations</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.evaluations}</p></div>
-              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Decisions</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.decisions}</p></div>
+              <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Decisions</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.decisionSentences}</p></div>
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Approved</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.approved}</p></div>
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Flagged</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.flagged}</p></div>
               <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Corrections</p><p className="text-lg font-semibold text-slate-900">{groundingAuditSummary.corrections}</p></div>
             </div>
+            {groundingLatestDecisions.length > 0 && (
+              <div className="rounded-lg border border-slate-200 p-3">
+                <h3 className="text-sm font-semibold text-slate-800">Latest effective decision per sentence</h3>
+                <p className="mt-1 text-xs text-slate-500">This view shows the current decision after applying all recorded revisions. Earlier events remain in the timeline below.</p>
+                <div className="mt-2 space-y-2">
+                  {groundingLatestDecisions.map((item) => (
+                    <div key={item.evaluationAuditId + "-" + item.sentenceNumber} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 p-2">
+                      <span className="text-xs text-slate-700">Evaluation #{item.evaluationAuditId} · Sentence {item.sentenceNumber}</span>
+                      <span className="text-xs font-semibold text-slate-800">{item.decision.replaceAll("_", " ")} · Audit #{item.auditId}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               <select value={groundingAuditTypeFilter} onChange={(event) => setGroundingAuditTypeFilter(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs">
                 <option value="ALL">All events</option>
@@ -519,7 +533,7 @@ export default function KnowledgeManagementPage() {
             {filteredGroundingAuditHistory.map((item) => (
               <article key={item.id} className="rounded-lg border border-slate-200 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-slate-800">{item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED" ? "Evaluation" : "Sentence review decision"} #{item.id} · {item.outcome}</p>
+                  <p className="text-xs font-semibold text-slate-800">{item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED" ? "Evaluation" : item.action === "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED" ? "Decision revision" : "Initial sentence decision"} #{item.id} · {item.outcome}</p>
                   <p className="text-xs text-slate-500">{item.created_at}</p>
                 </div>
                 <p className="mt-2 text-xs text-slate-600">Admin ID: {item.actor_user_id ?? "System"}</p>
