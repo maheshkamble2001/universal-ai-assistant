@@ -10,7 +10,13 @@ import app from "./app/app.js";
 
 // Run due grounding reports once at startup and then every minute.
 let lastNotificationCleanupDate = "";
+let groundingReportWorkerRunning = false;
 const runScheduledGroundingReports = () => {
+  if (groundingReportWorkerRunning) {
+    console.warn("Skipping scheduled grounding report tick because the previous run is still active.");
+    return;
+  }
+  groundingReportWorkerRunning = true;
   try {
     const completed = runDueGroundingReports();
     if (completed > 0) console.info(`Generated ${completed} scheduled grounding report(s).`);
@@ -29,6 +35,8 @@ const runScheduledGroundingReports = () => {
     }
   } catch (error) {
     console.error("Scheduled grounding report worker failed:", error);
+  } finally {
+    groundingReportWorkerRunning = false;
   }
 };
 runScheduledGroundingReports();
@@ -37,6 +45,23 @@ groundingReportTimer.unref?.();
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
+let shutdownStarted = false;
+const shutdown = (signal) => {
+  if (shutdownStarted) return;
+  shutdownStarted = true;
+  console.info(`Received ${signal}; stopping scheduled workers and closing the HTTP server.`);
+  clearInterval(groundingReportTimer);
+  server.close((error) => {
+    if (error) {
+      console.error("HTTP server shutdown failed:", error);
+      process.exitCode = 1;
+    }
+  });
+};
+
+process.once("SIGINT", () => shutdown("SIGINT"));
+process.once("SIGTERM", () => shutdown("SIGTERM"));
