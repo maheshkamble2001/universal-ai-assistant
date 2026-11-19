@@ -297,3 +297,31 @@ test("retry backoff grows exponentially and is capped at one hour", () => {
     database.close();
   }
 });
+
+
+test("delivery transaction rolls back notification insert when audit recording fails", () => {
+  const database = createTestDatabase();
+  let auditCalls = 0;
+  const auditEvents = [];
+  try {
+    enqueue(database, "report:audit-rollback");
+    const recordAuditEvent = (event) => {
+      auditCalls += 1;
+      if (auditCalls === 1) throw new Error("simulated audit storage failure");
+      auditEvents.push(event);
+    };
+    const result = processPendingAdminNotificationDeliveries(new Date(), {
+      database, recordAuditEvent,
+    });
+    assert.deepEqual(result, { processed: 1, delivered: 0, failed: 1 });
+    assert.equal(database.prepare("SELECT COUNT(*) AS count FROM admin_notifications").get().count, 0);
+    const outbox = database.prepare("SELECT status, attempts, last_error FROM admin_notification_outbox").get();
+    assert.equal(outbox.status, "FAILED");
+    assert.equal(outbox.attempts, 1);
+    assert.match(outbox.last_error, /simulated audit storage failure/);
+    assert.equal(auditCalls, 2);
+    assert.equal(auditEvents[0].action, "ADMIN_NOTIFICATION_DELIVERY_FAILED");
+  } finally {
+    database.close();
+  }
+});
