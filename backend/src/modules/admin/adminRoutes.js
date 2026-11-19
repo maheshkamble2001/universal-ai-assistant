@@ -1547,13 +1547,28 @@ router.get(
       if (!["json", "csv"].includes(format)) {
         return res.status(400).json({ success: false, message: "Export format must be json or csv." });
       }
+      const startDate = typeof req.query.startDate === "string" ? req.query.startDate : "";
+      const endDate = typeof req.query.endDate === "string" ? req.query.endDate : "";
+      const evaluationAuditIdFilter = req.query.evaluationAuditId === undefined || req.query.evaluationAuditId === "" ? null : Number(req.query.evaluationAuditId);
+      const decisionFilter = typeof req.query.decisionType === "string" ? req.query.decisionType.toUpperCase() : "ALL";
+      const validDate = (value) => {
+        if (!value) return true;
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+        const parsed = new Date(value + "T00:00:00.000Z");
+        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+      };
+      if (!validDate(startDate) || !validDate(endDate) || (startDate && endDate && startDate > endDate) ||
+          (evaluationAuditIdFilter !== null && (!Number.isSafeInteger(evaluationAuditIdFilter) || evaluationAuditIdFilter < 1)) ||
+          !["ALL", "APPROVED", "FLAGGED", "CORRECTION_REQUESTED"].includes(decisionFilter)) {
+        return res.status(400).json({ success: false, message: "Invalid date range, evaluation ID, or decision type filter." });
+      }
       const actions = [
         "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED",
         "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED",
         "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED",
       ];
       const placeholders = actions.map(() => "?").join(", ");
-      const events = db.prepare(
+      let events = db.prepare(
         `SELECT id, actor_user_id, action, entity_type, entity_id, outcome, metadata_json, created_at
          FROM audit_logs WHERE entity_type = ? AND action IN (${placeholders})
          ORDER BY id ASC`
@@ -1566,6 +1581,14 @@ router.get(
           createdAt: row.created_at, metadata,
         };
       });
+      if (startDate) events = events.filter((event) => String(event.createdAt).slice(0, 10) >= startDate);
+      if (endDate) events = events.filter((event) => String(event.createdAt).slice(0, 10) <= endDate);
+      if (evaluationAuditIdFilter !== null) {
+        events = events.filter((event) => Number(event.metadata?.evaluationAuditId ?? event.entityId) === evaluationAuditIdFilter);
+      }
+      if (decisionFilter !== "ALL") {
+        events = events.filter((event) => event.action === actions[0] || event.metadata?.decision === decisionFilter);
+      }
       const latestBySentence = new Map();
       for (const event of events) {
         const evaluationAuditId = Number(event.metadata?.evaluationAuditId ?? event.entityId);
@@ -1593,9 +1616,9 @@ router.get(
         action: "KNOWLEDGE_ANSWER_GROUNDING_HISTORY_EXPORTED",
         entityType: "KNOWLEDGE_ANSWER",
         entityId: "GROUNDING_REVIEW_AUDIT",
-        metadata: { format, eventCount: events.length, latestDecisionCount: latestDecisions.length },
+        metadata: { format, eventCount: events.length, latestDecisionCount: latestDecisions.length, startDate: startDate || null, endDate: endDate || null, evaluationAuditId: evaluationAuditIdFilter, decisionType: decisionFilter },
       });
-      const payload = { exportedAt, recordType: "GROUNDING_REVIEW_AUDIT", summary, latestDecisions, events };
+      const payload = { exportedAt, recordType: "GROUNDING_REVIEW_AUDIT", filters: { startDate: startDate || null, endDate: endDate || null, evaluationAuditId: evaluationAuditIdFilter, decisionType: decisionFilter }, summary, latestDecisions, events };
       if (format === "json") {
         res.setHeader("Content-Disposition", `attachment; filename="grounding-review-${Date.now()}.json"`);
         return res.status(200).json({ success: true, data: payload });
