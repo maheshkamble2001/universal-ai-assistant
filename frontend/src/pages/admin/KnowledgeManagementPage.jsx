@@ -309,6 +309,24 @@ export default function KnowledgeManagementPage() {
     finally { setLoadingSelectedReport(false); }
   }
 
+  async function markAllAdminNotificationsRead() {
+    try {
+      await apiRequest("/admin/notifications/read-all", { method: "PATCH" });
+      await loadAdminNotifications();
+      setNotice({ type: "success", message: "All unread notifications marked as read." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function clearReadAdminNotifications() {
+    if (!window.confirm("Permanently delete all read notifications? This cannot be undone.")) return;
+    try {
+      const result = await apiRequest("/admin/notifications/read", { method: "DELETE" });
+      setNotificationPage(1);
+      await loadAdminNotifications(notificationFilter, 1);
+      setNotice({ type: "success", message: (result.data?.deleted || 0) + " read notification(s) cleared." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
   async function markAdminNotificationRead(notificationId) {
     try {
       await apiRequest("/admin/notifications/" + notificationId + "/read", { method: "PATCH" });
@@ -839,7 +857,11 @@ export default function KnowledgeManagementPage() {
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold text-slate-900">Admin notifications</h2><span aria-live="polite" aria-label={`${unreadNotificationCount} unread notifications`} className="inline-flex min-w-6 items-center justify-center rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-700">{unreadNotificationCount}</span><p className="w-full mt-1 text-xs text-slate-500">In-app alerts for completed scheduled grounding reports. Automatically refreshes every 30 seconds.</p></div>
-          <button type="button" onClick={loadAdminNotifications} disabled={loadingNotifications} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{loadingNotifications ? "Loading..." : "Refresh notifications"}</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={markAllAdminNotificationsRead} disabled={loadingNotifications || unreadNotificationCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40">Mark all as read</button>
+            <button type="button" onClick={clearReadAdminNotifications} disabled={loadingNotifications || notificationFilter === "unread" || notificationPagination.total === 0} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-40">Clear read</button>
+            <button type="button" onClick={loadAdminNotifications} disabled={loadingNotifications} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{loadingNotifications ? "Loading..." : "Refresh notifications"}</button>
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter notifications">
           {[["all", "All"], ["unread", "Unread"], ["read", "Read"]].map(([filter, label]) => <button key={filter} type="button" onClick={() => changeNotificationFilter(filter)} aria-pressed={notificationFilter === filter} className={"rounded-lg border px-3 py-1.5 text-xs font-semibold " + (notificationFilter === filter ? "border-indigo-300 bg-indigo-50 text-indigo-700" : "border-slate-300 text-slate-600")}>{label}{filter === "unread" ? " (" + unreadNotificationCount + ")" : ""}</button>)}
