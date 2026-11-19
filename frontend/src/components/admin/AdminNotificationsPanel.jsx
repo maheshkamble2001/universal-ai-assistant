@@ -19,6 +19,8 @@ export default function AdminNotificationsPanel() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [selectedExhaustedIds, setSelectedExhaustedIds] = useState([]);
+  const [recoveryReason, setRecoveryReason] = useState("");
 
   const loadPanel = useCallback(async () => {
     setLoading(true);
@@ -70,6 +72,26 @@ export default function AdminNotificationsPanel() {
       await loadPanel();
     } catch (err) {
       setError(err.message || "Unable to queue failed notifications for retry.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function recoverExhausted() {
+    setBusy("recover-exhausted");
+    setError("");
+    setMessage("");
+    try {
+      const result = await apiRequest("/admin/notifications/retry-exhausted", {
+        method: "POST",
+        body: { ids: selectedExhaustedIds, reason: recoveryReason.trim() },
+      });
+      setMessage(result?.message || "Selected notifications queued for manual recovery.");
+      setSelectedExhaustedIds([]);
+      setRecoveryReason("");
+      await loadPanel();
+    } catch (err) {
+      setError(err.message || "Unable to recover exhausted notifications.");
     } finally {
       setBusy("");
     }
@@ -128,6 +150,7 @@ export default function AdminNotificationsPanel() {
     duePending: 0, retryableFailed: 0, exhausted: 0, oldestOutstandingAt: null,
   };
   const failedItems = Array.isArray(health?.failedItems) ? health.failedItems : [];
+  const exhaustedItems = Array.isArray(health?.exhaustedItems) ? health.exhaustedItems : [];
   const items = Array.isArray(notifications?.items) ? notifications.items : [];
 
   return (
@@ -190,6 +213,61 @@ export default function AdminNotificationsPanel() {
               {busy === "retry" ? "Queuing..." : "Retry failed deliveries"}
             </button>
           </div>
+          {exhaustedItems.length > 0 && (
+            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Manual recovery — attempts exhausted</h3>
+                <p className="mt-1 text-xs text-slate-600">
+                  Select up to 10 items. Recovery resets their attempt count and is recorded in the audit log.
+                </p>
+              </div>
+              <ul className="space-y-2">
+                {exhaustedItems.map((item) => (
+                  <li key={item.id} className="flex items-start gap-3 rounded-lg border border-amber-100 bg-white p-3">
+                    <input
+                      type="checkbox"
+                      checked={selectedExhaustedIds.includes(item.id)}
+                      disabled={Boolean(busy) || (!selectedExhaustedIds.includes(item.id) && selectedExhaustedIds.length >= 10)}
+                      onChange={(event) => setSelectedExhaustedIds((current) =>
+                        event.target.checked
+                          ? [...current, item.id]
+                          : current.filter((id) => id !== item.id)
+                      )}
+                      aria-label={`Select exhausted notification ${item.id}`}
+                      className="mt-1"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900">{item.notification_type} · {item.event_key}</p>
+                      <p className="mt-1 text-xs text-slate-600">Attempts: {item.attempts} · Created: {formatDate(item.created_at)}</p>
+                      <p className="mt-1 break-words text-xs text-red-700">{item.last_error || "No error details recorded."}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <label className="block text-xs font-medium text-slate-700" htmlFor="notification-recovery-reason">
+                Recovery reason (required, 10–500 characters)
+              </label>
+              <textarea
+                id="notification-recovery-reason"
+                value={recoveryReason}
+                onChange={(event) => setRecoveryReason(event.target.value)}
+                maxLength={500}
+                rows={2}
+                disabled={Boolean(busy)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                placeholder="Explain why these exhausted deliveries should be retried."
+              />
+              <button
+                type="button"
+                onClick={recoverExhausted}
+                disabled={Boolean(busy) || selectedExhaustedIds.length === 0 || recoveryReason.trim().length < 10}
+                className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busy === "recover-exhausted" ? "Recovering..." : `Manually recover selected (${selectedExhaustedIds.length})`}
+              </button>
+            </div>
+          )}
+
           {failedItems.length > 0 && (
             <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
               {failedItems.map((item) => (
