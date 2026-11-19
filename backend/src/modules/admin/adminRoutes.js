@@ -1537,6 +1537,77 @@ router.get(
   }
 );
 
+// Export grounding review records without storing or exporting original prompts or answers.
+router.get(
+  "/knowledge/answer-grounding/history/export",
+  requirePermission("audit_logs.read"),
+  (req, res, next) => {
+    try {
+      const format = typeof req.query.format === "string" ? req.query.format.toLowerCase() : "json";
+      if (!["json", "csv"].includes(format)) {
+        return res.status(400).json({ success: false, message: "Export format must be json or csv." });
+      }
+      const actions = [
+        "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED",
+        "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED",
+        "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED",
+      ];
+      const placeholders = actions.map(() => "?").join(", ");
+      const events = db.prepare(
+        `SELECT id, actor_user_id, action, entity_type, entity_id, outcome, metadata_json, created_at
+         FROM audit_logs WHERE entity_type = ? AND action IN (${placeholders})
+         ORDER BY id ASC`
+      ).all("KNOWLEDGE_ANSWER", ...actions).map((row) => {
+        let metadata = {};
+        try { metadata = JSON.parse(row.metadata_json || "{}"); } catch { metadata = {}; }
+        return {
+          id: row.id, actorUserId: row.actor_user_id, action: row.action,
+          entityType: row.entity_type, entityId: row.entity_id, outcome: row.outcome,
+          createdAt: row.created_at, metadata,
+        };
+      });
+      const latestBySentence = new Map();
+      for (const event of events) {
+        const evaluationAuditId = Number(event.metadata?.evaluationAuditId ?? event.entityId);
+        const sentenceNumber = Number(event.metadata?.sentenceNumber);
+        const decision = event.metadata?.decision;
+        if (!Number.isSafeInteger(evaluationAuditId) || evaluationAuditId < 1 ||
+            !Number.isSafeInteger(sentenceNumber) || sentenceNumber < 1 ||
+            !["APPROVED", "FLAGGED", "CORRECTION_REQUESTED"].includes(decision)) continue;
+        latestBySentence.set(`${evaluationAuditId}:${sentenceNumber}`, {
+          evaluationAuditId, sentenceNumber, decision, auditId: event.id,
+          actorUserId: event.actorUserId, createdAt: event.createdAt,
+        });
+      }
+      const latestDecisions = Array.from(latestBySentence.values());
+      const summary = {
+        evaluations: events.filter((event) => event.action === actions[0]).length,
+        decisionSentences: latestDecisions.length,
+        approved: latestDecisions.filter((item) => item.decision === "APPROVED").length,
+        flagged: latestDecisions.filter((item) => item.decision === "FLAGGED").length,
+        corrections: latestDecisions.filter((item) => item.decision === "CORRECTION_REQUESTED").length,
+      };
+      const exportedAt = new Date().toISOString();
+      const payload = { exportedAt, recordType: "GROUNDING_REVIEW_AUDIT", summary, latestDecisions, events };
+      if (format === "json") {
+        res.setHeader("Content-Disposition", `attachment; filename="grounding-review-${Date.now()}.json"`);
+        return res.status(200).json({ success: true, data: payload });
+      }
+      const columns = ["id", "actorUserId", "action", "entityType", "entityId", "outcome", "createdAt", "metadata"];
+      const escapeCsv = (value) => {
+        const text = typeof value === "string" ? value : JSON.stringify(value ?? "");
+        return `"${text.replace(/"/g, '""')}"`;
+      };
+      const csv = [columns.join(","), ...events.map((event) => columns.map((column) => escapeCsv(event[column])).join(","))].join("\r\n");
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="grounding-review-${Date.now()}.csv"`);
+      return res.status(200).send("\uFEFF" + csv);
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
+
 // Audit log viewer. Stored metadata is deliberately limited to non-secret fields.
 router.get(
   "/audit-logs",
