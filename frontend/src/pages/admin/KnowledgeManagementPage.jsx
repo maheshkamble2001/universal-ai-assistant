@@ -237,7 +237,7 @@ export default function KnowledgeManagementPage() {
       });
       const result = await apiRequest(`/admin/audit-logs?${query}`);
       const entries = Array.isArray(result.data) ? result.data : [];
-      setGroundingAuditHistory(entries.filter((item) => ["KNOWLEDGE_ANSWER_GROUNDING_EVALUATED", "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED"].includes(item.action)));
+      setGroundingAuditHistory(entries.filter((item) => ["KNOWLEDGE_ANSWER_GROUNDING_EVALUATED", "KNOWLEDGE_ANSWER_GROUNDING_DECISION_RECORDED", "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED"].includes(item.action)));
       setGroundingAuditPagination(result.pagination || null);
     } catch (error) {
       setNotice({ type: "error", message: error.message });
@@ -530,6 +530,8 @@ export default function KnowledgeManagementPage() {
                 <p className="mt-2 text-xs text-slate-600">Admin ID: {item.actor_user_id ?? "System"}</p>
                 {item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED" ? (
                   <p className="mt-1 text-xs text-slate-600">Method: {item.metadata?.method || "—"} · Evidence chunks: {item.metadata?.evidenceChunkCount ?? "—"} · Sentences: {item.metadata?.sentenceCount ?? "—"} · Needs review: {item.metadata?.needsReviewCount ?? "—"}</p>
+                ) : item.action === "KNOWLEDGE_ANSWER_GROUNDING_DECISION_REVISED" ? (
+                  <p className="mt-1 text-xs text-slate-600">Evaluation #{item.metadata?.evaluationAuditId ?? item.entity_id} · Sentence {item.metadata?.sentenceNumber ?? "—"} · Revised: {item.metadata?.previousDecision ?? "—"} → {item.metadata?.decision ?? "—"}{item.metadata?.note ? " · Note: " + item.metadata.note : ""}</p>
                 ) : (
                   <p className="mt-1 text-xs text-slate-600">Evaluation #{item.metadata?.evaluationAuditId ?? item.entity_id} · Sentence {item.metadata?.sentenceNumber ?? "—"} · Decision: {item.metadata?.decision ?? "—"}{item.metadata?.note ? " · Note: " + item.metadata.note : ""}</p>
                 )}
