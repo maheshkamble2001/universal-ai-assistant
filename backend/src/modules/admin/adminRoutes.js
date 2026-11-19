@@ -1557,6 +1557,77 @@ router.get("/notifications/delivery-health", requirePermission("audit_logs.read"
   return res.status(200).json({ success: true, data: getAdminNotificationDeliveryHealth() });
 });
 
+router.get("/notifications/recovery-history/export", requirePermission("audit_logs.read"), (req, res, next) => {
+  try {
+    const search = typeof req.query.search === "string"
+      ? req.query.search.trim().slice(0, 100)
+      : "";
+    const action = "ADMIN_NOTIFICATION_EXHAUSTED_DELIVERY_MANUALLY_REQUEUED";
+    const searchPattern = `%${search}%`;
+    const rows = db.prepare(`
+      SELECT a.id, a.actor_user_id, u.full_name AS actor_name,
+             a.metadata_json, a.created_at
+      FROM audit_logs a
+      LEFT JOIN users u ON u.id = a.actor_user_id
+      WHERE a.action = ?
+        AND a.entity_type = 'ADMIN_NOTIFICATION_OUTBOX'
+        AND (
+          ? = ''
+          OR COALESCE(u.full_name, '') LIKE ?
+          OR COALESCE(a.metadata_json, '') LIKE ?
+        )
+      ORDER BY a.created_at DESC, a.id DESC
+      LIMIT 10000
+    `).all(action, search, searchPattern, searchPattern);
+
+    const csvCell = (value) => {
+      const text = String(value ?? "");
+      const firstCharacter = text.charAt(0);
+      const safe = ["=", "+", "-", "@", "\t", "\r"].includes(firstCharacter)
+        ? "'" + text
+        : text;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
+    const columns = [
+      "Audit ID", "Administrator", "Administrator User ID",
+      "Recovered Notification IDs", "Event Keys", "Recovery Reason", "Created At",
+    ];
+    const csvRows = rows.map((row) => {
+      let metadata = {};
+      try {
+        const parsed = JSON.parse(row.metadata_json || "{}");
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) metadata = parsed;
+      } catch {
+        metadata = {};
+      }
+      return [
+        row.id,
+        row.actor_name || "Unknown administrator",
+        row.actor_user_id ?? "",
+        Array.isArray(metadata.notificationIds) ? metadata.notificationIds.join("; ") : "",
+        Array.isArray(metadata.eventKeys) ? metadata.eventKeys.join("; ") : "",
+        typeof metadata.reason === "string" ? metadata.reason : "",
+        row.created_at,
+      ];
+    });
+    const csv = [
+      columns.map(csvCell).join(","),
+      ...csvRows.map((row) => row.map(csvCell).join(",")),
+    ].join("\r\n");
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "ADMIN_NOTIFICATION_RECOVERY_HISTORY_EXPORTED",
+      entityType: "ADMIN_NOTIFICATION_OUTBOX",
+      metadata: { exportedCount: rows.length, searchApplied: Boolean(search), cappedAt: 10000 },
+    });
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="notification-recovery-history-${Date.now()}.csv"`);
+    return res.status(200).send("\uFEFF" + csv);
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.get("/notifications/recovery-history", requirePermission("audit_logs.read"), (req, res, next) => {
   try {
     const { page, limit } = getPagination(req.query);
