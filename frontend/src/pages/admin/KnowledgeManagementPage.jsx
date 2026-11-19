@@ -49,6 +49,9 @@ export default function KnowledgeManagementPage() {
   const [exportingGroundingHistory, setExportingGroundingHistory] = useState(false);
   const [groundingReportSchedules, setGroundingReportSchedules] = useState([]);
   const [adminNotifications, setAdminNotifications] = useState([]);
+  const [notificationFilter, setNotificationFilter] = useState("all");
+  const [notificationPage, setNotificationPage] = useState(1);
+  const [notificationPagination, setNotificationPagination] = useState({ total: 0, unreadCount: 0, page: 1, pageSize: 10, totalPages: 1 });
   const [selectedGroundingReport, setSelectedGroundingReport] = useState(null);
   const [loadingSelectedReport, setLoadingSelectedReport] = useState(false);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
@@ -258,13 +261,29 @@ export default function KnowledgeManagementPage() {
     }
   }
 
-  async function loadAdminNotifications() {
+  async function loadAdminNotifications(filter = notificationFilter, page = notificationPage) {
     setLoadingNotifications(true);
     try {
-      const result = await apiRequest("/admin/notifications?limit=50");
-      setAdminNotifications(Array.isArray(result.data) ? result.data : []);
+      const params = new URLSearchParams({ status: filter, page: String(page), pageSize: "10" });
+      const result = await apiRequest("/admin/notifications?" + params.toString());
+      const data = result.data || {};
+      setAdminNotifications(Array.isArray(data.items) ? data.items : []);
+      setNotificationPagination({ total: Number(data.total || 0), unreadCount: Number(data.unreadCount || 0),
+        page: Number(data.page || page), pageSize: Number(data.pageSize || 10), totalPages: Number(data.totalPages || 1) });
     } catch (error) { setNotice({ type: "error", message: error.message }); }
     finally { setLoadingNotifications(false); }
+  }
+
+  function changeNotificationFilter(filter) {
+    setNotificationFilter(filter);
+    setNotificationPage(1);
+    loadAdminNotifications(filter, 1);
+  }
+
+  function changeNotificationPage(page) {
+    const nextPage = Math.max(1, Math.min(notificationPagination.totalPages, page));
+    setNotificationPage(nextPage);
+    loadAdminNotifications(notificationFilter, nextPage);
   }
 
   async function openGroundingReport(scheduleId, reportRunId) {
@@ -279,6 +298,7 @@ export default function KnowledgeManagementPage() {
       setSelectedGroundingReport(result.data);
       if (matchingNotification) setAdminNotifications((current) => current.map((item) =>
         item.id === matchingNotification.id ? { ...item, isRead: true } : item));
+      setNotificationPagination((current) => ({ ...current, unreadCount: Math.max(0, current.unreadCount - 1) }));
     } catch (error) { setNotice({ type: "error", message: error.message }); }
     finally { setLoadingSelectedReport(false); }
   }
@@ -287,6 +307,7 @@ export default function KnowledgeManagementPage() {
     try {
       await apiRequest("/admin/notifications/" + notificationId + "/read", { method: "PATCH" });
       setAdminNotifications((current) => current.map((item) => item.id === notificationId ? { ...item, isRead: true } : item));
+      setNotificationPagination((current) => ({ ...current, unreadCount: Math.max(0, current.unreadCount - 1) }));
     } catch (error) { setNotice({ type: "error", message: error.message }); }
   }
 
@@ -543,7 +564,7 @@ export default function KnowledgeManagementPage() {
     return matchesType && searchText.includes(groundingAuditSearch.trim().toLowerCase());
   });
   const groundingAuditSummary = groundingServerSummary || { evaluations: 0, decisionSentences: 0, approved: 0, flagged: 0, corrections: 0 };
-  const unreadNotificationCount = adminNotifications.filter((notification) => !notification.isRead).length;
+  const unreadNotificationCount = notificationPagination.unreadCount;
 
 
   return (
@@ -815,11 +836,16 @@ export default function KnowledgeManagementPage() {
           <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold text-slate-900">Admin notifications</h2><span aria-live="polite" aria-label={`${unreadNotificationCount} unread notifications`} className="inline-flex min-w-6 items-center justify-center rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-700">{unreadNotificationCount}</span><p className="w-full mt-1 text-xs text-slate-500">In-app alerts for completed scheduled grounding reports. Automatically refreshes every 30 seconds.</p></div>
           <button type="button" onClick={loadAdminNotifications} disabled={loadingNotifications} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{loadingNotifications ? "Loading..." : "Refresh notifications"}</button>
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter notifications">
+          {[["all", "All"], ["unread", "Unread"], ["read", "Read"]].map(([filter, label]) => <button key={filter} type="button" onClick={() => changeNotificationFilter(filter)} aria-pressed={notificationFilter === filter} className={"rounded-lg border px-3 py-1.5 text-xs font-semibold " + (notificationFilter === filter ? "border-indigo-300 bg-indigo-50 text-indigo-700" : "border-slate-300 text-slate-600")}>{label}{filter === "unread" ? " (" + unreadNotificationCount + ")" : ""}</button>)}
+          <span className="ml-auto text-xs text-slate-500">{notificationPagination.total} notification(s)</span>
+        </div>
         {adminNotifications.length > 0 ? <div className="mt-3 space-y-2">{adminNotifications.map((notification) => <article key={notification.id} className={"rounded-lg border p-3 " + (notification.isRead ? "border-slate-200 bg-white" : "border-indigo-200 bg-indigo-50/40")}>
           <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-semibold text-slate-800">{notification.title}</p><p className="mt-1 text-xs text-slate-600">{notification.message}</p><p className="mt-1 text-xs text-slate-400">{notification.createdAt}</p></div>
           {!notification.isRead && <button type="button" onClick={() => markAdminNotificationRead(notification.id)} className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700">Mark as read</button>}</div>
           {notification.metadata?.scheduleId && notification.metadata?.reportRunId && <div className="mt-2 flex flex-wrap items-center gap-2"><p className="text-xs text-slate-500">Schedule #{notification.metadata.scheduleId} · Report #{notification.metadata.reportRunId}</p><button type="button" onClick={() => openGroundingReport(notification.metadata.scheduleId, notification.metadata.reportRunId)} disabled={loadingSelectedReport} className="rounded-lg border border-indigo-300 px-2.5 py-1 text-xs font-semibold text-indigo-700 disabled:opacity-50">{loadingSelectedReport ? "Opening..." : "Open report"}</button></div>}
-        </article>)}</div> : <p className="mt-3 text-xs text-slate-500">No notifications loaded. Select Refresh notifications to check for new reports.</p>}
+        </article>)}</div> : <p className="mt-3 text-xs text-slate-500">{notificationFilter === "all" ? "No notifications yet." : "No " + notificationFilter + " notifications."}</p>}
+        {notificationPagination.totalPages > 1 && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3"><p className="text-xs text-slate-500">Page {notificationPagination.page} of {notificationPagination.totalPages}</p><div className="flex gap-2"><button type="button" onClick={() => changeNotificationPage(notificationPage - 1)} disabled={notificationPage <= 1 || loadingNotifications} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Previous</button><button type="button" onClick={() => changeNotificationPage(notificationPage + 1)} disabled={notificationPage >= notificationPagination.totalPages || loadingNotifications} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Next</button></div></div>}
       </section>
 
       {selectedGroundingReport && <section className="rounded-xl border border-indigo-200 bg-indigo-50/30 p-5 shadow-sm">
