@@ -267,6 +267,34 @@ export default function KnowledgeManagementPage() {
     } catch (error) { setNotice({ type: "error", message: error.message }); }
   }
 
+  async function exportGroundingReport(scheduleId, runId, format) {
+    if (!["csv", "json"].includes(format)) return;
+    try {
+      const token = sessionStorage.getItem("accessToken");
+      if (!token) throw new Error("Please log in to continue.");
+      const endpoint = API_BASE_URL + "/admin/knowledge/answer-grounding/reports/schedules/" + scheduleId + "/runs/" + runId + "/export?format=" + format;
+      const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) {
+        const contentType = response.headers.get("content-type") || "";
+        const errorBody = contentType.includes("application/json") ? await response.json() : null;
+        throw new Error(errorBody?.message || `Report export failed (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") || "";
+      const filenameMatch = disposition.match(/filename="([^"]+)"/i);
+      const filename = filenameMatch?.[1] || ("grounding-report-" + scheduleId + "-" + runId + "." + format);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+      setNotice({ type: "success", message: "Scheduled report " + format.toUpperCase() + " downloaded." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
   async function loadGroundingReportRuns(scheduleId) {
     try {
       const result = await apiRequest("/admin/knowledge/answer-grounding/reports/schedules/" + scheduleId + "/runs");
@@ -737,7 +765,7 @@ export default function KnowledgeManagementPage() {
         {groundingReportSchedules.length > 0 ? <div className="mt-4 space-y-2">{groundingReportSchedules.map((schedule) => <article key={schedule.id} className="rounded-lg border border-slate-200 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-semibold text-slate-800">{schedule.name}</p><p className="mt-1 text-xs text-slate-500">{schedule.frequency} · {schedule.runAtUtc} UTC · Next: {schedule.nextRunAt}</p><p className="text-xs text-slate-500">Last run: {schedule.lastRunAt || "Not yet generated"}</p></div>
           <div className="flex flex-wrap gap-2"><span className={"rounded-full px-2 py-1 text-xs font-semibold " + (schedule.isEnabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600")}>{schedule.isEnabled ? "Active" : "Paused"}</span><button type="button" onClick={() => toggleGroundingReportSchedule(schedule)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700">{schedule.isEnabled ? "Pause" : "Resume"}</button><button type="button" onClick={() => loadGroundingReportRuns(schedule.id)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700">View reports</button></div></div>
-          {groundingReportRuns[schedule.id] && <div className="mt-3 space-y-2">{groundingReportRuns[schedule.id].length ? groundingReportRuns[schedule.id].map((run) => <div key={run.id} className="rounded-md bg-slate-50 p-2"><p className="text-xs font-semibold text-slate-700">Report #{run.id} · {run.createdAt}</p><p className="text-xs text-slate-500">Period: {run.periodStart} to {run.periodEnd}</p><p className="mt-1 text-xs text-slate-700">Events: {run.report.eventCount} · Evaluations: {run.report.evaluationCount} · Decisions: {run.report.decisionSentenceCount} · Approved: {run.report.approvedCount} · Flagged: {run.report.flaggedCount} · Corrections: {run.report.correctionRequestedCount}</p></div>) : <p className="text-xs text-slate-500">No reports generated yet.</p>}</div>}
+          {groundingReportRuns[schedule.id] && <div className="mt-3 space-y-2">{groundingReportRuns[schedule.id].length ? groundingReportRuns[schedule.id].map((run) => <div key={run.id} className="rounded-md bg-slate-50 p-2"><p className="text-xs font-semibold text-slate-700">Report #{run.id} · {run.createdAt}</p><p className="text-xs text-slate-500">Period: {run.periodStart} to {run.periodEnd}</p><p className="mt-1 text-xs text-slate-700">Events: {run.report.eventCount} · Evaluations: {run.report.evaluationCount} · Decisions: {run.report.decisionSentenceCount} · Approved: {run.report.approvedCount} · Flagged: {run.report.flaggedCount} · Corrections: {run.report.correctionRequestedCount}</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => exportGroundingReport(schedule.id, run.id, "csv")} className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700">Download CSV</button><button type="button" onClick={() => exportGroundingReport(schedule.id, run.id, "json")} className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700">Download JSON</button></div></div>) : <p className="text-xs text-slate-500">No reports generated yet.</p>}</div>}
         </article>)}</div> : <p className="mt-3 text-xs text-slate-500">Load schedules to view existing report schedules.</p>}
       </section>
 
