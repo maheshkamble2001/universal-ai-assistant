@@ -1,0 +1,235 @@
+import { useCallback, useEffect, useState } from "react";
+import { apiRequest } from "../../api/adminApi";
+
+function isMuted(mutedUntil) {
+  return Boolean(mutedUntil && new Date(mutedUntil).getTime() > Date.now());
+}
+
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+export default function AdminNotificationsPanel() {
+  const [health, setHealth] = useState(null);
+  const [notifications, setNotifications] = useState(null);
+  const [preferences, setPreferences] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  const loadPanel = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [healthResult, notificationResult, preferenceResult] = await Promise.all([
+        apiRequest("/admin/notifications/delivery-health"),
+        apiRequest("/admin/notifications?page=1&pageSize=5"),
+        apiRequest("/admin/notifications/preferences"),
+      ]);
+      setHealth(healthResult?.data || null);
+      setNotifications(notificationResult?.data || null);
+      setPreferences(Array.isArray(preferenceResult?.data) ? preferenceResult.data : []);
+    } catch (err) {
+      setError(err.message || "Unable to load notification center.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPanel();
+  }, [loadPanel]);
+
+  async function retryFailed() {
+    setBusy("retry");
+    setError("");
+    setMessage("");
+    try {
+      const result = await apiRequest("/admin/notifications/retry-failed", { method: "POST" });
+      setMessage(result?.message || "Failed notifications queued for retry.");
+      await loadPanel();
+    } catch (err) {
+      setError(err.message || "Unable to queue failed notifications for retry.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function updatePreference(preference, changes) {
+    setBusy(preference.notificationType);
+    setError("");
+    setMessage("");
+    try {
+      const result = await apiRequest(
+        `/admin/notifications/preferences/${encodeURIComponent(preference.notificationType)}`,
+        { method: "PATCH", body: { enabled: changes.enabled, mutedUntil: changes.mutedUntil } }
+      );
+      if (!result?.success || !Array.isArray(result.data)) {
+        throw new Error(result?.message || "The preference update was not confirmed.");
+      }
+      setPreferences(result.data);
+      setMessage("Notification preference saved.");
+    } catch (err) {
+      setError(err.message || "Unable to save notification preference.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function markRead(notificationId) {
+    setBusy(`read-${notificationId}`);
+    setError("");
+    try {
+      await apiRequest(`/admin/notifications/${notificationId}/read`, { method: "PATCH" });
+      await loadPanel();
+    } catch (err) {
+      setError(err.message || "Unable to mark notification as read.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function markAllRead() {
+    setBusy("read-all");
+    setError("");
+    try {
+      const result = await apiRequest("/admin/notifications/read-all", { method: "PATCH" });
+      setMessage(result?.message || "Notifications marked as read.");
+      await loadPanel();
+    } catch (err) {
+      setError(err.message || "Unable to mark notifications as read.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const counts = health?.counts || { pending: 0, delivered: 0, failed: 0, suppressed: 0 };
+  const failedItems = Array.isArray(health?.failedItems) ? health.failedItems : [];
+  const items = Array.isArray(notifications?.items) ? notifications.items : [];
+
+  return (
+    <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="notification-center-title">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h2 id="notification-center-title" className="text-lg font-bold text-slate-950">Notification center</h2>
+          <p className="mt-1 text-sm text-slate-600">Review delivery health, recent alerts and notification preferences.</p>
+        </div>
+        <button type="button" onClick={loadPanel} disabled={loading || Boolean(busy)} className="w-fit rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+          {loading ? "Refreshing..." : "Refresh notifications"}
+        </button>
+      </div>
+
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {message && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</div>}
+
+      {loading && !health ? (
+        <p role="status" className="text-sm text-slate-500">Loading notification center...</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              ["Pending", counts.pending],
+              ["Delivered", counts.delivered],
+              ["Failed", counts.failed],
+              ["Suppressed", counts.suppressed],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-slate-50 p-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{value ?? 0}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Failed delivery queue</h3>
+              <p className="mt-1 text-xs text-slate-500">{failedItems.length} recent failed item(s) shown. Retry requeues all failed items.</p>
+            </div>
+            <button type="button" onClick={retryFailed} disabled={!counts.failed || Boolean(busy)} className="w-fit rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50">
+              {busy === "retry" ? "Queuing..." : "Retry failed deliveries"}
+            </button>
+          </div>
+          {failedItems.length > 0 && (
+            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              {failedItems.map((item) => (
+                <li key={item.id} className="px-4 py-3">
+                  <p className="text-sm font-medium text-slate-900">{item.notification_type} · {item.event_key}</p>
+                  <p className="mt-1 text-xs text-slate-600">Attempts: {item.attempts} · Next retry: {formatDate(item.next_attempt_at)}</p>
+                  <p className="mt-1 break-words text-xs text-red-700">{item.last_error || "No error details recorded."}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="border-t border-slate-200 pt-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Recent notifications</h3>
+                <p className="mt-1 text-xs text-slate-500">{notifications?.unreadCount ?? 0} unread notification(s)</p>
+              </div>
+              <button type="button" onClick={markAllRead} disabled={!notifications?.unreadCount || Boolean(busy)} className="text-sm font-semibold text-indigo-700 hover:text-indigo-900 disabled:opacity-50">
+                {busy === "read-all" ? "Saving..." : "Mark all read"}
+              </button>
+            </div>
+            {items.length ? (
+              <ul className="mt-3 divide-y divide-slate-100">
+                {items.map((item) => (
+                  <li key={item.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                        {!item.isRead && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">Unread</span>}
+                      </div>
+                      <p className="mt-1 text-sm text-slate-600">{item.message}</p>
+                      <p className="mt-1 text-xs text-slate-400">{formatDate(item.createdAt)}</p>
+                    </div>
+                    {!item.isRead && (
+                      <button type="button" onClick={() => markRead(item.id)} disabled={Boolean(busy)} className="w-fit text-xs font-semibold text-indigo-700 hover:text-indigo-900 disabled:opacity-50">
+                        {busy === `read-${item.id}` ? "Saving..." : "Mark read"}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No notifications yet.</p>}
+          </div>
+
+          <div className="border-t border-slate-200 pt-5">
+            <h3 className="text-sm font-semibold text-slate-900">Notification preferences</h3>
+            <div className="mt-3 space-y-3">
+              {preferences.map((preference) => {
+                const muted = isMuted(preference.mutedUntil);
+                return (
+                  <div key={preference.notificationType} className="flex flex-col gap-3 rounded-lg border border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">{preference.label}</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {!preference.enabled ? "Disabled" : muted ? `Muted until ${formatDate(preference.mutedUntil)}` : "Enabled"}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={Boolean(busy)} onClick={() => updatePreference(preference, {
+                        enabled: !preference.enabled, mutedUntil: null,
+                      })} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                        {preference.enabled ? "Disable" : "Enable"}
+                      </button>
+                      <button type="button" disabled={Boolean(busy) || !preference.enabled} onClick={() => updatePreference(preference, {
+                        enabled: true,
+                        mutedUntil: muted ? null : new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+                      })} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                        {muted ? "Unmute" : "Mute 24 hours"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
