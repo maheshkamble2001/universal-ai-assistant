@@ -1,12 +1,12 @@
 import { lazy } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
-import { AdminLayout } from "../features/admin-shell";
+import { AdminLayout } from "../features/admin-shell/layout";
 import ProtectedRoute from "./ProtectedRoute";
 import MasterAdminRoute from "./MasterAdminRoute";
 
 const Login = lazy(() => import("../features/auth"));
 const ChatPage = lazy(() => import("../features/chat"));
-const AdminDashboard = lazy(() => import("../features/admin-shell"));
+const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
 const UsersPage = lazy(() => import("../features/users"));
 const WorkspacesPage = lazy(() => import("../features/workspaces"));
 const AIProvidersPage = lazy(() => import("../features/ai-providers"));
