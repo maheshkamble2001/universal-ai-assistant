@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sendEncryptedChat } from "../../../utils/crypto.js";
+import { sendEncryptedChat } from "../../../utils/crypto/index.js";
 import { AI_API_BASE_URL } from "../../../config/api.js";
 
 const INITIAL_MESSAGE = {
