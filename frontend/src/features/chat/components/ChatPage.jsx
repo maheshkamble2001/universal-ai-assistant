@@ -2,19 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { sendEncryptedChat } from "../../../utils/crypto/index.js";
 import { AI_API_BASE_URL } from "../../../config/api.js";
 import useTheme from "../../../hooks/useTheme";
-
-const INITIAL_MESSAGE = {
-  role: "assistant",
-  content:
-    "Hello! 👋 I am your Universal AI Assistant. How can I help you today?",
-};
+import { translate } from "../../../i18n/translations";
 
 export default function ChatPage() {
   const { settings } = useTheme();
+  const t = (key) => translate(key, settings.language);
+  const initialMessage = { role: "assistant", content: t("chat-welcome") };
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
-  const [messages, setMessages] = useState([INITIAL_MESSAGE]);
+  const [messages, setMessages] = useState([initialMessage]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -98,7 +95,7 @@ export default function ChatPage() {
       }
 
       if (!response.ok || result?.success !== true) {
-        throw new Error(result?.message || "Unable to load AI Profiles.");
+        throw new Error(result?.message || "Unable to load {t("chat-profile")}s.");
       }
 
       const availableProfiles = Array.isArray(result.data) ? result.data : [];
@@ -118,8 +115,8 @@ export default function ChatPage() {
         return "";
       });
     } catch (err) {
-      console.error("AI Profiles error:", err);
-      setError(err.message || "Unable to load AI Profiles.");
+      console.error("{t("chat-profile")}s error:", err);
+      setError(err.message || "Unable to load {t("chat-profile")}s.");
     } finally {
       setProfilesLoading(false);
     }
@@ -145,7 +142,7 @@ export default function ChatPage() {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        title: "New Chat",
+        title: "{t("chat-new")}",
         profileId: profileId ? Number(profileId) : null,
       }),
     });
@@ -210,7 +207,7 @@ export default function ChatPage() {
 
       setConversationId(conversation.id);
 
-      // Restore the AI Profile saved with this conversation.
+      // Restore the {t("chat-profile")} saved with this conversation.
       if (savedProfileId === null || savedProfileId === undefined) {
         setSelectedProfileId("");
       } else {
@@ -222,7 +219,7 @@ export default function ChatPage() {
 
         if (!profileIsAvailable) {
           setError(
-            "This conversation's AI Profile is unavailable. Select its original enabled profile before continuing.",
+            "This conversation's {t("chat-profile")} is unavailable. Select its original enabled profile before continuing.",
           );
         }
       }
@@ -237,7 +234,7 @@ export default function ChatPage() {
               role: item.role,
               content: item.content,
             }))
-          : [INITIAL_MESSAGE],
+          : [initialMessage],
       );
 
       setSidebarOpen(false);
@@ -328,7 +325,7 @@ export default function ChatPage() {
     const token = getToken();
 
     if (selectedProfileId && !token) {
-      setError("Please log in to use an AI Profile.");
+      setError("Please log in to use an {t("chat-profile")}.");
       return;
     }
 
@@ -431,24 +428,24 @@ export default function ChatPage() {
             className="w-full rounded-xl border border-gray-700 px-4 py-3 text-left transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="mr-2">＋</span>
-            New Chat
+            {t("chat-new")}
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-3">
           <div className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-            Chat History
+            {t("chat-history")}
           </div>
 
           {!loggedIn ? (
             <div className="rounded-lg p-3 text-sm text-gray-400">
-              Log in to save and access your conversations.
+              {t("chat-login-save")}
             </div>
           ) : historyLoading ? (
-            <p className="p-3 text-sm text-gray-400">Loading history...</p>
+            <p className="p-3 text-sm text-gray-400">{t("chat-loading")}</p>
           ) : conversations.length === 0 ? (
             <p className="p-3 text-sm text-gray-500">
-              No saved conversations yet.
+              {t("chat-empty")}
             </p>
           ) : (
             <div className="space-y-1">
@@ -463,13 +460,13 @@ export default function ChatPage() {
                   <span className="shrink-0">💬</span>
 
                   <span className="min-w-0 flex-1 truncate text-sm">
-                    {conversation.title || "New Chat"}
+                    {conversation.title || "{t("chat-new")}"}
                   </span>
 
                   <button
                     type="button"
-                    title="Delete conversation"
-                    aria-label="Delete conversation"
+                    title={t("chat-delete")}
+                    aria-label={t("chat-delete")}
                     onClick={(event) =>
                       handleDeleteConversation(event, conversation.id)
                     }
@@ -486,8 +483,8 @@ export default function ChatPage() {
         <div className="chat-divider border-t p-4">
           <p className="text-xs text-gray-500">
             {loggedIn
-              ? "Your chats are saved to your account."
-              : "Public mode · Chats are not saved."}
+              ? "{t("chat-saved")}"
+              : "{t("chat-public")}"}
           </p>
         </div>
       </aside>
@@ -506,9 +503,9 @@ export default function ChatPage() {
             </button>
 
             <div>
-              <h2 className="font-semibold">AI Chat</h2>
+              <h2 className="font-semibold">{t("chat-title")}</h2>
               <p className="text-xs text-gray-400">
-                {loggedIn ? "Personal workspace" : "Public chat"}
+                {loggedIn ? "{t("chat-workspace")}" : "{t("chat-public-title")}"}
               </p>
             </div>
           </div>
@@ -518,7 +515,7 @@ export default function ChatPage() {
               htmlFor="ai-profile-select"
               className="mb-1 block text-xs font-medium text-gray-400"
             >
-              AI Profile
+              {t("chat-profile")}
             </label>
 
             <select
@@ -528,7 +525,7 @@ export default function ChatPage() {
               disabled={!loggedIn || profilesLoading || loading}
               className="chat-input w-full rounded-lg border px-3 py-2 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <option value="">Default Assistant</option>
+              <option value="">{t("chat-default-profile")}</option>
 
               {profiles.map((profile) => (
                 <option key={profile.id} value={String(profile.id)}>
@@ -539,13 +536,13 @@ export default function ChatPage() {
 
             {!loggedIn && (
               <p className="mt-1 text-xs text-gray-500">
-                Log in to use AI Profiles.
+                Log in to use {t("chat-profile")}s.
               </p>
             )}
 
             {loggedIn && !profilesLoading && profiles.length === 0 && (
               <p className="mt-1 text-xs text-gray-500">
-                No enabled profiles available.
+                {t("chat-no-profiles")}
               </p>
             )}
 
@@ -563,7 +560,7 @@ export default function ChatPage() {
                   htmlFor="response-language-select"
                   className="mb-1 block text-xs font-medium text-gray-400"
                 >
-                  Response Language
+                  {t("chat-response-language")}
                 </label>
 
                 <select
@@ -573,7 +570,7 @@ export default function ChatPage() {
                   disabled={loading}
                   className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-100 outline-none focus:border-indigo-500 disabled:opacity-50"
                 >
-                  <option value="auto">Auto Detect</option>
+                  <option value="auto">{t("chat-auto")}</option>
                   <option value="en">English</option>
                   <option value="mr">मराठी (Marathi)</option>
                   <option value="hi">हिन्दी (Hindi)</option>
