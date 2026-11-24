@@ -54,6 +54,9 @@ export default function AdminSettingsPage() {
           fontSize: ["small", "medium", "large"],
           designTemplate: designTemplates.map((template) => template.id),
           designStyle: ["classic", "modern", "minimal", "midnight", "glass"],
+          sidebarStyle: ["elevated", "minimal", "dark", "glass", "gradient"],
+          navbarStyle: ["floating", "minimal", "solid", "glass", "pill"],
+          userDashboardDesign: ["cards", "analytics", "minimal", "focus", "workspace", "compact"],
         };
         const next = { ...settings };
         for (const [key, values] of Object.entries(allowed)) {
@@ -61,6 +64,14 @@ export default function AdminSettingsPage() {
         }
         const validMenuIds = new Set(adminNavigation.flatMap((section) => [section.id, ...(section.children || []).map((item) => item.id)]));
         if (Array.isArray(imported.hiddenMenuIds)) next.hiddenMenuIds = imported.hiddenMenuIds.filter((id) => validMenuIds.has(id));
+        if (imported.menuIcons && typeof imported.menuIcons === "object" && !Array.isArray(imported.menuIcons)) {
+          next.menuIcons = Object.fromEntries(Object.entries(imported.menuIcons).filter(([id, icon]) => validMenuIds.has(id) && typeof icon === "string").map(([id, icon]) => [id, icon.slice(0, 8)]));
+        }
+        if (Array.isArray(imported.customMenuGroups)) next.customMenuGroups = imported.customMenuGroups.filter((group) => group && typeof group.id === "string" && typeof group.label === "string").slice(0, 30).map((group) => ({ id: group.id.slice(0, 64), label: group.label.slice(0, 48), icon: typeof group.icon === "string" ? group.icon.slice(0, 8) : "✦" }));
+        if (imported.pageLayoutPresets && typeof imported.pageLayoutPresets === "object" && !Array.isArray(imported.pageLayoutPresets)) {
+          const validPaths = new Set(adminNavigation.flatMap((section) => [section, ...(section.children || [])]).filter((item) => item.path).map((item) => item.path));
+          next.pageLayoutPresets = Object.fromEntries(Object.entries(imported.pageLayoutPresets).filter(([pagePath, preset]) => validPaths.has(pagePath) && ["standard", "wide", "compact", "comfortable", "focus"].includes(preset)));
+        }
         if (imported.menuLabels && typeof imported.menuLabels === "object" && !Array.isArray(imported.menuLabels)) {
           next.menuLabels = Object.fromEntries(Object.entries(imported.menuLabels).filter(([id, label]) =>
             validMenuIds.has(id) && typeof label === "string"
