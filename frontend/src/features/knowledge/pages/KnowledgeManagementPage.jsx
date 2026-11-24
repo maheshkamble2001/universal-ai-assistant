@@ -6,7 +6,7 @@ import Status from "../components/Status";
 import { KnowledgeSourceForm } from "../../knowledge-sources";
 import { PublishedKnowledgeSearch } from "../../knowledge-search";
 import { AnswerGroundingReview } from "../../answer-grounding";
-import GroundingAuditHistory from "../components/GroundingAuditHistory";
+import { GroundingAuditHistory } from "../../grounding-audit";
 import { AdminNotifications } from "../../notifications";
 import SelectedGroundingReport from "../components/SelectedGroundingReport";
 import ScheduledGroundingReports from "../components/ScheduledGroundingReports";
