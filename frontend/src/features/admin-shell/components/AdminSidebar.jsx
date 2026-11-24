@@ -16,7 +16,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
   const customItemIds = new Set(customGroups.flatMap((group) => Array.isArray(group.items) ? group.items : []));
   const menuOrder = settings.menuOrder?.length ? settings.menuOrder : adminNavigation.map((item) => item.id);
   const visibleNavigation = [...adminNavigation]
-    .filter((section) => !hiddenIds.includes(section.id))
+    .filter((section) => !hiddenIds.includes(section.id) && !customItemIds.has(section.id))
     .sort((a, b) => menuOrder.indexOf(a.id) - menuOrder.indexOf(b.id))
     .map((section) => ({ ...section, children: section.children?.filter((item) => !hiddenIds.includes(item.id) && !customItemIds.has(item.id)) }))
     .filter((section) => section.path || section.children?.length);
