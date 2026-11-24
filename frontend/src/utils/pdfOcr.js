@@ -1,5 +1,14 @@
 const MAX_OCR_PIXELS = 4_000_000;
 const MAX_OCR_DIMENSION = 2800;
+const SUPPORTED_OCR_LANGUAGES = new Set([
+  "eng",
+  "hin",
+  "mar",
+  "eng+hin",
+  "eng+mar",
+  "hin+mar",
+  "eng+hin+mar",
+]);
 
 function getRenderScale(page) {
   const viewport = page.getViewport({ scale: 1 });
@@ -15,10 +24,14 @@ export async function recognizePdfPages(
     createWorker,
     canvasFactory = () => document.createElement("canvas"),
     onProgress = () => {},
+    languages = "eng",
   } = {}
 ) {
   if (!Array.isArray(pageNumbers) || pageNumbers.length === 0) return new Map();
   if (typeof createWorker !== "function") throw new Error("OCR engine is unavailable.");
+  if (!SUPPORTED_OCR_LANGUAGES.has(languages)) {
+    throw new Error("OCR language selection is not supported.");
+  }
 
   let worker;
   let activePageNumber = null;
@@ -27,7 +40,7 @@ export async function recognizePdfPages(
   const results = new Map();
 
   try {
-    worker = await createWorker("eng", 1, {
+    worker = await createWorker(languages, 1, {
       workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js",
       corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0",
       langPath: "https://tessdata.projectnaptha.com/4.0.0",
