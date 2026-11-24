@@ -139,7 +139,9 @@ export default function AdminSettingsPage() {
         <p className="mt-3 rounded-lg bg-background p-3 text-xs text-muted-foreground">Language selection is stored now; translating every admin label requires a separate localization implementation. Layout presets are stored as preferences; applying alternate navigation structures will be developed separately.</p>
       </PageSection>
 
-      {feedback && <p role="status" className="mb-4 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{feedback}</p>}\n\n      <PageSection title="Other preferences" description="Additional workspace behavior settings.">
+      {feedback && <p role="status" className="mb-4 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{feedback}</p>}
+
+      <PageSection title="Other preferences" description="Additional workspace behavior settings.">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-border p-3"><p className="text-sm font-semibold text-foreground">Settings storage</p><p className="mt-1 text-xs text-muted-foreground">Browser local storage on this device</p></div>
           <div className="rounded-lg border border-border p-3"><p className="text-sm font-semibold text-foreground">Access control</p><p className="mt-1 text-xs text-muted-foreground">Page is inside the existing Master Admin protected routes</p></div>
