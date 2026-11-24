@@ -11,7 +11,7 @@ import { AdminNotifications } from "../../notifications";
 import { SelectedGroundingReport, ScheduledGroundingReports } from "../../grounding-reports";
 
 import { RetrievalEvaluation } from "../../retrieval-evaluation";
-import { apiRequest } from "../../../api/adminApi";
+import { apiRequest } from "../../../lib/apiClient";
 import { API_BASE_URL } from "../../../config/api.js";
 import { extractDocxText } from "../../../utils/docxTextExtractor";
 import { extractPdfText } from "../../../utils/pdfTextExtractor";
