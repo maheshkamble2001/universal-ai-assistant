@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import Notice from "../components/Notice";
-import KnowledgeLibraryAndDetails from "../components/KnowledgeLibraryAndDetails";
+import { KnowledgeLibraryAndDetails } from "../../knowledge-library";
 import { KnowledgeSourceForm } from "../../knowledge-sources";
 import { PublishedKnowledgeSearch } from "../../knowledge-search";
 import { AnswerGroundingReview } from "../../answer-grounding";
