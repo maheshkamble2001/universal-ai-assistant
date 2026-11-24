@@ -500,3 +500,118 @@ html[data-design-style="futuristic"] .admin-sidebar > div:last-child > button:ho
     transition: none;
   }
 }
+
+/* Phase 3 — Futuristic admin navbar and top-navigation presentation.
+   Keeps breadcrumb links, theme toggle, profile content, routes, and handlers intact. */
+html[data-design-style="futuristic"] header.sticky {
+  min-height: 4.5rem;
+  height: auto;
+  border-color: rgb(103 232 249 / 12%);
+  background:
+    linear-gradient(100deg, rgb(8 20 38 / 96%), rgb(13 29 51 / 94%)),
+    var(--uaa-sidebar);
+  box-shadow: 0 10px 34px rgb(2 8 23 / 18%);
+  color: var(--uaa-text);
+}
+
+html[data-design-style="futuristic"] header.sticky nav[aria-label="Breadcrumb"] {
+  color: #8fa6c3;
+  letter-spacing: 0.015em;
+}
+
+html[data-design-style="futuristic"] header.sticky nav[aria-label="Breadcrumb"] a:hover {
+  color: var(--uaa-cyan);
+}
+
+html[data-design-style="futuristic"] header.sticky h1 {
+  color: #f1f5ff;
+  letter-spacing: -0.025em;
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child > button {
+  border-color: rgb(167 139 250 / 35%);
+  border-radius: 999px;
+  background: rgb(139 92 246 / 12%);
+  color: #ddd6fe;
+  padding: 0.55rem 1rem;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child > button:hover {
+  border-color: rgb(34 211 238 / 45%);
+  background: rgb(34 211 238 / 10%);
+  box-shadow: var(--uaa-glow-cyan);
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child p:first-child {
+  color: #f1f5ff;
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child p:last-child {
+  color: #8fa6c3;
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child > div[aria-label="Master Admin profile"] {
+  border: 1px solid rgb(196 181 253 / 40%);
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5 58%, #0891b2);
+  color: #fff;
+  box-shadow: 0 0 20px rgb(139 92 246 / 24%);
+}
+
+html[data-design-style="futuristic"] header.sticky button[aria-label="Open navigation menu"] {
+  border-color: rgb(103 232 249 / 20%);
+  background: rgb(20 39 65 / 80%);
+  color: #c4d5eb;
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation {
+  border-color: rgb(103 232 249 / 12%);
+  background: linear-gradient(100deg, #0b1a2e, #10213a);
+  color: var(--uaa-text);
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation a,
+html[data-design-style="futuristic"] .admin-top-navigation summary {
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  color: #b3c4dc;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation a:hover,
+html[data-design-style="futuristic"] .admin-top-navigation summary:hover,
+html[data-design-style="futuristic"] .admin-top-navigation-group[open] > summary {
+  border-color: rgb(103 232 249 / 16%);
+  background: rgb(30 55 82 / 72%);
+  color: #f1f7ff;
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation-group > div {
+  border-color: rgb(103 232 249 / 18%);
+  background: #10213a;
+  box-shadow: 0 18px 42px rgb(2 8 23 / 42%);
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation-group > div a {
+  border: 0;
+  color: #b3c4dc;
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation-group > div a:hover {
+  background: rgb(139 92 246 / 16%);
+  color: #f1f7ff;
+}
+
+@media (max-width: 639px) {
+  html[data-design-style="futuristic"] header.sticky {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+  html[data-design-style="futuristic"] header.sticky > div:last-child {
+    gap: 0.5rem;
+  }
+  html[data-design-style="futuristic"] header.sticky > div:last-child > button {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.7rem;
+  }
+}
