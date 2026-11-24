@@ -4,7 +4,7 @@ import PageHeader from "../../../components/common/PageHeader";
 import Notice from "../components/Notice";
 import Status from "../components/Status";
 import { KnowledgeSourceForm } from "../../knowledge-sources";
-import PublishedKnowledgeSearch from "../components/PublishedKnowledgeSearch";
+import { PublishedKnowledgeSearch } from "../../knowledge-search";
 import AnswerGroundingReview from "../components/AnswerGroundingReview";
 import GroundingAuditHistory from "../components/GroundingAuditHistory";
 import { AdminNotifications } from "../../notifications";
