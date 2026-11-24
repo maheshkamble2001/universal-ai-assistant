@@ -33,5 +33,6 @@ export default function KnowledgeSourceForm(props) {
           <button disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving..." : "Save draft"}</button>
         </form>
       </section>}
+    </>
   );
 }
