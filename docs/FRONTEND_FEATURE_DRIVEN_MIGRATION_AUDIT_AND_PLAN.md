@@ -246,6 +246,16 @@ Move existing logic into the appropriate feature modules; do not rewrite backend
 
 - Audit: completed (static repository inspection).
 - Plan: documented.
-- Code migration: not started.
-- Runtime tests/build/lint: not run.
-- Backend changes: none.
+- Application shell, routes, guards and lazy loading: implemented on `architecture-improvement`.
+- Semantic design tokens, shared UI primitives and theme provider: implemented; legacy CSS remains during gradual migration.
+- Environment configuration and native-fetch API adapter: implemented; old API helper remains as a compatibility re-export.
+- Authentication and chat screens: moved behind feature modules; existing login/session and encrypted transport contracts preserved.
+- Current routed admin pages: moved into feature-owned modules with compatibility re-exports.
+- Knowledge workflow: decomposed into focused UI feature modules while retaining the existing `/admin/knowledge` route.
+- Document extraction and encrypted chat utilities: moved into dedicated utility folders with compatibility exports.
+- Dependency-heavy optional integrations (Axios, TanStack Query, Zustand, React Hook Form/Zod): deferred because dependencies and lockfile could not be installed/verified in this environment; native implementations remain.
+- Multi-route knowledge redesign and full dark-theme conversion of every legacy page: deferred to a separately reviewed UI pass.
+- Runtime tests/build/lint: not run, per the user's instruction to defer the full verification pass until development is complete. Static relative-import checks were performed on migrated modules.
+- Backend/database changes: none.
+
+See `docs/FRONTEND_FEATURE_DRIVEN_MIGRATION_PROGRESS.md` for implementation details and remaining verification boundaries.
