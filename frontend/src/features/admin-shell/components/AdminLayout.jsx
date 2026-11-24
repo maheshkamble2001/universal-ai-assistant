@@ -57,7 +57,7 @@ export default function AdminLayout() {
               aria-label="Master Admin profile" title="Master Admin">A</div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
+        <main className={`mx-auto w-full ${settings.layout === "wide" ? "max-w-none" : "max-w-[1600px]"} p-4 sm:p-6 lg:p-8`}>
           <Outlet />
         </main>
       </div>
