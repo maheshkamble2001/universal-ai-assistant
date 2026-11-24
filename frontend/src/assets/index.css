@@ -119,3 +119,84 @@ html[data-design-style="glass"] header.sticky {
 html[data-design-template="midnight"] {
   color-scheme: dark;
 }
+
+
+/* Global design system tokens shared by Login, Chat and Admin */
+html[data-design-style="modern"] { --radius: 1rem; }
+html[data-design-style="minimal"] { --radius: 0.35rem; }
+html[data-design-style="glass"] { --radius: 1.1rem; }
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="light"] { color-scheme: light; }
+
+/* Login inherits the selected global palette */
+.login-page {
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--login-primary) 24%, transparent), transparent 58%), var(--login-background);
+}
+.login-card {
+  border-color: var(--login-border);
+  border-radius: var(--radius);
+  background: var(--login-card);
+}
+.login-card h1 { color: var(--foreground); }
+.login-card label, .login-card .page-description { color: var(--muted-foreground); }
+.login-card input {
+  border-color: var(--login-border);
+  border-radius: calc(var(--radius) * 0.65);
+  background: var(--background);
+  color: var(--foreground);
+}
+.login-card input:focus { border-color: var(--login-primary); }
+.login-card .primary-button {
+  border-radius: calc(var(--radius) * 0.65);
+  background: var(--login-primary);
+}
+.login-card .primary-button:hover { filter: brightness(0.92); }
+.login-card .eyebrow { color: var(--login-primary); }
+.login-brand { background: var(--login-primary); }
+
+/* Chat uses the same palette and density as the Admin workspace */
+.chat-shell {
+  min-height: 100vh;
+  background: var(--chat-background);
+  color: var(--foreground);
+}
+.chat-sidebar { background: var(--chat-card); border-color: var(--chat-border); }
+.chat-divider { border-color: var(--chat-border); }
+.chat-shell header { border-color: var(--chat-border); }
+.chat-shell header,
+.chat-shell aside > div,
+.chat-shell footer { color: var(--foreground); }
+.chat-shell .text-gray-100,
+.chat-shell .text-gray-300 { color: var(--foreground); }
+.chat-shell .text-gray-400,
+.chat-shell .text-gray-500 { color: var(--muted-foreground); }
+.chat-shell .bg-gray-900,
+.chat-shell .bg-gray-950 { background-color: var(--chat-card); }
+.chat-shell .border-gray-800,
+.chat-shell .border-gray-700 { border-color: var(--chat-border); }
+.chat-shell .bg-indigo-600 { background-color: var(--chat-primary); }
+.chat-shell .hover\\:bg-gray-800:hover { background-color: var(--chat-accent); }
+.chat-shell .chat-input,
+.chat-shell .chat-composer-wrap {
+  border-color: var(--chat-border);
+  background: var(--chat-card);
+  color: var(--foreground);
+}
+.chat-shell .chat-composer { color: var(--foreground); }
+.chat-shell .chat-composer::placeholder { color: var(--muted-foreground); }
+.chat-shell .chat-composer-wrap:focus-within { border-color: var(--chat-primary); }
+.chat-shell .rounded-2xl.bg-gray-900 { background: var(--chat-card); }
+.chat-shell [class*="bg-indigo-100"] { background: var(--chat-accent); }
+.chat-shell button:disabled { opacity: 0.5; }
+.chat-shell [class*="text-red-"] { color: #f87171; }
+.chat-shell [class*="bg-red-950"] { background: color-mix(in srgb, #991b1b 18%, var(--chat-card)); }
+
+/* The top navigation layout has a full-width workspace instead of a sidebar gutter */
+html[data-admin-layout="topbar"] .admin-sidebar { display: none; }
+html[data-admin-layout="topbar"] .admin-top-navigation { display: block; }
+.admin-top-navigation summary::-webkit-details-marker { display: none; }
+.admin-top-navigation-group[open] > summary { background: var(--accent); color: var(--foreground); }
+
+@media (max-width: 767px) {
+  .chat-shell { height: 100dvh; }
+}
