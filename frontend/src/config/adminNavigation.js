@@ -1,3 +1,5 @@
+const planned = (id, label) => ({ id, label, status: "PLANNED" });
+
 export const adminNavigation = [
   {
     id: "overview",
@@ -10,12 +12,14 @@ export const adminNavigation = [
   },
   {
     id: "users-access",
-    label: "Users & Access",
+    label: "User & Access Management",
     icon: "♙",
     children: [
       { id: "users", label: "Users", path: "/admin/users", pageTitle: "User Management" },
       { id: "roles", label: "Roles & Permissions", path: "/admin/roles", pageTitle: "Roles & Permissions" },
       { id: "workspaces", label: "Workspaces", path: "/admin/workspaces", pageTitle: "Workspace Management" },
+      planned("invitations", "Invitation Management"),
+      planned("sessions", "Session Management"),
     ],
   },
   {
@@ -25,8 +29,21 @@ export const adminNavigation = [
     children: [
       { id: "ai-providers", label: "Providers", path: "/admin/ai-providers", pageTitle: "AI Providers" },
       { id: "ai-profiles", label: "AI Profiles", path: "/admin/ai-profiles", pageTitle: "AI Profiles" },
-      { id: "ai-operations", label: "Operations", path: "/admin/ai-operations", pageTitle: "AI Operations Center" },
-      { id: "ai-evaluation", label: "Evaluation", path: "/admin/ai-evaluation", pageTitle: "AI Evaluation & Benchmark" },
+      planned("ai-models", "Model Catalogue"),
+      planned("model-routing", "Model Routing"),
+      planned("ai-usage-costs", "Usage & Costs"),
+      planned("multi-ai", "Multi-AI Collaboration"),
+    ],
+  },
+  {
+    id: "feature-capability",
+    label: "Feature & Capability Management",
+    icon: "◇",
+    children: [
+      { id: "feature-catalogue", label: "Feature Catalogue", path: "/admin/features", pageTitle: "Feature Catalogue" },
+      planned("feature-access", "Feature Access"),
+      planned("capability-config", "Capability Configuration"),
+      planned("feature-versions", "Feature Versions"),
     ],
   },
   {
@@ -35,35 +52,140 @@ export const adminNavigation = [
     icon: "▤",
     children: [
       { id: "knowledge-library", label: "Knowledge Library", path: "/admin/knowledge", pageTitle: "Knowledge Library" },
+      planned("knowledge-sources", "Knowledge Sources"),
+      planned("knowledge-indexing", "Indexing & Embeddings"),
+      planned("knowledge-retrieval", "Search & RAG Settings"),
     ],
   },
   {
     id: "security",
-    label: "Security & Diagnostics",
+    label: "Security Management",
     icon: "⚿",
     children: [
-      { id: "security-settings", label: "Security Settings", path: "/admin/security", pageTitle: "Settings & Security" },
-      { id: "diagnostics", label: "Diagnostics", path: "/admin/diagnostics", pageTitle: "Debugging & Diagnostics" },
+      { id: "security-settings", label: "Security Overview", path: "/admin/security", pageTitle: "Security Overview" },
+      planned("authentication", "Authentication Policies"),
+      planned("api-security", "API Security"),
+      planned("threat-monitoring", "Threat Monitoring"),
     ],
   },
   {
     id: "approvals",
-    label: "Approvals & Requests",
+    label: "Approval & Request Management",
     icon: "✓",
     children: [
       { id: "approval-center", label: "Approval Center", path: "/admin/approvals", pageTitle: "Approval Center" },
-      { id: "feature-catalogue", label: "Feature Catalogue", path: "/admin/features", pageTitle: "Feature Management" },
       { id: "requests", label: "Requests", path: "/admin/requests", pageTitle: "Requests" },
+      planned("approval-history", "Approval History"),
+      planned("deployment-approvals", "Deployment Approvals"),
     ],
   },
   {
-    id: "system",
-    label: "System & Monitoring",
+    id: "plugins",
+    label: "Plugin & Integration Management",
+    icon: "⌘",
+    children: [
+      planned("plugin-marketplace", "Plugin Marketplace"),
+      planned("connected-integrations", "Connected Integrations"),
+      planned("plugin-permissions", "Plugin Permissions"),
+      planned("plugin-validation", "Plugin Validation"),
+    ],
+  },
+  {
+    id: "ai-operations",
+    label: "AI Operations Management",
+    icon: "◉",
+    children: [
+      { id: "ai-operations-center", label: "Operations Center", path: "/admin/ai-operations", pageTitle: "AI Operations Center" },
+      planned("ai-queue", "Queue Management"),
+      planned("ai-health", "AI Health"),
+      planned("ai-performance", "Performance Monitoring"),
+    ],
+  },
+  {
+    id: "diagnostics-evaluation",
+    label: "Diagnostics & Evaluation Management",
+    icon: "⌕",
+    children: [
+      { id: "diagnostics", label: "Diagnostics", path: "/admin/diagnostics", pageTitle: "Diagnostics" },
+      { id: "ai-evaluation", label: "AI Evaluation", path: "/admin/ai-evaluation", pageTitle: "AI Evaluation & Benchmark" },
+      planned("evaluation-scenarios", "Test Scenarios"),
+      planned("quality-reports", "Quality Reports"),
+    ],
+  },
+  {
+    id: "notifications",
+    label: "Notification Management",
+    icon: "♧",
+    children: [
+      planned("notification-center", "Notification Center"),
+      planned("notification-templates", "Templates"),
+      planned("notification-delivery", "Delivery & Retry Health"),
+      planned("notification-preferences", "Preferences"),
+    ],
+  },
+  {
+    id: "dependencies",
+    label: "Dependency Intelligence",
+    icon: "⌘",
+    children: [
+      planned("dependency-inventory", "Dependency Inventory"),
+      planned("dependency-vulnerabilities", "Vulnerability Monitoring"),
+      planned("dependency-updates", "Update Recommendations"),
+    ],
+  },
+  {
+    id: "backup-recovery",
+    label: "Backup & Disaster Recovery",
+    icon: "▣",
+    children: [
+      { id: "system-operations", label: "System Operations", path: "/admin/system-operations", pageTitle: "System Operations" },
+      planned("backup-history", "Backup History"),
+      planned("restore-management", "Restore Management"),
+      planned("recovery-validation", "Recovery Validation"),
+    ],
+  },
+  {
+    id: "audit",
+    label: "Audit & Activity Management",
+    icon: "≡",
+    children: [
+      { id: "audit-logs", label: "Audit Logs", path: "/admin/audit-logs", pageTitle: "Audit Logs" },
+      planned("user-activity", "User Activity"),
+      planned("admin-activity", "Admin Activity"),
+      planned("configuration-history", "Configuration History"),
+    ],
+  },
+  {
+    id: "system-config",
+    label: "System Configuration Management",
+    icon: "⚙",
+    children: [
+      planned("general-settings", "General Settings"),
+      planned("language-settings", "Language & Voice"),
+      planned("api-settings", "API Configuration"),
+      planned("storage-settings", "Storage Configuration"),
+    ],
+  },
+  {
+    id: "reports",
+    label: "Reports & Analytics Management",
+    icon: "▥",
+    children: [
+      planned("usage-reports", "Usage Reports"),
+      planned("cost-reports", "Cost Reports"),
+      planned("security-reports", "Security Reports"),
+      planned("system-reports", "System Health Reports"),
+    ],
+  },
+  {
+    id: "page-management",
+    label: "Page & Navigation Management",
     icon: "▦",
     children: [
-      { id: "system-operations", label: "System Operations", path: "/admin/system-operations", pageTitle: "Monitoring & Reports" },
-      { id: "audit-logs", label: "Audit Logs", path: "/admin/audit-logs", pageTitle: "Audit Logs" },
-      { id: "page-management", label: "Page Management", path: "/admin/page-management", pageTitle: "Page Management" },
+      { id: "page-management-catalogue", label: "Page Catalogue", path: "/admin/page-management", pageTitle: "Page Management" },
+      planned("page-permissions", "Page Permissions"),
+      planned("menu-configuration", "Menu Configuration"),
+      planned("page-activity", "Page Activity"),
     ],
   },
 ];
