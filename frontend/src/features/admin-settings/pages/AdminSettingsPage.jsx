@@ -60,11 +60,18 @@ export default function AdminSettingsPage() {
         }
         const validMenuIds = new Set(adminNavigation.flatMap((section) => [section.id, ...(section.children || []).map((item) => item.id)]));
         if (Array.isArray(imported.hiddenMenuIds)) next.hiddenMenuIds = imported.hiddenMenuIds.filter((id) => validMenuIds.has(id));
-        if (Array.isArray(imported.menuOrder)) next.menuOrder = imported.menuOrder.filter((id) => adminNavigation.some((section) => section.id === id));
+        if (Array.isArray(imported.menuOrder)) {
+          const validOrder = imported.menuOrder.filter((id) => adminNavigation.some((section) => section.id === id));
+          next.menuOrder = [...new Set(validOrder.concat(adminNavigation.map((section) => section.id)))];
+        }
         if (imported.submenuOrder && typeof imported.submenuOrder === "object" && !Array.isArray(imported.submenuOrder)) {
           next.submenuOrder = Object.fromEntries(Object.entries(imported.submenuOrder).filter(([sectionId, ids]) =>
             adminNavigation.some((section) => section.id === sectionId) && Array.isArray(ids)
-          ).map(([sectionId, ids]) => [sectionId, ids.filter((id) => validMenuIds.has(id))]));
+          ).map(([sectionId, ids]) => {
+            const section = adminNavigation.find((item) => item.id === sectionId);
+            const validIds = ids.filter((id) => section.children?.some((child) => child.id === id));
+            return [sectionId, [...new Set(validIds.concat((section.children || []).map((child) => child.id)))]];
+          }));
         }
         for (const key of ["primary", "accent", "background", "card", "border"]) {
           if (typeof imported[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(imported[key])) {
