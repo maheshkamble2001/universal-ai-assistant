@@ -13,6 +13,10 @@ export const defaultAdminSettings = {
   accent: "#eef2ff",
   background: "#f8fafc",
   fontSize: "medium",
+  designTemplate: "classic",
+  menuOrder: [],
+  submenuOrder: {},
+  hiddenMenuIds: [],
 };
 
 function readInitialSettings() {
