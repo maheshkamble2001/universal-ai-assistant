@@ -200,3 +200,31 @@ html[data-admin-layout="topbar"] .admin-top-navigation { display: block; }
 @media (max-width: 767px) {
   .chat-shell { height: 100dvh; }
 }
+
+
+.admin-top-navigation > div {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.admin-top-navigation-group > div {
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.14);
+}
+html[data-design-style="modern"] .admin-sidebar,
+html[data-design-style="modern"] .admin-top-navigation,
+html[data-design-style="modern"] .admin-top-navigation-group > div {
+  border-radius: var(--radius);
+}
+html[data-design-style="minimal"] .admin-sidebar,
+html[data-design-style="minimal"] .admin-top-navigation {
+  box-shadow: none;
+}
+html[data-design-style="glass"] .admin-top-navigation {
+  background-color: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(18px);
+}
+.chat-shell [class*="bg-indigo-600"] { background-color: var(--chat-primary); }
+.chat-shell .chat-sidebar .bg-indigo-600 { color: #fff; }
+.chat-shell [class*="rounded-br-md"][class*="bg-indigo-600"] { color: #fff; }
+.chat-shell .chat-divider { border-color: var(--chat-border); }
+.chat-shell .chat-input:focus { border-color: var(--chat-primary); }
