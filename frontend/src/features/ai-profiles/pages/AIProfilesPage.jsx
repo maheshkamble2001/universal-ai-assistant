@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { apiRequest, buildQueryString } from "../../../api/adminApi";
+import { apiRequest, buildQueryString } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import DataTable from "../../../components/common/DataTable";
