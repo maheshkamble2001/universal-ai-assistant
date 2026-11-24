@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
+import Notice from "../components/Notice";
+import Status from "../components/Status";
 import { apiRequest } from "../../../api/adminApi";
 import { API_BASE_URL } from "../../../config/api.js";
 import { extractDocxText } from "../../../utils/docxTextExtractor";
@@ -10,15 +12,6 @@ import { extractMarkdownText } from "../../../utils/markdownTextExtractor";
 
 const emptyForm = { title: "", sourceType: "MANUAL_TEXT", sourceUrl: "", sourceName: "", content: "" };
 const statuses = ["ALL", "DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "ARCHIVED"];
-
-function Notice({ notice }) {
-  if (!notice) return null;
-  return <div role="status" className={`rounded-lg border p-3 text-sm ${notice.type === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{notice.message}</div>;
-}
-function Status({ value }) {
-  const styles = { PUBLISHED: "bg-emerald-50 text-emerald-700", APPROVED: "bg-blue-50 text-blue-700", PENDING_REVIEW: "bg-amber-50 text-amber-700", REJECTED: "bg-red-50 text-red-700", ARCHIVED: "bg-slate-100 text-slate-600" };
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[value] || "bg-slate-100 text-slate-600"}`}>{value?.replaceAll("_", " ")}</span>;
-}
 
 export default function KnowledgeManagementPage() {
   const [documents, setDocuments] = useState([]);
