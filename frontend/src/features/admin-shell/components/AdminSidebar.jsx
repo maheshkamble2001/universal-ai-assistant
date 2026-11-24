@@ -1,0 +1,125 @@
+import { useEffect, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { apiRequest } from "../../../api/adminApi";
+import { adminNavigation } from "../../../config/adminNavigation";
+
+export default function AdminSidebar({ mobileOpen = false, onClose }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const activeSection = adminNavigation.find((section) =>
+    section.children?.some((item) => item.path === location.pathname)
+  );
+  const [expandedSections, setExpandedSections] = useState(() => (
+    activeSection ? [activeSection.id] : []
+  ));
+
+  useEffect(() => {
+    if (activeSection) {
+      setExpandedSections((current) => current.includes(activeSection.id)
+        ? current
+        : [...current, activeSection.id]);
+    }
+  }, [activeSection?.id]);
+
+  function toggleSection(sectionId) {
+    setExpandedSections((current) => current.includes(sectionId)
+      ? current.filter((id) => id !== sectionId)
+      : [...current, sectionId]);
+  }
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest("/auth/logout", {
+        method: "POST",
+      });
+    } catch (error) {
+      console.error("Logout API failed:", error);
+    } finally {
+      sessionStorage.removeItem("accessToken");
+      sessionStorage.removeItem("user");
+
+      onClose?.();
+
+      navigate("/login", {
+        replace: true,
+      });
+    }
+  };
+
+  return (
+    <aside className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 md:translate-x-0 ${
+      mobileOpen ? "translate-x-0" : "-translate-x-full"
+    }`}>
+      <div className="flex h-20 items-center gap-3 border-b border-slate-200 px-5">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white shadow-sm">AI</div>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-bold text-slate-900">Universal AI</h2>
+          <p className="mt-0.5 text-xs text-slate-500">Master Administration</p>
+        </div>
+        <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden" aria-label="Close navigation">✕</button>
+      </div>
+
+      <div className="px-4 pb-2 pt-5">
+        <p className="px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Platform management</p>
+      </div>
+
+      <nav aria-label="Admin navigation" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+        {adminNavigation.map((section) => {
+          const expanded = expandedSections.includes(section.id);
+          if (section.path) {
+            return (
+              <NavLink key={section.id} to={section.path} end={section.end} onClick={onClose}
+                className={({ isActive }) => `group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
+                  isActive ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}>
+                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-lg">{section.icon}</span>
+                <span className="flex-1">{section.label}</span>
+              </NavLink>
+            );
+          }
+          return (
+            <section key={section.id} className="space-y-1">
+              <button type="button" aria-expanded={expanded} aria-controls={`admin-submenu-${section.id}`}
+                onClick={() => toggleSection(section.id)}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-colors ${
+                  activeSection?.id === section.id ? "text-indigo-700" : "text-slate-700 hover:bg-slate-50"
+                }`}>
+                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-lg">{section.icon}</span>
+                <span className="flex-1">{section.label}</span>
+                <span aria-hidden="true" className={`text-xs transition-transform ${expanded ? "rotate-90" : ""}`}>›</span>
+              </button>
+              {expanded && (
+                <div id={`admin-submenu-${section.id}`} className="ml-5 space-y-1 border-l border-slate-200 pl-3">
+                  {section.children.map((item) => item.path ? (
+                    <NavLink key={item.id} to={item.path} onClick={onClose}
+                      className={({ isActive }) => `flex items-center rounded-lg px-3 py-2.5 text-sm transition-colors ${
+                        isActive ? "bg-indigo-50 font-semibold text-indigo-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                      }`}>
+                      {item.label}
+                    </NavLink>
+                  ) : (
+                    <div key={item.id} aria-disabled="true" title="Planned for a future development phase"
+                      className="flex cursor-not-allowed items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-slate-400">
+                      <span>{item.label}</span>
+                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Planned</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </nav>
+
+      <div className="border-t border-slate-200 p-4">
+        <div className="mb-3 rounded-xl bg-slate-50 p-3">
+          <p className="text-xs font-semibold text-slate-800">Master Admin</p>
+          <p className="mt-1 text-xs text-slate-500">Full platform control</p>
+        </div>
+        <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50">
+          <span className="text-lg" aria-hidden="true">↪</span>Logout
+        </button>
+      </div>
+    </aside>
+  );
+}
