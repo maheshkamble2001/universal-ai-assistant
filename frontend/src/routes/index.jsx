@@ -4,26 +4,26 @@ import AdminLayout from "../layouts/AdminLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import MasterAdminRoute from "./MasterAdminRoute";
 
-const Login = lazy(() => import("../pages/Login"));
-const ChatPage = lazy(() => import("../pages/ChatPage"));
-const AdminDashboard = lazy(() => import("../pages/admin/AdminDashboard"));
-const UsersPage = lazy(() => import("../pages/admin/UsersPage"));
-const WorkspacesPage = lazy(() => import("../pages/admin/WorkspacesPage"));
-const AIProvidersPage = lazy(() => import("../pages/admin/AIProvidersPage"));
-const AIProfilesPage = lazy(() => import("../pages/admin/AIProfilesPage"));
-const ApprovalsPage = lazy(() => import("../pages/admin/ApprovalsPage"));
-const RolesPermissionsPage = lazy(() => import("../pages/admin/RolesPermissionsPage"));
-const AdminSecurityPage = lazy(() => import("../pages/admin/AdminSecurityPage"));
-const SystemOperationsPage = lazy(() => import("../pages/admin/SystemOperationsPage"));
-const AIOperationsPage = lazy(() => import("../pages/admin/AIOperationsPage"));
-const AIEvaluationPage = lazy(() => import("../pages/admin/AIEvaluationPage"));
-const KnowledgeManagementPage = lazy(() => import("../pages/admin/KnowledgeManagementPage"));
-const DiagnosticsPage = lazy(() => import("../pages/admin/DiagnosticsPage"));
-const PageManagementPage = lazy(() => import("../pages/admin/PageManagementPage"));
+const Login = lazy(() => import("../features/auth"));
+const ChatPage = lazy(() => import("../features/chat"));
+const AdminDashboard = lazy(() => import("../features/admin-shell"));
+const UsersPage = lazy(() => import("../features/users"));
+const WorkspacesPage = lazy(() => import("../features/workspaces"));
+const AIProvidersPage = lazy(() => import("../features/ai-providers"));
+const AIProfilesPage = lazy(() => import("../features/ai-profiles"));
+const ApprovalsPage = lazy(() => import("../features/approvals"));
+const RolesPermissionsPage = lazy(() => import("../features/roles-permissions"));
+const AdminSecurityPage = lazy(() => import("../features/security"));
+const SystemOperationsPage = lazy(() => import("../features/system-operations"));
+const AIOperationsPage = lazy(() => import("../features/ai-operations"));
+const AIEvaluationPage = lazy(() => import("../features/evaluation"));
+const KnowledgeManagementPage = lazy(() => import("../features/knowledge"));
+const DiagnosticsPage = lazy(() => import("../features/diagnostics"));
+const PageManagementPage = lazy(() => import("../features/page-management"));
 const AdminDesignSystemPage = lazy(() => import("../pages/admin/AdminDesignSystemPage"));
-const FeatureManagementPage = lazy(() => import("../pages/admin/FeatureManagementPage"));
-const RequestsPage = lazy(() => import("../pages/admin/RequestsPage"));
-const AuditLogsPage = lazy(() => import("../pages/admin/AuditLogsPage"));
+const FeatureManagementPage = lazy(() => import("../features/feature-catalogue"));
+const RequestsPage = lazy(() => import("../features/requests"));
+const AuditLogsPage = lazy(() => import("../features/audit-logs"));
 
 function AdminAccessRoute() {
   return (
