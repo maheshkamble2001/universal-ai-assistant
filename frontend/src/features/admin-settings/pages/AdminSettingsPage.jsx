@@ -53,6 +53,7 @@ export default function AdminSettingsPage() {
           language: ["en", "mr", "hi"],
           fontSize: ["small", "medium", "large"],
           designTemplate: designTemplates.map((template) => template.id),
+          designStyle: ["classic", "modern", "minimal", "midnight", "glass"],
         };
         const next = { ...settings };
         for (const [key, values] of Object.entries(allowed)) {
@@ -60,6 +61,11 @@ export default function AdminSettingsPage() {
         }
         const validMenuIds = new Set(adminNavigation.flatMap((section) => [section.id, ...(section.children || []).map((item) => item.id)]));
         if (Array.isArray(imported.hiddenMenuIds)) next.hiddenMenuIds = imported.hiddenMenuIds.filter((id) => validMenuIds.has(id));
+        if (imported.menuLabels && typeof imported.menuLabels === "object" && !Array.isArray(imported.menuLabels)) {
+          next.menuLabels = Object.fromEntries(Object.entries(imported.menuLabels).filter(([id, label]) =>
+            validMenuIds.has(id) && typeof label === "string"
+          ).map(([id, label]) => [id, label.trim().slice(0, 48)]));
+        }
         if (Array.isArray(imported.menuOrder)) {
           const validOrder = imported.menuOrder.filter((id) => adminNavigation.some((section) => section.id === id));
           next.menuOrder = [...new Set(validOrder.concat(adminNavigation.map((section) => section.id)))];
