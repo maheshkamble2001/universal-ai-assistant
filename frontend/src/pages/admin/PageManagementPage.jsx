@@ -34,7 +34,7 @@ export default function PageManagementPage() {
         description="Review registered Admin Panel pages, their navigation groups and routes. This catalogue is the current source of truth for the sidebar."
       />
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Registered pages</p><p className="mt-1 text-2xl font-semibold text-slate-900">{pages.length}</p></div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Total page entries</p><p className="mt-1 text-2xl font-semibold text-slate-900">{pages.length}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Navigation groups</p><p className="mt-1 text-2xl font-semibold text-slate-900">{adminNavigation.filter((section) => section.children?.length).length}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Registered pages</p><p className="mt-1 text-2xl font-semibold text-slate-900">{pages.filter((page) => page.pageStatus === "REGISTERED").length}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Planned pages</p><p className="mt-1 text-2xl font-semibold text-slate-900">{pages.filter((page) => page.pageStatus === "PLANNED").length}</p></div>
