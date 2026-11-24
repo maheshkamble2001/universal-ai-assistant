@@ -2,9 +2,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useMasterAdminLogin from "../hooks/useMasterAdminLogin";
+import useTheme from "../../../hooks/useTheme";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { settings } = useTheme();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,7 +21,7 @@ export default function Login() {
   }
 
   return (
-    <main className="login-page">
+    <main className="login-page" data-design-template={settings.designTemplate} style={{ "--login-primary": settings.primary, "--login-accent": settings.accent, "--login-background": settings.background, "--login-card": settings.card || "var(--card)", "--login-border": settings.border || "var(--border)" }}>
       <form className="login-card" onSubmit={handleSubmit}>
         <div className="brand-icon login-brand">U</div>
 
