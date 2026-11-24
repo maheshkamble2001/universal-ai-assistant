@@ -34,7 +34,7 @@ export default function AdminTopNavigation() {
               <div className="absolute left-0 top-full z-40 mt-1 max-h-80 min-w-60 overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-xl">
                 {children.map((item) => (
                   item.path
-                    ? <Link key={item.id} to={item.path} className="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-background hover:text-foreground">{settings.menuLabels?.[item.id] || t(item.id)}</Link>
+                    ? <Link key={item.id} to={item.path} className="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-background hover:text-foreground">{settings.menuIcons?.[item.id] || item.icon || "•"} {settings.menuLabels?.[item.id] || t(item.id)}</Link>
                     : <span key={item.id} className="block rounded-lg px-3 py-2 text-sm text-muted-foreground/60">{settings.menuLabels?.[item.id] || item.label} · Planned</span>
                 ))}
               </div>
