@@ -107,13 +107,13 @@ html[data-design-style="minimal"] {
 html[data-design-style="modern"] {
   --radius: 1rem;
 }
-html[data-design-template="glass"] .admin-sidebar,
-html[data-design-template="glass"] header.sticky {
+html[data-design-style="glass"] .admin-sidebar,
+html[data-design-style="glass"] header.sticky {
   background-color: color-mix(in srgb, var(--card) 86%, transparent);
   backdrop-filter: blur(18px);
 }
-html[data-design-template="glass"] .admin-sidebar,
-html[data-design-template="glass"] header.sticky {
+html[data-design-style="glass"] .admin-sidebar,
+html[data-design-style="glass"] header.sticky {
   border-color: color-mix(in srgb, var(--border) 70%, transparent);
 }
 html[data-design-template="midnight"] {
