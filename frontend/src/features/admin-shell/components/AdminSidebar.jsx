@@ -94,7 +94,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                   activeSection?.id === section.id ? "text-accent-foreground" : "text-slate-700 hover:bg-background"
                 }`}>
                 <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-lg">{section.icon}</span>
-                <span className="flex-1">{section.label}</span>
+                <span className="flex-1">{settings.menuLabels?.[section.id] || section.label}</span>
                 <span aria-hidden="true" className={`text-xs transition-transform ${expanded ? "rotate-90" : ""}`}>›</span>
               </button>
               {expanded && (
