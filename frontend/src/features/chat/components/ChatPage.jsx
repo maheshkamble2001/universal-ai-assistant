@@ -405,7 +405,7 @@ export default function ChatPage() {
   );
 
   return (
-    <div className="chat-shell flex h-screen overflow-hidden" data-design-template={settings.designTemplate} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
+    <div className="chat-shell flex h-screen overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
       {/* Sidebar */}
       <aside
         className={`${
