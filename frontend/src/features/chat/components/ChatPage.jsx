@@ -95,7 +95,7 @@ export default function ChatPage() {
       }
 
       if (!response.ok || result?.success !== true) {
-        throw new Error(result?.message || "Unable to load {t("chat-profile")}s.");
+        throw new Error(result?.message || "Unable to load AI Profiles.");
       }
 
       const availableProfiles = Array.isArray(result.data) ? result.data : [];
@@ -115,7 +115,7 @@ export default function ChatPage() {
         return "";
       });
     } catch (err) {
-      console.error("{t("chat-profile")}s error:", err);
+      console.error("AI Profiles error:", err);
       setError(err.message || "Unable to load {t("chat-profile")}s.");
     } finally {
       setProfilesLoading(false);
@@ -142,7 +142,7 @@ export default function ChatPage() {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        title: "{t("chat-new")}",
+        title: "New Chat",
         profileId: profileId ? Number(profileId) : null,
       }),
     });
@@ -207,7 +207,7 @@ export default function ChatPage() {
 
       setConversationId(conversation.id);
 
-      // Restore the {t("chat-profile")} saved with this conversation.
+      // Restore the AI Profile saved with this conversation.
       if (savedProfileId === null || savedProfileId === undefined) {
         setSelectedProfileId("");
       } else {
@@ -219,7 +219,7 @@ export default function ChatPage() {
 
         if (!profileIsAvailable) {
           setError(
-            "This conversation's {t("chat-profile")} is unavailable. Select its original enabled profile before continuing.",
+            "This conversation's AI Profile is unavailable. Select its original enabled profile before continuing.",
           );
         }
       }
@@ -250,7 +250,7 @@ export default function ChatPage() {
     if (loading) return;
 
     setConversationId(null);
-    setMessages([INITIAL_MESSAGE]);
+    setMessages([initialMessage]);
     setInput("");
     setError("");
     setProviderInfo(null);
@@ -325,7 +325,7 @@ export default function ChatPage() {
     const token = getToken();
 
     if (selectedProfileId && !token) {
-      setError("Please log in to use an {t("chat-profile")}.");
+      setError("Please log in to use an AI Profile.");
       return;
     }
 
@@ -460,7 +460,7 @@ export default function ChatPage() {
                   <span className="shrink-0">💬</span>
 
                   <span className="min-w-0 flex-1 truncate text-sm">
-                    {conversation.title || "{t("chat-new")}"}
+                    {conversation.title || t("chat-new")}
                   </span>
 
                   <button
@@ -483,8 +483,8 @@ export default function ChatPage() {
         <div className="chat-divider border-t p-4">
           <p className="text-xs text-gray-500">
             {loggedIn
-              ? "{t("chat-saved")}"
-              : "{t("chat-public")}"}
+              ? t("chat-saved")
+              : t("chat-public")}
           </p>
         </div>
       </aside>
@@ -536,7 +536,7 @@ export default function ChatPage() {
 
             {!loggedIn && (
               <p className="mt-1 text-xs text-gray-500">
-                Log in to use {t("chat-profile")}s.
+                {t("chat-login-profile")}
               </p>
             )}
 
