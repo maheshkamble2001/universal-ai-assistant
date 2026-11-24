@@ -6,3 +6,5 @@ export { default as useSessionStorage } from "./useSessionStorage";
 export { default as useMediaQuery } from "./useMediaQuery";
 export { default as usePrevious } from "./usePrevious";
 export { default as usePagination } from "./usePagination";
+export { default as useToggle } from "./useToggle";
+export { default as useAsync } from "./useAsync";
