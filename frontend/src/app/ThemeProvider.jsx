@@ -11,7 +11,7 @@ function getInitialTheme() {
   } catch {
     // Continue with the operating-system preference.
   }
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light";
 }
 
 export default function ThemeProvider({ children }) {
