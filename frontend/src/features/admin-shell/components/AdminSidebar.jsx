@@ -82,7 +82,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                   isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground"
                 }`}>
                 <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-lg">{section.icon}</span>
-                <span className="flex-1">{section.label}</span>
+                <span className="flex-1">{settings.menuLabels?.[section.id] || section.label}</span>
               </NavLink>
             );
           }
@@ -109,7 +109,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                   ) : (
                     <div key={item.id} aria-disabled="true" title="Planned for a future development phase"
                       className="flex cursor-not-allowed items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-muted-foreground">
-                      <span>{item.label}</span>
+                      <span>{settings.menuLabels?.[item.id] || item.label}</span>
                       <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Planned</span>
                     </div>
                   ))}
