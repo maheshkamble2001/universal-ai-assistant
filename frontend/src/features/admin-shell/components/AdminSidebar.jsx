@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import { adminNavigation } from "../../../config/adminNavigation";
+import useTheme from "../../../hooks/useTheme";
 
 export default function AdminSidebar({ mobileOpen = false, onClose }) {
+  const { settings } = useTheme();
+  const isRight = settings.sidebarPosition === "right";
   const navigate = useNavigate();
   const location = useLocation();
   const activeSection = adminNavigation.find((section) =>
@@ -47,10 +50,10 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
   };
 
   return (
-    <aside className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-card transition-transform duration-200 md:translate-x-0 ${
-      mobileOpen ? "translate-x-0" : "-translate-x-full"
-    }`}>
-      <div className="flex h-20 items-center gap-3 border-b border-border px-5">
+    <aside data-density={settings.density} className={`admin-sidebar fixed inset-y-0 z-50 flex w-64 flex-col bg-card transition-transform duration-200 md:translate-x-0 ${
+      isRight ? "right-0 border-l border-border" : "left-0 border-r border-border"
+    } ${mobileOpen ? "translate-x-0" : isRight ? "translate-x-full" : "-translate-x-full"}`}>
+      <div className="admin-sidebar-header flex h-20 items-center gap-3 border-b border-border px-5">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white shadow-sm">AI</div>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-bold text-foreground">Universal AI</h2>
