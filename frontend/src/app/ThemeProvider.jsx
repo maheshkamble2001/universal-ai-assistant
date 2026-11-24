@@ -23,7 +23,7 @@ export const defaultAdminSettings = {
   border: "#e2e8f0",
   fontSize: "medium",
   designTemplate: "classic",
-  designStyle: "classic",
+  designStyle: "futuristic",
   menuOrder: [],
   submenuOrder: {},
   hiddenMenuIds: [],
