@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { apiRequest } from "../../../api/adminApi";
+import { apiRequest } from "../../../lib/apiClient";
 import { adminNavigation } from "../../../config/adminNavigation";
 
 export default function AdminSidebar({ mobileOpen = false, onClose }) {
