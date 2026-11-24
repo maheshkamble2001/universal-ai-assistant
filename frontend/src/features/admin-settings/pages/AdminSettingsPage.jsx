@@ -107,15 +107,12 @@ export default function AdminSettingsPage() {
   }
 
   function saveSettings() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-    localStorage.setItem("uaa-theme", settings.theme);
+    setSaved(true);
     setSaved(true);
   }
 
   function resetSettings() {
     resetGlobalSettings();
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.setItem("uaa-theme", "light");
     setSaved(true);
   }
 
