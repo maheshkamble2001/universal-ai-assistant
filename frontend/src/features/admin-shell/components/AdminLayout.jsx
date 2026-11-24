@@ -57,10 +57,10 @@ export default function AdminLayout() {
               {theme === "dark" ? "Light mode" : "Dark mode"}
             </button>
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-slate-800">Master Admin</p>
+              <p className="text-sm font-semibold text-foreground">Master Admin</p>
               <p className="text-xs text-muted-foreground">Administrator</p>
             </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-accent-foreground"
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground"
               aria-label="Master Admin profile" title="Master Admin">A</div>
           </div>
         </header>
