@@ -362,3 +362,141 @@ html[data-design-style="futuristic"] :is(button, a, input, select, textarea):foc
     transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
   }
 }
+
+/* Phase 2 — Futuristic dark admin sidebar.
+   Navigation data, routes, permissions, and interaction handlers remain unchanged. */
+html[data-design-style="futuristic"] .admin-sidebar {
+  width: 17rem;
+  padding: 0.9rem 0.75rem 0.85rem;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(139 92 246 / 13%), transparent 38%),
+    linear-gradient(180deg, #081426 0%, #09182b 55%, #071321 100%);
+  border-right: 1px solid rgb(103 232 249 / 12%);
+  box-shadow: 16px 0 44px rgb(2 8 23 / 24%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar-header {
+  min-height: 5.25rem;
+  height: 5.25rem;
+  margin: 0 0.2rem 0.75rem;
+  padding-inline: 0.75rem;
+  border-color: rgb(148 163 184 / 13%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar-header > div:first-child {
+  border: 1px solid rgb(196 181 253 / 30%);
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5 58%, #0891b2);
+  box-shadow: 0 0 24px rgb(139 92 246 / 25%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar-header h2 {
+  color: #f1f5ff;
+  letter-spacing: -0.02em;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar-header p,
+html[data-design-style="futuristic"] .admin-sidebar .text-muted-foreground {
+  color: #91a8c4;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:nth-child(2) p {
+  color: #6f87a7;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav {
+  scrollbar-color: #29415f transparent;
+  scrollbar-width: thin;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav a,
+html[data-design-style="futuristic"] .admin-sidebar nav section > button {
+  min-height: 2.8rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  color: #b3c4dc;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav a:hover,
+html[data-design-style="futuristic"] .admin-sidebar nav section > button:hover {
+  border-color: rgb(103 232 249 / 13%);
+  background: rgb(30 55 82 / 72%);
+  color: #f1f7ff;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav a.active {
+  border-color: rgb(167 139 250 / 30%);
+  background: linear-gradient(100deg, rgb(139 92 246 / 23%), rgb(34 211 238 / 8%));
+  color: #e9ddff;
+  box-shadow: inset 2px 0 0 #a78bfa, 0 5px 18px rgb(2 8 23 / 16%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav a.active > span:first-child,
+html[data-design-style="futuristic"] .admin-sidebar nav a > span:first-child {
+  color: #a5b4fc;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > button[aria-expanded="true"] {
+  color: #e5ddff;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] {
+  border-color: rgb(103 232 249 / 18%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] a {
+  min-height: 2.45rem;
+  color: #9fb2cb;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] a.active {
+  background: rgb(139 92 246 / 17%);
+  color: #e9ddff;
+  box-shadow: inset 2px 0 0 #22d3ee;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] [aria-disabled="true"] {
+  color: #7186a2;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] [aria-disabled="true"] span:last-child {
+  background: #172b43;
+  color: #91a8c4;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child {
+  border-color: rgb(148 163 184 / 14%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child > div {
+  border: 1px solid rgb(103 232 249 / 12%);
+  background: linear-gradient(120deg, rgb(139 92 246 / 12%), rgb(34 211 238 / 5%));
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child > div p:first-child {
+  color: #e6edff;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child > button {
+  color: #fda4af;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child > button:hover {
+  background: rgb(244 63 94 / 12%);
+}
+
+@media (max-width: 767px) {
+  html[data-design-style="futuristic"] .admin-sidebar {
+    width: min(18rem, 88vw);
+    padding-top: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design-style="futuristic"] .admin-sidebar nav a,
+  html[data-design-style="futuristic"] .admin-sidebar nav section > button {
+    transition: none;
+  }
+}
