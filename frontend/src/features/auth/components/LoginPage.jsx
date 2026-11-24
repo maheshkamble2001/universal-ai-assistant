@@ -1,85 +1,20 @@
 
 import { useState } from "react";
-import { API_BASE_URL } from "../../../config/api.js";
 import { useNavigate } from "react-router-dom";
+import useMasterAdminLogin from "../hooks/useMasterAdminLogin";
 
 export default function Login() {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { login, loading, error } = useMasterAdminLogin();
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setError("");
-    setLoading(true);
-
-    // Remove any stale session before attempting login.
-    sessionStorage.removeItem("accessToken");
-    sessionStorage.removeItem("user");
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/auth/login`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ email, password }),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Login failed.");
-      }
-
-      const token = result.data?.accessToken;
-
-      if (!token) {
-        throw new Error(
-          "The login response did not contain an access token."
-        );
-      }
-
-      const meResponse = await fetch(
-        `${API_BASE_URL}/auth/me`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const meResult = await meResponse.json();
-
-      if (!meResponse.ok || !meResult.success) {
-        throw new Error(
-          meResult.message || "Unable to verify your account."
-        );
-      }
-
-      const user = meResult.data?.user;
-
-      if (!user?.isMasterAdmin) {
-        throw new Error("Master Admin access is required.");
-      }
-
-      sessionStorage.setItem("accessToken", token);
-      sessionStorage.setItem("user", JSON.stringify(user));
-
+    const authenticated = await login(email, password);
+    if (authenticated) {
       navigate("/admin", { replace: true });
-    } catch (err) {
-      sessionStorage.removeItem("accessToken");
-      sessionStorage.removeItem("user");
-
-      setError(err.message || "Something went wrong during login.");
-    } finally {
-      setLoading(false);
     }
   }
 
