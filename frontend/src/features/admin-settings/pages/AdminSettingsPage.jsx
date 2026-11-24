@@ -5,6 +5,7 @@ import PageSection from "../../../components/common/PageSection";
 import useTheme from "../../../hooks/useTheme";
 import MenuManager from "../components/MenuManager";
 import { designTemplates } from "../designTemplates";
+import { adminNavigation } from "../../../config/adminNavigation";
 
 const STORAGE_KEY = "uaa-admin-settings";
 
@@ -51,12 +52,21 @@ export default function AdminSettingsPage() {
           density: ["comfortable", "compact", "spacious"],
           language: ["en", "mr", "hi"],
           fontSize: ["small", "medium", "large"],
+          designTemplate: designTemplates.map((template) => template.id),
         };
         const next = { ...settings };
         for (const [key, values] of Object.entries(allowed)) {
           if (values.includes(imported[key])) next[key] = imported[key];
         }
-        for (const key of ["primary", "accent", "background"]) {
+        const validMenuIds = new Set(adminNavigation.flatMap((section) => [section.id, ...(section.children || []).map((item) => item.id)]));
+        if (Array.isArray(imported.hiddenMenuIds)) next.hiddenMenuIds = imported.hiddenMenuIds.filter((id) => validMenuIds.has(id));
+        if (Array.isArray(imported.menuOrder)) next.menuOrder = imported.menuOrder.filter((id) => adminNavigation.some((section) => section.id === id));
+        if (imported.submenuOrder && typeof imported.submenuOrder === "object" && !Array.isArray(imported.submenuOrder)) {
+          next.submenuOrder = Object.fromEntries(Object.entries(imported.submenuOrder).filter(([sectionId, ids]) =>
+            adminNavigation.some((section) => section.id === sectionId) && Array.isArray(ids)
+          ).map(([sectionId, ids]) => [sectionId, ids.filter((id) => validMenuIds.has(id))]));
+        }
+        for (const key of ["primary", "accent", "background", "card", "border"]) {
           if (typeof imported[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(imported[key])) {
             next[key] = imported[key];
           }
