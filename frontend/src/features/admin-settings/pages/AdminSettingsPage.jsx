@@ -196,7 +196,7 @@ export default function AdminSettingsPage() {
       {feedback && <p role="status" className="mb-4 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{feedback}</p>}
 
       <PageSection title="Menu & submenu manager" description="Reorder or hide sidebar menus and submenu entries. Route permissions remain unchanged.">
-        <MenuManager />
+        <MenuManager onChange={() => setSaved(false)} />
       </PageSection>
 
       <PageSection title="Other preferences" description="Additional workspace behavior settings.">
