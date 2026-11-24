@@ -3,7 +3,7 @@ import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import Notice from "../components/Notice";
 import Status from "../components/Status";
-import KnowledgeSourceForm from "../components/KnowledgeSourceForm";
+import { KnowledgeSourceForm } from "../../knowledge-sources";
 import PublishedKnowledgeSearch from "../components/PublishedKnowledgeSearch";
 import AnswerGroundingReview from "../components/AnswerGroundingReview";
 import GroundingAuditHistory from "../components/GroundingAuditHistory";
