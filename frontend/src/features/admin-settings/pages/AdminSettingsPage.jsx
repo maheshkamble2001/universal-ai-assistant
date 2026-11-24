@@ -98,8 +98,8 @@ export default function AdminSettingsPage() {
 
       <PageSection title="Admin panel layouts" description="Choose the general workspace arrangement. Layout selection is saved as a preference.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[["sidebar","Sidebar"],["topbar","Top navigation"],["compact","Compact"],["wide","Full width"]].map(([id,label]) => (
-            <button key={id} type="button" onClick={() => update("layout",id)} className={`rounded-xl border p-4 text-left transition-colors ${settings.layout===id ? "border-primary bg-accent" : "border-border hover:bg-background"}`}>
+          {[["sidebar","Sidebar"],["topbar","Top navigation (coming soon)"],["compact","Compact spacing"],["wide","Full width"]].map(([id,label]) => (
+            <button key={id} type="button" disabled={id === "topbar"} onClick={() => update("layout",id)} className={`rounded-xl border p-4 text-left transition-colors ${settings.layout===id ? "border-primary bg-accent" : "border-border hover:bg-background"} disabled:cursor-not-allowed disabled:opacity-50`}>
               <div className="mb-3 flex h-16 items-center gap-2 rounded-lg bg-background p-2">
                 {id === "sidebar" && <><span className="h-full w-1/4 rounded bg-primary/30"/><span className="h-3 flex-1 rounded bg-muted"/></>}
                 {id === "topbar" && <span className="h-3 w-full rounded bg-primary/30"/>}
