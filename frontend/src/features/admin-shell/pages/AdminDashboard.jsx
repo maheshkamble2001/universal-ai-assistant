@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiRequest } from "../../../api/adminApi";
+import { apiRequest } from "../../../lib/apiClient";
 import AdminNotificationsPanel from "../../../components/admin/AdminNotificationsPanel";
 
 const modules = [
