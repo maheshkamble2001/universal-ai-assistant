@@ -1,5 +1,6 @@
 export default function SelectedGroundingReport({ selectedGroundingReport, setSelectedGroundingReport, exportGroundingReport }) {
   return (
+    <>
       {selectedGroundingReport && <section className="rounded-xl border border-indigo-200 bg-indigo-50/30 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold text-slate-900">Grounding report #{selectedGroundingReport.id}</h2><p className="mt-1 text-xs text-slate-500">Schedule #{selectedGroundingReport.scheduleId} · Generated {selectedGroundingReport.createdAt}</p></div>
           <button type="button" onClick={() => setSelectedGroundingReport(null)} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Close report</button></div>
