@@ -44,6 +44,11 @@ function readInitialSettings() {
     return {
       ...defaultAdminSettings,
       ...stored,
+      // The user selected the futuristic dashboard; migrate the previous default
+      // while preserving any other explicitly selected design style.
+      designStyle: stored.designStyle === "classic"
+        ? "futuristic"
+        : (stored.designStyle || defaultAdminSettings.designStyle),
       theme: stored.theme || theme || defaultAdminSettings.theme,
     };
   } catch {
