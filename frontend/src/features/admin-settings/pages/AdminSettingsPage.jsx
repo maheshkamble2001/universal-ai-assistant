@@ -1,0 +1,137 @@
+import { useEffect, useState } from "react";
+import AdminPageContainer from "../../components/common/AdminPageContainer";
+import PageHeader from "../../components/common/PageHeader";
+import PageSection from "../../components/common/PageSection";
+
+const STORAGE_KEY = "uaa-admin-settings";
+const defaults = {
+  theme: "light",
+  layout: "sidebar",
+  sidebarPosition: "left",
+  density: "comfortable",
+  language: "en",
+  primary: "#4f46e5",
+  accent: "#eef2ff",
+  background: "#f8fafc",
+  fontSize: "medium",
+};
+
+const presets = [
+  { id: "indigo", label: "Indigo", primary: "#4f46e5", accent: "#eef2ff" },
+  { id: "blue", label: "Ocean Blue", primary: "#2563eb", accent: "#dbeafe" },
+  { id: "emerald", label: "Emerald", primary: "#059669", accent: "#d1fae5" },
+  { id: "violet", label: "Violet", primary: "#7c3aed", accent: "#ede9fe" },
+  { id: "rose", label: "Rose", primary: "#e11d48", accent: "#ffe4e6" },
+];
+
+function readSettings() {
+  try {
+    return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+  } catch {
+    return defaults;
+  }
+}
+
+function applySettings(settings) {
+  const root = document.documentElement;
+  root.style.setProperty("--primary", settings.primary);
+  root.style.setProperty("--accent", settings.accent);
+  root.style.setProperty("--background", settings.background);
+  root.dataset.adminLayout = settings.layout;
+  root.dataset.adminDensity = settings.density;
+  root.lang = settings.language;
+}
+
+export default function AdminSettingsPage() {
+  const [settings, setSettings] = useState(readSettings);
+  const [saved, setSaved] = useState(true);
+
+  useEffect(() => {
+    applySettings(settings);
+  }, [settings]);
+
+  function update(key, value) {
+    setSettings((current) => ({ ...current, [key]: value }));
+    setSaved(false);
+  }
+
+  function saveSettings() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem("uaa-theme", settings.theme);
+    document.documentElement.classList.toggle("dark", settings.theme === "dark");
+    applySettings(settings);
+    setSaved(true);
+  }
+
+  function resetSettings() {
+    setSettings(defaults);
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.setItem("uaa-theme", defaults.theme);
+    document.documentElement.classList.remove("dark");
+    applySettings(defaults);
+    setSaved(true);
+  }
+
+  return (
+    <AdminPageContainer>
+      <PageHeader title="Admin Settings" description="Customize the administration workspace, appearance, colors, language and interface preferences." />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+        <div><p className="text-sm font-semibold text-foreground">Customization preferences</p><p className="mt-1 text-xs text-muted-foreground">Preview changes immediately. Save to keep them on this browser.</p></div>
+        <div className="flex gap-2">
+          <button type="button" onClick={resetSettings} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Reset</button>
+          <button type="button" onClick={saveSettings} disabled={saved} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{saved ? "Saved" : "Save settings"}</button>
+        </div>
+      </div>
+
+      <PageSection title="Admin panel layouts" description="Choose the general workspace arrangement. Layout selection is saved as a preference.">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[["sidebar","Sidebar"],["topbar","Top navigation"],["compact","Compact"],["wide","Full width"]].map(([id,label]) => (
+            <button key={id} type="button" onClick={() => update("layout",id)} className={`rounded-xl border p-4 text-left transition-colors ${settings.layout===id ? "border-primary bg-accent" : "border-border hover:bg-background"}`}>
+              <div className="mb-3 flex h-16 items-center gap-2 rounded-lg bg-background p-2">
+                {id === "sidebar" && <><span className="h-full w-1/4 rounded bg-primary/30"/><span className="h-3 flex-1 rounded bg-muted"/></>}
+                {id === "topbar" && <span className="h-3 w-full rounded bg-primary/30"/>}
+                {id === "compact" && <><span className="h-full w-3 rounded bg-primary/50"/><span className="h-3 flex-1 rounded bg-muted"/></>}
+                {id === "wide" && <span className="h-3 w-full rounded bg-muted"/>}
+              </div>
+              <span className="text-sm font-semibold text-foreground">{label}</span>
+              <span className="mt-1 block text-xs text-muted-foreground">{settings.layout===id ? "Selected" : "Select layout"}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium text-foreground">Sidebar position<select value={settings.sidebarPosition} onChange={(e)=>update("sidebarPosition",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="left">Left</option><option value="right">Right</option></select></label>
+          <label className="text-sm font-medium text-foreground">Interface density<select value={settings.density} onChange={(e)=>update("density",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="comfortable">Comfortable</option><option value="compact">Compact</option><option value="spacious">Spacious</option></select></label>
+        </div>
+      </PageSection>
+
+      <PageSection title="Themes" description="Select a light or dark appearance for the admin workspace.">
+        <div className="flex flex-wrap gap-3">
+          {[["light","Light"],["dark","Dark"]].map(([id,label])=><button key={id} type="button" onClick={()=>update("theme",id)} className={`rounded-xl border px-5 py-4 text-sm font-semibold ${settings.theme===id ? "border-primary bg-accent text-accent-foreground" : "border-border text-foreground"}`}>{label} theme</button>)}
+        </div>
+      </PageSection>
+
+      <PageSection title="Color combinations" description="Choose a preset or customize the main interface colors.">
+        <div className="flex flex-wrap gap-3">{presets.map((preset)=><button key={preset.id} type="button" onClick={()=>{update("primary",preset.primary);update("accent",preset.accent);}} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-foreground"><span className="h-5 w-5 rounded-full" style={{background:preset.primary}}/><span>{preset.label}</span></button>)}</div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          {[["primary","Primary color"],["accent","Accent color"],["background","Background color"]].map(([key,label])=><label key={key} className="text-sm font-medium text-foreground">{label}<div className="mt-2 flex items-center gap-3 rounded-lg border border-border p-2"><input aria-label={label} type="color" value={settings[key]} onChange={(e)=>update(key,e.target.value)} className="h-9 w-12 cursor-pointer border-0 bg-transparent"/><code className="text-xs text-muted-foreground">{settings[key]}</code></div></label>)}
+        </div>
+        <div className="mt-4 rounded-xl border border-border p-4" style={{background:settings.background}}><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold" style={{color:settings.theme==="dark"?"#f8fafc":"#0f172a"}}>Live color preview</p><p className="mt-1 text-xs" style={{color:settings.theme==="dark"?"#cbd5e1":"#475569"}}>Sample card and action button</p></div><button type="button" className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{background:settings.primary}}>Primary action</button></div></div>
+      </PageSection>
+
+      <PageSection title="Language & typography" description="Set the preferred interface language and text scale. Full translation coverage will be added in the localization phase.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium text-foreground">Admin interface language<select value={settings.language} onChange={(e)=>update("language",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></label>
+          <label className="text-sm font-medium text-foreground">Text size<select value={settings.fontSize} onChange={(e)=>update("fontSize",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+        </div>
+        <p className="mt-3 rounded-lg bg-background p-3 text-xs text-muted-foreground">Language selection is stored now; translating every admin label requires a separate localization implementation. Layout presets are stored as preferences; applying alternate navigation structures will be developed separately.</p>
+      </PageSection>
+
+      <PageSection title="Other preferences" description="Additional workspace behavior settings.">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-border p-3"><p className="text-sm font-semibold text-foreground">Settings storage</p><p className="mt-1 text-xs text-muted-foreground">Browser local storage on this device</p></div>
+          <div className="rounded-lg border border-border p-3"><p className="text-sm font-semibold text-foreground">Access control</p><p className="mt-1 text-xs text-muted-foreground">Page is inside the existing Master Admin protected routes</p></div>
+        </div>
+      </PageSection>
+    </AdminPageContainer>
+  );
+}
