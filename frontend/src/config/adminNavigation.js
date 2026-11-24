@@ -63,6 +63,7 @@ export const adminNavigation = [
     children: [
       { id: "system-operations", label: "System Operations", path: "/admin/system-operations", pageTitle: "Monitoring & Reports" },
       { id: "audit-logs", label: "Audit Logs", path: "/admin/audit-logs", pageTitle: "Audit Logs" },
+      { id: "page-management", label: "Page Management", path: "/admin/page-management", pageTitle: "Page Management" },
     ],
   },
 ];
