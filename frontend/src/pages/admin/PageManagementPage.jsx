@@ -9,8 +9,12 @@ export default function PageManagementPage() {
 
   const pages = useMemo(() => adminNavigation.flatMap((section) => {
     const entries = section.path
-      ? [{ ...section, sectionLabel: "Overview" }]
-      : (section.children || []).map((page) => ({ ...page, sectionLabel: section.label }));
+      ? [{ ...section, sectionLabel: "Overview", pageStatus: "REGISTERED" }]
+      : (section.children || []).map((page) => ({
+          ...page,
+          sectionLabel: section.label,
+          pageStatus: page.path ? "REGISTERED" : "PLANNED",
+        }));
     return entries;
   }), []);
 
@@ -32,7 +36,8 @@ export default function PageManagementPage() {
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Registered pages</p><p className="mt-1 text-2xl font-semibold text-slate-900">{pages.length}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Navigation groups</p><p className="mt-1 text-2xl font-semibold text-slate-900">{adminNavigation.filter((section) => section.children?.length).length}</p></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Matching pages</p><p className="mt-1 text-2xl font-semibold text-slate-900">{filteredPages.length}</p></div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Registered pages</p><p className="mt-1 text-2xl font-semibold text-slate-900">{pages.filter((page) => page.pageStatus === "REGISTERED").length}</p></div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Planned pages</p><p className="mt-1 text-2xl font-semibold text-slate-900">{pages.filter((page) => page.pageStatus === "PLANNED").length}</p></div>
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -57,8 +62,8 @@ export default function PageManagementPage() {
                   <p className="mt-1 text-xs text-slate-500">{page.sectionLabel}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <code className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">{page.path}</code>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Registered</span>
+                  {page.path && <code className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">{page.path}</code>}
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${page.pageStatus === "REGISTERED" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{page.pageStatus === "REGISTERED" ? "Registered" : "Planned"}</span>
                 </div>
               </div>
             ))}
@@ -68,7 +73,7 @@ export default function PageManagementPage() {
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
         <p className="font-semibold">Management controls are being separated from the page catalogue.</p>
-        <p className="mt-1">Create, edit, hide, reorder and permission assignment will require a protected backend page-registry API. This screen currently provides a safe read-only catalogue; it does not pretend that menu changes are saved.</p>
+        <p className="mt-1">Create, edit, hide, reorder and permission assignment will require a protected backend page-registry API. Registered pages are active routes; planned entries are visible in the roadmap but are not clickable or enabled.</p>
       </div>
     </AdminPageContainer>
   );
