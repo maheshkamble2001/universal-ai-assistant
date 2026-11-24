@@ -279,3 +279,36 @@ html[data-design-style="glass"] .admin-top-navigation {
 .admin-workspace textarea::placeholder {
   color: var(--muted-foreground);
 }
+
+
+/* Navigation design studio: live Sidebar and Navbar variants */
+html[data-sidebar-style="minimal"] .admin-sidebar { box-shadow: none; border-radius: 0; }
+html[data-sidebar-style="elevated"] .admin-sidebar { box-shadow: 12px 0 36px rgb(15 23 42 / 0.07); }
+html[data-sidebar-style="dark"] .admin-sidebar { background: #111827; color: #f8fafc; border-color: #273449; }
+html[data-sidebar-style="dark"] .admin-sidebar h2,
+html[data-sidebar-style="dark"] .admin-sidebar nav button,
+html[data-sidebar-style="dark"] .admin-sidebar nav a { color: #e5e7eb; }
+html[data-sidebar-style="dark"] .admin-sidebar nav a:hover,
+html[data-sidebar-style="dark"] .admin-sidebar nav button:hover { background: #263449; }
+html[data-sidebar-style="glass"] .admin-sidebar { background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(22px); box-shadow: 12px 0 40px rgb(15 23 42 / 0.08); }
+html[data-sidebar-style="gradient"] .admin-sidebar-header { background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 45%, #7c3aed)); }
+html[data-sidebar-style="gradient"] .admin-sidebar-header h2,
+html[data-sidebar-style="gradient"] .admin-sidebar-header p { color: white; }
+html[data-navbar-style="minimal"] .admin-top-navigation,
+html[data-navbar-style="minimal"] header.sticky { box-shadow: none; background: var(--background); }
+html[data-navbar-style="solid"] .admin-top-navigation,
+html[data-navbar-style="solid"] header.sticky { background: var(--card); box-shadow: 0 3px 14px rgb(15 23 42 / 0.06); }
+html[data-navbar-style="glass"] .admin-top-navigation,
+html[data-navbar-style="glass"] header.sticky { background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(22px); }
+html[data-navbar-style="pill"] .admin-top-navigation a,
+html[data-navbar-style="pill"] .admin-top-navigation summary { border-radius: 999px; }
+[data-sidebar-preview="dark"] { background: #111827; color: #f8fafc; }
+[data-sidebar-preview="gradient"] { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 20%, var(--card)), var(--card)); }
+[data-sidebar-preview="glass"] { background: color-mix(in srgb, var(--card) 78%, transparent); backdrop-filter: blur(16px); }
+[data-navbar-preview="solid"] { background: var(--card); }
+[data-navbar-preview="glass"] { background: color-mix(in srgb, var(--card) 75%, transparent); backdrop-filter: blur(16px); }
+[data-navbar-preview="pill"] > div { border-radius: 999px; background: var(--background); padding: 0.5rem; }
+.admin-workspace[data-page-layout="wide"] { max-width: none; }
+.admin-workspace[data-page-layout="compact"] { padding: 0.75rem; }
+.admin-workspace[data-page-layout="comfortable"] { padding: clamp(1.5rem, 4vw, 3.5rem); }
+.admin-workspace[data-page-layout="focus"] { max-width: 900px; }
