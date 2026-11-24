@@ -98,3 +98,24 @@ html[data-admin-density="spacious"] .admin-sidebar nav section > button {
   padding-top: 0.95rem;
   padding-bottom: 0.95rem;
 }
+
+
+/* Admin design template variations */
+html[data-design-template="minimal"] {
+  --radius: 0.35rem;
+}
+html[data-design-template="modern"] {
+  --radius: 1rem;
+}
+html[data-design-template="glass"] .admin-sidebar,
+html[data-design-template="glass"] header.sticky {
+  background-color: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(18px);
+}
+html[data-design-template="glass"] .admin-sidebar,
+html[data-design-template="glass"] header.sticky {
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+html[data-design-template="midnight"] {
+  color-scheme: dark;
+}
