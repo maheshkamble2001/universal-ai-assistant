@@ -228,3 +228,54 @@ html[data-design-style="glass"] .admin-top-navigation {
 .chat-shell [class*="rounded-br-md"][class*="bg-indigo-600"] { color: #fff; }
 .chat-shell .chat-divider { border-color: var(--chat-border); }
 .chat-shell .chat-input:focus { border-color: var(--chat-primary); }
+
+
+/* Compatibility layer: legacy admin screens inherit the selected design tokens */
+.admin-workspace [class~="bg-white"],
+.admin-workspace [class~="bg-gray-50"],
+.admin-workspace [class~="bg-slate-50"] {
+  background-color: var(--card);
+}
+.admin-workspace [class~="bg-gray-100"],
+.admin-workspace [class~="bg-slate-100"] {
+  background-color: var(--muted);
+}
+.admin-workspace [class~="text-gray-900"],
+.admin-workspace [class~="text-gray-800"],
+.admin-workspace [class~="text-slate-900"],
+.admin-workspace [class~="text-slate-800"] {
+  color: var(--foreground);
+}
+.admin-workspace [class~="text-gray-700"],
+.admin-workspace [class~="text-gray-600"],
+.admin-workspace [class~="text-gray-500"],
+.admin-workspace [class~="text-slate-700"],
+.admin-workspace [class~="text-slate-600"],
+.admin-workspace [class~="text-slate-500"] {
+  color: var(--muted-foreground);
+}
+.admin-workspace [class~="border-gray-100"],
+.admin-workspace [class~="border-gray-200"],
+.admin-workspace [class~="border-slate-100"],
+.admin-workspace [class~="border-slate-200"] {
+  border-color: var(--border);
+}
+.admin-workspace input:not([type="checkbox"]):not([type="radio"]),
+.admin-workspace select,
+.admin-workspace textarea {
+  border-color: var(--border);
+}
+.admin-workspace input:not([type="checkbox"]):not([type="radio"]),
+.admin-workspace select,
+.admin-workspace textarea {
+  color: var(--foreground);
+}
+.admin-workspace input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+.admin-workspace select,
+.admin-workspace textarea {
+  background-color: var(--card);
+}
+.admin-workspace input::placeholder,
+.admin-workspace textarea::placeholder {
+  color: var(--muted-foreground);
+}
