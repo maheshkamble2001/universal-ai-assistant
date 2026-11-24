@@ -7,7 +7,7 @@ import KnowledgeSourceForm from "../components/KnowledgeSourceForm";
 import PublishedKnowledgeSearch from "../components/PublishedKnowledgeSearch";
 import AnswerGroundingReview from "../components/AnswerGroundingReview";
 import GroundingAuditHistory from "../components/GroundingAuditHistory";
-import AdminNotifications from "../components/AdminNotifications";
+import AdminNotifications from "../../notifications/components/AdminNotifications";
 import SelectedGroundingReport from "../components/SelectedGroundingReport";
 import ScheduledGroundingReports from "../components/ScheduledGroundingReports";
 import RetrievalEvaluation from "../components/RetrievalEvaluation";
