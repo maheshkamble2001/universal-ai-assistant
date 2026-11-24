@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sendEncryptedChat } from "../../../utils/crypto/index.js";
 import { AI_API_BASE_URL } from "../../../config/api.js";
+import useTheme from "../../../hooks/useTheme";
 
 const INITIAL_MESSAGE = {
   role: "assistant",
@@ -9,6 +10,7 @@ const INITIAL_MESSAGE = {
 };
 
 export default function ChatPage() {
+  const { settings } = useTheme();
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -403,14 +405,14 @@ export default function ChatPage() {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-950 text-gray-100">
+    <div className="chat-shell flex h-screen overflow-hidden" data-design-template={settings.designTemplate} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
       {/* Sidebar */}
       <aside
         className={`${
           sidebarOpen ? "flex" : "hidden"
-        } w-72 shrink-0 flex-col border-r border-gray-800 bg-gray-900 md:flex`}
+        } chat-sidebar w-72 shrink-0 flex-col border-r border-gray-800 md:flex`}
       >
-        <div className="border-b border-gray-800 p-4">
+        <div className="chat-divider border-b p-4">
           <div className="mb-5 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold">
               AI
@@ -481,7 +483,7 @@ export default function ChatPage() {
           )}
         </div>
 
-        <div className="border-t border-gray-800 p-4">
+        <div className="chat-divider border-t p-4">
           <p className="text-xs text-gray-500">
             {loggedIn
               ? "Your chats are saved to your account."
@@ -492,7 +494,7 @@ export default function ChatPage() {
 
       {/* Main Chat */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 px-4 py-4 md:px-6">
+        <header className="chat-divider flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -524,7 +526,7 @@ export default function ChatPage() {
               value={selectedProfileId}
               onChange={handleProfileChange}
               disabled={!loggedIn || profilesLoading || loading}
-              className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-100 outline-none focus:border-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="chat-input w-full rounded-lg border px-3 py-2 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">Default Assistant</option>
 
@@ -672,10 +674,10 @@ export default function ChatPage() {
         )}
 
         {/* Input */}
-        <footer className="border-t border-gray-800 p-4 md:px-8">
+        <footer className="chat-divider border-t p-4 md:px-8">
           <form
             onSubmit={handleSendMessage}
-            className="mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border border-gray-700 bg-gray-900 p-2 focus-within:border-indigo-500"
+            className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
           >
             <textarea
               ref={inputRef}
@@ -699,7 +701,7 @@ export default function ChatPage() {
               rows={1}
               maxLength={4000}
               disabled={loading}
-              className="max-h-40 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 disabled:opacity-50"
+              className="chat-composer max-h-40 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm outline-none disabled:opacity-50"
             />
 
             <button
