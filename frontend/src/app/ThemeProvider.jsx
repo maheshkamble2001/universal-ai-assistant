@@ -1,37 +1,72 @@
 import { useEffect, useMemo, useState } from "react";
 import { ThemeContext } from "./ThemeContext";
 
-const STORAGE_KEY = "uaa-theme";
+const THEME_KEY = "uaa-theme";
+const SETTINGS_KEY = "uaa-admin-settings";
+export const defaultAdminSettings = {
+  theme: "light",
+  layout: "sidebar",
+  sidebarPosition: "left",
+  density: "comfortable",
+  language: "en",
+  primary: "#4f46e5",
+  accent: "#eef2ff",
+  background: "#f8fafc",
+  fontSize: "medium",
+};
 
-function getInitialTheme() {
-  if (typeof window === "undefined") return "light";
+function readInitialSettings() {
+  if (typeof window === "undefined") return defaultAdminSettings;
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === "light" || saved === "dark") return saved;
+    const stored = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) || "{}");
+    const theme = window.localStorage.getItem(THEME_KEY);
+    return {
+      ...defaultAdminSettings,
+      ...stored,
+      theme: stored.theme || theme || defaultAdminSettings.theme,
+    };
   } catch {
-    // Continue with the operating-system preference.
+    return defaultAdminSettings;
   }
-  return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light";
+}
+
+function applyAdminSettings(settings) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", settings.theme === "dark");
+  root.dataset.theme = settings.theme;
+  root.dataset.adminLayout = settings.layout;
+  root.dataset.adminDensity = settings.density;
+  root.dataset.sidebarPosition = settings.sidebarPosition;
+  root.dataset.fontSize = settings.fontSize;
+  root.lang = settings.language;
+  root.style.setProperty("--primary", settings.primary);
+  root.style.setProperty("--accent", settings.accent);
+  root.style.setProperty("--background", settings.background);
 }
 
 export default function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(getInitialTheme);
+  const [settings, setSettings] = useState(readInitialSettings);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    document.documentElement.dataset.theme = theme;
+    applyAdminSettings(settings);
     try {
-      window.localStorage.setItem(STORAGE_KEY, theme);
+      window.localStorage.setItem(THEME_KEY, settings.theme);
     } catch {
-      // Theme remains active for the current page session.
+      // Keep the selected appearance for the current session.
     }
-  }, [theme]);
+  }, [settings]);
 
   const value = useMemo(() => ({
-    theme,
-    setTheme,
-    toggleTheme: () => setTheme((current) => current === "dark" ? "light" : "dark"),
-  }), [theme]);
+    theme: settings.theme,
+    settings,
+    setTheme: (theme) => setSettings((current) => ({ ...current, theme })),
+    updateSettings: (updates) => setSettings((current) => ({ ...current, ...updates })),
+    resetSettings: () => setSettings(defaultAdminSettings),
+    toggleTheme: () => setSettings((current) => ({
+      ...current,
+      theme: current.theme === "dark" ? "light" : "dark",
+    })),
+  }), [settings]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
