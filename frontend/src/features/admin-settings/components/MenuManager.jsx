@@ -11,23 +11,24 @@ function move(items, id, direction) {
   return result;
 }
 
-export default function MenuManager() {
+export default function MenuManager({ onChange }) {
   const { settings, updateSettings } = useTheme();
   const hidden = settings.hiddenMenuIds || [];
   const order = settings.menuOrder || adminNavigation.map((item) => item.id);
   const childOrder = settings.submenuOrder || {};
+  function update(patch) { updateSettings(patch); onChange?.(); }
   const sections = useMemo(() => [...adminNavigation]
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)), [order]);
 
   function toggleVisibility(id) {
-    updateSettings({ hiddenMenuIds: hidden.includes(id) ? hidden.filter((item) => item !== id) : [...hidden, id] });
+    update({ hiddenMenuIds: hidden.includes(id) ? hidden.filter((item) => item !== id) : [...hidden, id] });
   }
   function moveSection(id, direction) {
-    updateSettings({ menuOrder: move(sections.map((item) => item.id), id, direction) });
+    update({ menuOrder: move(sections.map((item) => item.id), id, direction) });
   }
   function moveChild(section, id, direction) {
     const current = childOrder[section.id] || section.children.map((item) => item.id);
-    updateSettings({ submenuOrder: { ...childOrder, [section.id]: move(current, id, direction) } });
+    update({ submenuOrder: { ...childOrder, [section.id]: move(current, id, direction) } });
   }
 
   return (
@@ -64,7 +65,7 @@ export default function MenuManager() {
           </section>
         );
       })}
-      <button type="button" onClick={() => updateSettings({ hiddenMenuIds: [], menuOrder: adminNavigation.map((item) => item.id), submenuOrder: {} })} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Reset menu order & visibility</button>
+      <button type="button" onClick={() => update({ hiddenMenuIds: [], menuOrder: adminNavigation.map((item) => item.id), submenuOrder: {} })} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Reset menu order & visibility</button>
     </div>
   );
 }
