@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import PageSection from "../../../components/common/PageSection";
+import useTheme from "../../../hooks/useTheme";
 
 const STORAGE_KEY = "uaa-admin-settings";
 const defaults = {
@@ -43,6 +44,7 @@ function applySettings(settings) {
 }
 
 export default function AdminSettingsPage() {
+  const { setTheme } = useTheme();
   const [settings, setSettings] = useState(readSettings);
   const [saved, setSaved] = useState(true);
 
