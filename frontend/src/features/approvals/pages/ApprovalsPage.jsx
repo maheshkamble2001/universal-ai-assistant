@@ -1,0 +1,494 @@
+import { useCallback, useEffect, useState } from "react";
+
+import { apiRequest, buildQueryString } from "../../../api/adminApi";
+import AdminPageContainer from "../../../components/common/AdminPageContainer";
+import PageHeader from "../../../components/common/PageHeader";
+import LoadingState from "../../../components/common/LoadingState";
+import ErrorState from "../../../components/common/ErrorState";
+
+const PAGE_SIZE = 10;
+
+const statusOptions = [
+  { value: "", label: "All statuses" },
+  { value: "PENDING_APPROVAL", label: "Pending approval" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "EXPIRED", label: "Expired" },
+  { value: "INVALIDATED", label: "Invalidated" },
+  { value: "EXECUTION_AUTHORIZED", label: "Execution authorized" },
+  { value: "EXECUTING", label: "Executing" },
+  { value: "SUCCEEDED", label: "Succeeded" },
+  { value: "FAILED", label: "Failed" },
+  { value: "CANCELLED", label: "Cancelled" },
+];
+
+function formatDate(value) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString();
+}
+
+function statusClass(status) {
+  if (status === "APPROVED" || status === "SUCCEEDED") {
+    return "bg-green-100 text-green-700";
+  }
+
+  if (status === "REJECTED" || status === "FAILED" || status === "INVALIDATED") {
+    return "bg-red-100 text-red-700";
+  }
+
+  if (status === "PENDING_APPROVAL" || status === "EXECUTING") {
+    return "bg-amber-100 text-amber-800";
+  }
+
+  return "bg-slate-100 text-slate-700";
+}
+
+function DetailBlock({ label, value }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        {label}
+      </p>
+      <div className="mt-1 break-words text-sm text-slate-800">{value || "—"}</div>
+    </div>
+  );
+}
+
+export default function ApprovalsPage() {
+  const [requests, setRequests] = useState([]);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("");
+  const [selectedId, setSelectedId] = useState("");
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [reason, setReason] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [deciding, setDeciding] = useState(false);
+  const [error, setError] = useState("");
+  const [detailError, setDetailError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const refresh = useCallback(() => {
+    setRefreshKey((current) => current + 1);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadRequests() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const query = buildQueryString({
+          status,
+          page,
+          limit: PAGE_SIZE,
+        });
+        const result = await apiRequest(`/approvals${query}`, {
+          signal: controller.signal,
+        });
+
+        if (!result?.success) {
+          throw new Error(result?.message || "Unable to load approval requests.");
+        }
+
+        setRequests(Array.isArray(result.data) ? result.data : []);
+        setPagination(result.pagination || {
+          page,
+          limit: PAGE_SIZE,
+          total: 0,
+          totalPages: 0,
+        });
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err.message || "Unable to load approval requests.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadRequests();
+
+    return () => controller.abort();
+  }, [status, page, refreshKey]);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setSelectedRequest(null);
+      setEvents([]);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+
+    async function loadDetails() {
+      setDetailLoading(true);
+      setDetailError("");
+
+      try {
+        const [requestResult, eventResult] = await Promise.all([
+          apiRequest(`/approvals/${encodeURIComponent(selectedId)}`, {
+            signal: controller.signal,
+          }),
+          apiRequest(`/approvals/${encodeURIComponent(selectedId)}/events`, {
+            signal: controller.signal,
+          }),
+        ]);
+
+        if (!requestResult?.success || !eventResult?.success) {
+          throw new Error("Unable to load approval details.");
+        }
+
+        setSelectedRequest(requestResult.data);
+        setEvents(Array.isArray(eventResult.data) ? eventResult.data : []);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setDetailError(err.message || "Unable to load approval details.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setDetailLoading(false);
+        }
+      }
+    }
+
+    loadDetails();
+
+    return () => controller.abort();
+  }, [selectedId, refreshKey]);
+
+  async function handleDecision(decision) {
+    if (!selectedRequest || selectedRequest.status !== "PENDING_APPROVAL") {
+      return;
+    }
+
+    if (decision === "REJECT" && !reason.trim()) {
+      setActionError("Enter a reason before rejecting this request.");
+      return;
+    }
+
+    setDeciding(true);
+    setActionError("");
+
+    try {
+      const result = await apiRequest(
+        `/approvals/${encodeURIComponent(selectedRequest.requestId)}/decision`,
+        {
+          method: "POST",
+          body: {
+            decision,
+            reason: reason.trim(),
+          },
+        },
+      );
+
+      if (!result?.success) {
+        throw new Error(result?.message || "Unable to update approval decision.");
+      }
+
+      setReason("");
+      refresh();
+    } catch (err) {
+      setActionError(err.message || "Unable to update approval decision.");
+    } finally {
+      setDeciding(false);
+    }
+  }
+
+  return (
+    <AdminPageContainer>
+      <PageHeader
+        title="Approval Center"
+        description="Review protected actions requested by users and AI workflows."
+        actions={
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={loading || deciding}
+            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Refresh
+          </button>
+        }
+      />
+
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <p className="text-sm font-semibold text-amber-900">
+          Approval does not execute an operation.
+        </p>
+        <p className="mt-1 text-sm text-amber-800">
+          Approved requests must pass a separate execution-time authorization check. This screen cannot install software or run system commands.
+        </p>
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <label
+          htmlFor="approvalStatus"
+          className="mb-2 block text-sm font-medium text-slate-700"
+        >
+          Filter by status
+        </label>
+        <select
+          id="approvalStatus"
+          value={status}
+          onChange={(event) => {
+            setStatus(event.target.value);
+            setPage(1);
+            setSelectedId("");
+          }}
+          className="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+        >
+          {statusOptions.map((option) => (
+            <option key={option.value || "all"} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </section>
+
+      {error && <ErrorState message={error} onRetry={refresh} />}
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]">
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+            <h2 className="font-semibold text-slate-900">Approval requests</h2>
+            <span className="text-xs text-slate-500">
+              {pagination.total || 0} total
+            </span>
+          </div>
+
+          {loading ? (
+            <LoadingState message="Loading approval requests..." />
+          ) : !error && requests.length === 0 ? (
+            <div className="p-8 text-center text-sm text-slate-500">
+              No approval requests found.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {requests.map((request) => (
+                <button
+                  type="button"
+                  key={request.requestId}
+                  onClick={() => {
+                    setSelectedId(request.requestId);
+                    setActionError("");
+                    setReason("");
+                  }}
+                  className={`block w-full px-4 py-4 text-left transition-colors hover:bg-slate-50 ${
+                    selectedId === request.requestId ? "bg-indigo-50/70" : "bg-white"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {request.requestType}
+                    </span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(request.status)}`}>
+                      {request.status.replaceAll("_", " ")}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                    <span>Risk: {request.riskLevel}</span>
+                    <span>Requester: {request.requestedBy?.id || "—"}</span>
+                    <span>{formatDate(request.createdAt)}</span>
+                  </div>
+                  <p className="mt-2 truncate font-mono text-xs text-slate-400">
+                    {request.requestId}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+            <span className="text-xs text-slate-500">
+              Page {pagination.page || page} of {pagination.totalPages || 0}
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={loading || page <= 1}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setPage((current) => current + 1)}
+                disabled={loading || page >= (pagination.totalPages || 0)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 px-4 py-3">
+            <h2 className="font-semibold text-slate-900">Request details</h2>
+          </div>
+
+          {!selectedId ? (
+            <div className="p-8 text-center text-sm text-slate-500">
+              Select a request to review its details and audit history.
+            </div>
+          ) : detailLoading ? (
+            <LoadingState message="Loading request details..." />
+          ) : detailError ? (
+            <div className="p-4">
+              <ErrorState message={detailError} onRetry={refresh} />
+            </div>
+          ) : selectedRequest ? (
+            <div className="space-y-5 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="break-all font-mono text-xs text-slate-500">
+                  {selectedRequest.requestId}
+                </span>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(selectedRequest.status)}`}>
+                  {selectedRequest.status.replaceAll("_", " ")}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <DetailBlock label="Request type" value={selectedRequest.requestType} />
+                <DetailBlock label="Risk level" value={selectedRequest.riskLevel} />
+                <DetailBlock label="Requested by" value={`${selectedRequest.requestedBy?.type || "—"} / ${selectedRequest.requestedBy?.id || "—"}`} />
+                <DetailBlock label="Plan version" value={selectedRequest.planVersion} />
+                <DetailBlock label="Created" value={formatDate(selectedRequest.createdAt)} />
+                <DetailBlock label="Expires" value={formatDate(selectedRequest.expiresAt)} />
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Action and target
+                </p>
+                <pre className="max-h-48 overflow-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-800">
+                  {JSON.stringify({
+                    target: selectedRequest.target,
+                    action: selectedRequest.action,
+                  }, null, 2)}
+                </pre>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Exact proposed plan
+                </p>
+                <pre className="max-h-64 overflow-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-800">
+                  {JSON.stringify(selectedRequest.plan, null, 2)}
+                </pre>
+                <p className="mt-2 break-all font-mono text-xs text-slate-500">
+                  SHA-256: {selectedRequest.planHash}
+                </p>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Required permissions
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedRequest.requiredPermissions.map((permission) => (
+                    <span key={permission} className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700">
+                      {permission}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {selectedRequest.status === "PENDING_APPROVAL" && (
+                <div className="space-y-3 rounded-xl border border-slate-200 p-3">
+                  <label htmlFor="approvalReason" className="block text-sm font-medium text-slate-700">
+                    Decision reason
+                  </label>
+                  <textarea
+                    id="approvalReason"
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                    rows={3}
+                    maxLength={2000}
+                    placeholder="Record why this request is approved or rejected..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  />
+                  {actionError && (
+                    <p role="alert" className="text-sm text-red-600">{actionError}</p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleDecision("APPROVE")}
+                      disabled={deciding}
+                      className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                    >
+                      {deciding ? "Saving..." : "Approve"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDecision("REJECT")}
+                      disabled={deciding || !reason.trim()}
+                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {selectedRequest.decision && (
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-sm font-semibold text-slate-800">
+                    Decision: {selectedRequest.decision.outcome}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {selectedRequest.decision.reason || "No reason supplied."}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    By {selectedRequest.decision.approverId} · {formatDate(selectedRequest.decision.decidedAt)}
+                  </p>
+                </div>
+              )}
+
+              <div>
+                <h3 className="mb-3 text-sm font-semibold text-slate-900">Audit history</h3>
+                {events.length === 0 ? (
+                  <p className="text-sm text-slate-500">No audit events recorded.</p>
+                ) : (
+                  <ol className="space-y-3 border-l border-slate-200 pl-4">
+                    {events.map((event) => (
+                      <li key={event.id} className="relative">
+                        <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-indigo-500" />
+                        <p className="text-sm font-medium text-slate-800">
+                          {event.eventType.replaceAll("_", " ")}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {event.actorType} / {event.actorId} · {formatDate(event.createdAt)}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </AdminPageContainer>
+  );
+}
