@@ -3,6 +3,13 @@ import { ThemeContext } from "./ThemeContext";
 
 const THEME_KEY = "uaa-theme";
 const SETTINGS_KEY = "uaa-admin-settings";
+function getSettingsKey() {
+  try {
+    const user = JSON.parse(window.sessionStorage.getItem("user") || "null");
+    const identity = user?.id ?? user?.userId ?? user?.email;
+    return identity ? SETTINGS_KEY + ":" + String(identity) : SETTINGS_KEY;
+  } catch { return SETTINGS_KEY; }
+}
 export const defaultAdminSettings = {
   theme: "light",
   layout: "sidebar",
@@ -21,12 +28,18 @@ export const defaultAdminSettings = {
   submenuOrder: {},
   hiddenMenuIds: [],
   menuLabels: {},
+  menuIcons: {},
+  customMenuGroups: [],
+  sidebarStyle: "elevated",
+  navbarStyle: "floating",
+  pageLayoutPresets: {},
+  userDashboardDesign: "cards",
 };
 
 function readInitialSettings() {
   if (typeof window === "undefined") return defaultAdminSettings;
   try {
-    const stored = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) || "{}");
+    const stored = JSON.parse(window.localStorage.getItem(getSettingsKey()) || "{}");
     const theme = window.localStorage.getItem(THEME_KEY);
     return {
       ...defaultAdminSettings,
@@ -43,6 +56,9 @@ function applyAdminSettings(settings) {
   root.classList.toggle("dark", settings.theme === "dark");
   root.dataset.theme = settings.theme;
   root.dataset.adminLayout = settings.layout;
+  root.dataset.sidebarStyle = settings.sidebarStyle || "elevated";
+  root.dataset.navbarStyle = settings.navbarStyle || "floating";
+  root.dataset.userDashboardDesign = settings.userDashboardDesign || "cards";
   root.dataset.adminDensity = settings.density;
   root.dataset.sidebarPosition = settings.sidebarPosition;
   root.dataset.fontSize = settings.fontSize;
@@ -63,6 +79,7 @@ export default function ThemeProvider({ children }) {
     applyAdminSettings(settings);
     try {
       window.localStorage.setItem(THEME_KEY, settings.theme);
+      window.localStorage.setItem(getSettingsKey(), JSON.stringify(settings));
     } catch {
       // Keep the selected appearance for the current session.
     }
