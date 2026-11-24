@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import AdminPageContainer from "../../components/common/AdminPageContainer";
-import PageHeader from "../../components/common/PageHeader";
-import PageSection from "../../components/common/PageSection";
+import AdminPageContainer from "../../../components/common/AdminPageContainer";
+import PageHeader from "../../../components/common/PageHeader";
+import PageSection from "../../../components/common/PageSection";
 
 const STORAGE_KEY = "uaa-admin-settings";
 const defaults = {
