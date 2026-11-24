@@ -2,6 +2,7 @@ const planned = (id, label) => ({ id, label, status: "PLANNED" });
 
 export const adminNavigation = [
   { id: "overview", label: "Overview", path: "/admin", icon: "◫", end: true, pageTitle: "Admin Overview", description: "Platform health and administration summary." },
+  { id: "admin-settings", label: "Admin Settings", path: "/admin/settings", icon: "⚙", pageTitle: "Admin Settings", description: "Customize layouts, themes, colors and language." },
   {
     id: "users-access", label: "User & Access Management", icon: "♙",
     children: [
