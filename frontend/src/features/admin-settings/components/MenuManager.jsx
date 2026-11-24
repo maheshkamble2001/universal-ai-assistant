@@ -16,6 +16,7 @@ export default function MenuManager({ onChange }) {
   const hidden = settings.hiddenMenuIds || [];
   const order = settings.menuOrder || adminNavigation.map((item) => item.id);
   const childOrder = settings.submenuOrder || {};
+  const labels = settings.menuLabels || {};
   function update(patch) { updateSettings(patch); onChange?.(); }
   const sections = useMemo(() => [...adminNavigation]
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)), [order]);
@@ -42,7 +43,7 @@ export default function MenuManager({ onChange }) {
           <section key={section.id} className="rounded-xl border border-border bg-card p-3">
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => toggleVisibility(section.id)} className="min-w-0 flex-1 text-left">
-                <span className="block text-sm font-semibold text-foreground">{hidden.includes(section.id) ? "○" : "●"} {section.label}</span>
+                <span className="block text-sm font-semibold text-foreground">{hidden.includes(section.id) ? "○" : "●"} {labels[section.id] || section.label}</span>
                 <span className="text-xs text-muted-foreground">{hidden.includes(section.id) ? "Hidden from sidebar" : "Visible in sidebar"}</span>
               </button>
               <button type="button" disabled={index===0} onClick={() => moveSection(section.id,-1)} className="rounded border border-border px-2 py-1 text-sm disabled:opacity-30" aria-label={`Move ${section.label} up`}>↑</button>
@@ -65,7 +66,7 @@ export default function MenuManager({ onChange }) {
           </section>
         );
       })}
-      <button type="button" onClick={() => update({ hiddenMenuIds: [], menuOrder: adminNavigation.map((item) => item.id), submenuOrder: {} })} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Reset menu order & visibility</button>
+      <button type="button" onClick={() => update({ hiddenMenuIds: [], menuOrder: adminNavigation.map((item) => item.id), submenuOrder: {}, menuLabels: {} })} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Reset menu order & visibility</button>
     </div>
   );
 }
