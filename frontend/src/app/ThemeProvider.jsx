@@ -71,12 +71,31 @@ export default function ThemeProvider({ children }) {
   const value = useMemo(() => ({
     theme: settings.theme,
     settings,
-    setTheme: (theme) => setSettings((current) => ({ ...current, theme })),
-    updateSettings: (updates) => setSettings((current) => ({ ...current, ...updates })),
+    setTheme: (theme) => setSettings((current) => ({ ...current, theme, background: theme === "dark" ? "#0b1020" : "#f8fafc", card: theme === "dark" ? "#111729" : "#ffffff", border: theme === "dark" ? "#334155" : "#e2e8f0" })),
+    updateSettings: (updates) => setSettings((current) => {
+      const next = { ...current, ...updates };
+      if (Object.keys(updates).length === 1 && Object.prototype.hasOwnProperty.call(updates, "theme")) {
+        const dark = updates.theme === "dark";
+        const defaults = {
+          background: { light: "#f8fafc", dark: "#0b1020" },
+          card: { light: "#ffffff", dark: "#111729" },
+          border: { light: "#e2e8f0", dark: "#334155" },
+        };
+        for (const [key, palette] of Object.entries(defaults)) {
+          if (current[key] === palette.light || current[key] === palette.dark) {
+            next[key] = dark ? palette.dark : palette.light;
+          }
+        }
+      }
+      return next;
+    }),
     resetSettings: () => setSettings(defaultAdminSettings),
     toggleTheme: () => setSettings((current) => ({
       ...current,
       theme: current.theme === "dark" ? "light" : "dark",
+      background: current.background === "#f8fafc" || current.background === "#0b1020" ? (current.theme === "dark" ? "#f8fafc" : "#0b1020") : current.background,
+      card: current.card === "#ffffff" || current.card === "#111729" ? (current.theme === "dark" ? "#ffffff" : "#111729") : current.card,
+      border: current.border === "#e2e8f0" || current.border === "#334155" ? (current.theme === "dark" ? "#e2e8f0" : "#334155") : current.border,
     })),
   }), [settings]);
 
