@@ -13,6 +13,7 @@ export default function AdminLayout() {
   const pageInfo = findAdminPage(location.pathname);
   const menuLabels = settings.menuLabels || {};
   const t = (key) => translate(key, settings.language);
+  const pagePreset = settings.pageLayoutPresets?.[location.pathname] || "standard";
   const page = {
     ...pageInfo,
     pageTitle: menuLabels[pageInfo.id] || pageInfo.pageTitle,
@@ -67,7 +68,7 @@ export default function AdminLayout() {
           </div>
         </header>
         {settings.layout === "topbar" && <AdminTopNavigation />}
-        <main className={`admin-workspace mx-auto w-full ${settings.layout === "wide" ? "max-w-none" : "max-w-[1600px]"} ${settings.layout === "compact" ? "p-2 sm:p-3" : "p-4 sm:p-6 lg:p-8"}`}>
+        <main data-page-layout={pagePreset} className={`admin-workspace mx-auto w-full ${settings.layout === "wide" ? "max-w-none" : "max-w-[1600px]"} ${settings.layout === "compact" ? "p-2 sm:p-3" : "p-4 sm:p-6 lg:p-8"}`}>
           <Outlet />
         </main>
       </div>
