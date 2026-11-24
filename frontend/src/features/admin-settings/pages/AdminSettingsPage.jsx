@@ -117,7 +117,7 @@ export default function AdminSettingsPage() {
           <button type="button" onClick={exportSettings} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Export JSON</button>
           <label className="cursor-pointer rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Import JSON<input type="file" accept="application/json,.json" onChange={importSettings} className="sr-only" /></label>
           <button type="button" onClick={resetSettings} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Reset</button>
-          <button type="button" onClick={saveSettings} disabled={saved} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{saved ? "Saved" : "Save settings"}</button>
+          <button type="button" onClick={saveSettings} disabled={saved} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{saved ? "Saved" : "Save settings"}</button>
         </div>
       </div>
 
@@ -158,8 +158,8 @@ export default function AdminSettingsPage() {
 
       <PageSection title="Admin panel layouts" description="Choose the general workspace arrangement. Layout selection is saved as a preference.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[["sidebar","Sidebar"],["topbar","Top navigation (coming soon)"],["compact","Compact spacing"],["wide","Full width"]].map(([id,label]) => (
-            <button key={id} type="button" disabled={id === "topbar"} onClick={() => update("layout",id)} className={`rounded-xl border p-4 text-left transition-colors ${settings.layout===id ? "border-primary bg-accent" : "border-border hover:bg-background"} disabled:cursor-not-allowed disabled:opacity-50`}>
+          {[["sidebar","Sidebar"],["topbar","Top navigation"],["compact","Compact spacing"],["wide","Full width"]].map(([id,label]) => (
+            <button key={id} type="button" onClick={() => update("layout",id)} className={`rounded-xl border p-4 text-left transition-colors ${settings.layout===id ? "border-primary bg-accent" : "border-border hover:bg-background"} disabled:cursor-not-allowed disabled:opacity-50`}>
               <div className="mb-3 flex h-16 items-center gap-2 rounded-lg bg-background p-2">
                 {id === "sidebar" && <><span className="h-full w-1/4 rounded bg-primary/30"/><span className="h-3 flex-1 rounded bg-muted"/></>}
                 {id === "topbar" && <span className="h-3 w-full rounded bg-primary/30"/>}
