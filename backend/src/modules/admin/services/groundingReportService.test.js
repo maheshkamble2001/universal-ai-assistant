@@ -169,7 +169,7 @@ test("manual retry requeues failed events and delivery health reports suppressed
     assert.deepEqual(getAdminNotificationDeliveryHealth(database).counts, {
       pending: 0, delivered: 0, failed: 1, suppressed: 1,
     });
-    assert.deepEqual(retryFailedAdminNotificationDeliveries(1, options), { queued: 1 });
+    assert.deepEqual(retryFailedAdminNotificationDeliveries(1, options), { queued: 1, exhaustedSkipped: 0 });
     const retried = database.prepare("SELECT status, attempts, last_error FROM admin_notification_outbox WHERE event_key = 'report:retry'").get();
     assert.equal(retried.status, "PENDING");
     assert.equal(retried.attempts, 0);
@@ -186,15 +186,17 @@ test("expired mute permits delivery while an active mute suppresses it", () => {
   const database = createTestDatabase();
   const auditEvents = [];
   try {
-    const now = new Date("2026-11-19T12:00:00.000Z");
+    const now = new Date();
+    const activeMuteUntil = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
+    const expiredMuteUntil = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
     enqueue(database, "report:active-mute", 1);
     enqueue(database, "report:expired-mute", 2);
     database.prepare(`
       INSERT INTO admin_notification_preferences (user_id, notification_type, is_enabled, muted_until)
       VALUES
-        (1, 'GROUNDING_REPORT_READY', 1, '2026-11-19T13:00:00.000Z'),
-        (2, 'GROUNDING_REPORT_READY', 1, '2026-11-19T11:00:00.000Z')
-    `).run();
+        (1, 'GROUNDING_REPORT_READY', 1, ?),
+        (2, 'GROUNDING_REPORT_READY', 1, ?)
+    `).run(activeMuteUntil, expiredMuteUntil);
     const result = processPendingAdminNotificationDeliveries(now, {
       database, recordAuditEvent: (event) => auditEvents.push(event),
     });
