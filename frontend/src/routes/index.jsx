@@ -20,7 +20,7 @@ const AIEvaluationPage = lazy(() => import("../features/evaluation"));
 const KnowledgeManagementPage = lazy(() => import("../features/knowledge"));
 const DiagnosticsPage = lazy(() => import("../features/diagnostics"));
 const PageManagementPage = lazy(() => import("../features/page-management"));
-const AdminDesignSystemPage = lazy(() => import("../pages/admin/AdminDesignSystemPage"));
+const AdminDesignSystemPage = lazy(() => import("../features/design-system"));
 const FeatureManagementPage = lazy(() => import("../features/feature-catalogue"));
 const RequestsPage = lazy(() => import("../features/requests"));
 const AuditLogsPage = lazy(() => import("../features/audit-logs"));
