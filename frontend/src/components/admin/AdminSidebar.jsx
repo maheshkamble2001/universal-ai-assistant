@@ -90,13 +90,19 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
               </button>
               {expanded && (
                 <div id={`admin-submenu-${section.id}`} className="ml-5 space-y-1 border-l border-slate-200 pl-3">
-                  {section.children.map((item) => (
+                  {section.children.map((item) => item.path ? (
                     <NavLink key={item.id} to={item.path} onClick={onClose}
                       className={({ isActive }) => `flex items-center rounded-lg px-3 py-2.5 text-sm transition-colors ${
                         isActive ? "bg-indigo-50 font-semibold text-indigo-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                       }`}>
                       {item.label}
                     </NavLink>
+                  ) : (
+                    <div key={item.id} aria-disabled="true" title="Planned for a future development phase"
+                      className="flex cursor-not-allowed items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-slate-400">
+                      <span>{item.label}</span>
+                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Planned</span>
+                    </div>
                   ))}
                 </div>
               )}
