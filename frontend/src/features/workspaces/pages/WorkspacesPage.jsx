@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiRequest } from "../../../api/adminApi";
+import { apiRequest } from "../../../lib/apiClient";
 import { useServerTable } from "../../../hooks/useServerTable";
 import useDebouncedValue from "../../../hooks/useDebouncedValue";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
