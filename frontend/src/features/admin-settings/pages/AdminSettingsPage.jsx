@@ -121,6 +121,7 @@ export default function AdminSettingsPage() {
             <button key={template.id} type="button" onClick={() => {
               updateSettings({
                 designTemplate: template.id,
+                designStyle: template.style,
                 layout: template.layout || "sidebar",
                 theme: template.theme || "light",
                 primary: template.primary,
