@@ -7,8 +7,6 @@ import MenuManager from "../components/MenuManager";
 import { designTemplates } from "../designTemplates";
 import { adminNavigation } from "../../../config/adminNavigation";
 
-const STORAGE_KEY = "uaa-admin-settings";
-
 const presets = [
   { id: "indigo", label: "Indigo", primary: "#4f46e5", accent: "#eef2ff" },
   { id: "blue", label: "Ocean Blue", primary: "#2563eb", accent: "#dbeafe" },
@@ -67,7 +65,29 @@ export default function AdminSettingsPage() {
         if (imported.menuIcons && typeof imported.menuIcons === "object" && !Array.isArray(imported.menuIcons)) {
           next.menuIcons = Object.fromEntries(Object.entries(imported.menuIcons).filter(([id, icon]) => validMenuIds.has(id) && typeof icon === "string").map(([id, icon]) => [id, icon.slice(0, 8)]));
         }
-        if (Array.isArray(imported.customMenuGroups)) next.customMenuGroups = imported.customMenuGroups.filter((group) => group && typeof group.id === "string" && typeof group.label === "string").slice(0, 30).map((group) => ({ id: group.id.slice(0, 64), label: group.label.slice(0, 48), icon: typeof group.icon === "string" ? group.icon.slice(0, 8) : "✦" }));
+        if (Array.isArray(imported.customMenuGroups)) {
+          const validRouteIds = new Set(adminNavigation.flatMap((section) => [
+            ...(section.path ? [section.id] : []),
+            ...(section.children || []).filter((item) => item.path).map((item) => item.id),
+          ]));
+          const assigned = new Set();
+          next.customMenuGroups = imported.customMenuGroups
+            .filter((group) => group && typeof group.id === "string" && typeof group.label === "string")
+            .slice(0, 30)
+            .map((group) => {
+              const items = Array.isArray(group.items) ? group.items.filter((id) => {
+                if (!validRouteIds.has(id) || assigned.has(id)) return false;
+                assigned.add(id);
+                return true;
+              }) : [];
+              return {
+                id: group.id.slice(0, 64),
+                label: group.label.slice(0, 48),
+                icon: typeof group.icon === "string" ? group.icon.slice(0, 8) : "✦",
+                items,
+              };
+            });
+        }
         if (imported.pageLayoutPresets && typeof imported.pageLayoutPresets === "object" && !Array.isArray(imported.pageLayoutPresets)) {
           const validPaths = new Set(adminNavigation.flatMap((section) => [section, ...(section.children || [])]).filter((item) => item.path).map((item) => item.path));
           next.pageLayoutPresets = Object.fromEntries(Object.entries(imported.pageLayoutPresets).filter(([pagePath, preset]) => validPaths.has(pagePath) && ["standard", "wide", "compact", "comfortable", "focus"].includes(preset)));
@@ -108,7 +128,7 @@ export default function AdminSettingsPage() {
 
   function saveSettings() {
     setSaved(true);
-    setSaved(true);
+    setFeedback("Settings saved on this browser for the current signed-in account.");
   }
 
   function resetSettings() {
