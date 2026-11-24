@@ -94,3 +94,25 @@ test("selectable PDF text does not initialize OCR", async () => {
   assert.equal(workerCreated, false);
   assert.equal(fixture.destroyed.value, true);
 });
+
+
+test("PDF extraction forwards the selected Marathi OCR language", async () => {
+  const fixture = createPdfFixture([""]);
+  let selectedLanguages = null;
+  const result = await extractPdfText(validPdfFile(), {
+    pdfjsLibImpl: fixture.pdfjsLibImpl,
+    ocrLanguages: "mar",
+    createWorkerImpl: async (languages) => {
+      selectedLanguages = languages;
+      return {
+        recognize: async () => ({ data: { text: "मराठी दस्तऐवज" } }),
+        terminate: async () => {},
+      };
+    },
+    canvasFactory: () => ({ width: 0, height: 0, getContext: () => ({}) }),
+  });
+
+  assert.equal(selectedLanguages, "mar");
+  assert.equal(result, "मराठी दस्तऐवज");
+  assert.equal(fixture.destroyed.value, true);
+});
