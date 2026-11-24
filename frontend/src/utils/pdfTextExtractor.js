@@ -28,6 +28,7 @@ export async function extractPdfText(file, {
   createWorkerImpl,
   pdfjsLibImpl = pdfjsLib,
   canvasFactory,
+  ocrLanguages = "eng",
 } = {}) {
   if (!file || !file.name?.toLowerCase().endsWith(".pdf")) {
     throw new Error("Choose a .pdf document.");
@@ -93,6 +94,7 @@ export async function extractPdfText(file, {
         createWorker,
         canvasFactory,
         onProgress,
+        languages: ocrLanguages,
       });
       for (const [pageNumber, ocrText] of ocrResults) {
         if (ocrText) {
