@@ -66,3 +66,41 @@ test("empty OCR page list does not create a worker", async () => {
   const result = await recognizePdfPages({}, []);
   assert.equal(result.size, 0);
 });
+
+
+test("OCR passes the selected Marathi language to the OCR worker", async () => {
+  let selectedLanguages = null;
+  const results = await recognizePdfPages(
+    { getPage: async () => createPdfPage() },
+    [1],
+    {
+      languages: "mar",
+      createWorker: async (languages) => {
+        selectedLanguages = languages;
+        return {
+          recognize: async () => ({ data: { text: "मराठी मजकूर" } }),
+          terminate: async () => {},
+        };
+      },
+      canvasFactory: () => ({ width: 0, height: 0, getContext: () => ({}) }),
+    }
+  );
+
+  assert.equal(selectedLanguages, "mar");
+  assert.equal(results.get(1), "मराठी मजकूर");
+});
+
+test("OCR rejects unsupported language selections before creating a worker", async () => {
+  let workerCreated = false;
+  await assert.rejects(
+    recognizePdfPages({}, [1], {
+      languages: "fra",
+      createWorker: async () => {
+        workerCreated = true;
+        return { recognize: async () => ({ data: { text: "" } }), terminate: async () => {} };
+      },
+    }),
+    /OCR language selection is not supported/
+  );
+  assert.equal(workerCreated, false);
+});
