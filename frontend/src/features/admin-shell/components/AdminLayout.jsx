@@ -8,7 +8,13 @@ export default function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { theme, toggleTheme, settings } = useTheme();
   const location = useLocation();
-  const page = findAdminPage(location.pathname);
+  const pageInfo = findAdminPage(location.pathname);
+  const menuLabels = settings.menuLabels || {};
+  const page = {
+    ...pageInfo,
+    pageTitle: menuLabels[pageInfo.id] || pageInfo.pageTitle,
+    sectionLabel: menuLabels[pageInfo.sectionId] || pageInfo.sectionLabel,
+  };
 
   function closeMobileMenu() {
     setMobileOpen(false);
