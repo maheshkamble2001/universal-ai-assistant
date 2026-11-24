@@ -44,7 +44,7 @@ function readInitialSettings() {
     return {
       ...defaultAdminSettings,
       ...stored,
-      theme: theme || stored.theme || defaultAdminSettings.theme,
+      theme: stored.theme || theme || defaultAdminSettings.theme,
     };
   } catch {
     return defaultAdminSettings;
