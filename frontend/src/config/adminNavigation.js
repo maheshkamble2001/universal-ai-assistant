@@ -41,6 +41,11 @@ export const adminNavigation = [
       planned("knowledge-indexing", "Indexing & Embeddings"),
       planned("knowledge-retrieval", "Search & RAG Settings"),
       planned("knowledge-review", "Review & Publishing"),
+      planned("knowledge-search", "Published Knowledge Search"),
+      planned("grounding-review", "Answer Grounding Review"),
+      planned("grounding-history", "Grounding Audit History"),
+      planned("grounding-reports", "Grounding Reports"),
+      planned("rag-evaluation", "RAG Quality Evaluation"),
       planned("knowledge-versions", "Version History"),
     ],
   },
@@ -85,7 +90,9 @@ export const adminNavigation = [
     id: "diagnostics-evaluation", label: "Diagnostics & Evaluation Management", icon: "⌕",
     children: [
       { id: "diagnostics", label: "Diagnostics", path: "/admin/diagnostics", pageTitle: "Diagnostics" },
-      { id: "ai-evaluation", label: "AI Evaluation", path: "/admin/ai-evaluation", pageTitle: "AI Evaluation & Benchmark" },
+      { id: "ai-evaluation", label: "Evaluation Overview", path: "/admin/ai-evaluation", pageTitle: "AI Evaluation & Benchmark" },
+      planned("evaluation-datasets", "Evaluation Datasets"),
+      planned("evaluation-runs", "Benchmark Runs"),
       planned("evaluation-scenarios", "Test Scenarios"),
       planned("quality-reports", "Quality Reports"),
     ],
@@ -111,10 +118,13 @@ export const adminNavigation = [
   {
     id: "backup-recovery", label: "Backup & Disaster Recovery", icon: "▣",
     children: [
-      { id: "system-operations", label: "System Operations", path: "/admin/system-operations", pageTitle: "System Operations" },
+      { id: "system-operations", label: "System Monitoring", path: "/admin/system-operations", pageTitle: "System Monitoring" },
+      planned("platform-metrics", "Platform Metrics"),
+      planned("runtime-resources", "Runtime Resources"),
       planned("backup-history", "Backup History"),
       planned("restore-management", "Restore Management"),
       planned("recovery-validation", "Recovery Validation"),
+      planned("backup-schedules", "Backup Schedules"),
     ],
   },
   {
