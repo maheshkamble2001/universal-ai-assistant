@@ -3,6 +3,8 @@ import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import PageSection from "../../../components/common/PageSection";
 import useTheme from "../../../hooks/useTheme";
+import MenuManager from "../components/MenuManager";
+import { designTemplates } from "../designTemplates";
 
 const STORAGE_KEY = "uaa-admin-settings";
 
@@ -96,6 +98,39 @@ export default function AdminSettingsPage() {
         </div>
       </div>
 
+      <PageSection title="Full project design studio" description="Choose a complete visual design. Changes preview immediately across the admin interface; save to keep them.">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {designTemplates.map((template) => (
+            <button key={template.id} type="button" onClick={() => {
+              updateSettings({
+                designTemplate: template.id,
+                theme: template.theme || "light",
+                primary: template.primary,
+                accent: template.accent,
+                background: template.background,
+                card: template.card,
+                border: template.border,
+              });
+              setSaved(false);
+            }} className={`overflow-hidden rounded-xl border text-left transition-all ${settings.designTemplate === template.id ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary"}`}>
+              <div className="flex h-20 items-center gap-2 p-3" style={{ background: template.background }}>
+                <div className="h-full w-1/4 rounded-md border" style={{ background: template.card, borderColor: template.border }} />
+                <div className="flex flex-1 flex-col gap-2">
+                  <span className="h-3 w-3/4 rounded" style={{ background: template.primary }} />
+                  <span className="h-3 w-full rounded" style={{ background: template.accent }} />
+                  <span className="h-3 w-1/2 rounded" style={{ background: template.border }} />
+                </div>
+              </div>
+              <div className="p-3">
+                <p className="text-sm font-semibold text-foreground">{template.name}</p>
+                <p className="mt-1 min-h-9 text-xs text-muted-foreground">{template.description}</p>
+                <p className="mt-2 text-xs font-semibold text-primary">{settings.designTemplate === template.id ? "Currently selected" : "Preview & select"}</p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </PageSection>
+
       <PageSection title="Admin panel layouts" description="Choose the general workspace arrangement. Layout selection is saved as a preference.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[["sidebar","Sidebar"],["topbar","Top navigation (coming soon)"],["compact","Compact spacing"],["wide","Full width"]].map(([id,label]) => (
@@ -140,6 +175,10 @@ export default function AdminSettingsPage() {
       </PageSection>
 
       {feedback && <p role="status" className="mb-4 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{feedback}</p>}
+
+      <PageSection title="Menu & submenu manager" description="Reorder or hide sidebar menus and submenu entries. Route permissions remain unchanged.">
+        <MenuManager />
+      </PageSection>
 
       <PageSection title="Other preferences" description="Additional workspace behavior settings.">
         <div className="grid gap-3 sm:grid-cols-2">
