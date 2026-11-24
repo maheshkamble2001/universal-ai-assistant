@@ -78,3 +78,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline-offset: 3px;
 }
 ::selection { background: #6366f1; color: white; }
+
+
+/* Master Admin appearance preferences */
+html[data-font-size="small"] { font-size: 14px; }
+html[data-font-size="medium"] { font-size: 16px; }
+html[data-font-size="large"] { font-size: 18px; }
+
+html[data-admin-density="compact"] .admin-sidebar nav a,
+html[data-admin-density="compact"] .admin-sidebar nav section > button {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+html[data-admin-density="compact"] .admin-sidebar-header {
+  height: 4rem;
+}
+html[data-admin-density="spacious"] .admin-sidebar nav a,
+html[data-admin-density="spacious"] .admin-sidebar nav section > button {
+  padding-top: 0.95rem;
+  padding-bottom: 0.95rem;
+}
