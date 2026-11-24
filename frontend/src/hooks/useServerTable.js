@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { apiRequest, buildQueryString } from "../api/adminApi";
+import { apiRequest, buildQueryString } from "../lib/apiClient";
 
 export function useServerTable({
   endpoint,
