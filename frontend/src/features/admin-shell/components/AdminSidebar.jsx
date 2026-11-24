@@ -9,7 +9,13 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
   const isRight = settings.sidebarPosition === "right";
   const navigate = useNavigate();
   const location = useLocation();
-  const activeSection = adminNavigation.find((section) =>
+  const hiddenIds = settings.hiddenMenuIds || [];
+  const menuOrder = settings.menuOrder?.length ? settings.menuOrder : adminNavigation.map((item) => item.id);
+  const visibleNavigation = [...adminNavigation]
+    .filter((section) => !hiddenIds.includes(section.id))
+    .sort((a, b) => menuOrder.indexOf(a.id) - menuOrder.indexOf(b.id))
+    .map((section) => ({ ...section, children: section.children?.filter((item) => !hiddenIds.includes(item.id)) }));
+  const activeSection = visibleNavigation.find((section) =>
     section.children?.some((item) => item.path === location.pathname)
   );
   const [expandedSections, setExpandedSections] = useState(() => (
@@ -67,7 +73,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
       </div>
 
       <nav aria-label="Admin navigation" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-        {adminNavigation.map((section) => {
+        {visibleNavigation.map((section) => {
           const expanded = expandedSections.includes(section.id);
           if (section.path) {
             return (
@@ -93,7 +99,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
               </button>
               {expanded && (
                 <div id={`admin-submenu-${section.id}`} className="ml-5 space-y-1 border-l border-border pl-3">
-                  {section.children.map((item) => item.path ? (
+                  {[...(section.children || [])].sort((a, b) => { const ids = settings.submenuOrder?.[section.id] || section.children.map((item) => item.id); return ids.indexOf(a.id) - ids.indexOf(b.id); }).map((item) => item.path ? (
                     <NavLink key={item.id} to={item.path} onClick={onClose}
                       className={({ isActive }) => `flex items-center rounded-lg px-3 py-2.5 text-sm transition-colors ${
                         isActive ? "bg-accent font-semibold text-accent-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground"
