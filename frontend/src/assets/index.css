@@ -321,3 +321,44 @@ html[data-navbar-style="pill"] .admin-top-navigation summary { border-radius: 99
 .chat-shell[data-user-dashboard-design="focus"] > main { max-width: 100%; }
 .chat-shell[data-user-dashboard-design="compact"] .chat-composer-wrap { padding: 0.25rem; }
 .chat-shell[data-user-dashboard-design="workspace"] .chat-sidebar { box-shadow: 8px 0 28px rgb(15 23 42 / 0.08); }
+
+/* Futuristic AI dashboard design tokens (Phase 1).
+   Component styling is applied in later UI phases; these tokens keep the palette centralized. */
+html[data-design-style="futuristic"] {
+  --uaa-ink: #07111f;
+  --uaa-sidebar: #081426;
+  --uaa-sidebar-elevated: #0d1d33;
+  --uaa-sidebar-border: #1c3552;
+  --uaa-surface: #101f35;
+  --uaa-surface-raised: #142741;
+  --uaa-surface-muted: #182d49;
+  --uaa-text: #e8f1ff;
+  --uaa-text-muted: #91a8c4;
+  --uaa-violet: #8b5cf6;
+  --uaa-violet-bright: #a78bfa;
+  --uaa-cyan: #22d3ee;
+  --uaa-focus: #67e8f9;
+  --uaa-glow-violet: 0 0 28px rgb(139 92 246 / 18%);
+  --uaa-glow-cyan: 0 0 24px rgb(34 211 238 / 14%);
+  --uaa-gradient: linear-gradient(120deg, #8b5cf6 0%, #6366f1 48%, #22d3ee 100%);
+  --uaa-radius-panel: 1rem;
+  --uaa-radius-control: 0.75rem;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar {
+  color: var(--uaa-text);
+  background: linear-gradient(180deg, var(--uaa-sidebar) 0%, #0a1729 100%);
+  border-color: var(--uaa-sidebar-border);
+}
+
+html[data-design-style="futuristic"] :is(button, a, input, select, textarea):focus-visible {
+  outline-color: var(--uaa-focus);
+  box-shadow: var(--uaa-glow-cyan);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-design-style="futuristic"] .admin-sidebar,
+  html[data-design-style="futuristic"] header.sticky {
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+}
