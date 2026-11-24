@@ -1,0 +1,31 @@
+import { useEffect, useState } from "react";
+
+const STORAGE_KEY = "uaa-theme";
+
+function getInitialTheme() {
+  if (typeof window === "undefined") return "light";
+  const saved = window.localStorage.getItem(STORAGE_KEY);
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+export default function useTheme() {
+  const [theme, setTheme] = useState(getInitialTheme);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", theme === "dark");
+    root.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      // Theme still works for this session when storage is unavailable.
+    }
+  }, [theme]);
+
+  return {
+    theme,
+    setTheme,
+    toggleTheme: () => setTheme((current) => current === "dark" ? "light" : "dark"),
+  };
+}
