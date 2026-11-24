@@ -266,7 +266,7 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
 
   for (const item of due) {
     try {
-      const deliver = database.transaction(() => {
+      const deliveredResult = database.transaction(() => {
         const event = database.prepare("SELECT * FROM admin_notification_outbox WHERE id = ?").get(item.id);
         if (!event || event.status === "DELIVERED" || event.attempts >= maxAttempts || event.suppressed_at) return false;
         if (!isNotificationAllowed(event.user_id, event.notification_type, now, database)) {
@@ -299,7 +299,7 @@ export function processPendingAdminNotificationDeliveries(now = new Date(), opti
         `).run(event.user_id, event.user_id);
         return true;
       }).immediate();
-      if (deliver()) delivered += 1;
+      if (deliveredResult) delivered += 1;
     } catch (error) {
       const safeError = String(error?.message || "Notification delivery failed").slice(0, 300);
       const failure = database.transaction(() => {
