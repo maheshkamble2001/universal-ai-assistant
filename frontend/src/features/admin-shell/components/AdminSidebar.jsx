@@ -12,11 +12,14 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const hiddenIds = settings.hiddenMenuIds || [];
+  const customGroups = settings.customMenuGroups || [];
+  const customItemIds = new Set(customGroups.flatMap((group) => Array.isArray(group.items) ? group.items : []));
   const menuOrder = settings.menuOrder?.length ? settings.menuOrder : adminNavigation.map((item) => item.id);
   const visibleNavigation = [...adminNavigation]
     .filter((section) => !hiddenIds.includes(section.id))
     .sort((a, b) => menuOrder.indexOf(a.id) - menuOrder.indexOf(b.id))
-    .map((section) => ({ ...section, children: section.children?.filter((item) => !hiddenIds.includes(item.id)) }));
+    .map((section) => ({ ...section, children: section.children?.filter((item) => !hiddenIds.includes(item.id) && !customItemIds.has(item.id)) }))
+    .filter((section) => section.path || section.children?.length);
   const activeSection = visibleNavigation.find((section) =>
     section.children?.some((item) => item.path === location.pathname)
   );
@@ -95,7 +98,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-colors ${
                   activeSection?.id === section.id ? "text-accent-foreground" : "text-foreground hover:bg-background"
                 }`}>
-                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-lg">{section.icon}</span>
+                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-lg">{settings.menuIcons?.[section.id] || section.icon}</span>
                 <span className="flex-1">{settings.menuLabels?.[section.id] || section.label}</span>
                 <span aria-hidden="true" className={`text-xs transition-transform ${expanded ? "rotate-90" : ""}`}>›</span>
               </button>
@@ -106,7 +109,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                       className={({ isActive }) => `flex items-center rounded-lg px-3 py-2.5 text-sm transition-colors ${
                         isActive ? "bg-accent font-semibold text-accent-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground"
                       }`}>
-                      {item.label}
+                      {settings.menuIcons?.[item.id] && <span className="mr-2" aria-hidden="true">{settings.menuIcons[item.id]}</span>}{settings.menuLabels?.[item.id] || t(item.id) || item.label}
                     </NavLink>
                   ) : (
                     <div key={item.id} aria-disabled="true" title="Planned for a future development phase"
@@ -120,6 +123,27 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
             </section>
           );
         })}
+        {customGroups.filter((group) => group.items?.length).map((group) => (
+          <section key={group.id} className="space-y-1 pt-2">
+            <p className="flex items-center gap-3 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <span aria-hidden="true" className="text-base">{group.icon || "✦"}</span>{group.label}
+            </p>
+            {group.items.filter((id) => !hiddenIds.includes(id)).map((itemId) => {
+              const item = adminNavigation.flatMap((section) => [
+                ...(section.path ? [{ ...section }] : []),
+                ...(section.children || []),
+              ]).find((entry) => entry.id === itemId && entry.path);
+              if (!item) return null;
+              return (
+                <NavLink key={item.id} to={item.path} onClick={onClose}
+                  className={({ isActive }) => "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors " + (isActive ? "bg-accent font-semibold text-accent-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground")}>
+                  <span aria-hidden="true" className="w-8 text-center">{settings.menuIcons?.[item.id] || item.icon || "•"}</span>
+                  <span>{settings.menuLabels?.[item.id] || t(item.id) || item.label}</span>
+                </NavLink>
+              );
+            })}
+          </section>
+        ))}
       </nav>
 
       <div className="border-t border-border p-4">
