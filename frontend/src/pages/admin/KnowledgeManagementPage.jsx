@@ -227,7 +227,7 @@ export default function KnowledgeManagementPage() {
     setSavingGroundingDecision(true);
     setNotice(null);
     try {
-      await apiRequest("/admin/knowledge/answer-grounding/decisions", {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/decisions", {
         method: "POST",
         body: {
           evaluationAuditId: groundingResult.evaluationAuditId,
