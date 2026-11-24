@@ -116,7 +116,7 @@ export default function ChatPage() {
       });
     } catch (err) {
       console.error("AI Profiles error:", err);
-      setError(err.message || "Unable to load {t("chat-profile")}s.");
+      setError(err.message || "Unable to load AI Profiles.");
     } finally {
       setProfilesLoading(false);
     }
@@ -505,7 +505,7 @@ export default function ChatPage() {
             <div>
               <h2 className="font-semibold">{t("chat-title")}</h2>
               <p className="text-xs text-gray-400">
-                {loggedIn ? "{t("chat-workspace")}" : "{t("chat-public-title")}"}
+                {loggedIn ? t("chat-workspace") : t("chat-public-title")}
               </p>
             </div>
           </div>
