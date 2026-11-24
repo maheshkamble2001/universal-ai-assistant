@@ -17,10 +17,57 @@ const presets = [
 export default function AdminSettingsPage() {
   const { settings, updateSettings, resetSettings: resetGlobalSettings } = useTheme();
   const [saved, setSaved] = useState(true);
+  const [feedback, setFeedback] = useState("");
 
   function update(key, value) {
     updateSettings({ [key]: value });
     setSaved(false);
+  }
+
+  function exportSettings() {
+    const file = new Blob([JSON.stringify(settings, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "universal-ai-admin-settings.json";
+    link.click();
+    URL.revokeObjectURL(url);
+    setFeedback("Settings backup exported.");
+  }
+
+  function importSettings(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = JSON.parse(String(reader.result));
+        const allowed = {
+          theme: ["light", "dark"],
+          layout: ["sidebar", "topbar", "compact", "wide"],
+          sidebarPosition: ["left", "right"],
+          density: ["comfortable", "compact", "spacious"],
+          language: ["en", "mr", "hi"],
+          fontSize: ["small", "medium", "large"],
+        };
+        const next = { ...settings };
+        for (const [key, values] of Object.entries(allowed)) {
+          if (values.includes(imported[key])) next[key] = imported[key];
+        }
+        for (const key of ["primary", "accent", "background"]) {
+          if (typeof imported[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(imported[key])) {
+            next[key] = imported[key];
+          }
+        }
+        updateSettings(next);
+        setSaved(false);
+        setFeedback("Backup loaded as a draft. Review it and select Save settings to apply permanently.");
+      } catch {
+        setFeedback("Could not import this file. Please choose a valid settings JSON backup.");
+      }
+      event.target.value = "";
+    };
+    reader.readAsText(file);
   }
 
   function saveSettings() {
@@ -90,7 +137,7 @@ export default function AdminSettingsPage() {
         <p className="mt-3 rounded-lg bg-background p-3 text-xs text-muted-foreground">Language selection is stored now; translating every admin label requires a separate localization implementation. Layout presets are stored as preferences; applying alternate navigation structures will be developed separately.</p>
       </PageSection>
 
-      <PageSection title="Other preferences" description="Additional workspace behavior settings.">
+      {feedback && <p role="status" className="mb-4 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{feedback}</p>}\n\n      <PageSection title="Other preferences" description="Additional workspace behavior settings.">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-border p-3"><p className="text-sm font-semibold text-foreground">Settings storage</p><p className="mt-1 text-xs text-muted-foreground">Browser local storage on this device</p></div>
           <div className="rounded-lg border border-border p-3"><p className="text-sm font-semibold text-foreground">Access control</p><p className="mt-1 text-xs text-muted-foreground">Page is inside the existing Master Admin protected routes</p></div>
