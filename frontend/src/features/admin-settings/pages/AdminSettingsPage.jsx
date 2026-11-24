@@ -196,10 +196,48 @@ export default function AdminSettingsPage() {
           <label className="text-sm font-medium text-foreground">Admin interface language<select value={settings.language} onChange={(e)=>update("language",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></label>
           <label className="text-sm font-medium text-foreground">Text size<select value={settings.fontSize} onChange={(e)=>update("fontSize",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
         </div>
-        <p className="mt-3 rounded-lg bg-background p-3 text-xs text-muted-foreground">Language selection is stored now; translating every admin label requires a separate localization implementation. Layout presets are stored as preferences; applying alternate navigation structures will be developed separately.</p>
+        <p className="mt-3 rounded-lg bg-background p-3 text-xs text-muted-foreground">English, Marathi and Hindi navigation labels are available. Other page-specific content will be progressively translated as each feature module is localized.</p>
       </PageSection>
 
       {feedback && <p role="status" className="mb-4 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{feedback}</p>}
+
+      <PageSection title="Page-wise layout presets" description="Choose an independent content layout for each existing Admin page. This does not change access permissions.">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {adminNavigation.flatMap((section) => [section, ...(section.children || [])]).filter((item) => item.path).map((item) => (
+            <label key={item.path} className="rounded-xl border border-border bg-card p-3 text-sm font-medium text-foreground">
+              <span className="block">{settings.menuLabels?.[item.id] || item.label}</span>
+              <select value={settings.pageLayoutPresets?.[item.path] || "standard"} onChange={(event) => update("pageLayoutPresets", { ...(settings.pageLayoutPresets || {}), [item.path]: event.target.value })} className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2">
+                <option value="standard">Standard</option><option value="wide">Wide workspace</option><option value="compact">Compact workspace</option><option value="comfortable">Comfortable spacing</option><option value="focus">Focus mode</option>
+              </select>
+            </label>
+          ))}
+        </div>
+      </PageSection>
+
+      <PageSection title="Sidebar & Navbar design studio" description="Select distinct navigation presentation styles. These styles are applied to the actual Admin navigation.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium text-foreground">Sidebar design
+            <select value={settings.sidebarStyle || "elevated"} onChange={(event) => update("sidebarStyle", event.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2">
+              <option value="elevated">Elevated panel</option><option value="minimal">Minimal clean</option><option value="dark">Dark contrast</option><option value="glass">Glass effect</option><option value="gradient">Gradient brand</option>
+            </select>
+          </label>
+          <label className="text-sm font-medium text-foreground">Navbar design
+            <select value={settings.navbarStyle || "floating"} onChange={(event) => update("navbarStyle", event.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2">
+              <option value="floating">Floating toolbar</option><option value="minimal">Minimal line</option><option value="solid">Solid surface</option><option value="glass">Glass toolbar</option><option value="pill">Pill navigation</option>
+            </select>
+          </label>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-border p-4" data-sidebar-preview={settings.sidebarStyle}><p className="text-xs font-semibold text-muted-foreground">SIDEBAR PREVIEW</p><div className="mt-3 space-y-2"><div className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">◫ Overview</div><div className="rounded-lg px-3 py-2 text-sm text-foreground">⚙ Settings</div><div className="rounded-lg px-3 py-2 text-sm text-muted-foreground">♙ Users</div></div></div>
+          <div className="rounded-xl border border-border p-4" data-navbar-preview={settings.navbarStyle}><p className="text-xs font-semibold text-muted-foreground">NAVBAR PREVIEW</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">Overview</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">AI</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">Users</span></div></div>
+        </div>
+      </PageSection>
+
+      <PageSection title="User dashboard design" description="Choose a preferred dashboard presentation preset for the user workspace.">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {["cards","analytics","minimal","focus","workspace","compact"].map((design) => <button key={design} type="button" onClick={() => update("userDashboardDesign", design)} className={`rounded-xl border p-4 text-left capitalize ${settings.userDashboardDesign === design ? "border-primary bg-accent text-accent-foreground" : "border-border text-foreground"}`}><span className="block text-sm font-semibold">{design}</span><span className="mt-1 block text-xs opacity-70">{design === "analytics" ? "Charts and metrics first" : design === "minimal" ? "Clean, reduced interface" : design === "focus" ? "Task-focused workspace" : design === "workspace" ? "Panel-based workspace" : design === "compact" ? "Dense information layout" : "Card-based dashboard"}</span></button>)}
+        </div>
+      </PageSection>
 
       <PageSection title="Menu & submenu manager" description="Reorder or hide sidebar menus and submenu entries. Route permissions remain unchanged.">
         <MenuManager onChange={() => setSaved(false)} />
