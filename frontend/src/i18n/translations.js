@@ -1,0 +1,14 @@
+export const translations = {
+  en: {
+    overview:"Overview", "admin-settings":"Admin Settings", "users-access":"User & Access Management", users:"Users", roles:"Roles & Permissions", workspaces:"Workspaces", "ai-management":"AI Management", "feature-capability":"Feature & Capability Management", knowledge:"Knowledge Management", security:"Security Management", approvals:"Approval & Request Management", plugins:"Plugin & Integration Management", "ai-operations":"AI Operations Management", "diagnostics-evaluation":"Diagnostics & Evaluation Management", notifications:"Notification Management", dependencies:"Dependency Intelligence", "backup-recovery":"Backup & Disaster Recovery", audit:"Audit & Activity Management", "system-config":"System Configuration Management", reports:"Reports & Analytics Management", "page-management":"Page & Navigation Management", logout:"Logout", "platform-management":"Platform management", "master-admin":"Master Administration"
+  },
+  mr: {
+    overview:"आढावा", "admin-settings":"प्रशासकीय सेटिंग्ज", "users-access":"वापरकर्ता आणि प्रवेश व्यवस्थापन", users:"वापरकर्ते", roles:"भूमिका आणि परवानग्या", workspaces:"कार्यस्थळे", "ai-management":"AI व्यवस्थापन", "feature-capability":"वैशिष्ट्य आणि क्षमता व्यवस्थापन", knowledge:"ज्ञान व्यवस्थापन", security:"सुरक्षा व्यवस्थापन", approvals:"मंजुरी आणि विनंती व्यवस्थापन", plugins:"प्लगइन आणि एकत्रीकरण व्यवस्थापन", "ai-operations":"AI कार्यप्रणाली व्यवस्थापन", "diagnostics-evaluation":"निदान आणि मूल्यांकन", notifications:"सूचना व्यवस्थापन", dependencies:"अवलंबित्व व्यवस्थापन", "backup-recovery":"बॅकअप आणि पुनर्प्राप्ती", audit:"ऑडिट आणि गतिविधी व्यवस्थापन", "system-config":"प्रणाली संरचना व्यवस्थापन", reports:"अहवाल आणि विश्लेषण", "page-management":"पृष्ठ आणि नेव्हिगेशन व्यवस्थापन", logout:"बाहेर पडा", "platform-management":"प्लॅटफॉर्म व्यवस्थापन", "master-admin":"मुख्य प्रशासक"
+  },
+  hi: {
+    overview:"अवलोकन", "admin-settings":"एडमिन सेटिंग्स", "users-access":"उपयोगकर्ता और पहुँच प्रबंधन", users:"उपयोगकर्ता", roles:"भूमिकाएँ और अनुमतियाँ", workspaces:"कार्यस्थान", "ai-management":"AI प्रबंधन", "feature-capability":"सुविधा और क्षमता प्रबंधन", knowledge:"ज्ञान प्रबंधन", security:"सुरक्षा प्रबंधन", approvals:"अनुमोदन और अनुरोध प्रबंधन", plugins:"प्लगइन और एकीकरण प्रबंधन", "ai-operations":"AI संचालन प्रबंधन", "diagnostics-evaluation":"निदान और मूल्यांकन", notifications:"सूचना प्रबंधन", dependencies:"निर्भरता प्रबंधन", "backup-recovery":"बैकअप और पुनर्प्राप्ति", audit:"ऑडिट और गतिविधि प्रबंधन", "system-config":"सिस्टम कॉन्फ़िगरेशन प्रबंधन", reports:"रिपोर्ट और विश्लेषण", "page-management":"पेज और नेविगेशन प्रबंधन", logout:"लॉग आउट", "platform-management":"प्लेटफ़ॉर्म प्रबंधन", "master-admin":"मुख्य व्यवस्थापक"
+  }
+};
+export function translate(key, language = "en") {
+  return translations[language]?.[key] || translations.en[key] || key;
+}
