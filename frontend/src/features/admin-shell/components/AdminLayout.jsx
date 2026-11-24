@@ -6,7 +6,7 @@ import { findAdminPage } from "../../../config/adminNavigation";
 
 export default function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, settings } = useTheme();
   const location = useLocation();
   const page = findAdminPage(location.pathname);
 
@@ -23,7 +23,8 @@ export default function AdminLayout() {
       )}
       <AdminSidebar mobileOpen={mobileOpen} onClose={closeMobileMenu} />
 
-      <div className="min-h-screen md:ml-64">
+      <div className={`min-h-screen ${settings.sidebarPosition === "right" ? "md:mr-64" : "md:ml-64"}`}>
+        
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={() => setMobileOpen(true)}
