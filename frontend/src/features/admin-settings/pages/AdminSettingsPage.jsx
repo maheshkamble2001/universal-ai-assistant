@@ -1,21 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import PageSection from "../../../components/common/PageSection";
 import useTheme from "../../../hooks/useTheme";
 
 const STORAGE_KEY = "uaa-admin-settings";
-const defaults = {
-  theme: "light",
-  layout: "sidebar",
-  sidebarPosition: "left",
-  density: "comfortable",
-  language: "en",
-  primary: "#4f46e5",
-  accent: "#eef2ff",
-  background: "#f8fafc",
-  fontSize: "medium",
-};
 
 const presets = [
   { id: "indigo", label: "Indigo", primary: "#4f46e5", accent: "#eef2ff" },
@@ -25,52 +14,25 @@ const presets = [
   { id: "rose", label: "Rose", primary: "#e11d48", accent: "#ffe4e6" },
 ];
 
-function readSettings() {
-  try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
-  } catch {
-    return defaults;
-  }
-}
-
-function applySettings(settings) {
-  const root = document.documentElement;
-  root.style.setProperty("--primary", settings.primary);
-  root.style.setProperty("--accent", settings.accent);
-  root.style.setProperty("--background", settings.background);
-  root.dataset.adminLayout = settings.layout;
-  root.dataset.adminDensity = settings.density;
-  root.lang = settings.language;
-}
-
 export default function AdminSettingsPage() {
-  const { setTheme } = useTheme();
-  const [settings, setSettings] = useState(readSettings);
+  const { settings, updateSettings, resetSettings: resetGlobalSettings } = useTheme();
   const [saved, setSaved] = useState(true);
 
-  useEffect(() => {
-    applySettings(settings);
-  }, [settings]);
-
   function update(key, value) {
-    setSettings((current) => ({ ...current, [key]: value }));
+    updateSettings({ [key]: value });
     setSaved(false);
   }
 
   function saveSettings() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     localStorage.setItem("uaa-theme", settings.theme);
-    document.documentElement.classList.toggle("dark", settings.theme === "dark");
-    applySettings(settings);
     setSaved(true);
   }
 
   function resetSettings() {
-    setSettings(defaults);
+    resetGlobalSettings();
     localStorage.removeItem(STORAGE_KEY);
-    localStorage.setItem("uaa-theme", defaults.theme);
-    document.documentElement.classList.remove("dark");
-    applySettings(defaults);
+    localStorage.setItem("uaa-theme", "light");
     setSaved(true);
   }
 
