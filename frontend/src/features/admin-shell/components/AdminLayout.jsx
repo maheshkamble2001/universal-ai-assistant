@@ -1,7 +1,7 @@
 import { useState } from "react";
 import useTheme from "../../../hooks/useTheme";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import AdminSidebar from "../../../components/admin/AdminSidebar";
+import AdminSidebar from "./AdminSidebar";
 import { findAdminPage } from "../../../config/adminNavigation";
 
 export default function AdminLayout() {
