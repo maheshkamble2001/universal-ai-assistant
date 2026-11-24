@@ -639,7 +639,6 @@ export default function KnowledgeManagementPage() {
         creating={creating}
         form={form}
         setForm={setForm}
-        emptyForm={emptyForm}
         createDocument={createDocument}
         importingFile={importingFile}
         saving={saving}
