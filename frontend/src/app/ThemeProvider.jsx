@@ -46,6 +46,9 @@ function applyAdminSettings(settings) {
   root.style.setProperty("--primary", settings.primary);
   root.style.setProperty("--accent", settings.accent);
   root.style.setProperty("--background", settings.background);
+  root.style.setProperty("--card", settings.card || (settings.theme === "dark" ? "#111729" : "#ffffff"));
+  root.style.setProperty("--border", settings.border || (settings.theme === "dark" ? "#334155" : "#e2e8f0"));
+  root.dataset.designTemplate = settings.designTemplate || "classic";
 }
 
 export default function ThemeProvider({ children }) {
