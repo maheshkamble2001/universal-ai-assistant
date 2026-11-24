@@ -8,8 +8,8 @@ import { PublishedKnowledgeSearch } from "../../knowledge-search";
 import { AnswerGroundingReview } from "../../answer-grounding";
 import { GroundingAuditHistory } from "../../grounding-audit";
 import { AdminNotifications } from "../../notifications";
-import SelectedGroundingReport from "../components/SelectedGroundingReport";
-import ScheduledGroundingReports from "../components/ScheduledGroundingReports";
+import { SelectedGroundingReport, ScheduledGroundingReports } from "../../grounding-reports";
+
 import RetrievalEvaluation from "../components/RetrievalEvaluation";
 import { apiRequest } from "../../../api/adminApi";
 import { API_BASE_URL } from "../../../config/api.js";
