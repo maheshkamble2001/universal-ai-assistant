@@ -101,10 +101,10 @@ html[data-admin-density="spacious"] .admin-sidebar nav section > button {
 
 
 /* Admin design template variations */
-html[data-design-template="minimal"] {
+html[data-design-style="minimal"] {
   --radius: 0.35rem;
 }
-html[data-design-template="modern"] {
+html[data-design-style="modern"] {
   --radius: 1rem;
 }
 html[data-design-template="glass"] .admin-sidebar,
