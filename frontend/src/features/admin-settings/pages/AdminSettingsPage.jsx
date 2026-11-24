@@ -88,7 +88,9 @@ export default function AdminSettingsPage() {
       <PageHeader title="Admin Settings" description="Customize the administration workspace, appearance, colors, language and interface preferences." />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
         <div><p className="text-sm font-semibold text-foreground">Customization preferences</p><p className="mt-1 text-xs text-muted-foreground">Preview changes immediately. Save to keep them on this browser.</p></div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={exportSettings} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Export JSON</button>
+          <label className="cursor-pointer rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Import JSON<input type="file" accept="application/json,.json" onChange={importSettings} className="sr-only" /></label>
           <button type="button" onClick={resetSettings} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Reset</button>
           <button type="button" onClick={saveSettings} disabled={saved} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{saved ? "Saved" : "Save settings"}</button>
         </div>
