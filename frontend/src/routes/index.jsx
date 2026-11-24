@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
-import AdminLayout from "../layouts/AdminLayout";
+import { AdminLayout } from "../features/admin-shell";
 import ProtectedRoute from "./ProtectedRoute";
 import MasterAdminRoute from "./MasterAdminRoute";
 
