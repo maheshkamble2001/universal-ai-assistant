@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import AdminLayout from "../layouts/AdminLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import MasterAdminRoute from "./MasterAdminRoute";
@@ -25,11 +25,11 @@ const FeatureManagementPage = lazy(() => import("../pages/admin/FeatureManagemen
 const RequestsPage = lazy(() => import("../pages/admin/RequestsPage"));
 const AuditLogsPage = lazy(() => import("../pages/admin/AuditLogsPage"));
 
-function AdminRouteLayout() {
+function AdminAccessRoute() {
   return (
     <ProtectedRoute>
       <MasterAdminRoute>
-        <AdminLayout />
+        <Outlet />
       </MasterAdminRoute>
     </ProtectedRoute>
   );
@@ -41,25 +41,27 @@ export default function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/chat" element={<ChatPage />} />
 
-      <Route path="/admin" element={<AdminRouteLayout />}>
-        <Route index element={<AdminDashboard />} />
-        <Route path="users" element={<UsersPage />} />
-        <Route path="workspaces" element={<WorkspacesPage />} />
-        <Route path="ai-providers" element={<AIProvidersPage />} />
-        <Route path="ai-profiles" element={<AIProfilesPage />} />
-        <Route path="approvals" element={<ApprovalsPage />} />
-        <Route path="roles" element={<RolesPermissionsPage />} />
-        <Route path="security" element={<AdminSecurityPage />} />
-        <Route path="system-operations" element={<SystemOperationsPage />} />
-        <Route path="ai-operations" element={<AIOperationsPage />} />
-        <Route path="ai-evaluation" element={<AIEvaluationPage />} />
-        <Route path="knowledge" element={<KnowledgeManagementPage />} />
-        <Route path="diagnostics" element={<DiagnosticsPage />} />
-        <Route path="page-management" element={<PageManagementPage />} />
-        <Route path="design-system" element={<AdminDesignSystemPage />} />
-        <Route path="features" element={<FeatureManagementPage />} />
-        <Route path="requests" element={<RequestsPage />} />
-        <Route path="audit-logs" element={<AuditLogsPage />} />
+      <Route path="/admin" element={<AdminAccessRoute />}>
+        <Route element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="users" element={<UsersPage />} />
+          <Route path="workspaces" element={<WorkspacesPage />} />
+          <Route path="ai-providers" element={<AIProvidersPage />} />
+          <Route path="ai-profiles" element={<AIProfilesPage />} />
+          <Route path="approvals" element={<ApprovalsPage />} />
+          <Route path="roles" element={<RolesPermissionsPage />} />
+          <Route path="security" element={<AdminSecurityPage />} />
+          <Route path="system-operations" element={<SystemOperationsPage />} />
+          <Route path="ai-operations" element={<AIOperationsPage />} />
+          <Route path="ai-evaluation" element={<AIEvaluationPage />} />
+          <Route path="knowledge" element={<KnowledgeManagementPage />} />
+          <Route path="diagnostics" element={<DiagnosticsPage />} />
+          <Route path="page-management" element={<PageManagementPage />} />
+          <Route path="design-system" element={<AdminDesignSystemPage />} />
+          <Route path="features" element={<FeatureManagementPage />} />
+          <Route path="requests" element={<RequestsPage />} />
+          <Route path="audit-logs" element={<AuditLogsPage />} />
+        </Route>
       </Route>
 
       <Route path="/" element={<Navigate to="/admin" replace />} />
