@@ -10,7 +10,7 @@ import { GroundingAuditHistory } from "../../grounding-audit";
 import { AdminNotifications } from "../../notifications";
 import { SelectedGroundingReport, ScheduledGroundingReports } from "../../grounding-reports";
 
-import RetrievalEvaluation from "../components/RetrievalEvaluation";
+import { RetrievalEvaluation } from "../../retrieval-evaluation";
 import { apiRequest } from "../../../api/adminApi";
 import { API_BASE_URL } from "../../../config/api.js";
 import { extractDocxText } from "../../../utils/docxTextExtractor";
