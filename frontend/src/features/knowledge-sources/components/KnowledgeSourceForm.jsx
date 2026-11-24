@@ -1,5 +1,5 @@
 export default function KnowledgeSourceForm(props) {
-  const { creating, form, setForm, emptyForm, createDocument, importingFile, saving, importTextFile, pdfOcrLanguages, setPdfOcrLanguages, fileImportProgress, importingUrl, importUrlSource } = props;
+  const { creating, form, setForm, createDocument, importingFile, saving, importTextFile, pdfOcrLanguages, setPdfOcrLanguages, fileImportProgress, importingUrl, importUrlSource } = props;
   return (
     <>
       {creating && <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
