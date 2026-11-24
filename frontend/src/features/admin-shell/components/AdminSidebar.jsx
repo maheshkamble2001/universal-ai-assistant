@@ -3,10 +3,12 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import { adminNavigation } from "../../../config/adminNavigation";
 import useTheme from "../../../hooks/useTheme";
+import { translate } from "../../../i18n/translations";
 
 export default function AdminSidebar({ mobileOpen = false, onClose }) {
   const { settings } = useTheme();
   const isRight = settings.sidebarPosition === "right";
+  const t = (key) => translate(key, settings.language);
   const navigate = useNavigate();
   const location = useLocation();
   const hiddenIds = settings.hiddenMenuIds || [];
@@ -69,7 +71,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
       </div>
 
       <div className="px-4 pb-2 pt-5">
-        <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Platform management</p>
+        <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("platform-management")}</p>
       </div>
 
       <nav aria-label="Admin navigation" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
@@ -81,8 +83,8 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                 className={({ isActive }) => `group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
                   isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground"
                 }`}>
-                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-lg">{section.icon}</span>
-                <span className="flex-1">{settings.menuLabels?.[section.id] || section.label}</span>
+                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-lg">{settings.menuIcons?.[section.id] || section.icon}</span>
+                <span className="flex-1">{settings.menuLabels?.[section.id] || t(section.id)}</span>
               </NavLink>
             );
           }
@@ -109,7 +111,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                   ) : (
                     <div key={item.id} aria-disabled="true" title="Planned for a future development phase"
                       className="flex cursor-not-allowed items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-muted-foreground">
-                      <span>{settings.menuLabels?.[item.id] || item.label}</span>
+                      <span>{settings.menuLabels?.[item.id] || t(item.id)}</span>
                       <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Planned</span>
                     </div>
                   ))}
@@ -122,7 +124,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
 
       <div className="border-t border-border p-4">
         <div className="mb-3 rounded-xl bg-background p-3">
-          <p className="text-xs font-semibold text-foreground">Master Admin</p>
+          <p className="text-xs font-semibold text-foreground">{t("master-admin")}</p>
           <p className="mt-1 text-xs text-muted-foreground">Full platform control</p>
         </div>
         <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50">
