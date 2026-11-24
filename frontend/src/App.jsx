@@ -2,7 +2,9 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminModulePage from "./pages/admin/AdminModulePage";
+import FeatureManagementPage from "./pages/admin/FeatureManagementPage";
+import RequestsPage from "./pages/admin/RequestsPage";
+import AuditLogsPage from "./pages/admin/AuditLogsPage";
 import UsersPage from "./pages/admin/UsersPage";
 import WorkspacesPage from "./pages/admin/WorkspacesPage";
 import AIProvidersPage from "./pages/admin/AIProvidersPage";
@@ -82,9 +84,9 @@ export default function App() {
         <Route path="knowledge" element={<KnowledgeManagementPage />} />
         <Route path="diagnostics" element={<DiagnosticsPage />} />
         <Route path="page-management" element={<PageManagementPage />} />
-        <Route path="features" element={<AdminModulePage />} />
-        <Route path="requests" element={<AdminModulePage />} />
-        <Route path="audit-logs" element={<AdminModulePage />} />
+        <Route path="features" element={<FeatureManagementPage />} />
+        <Route path="requests" element={<RequestsPage />} />
+        <Route path="audit-logs" element={<AuditLogsPage />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/admin" replace />} />
