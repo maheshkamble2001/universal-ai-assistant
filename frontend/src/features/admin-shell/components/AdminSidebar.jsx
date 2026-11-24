@@ -65,7 +65,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
           <h2 className="truncate text-sm font-bold text-foreground">Universal AI</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Master Administration</p>
         </div>
-        <button type="button" onClick={onClose} className="rounded-lg p-2 text-muted-foreground hover:bg-slate-100 md:hidden" aria-label="Close navigation">✕</button>
+        <button type="button" onClick={onClose} className="rounded-lg p-2 text-muted-foreground hover:bg-background md:hidden" aria-label="Close navigation">✕</button>
       </div>
 
       <div className="px-4 pb-2 pt-5">
@@ -91,7 +91,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
               <button type="button" aria-expanded={expanded} aria-controls={`admin-submenu-${section.id}`}
                 onClick={() => toggleSection(section.id)}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-colors ${
-                  activeSection?.id === section.id ? "text-accent-foreground" : "text-slate-700 hover:bg-background"
+                  activeSection?.id === section.id ? "text-accent-foreground" : "text-foreground hover:bg-background"
                 }`}>
                 <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg text-lg">{section.icon}</span>
                 <span className="flex-1">{settings.menuLabels?.[section.id] || section.label}</span>
@@ -122,7 +122,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
 
       <div className="border-t border-border p-4">
         <div className="mb-3 rounded-xl bg-background p-3">
-          <p className="text-xs font-semibold text-slate-800">Master Admin</p>
+          <p className="text-xs font-semibold text-foreground">Master Admin</p>
           <p className="mt-1 text-xs text-muted-foreground">Full platform control</p>
         </div>
         <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50">
