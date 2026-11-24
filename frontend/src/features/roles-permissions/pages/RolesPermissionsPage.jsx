@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { apiRequest } from "../../../api/adminApi";
+import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import LoadingState from "../../../components/common/LoadingState";
