@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import AdminSidebar from "./AdminSidebar";
 import AdminTopNavigation from "./AdminTopNavigation";
 import { findAdminPage } from "../../../config/adminNavigation";
+import { translate } from "../../../i18n/translations";
 
 export default function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -11,6 +12,7 @@ export default function AdminLayout() {
   const location = useLocation();
   const pageInfo = findAdminPage(location.pathname);
   const menuLabels = settings.menuLabels || {};
+  const t = (key) => translate(key, settings.language);
   const page = {
     ...pageInfo,
     pageTitle: menuLabels[pageInfo.id] || pageInfo.pageTitle,
@@ -43,7 +45,7 @@ export default function AdminLayout() {
             </button>}
             <div className="min-w-0">
               <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                <Link to="/admin" className="shrink-0 hover:text-accent-foreground">Admin</Link>
+                <Link to="/admin" className="shrink-0 hover:text-accent-foreground">{t("overview")}</Link>
                 {page.sectionLabel !== "Overview" && <>
                   <span aria-hidden="true">/</span>
                   <span className="truncate">{page.sectionLabel}</span>
@@ -54,7 +56,7 @@ export default function AdminLayout() {
           </div>
           <div className="ml-3 flex shrink-0 items-center gap-3">
             <button type="button" onClick={toggleTheme} className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-background" aria-label="Toggle color theme">
-              {theme === "dark" ? "Light mode" : "Dark mode"}
+              {theme === "dark" ? (settings.language === "mr" ? "लाइट मोड" : settings.language === "hi" ? "लाइट मोड" : "Light mode") : (settings.language === "mr" ? "डार्क मोड" : settings.language === "hi" ? "डार्क मोड" : "Dark mode")}
             </button>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold text-foreground">Master Admin</p>
