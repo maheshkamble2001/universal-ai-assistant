@@ -1,9 +1,10 @@
 import { BrowserRouter } from "react-router-dom";
+import ThemeProvider from "./ThemeProvider";
 
-/**
- * Application-level providers live here.
- * Add query/theme providers in later migration phases without changing main.jsx.
- */
 export default function Providers({ children }) {
-  return <BrowserRouter>{children}</BrowserRouter>;
+  return (
+    <ThemeProvider>
+      <BrowserRouter>{children}</BrowserRouter>
+    </ThemeProvider>
+  );
 }
