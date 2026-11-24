@@ -2,6 +2,7 @@ import { useState } from "react";
 import useTheme from "../../../hooks/useTheme";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import AdminSidebar from "./AdminSidebar";
+import AdminTopNavigation from "./AdminTopNavigation";
 import { findAdminPage } from "../../../config/adminNavigation";
 
 export default function AdminLayout() {
@@ -27,19 +28,19 @@ export default function AdminLayout() {
           className="fixed inset-0 z-40 bg-slate-950/40 md:hidden"
           aria-label="Close navigation menu" />
       )}
-      <AdminSidebar mobileOpen={mobileOpen} onClose={closeMobileMenu} />
+      {settings.layout !== "topbar" && <AdminSidebar mobileOpen={mobileOpen} onClose={closeMobileMenu} />}
 
-      <div className={`min-h-screen ${settings.sidebarPosition === "right" ? "md:mr-64" : "md:ml-64"}`}>
+      <div className={`min-h-screen ${settings.layout === "topbar" ? "" : settings.sidebarPosition === "right" ? "md:mr-64" : "md:ml-64"}`}>
         
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <button type="button" onClick={() => setMobileOpen(true)}
+            {settings.layout !== "topbar" && <button type="button" onClick={() => setMobileOpen(true)}
               className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-background md:hidden"
               aria-label="Open navigation menu">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden="true">
                 <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
-            </button>
+            </button>}
             <div className="min-w-0">
               <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                 <Link to="/admin" className="shrink-0 hover:text-accent-foreground">Admin</Link>
@@ -63,6 +64,7 @@ export default function AdminLayout() {
               aria-label="Master Admin profile" title="Master Admin">A</div>
           </div>
         </header>
+        {settings.layout === "topbar" && <AdminTopNavigation />}
         <main className={`mx-auto w-full ${settings.layout === "wide" ? "max-w-none" : "max-w-[1600px]"} ${settings.layout === "compact" ? "p-2 sm:p-3" : "p-4 sm:p-6 lg:p-8"}`}>
           <Outlet />
         </main>
