@@ -11,5 +11,6 @@ export default function SelectedGroundingReport({ selectedGroundingReport, setSe
         <p className="mt-3 text-xs text-slate-500">This report contains aggregate counts only; original prompts and answers are not included.</p>
         <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => exportGroundingReport(selectedGroundingReport.scheduleId, selectedGroundingReport.id, "csv")} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Download CSV</button><button type="button" onClick={() => exportGroundingReport(selectedGroundingReport.scheduleId, selectedGroundingReport.id, "json")} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Download JSON</button></div>
       </section>}
+    </>
   );
 }
