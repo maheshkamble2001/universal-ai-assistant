@@ -312,3 +312,12 @@ html[data-navbar-style="pill"] .admin-top-navigation summary { border-radius: 99
 .admin-workspace[data-page-layout="compact"] { padding: 0.75rem; }
 .admin-workspace[data-page-layout="comfortable"] { padding: clamp(1.5rem, 4vw, 3.5rem); }
 .admin-workspace[data-page-layout="focus"] { max-width: 900px; }
+
+
+/* User workspace presentation presets */
+.chat-shell[data-user-dashboard-design="minimal"] .chat-sidebar { box-shadow: none; border-radius: 0; }
+.chat-shell[data-user-dashboard-design="analytics"] .chat-composer-wrap { border-radius: 0.75rem; }
+.chat-shell[data-user-dashboard-design="focus"] .chat-sidebar { display: none; }
+.chat-shell[data-user-dashboard-design="focus"] > main { max-width: 100%; }
+.chat-shell[data-user-dashboard-design="compact"] .chat-composer-wrap { padding: 0.25rem; }
+.chat-shell[data-user-dashboard-design="workspace"] .chat-sidebar { box-shadow: 8px 0 28px rgb(15 23 42 / 0.08); }
