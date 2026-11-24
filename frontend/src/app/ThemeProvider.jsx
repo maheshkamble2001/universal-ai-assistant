@@ -17,6 +17,7 @@ export const defaultAdminSettings = {
   menuOrder: [],
   submenuOrder: {},
   hiddenMenuIds: [],
+  menuLabels: {},
 };
 
 function readInitialSettings() {
