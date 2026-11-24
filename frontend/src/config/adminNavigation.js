@@ -148,6 +148,7 @@ export const adminNavigation = [
     id: "page-management", label: "Page & Navigation Management", icon: "▦",
     children: [
       { id: "page-management-catalogue", label: "Page Catalogue", path: "/admin/page-management", pageTitle: "Page Management" },
+      { id: "design-system", label: "Admin Design System", path: "/admin/design-system", pageTitle: "Admin Design System" },
       planned("menu-configuration", "Menu & Sub-menu Configuration"),
       planned("page-permissions", "Page Access & Permissions"),
       planned("page-visibility", "Page Visibility & Ordering"),
