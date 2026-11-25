@@ -27,6 +27,8 @@ test("Gemini setup scanner reports configuration without exposing the API key", 
     const report = await scanGeminiSetup({ backendRoot: root });
     const serialized = JSON.stringify(report);
 
+    assert.equal(report.setupNumber, 1);
+    assert.equal(report.setupName, "Setup 1 - Google Gemini");
     assert.equal(report.environment.apiKey, "present");
     assert.equal(report.environment.model, "gemini-test-model");
     assert.equal(report.integration.sdkVersion, "^2.31.0");
