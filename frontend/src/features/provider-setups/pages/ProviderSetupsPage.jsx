@@ -60,7 +60,26 @@ export default function ProviderSetupsPage() {
   const [scan, setScan] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState("");
+  const [connectionTest, setConnectionTest] = useState(null);
+  const [connectionTesting, setConnectionTesting] = useState(false);
+  const [connectionError, setConnectionError] = useState("");
 
+  async function runConnectionTest() {
+    const approved = window.confirm("This sends a real request to Google Gemini using the configured API key to verify connectivity and retrieve model metadata. Continue?");
+    if (!approved) return;
+    setConnectionTesting(true);
+    setConnectionError("");
+    try {
+      const result = await apiRequest("/admin/provider-setups/google-gemini/connection-test", { method: "POST" });
+      setConnectionTest(result?.data || null);
+      if (!result?.success) throw new Error(result?.message || "Gemini connection test failed.");
+    } catch (error) {
+      setConnectionTest({ runningStatus: "NOT_REACHABLE" });
+      setConnectionError(error.message || "Gemini connection test failed.");
+    } finally {
+      setConnectionTesting(false);
+    }
+  }
   async function runSetupTest() {
     setScanning(true);
     setScanError("");
@@ -123,6 +142,21 @@ export default function ProviderSetupsPage() {
         </div>}
       </div>
 
+      {connectionTest && (
+        <div className="mb-5 rounded-2xl border border-border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold text-foreground">Live Provider Status — Google Gemini</h2>
+            <Status tone={connectionTest.runningStatus === "RUNNING" ? "success" : "warning"}>{connectionTest.runningStatus === "RUNNING" ? "Running" : connectionTest.runningStatus || "Unknown"}</Status>
+          </div>
+          <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+            <p>Provider version: <strong>{connectionTest.providerVersion || "Not reported by provider"}</strong></p>
+            <p>Model: <strong>{connectionTest.model || "Not available"}</strong></p>
+            <p>Display name: <strong>{connectionTest.displayName || "Not reported"}</strong></p>
+            <p>Last live test: <strong>{connectionTest.testedAt ? new Date(connectionTest.testedAt).toLocaleString() : "Not completed"}</strong></p>
+          </div>
+          {connectionError && <p role="alert" className="mt-3 text-sm text-red-600">{connectionError}</p>}
+        </div>
+      )}
       <div className="space-y-5">
         {setups.map((setup, index) => (
           <section key={setup.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -189,6 +223,7 @@ export default function ProviderSetupsPage() {
             <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
               <a href={`https://github.com/maheshkamble2001/universal-ai-assistant/blob/architecture-improvement/${setup.code[0]}`} target="_blank" rel="noreferrer" className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">View Code</a>
               <button type="button" onClick={runSetupTest} disabled={scanning} className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{scanning ? "Testing..." : "Test Setup Status"}</button>
+              <button type="button" onClick={runConnectionTest} disabled={connectionTesting} className="rounded-lg border border-amber-500/40 px-3 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50">{connectionTesting ? "Connecting..." : "Test Live Connection"}</button>
               <a href={setup.url} target="_blank" rel="noreferrer" className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">
                 Official Docs
               </a>
