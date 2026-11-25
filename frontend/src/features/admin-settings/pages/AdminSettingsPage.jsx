@@ -55,6 +55,8 @@ export default function AdminSettingsPage() {
           sidebarStyle: ["elevated", "minimal", "dark", "glass", "gradient"],
           navbarStyle: ["floating", "minimal", "solid", "glass", "pill"],
           userDashboardDesign: ["cards", "analytics", "minimal", "focus", "workspace", "compact"],
+          pageComponentStyle: ["futuristic", "glass", "soft", "minimal"],
+          scrollbarStyle: ["futuristic", "slim", "rounded", "high-contrast"],
         };
         const next = { ...settings };
         for (const [key, values] of Object.entries(allowed)) {
@@ -258,6 +260,54 @@ export default function AdminSettingsPage() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-border bg-card/70 p-5" data-sidebar-preview={settings.sidebarStyle}><p className="text-xs font-semibold text-muted-foreground">SIDEBAR PREVIEW</p><div className="mt-3 space-y-2"><div className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">◫ Overview</div><div className="rounded-lg px-3 py-2 text-sm text-foreground">⚙ Settings</div><div className="rounded-lg px-3 py-2 text-sm text-muted-foreground">♙ Users</div></div></div>
           <div className="rounded-2xl border border-border bg-card/70 p-5" data-navbar-preview={settings.navbarStyle}><p className="text-xs font-semibold text-muted-foreground">NAVBAR PREVIEW</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">Overview</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">AI</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">Users</span></div></div>
+        </div>
+      </PageSection>
+
+      <PageSection title="Page component design" description="Control the shared visual style of page headers, sections, metric cards and data tables throughout the Admin workspace.">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
+          <label className="text-sm font-medium text-foreground">Shared page component style
+            <select value={settings.pageComponentStyle || "futuristic"} onChange={(event) => update("pageComponentStyle", event.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15">
+              <option value="futuristic">Futuristic — neon accents and depth</option>
+              <option value="glass">Glass — translucent surfaces</option>
+              <option value="soft">Soft — rounded and subtle</option>
+              <option value="minimal">Minimal — clean and low contrast</option>
+            </select>
+            <span className="mt-2 block text-xs text-muted-foreground">Applies to shared page headers, sections, metric cards and data tables. Feature-specific content remains unchanged.</span>
+          </label>
+          <div className="rounded-2xl border border-border bg-card/80 p-4" data-page-component-preview={settings.pageComponentStyle || "futuristic"}>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Live component preview</p>
+            <div className="admin-page-section mt-3 rounded-xl border border-border bg-background p-3">
+              <p className="text-sm font-semibold text-foreground">Analytics overview</p>
+              <p className="mt-1 text-xs text-muted-foreground">Shared page section appearance</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="admin-metric-card rounded-lg border border-border bg-card p-3"><p className="text-[10px] text-muted-foreground">Requests</p><p className="mt-1 text-lg font-semibold text-foreground">128</p></div>
+                <div className="admin-metric-card rounded-lg border border-border bg-card p-3"><p className="text-[10px] text-muted-foreground">Success</p><p className="mt-1 text-lg font-semibold text-foreground">98%</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </PageSection>
+
+      <PageSection title="Scrollbar design" description="Choose the scrollbar appearance used across the application, including nested panels, navigation, chat and data tables.">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
+          <label className="text-sm font-medium text-foreground">Application scrollbar style
+            <select value={settings.scrollbarStyle || "futuristic"} onChange={(event) => update("scrollbarStyle", event.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15">
+              <option value="futuristic">Futuristic — cyan hover and violet active</option>
+              <option value="slim">Slim — discreet narrow scrollbar</option>
+              <option value="rounded">Rounded — soft neutral scrollbar</option>
+              <option value="high-contrast">High contrast — stronger visibility</option>
+            </select>
+            <span className="mt-2 block text-xs text-muted-foreground">The setting changes scrollbar thickness, track and thumb colors. Native scrolling behavior is preserved.</span>
+          </label>
+          <div className="rounded-2xl border border-border bg-card/80 p-4" data-scrollbar-preview={settings.scrollbarStyle || "futuristic"}>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Scrollbar preview</p>
+            <div className="mt-3 flex h-28 items-stretch gap-3 overflow-hidden rounded-xl border border-border bg-background p-3">
+              <div className="min-w-0 flex-1 space-y-2 overflow-y-auto pr-2">
+                {["Dashboard overview","AI operations","Knowledge library","Approval center","Security activity","Audit history"].map((item) => <div key={item} className="rounded-lg bg-muted px-3 py-2 text-xs text-foreground">{item}</div>)}
+              </div>
+              <div className="flex w-3 shrink-0 justify-center rounded-full bg-muted p-0.5"><div className="h-1/2 w-full rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" /></div>
+            </div>
+          </div>
         </div>
       </PageSection>
 
