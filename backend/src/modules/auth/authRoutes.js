@@ -3,6 +3,8 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { register, login, logout } from "./authController.js";
 import authMiddleware from "../../middleware/authMiddleware.js";
+import db from "../../config/database.js";
+import { recordAuditEvent } from "../admin/services/auditLogService.js";
 import { getSecurityLimit } from "../admin/services/adminSettingsService.js";
 
 const router = express.Router();
@@ -43,6 +45,49 @@ router.get("/me", authMiddleware, (req, res) => {
     },
   });
 });
+
+router.get("/sessions", authMiddleware, (req, res, next) => {
+  try {
+    const sessions = db.prepare(`
+      SELECT id, created_at, expires_at,
+        CASE WHEN id = ? THEN 1 ELSE 0 END AS is_current
+      FROM auth_sessions
+      WHERE user_id = ? AND is_active = 1 AND expires_at > CURRENT_TIMESTAMP
+      ORDER BY created_at DESC
+      LIMIT 50
+    `).all(req.user.sessionId, req.user.id);
+    return res.status(200).json({ success: true, data: sessions });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post("/sessions/revoke-others", authMiddleware, (req, res, next) => {
+  try {
+    const result = db.transaction(() => {
+      const revoked = db.prepare(`
+        UPDATE auth_sessions
+        SET is_active = 0, revoked_at = CURRENT_TIMESTAMP
+        WHERE user_id = ? AND is_active = 1 AND id != ?
+      `).run(req.user.id, req.user.sessionId);
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "USER_REVOKED_OTHER_SESSIONS",
+        entityType: "AUTH_SESSION",
+        metadata: { revokedCount: revoked.changes },
+      });
+      return revoked.changes;
+    }).immediate();
+    return res.status(200).json({
+      success: true,
+      message: "All other active sessions have been revoked.",
+      data: { revokedCount: result },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 
 router.post("/logout", authMiddleware, logout);
 
