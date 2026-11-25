@@ -61,7 +61,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
   };
 
   return (
-    <aside data-density={settings.density} className={`admin-sidebar fixed inset-y-0 z-50 flex w-64 flex-col bg-card transition-transform duration-200 md:translate-x-0 ${
+    <aside data-density={settings.density} data-sidebar-position={isRight ? "right" : "left"} className={`admin-sidebar fixed inset-y-0 z-50 flex w-64 flex-col bg-card transition-transform duration-200 md:translate-x-0 ${
       isRight ? "right-0 border-l border-border" : "left-0 border-r border-border"
     } ${mobileOpen ? "translate-x-0" : isRight ? "translate-x-full" : "-translate-x-full"}`}>
       <div className="admin-sidebar-header flex h-20 items-center gap-3 border-b border-border px-5">
