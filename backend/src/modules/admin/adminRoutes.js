@@ -729,7 +729,6 @@ router.post(
       });
     }
   }
-
 );
 
 // Independent live test for the Gemini Knowledge Embeddings setup.
@@ -764,7 +763,7 @@ router.post(
   }
 );
 
-ck
+// AI provider management permission check
 router.get(
   "/ai-providers",
   requirePermission("ai.providers.manage"),
