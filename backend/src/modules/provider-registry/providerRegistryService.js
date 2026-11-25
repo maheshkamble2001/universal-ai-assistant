@@ -446,7 +446,7 @@ export function createRegenerationPreview(database, actor, candidates = []) {
     }));
 
   const preview = {
-    summary: { add: add.length, update: update.length, keep: keep.length + notReturned.length, remove: 0, versionsAdded: [...add, ...update].reduce((total, item) => total + (item.versions?.length || item.versionsToAdd?.length || 0), 0), versionsUpdated: update.reduce((total, item) => total + (item.versionsToUpdate?.length || 0), 0) },
+    summary: { add: add.length, update: update.length, keep: keep.length + notReturned.length, remove: 0, versionsAdded: add.reduce((total, item) => total + (item.versions?.length || 0), 0) + update.reduce((total, item) => total + (item.versionsToAdd?.length || 0), 0), versionsUpdated: update.reduce((total, item) => total + (item.versionsToUpdate?.length || 0), 0) },
     add,
     update,
     keep: [...keep, ...notReturned],
