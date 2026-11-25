@@ -381,7 +381,7 @@ export default function UserSettingsPage() {
                 <PreferenceSelect label="Interface density" value={settings.density} onChange={(value) => updateSettings({ density: value })} options={[["comfortable","Comfortable"],["compact","Compact"],["spacious","Spacious"]]} />
                 <PreferenceSelect label="Personal interface language" value={settings.language} onChange={(value) => updateSettings({ language: value })} options={[["en","English"],["mr","मराठी"],["hi","हिन्दी"]]} />
               </div>
-              <StatusNote>Theme, text size, density and language are applied to the shared interface settings provider and saved under your account-specific browser settings key.</StatusNote>
+              <StatusNote>Theme, text size and density apply immediately and are saved in your account-specific browser settings. The language preference updates the document and translation setting; untranslated screens may still show English.</StatusNote>
             </section>}
 
             {active === "ai" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -391,7 +391,7 @@ export default function UserSettingsPage() {
                 <PreferenceSelect label="Answer detail preference" value={prefs.responseDetail} onChange={(v) => updatePref("responseDetail", v)} options={[["brief","Brief"],["standard","Standard"],["deep","In-depth"]]} />
                 <PreferenceSelect label="Model profile" value={prefs.preferredModelProfile} onChange={(v) => updatePref("preferredModelProfile", v)} options={[["admin-managed","Use Master Admin approved profile"]]} />
               </div>
-              <StatusNote>{syncStatus} Model/provider selection and credentials remain controlled by Master Admin. These response preferences are stored but still need to be consumed by the AI request orchestration layer to affect live responses.</StatusNote>
+              <StatusNote>{syncStatus} Model/provider selection and credentials remain controlled by Master Admin. Your response style, answer detail and preferred language are now passed to the AI chat orchestration. Model/provider selection and credentials remain controlled by Master Admin.</StatusNote>
             </section>}
 
             {active === "voice" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -401,7 +401,7 @@ export default function UserSettingsPage() {
                 <PreferenceSelect label="Voice style preference" value={prefs.voiceStyle} onChange={(v) => updatePref("voiceStyle", v)} options={[["natural","Natural"],["futuristic","Futuristic"]]} />
                 <PreferenceSelect label="Response language" value={prefs.responseLanguage} onChange={(v) => updatePref("responseLanguage", v)} options={[["auto","Automatic"],["en","English"],["mr","मराठी"],["hi","हिन्दी"]]} />
               </div>
-              <StatusNote>{syncStatus} Voice input/output and response-language enforcement still require connection to the chat/voice runtime.</StatusNote>
+              <StatusNote>{syncStatus} Your preferred response language is used by chat when no explicit language is selected. Voice input and spoken playback still require a voice runtime integration.</StatusNote>
             </section>}
 
             {active === "security" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -486,7 +486,7 @@ export default function UserSettingsPage() {
 
             {active === "performance" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Performance</h3><p className="mt-1 text-sm text-muted-foreground">Save your preference for reduced interface motion.</p>
-              <PreferenceToggle label="Reduce interface motion" description="Preference only; motion-sensitive styling still needs to be wired to the application-wide animation system." checked={prefs.reduceMotion} onChange={(v) => updatePref("reduceMotion", v)} />
+              <PreferenceToggle label="Reduce interface motion" description="Reduces animation and transition motion across the application." checked={prefs.reduceMotion} onChange={(v) => updatePref("reduceMotion", v)} />
               <StatusNote>AI compute limits, model resource allocation and server performance settings remain administrator-controlled.</StatusNote>
             </section>}
 
@@ -521,7 +521,7 @@ export default function UserSettingsPage() {
                     {request.decision?.reason && <p className="mt-2 text-xs leading-5 text-muted-foreground">Admin note: {request.decision.reason}</p>}
                   </div>)}</div>}
               </div>
-                            <StatusNote>This history tracks server-synced personal AI, voice and notification preferences. Browser-only appearance changes are stored locally and are not included in the server history.</StatusNote>
+              <StatusNote>This history tracks server-synced personal AI, voice and notification preferences. Browser-only appearance changes are stored locally and are not included in the server history.</StatusNote>
             </section>}
           </div>
         </main>
