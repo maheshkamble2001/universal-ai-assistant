@@ -64,11 +64,17 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
     <aside data-density={settings.density} data-sidebar-position={isRight ? "right" : "left"} className={`admin-sidebar fixed inset-y-0 z-50 flex w-64 flex-col bg-card transition-transform duration-200 md:translate-x-0 ${
       isRight ? "right-0 border-l border-border" : "left-0 border-r border-border"
     } ${mobileOpen ? "translate-x-0" : isRight ? "translate-x-full" : "-translate-x-full"}`}>
-      <div className="admin-sidebar-header flex h-20 items-center gap-3 border-b border-border px-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white shadow-sm">AI</div>
+      <div className="admin-sidebar-header flex items-center gap-3 border-b border-border px-4 py-4">
+        <div className="admin-brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" aria-hidden="true">
+          <svg viewBox="0 0 48 48" className="h-8 w-8" fill="none">
+            <path d="M24 4.5 41 14.25v19.5L24 43.5 7 33.75v-19.5L24 4.5Z" stroke="currentColor" strokeWidth="1.7" />
+            <path d="m15 30 9-18 9 18M18.4 23.2h11.2M14.5 34h19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="24" cy="24" r="2.2" fill="currentColor" />
+          </svg>
+        </div>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-bold text-foreground">Universal AI</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">Master Administration</p>
+          <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Control Center</p>
         </div>
         <button type="button" onClick={onClose} className="rounded-lg p-2 text-muted-foreground hover:bg-background md:hidden" aria-label="Close navigation">✕</button>
       </div>
