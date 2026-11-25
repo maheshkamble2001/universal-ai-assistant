@@ -26,7 +26,7 @@ const BOOLEANS = new Set([
   "securityNotifications", "reduceMotion",
 ]);
 
-function validatePreferences(input) {
+export function validateUserPreferences(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     const error = new Error("Preferences must be a JSON object.");
     error.statusCode = 400;
@@ -75,7 +75,7 @@ export function getUserSettings(userId) {
 }
 
 export function updateUserSettings(userId, input) {
-  const patch = validatePreferences(input);
+  const patch = validateUserPreferences(input);
   const run = db.transaction(() => {
     const current = getUserSettings(userId);
     const next = { ...current.preferences, ...patch };
