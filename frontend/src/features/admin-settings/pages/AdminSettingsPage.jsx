@@ -52,6 +52,7 @@ export default function AdminSettingsPage() {
           fontSize: ["small", "medium", "large"],
           designTemplate: designTemplates.map((template) => template.id),
           designStyle: ["classic", "modern", "minimal", "midnight", "glass"],
+          projectDesign: ["futuristic", "glass", "minimal", "classic"],
           sidebarStyle: ["elevated", "minimal", "dark", "glass", "gradient"],
           navbarStyle: ["floating", "minimal", "solid", "glass", "pill"],
           userDashboardDesign: ["cards", "analytics", "minimal", "focus", "workspace", "compact"],
@@ -151,38 +152,51 @@ export default function AdminSettingsPage() {
         </div>
       </div>
 
-      <PageSection title="Full project design studio" description="Choose a complete visual design. Changes preview immediately across the admin interface; save to keep them.">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {designTemplates.map((template) => (
-            <button key={template.id} type="button" onClick={() => {
+      <PageSection title="Full project Design Studio" description="One master design controls the visual language across Login, Admin, Dashboard, Chat, Knowledge, Settings, forms, cards, dialogs, navigation and scrollbars. Selecting a mode replaces the previous visual preset.">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { id: "futuristic", name: "Futuristic Control Room", description: "Dark navy surfaces, violet and cyan accents, luminous focus states and layered panels.", theme: "dark", style: "futuristic", primary: "#8b5cf6", accent: "#252044", background: "#080f1e", card: "#101b2d", border: "#263b55", page: "futuristic", scrollbar: "futuristic", sidebar: "dark", navbar: "glass" },
+            { id: "glass", name: "Glass Workspace", description: "Translucent surfaces, soft blur, subtle borders and airy depth.", theme: "light", style: "glass", primary: "#6366f1", accent: "#e0e7ff", background: "#eef2ff", card: "#ffffff", border: "#c7d2fe", page: "glass", scrollbar: "rounded", sidebar: "glass", navbar: "glass" },
+            { id: "minimal", name: "Minimal Studio", description: "Quiet neutral surfaces, restrained shadows and compact visual hierarchy.", theme: "light", style: "minimal", primary: "#475569", accent: "#e2e8f0", background: "#f8fafc", card: "#ffffff", border: "#cbd5e1", page: "minimal", scrollbar: "slim", sidebar: "minimal", navbar: "minimal" },
+            { id: "classic", name: "Classic Professional", description: "Familiar enterprise styling with clear contrast and conventional controls.", theme: "light", style: "classic", primary: "#4f46e5", accent: "#eef2ff", background: "#f8fafc", card: "#ffffff", border: "#e2e8f0", page: "soft", scrollbar: "rounded", sidebar: "elevated", navbar: "solid" },
+          ].map((design) => (
+            <button key={design.id} type="button" aria-pressed={(settings.projectDesign || "futuristic") === design.id} onClick={() => {
               updateSettings({
-                designTemplate: template.id,
-                designStyle: template.style,
-                layout: template.layout || "sidebar",
-                theme: template.theme || "light",
-                primary: template.primary,
-                accent: template.accent,
-                background: template.background,
-                card: template.card,
-                border: template.border,
+                projectDesign: design.id,
+                designTemplate: design.id,
+                designStyle: design.style,
+                theme: design.theme,
+                primary: design.primary,
+                accent: design.accent,
+                background: design.background,
+                card: design.card,
+                border: design.border,
+                pageComponentStyle: design.page,
+                scrollbarStyle: design.scrollbar,
+                sidebarStyle: design.sidebar,
+                navbarStyle: design.navbar,
               });
               setSaved(false);
-            }} className={`overflow-hidden rounded-2xl border text-left shadow-sm transition-all hover:-translate-y-0.5 ${settings.designTemplate === template.id ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary"}`}>
-              <div className="flex h-20 items-center gap-2 p-3" style={{ background: template.background }}>
-                <div className="h-full w-1/4 rounded-md border" style={{ background: template.card, borderColor: template.border }} />
+              setFeedback(design.name + " applied as the project-wide design draft. Select Save settings to keep it.");
+            }} className={`project-design-option overflow-hidden rounded-2xl border text-left transition-all hover:-translate-y-0.5 ${(settings.projectDesign || "futuristic") === design.id ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary"}`}>
+              <div className="project-design-preview flex h-24 items-center gap-2 p-3" style={{ background: design.background }}>
+                <div className="h-full w-1/4 rounded-lg border" style={{ background: design.card, borderColor: design.border }} />
                 <div className="flex flex-1 flex-col gap-2">
-                  <span className="h-3 w-3/4 rounded" style={{ background: template.primary }} />
-                  <span className="h-3 w-full rounded" style={{ background: template.accent }} />
-                  <span className="h-3 w-1/2 rounded" style={{ background: template.border }} />
+                  <span className="h-3 w-3/4 rounded-full" style={{ background: design.primary }} />
+                  <span className="h-3 w-full rounded-md" style={{ background: design.accent }} />
+                  <div className="flex gap-1"><span className="h-7 flex-1 rounded-md border" style={{ background: design.card, borderColor: design.border }} /><span className="h-7 flex-1 rounded-md border" style={{ background: design.card, borderColor: design.border }} /></div>
                 </div>
               </div>
-              <div className="p-3">
-                <p className="text-sm font-semibold text-foreground">{template.name}</p>
-                <p className="mt-1 min-h-9 text-xs text-muted-foreground">{template.description}</p>
-                <p className="mt-2 text-xs font-semibold text-primary">{settings.designTemplate === template.id ? "Currently selected" : "Preview & select"}</p>
+              <div className="p-4">
+                <p className="text-sm font-semibold text-foreground">{design.name}</p>
+                <p className="mt-1 min-h-12 text-xs leading-5 text-muted-foreground">{design.description}</p>
+                <p className="mt-3 text-xs font-semibold text-primary">{(settings.projectDesign || "futuristic") === design.id ? "Active project design" : "Replace current design"}</p>
               </div>
             </button>
           ))}
+        </div>
+        <div className="mt-4 rounded-xl border border-border bg-background/70 p-3 text-xs leading-5 text-muted-foreground">
+          This is the master visual preset. It changes shared theme tokens and component styles without changing page routes, APIs, authentication, permissions, stored business data or AI behavior. Other fine-tuning controls below remain available as optional overrides.
         </div>
       </PageSection>
 
