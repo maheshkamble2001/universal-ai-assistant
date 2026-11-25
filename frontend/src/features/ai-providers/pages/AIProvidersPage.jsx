@@ -267,8 +267,8 @@ export default function AIProvidersPage() {
       label: "Provider",
       render: (provider) => (
         <div>
-          <p className="font-semibold text-gray-900">{provider.name}</p>
-          <p className="text-xs text-gray-500">{provider.slug}</p>
+          <p className="font-semibold text-foreground">{provider.name}</p>
+          <p className="text-xs text-muted-foreground">{provider.slug}</p>
         </div>
       ),
     },
@@ -283,7 +283,7 @@ export default function AIProvidersPage() {
       key: "base_url",
       label: "Base URL",
       render: (provider) => (
-        <span className="max-w-xs truncate text-gray-600">
+        <span className="max-w-xs truncate text-muted-foreground">
           {provider.base_url || "—"}
         </span>
       ),
@@ -350,7 +350,7 @@ export default function AIProvidersPage() {
             <button
               type="button"
               onClick={() => setShowForm((current) => !current)}
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+              className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white hover:opacity-90"
             >
               {showForm ? "Cancel" : "Add Provider"}
             </button>
@@ -359,7 +359,7 @@ export default function AIProvidersPage() {
               type="button"
               onClick={refresh}
               disabled={loading || actionId !== null || saving}
-              className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
             >
               Refresh
             </button>
@@ -370,20 +370,20 @@ export default function AIProvidersPage() {
       {showForm && (
         <form
           onSubmit={handleCreateProvider}
-          className="space-y-5 rounded-xl border border-gray-200 bg-white p-5"
+          className="space-y-5 rounded-2xl border border-border bg-card/90 p-5 shadow-sm"
         >
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">
+            <h2 className="text-lg font-semibold text-foreground">
               Add AI Provider
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Register a provider. It will remain disabled until enabled.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
                 Provider Name
               </label>
               <input
@@ -399,7 +399,7 @@ export default function AIProvidersPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
                 Provider Type
               </label>
               <select
@@ -414,7 +414,7 @@ export default function AIProvidersPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
                 Base URL
               </label>
               <input
@@ -429,7 +429,7 @@ export default function AIProvidersPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700">
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
                 Default Model
               </label>
               <input
@@ -445,7 +445,7 @@ export default function AIProvidersPage() {
 
             {form.providerType === "external" && (
               <div className="md:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
                   API Key
                 </label>
                 <input
@@ -459,7 +459,7 @@ export default function AIProvidersPage() {
                   placeholder="Enter your provider API key"
                   className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
                 />
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-muted-foreground">
                   The key is sent to your backend over your API connection and
                   encrypted before database storage.
                 </p>
@@ -470,7 +470,7 @@ export default function AIProvidersPage() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Provider"}
           </button>
@@ -480,7 +480,7 @@ export default function AIProvidersPage() {
       {editingProvider && (
         <form
           onSubmit={handleUpdateProvider}
-          className="mb-6 space-y-4 rounded-xl border border-gray-200 p-5"
+          className="mb-6 space-y-4 rounded-2xl border border-border bg-card/90 p-5 shadow-sm"
         >
           <h2 className="text-lg font-semibold">Edit AI Provider</h2>
 
@@ -544,7 +544,7 @@ export default function AIProvidersPage() {
             <button
               type="submit"
               disabled={savingEdit}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+              className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
             >
               {savingEdit ? "Saving..." : "Save Changes"}
             </button>
@@ -566,7 +566,7 @@ export default function AIProvidersPage() {
           role="status"
           className={`rounded-lg border p-3 text-sm ${
             notice.type === "success"
-              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+              ? "border-emerald-500/25 bg-emerald-500/100/10 text-emerald-600 dark:text-emerald-300"
               : "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-300"
           }`}
         >
@@ -574,7 +574,7 @@ export default function AIProvidersPage() {
         </div>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <DataTable
           columns={columns}
           data={providers}
@@ -596,7 +596,7 @@ export default function AIProvidersPage() {
         />
       </section>
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-muted-foreground">
         Enabling a provider changes its status only. Actual AI connectivity has
         not been implemented yet. Secret API keys are not displayed here.
       </p>
