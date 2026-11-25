@@ -65,6 +65,9 @@ export default function ProviderSetupsPage() {
   const [connectionError, setConnectionError] = useState("");
   const [newApiKey, setNewApiKey] = useState("");
   const [newApiKeyModel, setNewApiKeyModel] = useState("gemini-3.5-flash-lite");
+  const [setupInputs, setSetupInputs] = useState({});
+  const [setupResults, setSetupResults] = useState({});
+  const [setupTesting, setSetupTesting] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
   const totalPages = Math.max(1, Math.ceil(setups.length / pageSize));
@@ -128,6 +131,30 @@ export default function ProviderSetupsPage() {
     } finally {
       setNewApiKey("");
       setConnectionTesting(false);
+    }
+  }
+  async function runIndividualSetupTest(setup) {
+    const values = setupInputs[setup.id] || {};
+    const apiKey = (values.apiKey || "").trim();
+    const model = (values.model || "").trim();
+    const isEmbedding = setup.id === "google-gemini-embeddings";
+    const endpoint = isEmbedding ? "/admin/provider-setups/google-gemini/embedding-test" : "/admin/provider-setups/google-gemini/connection-test";
+    if (!window.confirm(isEmbedding ? "Generate a real sample embedding with this setup and key?" : "Check this Gemini chat setup with the selected key and model?")) return;
+    setSetupTesting((current) => ({ ...current, [setup.id]: true }));
+    setSetupResults((current) => ({ ...current, [setup.id]: null }));
+    try {
+      const body = {};
+      if (apiKey) body.apiKey = apiKey;
+      if (model) body.model = model;
+      if (isEmbedding && values.dimensions) body.dimensions = Number(values.dimensions);
+      const result = await apiRequest(endpoint, { method: "POST", body });
+      if (!result?.success) throw new Error(result?.message || "Setup test failed.");
+      setSetupResults((current) => ({ ...current, [setup.id]: { ...result.data, success: true, message: result.message } }));
+    } catch (error) {
+      setSetupResults((current) => ({ ...current, [setup.id]: { runningStatus: "NOT_REACHABLE", success: false, message: error.message || "Setup test failed." } }));
+    } finally {
+      setSetupInputs((current) => ({ ...current, [setup.id]: { ...(current[setup.id] || {}), apiKey: "" } }));
+      setSetupTesting((current) => ({ ...current, [setup.id]: false }));
     }
   }
   async function runSetupTest() {
@@ -327,6 +354,32 @@ export default function ProviderSetupsPage() {
               </ul>
             </div>
 
+            <div className="mt-5 rounded-xl border border-border bg-muted/30 p-4">
+              <h3 className="font-semibold text-foreground">Independent Setup Test</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Only this setup is tested. Other setup results remain unchanged.</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="text-sm text-foreground">Temporary API Key
+                  <input type="password" autoComplete="off" value={setupInputs[setup.id]?.apiKey || ""} onChange={(event) => setSetupInputs((current) => ({ ...current, [setup.id]: { ...(current[setup.id] || {}), apiKey: event.target.value } }))} placeholder="Optional: enter a new key" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" />
+                </label>
+                <label className="text-sm text-foreground">{setup.id === "google-gemini-chat" ? "Chat Model" : "Embedding Model"}
+                  <input type="text" value={setupInputs[setup.id]?.model ?? (setup.id === "google-gemini-chat" ? "gemini-3.5-flash-lite" : "gemini-embedding-001")} onChange={(event) => setSetupInputs((current) => ({ ...current, [setup.id]: { ...(current[setup.id] || {}), model: event.target.value } }))} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" />
+                </label>
+                {setup.id === "google-gemini-embeddings" && <label className="text-sm text-foreground">Output Dimensions
+                  <input type="number" min="128" max="3072" value={setupInputs[setup.id]?.dimensions ?? 768} onChange={(event) => setSetupInputs((current) => ({ ...current, [setup.id]: { ...(current[setup.id] || {}), dimensions: event.target.value } }))} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" />
+                </label>}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => runIndividualSetupTest(setup)} disabled={Boolean(setupTesting[setup.id])} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{setupTesting[setup.id] ? "Testing this setup..." : "Test This Setup"}</button>
+                <span className="text-xs text-muted-foreground">Blank key uses backend environment configuration. Temporary key is cleared after testing.</span>
+              </div>
+              {setupResults[setup.id] && <div className="mt-3 rounded-lg border border-border bg-background p-3 text-sm">
+                <div className="flex items-center justify-between gap-2"><strong>Test result</strong><Status tone={setupResults[setup.id].success ? "success" : "warning"}>{setupResults[setup.id].runningStatus}</Status></div>
+                <p className="mt-2">{setupResults[setup.id].message}</p>
+                {setup.id === "google-gemini-chat" && <p className="mt-1">Model: {setupResults[setup.id].model || "—"} · Provider version: {setupResults[setup.id].providerVersion || "Not reported"}</p>}
+                {setup.id === "google-gemini-embeddings" && <p className="mt-1">Model: {setupResults[setup.id].model || "—"} · Dimensions: {setupResults[setup.id].dimensions || "—"} · Valid vector: {setupResults[setup.id].vectorValid ? "Yes" : "No"}</p>}
+                <p className="mt-1 text-xs text-muted-foreground">Last tested: {setupResults[setup.id].testedAt ? new Date(setupResults[setup.id].testedAt).toLocaleString() : "—"}</p>
+              </div>}
+            </div>
             <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
               <a href={`https://github.com/maheshkamble2001/universal-ai-assistant/blob/architecture-improvement/${setup.code[0]}`} target="_blank" rel="noreferrer" className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">View Code</a>
               <button type="button" onClick={runSetupTest} disabled={scanning} className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{scanning ? "Testing..." : "Test Setup Status"}</button>
