@@ -6,6 +6,7 @@ import { translate } from "../../../i18n/translations";
 
 export default function ChatPage() {
   const { settings } = useTheme();
+  const userPreferences = settings.userPreferences || {};
   const t = (key) => translate(key, settings.language);
   const initialMessage = { role: "assistant", content: t("chat-welcome") };
   const messagesEndRef = useRef(null);
@@ -26,6 +27,10 @@ export default function ChatPage() {
   const [profilesLoading, setProfilesLoading] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState("");
   const [responseLanguage, setResponseLanguage] = useState("auto");
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState("");
+  const recognitionRef = useRef(null);
+  const speechSynthesisRef = useRef(null);
 
   const getToken = () => sessionStorage.getItem("accessToken");
 
@@ -126,6 +131,33 @@ export default function ChatPage() {
     loadConversations();
     loadProfiles();
   }, [loadConversations, loadProfiles]);
+
+  useEffect(() => () => {
+    recognitionRef.current?.stop?.();
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!userPreferences.voiceOutput || typeof window === "undefined" || !window.speechSynthesis) {
+      window?.speechSynthesis?.cancel?.();
+      return undefined;
+    }
+    const latestAssistant = [...messages].reverse().find((item) => item.role === "assistant");
+    if (!latestAssistant?.content || loading) return undefined;
+    const utterance = new SpeechSynthesisUtterance(latestAssistant.content);
+    const language = responseLanguage !== "auto" ? responseLanguage : userPreferences.responseLanguage || settings.language || "en";
+    utterance.lang = ({ mr: "mr-IN", hi: "hi-IN", en: "en-IN" })[language] || "en-IN";
+    const voices = window.speechSynthesis.getVoices();
+    const matchingVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2)));
+    if (matchingVoice) utterance.voice = matchingVoice;
+    utterance.rate = userPreferences.voiceStyle === "futuristic" ? 1.04 : 0.96;
+    utterance.pitch = userPreferences.voiceStyle === "futuristic" ? 0.88 : 1;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    return () => window.speechSynthesis.cancel();
+  }, [messages, loading, responseLanguage, userPreferences.voiceOutput, userPreferences.voiceStyle, userPreferences.responseLanguage, settings.language]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -243,6 +275,45 @@ export default function ChatPage() {
     } finally {
       setLoading(false);
       inputRef.current?.focus();
+    }
+  }
+
+  function toggleVoiceInput() {
+    if (voiceListening) {
+      recognitionRef.current?.stop?.();
+      setVoiceListening(false);
+      setVoiceStatus("Voice input stopped.");
+      return;
+    }
+    if (typeof window === "undefined") return;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceStatus("Voice input is not supported in this browser. Try the latest Chrome or Edge.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognition.lang = ({ mr: "mr-IN", hi: "hi-IN", en: "en-IN" })[
+      responseLanguage !== "auto" ? responseLanguage : userPreferences.responseLanguage || settings.language || "en"
+    ] || "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.onstart = () => {
+      setVoiceListening(true);
+      setVoiceStatus("Listening… speak now.");
+    };
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results).map((result) => result[0]?.transcript || "").join(" ");
+      setInput((previous) => event.results[event.results.length - 1]?.isFinal ? `${previous} ${transcript}`.trim() : transcript);
+    };
+    recognition.onerror = (event) => {
+      setVoiceStatus(event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in your browser." : `Voice input error: ${event.error}`);
+      setVoiceListening(false);
+    };
+    recognition.onend = () => setVoiceListening(false);
+    try { recognition.start(); } catch (error) {
+      setVoiceListening(false);
+      setVoiceStatus(error.message || "Unable to start voice input.");
     }
   }
 
@@ -702,6 +773,16 @@ export default function ChatPage() {
             />
 
             <button
+              type="button"
+              onClick={toggleVoiceInput}
+              disabled={loading}
+              aria-pressed={voiceListening}
+              title={voiceListening ? "Stop voice input" : "Start voice input"}
+              className={`rounded-xl border px-3 py-3 text-sm font-semibold transition disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
+            >
+              {voiceListening ? "■" : "🎙"}
+            </button>
+            <button
               type="submit"
               disabled={loading || !input.trim()}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
@@ -710,6 +791,7 @@ export default function ChatPage() {
             </button>
           </form>
 
+          {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
           </p>
