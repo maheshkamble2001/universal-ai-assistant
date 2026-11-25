@@ -96,6 +96,35 @@ export function syncLegacyProviders(database) {
     }
   });
   transaction(legacyProviders);
+
+  // Mirror the existing Model Registry as read-only MODEL versions. The
+  // original ai_models rows remain authoritative for runtime selection.
+  const legacyModels = database.prepare(`
+    SELECT m.id, m.provider_id, m.model_key, m.display_name, m.version_label,
+           m.configuration_json
+    FROM ai_models m
+    ORDER BY m.id
+  `).all();
+  const insertModel = database.prepare(`
+    INSERT OR IGNORE INTO provider_registry_versions (
+      id, provider_registry_id, version_type, version_key, display_name,
+      configuration_json, availability_status, running_status,
+      lifecycle_status, source_verification_status
+    )
+    SELECT ?, pr.id, 'MODEL', ?, ?, ?, 'UNKNOWN', 'UNKNOWN',
+           'ACTIVE', 'UNVERIFIED'
+    FROM provider_registry pr
+    WHERE pr.legacy_provider_id = ?
+  `);
+  for (const model of legacyModels) {
+    insertModel.run(
+      `legacy-ai-model-${model.id}`,
+      model.model_key,
+      model.display_name || model.model_key,
+      model.configuration_json || "{}",
+      model.provider_id,
+    );
+  }
   return legacyProviders.length;
 }
 
