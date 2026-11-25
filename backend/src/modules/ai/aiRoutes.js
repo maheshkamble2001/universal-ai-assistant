@@ -15,6 +15,7 @@ import { createAIProviderOrchestrator } from "./services/aiProviderOrchestrator.
 import { recordAIRequestEvent } from "./services/aiRequestTelemetry.js";
 import { buildKnowledgeContext, mergeKnowledgeMatches, retrievePublishedKnowledge } from "./services/knowledgeRetrievalService.js";
 import { createGeminiEmbeddingProvider, retrieveSemanticPublishedKnowledge } from "./services/knowledgeEmbeddingService.js";
+import { recordAuditEvent } from "../admin/services/auditLogService.js";
 
 const router = express.Router();
 const generateAIResponse = createAIProviderOrchestrator({ database: db });
@@ -456,6 +457,48 @@ router.get("/conversations", authMiddleware, (req, res, next) => {
   }
 });
 
+/* GET /api/ai/conversations/export - export only the authenticated user's own data. */
+router.get("/conversations/export", authMiddleware, (req, res, next) => {
+  try {
+    const conversations = db.prepare(`
+      SELECT id, title, profile_id, created_at, updated_at
+      FROM conversations
+      WHERE user_id = ?
+      ORDER BY created_at ASC, id ASC
+    `).all(req.user.id);
+    const byId = new Map(conversations.map((item) => [item.id, { ...item, messages: [] }]));
+    const messages = db.prepare(`
+      SELECT m.conversation_id, m.role, m.content, m.provider, m.model, m.created_at
+      FROM messages m
+      INNER JOIN conversations c ON c.id = m.conversation_id
+      WHERE c.user_id = ? AND m.role IN ('user', 'assistant')
+      ORDER BY m.conversation_id ASC, m.id ASC
+    `).all(req.user.id);
+    for (const message of messages) {
+      byId.get(message.conversation_id)?.messages.push({
+        role: message.role,
+        content: message.content,
+        provider: message.provider,
+        model: message.model,
+        createdAt: message.created_at,
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "Your chat data export is ready.",
+      data: {
+        exportedAt: new Date().toISOString(),
+        conversationCount: conversations.length,
+        messageCount: messages.length,
+        conversations: [...byId.values()],
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+
 /* GET /api/ai/conversations/:id/messages */
 router.get("/conversations/:id/messages", authMiddleware, (req, res, next) => {
   try {
@@ -503,6 +546,38 @@ router.get("/conversations/:id/messages", authMiddleware, (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+});
+
+
+/* DELETE /api/ai/conversations - delete all chat history owned by the authenticated user. */
+router.delete("/conversations", authMiddleware, (req, res, next) => {
+  try {
+    if (req.body?.confirm !== "DELETE_MY_CHAT_HISTORY") {
+      return res.status(400).json({
+        success: false,
+        message: "Explicit confirmation is required to delete your chat history.",
+      });
+    }
+    const deletedCount = db.transaction(() => {
+      const count = db.prepare("SELECT COUNT(*) AS total FROM conversations WHERE user_id = ?").get(req.user.id).total;
+      db.prepare("DELETE FROM conversations WHERE user_id = ?").run(req.user.id);
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "USER_CHAT_HISTORY_DELETED",
+        entityType: "USER_DATA",
+        entityId: String(req.user.id),
+        metadata: { deletedConversationCount: count },
+      });
+      return count;
+    }).immediate();
+    return res.status(200).json({
+      success: true,
+      message: "Your chat history was deleted.",
+      data: { deletedConversationCount: deletedCount },
+    });
+  } catch (error) {
+    return next(error);
   }
 });
 
