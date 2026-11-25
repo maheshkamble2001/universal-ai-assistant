@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export default function FilterSelect({
   label,
   value,
@@ -5,7 +7,7 @@ export default function FilterSelect({
   options = [],
   disabled = false,
 }) {
-  const selectId = `admin-filter-${String(label || "select").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  const selectId = useId();
 
   return (
     <div className="w-full sm:min-w-40 sm:max-w-56">
