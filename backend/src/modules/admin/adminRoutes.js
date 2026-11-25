@@ -665,13 +665,18 @@ router.post(
   requirePermission("ai.providers.manage"),
   async (req, res, next) => {
     try {
-      const apiKey = process.env.GEMINI_API_KEY?.trim();
-      const model = process.env.GEMINI_MODEL?.trim();
-      if (!apiKey || !model) {
+      const suppliedApiKey = typeof req.body?.apiKey === "string" ? req.body.apiKey.trim() : "";
+      const apiKey = suppliedApiKey || process.env.GEMINI_API_KEY?.trim();
+      const suppliedModel = typeof req.body?.model === "string" ? req.body.model.trim() : "";
+      const model = suppliedModel || process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+      if (suppliedApiKey.length > 4096 || suppliedModel.length > 200) {
+        return res.status(400).json({ success: false, message: "API key or model value exceeds the allowed length." });
+      }
+      if (!apiKey) {
         return res.status(409).json({
           success: false,
-          message: "Gemini API key or model is not configured. Add them to the backend environment before testing.",
-          data: { runningStatus: "NOT_CONFIGURED", providerVersion: null, model: model || null },
+          message: "Gemini API key is not configured. Enter a key or configure it in the backend environment.",
+          data: { runningStatus: "NOT_CONFIGURED", providerVersion: null, model },
         });
       }
 
@@ -699,7 +704,7 @@ router.post(
         action: "AI_PROVIDER_CONNECTION_TESTED",
         entityType: "AI_PROVIDER_SETUP",
         entityId: "google-gemini",
-        metadata: { runningStatus: result.runningStatus, model: result.model, providerVersion: result.providerVersion },
+        metadata: { runningStatus: result.runningStatus, model: result.model, providerVersion: result.providerVersion, keySource: suppliedApiKey ? "temporary_request" : "environment" },
       });
       return res.status(200).json({
         success: true,
@@ -713,7 +718,7 @@ router.post(
         action: "AI_PROVIDER_CONNECTION_TEST_FAILED",
         entityType: "AI_PROVIDER_SETUP",
         entityId: "google-gemini",
-        metadata: { errorName: error.name || "Error", statusCode },
+        metadata: { errorName: error.name || "Error", statusCode, keySource: suppliedApiKey ? "temporary_request" : "environment" },
       });
       return res.status(statusCode).json({
         success: false,
