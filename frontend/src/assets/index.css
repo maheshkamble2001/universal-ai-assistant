@@ -2036,3 +2036,117 @@ html[data-reduce-motion="true"] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+
+/* Theme contrast integration — keep legacy utility-based screens readable
+   in both palettes without changing component behavior or user preferences. */
+html[data-theme="light"] {
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Headings and form controls must inherit the active semantic palette. */
+#root h1,
+#root h2,
+#root h3,
+#root h4 {
+  color: var(--foreground);
+}
+#root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+#root select,
+#root textarea {
+  color: var(--foreground);
+}
+#root input::placeholder,
+#root textarea::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+#root select option,
+#root select optgroup {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+/* Older admin pages contain fixed gray utility colors. Normalize their
+   text, surfaces and borders to the current light/dark theme tokens. */
+.admin-workspace [class~="text-gray-400"],
+.admin-workspace [class~="text-slate-400"] {
+  color: var(--muted-foreground);
+}
+.admin-workspace [class~="text-gray-300"],
+.admin-workspace [class~="text-slate-300"] {
+  color: var(--foreground);
+}
+.admin-workspace [class~="bg-white"],
+.admin-workspace [class~="bg-gray-50"],
+.admin-workspace [class~="bg-slate-50"] {
+  background-color: var(--card);
+}
+.admin-workspace [class~="bg-gray-100"],
+.admin-workspace [class~="bg-slate-100"] {
+  background-color: var(--muted);
+}
+.admin-workspace [class~="border-gray-100"],
+.admin-workspace [class~="border-gray-200"],
+.admin-workspace [class~="border-slate-100"],
+.admin-workspace [class~="border-slate-200"] {
+  border-color: var(--border);
+}
+
+/* Chat history, source labels and sidebar copy used additional gray shades
+   that were not covered by the original compatibility rules. */
+.chat-shell .text-gray-200,
+.chat-shell .text-slate-200 {
+  color: var(--foreground);
+}
+.chat-shell .text-gray-400,
+.chat-shell .text-gray-500,
+.chat-shell .text-slate-400,
+.chat-shell .text-slate-500 {
+  color: var(--muted-foreground);
+}
+.chat-shell .text-gray-300,
+.chat-shell .text-slate-300 {
+  color: var(--foreground);
+}
+.chat-shell .chat-sidebar .text-indigo-300,
+.chat-shell .chat-sidebar .text-indigo-400 {
+  color: var(--primary);
+}
+.chat-shell .chat-sidebar .text-gray-500 {
+  color: var(--muted-foreground);
+}
+.chat-shell .chat-message-assistant {
+  background: var(--chat-card, var(--card));
+  border-color: var(--chat-border, var(--border));
+  color: var(--foreground);
+}
+.chat-shell .chat-source-card {
+  background: color-mix(in srgb, var(--chat-card, var(--card)) 88%, var(--background));
+  border-color: var(--chat-border, var(--border));
+  color: var(--muted-foreground);
+}
+.chat-shell .chat-source-card .text-gray-300,
+.chat-shell .chat-source-card .text-gray-200 {
+  color: var(--foreground);
+}
+.chat-shell .chat-composer,
+.chat-shell .chat-composer-wrap,
+.chat-shell .chat-header select {
+  color: var(--foreground);
+}
+.chat-shell .chat-composer::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+/* Status text and muted labels keep readable contrast on theme surfaces. */
+#root .text-muted-foreground {
+  color: var(--muted-foreground);
+}
+#root .text-foreground {
+  color: var(--foreground);
+}
