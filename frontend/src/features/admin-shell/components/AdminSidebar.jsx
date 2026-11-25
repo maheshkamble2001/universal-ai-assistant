@@ -206,6 +206,20 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
         aria-label="Admin navigation"
         className="admin-sidebar-scroll flex-1 space-y-0.5 overflow-y-auto px-3 pb-4"
       >
+        <NavLink
+          to="/chat"
+          onClick={onClose}
+          className={({ isActive }) =>
+            `admin-nav-link group relative mb-2 flex items-center gap-3 rounded-xl border border-primary/20 px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${
+              isActive
+                ? "is-active bg-primary/15 text-primary shadow-sm"
+                : "bg-primary/5 text-foreground hover:bg-primary/10"
+            }`}
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg" aria-hidden="true">✦</span>
+          <span className="flex-1 truncate">AI Chat</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">Open</span>
+        </NavLink>
         {visibleNavigation.map((section) => {
           const expanded = expandedSections.includes(section.id);
           const sectionIsActive = activeSection?.id === section.id;
