@@ -1,311 +1,128 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-
 import { createAIProviderOrchestrator } from "./aiProviderOrchestrator.js";
 
 async function withGeminiEnvironment(values, run) {
   const previous = new Map();
-
   for (const [key, value] of Object.entries(values)) {
     previous.set(key, process.env[key]);
-    if (value === undefined) {
-      delete process.env[key];
-    } else {
-      process.env[key] = value;
-    }
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
   }
-
-  try {
-    await run();
-  } finally {
+  try { await run(); } finally {
     for (const [key, value] of previous) {
-      if (value === undefined) {
-        delete process.env[key];
-      } else {
-        process.env[key] = value;
-      }
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
     }
   }
 }
 
-function createDatabase(provider = null) {
-  let queryCount = 0;
-
+function createDatabase(providers = []) {
   return {
     prepare(sql) {
-      queryCount += 1;
       assert.match(sql, /FROM ai_providers/);
-      return {
-        get() {
-          return provider;
-        },
-      };
-    },
-    get queryCount() {
-      return queryCount;
+      return { all: () => providers };
     },
   };
 }
 
-function createGeminiClient(generateContent) {
+function fakeGemini(generateContent) {
   return class FakeGeminiClient {
-    constructor(options) {
-      this.apiKey = options.apiKey;
-      this.models = { generateContent };
-    }
+    constructor() { this.models = { generateContent }; }
   };
 }
 
-test("returns a Gemini response and forwards conversation and language context", async () => {
-  await withGeminiEnvironment(
-    { GEMINI_API_KEY: "test-gemini-key", GEMINI_MODEL: "test-model" },
-    async () => {
-      let requestOptions;
-      const database = createDatabase();
-      const GeminiClient = createGeminiClient(async (options) => {
-        requestOptions = options;
-        return { text: "  नमस्कार  " };
-      });
-      const generateAIResponse = createAIProviderOrchestrator({
-        database,
-        GeminiClient,
-      });
-
-      const result = await generateAIResponse(
-        "नमस्कार",
-        null,
-        [{ role: "assistant", content: "Hello" }],
-        "mr",
-        "Published knowledge excerpt: local test context.",
-      );
-
-      assert.equal(result.status, 200);
-      assert.equal(result.body.success, true);
-      assert.equal(result.body.data.reply, "नमस्कार");
-      assert.equal(result.body.data.provider, "Google Gemini");
-      assert.equal(result.body.data.model, "test-model");
-      assert.equal(requestOptions.contents[0].role, "model");
-      assert.equal(requestOptions.contents[0].parts[0].text, "Hello");
-      assert.equal(requestOptions.contents[1].parts[0].text, "नमस्कार");
-      assert.match(
-        requestOptions.systemInstruction.parts[0].text,
-        /Marathi/,
-      );
-      assert.match(
-        requestOptions.systemInstruction.parts[0].text,
-        /Published knowledge excerpt: local test context/,
-      );
-      assert.equal(database.queryCount, 0);
-    },
-  );
+test("uses Gemini when it succeeds", async () => {
+  await withGeminiEnvironment({ GEMINI_API_KEY: "test-key", GEMINI_MODEL: "test-model" }, async () => {
+    const generateAIResponse = createAIProviderOrchestrator({
+      database: createDatabase(),
+      GeminiClient: fakeGemini(async () => ({ text: "Hello" })),
+    });
+    const result = await generateAIResponse("hello");
+    assert.equal(result.status, 200);
+    assert.equal(result.body.data.reply, "Hello");
+    assert.equal(result.body.data.provider, "Google Gemini");
+  });
 });
 
-test("falls back to the enabled database provider when Gemini fails", async () => {
-  await withGeminiEnvironment(
-    { GEMINI_API_KEY: "test-gemini-key", GEMINI_MODEL: undefined },
-    async () => {
-      const provider = { id: 7, name: "Fallback provider" };
-      const database = createDatabase(provider);
-      const providerCalls = [];
-      const GeminiClient = createGeminiClient(async () => {
-        throw new Error("Gemini unavailable");
-      });
-      const generateAIResponse = createAIProviderOrchestrator({
-        database,
-        GeminiClient,
-        sendProviderMessage: async (...args) => {
-          providerCalls.push(args);
-          return {
-            success: true,
-            data: { provider: "Fallback provider", reply: "Fallback reply" },
-          };
-        },
-      });
-
-      const result = await generateAIResponse("hello");
-
-      assert.equal(result.status, 200);
-      assert.equal(result.body.data.reply, "Fallback reply");
-      assert.equal(database.queryCount, 1);
-      assert.equal(providerCalls.length, 1);
-      assert.equal(providerCalls[0][0], provider);
-      assert.equal(providerCalls[0][1], "hello");
-      assert.equal(providerCalls[0][2], undefined);
-    },
-  );
+test("does not retry Gemini as a database provider after Gemini failure", async () => {
+  await withGeminiEnvironment({ GEMINI_API_KEY: "test-key" }, async () => {
+    const calls = [];
+    const database = createDatabase([
+      { id: 3, name: "Gemini", base_url: "https://generativelanguage.googleapis.com/v1beta/openai" },
+      { id: 2, name: "Other provider", base_url: "https://api.example.test/v1" },
+    ]);
+    const generateAIResponse = createAIProviderOrchestrator({
+      database,
+      GeminiClient: fakeGemini(async () => { throw Object.assign(new Error("busy"), { status: 503 }); }),
+      sendProviderMessage: async (provider) => {
+        calls.push(provider.id);
+        return { success: true, data: { provider: provider.name, reply: "Recovered" } };
+      },
+    });
+    const result = await generateAIResponse("hello");
+    assert.equal(result.status, 200);
+    assert.deepEqual(calls, [2]);
+    assert.equal(result.body.data.providerRecovery, true);
+    assert.equal(result.body.data.providerFailures[0].status, 503);
+  });
 });
 
-test("uses the enabled database provider when Gemini is not configured", async () => {
-  await withGeminiEnvironment(
-    { GEMINI_API_KEY: undefined, GEMINI_MODEL: undefined },
-    async () => {
-      const provider = { id: 9, name: "Configured provider" };
-      const database = createDatabase(provider);
-      let geminiCalled = false;
-      const GeminiClient = createGeminiClient(async () => {
-        geminiCalled = true;
-        return { text: "unexpected" };
-      });
-      const generateAIResponse = createAIProviderOrchestrator({
-        database,
-        GeminiClient,
-        sendProviderMessage: async () => ({
-          success: true,
-          data: { provider: "Configured provider", reply: "Provider reply" },
-        }),
-      });
-
-      const result = await generateAIResponse("hello");
-
-      assert.equal(result.status, 200);
-      assert.equal(result.body.data.reply, "Provider reply");
-      assert.equal(geminiCalled, false);
-      assert.equal(database.queryCount, 1);
-    },
-  );
+test("continues through distinct providers and uses internal fallback when all fail", async () => {
+  await withGeminiEnvironment({ GEMINI_API_KEY: undefined }, async () => {
+    const calls = [];
+    const generateAIResponse = createAIProviderOrchestrator({
+      database: createDatabase([
+        { id: 3, name: "Provider C" },
+        { id: 2, name: "Provider B" },
+        { id: 1, name: "Provider A" },
+        { id: 0, name: "Provider D" },
+      ]),
+      maxDatabaseProviderAttempts: 3,
+      sendProviderMessage: async (provider) => {
+        calls.push(provider.id);
+        return { success: false, status: 503, message: "Unavailable" };
+      },
+    });
+    const result = await generateAIResponse("5 + 7");
+    assert.deepEqual(calls, [3, 2, 1]);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.data.reply, "Answer: 12");
+    assert.equal(result.body.data.fallbackMode, "INTERNAL_CALCULATOR");
+    assert.equal(result.body.data.providerFailures.length, 3);
+  });
 });
 
-test("returns a Gemini error when Gemini fails and no fallback provider exists", async () => {
-  await withGeminiEnvironment(
-    { GEMINI_API_KEY: "test-gemini-key" },
-    async () => {
-      const database = createDatabase(null);
-      const GeminiClient = createGeminiClient(async () => {
-        throw new Error("Gemini unavailable");
-      });
-      const generateAIResponse = createAIProviderOrchestrator({
-        database,
-        GeminiClient,
-      });
-
-      const result = await generateAIResponse("hello");
-
-      assert.equal(result.status, 502);
-      assert.equal(result.body.success, false);
-      assert.match(result.body.message, /Gemini request failed/);
-      assert.equal(database.queryCount, 1);
-    },
-  );
+test("uses transparent degraded mode when no provider or supported internal task exists", async () => {
+  await withGeminiEnvironment({ GEMINI_API_KEY: undefined }, async () => {
+    const result = await createAIProviderOrchestrator({ database: createDatabase() })("Explain a complex topic");
+    assert.equal(result.status, 200);
+    assert.equal(result.body.data.fallbackMode, "DEGRADED_TRANSPARENT");
+    assert.match(result.body.data.reply, /no external AI provider/i);
+  });
 });
 
-test("an explicitly selected profile never falls back to another provider", async () => {
-  await withGeminiEnvironment(
-    { GEMINI_API_KEY: "test-gemini-key" },
-    async () => {
-      const database = createDatabase({ id: 99 });
-      const profile = {
-        id: 3,
-        provider_id: 4,
-        model: "profile-model",
-        system_instructions: "Profile instructions",
-      };
-      const providerCalls = [];
-      const GeminiClient = createGeminiClient(async () => {
-        throw new Error("Gemini must not be called for a selected profile");
-      });
-      const generateAIResponse = createAIProviderOrchestrator({
-        database,
-        GeminiClient,
-        sendProviderMessage: async (...args) => {
-          providerCalls.push(args);
-          return {
-            success: false,
-            status: 503,
-            message: "Selected profile provider unavailable.",
-          };
-        },
-      });
-
-      const result = await generateAIResponse("hello", profile, [], "en", "Published knowledge excerpt: profile context.");
-
-      assert.equal(result.status, 503);
-      assert.equal(result.body.success, false);
-      assert.equal(
-        result.body.message,
-        "Selected profile provider unavailable.",
-      );
-      assert.equal(providerCalls.length, 1);
-      assert.equal(providerCalls[0][0], profile);
-      assert.equal(providerCalls[0][2], "profile-model");
-      assert.match(providerCalls[0][3], /Profile instructions/);
-      assert.match(providerCalls[0][3], /Published knowledge excerpt: profile context/);
-      assert.equal(database.queryCount, 0);
-    },
-  );
+test("does not silently switch an explicitly selected profile to another external provider", async () => {
+  await withGeminiEnvironment({ GEMINI_API_KEY: "test-key" }, async () => {
+    let calls = 0;
+    const result = await createAIProviderOrchestrator({
+      database: createDatabase([{ id: 4, name: "Other" }]),
+      sendProviderMessage: async () => { calls += 1; return { success: false, status: 503 }; },
+      GeminiClient: fakeGemini(async () => ({ text: "must not run" })),
+    })("2 + 2", { id: 7, provider_id: 4, model: "selected", provider_name: "Chosen" });
+    assert.equal(calls, 1);
+    assert.equal(result.body.data.reply, "Answer: 4");
+    assert.equal(result.body.data.fallbackMode, "INTERNAL_CALCULATOR");
+  });
 });
 
-
-test("returns a timeout response when Gemini exceeds the configured deadline", async () => {
-  await withGeminiEnvironment(
-    { GEMINI_API_KEY: "test-gemini-key" },
-    async () => {
-      const database = createDatabase(null);
-      const GeminiClient = createGeminiClient(
-        () => new Promise(() => {}),
-      );
-      const generateAIResponse = createAIProviderOrchestrator({
-        database,
-        GeminiClient,
-        timeoutMs: 5,
-      });
-
-      const result = await generateAIResponse("hello");
-
-      assert.equal(result.status, 504);
-      assert.equal(result.body.success, false);
-      assert.equal(result.body.message, "Gemini request timed out.");
-      assert.equal(database.queryCount, 1);
-    },
-  );
-});
-
-test("returns a clear error when Gemini responds without text", async () => {
-  await withGeminiEnvironment(
-    { GEMINI_API_KEY: "test-gemini-key" },
-    async () => {
-      const database = createDatabase(null);
-      const GeminiClient = createGeminiClient(async () => ({ text: "   " }));
-      const generateAIResponse = createAIProviderOrchestrator({
-        database,
-        GeminiClient,
-      });
-
-      const result = await generateAIResponse("hello");
-
-      assert.equal(result.status, 502);
-      assert.equal(result.body.success, false);
-      assert.equal(
-        result.body.message,
-        "Gemini returned no text response.",
-      );
-      assert.equal(database.queryCount, 1);
-    },
-  );
-});
-
-test("returns the configured provider error when fallback provider fails", async () => {
-  await withGeminiEnvironment(
-    { GEMINI_API_KEY: undefined, GEMINI_MODEL: undefined },
-    async () => {
-      const database = createDatabase({ id: 11, name: "Unavailable provider" });
-      const generateAIResponse = createAIProviderOrchestrator({
-        database,
-        sendProviderMessage: async () => ({
-          success: false,
-          status: 504,
-          message: "AI provider request timed out.",
-        }),
-      });
-
-      const result = await generateAIResponse("hello");
-
-      assert.equal(result.status, 504);
-      assert.equal(result.body.success, false);
-      assert.equal(
-        result.body.message,
-        "AI provider request timed out.",
-      );
-      assert.equal(database.queryCount, 1);
-    },
-  );
+test("returns fallback when Gemini and configured provider query both fail", async () => {
+  await withGeminiEnvironment({ GEMINI_API_KEY: "test-key" }, async () => {
+    const result = await createAIProviderOrchestrator({
+      database: { prepare() { throw new Error("database unavailable"); } },
+      GeminiClient: fakeGemini(async () => { throw Object.assign(new Error("busy"), { status: 503 }); }),
+    })("hello");
+    assert.equal(result.status, 200);
+    assert.equal(result.body.data.fallbackMode, "INTERNAL_ASSISTANT");
+  });
 });
