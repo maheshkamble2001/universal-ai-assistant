@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import useTheme from "../../../hooks/useTheme";
+import { apiRequest } from "../../../lib/apiClient";
 
 const sections = [
   { id: "general", label: "General", icon: "⌂", group: "Account" },
@@ -57,11 +58,114 @@ function PreferenceToggle({ label, description, checked, onChange }) {
 export default function UserSettingsPage() {
   const { settings, updateSettings } = useTheme();
   const [active, setActive] = useState("general");
+  const [syncStatus, setSyncStatus] = useState("Loading your saved preferences…");
+  const [history, setHistory] = useState([]);
+  const [historyStatus, setHistoryStatus] = useState("");
+  const [backupStatus, setBackupStatus] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest("/user-settings")
+      .then((result) => {
+        if (cancelled) return;
+        updateSettings({ userPreferences: result?.data?.preferences || defaults });
+        setSyncStatus("Personal preferences are synced with your account.");
+      })
+      .catch(() => {
+        if (!cancelled) setSyncStatus("Server sync is unavailable. Changes remain local until the connection returns.");
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (active !== "history") return undefined;
+    let cancelled = false;
+    setHistoryStatus("Loading configuration history…");
+    apiRequest("/user-settings/history?limit=50")
+      .then((result) => {
+        if (!cancelled) {
+          setHistory(Array.isArray(result?.data) ? result.data : []);
+          setHistoryStatus("");
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setHistoryStatus(error.message || "Unable to load configuration history.");
+      });
+    return () => { cancelled = true; };
+  }, [active]);
   let user = null;
   try { user = JSON.parse(sessionStorage.getItem("user") || "null"); } catch { user = null; }
   const prefs = { ...defaults, ...(settings.userPreferences || {}) };
   const groups = useMemo(() => [...new Set(sections.map((item) => item.group))], []);
-  const updatePref = (key, value) => updateSettings({ userPreferences: { ...prefs, [key]: value } });
+  const updatePref = async (key, value) => {
+    const next = { ...prefs, [key]: value };
+    updateSettings({ userPreferences: next });
+    setSyncStatus("Saving preference…");
+    try {
+      await apiRequest("/user-settings", { method: "PATCH", body: { preferences: { [key]: value } } });
+      setSyncStatus("Personal preferences are synced with your account.");
+    } catch (error) {
+      setSyncStatus(`Local change kept. Server sync failed: ${error.message}`);
+    }
+  };
+
+  const exportPersonalBackup = () => {
+    const backup = {
+      format: "uaa-personal-settings",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      preferences: prefs,
+      appearance: {
+        theme: settings.theme,
+        fontSize: settings.fontSize,
+        density: settings.density,
+        language: settings.language,
+      },
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "uaa-personal-settings-backup.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setBackupStatus("Personal settings backup exported.");
+  };
+
+  const importPersonalBackup = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 100 * 1024) {
+      setBackupStatus("Backup file is too large. Maximum size is 100 KB.");
+      return;
+    }
+    try {
+      const backup = JSON.parse(await file.text());
+      if (backup?.format !== "uaa-personal-settings" || backup?.version !== 1 ||
+          !backup.preferences || typeof backup.preferences !== "object" || Array.isArray(backup.preferences)) {
+        throw new Error("This is not a supported personal settings backup.");
+      }
+      const safePreferences = Object.fromEntries(
+        Object.entries(backup.preferences).filter(([key]) => Object.hasOwn(defaults, key))
+      );
+      if (Object.keys(safePreferences).length) {
+        const result = await apiRequest("/user-settings", { method: "PATCH", body: { preferences: safePreferences } });
+        updateSettings({ userPreferences: result?.data?.preferences || { ...prefs, ...safePreferences } });
+      }
+      const appearance = backup.appearance || {};
+      const safeAppearance = {};
+      if (["dark", "light"].includes(appearance.theme)) safeAppearance.theme = appearance.theme;
+      if (["small", "medium", "large"].includes(appearance.fontSize)) safeAppearance.fontSize = appearance.fontSize;
+      if (["comfortable", "compact", "spacious"].includes(appearance.density)) safeAppearance.density = appearance.density;
+      if (["en", "mr", "hi"].includes(appearance.language)) safeAppearance.language = appearance.language;
+      if (Object.keys(safeAppearance).length) updateSettings(safeAppearance);
+      setBackupStatus("Backup imported. Only supported personal preferences and appearance values were applied.");
+      setSyncStatus("Personal preferences are synced with your account.");
+    } catch (error) {
+      setBackupStatus(error.message || "Unable to import this backup.");
+    }
+  };
   const fieldClass = "mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary";
   const sectionTitle = sections.find((item) => item.id === active)?.label || "General";
 
@@ -111,6 +215,7 @@ export default function UserSettingsPage() {
                 <div><p className="text-xs text-muted-foreground">Email</p><p className="mt-1 text-sm font-medium">{user?.email || "Not provided"}</p></div>
               </div>
               <StatusNote>Account identity and role are managed by the platform. Personal settings cannot change your role or access permissions.</StatusNote>
+              <StatusNote>{syncStatus}</StatusNote>
             </section>}
 
             {active === "appearance" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -131,7 +236,7 @@ export default function UserSettingsPage() {
                 <PreferenceSelect label="Answer detail preference" value={prefs.responseDetail} onChange={(v) => updatePref("responseDetail", v)} options={[["brief","Brief"],["standard","Standard"],["deep","In-depth"]]} />
                 <PreferenceSelect label="Model profile" value={prefs.preferredModelProfile} onChange={(v) => updatePref("preferredModelProfile", v)} options={[["admin-managed","Use Master Admin approved profile"]]} />
               </div>
-              <StatusNote>These are saved preferences only. Actual model/provider selection and credentials remain controlled by Master Admin; the chat runtime must be connected to these preferences before they affect generated responses.</StatusNote>
+              <StatusNote>{syncStatus} Model/provider selection and credentials remain controlled by Master Admin. These response preferences are stored but still need to be consumed by the AI request orchestration layer to affect live responses.</StatusNote>
             </section>}
 
             {active === "voice" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -141,7 +246,7 @@ export default function UserSettingsPage() {
                 <PreferenceSelect label="Voice style preference" value={prefs.voiceStyle} onChange={(v) => updatePref("voiceStyle", v)} options={[["natural","Natural"],["futuristic","Futuristic"]]} />
                 <PreferenceSelect label="Response language" value={prefs.responseLanguage} onChange={(v) => updatePref("responseLanguage", v)} options={[["auto","Automatic"],["en","English"],["mr","मराठी"],["hi","हिन्दी"]]} />
               </div>
-              <StatusNote>These preferences are stored for your account. Voice input/output and response-language enforcement require connection to the chat/voice runtime.</StatusNote>
+              <StatusNote>{syncStatus} Voice input/output and response-language enforcement still require connection to the chat/voice runtime.</StatusNote>
             </section>}
 
             {active === "security" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -156,7 +261,7 @@ export default function UserSettingsPage() {
             {active === "storage" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Data & Storage</h3><p className="mt-1 text-sm text-muted-foreground">Understand where your current preferences are stored.</p>
               <div className="mt-4 rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">Personal settings storage</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Preferences are stored in this browser's local storage using an account-specific key. They are not currently synchronized across browsers or devices.</p></div>
-              <StatusNote>Chat-history retention, server-side data export and deletion controls are not yet connected here. No data is deleted by visiting this section.</StatusNote>
+              <StatusNote>Personal AI, voice and notification preferences are stored against your authenticated account on the server. Appearance settings remain in this browser's account-specific storage. Chat-history retention, message export and deletion are not exposed until their server-side data lifecycle controls are implemented.</StatusNote>
             </section>}
 
             {active === "notifications" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -166,7 +271,7 @@ export default function UserSettingsPage() {
                 <PreferenceToggle label="Product updates" description="Preference for product announcements and release notes." checked={prefs.productNotifications} onChange={(v) => updatePref("productNotifications", v)} />
                 <PreferenceToggle label="Security notifications" description="Preference for security-related alerts." checked={prefs.securityNotifications} onChange={(v) => updatePref("securityNotifications", v)} />
               </div>
-              <StatusNote>These values are saved preferences; they do not yet enable or suppress actual email, push or in-app delivery.</StatusNote>
+              <StatusNote>{syncStatus} These values are stored on your account; actual email, push and in-app delivery still need a notification delivery integration.</StatusNote>
             </section>}
 
             {active === "integrations" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -184,7 +289,15 @@ export default function UserSettingsPage() {
             {active === "backup" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Backup & Recovery</h3><p className="mt-1 text-sm text-muted-foreground">Review backup and recovery availability.</p>
               <div className="rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">Account data backups</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Server-side backup schedules and restore points are controlled by platform administrators. This page does not currently create or restore server backups.</p></div>
-              <StatusNote>Personal preference export/import and server recovery actions are not yet implemented here.</StatusNote>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={exportPersonalBackup} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Export personal settings</button>
+                <label className="cursor-pointer rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:bg-background">
+                  Import settings backup
+                  <input type="file" accept="application/json,.json" className="sr-only" onChange={importPersonalBackup} />
+                </label>
+              </div>
+              {backupStatus && <StatusNote>{backupStatus}</StatusNote>}
+              <StatusNote>This backup contains only your personal preferences and appearance settings. It does not contain chat messages, credentials, permissions, integrations or server database data. Restore actions never overwrite Master Admin policies.</StatusNote>
             </section>}
 
             {active === "performance" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -195,8 +308,22 @@ export default function UserSettingsPage() {
 
             {active === "history" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Configuration History</h3><p className="mt-1 text-sm text-muted-foreground">Your current personal preference state.</p>
-              <div className="rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">Current saved preference groups</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Appearance preferences and personal preference values are saved locally for this browser account. A timestamped change log, rollback and administrator audit history are not yet implemented in this view.</p></div>
-              <StatusNote>Master Admin audit logs remain separate and are not exposed through personal settings.</StatusNote>
+              {historyStatus && <StatusNote>{historyStatus}</StatusNote>}
+              {!historyStatus && history.length === 0 && <StatusNote>No personal preference changes have been recorded yet.</StatusNote>}
+              <div className="space-y-3">
+                {history.map((entry) => <div key={entry.version} className="rounded-xl border border-border bg-background p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold">Configuration version {entry.version}</p>
+                    <p className="text-xs text-muted-foreground">{entry.createdAt}</p>
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">Changed: {(entry.changedKeys || []).join(", ")}</p>
+                  <details className="mt-3 text-xs">
+                    <summary className="cursor-pointer font-medium">View preference snapshot</summary>
+                    <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-card p-3 text-[11px]">{JSON.stringify(entry.currentPreferences, null, 2)}</pre>
+                  </details>
+                </div>)}
+              </div>
+              <StatusNote>This history tracks server-synced personal AI, voice and notification preferences. Browser-only appearance changes are stored locally and are not included in the server history.</StatusNote>
             </section>}
           </div>
         </main>
