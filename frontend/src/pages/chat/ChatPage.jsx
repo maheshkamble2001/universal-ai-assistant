@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 const API_URL = "http://localhost:5000/api/ai/chat";
 
@@ -10,6 +11,9 @@ export default function ChatPage() {
   const [error, setError] = useState("");
 
   const messagesEndRef = useRef(null);
+  const isSignedIn = Boolean(sessionStorage.getItem("accessToken"));
+  let signedInUser = null;
+  try { signedInUser = JSON.parse(sessionStorage.getItem("user") || "null"); } catch { signedInUser = null; }
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
