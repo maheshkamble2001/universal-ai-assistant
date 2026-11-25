@@ -130,26 +130,33 @@ router.post("/regenerate/preview", regenerateLimiter, async (req, res, next) => 
     ].join("\n\n");
 
     const result = await generateAIResponse(prompt, null, [], "auto", "", {});
-    const reply = result?.body?.data?.reply;
+    const aiData = result?.body?.data;
+    const reply = aiData?.reply;
     if (!result?.body?.success || typeof reply !== "string") {
       return res.status(result?.status || 502).json({
         success: false,
         message: result?.body?.message || "Main AI could not create a Provider discovery draft.",
       });
     }
-
-    const jsonMatch = reply.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return res.status(502).json({ success: false, message: "Main AI returned no valid JSON discovery draft." });
-    }
-    let parsed;
-    try {
-      parsed = JSON.parse(jsonMatch[0]);
-    } catch {
-      return res.status(502).json({ success: false, message: "Main AI returned malformed JSON. No registry changes were made." });
+    if (aiData.degraded === true) {
+      return res.status(503).json({
+        success: false,
+        message: "Provider discovery is temporarily unavailable because no external AI Provider generated a draft. Check an enabled Provider and try again. No registry changes were made.",
+        data: { fallbackMode: aiData.fallbackMode || "DEGRADED", providerFailures: aiData.providerFailures || [] },
+      });
     }
 
-    const preview = createRegenerationPreview(db, req.user, parsed.candidates || []);
+    const { parseProviderDiscoveryResponse } = await import("./providerDiscoveryResponse.js");
+    const parsedResult = parseProviderDiscoveryResponse(reply);
+    if (!parsedResult.success) {
+      console.warn("Provider discovery response was rejected:", { reason: parsedResult.reason });
+      return res.status(502).json({
+        success: false,
+        message: "Main AI did not return a valid Provider discovery JSON draft. No registry changes were made. Try again or check the configured Provider model.",
+      });
+    }
+
+    const preview = createRegenerationPreview(db, req.user, parsedResult.data.candidates);
     return res.status(200).json({
       success: true,
       message: "Discovery preview created. Candidates are unverified; review before applying.",
