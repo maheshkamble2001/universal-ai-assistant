@@ -574,6 +574,46 @@ export default function AIProvidersPage() {
         </div>
       )}
 
+      <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Provider Setup Registry</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Existing provider integrations detected in this project. These entries document setup availability; they do not enable providers or perform live API tests.
+            </p>
+          </div>
+          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
+            1 provider · 2 setups
+          </span>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <article className="rounded-xl border border-border bg-background p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-foreground">Setup 1 · Google Gemini Chat</p>
+              <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-300">Detected</span>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">Chat integration using the Gemini provider configuration and SDK.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Evidence: <code>aiProviderOrchestrator.js</code>, <code>testGemini.js</code></p>
+            <p className="mt-1 text-xs text-muted-foreground">Configuration: <code>GEMINI_API_KEY</code>, <code>GEMINI_MODEL</code></p>
+          </article>
+
+          <article className="rounded-xl border border-border bg-background p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-foreground">Setup 1 · Google Gemini Embeddings</p>
+              <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-300">Detected · Disabled by default</span>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">Gemini embeddings integration for knowledge indexing and semantic retrieval.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Evidence: <code>knowledgeEmbeddingService.js</code>, <code>.env.example</code></p>
+            <p className="mt-1 text-xs text-muted-foreground">Configuration: <code>GEMINI_EMBEDDING_MODEL</code>, <code>GEMINI_EMBEDDING_DIMENSIONS</code>, <code>KNOWLEDGE_EMBEDDINGS_ENABLED</code></p>
+          </article>
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          Setup detection is separate from the registered provider records below. Live connectivity, capability validation, and user availability must be verified and approved separately by the Master Admin.
+        </p>
+      </section>
+
       <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <DataTable
           columns={columns}
