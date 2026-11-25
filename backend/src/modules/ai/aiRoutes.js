@@ -25,6 +25,7 @@ const generateAIResponseWithTelemetry = async (
   responseLanguage,
   userId,
   knowledgeContext = "",
+  responsePreferences = {},
 ) => {
   const startedAt = Date.now();
   let result;
@@ -36,6 +37,7 @@ const generateAIResponseWithTelemetry = async (
       conversationMessages,
       responseLanguage,
       knowledgeContext,
+      responsePreferences,
     );
   } catch (error) {
     try {
@@ -86,6 +88,19 @@ function optionalAuthenticateToken(req, res, next) {
 
   return authMiddleware(req, res, next);
 }
+
+function getUserResponsePreferences(userId) {
+  if (!userId) return {};
+  const row = db.prepare("SELECT settings_json FROM user_settings WHERE user_id = ?").get(userId);
+  if (!row) return {};
+  try {
+    const value = JSON.parse(row.settings_json);
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+
 
 const MAX_CONTEXT_MESSAGES = 15;
 const MAX_CONTEXT_MESSAGE_CHARS = 4000;
@@ -557,7 +572,10 @@ router.post(
         });
       }
 
-      const responseLanguage = languageValidation.language;
+      const responsePreferences = getUserResponsePreferences(req.user?.id);
+      const responseLanguage = languageValidation.language === "auto"
+        ? (responsePreferences.responseLanguage || "auto")
+        : languageValidation.language;
 
       const profileId = req.body?.profileId;
       let selectedProfile = null;
@@ -633,6 +651,7 @@ router.post(
         responseLanguage,
         req.user?.id ?? null,
         knowledgeContext.instruction,
+        responsePreferences,
       );
 
       if (!aiResult.body.success) {
@@ -703,7 +722,10 @@ router.post(
         );
       }
 
-      const responseLanguage = languageValidation.language;
+      const responsePreferences = getUserResponsePreferences(req.user?.id);
+      const responseLanguage = languageValidation.language === "auto"
+        ? (responsePreferences.responseLanguage || "auto")
+        : languageValidation.language;
 
       const message =
         typeof payload?.message === "string" ? payload.message.trim() : "";
@@ -817,6 +839,7 @@ router.post(
         responseLanguage,
         req.user?.id ?? null,
         knowledgeContext.instruction,
+        responsePreferences,
       );
 
       if (!aiResult.body.success) {
