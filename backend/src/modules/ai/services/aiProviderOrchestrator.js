@@ -105,7 +105,7 @@ function getEnabledProviders(database) {
 function isGeminiProvider(provider) {
   const identity = [provider?.name, provider?.base_url, provider?.default_model]
     .filter(Boolean).join(" ").toLowerCase();
-  return /gemini|generativelanguage\\.googleapis|google\\.com\\/.*openai/.test(identity);
+  return /gemini|generativelanguage\.googleapis|google\.com\/.*openai/.test(identity);
 }
 
 function successResponse(data) {
