@@ -1,4 +1,5 @@
 import db from "../../../config/database.js";
+import { recordAuditEvent } from "../../admin/services/auditLogService.js";
 
 export const DEFAULT_USER_PREFERENCES = Object.freeze({
   responseStyle: "balanced",
@@ -96,6 +97,13 @@ export function updateUserSettings(userId, input) {
         user_id, version, changed_keys_json, previous_settings_json, current_settings_json
       ) VALUES (?, ?, ?, ?, ?)
     `).run(userId, version, JSON.stringify(changedKeys), JSON.stringify(current.preferences), serialized);
+    recordAuditEvent({
+      actorUserId: userId,
+      action: "USER_SETTINGS_UPDATED",
+      entityType: "USER_SETTINGS",
+      entityId: String(userId),
+      metadata: { version, changedKeys },
+    });
     return { preferences: next, version, updatedAt: new Date().toISOString(), changedKeys };
   });
   return run.immediate();
