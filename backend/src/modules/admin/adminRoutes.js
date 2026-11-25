@@ -659,6 +659,73 @@ router.post(
   }
 );
 
+// Explicit Master Admin action: verify Gemini API reachability and fetch model metadata.
+router.post(
+  "/provider-setups/google-gemini/connection-test",
+  requirePermission("ai.providers.manage"),
+  async (req, res, next) => {
+    try {
+      const apiKey = process.env.GEMINI_API_KEY?.trim();
+      const model = process.env.GEMINI_MODEL?.trim();
+      if (!apiKey || !model) {
+        return res.status(409).json({
+          success: false,
+          message: "Gemini API key or model is not configured. Add them to the backend environment before testing.",
+          data: { runningStatus: "NOT_CONFIGURED", providerVersion: null, model: model || null },
+        });
+      }
+
+      const { GoogleGenAI } = await import("@google/genai");
+      const client = new GoogleGenAI({ apiKey });
+      const modelInfo = await Promise.race([
+        client.models.get({ model }),
+        new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error("Gemini connection test timed out."), { code: "ETIMEDOUT" })), 15000)),
+      ]);
+
+      const result = {
+        runningStatus: "RUNNING",
+        providerVersion: modelInfo?.version || null,
+        model: modelInfo?.name || model,
+        displayName: modelInfo?.displayName || null,
+        supportedGenerationMethods: Array.isArray(modelInfo?.supportedActions)
+          ? modelInfo.supportedActions
+          : Array.isArray(modelInfo?.supportedGenerationMethods)
+            ? modelInfo.supportedGenerationMethods
+            : [],
+        testedAt: new Date().toISOString(),
+      };
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "AI_PROVIDER_CONNECTION_TESTED",
+        entityType: "AI_PROVIDER_SETUP",
+        entityId: "google-gemini",
+        metadata: { runningStatus: result.runningStatus, model: result.model, providerVersion: result.providerVersion },
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Gemini API is reachable and the configured model metadata was retrieved.",
+        data: result,
+      });
+    } catch (error) {
+      const statusCode = error.code === "ETIMEDOUT" ? 504 : 502;
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "AI_PROVIDER_CONNECTION_TEST_FAILED",
+        entityType: "AI_PROVIDER_SETUP",
+        entityId: "google-gemini",
+        metadata: { errorName: error.name || "Error", statusCode },
+      });
+      return res.status(statusCode).json({
+        success: false,
+        message: error.code === "ETIMEDOUT"
+          ? "Gemini API connection test timed out."
+          : "Gemini API is not reachable with the current configuration. Check key, model, quota and network.",
+        data: { runningStatus: "NOT_REACHABLE", providerVersion: null },
+      });
+    }
+  }
+);
+
 // AI provider management permission check
 router.get(
   "/ai-providers",
