@@ -9,7 +9,6 @@ const ChatPage = lazy(() => import("../features/chat"));
 const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
 const UsersPage = lazy(() => import("../features/users"));
 const WorkspacesPage = lazy(() => import("../features/workspaces"));
-const AIProvidersPage = lazy(() => import("../features/ai-providers"));
 const ProviderSetupsPage = lazy(() => import("../features/provider-setups/pages/ProviderSetupsPage"));
 const AIProfilesPage = lazy(() => import("../features/ai-profiles"));
 const ApprovalsPage = lazy(() => import("../features/approvals"));
