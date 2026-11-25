@@ -997,3 +997,100 @@ html[data-design-style="futuristic"] .chat-workspace :is(button, a, input, selec
     transition: none;
   }
 }
+
+
+/* Universal scrollbar system — shared by every route and scrollable panel */
+:root {
+  --scrollbar-track: color-mix(in srgb, var(--background) 82%, transparent);
+  --scrollbar-thumb: color-mix(in srgb, var(--muted-foreground) 34%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--primary) 62%, var(--muted-foreground));
+  --scrollbar-thumb-active: var(--primary);
+}
+
+.dark,
+html[data-theme="dark"] {
+  --scrollbar-track: color-mix(in srgb, var(--background) 90%, #020617);
+  --scrollbar-thumb: color-mix(in srgb, #64748b 66%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--primary) 78%, #94a3b8);
+  --scrollbar-thumb-active: var(--primary);
+}
+
+html[data-design-style="futuristic"] {
+  --scrollbar-track: rgb(5 15 30 / 58%);
+  --scrollbar-thumb: rgb(71 95 128 / 78%);
+  --scrollbar-thumb-hover: rgb(103 232 249 / 78%);
+  --scrollbar-thumb-active: #8b5cf6;
+}
+
+/* Firefox and standards-based browsers */
+html,
+body,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Chromium, Edge and Safari */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  border: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  border-radius: 999px;
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 34px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+  background-clip: padding-box;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-active);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Compact horizontal navigation and data-table scroll regions */
+.admin-top-navigation > div,
+.admin-workspace,
+.admin-sidebar nav,
+.chat-workspace,
+.chat-workspace .chat-sidebar,
+.chat-workspace .chat-messages {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav,
+html[data-design-style="futuristic"] .admin-top-navigation > div,
+html[data-design-style="futuristic"] .chat-workspace :is(.chat-sidebar, .chat-messages) {
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+@media (max-width: 767px) {
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::-webkit-scrollbar-thumb {
+    transition: none;
+  }
+}
