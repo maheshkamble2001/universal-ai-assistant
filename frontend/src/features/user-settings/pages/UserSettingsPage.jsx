@@ -74,7 +74,11 @@ function AdminApprovalRequest({ category, settingLabel }) {
         method: "POST",
         body: {
           requestType: "USER_SETTINGS_CHANGE",
-          target: { category, setting: settingLabel },
+          target: {
+            category,
+            setting: settingLabel,
+            currentValue: "Admin-managed; current policy value is not exposed in personal settings",
+          },
           action: {
             type: "PERSONAL_SETTINGS_POLICY_CHANGE",
             requestedValue: requestedValue.trim(),
@@ -110,6 +114,7 @@ function AdminApprovalRequest({ category, settingLabel }) {
       <div>
         <p className="text-sm font-semibold">Request a Master Admin change</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">This submits a review request only. It does not change or enable any protected setting automatically.</p>
+        <p className="text-xs text-muted-foreground">Do not include passwords, API keys, tokens or other secrets in this request.</p>
       </div>
       <label className="block text-sm font-medium">
         Requested change
@@ -132,6 +137,7 @@ export default function UserSettingsPage() {
   const [active, setActive] = useState("general");
   const [syncStatus, setSyncStatus] = useState("Loading your saved preferences…");
   const [history, setHistory] = useState([]);
+  const [approvalRequests, setApprovalRequests] = useState([]);
   const [historyStatus, setHistoryStatus] = useState("");
   const [backupStatus, setBackupStatus] = useState("");
 
@@ -162,6 +168,19 @@ export default function UserSettingsPage() {
       })
       .catch((error) => {
         if (!cancelled) setHistoryStatus(error.message || "Unable to load configuration history.");
+      });
+    return () => { cancelled = true; };
+  }, [active]);
+
+  useEffect(() => {
+    if (active !== "history") return undefined;
+    let cancelled = false;
+    apiRequest("/approvals?limit=50")
+      .then((result) => {
+        if (!cancelled) setApprovalRequests(Array.isArray(result?.data) ? result.data : []);
+      })
+      .catch(() => {
+        if (!cancelled) setApprovalRequests([]);
       });
     return () => { cancelled = true; };
   }, [active]);
@@ -399,7 +418,21 @@ export default function UserSettingsPage() {
                   </details>
                 </div>)}
               </div>
-              <StatusNote>This history tracks server-synced personal AI, voice and notification preferences. Browser-only appearance changes are stored locally and are not included in the server history.</StatusNote>
+              <div className="mt-6">
+                <h3 className="mb-3 font-semibold">My Master Admin Requests</h3>
+                {approvalRequests.length === 0
+                  ? <StatusNote>No approval requests were found for this account.</StatusNote>
+                  : <div className="space-y-3">{approvalRequests.map((request) => <div key={request.requestId || request.id} className="rounded-xl border border-border bg-background p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold">{request.requestType || "Settings request"}</p>
+                      <span className="rounded-full border border-border px-2 py-1 text-[10px] font-semibold">{request.status || "UNKNOWN"}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">{request.target?.setting || request.target?.category || "Protected setting"}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Requested: {request.createdAt || "Date unavailable"}</p>
+                    {request.decision?.reason && <p className="mt-2 text-xs leading-5 text-muted-foreground">Admin note: {request.decision.reason}</p>}
+                  </div>)}</div>}
+              </div>
+                            <StatusNote>This history tracks server-synced personal AI, voice and notification preferences. Browser-only appearance changes are stored locally and are not included in the server history.</StatusNote>
             </section>}
           </div>
         </main>
