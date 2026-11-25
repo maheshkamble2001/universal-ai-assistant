@@ -23,8 +23,11 @@ test("personal settings schema is idempotent and isolates settings by user", () 
     assert.equal(JSON.parse(db.prepare("SELECT settings_json FROM user_settings WHERE user_id = 1").get().settings_json).responseStyle, "concise");
     assert.equal(JSON.parse(db.prepare("SELECT settings_json FROM user_settings WHERE user_id = 2").get().settings_json).responseStyle, "detailed");
     assert.throws(() => db.prepare("INSERT INTO user_settings (user_id) VALUES (999)").run());
-    assert.throws(() => db.prepare("INSERT INTO user_settings_history (user_id, version, changed_keys_json, previous_settings_json, current_settings_json) VALUES (1, 1, '[]', '{}', '{}')").run());
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM user_settings_history").get().count, 0);
+    const insertHistory = db.prepare("INSERT INTO user_settings_history (user_id, version, changed_keys_json, previous_settings_json, current_settings_json) VALUES (?, ?, ?, ?, ?)");
+    insertHistory.run(1, 1, "[]", "{}", "{}");
+    assert.throws(() => insertHistory.run(1, 1, "[]", "{}", "{}"));
+    assert.throws(() => insertHistory.run(999, 1, "[]", "{}", "{}"));
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM user_settings_history").get().count, 1);
   } finally {
     db.close();
   }
