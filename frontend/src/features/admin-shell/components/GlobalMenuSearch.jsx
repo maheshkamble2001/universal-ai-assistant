@@ -12,7 +12,7 @@ export default function GlobalMenuSearch() {
   const entries = useMemo(() => adminNavigation.flatMap((section) => [
     ...(section.path ? [{ ...section, sectionLabel: "Main menu" }] : []),
     ...(section.children || []).map((item) => ({ ...item, sectionLabel: section.label })),
-  ]).filter((item) => item.path && !((settings.hiddenMenuIds || []).includes(item.id))), [settings.hiddenMenuIds]);
+  ]).filter((item) => item.path && !((settings.hiddenMenuIds || []).includes(item.id))).concat([{ id: "settings-workspace", label: "Settings & Preferences", path: "/admin/settings", sectionLabel: "Profile" }]), [settings.hiddenMenuIds]);
   const results = entries.filter((item) => {
     const label = settings.menuLabels?.[item.id] || item.label || item.pageTitle || "";
     const section = settings.menuLabels?.[item.sectionId] || item.sectionLabel || "";
