@@ -513,6 +513,9 @@ export default function ChatPage() {
             <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-indigo-500/15 font-semibold text-indigo-300" : "text-gray-300 hover:bg-gray-800"}`}>
               <span aria-hidden="true">✦</span><span>AI Assistant</span>
             </Link>
+            <Link to="/providers" className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/providers" ? "bg-indigo-500/15 font-semibold text-indigo-300" : "text-gray-300 hover:bg-gray-800"}`}>
+              <span aria-hidden="true">◇</span><span>Provider Registry</span>
+            </Link>
             <Link to="/settings?section=ai" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
               <span aria-hidden="true">◈</span><span>AI Preferences</span>
             </Link>
