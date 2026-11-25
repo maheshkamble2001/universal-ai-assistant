@@ -221,13 +221,9 @@ export default function AdminSettingsPage() {
         </div>
       </PageSection>
 
-      <PageSection title="Themes" description="Select a light or dark appearance for the admin workspace.">
-        <div className="flex flex-wrap gap-3">
-          {[["light","Light"],["dark","Dark"]].map(([id,label])=><button key={id} type="button" onClick={()=>update("theme",id)} className={`rounded-2xl border px-5 py-4 text-sm font-semibold transition hover:-translate-y-0.5 ${settings.theme===id ? "border-primary bg-accent text-accent-foreground" : "border-border text-foreground"}`}>{label} theme</button>)}
-        </div>
-      </PageSection>
 
-      <PageSection title="Color combinations" description="Choose a preset or customize the main interface colors.">
+
+      <PageSection title="Fine-tune brand colors" description="Optional color overrides for the active project-wide design. Re-select a master preset to restore its complete palette.">
         <div className="flex flex-wrap gap-3">{presets.map((preset)=><button key={preset.id} type="button" onClick={()=>{update("primary",preset.primary);update("accent",preset.accent);}} className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-violet-400/50 hover:bg-background text-sm text-foreground"><span className="h-5 w-5 rounded-full" style={{background:preset.primary}}/><span>{preset.label}</span></button>)}</div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {[["primary","Primary color"],["accent","Accent color"],["background","Background color"],["card","Card surface"],["border","Border color"]].map(([key,label])=><label key={key} className="text-sm font-medium text-foreground">{label}<div className="mt-2 flex items-center gap-3 rounded-lg border border-border p-2"><input aria-label={label} type="color" value={settings[key]} onChange={(e)=>update(key,e.target.value)} className="h-9 w-12 cursor-pointer border-0 bg-transparent"/><code className="text-xs text-muted-foreground">{settings[key]}</code></div></label>)}
