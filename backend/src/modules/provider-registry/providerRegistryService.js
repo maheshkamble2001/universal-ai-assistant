@@ -1,0 +1,495 @@
+import { randomUUID } from "node:crypto";
+
+function registryError(message, statusCode) {
+  return Object.assign(new Error(message), { statusCode });
+}
+
+function toJson(value, fallback = {}) {
+  if (value === undefined || value === null || value === "") return JSON.stringify(fallback);
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      return JSON.stringify(parsed);
+    } catch {
+      throw registryError("JSON fields must contain valid JSON.", 400);
+    }
+  }
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw registryError("JSON fields must be objects.", 400);
+  }
+  return JSON.stringify(value);
+}
+
+function cleanText(value, field, maxLength, { required = false } = {}) {
+  const result = typeof value === "string" ? value.trim() : "";
+  if (required && !result) throw registryError(`${field} is required.`, 400);
+  if (result.length > maxLength) throw registryError(`${field} is too long.`, 400);
+  return result || null;
+}
+
+function normalizeSlug(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80);
+}
+
+function safeUrl(value, field) {
+  const raw = cleanText(value, field, 1000);
+  if (!raw) return null;
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw registryError(`${field} must be a valid HTTPS URL.`, 400);
+  }
+  if (parsed.protocol !== "https:") {
+    throw registryError(`${field} must use HTTPS.`, 400);
+  }
+  return parsed.toString();
+}
+
+function parseJson(value) {
+  try {
+    return JSON.parse(value || "{}");
+  } catch {
+    return {};
+  }
+}
+
+export function syncLegacyProviders(database) {
+  const legacyProviders = database.prepare(`
+    SELECT id, name, slug, provider_type, is_enabled
+    FROM ai_providers
+    ORDER BY id
+  `).all();
+
+  const insert = database.prepare(`
+    INSERT INTO provider_registry (
+      id, owner_user_id, legacy_provider_id, slug, name, company,
+      provider_type, description, lifecycle_status, source_verification_status
+    ) VALUES (?, NULL, ?, ?, ?, NULL, ?, ?, ?, 'UNVERIFIED')
+    ON CONFLICT(legacy_provider_id) DO UPDATE SET
+      name = excluded.name,
+      slug = excluded.slug,
+      provider_type = excluded.provider_type,
+      lifecycle_status = CASE
+        WHEN excluded.lifecycle_status = 'ACTIVE' THEN 'ACTIVE'
+        ELSE provider_registry.lifecycle_status
+      END,
+      updated_at = CURRENT_TIMESTAMP
+  `);
+
+  const transaction = database.transaction((rows) => {
+    for (const provider of rows) {
+      const legacyStatus = Number(provider.is_enabled) === 1 ? "ACTIVE" : "DEPRECATED";
+      insert.run(
+        `legacy-provider-${provider.id}`,
+        provider.id,
+        provider.slug || normalizeSlug(provider.name) || `provider-${provider.id}`,
+        provider.name,
+        provider.provider_type || "cloud",
+        "Mirrored from the existing runtime Provider record. Runtime credentials remain in the protected AI Provider configuration.",
+        legacyStatus,
+      );
+    }
+  });
+  transaction(legacyProviders);
+  return legacyProviders.length;
+}
+
+function getProviderRow(database, providerId) {
+  return database.prepare(`
+    SELECT * FROM provider_registry
+    WHERE id = ? AND lifecycle_status != 'DELETED'
+  `).get(providerId);
+}
+
+function assertProviderManageAccess(provider, actor) {
+  if (!provider) throw registryError("Provider not found.", 404);
+  if (provider.owner_user_id !== null && Number(provider.owner_user_id) !== Number(actor.id)) {
+    throw registryError("You cannot manage another user's personal Provider.", 403);
+  }
+  if (provider.owner_user_id === null && actor.isMasterAdmin !== true) {
+    throw registryError("Shared Providers are read-only. Add a personal copy to customize it.", 403);
+  }
+}
+
+export function listProviderRegistry(database, actor) {
+  syncLegacyProviders(database);
+  const providers = database.prepare(`
+    SELECT pr.*,
+      (SELECT COUNT(*) FROM provider_registry_versions v
+        WHERE v.provider_registry_id = pr.id AND v.lifecycle_status != 'DELETED') AS version_count,
+      (SELECT COUNT(*) FROM provider_registry_references r
+        WHERE r.provider_registry_id = pr.id AND r.is_active = 1) AS active_reference_count
+    FROM provider_registry pr
+    WHERE pr.lifecycle_status != 'DELETED'
+      AND (pr.owner_user_id IS NULL OR pr.owner_user_id = ?)
+    ORDER BY CASE WHEN pr.owner_user_id IS NULL THEN 0 ELSE 1 END, pr.name COLLATE NOCASE
+  `).all(Number(actor.id));
+
+  return providers.map((provider) => ({
+    ...provider,
+    scope: provider.owner_user_id === null ? "SHARED" : "PERSONAL",
+    canManage: provider.owner_user_id === null
+      ? actor.isMasterAdmin === true
+      : Number(provider.owner_user_id) === Number(actor.id),
+  }));
+}
+
+export function getProviderRegistryDetails(database, providerId, actor) {
+  const provider = getProviderRow(database, providerId);
+  if (!provider || (provider.owner_user_id !== null && Number(provider.owner_user_id) !== Number(actor.id))) {
+    throw registryError("Provider not found.", 404);
+  }
+  const versions = database.prepare(`
+    SELECT * FROM provider_registry_versions
+    WHERE provider_registry_id = ? AND lifecycle_status != 'DELETED'
+    ORDER BY version_type, version_key
+  `).all(providerId).map((version) => ({
+    ...version,
+    setup: parseJson(version.setup_json),
+    configuration: parseJson(version.configuration_json),
+    compatibility: parseJson(version.compatibility_json),
+  }));
+  return {
+    ...provider,
+    scope: provider.owner_user_id === null ? "SHARED" : "PERSONAL",
+    canManage: provider.owner_user_id === null
+      ? actor.isMasterAdmin === true
+      : Number(provider.owner_user_id) === Number(actor.id),
+    versions,
+  };
+}
+
+export function createProviderRegistryEntry(database, actor, input = {}) {
+  const name = cleanText(input.name, "Provider name", 120, { required: true });
+  const slug = normalizeSlug(input.slug || name);
+  if (!slug) throw registryError("A valid Provider slug is required.", 400);
+  const providerType = cleanText(input.providerType || "cloud", "Provider type", 40, { required: true });
+  const websiteUrl = safeUrl(input.websiteUrl, "Website URL");
+  const documentationUrl = safeUrl(input.documentationUrl, "Documentation URL");
+
+  const id = randomUUID();
+  try {
+    database.prepare(`
+      INSERT INTO provider_registry (
+        id, owner_user_id, slug, name, company, provider_type,
+        description, website_url, documentation_url, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id, Number(actor.id), slug, name,
+      cleanText(input.company, "Company", 120),
+      providerType,
+      cleanText(input.description, "Description", 2000),
+      websiteUrl, documentationUrl, Number(actor.id),
+    );
+  } catch (error) {
+    if (String(error.message).includes("UNIQUE")) {
+      throw registryError("A Provider with this slug already exists in your registry.", 409);
+    }
+    throw error;
+  }
+  return getProviderRegistryDetails(database, id, actor);
+}
+
+export function updateProviderRegistryEntry(database, actor, providerId, input = {}) {
+  const provider = getProviderRow(database, providerId);
+  assertProviderManageAccess(provider, actor);
+  if (provider.owner_user_id === null) {
+    throw registryError("Shared runtime Providers cannot be edited from the catalogue. Use the protected AI Provider settings.", 409);
+  }
+
+  const name = cleanText(input.name ?? provider.name, "Provider name", 120, { required: true });
+  const slug = normalizeSlug(input.slug ?? provider.slug ?? name);
+  const websiteUrl = input.websiteUrl === undefined ? provider.website_url : safeUrl(input.websiteUrl, "Website URL");
+  const documentationUrl = input.documentationUrl === undefined ? provider.documentation_url : safeUrl(input.documentationUrl, "Documentation URL");
+
+  try {
+    database.prepare(`
+      UPDATE provider_registry SET
+        slug = ?, name = ?, company = ?, provider_type = ?, description = ?,
+        website_url = ?, documentation_url = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND owner_user_id = ?
+    `).run(
+      slug, name,
+      input.company === undefined ? provider.company : cleanText(input.company, "Company", 120),
+      input.providerType === undefined ? provider.provider_type : cleanText(input.providerType, "Provider type", 40, { required: true }),
+      input.description === undefined ? provider.description : cleanText(input.description, "Description", 2000),
+      websiteUrl, documentationUrl, providerId, Number(actor.id),
+    );
+  } catch (error) {
+    if (String(error.message).includes("UNIQUE")) {
+      throw registryError("A Provider with this slug already exists in your registry.", 409);
+    }
+    throw error;
+  }
+  return getProviderRegistryDetails(database, providerId, actor);
+}
+
+export function deleteProviderRegistryEntry(database, actor, providerId) {
+  const provider = getProviderRow(database, providerId);
+  assertProviderManageAccess(provider, actor);
+  if (provider.owner_user_id === null) {
+    throw registryError("Shared runtime Providers cannot be deleted from the catalogue.", 409);
+  }
+
+  const references = database.prepare(`
+    SELECT COUNT(*) AS total FROM provider_registry_references
+    WHERE provider_registry_id = ? AND is_active = 1
+  `).get(providerId).total;
+  if (references > 0) {
+    throw registryError("This Provider is referenced by user resources. Remove or migrate those references before deleting it.", 409);
+  }
+
+  const transaction = database.transaction(() => {
+    database.prepare(`
+      UPDATE provider_registry_versions
+      SET lifecycle_status = 'DELETED', updated_at = CURRENT_TIMESTAMP
+      WHERE provider_registry_id = ?
+    `).run(providerId);
+    database.prepare(`
+      UPDATE provider_registry
+      SET lifecycle_status = 'DELETED', updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND owner_user_id = ?
+    `).run(providerId, Number(actor.id));
+  });
+  transaction();
+  return { id: providerId, deleted: true };
+}
+
+export function createProviderVersion(database, actor, providerId, input = {}) {
+  const provider = getProviderRow(database, providerId);
+  assertProviderManageAccess(provider, actor);
+
+  const versionType = String(input.versionType || "").toUpperCase();
+  if (!["API", "MODEL"].includes(versionType)) {
+    throw registryError("Version type must be API or MODEL.", 400);
+  }
+  const versionKey = cleanText(input.versionKey, "Version key", 160, { required: true });
+  const displayName = cleanText(input.displayName || versionKey, "Display name", 160, { required: true });
+  const id = randomUUID();
+
+  try {
+    database.prepare(`
+      INSERT INTO provider_registry_versions (
+        id, provider_registry_id, version_type, version_key, display_name,
+        setup_json, documentation_url, configuration_json, compatibility_json,
+        availability_status, running_status, source_url, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id, providerId, versionType, versionKey, displayName,
+      toJson(input.setup), safeUrl(input.documentationUrl, "Documentation URL"),
+      toJson(input.configuration), toJson(input.compatibility),
+      ["AVAILABLE", "UNAVAILABLE", "UNKNOWN"].includes(input.availabilityStatus) ? input.availabilityStatus : "UNKNOWN",
+      ["RUNNING", "NOT_REACHABLE", "ERROR", "DISABLED", "UNKNOWN", "TESTING"].includes(input.runningStatus) ? input.runningStatus : "UNKNOWN",
+      safeUrl(input.sourceUrl, "Source URL"), Number(actor.id),
+    );
+  } catch (error) {
+    if (String(error.message).includes("UNIQUE")) {
+      throw registryError("This version already exists for the selected Provider.", 409);
+    }
+    throw error;
+  }
+  return database.prepare("SELECT * FROM provider_registry_versions WHERE id = ?").get(id);
+}
+
+export function updateProviderVersion(database, actor, providerId, versionId, input = {}) {
+  const provider = getProviderRow(database, providerId);
+  assertProviderManageAccess(provider, actor);
+  const version = database.prepare(`
+    SELECT * FROM provider_registry_versions
+    WHERE id = ? AND provider_registry_id = ? AND lifecycle_status != 'DELETED'
+  `).get(versionId, providerId);
+  if (!version) throw registryError("Provider Version not found.", 404);
+  if (provider.owner_user_id === null) {
+    throw registryError("Shared runtime Provider Versions are read-only.", 409);
+  }
+
+  const versionType = String(input.versionType ?? version.version_type).toUpperCase();
+  if (!["API", "MODEL"].includes(versionType)) throw registryError("Version type must be API or MODEL.", 400);
+  database.prepare(`
+    UPDATE provider_registry_versions SET
+      version_type = ?, version_key = ?, display_name = ?, setup_json = ?,
+      documentation_url = ?, configuration_json = ?, compatibility_json = ?,
+      availability_status = ?, running_status = ?, source_url = ?,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(
+    versionType,
+    cleanText(input.versionKey ?? version.version_key, "Version key", 160, { required: true }),
+    cleanText(input.displayName ?? version.display_name, "Display name", 160, { required: true }),
+    input.setup === undefined ? version.setup_json : toJson(input.setup),
+    input.documentationUrl === undefined ? version.documentation_url : safeUrl(input.documentationUrl, "Documentation URL"),
+    input.configuration === undefined ? version.configuration_json : toJson(input.configuration),
+    input.compatibility === undefined ? version.compatibility_json : toJson(input.compatibility),
+    ["AVAILABLE", "UNAVAILABLE", "UNKNOWN"].includes(input.availabilityStatus) ? input.availabilityStatus : version.availability_status,
+    ["RUNNING", "NOT_REACHABLE", "ERROR", "DISABLED", "UNKNOWN", "TESTING"].includes(input.runningStatus) ? input.runningStatus : version.running_status,
+    input.sourceUrl === undefined ? version.source_url : safeUrl(input.sourceUrl, "Source URL"),
+    versionId,
+  );
+  return database.prepare("SELECT * FROM provider_registry_versions WHERE id = ?").get(versionId);
+}
+
+export function deleteProviderVersion(database, actor, providerId, versionId) {
+  const provider = getProviderRow(database, providerId);
+  assertProviderManageAccess(provider, actor);
+  if (provider.owner_user_id === null) throw registryError("Shared Provider Versions are read-only.", 409);
+
+  const references = database.prepare(`
+    SELECT COUNT(*) AS total FROM provider_registry_references
+    WHERE version_registry_id = ? AND is_active = 1
+  `).get(versionId).total;
+  if (references > 0) {
+    throw registryError("This Version is referenced by user resources and cannot be deleted.", 409);
+  }
+  const result = database.prepare(`
+    UPDATE provider_registry_versions
+    SET lifecycle_status = 'DELETED', updated_at = CURRENT_TIMESTAMP
+    WHERE id = ? AND provider_registry_id = ? AND lifecycle_status != 'DELETED'
+  `).run(versionId, providerId);
+  if (!result.changes) throw registryError("Provider Version not found.", 404);
+  return { id: versionId, deleted: true };
+}
+
+export function createRegenerationPreview(database, actor, candidates = []) {
+  if (!Array.isArray(candidates) || candidates.length > 100) {
+    throw registryError("Regeneration candidates must be an array with at most 100 entries.", 400);
+  }
+  const existing = listProviderRegistry(database, actor);
+  const own = existing.filter((item) => item.owner_user_id === Number(actor.id));
+  const bySlug = new Map(existing.map((item) => [item.slug, item]));
+
+  const normalizedCandidates = candidates.map((candidate) => {
+    const name = cleanText(candidate?.name, "Candidate Provider name", 120, { required: true });
+    const slug = normalizeSlug(candidate?.slug || name);
+    if (!slug) throw registryError("A valid candidate Provider slug is required.", 400);
+    return {
+      slug,
+      name,
+      company: cleanText(candidate?.company, "Company", 120),
+      providerType: cleanText(candidate?.providerType || "cloud", "Provider type", 40),
+      description: cleanText(candidate?.description, "Description", 2000),
+      websiteUrl: safeUrl(candidate?.websiteUrl, "Website URL"),
+      documentationUrl: safeUrl(candidate?.documentationUrl, "Documentation URL"),
+      sourceVerificationStatus: "UNVERIFIED",
+      versions: Array.isArray(candidate?.versions) ? candidate.versions.slice(0, 100) : [],
+    };
+  });
+
+  const add = [];
+  const update = [];
+  const keep = [];
+  for (const candidate of normalizedCandidates) {
+    const current = bySlug.get(candidate.slug);
+    if (!current) {
+      add.push(candidate);
+      continue;
+    }
+    if (current.owner_user_id === null) {
+      keep.push({ slug: candidate.slug, name: current.name, reason: "Shared Provider is managed by Master Admin." });
+      continue;
+    }
+    if (Number(current.owner_user_id) !== Number(actor.id)) {
+      keep.push({ slug: candidate.slug, name: current.name, reason: "Provider belongs to another user." });
+      continue;
+    }
+    const changed = current.name !== candidate.name
+      || (current.website_url || null) !== candidate.websiteUrl
+      || (current.documentation_url || null) !== candidate.documentationUrl;
+    (changed ? update : keep).push(candidate);
+  }
+
+  const discoveredSlugs = new Set(normalizedCandidates.map((item) => item.slug));
+  const notReturned = own
+    .filter((item) => !discoveredSlugs.has(item.slug))
+    .map((item) => ({
+      id: item.id,
+      slug: item.slug,
+      name: item.name,
+      action: "KEEP",
+      reason: "Absence from discovery is not proof that a Provider is discontinued.",
+    }));
+
+  const preview = {
+    summary: { add: add.length, update: update.length, keep: keep.length + notReturned.length, remove: 0 },
+    add,
+    update,
+    keep: [...keep, ...notReturned],
+    remove: [],
+    warnings: [
+      "Candidate information is unverified until official documentation is checked.",
+      "No Provider is removed only because it was absent from the generated list.",
+      "Shared runtime Providers and their existing IDs are never changed by a personal regeneration.",
+    ],
+  };
+
+  const runId = randomUUID();
+  database.prepare(`
+    INSERT INTO provider_registry_regeneration_runs (id, user_id, status, preview_json)
+    VALUES (?, ?, 'PREVIEW', ?)
+  `).run(runId, Number(actor.id), JSON.stringify(preview));
+  return { id: runId, ...preview };
+}
+
+export function applyRegenerationPreview(database, actor, runId) {
+  const run = database.prepare(`
+    SELECT * FROM provider_registry_regeneration_runs
+    WHERE id = ? AND user_id = ? AND status = 'PREVIEW'
+  `).get(runId, Number(actor.id));
+  if (!run) throw registryError("Regeneration preview not found or already applied.", 404);
+
+  const preview = JSON.parse(run.preview_json);
+  const transaction = database.transaction(() => {
+    for (const item of preview.add) {
+      const existing = database.prepare(`
+        SELECT id FROM provider_registry
+        WHERE owner_user_id = ? AND slug = ? AND lifecycle_status != 'DELETED'
+      `).get(Number(actor.id), item.slug);
+      if (existing) continue;
+      const id = randomUUID();
+      database.prepare(`
+        INSERT INTO provider_registry (
+          id, owner_user_id, slug, name, company, provider_type, description,
+          website_url, documentation_url, source_verification_status, created_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'UNVERIFIED', ?)
+      `).run(id, Number(actor.id), item.slug, item.name, item.company, item.providerType, item.description, item.websiteUrl, item.documentationUrl, Number(actor.id));
+      for (const version of item.versions || []) {
+        const versionType = String(version?.versionType || "").toUpperCase();
+        const versionKey = cleanText(version?.versionKey, "Version key", 160);
+        if (!["API", "MODEL"].includes(versionType) || !versionKey) continue;
+        database.prepare(`
+          INSERT OR IGNORE INTO provider_registry_versions (
+            id, provider_registry_id, version_type, version_key, display_name,
+            documentation_url, source_url, source_verification_status, created_by
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'UNVERIFIED', ?)
+        `).run(randomUUID(), id, versionType, versionKey, cleanText(version?.displayName || versionKey, "Display name", 160), safeUrl(version?.documentationUrl, "Version documentation URL"), safeUrl(version?.sourceUrl, "Version source URL"), Number(actor.id));
+      }
+    }
+
+    for (const item of preview.update) {
+      const current = database.prepare(`
+        SELECT id FROM provider_registry
+        WHERE owner_user_id = ? AND slug = ? AND lifecycle_status != 'DELETED'
+      `).get(Number(actor.id), item.slug);
+      if (!current) continue;
+      database.prepare(`
+        UPDATE provider_registry SET
+          name = ?, company = ?, provider_type = ?, description = ?,
+          website_url = ?, documentation_url = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND owner_user_id = ?
+      `).run(item.name, item.company, item.providerType, item.description, item.websiteUrl, item.documentationUrl, current.id, Number(actor.id));
+    }
+
+    database.prepare(`
+      UPDATE provider_registry_regeneration_runs
+      SET status = 'APPLIED', applied_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND user_id = ?
+    `).run(runId, Number(actor.id));
+  });
+  transaction();
+  return { id: runId, applied: true, added: preview.add.length, updated: preview.update.length, removed: 0 };
+}
