@@ -349,7 +349,7 @@ export default function AIProfilesPage() {
                   value={form.workspaceId}
                   onChange={handleFormChange}
                   required
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                 >
                   <option value="">Select workspace</option>
                   {workspaces.map((workspace) => (
@@ -374,7 +374,7 @@ export default function AIProfilesPage() {
                   value={form.providerId}
                   onChange={handleFormChange}
                   required
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
                 >
                   <option value="">Select provider</option>
                   {providers.map((provider) => (
@@ -402,7 +402,7 @@ export default function AIProfilesPage() {
                   minLength={2}
                   maxLength={100}
                   placeholder="e.g. Coding Assistant"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
                 />
               </div>
 
@@ -417,7 +417,7 @@ export default function AIProfilesPage() {
                   required
                   maxLength={200}
                   placeholder="Provider model name"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
                 />
               </div>
 
@@ -432,7 +432,7 @@ export default function AIProfilesPage() {
                   maxLength={10000}
                   rows={5}
                   placeholder="Describe how this AI profile should respond..."
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
                 />
                 <p className="mt-1 text-xs text-gray-500">
                   Maximum 10,000 characters.
@@ -459,7 +459,7 @@ export default function AIProfilesPage() {
               type="button"
               onClick={resetForm}
               disabled={saving}
-              className="rounded-lg border px-5 py-2.5 text-sm"
+              className="rounded-xl border border-border bg-background px-5 py-2.5 text-sm text-foreground transition hover:bg-muted"
             >
               Cancel
             </button>
@@ -485,8 +485,8 @@ export default function AIProfilesPage() {
           role="status"
           className={`rounded-lg border p-3 text-sm ${
             notice.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-red-200 bg-red-50 text-red-700"
+              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+              : "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-300"
           }`}
         >
           {notice.message}
