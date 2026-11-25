@@ -22,6 +22,7 @@ const DiagnosticsPage = lazy(() => import("../features/diagnostics"));
 const PageManagementPage = lazy(() => import("../features/page-management"));
 const AdminDesignSystemPage = lazy(() => import("../features/design-system"));
 const AdminSettingsPage = lazy(() => import("../features/admin-settings"));
+const SettingsLayout = lazy(() => import("../features/admin-settings/components/SettingsLayout"));
 const FeatureManagementPage = lazy(() => import("../features/feature-catalogue"));
 const RequestsPage = lazy(() => import("../features/requests"));
 const AuditLogsPage = lazy(() => import("../features/audit-logs"));
@@ -43,6 +44,8 @@ export default function AppRoutes() {
       <Route path="/chat" element={<ChatPage />} />
 
       <Route path="/admin" element={<AdminAccessRoute />}>
+        <Route element={<SettingsLayout />}>
+        </Route>
         <Route element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<UsersPage />} />
