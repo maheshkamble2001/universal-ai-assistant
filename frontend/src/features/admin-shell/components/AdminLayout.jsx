@@ -60,12 +60,19 @@ export default function AdminLayout() {
             <button type="button" onClick={toggleTheme} className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-background" aria-label="Toggle color theme">
               {theme === "dark" ? (settings.language === "mr" ? "लाइट मोड" : settings.language === "hi" ? "लाइट मोड" : "Light mode") : (settings.language === "mr" ? "डार्क मोड" : settings.language === "hi" ? "डार्क मोड" : "Dark mode")}
             </button>
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-foreground">Master Admin</p>
-              <p className="text-xs text-muted-foreground">Administrator</p>
-            </div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground"
-              aria-label="Master Admin profile" title="Master Admin">A</div>
+            <GlobalMenuSearch />
+            <details className="relative">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-border bg-background p-1.5 hover:bg-accent/40" aria-label="Open profile menu">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">A</span>
+                <span className="hidden pr-2 text-left sm:block"><span className="block text-xs font-semibold text-foreground">Master Admin</span><span className="block text-[10px] text-muted-foreground">Profile & preferences</span></span>
+                <span className="pr-1 text-xs text-muted-foreground" aria-hidden="true">▾</span>
+              </summary>
+              <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-border bg-card p-2 shadow-xl">
+                <div className="border-b border-border px-3 py-2"><p className="text-sm font-semibold text-foreground">Master Admin</p><p className="text-xs text-muted-foreground">Account menu</p></div>
+                <Link to="/admin/settings" className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-foreground hover:bg-accent"><span aria-hidden="true">⚙</span> Settings & Preferences</Link>
+                <Link to="/admin" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground hover:bg-background"><span aria-hidden="true">◉</span> Admin workspace</Link>
+              </div>
+            </details>
           </div>
         </header>
         {settings.layout === "topbar" && <AdminTopNavigation />}
