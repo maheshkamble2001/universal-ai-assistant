@@ -58,7 +58,7 @@ export default function AIOperationsPage() {
       <PageHeader
         title="AI Operations Center"
         description="Inspect real AI request outcomes, provider/model traffic and latency without exposing prompts, responses or credentials."
-        actions={<div className="flex items-center gap-2"><select aria-label="Report period" value={days} onChange={(event) => setDays(event.target.value)} className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select><button type="button" onClick={load} disabled={loading} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh</button></div>}
+        actions={<div className="flex items-center gap-2"><select aria-label="Report period" value={days} onChange={(event) => setDays(event.target.value)} className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select><button type="button" onClick={load} disabled={loading} className="rounded-xl border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-muted disabled:opacity-50">Refresh</button></div>}
       />
       {error && <ErrorState message={error} onRetry={load} />}
       {loading ? <LoadingState message="Loading AI request telemetry..." /> : summary ? (
