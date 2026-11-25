@@ -19,8 +19,12 @@ export const adminNavigation = [
     id: "ai-management", label: "AI Management", icon: "✳",
     children: [
       { id: "ai-providers", label: "Providers", path: "/admin/ai-providers", pageTitle: "AI Providers" },
+      planned("provider-setups", "Provider Setups"),
+      planned("setup-capabilities", "Setup Capabilities"),
+      planned("ai-models", "Models Management"),
+      planned("setup-diagnostics", "Setup Diagnostics"),
+      planned("ai-user-access", "User Access Control"),
       { id: "ai-profiles", label: "AI Profiles", path: "/admin/ai-profiles", pageTitle: "AI Profiles" },
-      planned("ai-models", "Model Catalogue"),
       planned("model-routing", "Model Routing"),
       planned("ai-usage-costs", "Usage & Costs"),
       planned("multi-ai", "Multi-AI Collaboration"),
