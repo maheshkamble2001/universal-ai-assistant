@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import useTheme from "../../../hooks/useTheme";
 import { apiRequest } from "../../../lib/apiClient";
 
@@ -136,7 +136,12 @@ export default function UserSettingsPage() {
   updateSettingsRef.current = updateSettings;
   const localPreferencesRef = useRef(settings.userPreferences);
   localPreferencesRef.current = settings.userPreferences;
-  const [active, setActive] = useState("general");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedSection = searchParams.get("section");
+  const active = sections.some((item) => item.id === requestedSection) ? requestedSection : "general";
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [navQuery, setNavQuery] = useState("");
+  const navSearchRef = useRef(null);
   const [syncStatus, setSyncStatus] = useState("Loading your saved preferences…");
   const [history, setHistory] = useState([]);
   const [approvalRequests, setApprovalRequests] = useState([]);
@@ -227,6 +232,19 @@ export default function UserSettingsPage() {
   try { user = JSON.parse(sessionStorage.getItem("user") || "null"); } catch { user = null; }
   const prefs = { ...defaults, ...(settings.userPreferences || {}) };
   const groups = useMemo(() => [...new Set(sections.map((item) => item.group))], []);
+  const normalizedNavQuery = navQuery.trim().toLowerCase();
+  const filteredSections = useMemo(
+    () => sections.filter((item) => !normalizedNavQuery || `${item.label} ${item.group}`.toLowerCase().includes(normalizedNavQuery)),
+    [normalizedNavQuery],
+  );
+  const navigateSection = (sectionId) => {
+    if (!sections.some((item) => item.id === sectionId)) return;
+    setSearchParams({ section: sectionId });
+    setNavQuery("");
+  };
+  const activeIndex = sections.findIndex((item) => item.id === active);
+  const previousSection = sections[Math.max(0, activeIndex - 1)];
+  const nextSection = sections[Math.min(sections.length - 1, activeIndex + 1)];
   const updatePref = async (key, value) => {
     const next = { ...prefs, [key]: value };
     updateSettings({ userPreferences: next });
@@ -349,24 +367,33 @@ export default function UserSettingsPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-lg text-primary">⚙</div>
           <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Personal workspace</p><h1 className="text-base font-bold">My Settings</h1></div>
         </div>
-        <Link to="/chat" className="rounded-xl border border-border px-4 py-2 text-sm hover:bg-background">← Back to Chat</Link>
+        <div className="flex items-center gap-2">
+          <span className="hidden text-xs text-muted-foreground sm:inline">Section {activeIndex + 1} of {sections.length}</span>
+          <Link to="/chat" className="rounded-xl border border-border px-4 py-2 text-sm hover:bg-background">← Back to Chat</Link>
+        </div>
       </header>
 
       <div className="mx-auto flex w-full max-w-[1800px]">
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-72 shrink-0 overflow-y-auto border-r border-border bg-card p-4 md:block">
-          <div className="mb-5 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-            <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-lg text-primary">✦</div>
-            <p className="text-sm font-semibold">Personal settings</p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">Manage your own preferences without changing Master Admin policies.</p>
+        <aside className={`sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 overflow-y-auto border-r border-border bg-card p-3 transition-[width] duration-200 md:block ${sidebarCollapsed ? "w-[76px]" : "w-72"}`}>
+          <div className={`mb-4 rounded-2xl border border-primary/20 bg-primary/5 p-3 ${sidebarCollapsed ? "text-center" : ""}`}>
+            <div className={`mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-lg text-primary ${sidebarCollapsed ? "mx-auto" : ""}`}>✦</div>
+            {!sidebarCollapsed && <><p className="text-sm font-semibold">Personal settings</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Manage your preferences without changing Master Admin policies.</p></>}
+            <button type="button" onClick={() => setSidebarCollapsed((value) => !value)} className="mt-2 rounded-lg border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-background" aria-label={sidebarCollapsed ? "Expand settings navigation" : "Collapse settings navigation"} title={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"}>{sidebarCollapsed ? "»" : "« Collapse"}</button>
           </div>
-          {groups.map((group) => <div key={group} className="mb-5">
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{group}</p>
+          {!sidebarCollapsed && <label className="mb-4 block">
+            <span className="sr-only">Search settings navigation</span>
+            <input ref={navSearchRef} type="search" value={navQuery} onChange={(event) => setNavQuery(event.target.value)} placeholder="Search settings…" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-xs outline-none focus:border-primary" />
+          </label>}
+          {sidebarCollapsed && <button type="button" onClick={() => setSidebarCollapsed(false)} className="mb-3 w-full rounded-lg border border-border px-2 py-2 text-xs text-muted-foreground" aria-label="Expand navigation to search">⌕</button>}
+          {groups.filter((group) => filteredSections.some((item) => item.group === group)).map((group) => <div key={group} className="mb-4">
+            {!sidebarCollapsed && <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{group}</p>}
             <nav aria-label={group} className="space-y-1">
-              {sections.filter((item) => item.group === group).map((item) => <button key={item.id} type="button" onClick={() => setActive(item.id)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${active === item.id ? "border border-primary/20 bg-primary/10 font-semibold text-foreground shadow-sm" : "border border-transparent text-muted-foreground hover:bg-background hover:text-foreground"}`}>
-                <span className="w-5 shrink-0 text-center text-primary" aria-hidden="true">{item.icon}</span><span className="min-w-0 flex-1 leading-5">{item.label}</span>
+              {filteredSections.filter((item) => item.group === group).map((item) => <button key={item.id} type="button" onClick={() => navigateSection(item.id)} title={sidebarCollapsed ? item.label : undefined} aria-current={active === item.id ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${active === item.id ? "border border-primary/20 bg-primary/10 font-semibold text-foreground shadow-sm" : "border border-transparent text-muted-foreground hover:bg-background hover:text-foreground"} ${sidebarCollapsed ? "justify-center" : ""}`}>
+                <span className="w-5 shrink-0 text-center text-primary" aria-hidden="true">{item.icon}</span>{!sidebarCollapsed && <span className="min-w-0 flex-1 leading-5">{item.label}</span>}
               </button>)}
             </nav>
           </div>)}
+          {filteredSections.length === 0 && !sidebarCollapsed && <p className="px-3 py-4 text-xs text-muted-foreground">No matching settings found.</p>}
         </aside>
 
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
@@ -377,8 +404,13 @@ export default function UserSettingsPage() {
               <p className="mt-2 text-sm text-muted-foreground">Changes below are personal preferences. Master Admin permissions, shared provider credentials and platform security policies remain admin-controlled.</p>
             </div>
 
-            <div className="mb-5 flex gap-2 overflow-x-auto pb-2 md:hidden">
-              {sections.map((item) => <button key={item.id} type="button" onClick={() => setActive(item.id)} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${active === item.id ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground"}`}>{item.label}</button>)}
+            <div className="mb-5 space-y-3 md:hidden">
+              <label className="block text-xs font-medium">Jump to settings section
+                <select value={active} onChange={(event) => navigateSection(event.target.value)} className="mt-2 w-full rounded-xl border border-border bg-card px-3 py-3 text-sm text-foreground">
+                  {groups.map((group) => <optgroup key={group} label={group}>{sections.filter((item) => item.group === group).map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</optgroup>)}
+                </select>
+              </label>
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>{activeIndex + 1} / {sections.length} sections</span><span>Choose a section to navigate</span></div>
             </div>
 
             {active === "general" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -541,6 +573,11 @@ export default function UserSettingsPage() {
               </div>
               <StatusNote>This history tracks server-synced personal AI, voice and notification preferences. Browser-only appearance changes are stored locally and are not included in the server history.</StatusNote>
             </section>}
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-border pt-4">
+              <button type="button" onClick={() => navigateSection(previousSection.id)} disabled={activeIndex === 0} className="rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-muted-foreground hover:bg-background disabled:cursor-not-allowed disabled:opacity-40">← Previous</button>
+              <span className="text-xs text-muted-foreground">{activeIndex + 1} / {sections.length}</span>
+              <button type="button" onClick={() => navigateSection(nextSection.id)} disabled={activeIndex === sections.length - 1} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">Next section →</button>
+            </div>
           </div>
         </main>
       </div>
