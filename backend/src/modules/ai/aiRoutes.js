@@ -144,6 +144,17 @@ async function getPublishedKnowledgeContext(message) {
   }
 }
 
+const userDataActionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many personal data export or deletion requests. Please try again later.",
+  },
+});
+
 const publicChatLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   limit: 10,
@@ -458,7 +469,7 @@ router.get("/conversations", authMiddleware, (req, res, next) => {
 });
 
 /* GET /api/ai/conversations/export - export only the authenticated user's own data. */
-router.get("/conversations/export", authMiddleware, (req, res, next) => {
+router.get("/conversations/export", userDataActionLimiter, authMiddleware, (req, res, next) => {
   try {
     const conversations = db.prepare(`
       SELECT id, title, profile_id, created_at, updated_at
@@ -483,6 +494,13 @@ router.get("/conversations/export", authMiddleware, (req, res, next) => {
         createdAt: message.created_at,
       });
     }
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "USER_CHAT_DATA_EXPORTED",
+      entityType: "USER_DATA",
+      entityId: String(req.user.id),
+      metadata: { conversationCount: conversations.length, messageCount: messages.length },
+    });
     return res.status(200).json({
       success: true,
       message: "Your chat data export is ready.",
@@ -551,7 +569,7 @@ router.get("/conversations/:id/messages", authMiddleware, (req, res, next) => {
 
 
 /* DELETE /api/ai/conversations - delete all chat history owned by the authenticated user. */
-router.delete("/conversations", authMiddleware, (req, res, next) => {
+router.delete("/conversations", userDataActionLimiter, authMiddleware, (req, res, next) => {
   try {
     if (req.body?.confirm !== "DELETE_MY_CHAT_HISTORY") {
       return res.status(400).json({
