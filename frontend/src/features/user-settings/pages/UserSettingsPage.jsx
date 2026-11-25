@@ -55,6 +55,76 @@ function PreferenceToggle({ label, description, checked, onChange }) {
   );
 }
 
+function AdminApprovalRequest({ category, settingLabel }) {
+  const [requestedValue, setRequestedValue] = useState("");
+  const [reason, setReason] = useState("");
+  const [status, setStatus] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (requestedValue.trim().length < 2 || reason.trim().length < 5) {
+      setStatus("Enter the requested change and a reason of at least 5 characters.");
+      return;
+    }
+    setSubmitting(true);
+    setStatus("Submitting request for Master Admin review…");
+    try {
+      const result = await apiRequest("/approvals", {
+        method: "POST",
+        body: {
+          requestType: "USER_SETTINGS_CHANGE",
+          target: { category, setting: settingLabel },
+          action: {
+            type: "PERSONAL_SETTINGS_POLICY_CHANGE",
+            requestedValue: requestedValue.trim(),
+            reason: reason.trim(),
+          },
+          plan: {
+            summary: "Review the user's requested settings or policy change.",
+            steps: [
+              "Review the current policy and requested value.",
+              "Assess security, permissions and platform impact.",
+              "Approve or reject the request with an explanation.",
+            ],
+            automaticExecution: false,
+          },
+          planVersion: 1,
+          riskLevel: "MEDIUM",
+          requiredPermissions: ["requests.review"],
+          expiresInMinutes: 1440,
+        },
+      });
+      setStatus(`Request submitted successfully. Reference: ${result?.data?.requestId || result?.data?.id || "available in My Requests"}`);
+      setRequestedValue("");
+      setReason("");
+    } catch (error) {
+      setStatus(error.message || "Unable to submit this request.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-4 space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+      <div>
+        <p className="text-sm font-semibold">Request a Master Admin change</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">This submits a review request only. It does not change or enable any protected setting automatically.</p>
+      </div>
+      <label className="block text-sm font-medium">
+        Requested change
+        <input value={requestedValue} onChange={(event) => setRequestedValue(event.target.value)} maxLength={500} required className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" placeholder="Describe the value or access you need" />
+      </label>
+      <label className="block text-sm font-medium">
+        Reason
+        <textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} minLength={5} required rows={3} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" placeholder="Why do you need this change?" />
+      </label>
+      <button type="submit" disabled={submitting} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60">{submitting ? "Submitting…" : "Submit for approval"}</button>
+      {status && <p role="status" className="text-xs leading-5 text-muted-foreground">{status}</p>}
+    </form>
+  );
+}
+
 export default function UserSettingsPage() {
   const { settings, updateSettings } = useTheme();
   const updateSettingsRef = useRef(updateSettings);
@@ -256,13 +326,15 @@ export default function UserSettingsPage() {
                 <div className="rounded-xl border border-border bg-background p-3"><p className="text-sm font-medium">Authentication & sessions</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Sign-in, token lifetime, session validation and account access are enforced by platform security policies.</p></div>
                 <div className="rounded-xl border border-border bg-background p-3"><p className="text-sm font-medium">Data access</p><p className="mt-1 text-xs leading-5 text-muted-foreground">You cannot use personal settings to bypass role permissions or access another user's data.</p></div>
               </div>
-              <StatusNote>Security policy changes are not exposed as personal switches. Contact the Master Admin through the platform request process for a policy change.</StatusNote>
+              <StatusNote>Security policy changes are not exposed as personal switches. Submit a request below for Master Admin review.</StatusNote>
+              <AdminApprovalRequest category="SECURITY_PRIVACY" settingLabel="Security and privacy policy" />
             </section>}
 
             {active === "storage" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Data & Storage</h3><p className="mt-1 text-sm text-muted-foreground">Understand where your current preferences are stored.</p>
               <div className="mt-4 rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">Personal settings storage</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Preferences are stored in this browser's local storage using an account-specific key. They are not currently synchronized across browsers or devices.</p></div>
-              <StatusNote>Personal AI, voice and notification preferences are stored against your authenticated account on the server. Appearance settings remain in this browser's account-specific storage. Chat-history retention, message export and deletion are not exposed until their server-side data lifecycle controls are implemented.</StatusNote>
+              <StatusNote>Personal AI, voice and notification preferences are stored against your authenticated account on the server. Appearance settings remain in this browser's account-specific storage. Chat-history retention, message export and deletion require server-side data lifecycle controls.</StatusNote>
+              <AdminApprovalRequest category="DATA_STORAGE" settingLabel="Data retention, export or deletion policy" />
             </section>}
 
             {active === "notifications" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -278,13 +350,15 @@ export default function UserSettingsPage() {
             {active === "integrations" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Integrations & Resources</h3><p className="mt-1 text-sm text-muted-foreground">Use only tools and integrations approved for your account.</p>
               <div className="rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">Approved integrations</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Available tools, plugins, APIs and resources are assigned and managed by Master Admin. Personal settings cannot install, enable or grant access to an integration.</p></div>
-              <StatusNote>Integration catalogue and per-user access status are not yet connected to this page.</StatusNote>
+              <StatusNote>Integration catalogue and per-user access status are not yet connected to this page. Access requests are reviewed by Master Admin and never activate a resource automatically.</StatusNote>
+              <AdminApprovalRequest category="INTEGRATIONS_RESOURCES" settingLabel="Approved integration or resource access" />
             </section>}
 
             {active === "automation" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Automation & Autonomy</h3><p className="mt-1 text-sm text-muted-foreground">Review how automation permissions are governed.</p>
               <div className="rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">Approval-required actions</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Installing, activating, enabling or deploying resources remains a Master Admin approval action. AI may prepare proposals but cannot grant itself permissions.</p></div>
-              <StatusNote>Personal autonomy-level controls are intentionally not exposed until server-side permission checks and approval workflows are connected.</StatusNote>
+              <StatusNote>Personal autonomy-level controls are intentionally not exposed as direct switches. Any change requires a Master Admin decision and does not grant the AI permission to deploy or enable resources.</StatusNote>
+              <AdminApprovalRequest category="AUTOMATION_AUTONOMY" settingLabel="Automation or autonomy policy" />
             </section>}
 
             {active === "backup" && <section className="rounded-2xl border border-border bg-card p-5">
@@ -299,6 +373,7 @@ export default function UserSettingsPage() {
               </div>
               {backupStatus && <StatusNote>{backupStatus}</StatusNote>}
               <StatusNote>This backup contains only your personal preferences and appearance settings. It does not contain chat messages, credentials, permissions, integrations or server database data. Restore actions never overwrite Master Admin policies.</StatusNote>
+              <AdminApprovalRequest category="BACKUP_RECOVERY" settingLabel="Server backup or recovery assistance" />
             </section>}
 
             {active === "performance" && <section className="rounded-2xl border border-border bg-card p-5">
