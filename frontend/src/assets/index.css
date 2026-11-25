@@ -1976,3 +1976,52 @@ html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > d
 html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div p:last-child {
   color: var(--muted-foreground);
 }
+
+
+/* Sidebar submenu polish: align optional icons, long labels and keyboard focus. */
+html[data-project-design="futuristic"] #root .admin-sidebar .admin-submenu-label {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 0.55rem;
+  line-height: 1.35;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar .admin-submenu-label > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar .admin-submenu-icon {
+  display: inline-flex;
+  width: 1.1rem;
+  min-width: 1.1rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav a:focus-visible,
+html[data-project-design="futuristic"] #root .admin-sidebar nav button:focus-visible,
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav [aria-disabled="true"] > span:last-child {
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 70%, var(--card));
+  color: var(--muted-foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar[data-sidebar-position="right"] {
+  box-shadow: -12px 0 38px rgb(2 8 23 / 18%);
+}
+
+@media (max-width: 767px) {
+  html[data-project-design="futuristic"] #root .admin-sidebar nav > a,
+  html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button {
+    min-height: 2.8rem;
+  }
+}
