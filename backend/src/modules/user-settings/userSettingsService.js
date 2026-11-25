@@ -1,5 +1,5 @@
 import db from "../../config/database.js";
-import { recordAuditEvent } from "../../admin/services/auditLogService.js";
+import { recordAuditEvent } from "../admin/services/auditLogService.js";
 
 import { DEFAULT_USER_PREFERENCES, validateUserPreferences } from "./userSettingsValidation.js";
 
