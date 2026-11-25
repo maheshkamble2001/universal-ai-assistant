@@ -1525,3 +1525,70 @@ html[data-project-design] #root :is(.admin-page-header, .admin-page-section, .ad
     transition: none;
   }
 }
+
+
+/* Legacy utility normalization: older feature pages inherit the master palette too. */
+html[data-project-design] #root :is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) {
+  background-color: var(--card);
+}
+html[data-project-design] #root :is(.border-slate-100, .border-slate-200, .border-slate-300, .border-gray-100, .border-gray-200, .border-gray-300) {
+  border-color: var(--border);
+}
+html[data-project-design] #root :is(.text-slate-950, .text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800) {
+  color: var(--foreground);
+}
+html[data-project-design] #root :is(.text-slate-700, .text-slate-600, .text-slate-500, .text-gray-700, .text-gray-600, .text-gray-500) {
+  color: var(--muted-foreground);
+}
+html[data-project-design] #root :is(.bg-indigo-50, .bg-violet-50, .bg-blue-50) {
+  background-color: color-mix(in srgb, var(--primary) 9%, var(--card));
+}
+html[data-project-design] #root :is(.text-indigo-600, .text-indigo-700, .text-violet-600, .text-violet-700) {
+  color: var(--primary);
+}
+html[data-project-design] #root :is(.border-indigo-100, .border-indigo-200, .border-violet-100, .border-violet-200) {
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+}
+html[data-project-design="futuristic"] #root .admin-page-header {
+  background: radial-gradient(ellipse at 90% 0%, rgb(34 211 238 / 13%), transparent 38%), linear-gradient(120deg, #1e1b4b, #0f172a);
+  color: #ffffff;
+}
+html[data-project-design="glass"] #root .admin-page-header {
+  background: linear-gradient(120deg, #e0e7ff, #f8fafc);
+  color: #172554;
+}
+html[data-project-design="glass"] #root .admin-page-header :is(h1, p) {
+  color: #172554;
+}
+html[data-project-design="glass"] #root .admin-page-header > div > div > div {
+  color: #4338ca;
+  border-color: rgb(99 102 241 / 20%);
+  background: rgb(99 102 241 / 8%);
+}
+html[data-project-design="minimal"] #root .admin-page-header {
+  background: var(--card);
+  color: var(--foreground);
+}
+html[data-project-design="minimal"] #root .admin-page-header :is(h1, p) {
+  color: var(--foreground);
+}
+html[data-project-design="minimal"] #root .admin-page-header > div > div > div {
+  color: var(--muted-foreground);
+  border-color: var(--border);
+  background: var(--muted);
+}
+html[data-project-design="classic"] #root .admin-page-header {
+  background: linear-gradient(120deg, #eef2ff, #ffffff);
+  color: #0f172a;
+}
+html[data-project-design="classic"] #root .admin-page-header :is(h1, p) {
+  color: #0f172a;
+}
+html[data-project-design="classic"] #root .admin-page-header > div > div > div {
+  color: #4338ca;
+  border-color: #c7d2fe;
+  background: #eef2ff;
+}
+html[data-project-design="futuristic"] #root :is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) {
+  background-color: var(--card);
+}
