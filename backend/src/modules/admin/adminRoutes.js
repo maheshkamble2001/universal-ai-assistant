@@ -729,9 +729,42 @@ router.post(
       });
     }
   }
+
 );
 
-// AI provider management permission check
+// Independent live test for the Gemini Knowledge Embeddings setup.
+router.post(
+  "/provider-setups/google-gemini/embedding-test",
+  requirePermission("ai.providers.manage"),
+  async (req, res) => {
+    const suppliedApiKey = typeof req.body?.apiKey === "string" ? req.body.apiKey.trim() : "";
+    const apiKey = suppliedApiKey || process.env.GEMINI_API_KEY?.trim();
+    const model = typeof req.body?.model === "string" && req.body.model.trim()
+      ? req.body.model.trim()
+      : process.env.GEMINI_EMBEDDING_MODEL?.trim() || "gemini-embedding-001";
+    const dimensions = Number(req.body?.dimensions ?? process.env.GEMINI_EMBEDDING_DIMENSIONS ?? 768);
+    if (suppliedApiKey.length > 4096 || model.length > 200 || !Number.isSafeInteger(dimensions) || dimensions < 128 || dimensions > 3072) {
+      return res.status(400).json({ success: false, message: "Invalid API key, embedding model, or dimensions." });
+    }
+    if (!apiKey) return res.status(409).json({ success: false, message: "Gemini API key is not configured.", data: { runningStatus: "NOT_CONFIGURED" } });
+    try {
+      const provider = createGeminiEmbeddingProvider({ enabled: true, apiKey, model, dimensions });
+      const vector = await Promise.race([
+        provider.embed("Provider setup test: generate a short sample embedding.", "RETRIEVAL_QUERY"),
+        new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error("Embedding test timed out."), { code: "ETIMEDOUT" })), 20000)),
+      ]);
+      const data = { runningStatus: "RUNNING", model, dimensions: vector.length, vectorValid: vector.length === dimensions && vector.every(Number.isFinite), testedAt: new Date().toISOString() };
+      recordAuditEvent({ actorUserId: req.user.id, action: "AI_PROVIDER_EMBEDDING_TESTED", entityType: "AI_PROVIDER_SETUP", entityId: "google-gemini-embeddings", metadata: { runningStatus: data.runningStatus, model, dimensions, keySource: suppliedApiKey ? "temporary_request" : "environment" } });
+      return res.status(200).json({ success: true, message: "Gemini embedding generation succeeded.", data });
+    } catch (error) {
+      const statusCode = error.code === "ETIMEDOUT" ? 504 : 502;
+      recordAuditEvent({ actorUserId: req.user.id, action: "AI_PROVIDER_EMBEDDING_TEST_FAILED", entityType: "AI_PROVIDER_SETUP", entityId: "google-gemini-embeddings", metadata: { errorName: error.name || "Error", statusCode } });
+      return res.status(statusCode).json({ success: false, message: error.code === "ETIMEDOUT" ? "Gemini embedding test timed out." : "Gemini embedding generation failed. Check key, model, dimensions, quota and network.", data: { runningStatus: "NOT_REACHABLE" } });
+    }
+  }
+);
+
+ck
 router.get(
   "/ai-providers",
   requirePermission("ai.providers.manage"),
