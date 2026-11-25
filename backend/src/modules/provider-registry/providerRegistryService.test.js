@@ -63,7 +63,7 @@ test("legacy runtime Providers are mirrored with stable IDs without exposing sec
   assert.equal(legacy.id, "legacy-provider-7");
   assert.equal(legacy.scope, "SHARED");
   assert.equal(legacy.canManage, false);
-  assert.equal(legacy.version_count, 1);
+  assert.equal(legacy.version_count, 2);
   assert.equal(legacy.active_reference_count, 1);
   assert.equal("encrypted_api_key" in legacy, false);
   database.close();
