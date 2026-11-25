@@ -1454,3 +1454,74 @@ html[data-project-design="futuristic"] ::-webkit-scrollbar { width: 10px; height
 html[data-project-design="glass"] ::-webkit-scrollbar { width: 9px; height: 9px; }
 html[data-project-design="minimal"] ::-webkit-scrollbar { width: 6px; height: 6px; }
 html[data-project-design="classic"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+
+
+/* Shared overlays, dialogs, drawers and reusable UI primitives */
+html[data-project-design] #root [role="dialog"] {
+  border-color: var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 24px 80px rgb(2 8 23 / 24%);
+}
+html[data-project-design] #root :is(.admin-sidebar, .admin-top-navigation, .admin-modal, .admin-drawer) {
+  border-color: var(--border);
+}
+html[data-project-design] #root :is(.admin-sidebar, .admin-top-navigation) {
+  color: var(--foreground);
+}
+html[data-project-design="futuristic"] #root [role="dialog"] {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  box-shadow: 0 28px 90px rgb(2 8 23 / 52%), 0 0 32px rgb(139 92 246 / 8%);
+}
+html[data-project-design="glass"] #root [role="dialog"] {
+  background: color-mix(in srgb, var(--card) 84%, transparent);
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: 0 24px 70px rgb(49 46 129 / 14%);
+}
+html[data-project-design="minimal"] #root [role="dialog"] {
+  box-shadow: 0 8px 24px rgb(15 23 42 / 8%);
+}
+html[data-project-design] #root .admin-sidebar nav a,
+html[data-project-design] #root .admin-sidebar nav button,
+html[data-project-design] #root .admin-top-navigation a,
+html[data-project-design] #root .admin-top-navigation summary {
+  border-radius: calc(var(--radius) * 0.75);
+}
+html[data-project-design="futuristic"] #root .admin-sidebar {
+  border-color: rgb(103 232 249 / 14%);
+  background: linear-gradient(180deg, #081426 0%, #0a192c 58%, #071321 100%);
+  color: #e8f1ff;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar :is(h1, h2, h3, p, a, button) {
+  color: inherit;
+}
+html[data-project-design="glass"] #root .admin-sidebar {
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+html[data-project-design="minimal"] #root .admin-sidebar {
+  box-shadow: none;
+}
+html[data-project-design="futuristic"] #root .admin-top-navigation {
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  backdrop-filter: blur(16px);
+}
+html[data-project-design="glass"] #root .admin-top-navigation {
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  backdrop-filter: blur(22px);
+}
+html[data-project-design="futuristic"] #root .admin-data-table tbody tr:hover {
+  background: rgb(103 232 249 / 5%);
+}
+html[data-project-design="glass"] #root .admin-data-table tbody tr:hover {
+  background: rgb(99 102 241 / 5%);
+}
+html[data-project-design] #root :is(.admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table, .login-card, .chat-composer-wrap, [role="dialog"]) {
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-project-design] #root :is(button, a, input, select, textarea, .admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table, [role="dialog"]) {
+    transition: none;
+  }
+}
