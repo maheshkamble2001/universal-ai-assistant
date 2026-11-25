@@ -166,7 +166,7 @@ test("regeneration cannot mutate shared legacy Provider references", () => {
   assert.ok(preview.keep.some((item) => item.slug === "legacy-provider-7"));
   assert.throws(
     () => deleteProviderRegistryEntry(database, user, "legacy-provider-7"),
-    /Shared Providers/,
+    /Shared runtime Providers/,
   );
   database.close();
 });
