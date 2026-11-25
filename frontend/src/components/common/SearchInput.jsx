@@ -1,4 +1,3 @@
-
 export default function SearchInput({
   value,
   onChange,
@@ -6,22 +5,22 @@ export default function SearchInput({
   label = "Search",
   disabled = false,
 }) {
+  const inputId = "admin-shared-search";
+
   return (
     <div className="w-full sm:max-w-sm">
-      <label className="mb-1.5 block text-sm font-medium text-gray-700">
+      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-foreground">
         {label}
       </label>
-
-      <div className="relative">
-        <input
-          type="search"
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
-        />
-      </div>
+      <input
+        id={inputId}
+        type="search"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50"
+      />
     </div>
   );
 }
