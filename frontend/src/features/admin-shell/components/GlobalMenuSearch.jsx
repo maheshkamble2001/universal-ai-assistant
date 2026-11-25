@@ -69,17 +69,17 @@ export default function GlobalMenuSearch() {
 
       {open && (
         <div
-          className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-slate-950/65 px-3 pb-8 pt-[9vh] backdrop-blur-sm sm:px-6 sm:pt-[12vh]"
+          className="fixed inset-0 z-[100] flex h-[100dvh] w-screen items-stretch justify-stretch overflow-hidden bg-slate-950/75 p-0 backdrop-blur-md"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}
         >
           <section
             role="dialog"
             aria-modal="true"
             aria-label="Search all menus"
-            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-card shadow-[0_24px_90px_rgba(0,0,0,0.38)] ring-1 ring-white/10"
+            className="flex h-full min-h-0 w-full max-w-none flex-col overflow-hidden rounded-none border-0 bg-card shadow-none"
           >
-            <div className="border-b border-border bg-gradient-to-r from-primary/10 via-transparent to-accent/10 px-4 pb-3 pt-4 sm:px-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="shrink-0 border-b border-border bg-gradient-to-r from-primary/10 via-transparent to-accent/10 px-4 pb-4 pt-4 sm:px-8 sm:pb-6 sm:pt-6 lg:px-12">
+              <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
@@ -96,7 +96,7 @@ export default function GlobalMenuSearch() {
                 </button>
               </div>
 
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 shadow-sm transition-all focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15">
+              <div className="mx-auto flex w-full max-w-5xl items-center gap-3 rounded-xl border border-border bg-background px-3 shadow-sm transition-all focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="h-5 w-5 shrink-0 text-primary" aria-hidden="true">
                   <circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.2 4.2" />
                 </svg>
@@ -118,21 +118,21 @@ export default function GlobalMenuSearch() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between px-4 pb-2 pt-3 sm:px-5">
+            <div className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pb-2 pt-5 sm:px-8 lg:px-12">
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{query ? "Search results" : "Suggested destinations"}</p>
               <span className="text-[10px] tabular-nums text-muted-foreground">{results.length} {results.length === 1 ? "result" : "results"}</span>
             </div>
 
-            <div className="max-h-[52vh] min-h-28 overflow-y-auto px-2 pb-3 sm:px-3">
+            <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-6 sm:px-8 lg:px-12">
               {results.length ? (
-                <div className="space-y-1">
+                <div className="mx-auto w-full max-w-5xl space-y-2">
                   {results.map((item, index) => (
                     <button
                       key={item.id}
                       type="button"
                       onMouseEnter={() => setActive(index)}
                       onClick={() => openResult(item.path)}
-                      className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all ${active === index ? "border-primary/25 bg-primary/10 shadow-sm" : "border-transparent text-foreground hover:border-border hover:bg-background"}`}
+                      className={`group flex w-full items-center gap-3 rounded-xl border px-4 py-4 text-left transition-all sm:px-5 ${active === index ? "border-primary/25 bg-primary/10 shadow-sm" : "border-transparent text-foreground hover:border-border hover:bg-background"}`}
                     >
                       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${active === index ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground group-hover:bg-accent group-hover:text-foreground"}`}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
@@ -162,7 +162,7 @@ export default function GlobalMenuSearch() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background/60 px-4 py-3 text-[10px] text-muted-foreground sm:px-5">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background/60 px-4 py-3 text-[10px] text-muted-foreground sm:px-8 lg:px-12">
               <span>Only configured and accessible routes are shown</span>
               <span className="flex items-center gap-2">
                 <span><kbd className="rounded border border-border bg-card px-1.5 py-0.5">↑</kbd> <kbd className="rounded border border-border bg-card px-1.5 py-0.5">↓</kbd> Navigate</span>
