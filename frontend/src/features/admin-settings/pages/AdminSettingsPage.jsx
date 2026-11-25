@@ -141,7 +141,7 @@ export default function AdminSettingsPage() {
 
   return (
     <AdminPageContainer className="relative">
-      <PageHeader title="Admin Settings" description="Customize the administration workspace, appearance, colors, language and interface preferences." />
+      <PageHeader title="Workspace Preferences" description="Manage the appearance and behavior of your Universal AI workspace." />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/80 p-5 shadow-sm">
         <div><p className="text-sm font-semibold text-foreground">Customization preferences</p><p className="mt-1 text-xs text-muted-foreground">Preview changes immediately. Save to keep them on this browser.</p></div>
         <div className="flex flex-wrap gap-2">
@@ -152,7 +152,7 @@ export default function AdminSettingsPage() {
         </div>
       </div>
 
-      <PageSection title="Full project Design Studio" description="One master design controls the visual language across Login, Admin, Dashboard, Chat, Knowledge, Settings, forms, cards, dialogs, navigation and scrollbars. Selecting a mode replaces the previous visual preset.">
+      <PageSection id="design" title="Full project Design Studio" description="One master design controls the visual language across Login, Admin, Dashboard, Chat, Knowledge, Settings, forms, cards, dialogs, navigation and scrollbars. Selecting a mode replaces the previous visual preset.">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { id: "futuristic", name: "Futuristic Control Room", description: "Dark navy surfaces, violet and cyan accents, luminous focus states and layered panels.", theme: "dark", style: "futuristic", primary: "#8b5cf6", accent: "#252044", background: "#080f1e", card: "#101b2d", border: "#263b55", page: "futuristic", scrollbar: "futuristic", sidebar: "dark", navbar: "glass" },
@@ -200,7 +200,7 @@ export default function AdminSettingsPage() {
         </div>
       </PageSection>
 
-      <PageSection title="Admin panel layouts" description="Choose the general workspace arrangement. Layout selection is saved as a preference.">
+      <PageSection id="layout" title="Admin panel layouts" description="Choose the general workspace arrangement. Layout selection is saved as a preference.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[["sidebar","Sidebar"],["topbar","Top navigation"],["compact","Compact spacing"],["wide","Full width"]].map(([id,label]) => (
             <button key={id} type="button" onClick={() => update("layout",id)} className={`rounded-2xl border p-4 text-left shadow-sm transition-colors ${settings.layout===id ? "border-primary bg-accent" : "border-border hover:bg-background"} disabled:cursor-not-allowed disabled:opacity-50`}>
@@ -223,7 +223,7 @@ export default function AdminSettingsPage() {
 
 
 
-      <PageSection title="Fine-tune brand colors" description="Optional color overrides for the active project-wide design. Re-select a master preset to restore its complete palette.">
+      <PageSection id="colors" title="Fine-tune brand colors" description="Optional color overrides for the active project-wide design. Re-select a master preset to restore its complete palette.">
         <div className="flex flex-wrap gap-3">{presets.map((preset)=><button key={preset.id} type="button" onClick={()=>{update("primary",preset.primary);update("accent",preset.accent);}} className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-violet-400/50 hover:bg-background text-sm text-foreground"><span className="h-5 w-5 rounded-full" style={{background:preset.primary}}/><span>{preset.label}</span></button>)}</div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {[["primary","Primary color"],["accent","Accent color"],["background","Background color"],["card","Card surface"],["border","Border color"]].map(([key,label])=><label key={key} className="text-sm font-medium text-foreground">{label}<div className="mt-2 flex items-center gap-3 rounded-lg border border-border p-2"><input aria-label={label} type="color" value={settings[key]} onChange={(e)=>update(key,e.target.value)} className="h-9 w-12 cursor-pointer border-0 bg-transparent"/><code className="text-xs text-muted-foreground">{settings[key]}</code></div></label>)}
@@ -231,7 +231,7 @@ export default function AdminSettingsPage() {
         <div className="mt-4 rounded-2xl border border-border bg-card/70 p-5" style={{background:settings.background}}><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold" style={{color:settings.theme==="dark"?"#f8fafc":"#0f172a"}}>Live color preview</p><p className="mt-1 text-xs" style={{color:settings.theme==="dark"?"#cbd5e1":"#475569"}}>Sample card and action button</p></div><button type="button" className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{background:settings.primary}}>Primary action</button></div></div>
       </PageSection>
 
-      <PageSection title="Language & typography" description="Set the preferred interface language and text scale. Full translation coverage will be added in the localization phase.">
+      <PageSection id="language" title="Language & typography" description="Set the preferred interface language and text scale. Full translation coverage will be added in the localization phase.">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-foreground">Admin interface language<select value={settings.language} onChange={(e)=>update("language",e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></label>
           <label className="text-sm font-medium text-foreground">Text size<select value={settings.fontSize} onChange={(e)=>update("fontSize",e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
@@ -241,7 +241,7 @@ export default function AdminSettingsPage() {
 
       {feedback && <p role="status" className="mb-4 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{feedback}</p>}
 
-      <PageSection title="Page-wise layout presets" description="Choose an independent content layout for each existing Admin page. This does not change access permissions.">
+      <PageSection id="page-layouts" title="Page-wise layout presets" description="Choose an independent content layout for each existing Admin page. This does not change access permissions.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {adminNavigation.flatMap((section) => [section, ...(section.children || [])]).filter((item) => item.path).map((item) => (
             <label key={item.path} className="rounded-2xl border border-border bg-card/80 p-4 text-sm font-medium text-foreground">
@@ -256,17 +256,17 @@ export default function AdminSettingsPage() {
 
 
 
-      <PageSection title="User dashboard design" description="Choose a preferred dashboard presentation preset for the user workspace.">
+      <PageSection id="dashboard" title="User dashboard design" description="Choose a preferred dashboard presentation preset for the user workspace.">
         <div className="grid gap-3 sm:grid-cols-3">
           {["cards","analytics","minimal","focus","workspace","compact"].map((design) => <button key={design} type="button" onClick={() => update("userDashboardDesign", design)} className={`rounded-xl border p-4 text-left capitalize ${settings.userDashboardDesign === design ? "border-primary bg-accent text-accent-foreground" : "border-border text-foreground"}`}><span className="block text-sm font-semibold">{design}</span><span className="mt-1 block text-xs opacity-70">{design === "analytics" ? "Charts and metrics first" : design === "minimal" ? "Clean, reduced interface" : design === "focus" ? "Task-focused workspace" : design === "workspace" ? "Panel-based workspace" : design === "compact" ? "Dense information layout" : "Card-based dashboard"}</span></button>)}
         </div>
       </PageSection>
 
-      <PageSection title="Menu & submenu manager" description="Reorder or hide sidebar menus and submenu entries. Route permissions remain unchanged.">
+      <PageSection id="navigation" title="Menu & submenu manager" description="Reorder or hide sidebar menus and submenu entries. Route permissions remain unchanged.">
         <MenuManager onChange={() => setSaved(false)} />
       </PageSection>
 
-      <PageSection title="Other preferences" description="Additional workspace behavior settings.">
+      <PageSection id="preferences" title="Other preferences" description="Additional workspace behavior settings.">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-border bg-background/60 p-4"><p className="text-sm font-semibold text-foreground">Settings storage</p><p className="mt-1 text-xs text-muted-foreground">Browser local storage on this device</p></div>
           <div className="rounded-xl border border-border bg-background/60 p-4"><p className="text-sm font-semibold text-foreground">Access control</p><p className="mt-1 text-xs text-muted-foreground">Page is inside the existing Master Admin protected routes</p></div>
