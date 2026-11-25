@@ -69,6 +69,20 @@ test("legacy runtime Providers are mirrored with stable IDs without exposing sec
   database.close();
 });
 
+test("shared runtime Provider details remain read-only, including for Master Admin", () => {
+  const database = setup();
+  syncLegacyProviders(database);
+  const masterAdmin = { id: 1, isMasterAdmin: true };
+  const details = getProviderRegistryDetails(database, "legacy-provider-7", masterAdmin);
+  assert.equal(details.scope, "SHARED");
+  assert.equal(details.canManage, false);
+  assert.throws(
+    () => deleteProviderVersion(database, masterAdmin, "legacy-provider-7", "legacy-gemini-api-7"),
+    /Shared runtime Providers are read-only/,
+  );
+  database.close();
+});
+
 test("users can create and update their own Providers and Versions", () => {
   const database = setup();
   const provider = createProviderRegistryEntry(database, user, {
