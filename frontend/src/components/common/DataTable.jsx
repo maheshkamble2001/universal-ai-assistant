@@ -10,7 +10,7 @@ export default function DataTable({
   const columnCount = Math.max(columns.length, 1);
 
   return (
-    <div className="w-full overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
+    <div className="admin-data-table w-full overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
       <table
         className="w-full min-w-max text-left text-sm"
         aria-busy={loading}
