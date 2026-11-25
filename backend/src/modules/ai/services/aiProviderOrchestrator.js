@@ -23,7 +23,7 @@ function buildResponsePreferenceInstructions(preferences = {}) {
     standard: "Use a standard level of explanation.",
     deep: "Explain the reasoning, relevant trade-offs and practical steps in depth.",
   }[preferences.responseDetail] || "";
-  return [style, detail].filter(Boolean).join("\\n");
+  return [style, detail].filter(Boolean).join("\n");
 }
 
 
@@ -232,6 +232,7 @@ export function createAIProviderOrchestrator({
         conversationMessages,
         responseLanguage,
         knowledgeContext,
+        responsePreferences,
       );
 
       if (result.success) {
