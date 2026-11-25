@@ -137,15 +137,15 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <AdminPageContainer>
+    <AdminPageContainer className="relative">
       <PageHeader title="Admin Settings" description="Customize the administration workspace, appearance, colors, language and interface preferences." />
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/80 p-5 shadow-sm">
         <div><p className="text-sm font-semibold text-foreground">Customization preferences</p><p className="mt-1 text-xs text-muted-foreground">Preview changes immediately. Save to keep them on this browser.</p></div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={exportSettings} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Export JSON</button>
-          <label className="cursor-pointer rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Import JSON<input type="file" accept="application/json,.json" onChange={importSettings} className="sr-only" /></label>
-          <button type="button" onClick={resetSettings} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-background">Reset</button>
-          <button type="button" onClick={saveSettings} disabled={saved} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{saved ? "Saved" : "Save settings"}</button>
+          <button type="button" onClick={exportSettings} className="rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-violet-400/50 hover:bg-background text-sm font-medium text-foreground hover:bg-background">Export JSON</button>
+          <label className="cursor-pointer rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-violet-400/50 hover:bg-background text-sm font-medium text-foreground hover:bg-background">Import JSON<input type="file" accept="application/json,.json" onChange={importSettings} className="sr-only" /></label>
+          <button type="button" onClick={resetSettings} className="rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-violet-400/50 hover:bg-background text-sm font-medium text-foreground hover:bg-background">Reset</button>
+          <button type="button" onClick={saveSettings} disabled={saved} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-primary-foreground">{saved ? "Saved" : "Save settings"}</button>
         </div>
       </div>
 
@@ -165,7 +165,7 @@ export default function AdminSettingsPage() {
                 border: template.border,
               });
               setSaved(false);
-            }} className={`overflow-hidden rounded-xl border text-left transition-all ${settings.designTemplate === template.id ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary"}`}>
+            }} className={`overflow-hidden rounded-2xl border text-left shadow-sm transition-all hover:-translate-y-0.5 ${settings.designTemplate === template.id ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary"}`}>
               <div className="flex h-20 items-center gap-2 p-3" style={{ background: template.background }}>
                 <div className="h-full w-1/4 rounded-md border" style={{ background: template.card, borderColor: template.border }} />
                 <div className="flex flex-1 flex-col gap-2">
@@ -187,7 +187,7 @@ export default function AdminSettingsPage() {
       <PageSection title="Admin panel layouts" description="Choose the general workspace arrangement. Layout selection is saved as a preference.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[["sidebar","Sidebar"],["topbar","Top navigation"],["compact","Compact spacing"],["wide","Full width"]].map(([id,label]) => (
-            <button key={id} type="button" onClick={() => update("layout",id)} className={`rounded-xl border p-4 text-left transition-colors ${settings.layout===id ? "border-primary bg-accent" : "border-border hover:bg-background"} disabled:cursor-not-allowed disabled:opacity-50`}>
+            <button key={id} type="button" onClick={() => update("layout",id)} className={`rounded-2xl border p-4 text-left shadow-sm transition-colors ${settings.layout===id ? "border-primary bg-accent" : "border-border hover:bg-background"} disabled:cursor-not-allowed disabled:opacity-50`}>
               <div className="mb-3 flex h-16 items-center gap-2 rounded-lg bg-background p-2">
                 {id === "sidebar" && <><span className="h-full w-1/4 rounded bg-primary/30"/><span className="h-3 flex-1 rounded bg-muted"/></>}
                 {id === "topbar" && <span className="h-3 w-full rounded bg-primary/30"/>}
@@ -200,29 +200,29 @@ export default function AdminSettingsPage() {
           ))}
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-foreground">Sidebar position<select value={settings.sidebarPosition} onChange={(e)=>update("sidebarPosition",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="left">Left</option><option value="right">Right</option></select></label>
-          <label className="text-sm font-medium text-foreground">Interface density<select value={settings.density} onChange={(e)=>update("density",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="comfortable">Comfortable</option><option value="compact">Compact</option><option value="spacious">Spacious</option></select></label>
+          <label className="text-sm font-medium text-foreground">Sidebar position<select value={settings.sidebarPosition} onChange={(e)=>update("sidebarPosition",e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15"><option value="left">Left</option><option value="right">Right</option></select></label>
+          <label className="text-sm font-medium text-foreground">Interface density<select value={settings.density} onChange={(e)=>update("density",e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15"><option value="comfortable">Comfortable</option><option value="compact">Compact</option><option value="spacious">Spacious</option></select></label>
         </div>
       </PageSection>
 
       <PageSection title="Themes" description="Select a light or dark appearance for the admin workspace.">
         <div className="flex flex-wrap gap-3">
-          {[["light","Light"],["dark","Dark"]].map(([id,label])=><button key={id} type="button" onClick={()=>update("theme",id)} className={`rounded-xl border px-5 py-4 text-sm font-semibold ${settings.theme===id ? "border-primary bg-accent text-accent-foreground" : "border-border text-foreground"}`}>{label} theme</button>)}
+          {[["light","Light"],["dark","Dark"]].map(([id,label])=><button key={id} type="button" onClick={()=>update("theme",id)} className={`rounded-2xl border px-5 py-4 text-sm font-semibold transition hover:-translate-y-0.5 ${settings.theme===id ? "border-primary bg-accent text-accent-foreground" : "border-border text-foreground"}`}>{label} theme</button>)}
         </div>
       </PageSection>
 
       <PageSection title="Color combinations" description="Choose a preset or customize the main interface colors.">
-        <div className="flex flex-wrap gap-3">{presets.map((preset)=><button key={preset.id} type="button" onClick={()=>{update("primary",preset.primary);update("accent",preset.accent);}} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-foreground"><span className="h-5 w-5 rounded-full" style={{background:preset.primary}}/><span>{preset.label}</span></button>)}</div>
+        <div className="flex flex-wrap gap-3">{presets.map((preset)=><button key={preset.id} type="button" onClick={()=>{update("primary",preset.primary);update("accent",preset.accent);}} className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-violet-400/50 hover:bg-background text-sm text-foreground"><span className="h-5 w-5 rounded-full" style={{background:preset.primary}}/><span>{preset.label}</span></button>)}</div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {[["primary","Primary color"],["accent","Accent color"],["background","Background color"],["card","Card surface"],["border","Border color"]].map(([key,label])=><label key={key} className="text-sm font-medium text-foreground">{label}<div className="mt-2 flex items-center gap-3 rounded-lg border border-border p-2"><input aria-label={label} type="color" value={settings[key]} onChange={(e)=>update(key,e.target.value)} className="h-9 w-12 cursor-pointer border-0 bg-transparent"/><code className="text-xs text-muted-foreground">{settings[key]}</code></div></label>)}
         </div>
-        <div className="mt-4 rounded-xl border border-border p-4" style={{background:settings.background}}><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold" style={{color:settings.theme==="dark"?"#f8fafc":"#0f172a"}}>Live color preview</p><p className="mt-1 text-xs" style={{color:settings.theme==="dark"?"#cbd5e1":"#475569"}}>Sample card and action button</p></div><button type="button" className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{background:settings.primary}}>Primary action</button></div></div>
+        <div className="mt-4 rounded-2xl border border-border bg-card/70 p-5" style={{background:settings.background}}><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold" style={{color:settings.theme==="dark"?"#f8fafc":"#0f172a"}}>Live color preview</p><p className="mt-1 text-xs" style={{color:settings.theme==="dark"?"#cbd5e1":"#475569"}}>Sample card and action button</p></div><button type="button" className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{background:settings.primary}}>Primary action</button></div></div>
       </PageSection>
 
       <PageSection title="Language & typography" description="Set the preferred interface language and text scale. Full translation coverage will be added in the localization phase.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-foreground">Admin interface language<select value={settings.language} onChange={(e)=>update("language",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></label>
-          <label className="text-sm font-medium text-foreground">Text size<select value={settings.fontSize} onChange={(e)=>update("fontSize",e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+          <label className="text-sm font-medium text-foreground">Admin interface language<select value={settings.language} onChange={(e)=>update("language",e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></label>
+          <label className="text-sm font-medium text-foreground">Text size<select value={settings.fontSize} onChange={(e)=>update("fontSize",e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
         </div>
         <p className="mt-3 rounded-lg bg-background p-3 text-xs text-muted-foreground">English, Marathi and Hindi navigation labels are available. Other page-specific content will be progressively translated as each feature module is localized.</p>
       </PageSection>
@@ -232,7 +232,7 @@ export default function AdminSettingsPage() {
       <PageSection title="Page-wise layout presets" description="Choose an independent content layout for each existing Admin page. This does not change access permissions.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {adminNavigation.flatMap((section) => [section, ...(section.children || [])]).filter((item) => item.path).map((item) => (
-            <label key={item.path} className="rounded-xl border border-border bg-card p-3 text-sm font-medium text-foreground">
+            <label key={item.path} className="rounded-2xl border border-border bg-card/80 p-4 text-sm font-medium text-foreground">
               <span className="block">{settings.menuLabels?.[item.id] || item.label}</span>
               <select value={settings.pageLayoutPresets?.[item.path] || "standard"} onChange={(event) => update("pageLayoutPresets", { ...(settings.pageLayoutPresets || {}), [item.path]: event.target.value })} className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2">
                 <option value="standard">Standard</option><option value="wide">Wide workspace</option><option value="compact">Compact workspace</option><option value="comfortable">Comfortable spacing</option><option value="focus">Focus mode</option>
@@ -245,19 +245,19 @@ export default function AdminSettingsPage() {
       <PageSection title="Sidebar & Navbar design studio" description="Select distinct navigation presentation styles. These styles are applied to the actual Admin navigation.">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-foreground">Sidebar design
-            <select value={settings.sidebarStyle || "elevated"} onChange={(event) => update("sidebarStyle", event.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2">
+            <select value={settings.sidebarStyle || "elevated"} onChange={(event) => update("sidebarStyle", event.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15">
               <option value="elevated">Elevated panel</option><option value="minimal">Minimal clean</option><option value="dark">Dark contrast</option><option value="glass">Glass effect</option><option value="gradient">Gradient brand</option>
             </select>
           </label>
           <label className="text-sm font-medium text-foreground">Navbar design
-            <select value={settings.navbarStyle || "floating"} onChange={(event) => update("navbarStyle", event.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2">
+            <select value={settings.navbarStyle || "floating"} onChange={(event) => update("navbarStyle", event.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15">
               <option value="floating">Floating toolbar</option><option value="minimal">Minimal line</option><option value="solid">Solid surface</option><option value="glass">Glass toolbar</option><option value="pill">Pill navigation</option>
             </select>
           </label>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-border p-4" data-sidebar-preview={settings.sidebarStyle}><p className="text-xs font-semibold text-muted-foreground">SIDEBAR PREVIEW</p><div className="mt-3 space-y-2"><div className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">◫ Overview</div><div className="rounded-lg px-3 py-2 text-sm text-foreground">⚙ Settings</div><div className="rounded-lg px-3 py-2 text-sm text-muted-foreground">♙ Users</div></div></div>
-          <div className="rounded-xl border border-border p-4" data-navbar-preview={settings.navbarStyle}><p className="text-xs font-semibold text-muted-foreground">NAVBAR PREVIEW</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">Overview</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">AI</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">Users</span></div></div>
+          <div className="rounded-2xl border border-border bg-card/70 p-5" data-sidebar-preview={settings.sidebarStyle}><p className="text-xs font-semibold text-muted-foreground">SIDEBAR PREVIEW</p><div className="mt-3 space-y-2"><div className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">◫ Overview</div><div className="rounded-lg px-3 py-2 text-sm text-foreground">⚙ Settings</div><div className="rounded-lg px-3 py-2 text-sm text-muted-foreground">♙ Users</div></div></div>
+          <div className="rounded-2xl border border-border bg-card/70 p-5" data-navbar-preview={settings.navbarStyle}><p className="text-xs font-semibold text-muted-foreground">NAVBAR PREVIEW</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">Overview</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">AI</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">Users</span></div></div>
         </div>
       </PageSection>
 
@@ -273,8 +273,8 @@ export default function AdminSettingsPage() {
 
       <PageSection title="Other preferences" description="Additional workspace behavior settings.">
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border border-border p-3"><p className="text-sm font-semibold text-foreground">Settings storage</p><p className="mt-1 text-xs text-muted-foreground">Browser local storage on this device</p></div>
-          <div className="rounded-lg border border-border p-3"><p className="text-sm font-semibold text-foreground">Access control</p><p className="mt-1 text-xs text-muted-foreground">Page is inside the existing Master Admin protected routes</p></div>
+          <div className="rounded-xl border border-border bg-background/60 p-4"><p className="text-sm font-semibold text-foreground">Settings storage</p><p className="mt-1 text-xs text-muted-foreground">Browser local storage on this device</p></div>
+          <div className="rounded-xl border border-border bg-background/60 p-4"><p className="text-sm font-semibold text-foreground">Access control</p><p className="mt-1 text-xs text-muted-foreground">Page is inside the existing Master Admin protected routes</p></div>
         </div>
       </PageSection>
     </AdminPageContainer>
