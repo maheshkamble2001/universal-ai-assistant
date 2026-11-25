@@ -57,8 +57,23 @@ export default function AdminLayout() {
             </div>
           </div>
           <div className="ml-3 flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-            <button type="button" onClick={toggleTheme} className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-background" aria-label="Toggle color theme">
-              {theme === "dark" ? (settings.language === "mr" ? "लाइट मोड" : settings.language === "hi" ? "लाइट मोड" : "Light mode") : (settings.language === "mr" ? "डार्क मोड" : settings.language === "hi" ? "डार्क मोड" : "Dark mode")}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+            >
+              {theme === "dark" ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                  <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" />
+                </svg>
+              )}
             </button>
             <GlobalMenuSearch />
             <details className="relative">
