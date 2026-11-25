@@ -236,8 +236,8 @@ export default function AIProfilesPage() {
       label: "Profile",
       render: (profile) => (
         <div>
-          <p className="font-semibold text-gray-900">{profile.name}</p>
-          <p className="text-xs text-gray-500">{profile.model}</p>
+          <p className="font-semibold text-foreground">{profile.name}</p>
+          <p className="text-xs text-muted-foreground">{profile.model}</p>
         </div>
       ),
     },
@@ -303,7 +303,7 @@ export default function AIProfilesPage() {
                 setShowForm((current) => !current);
                 setNotice(null);
               }}
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+              className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white hover:opacity-90"
             >
               {showForm ? "Cancel" : "Add Profile"}
             </button>
@@ -312,7 +312,7 @@ export default function AIProfilesPage() {
               type="button"
               onClick={refresh}
               disabled={loading || saving || actionId !== null}
-              className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
             >
               Refresh
             </button>
@@ -323,25 +323,25 @@ export default function AIProfilesPage() {
       {showForm && (
         <form
           onSubmit={handleCreateProfile}
-          className="space-y-5 rounded-xl border border-gray-200 bg-white p-5"
+          className="space-y-5 rounded-2xl border border-border bg-card/90 p-5 shadow-sm"
         >
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">
+            <h2 className="text-lg font-semibold text-foreground">
               Create AI Profile
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               New profiles are disabled until you enable them.
             </p>
           </div>
 
           {optionsLoading ? (
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               Loading workspaces and providers...
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
                   Workspace
                 </label>
                 <select
@@ -366,7 +366,7 @@ export default function AIProfilesPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
                   Enabled AI Provider
                 </label>
                 <select
@@ -391,7 +391,7 @@ export default function AIProfilesPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
                   Profile Name
                 </label>
                 <input
@@ -407,7 +407,7 @@ export default function AIProfilesPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
                   Model
                 </label>
                 <input
@@ -422,7 +422,7 @@ export default function AIProfilesPage() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
                   System Instructions
                 </label>
                 <textarea
@@ -434,7 +434,7 @@ export default function AIProfilesPage() {
                   placeholder="Describe how this AI profile should respond..."
                   className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
                 />
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Maximum 10,000 characters.
                 </p>
               </div>
@@ -450,7 +450,7 @@ export default function AIProfilesPage() {
                 workspaces.length === 0 ||
                 providers.length === 0
               }
-              className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Profile"}
             </button>
@@ -476,7 +476,7 @@ export default function AIProfilesPage() {
             setPage(1);
           }}
           placeholder="Search profiles, models, workspaces..."
-          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm sm:max-w-md"
+          className="w-full rounded-xl border border-border bg-background bg-card px-3 py-2.5 text-sm sm:max-w-md"
         />
       </div>
 
@@ -485,7 +485,7 @@ export default function AIProfilesPage() {
           role="status"
           className={`rounded-lg border p-3 text-sm ${
             notice.type === "success"
-              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+              ? "border-emerald-500/25 bg-emerald-500/100/10 text-emerald-600 dark:text-emerald-300"
               : "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-300"
           }`}
         >
@@ -493,7 +493,7 @@ export default function AIProfilesPage() {
         </div>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <DataTable
           columns={columns}
           data={profiles}
@@ -515,7 +515,7 @@ export default function AIProfilesPage() {
         />
       </section>
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-muted-foreground">
         Profiles store configuration only. Actual AI chat integration with a
         selected profile is a separate implementation step.
       </p>
