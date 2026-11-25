@@ -11,6 +11,22 @@ const RESPONSE_LANGUAGE_INSTRUCTIONS = {
   hi: "Always respond in Hindi (हिन्दी), regardless of the language used by the user.",
 };
 
+function buildResponsePreferenceInstructions(preferences = {}) {
+  const style = {
+    concise: "Prefer concise, direct answers. Avoid unnecessary repetition.",
+    detailed: "Give thorough explanations with useful context and examples.",
+    friendly: "Use a warm, approachable and supportive tone while staying accurate.",
+    balanced: "Use a balanced tone and level of detail appropriate to the request.",
+  }[preferences.responseStyle] || "";
+  const detail = {
+    brief: "Keep the response brief unless safety or correctness requires more detail.",
+    standard: "Use a standard level of explanation.",
+    deep: "Explain the reasoning, relevant trade-offs and practical steps in depth.",
+  }[preferences.responseDetail] || "";
+  return [style, detail].filter(Boolean).join("\\n");
+}
+
+
 async function sendGeminiMessage(
   GeminiClient,
   timeoutMs,
@@ -20,6 +36,7 @@ async function sendGeminiMessage(
   conversationMessages = [],
   responseLanguage = "auto",
   knowledgeContext = "",
+  responsePreferences = {},
 ) {
   let timeout;
 
@@ -48,6 +65,7 @@ async function sendGeminiMessage(
           {
             text: [
               RESPONSE_LANGUAGE_INSTRUCTIONS[responseLanguage] || RESPONSE_LANGUAGE_INSTRUCTIONS.auto,
+              buildResponsePreferenceInstructions(responsePreferences),
               typeof knowledgeContext === "string" ? knowledgeContext.trim() : "",
             ].filter(Boolean).join("\n\n"),
           },
@@ -169,6 +187,7 @@ export function createAIProviderOrchestrator({
     conversationMessages = [],
     responseLanguage = "auto",
     knowledgeContext = "",
+    responsePreferences = {},
   ) {
     // An explicitly selected profile must use only its configured provider.
     if (profile) {
@@ -176,7 +195,7 @@ export function createAIProviderOrchestrator({
         profile,
         message,
         profile.model,
-        [profile.system_instructions, knowledgeContext].filter((value) => typeof value === "string" && value.trim()).join("\n\n"),
+        [profile.system_instructions, buildResponsePreferenceInstructions(responsePreferences), knowledgeContext].filter((value) => typeof value === "string" && value.trim()).join("\n\n"),
         conversationMessages,
         responseLanguage,
       );
@@ -237,7 +256,7 @@ export function createAIProviderOrchestrator({
       provider,
       message,
       undefined,
-      knowledgeContext,
+      [buildResponsePreferenceInstructions(responsePreferences), knowledgeContext].filter(Boolean).join("\n\n"),
       conversationMessages,
       responseLanguage,
     );
