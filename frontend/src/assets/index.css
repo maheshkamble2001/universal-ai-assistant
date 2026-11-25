@@ -773,3 +773,227 @@ html[data-design-style="futuristic"] .login-card .error-message {
     transition: none;
   }
 }
+
+
+/* Final integration — futuristic user chat workspace.
+   Presentation only: encrypted transport, history, profile selection and message handlers stay unchanged. */
+html[data-design-style="futuristic"] .chat-workspace {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 78% 0%, color-mix(in srgb, var(--chat-primary) 9%, transparent), transparent 36%),
+    var(--chat-background, var(--background));
+  color: var(--foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar {
+  position: relative;
+  z-index: 2;
+  width: 18rem;
+  border-right: 1px solid rgb(103 232 249 / 13%);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(139 92 246 / 15%), transparent 38%),
+    linear-gradient(180deg, #081426 0%, #0a192c 58%, #071321 100%);
+  color: #e8f1ff;
+  box-shadow: 14px 0 42px rgb(2 8 23 / 18%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .chat-divider {
+  border-color: rgb(148 163 184 / 15%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar h1 {
+  color: #f1f5ff;
+  letter-spacing: -0.025em;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .bg-indigo-600 {
+  border: 1px solid rgb(196 181 253 / 32%);
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5 58%, #0891b2);
+  color: #fff;
+  box-shadow: 0 0 22px rgb(139 92 246 / 24%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar button {
+  border-color: rgb(148 163 184 / 22%);
+  color: #e8f1ff;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar button:hover:not(:disabled) {
+  border-color: rgb(103 232 249 / 35%);
+  background: rgb(34 211 238 / 9%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group {
+  border: 1px solid transparent;
+  color: #c3d2e6;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group:hover,
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group:focus-within {
+  border-color: rgb(103 232 249 / 16%);
+  background: rgb(30 55 82 / 72%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group [aria-label="Delete conversation"],
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group button {
+  color: #91a8c4;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header {
+  position: relative;
+  z-index: 1;
+  min-height: 5rem;
+  border-color: var(--chat-border);
+  background: color-mix(in srgb, var(--chat-card) 92%, transparent);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 6%);
+  backdrop-filter: blur(18px);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header h2 {
+  color: var(--foreground);
+  letter-spacing: -0.025em;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header label {
+  color: var(--muted-foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header select {
+  min-height: 2.6rem;
+  border: 1px solid var(--chat-border);
+  border-radius: 0.75rem;
+  background: var(--chat-card);
+  color: var(--foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header select:focus {
+  border-color: var(--chat-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--chat-primary) 18%, transparent);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-messages {
+  scrollbar-color: color-mix(in srgb, var(--chat-primary) 45%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-message-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-message-bubble {
+  border-radius: 1.15rem;
+  box-shadow: 0 8px 26px rgb(15 23 42 / 5%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-message-user {
+  border: 1px solid color-mix(in srgb, var(--chat-primary) 35%, transparent);
+  background: linear-gradient(125deg, var(--chat-primary), color-mix(in srgb, var(--chat-primary) 65%, #22d3ee));
+  color: #fff;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--chat-primary) 18%, transparent);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-message-assistant {
+  border-color: var(--chat-border);
+  background: var(--chat-card);
+  color: var(--foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-source-card {
+  flex: 0 0 calc(100% - 3rem);
+  margin-left: 3rem;
+  border-color: color-mix(in srgb, var(--chat-primary) 24%, var(--chat-border));
+  background: color-mix(in srgb, var(--chat-primary) 5%, var(--chat-card));
+  color: var(--muted-foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-source-card p {
+  color: var(--foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-thinking {
+  border-color: var(--chat-border);
+  background: var(--chat-card);
+  color: var(--muted-foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-footer {
+  border-color: var(--chat-border);
+  background: color-mix(in srgb, var(--chat-card) 94%, transparent);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-composer-wrap {
+  border: 1px solid var(--chat-border);
+  border-radius: 1.2rem;
+  background: var(--chat-card);
+  box-shadow: 0 10px 34px rgb(15 23 42 / 7%);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-composer-wrap:focus-within {
+  border-color: var(--chat-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--chat-primary) 14%, transparent), 0 12px 34px rgb(15 23 42 / 8%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-composer {
+  color: var(--foreground);
+  line-height: 1.6;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-composer::placeholder {
+  color: var(--muted-foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-send-button {
+  min-width: 5.5rem;
+  border: 1px solid color-mix(in srgb, var(--chat-primary) 35%, transparent);
+  background: linear-gradient(110deg, var(--chat-primary), color-mix(in srgb, var(--chat-primary) 58%, #0891b2));
+  color: #fff;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--chat-primary) 20%, transparent);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-send-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+html[data-design-style="futuristic"] .chat-workspace :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--uaa-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  html[data-design-style="futuristic"] .chat-workspace .chat-sidebar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(19rem, 88vw);
+    min-height: 100%;
+    box-shadow: 18px 0 55px rgb(2 8 23 / 42%);
+  }
+  html[data-design-style="futuristic"] .chat-workspace > main {
+    width: 100%;
+    min-width: 0;
+  }
+  html[data-design-style="futuristic"] .chat-workspace .chat-header {
+    padding: 0.85rem 1rem;
+  }
+  html[data-design-style="futuristic"] .chat-workspace .chat-message-bubble {
+    max-width: calc(100vw - 5.5rem);
+  }
+  html[data-design-style="futuristic"] .chat-workspace .chat-footer {
+    padding: 0.75rem;
+  }
+  html[data-design-style="futuristic"] .chat-workspace .chat-send-button {
+    min-width: 4.25rem;
+    padding-inline: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design-style="futuristic"] .chat-workspace :is(button, .chat-composer-wrap, .chat-message-bubble) {
+    transition: none;
+  }
+}
