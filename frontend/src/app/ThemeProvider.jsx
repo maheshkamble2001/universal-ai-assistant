@@ -42,8 +42,11 @@ export const defaultAdminSettings = {
 function readInitialSettings() {
   if (typeof window === "undefined") return defaultAdminSettings;
   try {
-    const stored = JSON.parse(window.localStorage.getItem(getSettingsKey()) || "{}");
-    const theme = window.localStorage.getItem(THEME_KEY);
+    const settingsKey = getSettingsKey();
+    const stored = JSON.parse(window.localStorage.getItem(settingsKey) || "{}");
+    // The legacy shared theme key is only used for anonymous sessions.
+    // Authenticated accounts must never inherit another user's appearance.
+    const theme = settingsKey === SETTINGS_KEY ? window.localStorage.getItem(THEME_KEY) : null;
     const designId = ["futuristic", "glass", "minimal", "classic"].includes(stored.projectDesign)
       ? stored.projectDesign
       : "futuristic";
@@ -98,7 +101,9 @@ export default function ThemeProvider({ children }) {
   useEffect(() => {
     applyAdminSettings(settings);
     try {
-      window.localStorage.setItem(THEME_KEY, settings.theme);
+      if (getSettingsKey() === SETTINGS_KEY) {
+        window.localStorage.setItem(THEME_KEY, settings.theme);
+      }
       window.localStorage.setItem(getSettingsKey(), JSON.stringify(settings));
     } catch {
       // Keep the selected appearance for the current session.
