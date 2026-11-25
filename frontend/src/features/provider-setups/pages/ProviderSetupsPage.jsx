@@ -60,7 +60,6 @@ export default function ProviderSetupsPage() {
   const [scan, setScan] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState("");
-  const [showCode, setShowCode] = useState({});
 
   async function runSetupTest() {
     setScanning(true);
@@ -148,11 +147,11 @@ export default function ProviderSetupsPage() {
               </div>
               <div>
                 <p className="text-xs font-medium text-muted-foreground">Configuration</p>
-                <div className="mt-1"><Status>Not verified</Status></div>
+                <div className="mt-1"><Status tone={scan?.status?.configured ? "success" : "warning"}>{scan?.status?.configured ? "Configured (key presence only)" : "Not verified"}</Status></div>
               </div>
               <div>
                 <p className="text-xs font-medium text-muted-foreground">Code Integration</p>
-                <div className="mt-1"><Status tone="success">Detected</Status></div>
+                <div className="mt-1"><Status tone={scan?.status?.codeDetected === false ? "warning" : "success"}>{scan?.status?.codeDetected === false ? "Not detected" : "Detected in repository"}</Status></div>
               </div>
               <div className="sm:col-span-2">
                 <p className="text-xs font-medium text-muted-foreground">Testing</p>
@@ -188,7 +187,7 @@ export default function ProviderSetupsPage() {
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
-              <button type="button" onClick={() => setShowCode((current) => ({ ...current, [setup.id]: !current[setup.id] }))} className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">{showCode[setup.id] ? "Hide Code" : "View Code"}</button>
+              <a href={`https://github.com/maheshkamble2001/universal-ai-assistant/blob/architecture-improvement/${setup.code[0]}`} target="_blank" rel="noreferrer" className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">View Code</a>
               <button type="button" onClick={runSetupTest} disabled={scanning} className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{scanning ? "Testing..." : "Test Setup Status"}</button>
               <a href={setup.url} target="_blank" rel="noreferrer" className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">
                 Official Docs
@@ -211,7 +210,7 @@ export default function ProviderSetupsPage() {
                 </div>
               </details>
             </div>
-            {showCode[setup.id] && <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3"><p className="text-sm font-semibold text-foreground">Code evidence</p><ul className="mt-2 space-y-2">{setup.code.map((path) => <li key={path} className="break-all text-xs text-muted-foreground">{path}</li>)}</ul><p className="mt-2 text-xs text-muted-foreground">Open the related source links above to inspect code on GitHub. This is read-only.</p></div>}
+
           </section>
         ))}
       </div>
