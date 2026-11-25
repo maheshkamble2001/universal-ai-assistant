@@ -75,10 +75,7 @@ export function syncLegacyProviders(database) {
   const update = database.prepare(`
     UPDATE provider_registry SET
       name = ?, provider_type = ?,
-      lifecycle_status = CASE
-        WHEN ? = 'ACTIVE' THEN 'ACTIVE'
-        ELSE lifecycle_status
-      END,
+      lifecycle_status = ?,
       updated_at = CURRENT_TIMESTAMP
     WHERE legacy_provider_id = ?
   `);
