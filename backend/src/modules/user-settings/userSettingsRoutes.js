@@ -1,9 +1,17 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
 import authMiddleware from "../../middleware/authMiddleware.js";
 import { getUserSettings, listUserSettingsHistory, updateUserSettings } from "./userSettingsService.js";
 
 const router = express.Router();
 router.use(authMiddleware);
+router.use(rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "Too many settings requests. Please try again later." },
+}));
 
 router.get("/", (req, res) => {
   return res.status(200).json({
