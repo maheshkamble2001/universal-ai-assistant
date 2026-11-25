@@ -10,7 +10,7 @@ const setups = [
     purpose: "Chat Generation",
     sdk: "@google/genai",
     sdkVersion: "2.31.0",
-    apiVersion: "Not pinned in repository",
+    apiVersion: "v1beta (Google GenAI SDK default)",
     url: "https://ai.google.dev/gemini-api/docs",
     configuration: "Not verified by repository scan",
     code: [
