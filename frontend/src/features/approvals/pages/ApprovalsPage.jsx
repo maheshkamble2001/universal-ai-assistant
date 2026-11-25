@@ -222,7 +222,7 @@ export default function ApprovalsPage() {
             type="button"
             onClick={refresh}
             disabled={loading || deciding}
-            className="rounded-lg border border-border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
+            className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
           >
             Refresh
           </button>
@@ -238,7 +238,7 @@ export default function ApprovalsPage() {
         </p>
       </section>
 
-      <section className="rounded-xl border border-border-border bg-card p-4">
+      <section className="rounded-xl border border-border bg-card p-4">
         <label
           htmlFor="approvalStatus"
           className="mb-2 block text-sm font-medium text-foreground"
@@ -253,7 +253,7 @@ export default function ApprovalsPage() {
             setPage(1);
             setSelectedId("");
           }}
-          className="w-full max-w-sm rounded-lg border border-border-border bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/100 focus:ring-2 focus:ring-primary/15"
+          className="w-full max-w-sm rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/100 focus:ring-2 focus:ring-primary/15"
         >
           {statusOptions.map((option) => (
             <option key={option.value || "all"} value={option.value}>
@@ -266,8 +266,8 @@ export default function ApprovalsPage() {
       {error && <ErrorState message={error} onRetry={refresh} />}
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]">
-        <section className="overflow-hidden rounded-xl border border-border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border-border px-4 py-3">
+        <section className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h2 className="font-semibold text-foreground">Approval requests</h2>
             <span className="text-xs text-muted-foreground">
               {pagination.total || 0} total
@@ -316,7 +316,7 @@ export default function ApprovalsPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-border-border px-4 py-3">
+          <div className="flex items-center justify-between border-t border-border px-4 py-3">
             <span className="text-xs text-muted-foreground">
               Page {pagination.page || page} of {pagination.totalPages || 0}
             </span>
@@ -325,7 +325,7 @@ export default function ApprovalsPage() {
                 type="button"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={loading || page <= 1}
-                className="rounded-lg border border-border-border px-3 py-1.5 text-sm text-foreground disabled:opacity-40"
+                className="rounded-lg border border-border px-3 py-1.5 text-sm text-foreground disabled:opacity-40"
               >
                 Previous
               </button>
@@ -333,7 +333,7 @@ export default function ApprovalsPage() {
                 type="button"
                 onClick={() => setPage((current) => current + 1)}
                 disabled={loading || page >= (pagination.totalPages || 0)}
-                className="rounded-lg border border-border-border px-3 py-1.5 text-sm text-foreground disabled:opacity-40"
+                className="rounded-lg border border-border px-3 py-1.5 text-sm text-foreground disabled:opacity-40"
               >
                 Next
               </button>
@@ -341,8 +341,8 @@ export default function ApprovalsPage() {
           </div>
         </section>
 
-        <section className="min-w-0 rounded-xl border border-border-border bg-card">
-          <div className="border-b border-border-border px-4 py-3">
+        <section className="min-w-0 rounded-xl border border-border bg-card">
+          <div className="border-b border-border px-4 py-3">
             <h2 className="font-semibold text-foreground">Request details</h2>
           </div>
 
@@ -414,7 +414,7 @@ export default function ApprovalsPage() {
               </div>
 
               {selectedRequest.status === "PENDING_APPROVAL" && (
-                <div className="space-y-3 rounded-xl border border-border-border p-3">
+                <div className="space-y-3 rounded-xl border border-border p-3">
                   <label htmlFor="approvalReason" className="block text-sm font-medium text-foreground">
                     Decision reason
                   </label>
@@ -425,7 +425,7 @@ export default function ApprovalsPage() {
                     rows={3}
                     maxLength={2000}
                     placeholder="Record why this request is approved or rejected..."
-                    className="w-full rounded-lg border border-border-border px-3 py-2 text-sm outline-none focus:border-primary/100 focus:ring-2 focus:ring-primary/15"
+                    className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-primary/100 focus:ring-2 focus:ring-primary/15"
                   />
                   {actionError && (
                     <p role="alert" className="text-sm text-rose-600">{actionError}</p>
@@ -470,7 +470,7 @@ export default function ApprovalsPage() {
                 {events.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No audit events recorded.</p>
                 ) : (
-                  <ol className="space-y-3 border-l border-border-border pl-4">
+                  <ol className="space-y-3 border-l border-border pl-4">
                     {events.map((event) => (
                       <li key={event.id} className="relative">
                         <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-primary/100" />
