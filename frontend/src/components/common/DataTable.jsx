@@ -1,4 +1,3 @@
-
 export default function DataTable({
   columns = [],
   data = [],
@@ -7,15 +6,22 @@ export default function DataTable({
   error = "",
   emptyMessage = "No records found.",
 }) {
+  const rows = Array.isArray(data) ? data : [];
+  const columnCount = Math.max(columns.length, 1);
+
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-gray-200 bg-white">
-      <table className="w-full min-w-max text-left text-sm">
-        <thead className="bg-gray-50 text-xs uppercase text-gray-600">
+    <div className="w-full overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
+      <table
+        className="w-full min-w-max text-left text-sm"
+        aria-busy={loading}
+      >
+        <thead className="border-b border-border bg-muted/60 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
           <tr>
             {columns.map((column) => (
               <th
                 key={column.key}
-                className="whitespace-nowrap px-5 py-4 font-semibold"
+                scope="col"
+                className="whitespace-nowrap px-4 py-3.5 font-semibold sm:px-5"
               >
                 {column.label}
               </th>
@@ -23,12 +29,13 @@ export default function DataTable({
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-gray-100">
+        <tbody className="divide-y divide-border/80">
           {loading ? (
             <tr>
               <td
-                colSpan={Math.max(columns.length, 1)}
-                className="px-5 py-10 text-center text-gray-500"
+                colSpan={columnCount}
+                role="status"
+                className="px-5 py-12 text-center text-sm text-muted-foreground"
               >
                 Loading records...
               </td>
@@ -36,35 +43,36 @@ export default function DataTable({
           ) : error ? (
             <tr>
               <td
-                colSpan={Math.max(columns.length, 1)}
-                className="px-5 py-10 text-center text-red-600"
+                colSpan={columnCount}
+                role="alert"
+                className="px-5 py-12 text-center text-sm text-rose-500"
               >
                 {error}
               </td>
             </tr>
-          ) : data.length === 0 ? (
+          ) : rows.length === 0 ? (
             <tr>
               <td
-                colSpan={Math.max(columns.length, 1)}
-                className="px-5 py-10 text-center text-gray-500"
+                colSpan={columnCount}
+                className="px-5 py-12 text-center text-sm text-muted-foreground"
               >
                 {emptyMessage}
               </td>
             </tr>
           ) : (
-            data.map((row, index) => (
+            rows.map((row, index) => (
               <tr
-                key={row[rowKey] ?? index}
-                className="transition-colors hover:bg-gray-50"
+                key={row?.[rowKey] ?? index}
+                className="transition-colors hover:bg-muted/40"
               >
                 {columns.map((column) => (
                   <td
                     key={column.key}
-                    className="whitespace-nowrap px-5 py-4 text-gray-700"
+                    className="whitespace-nowrap px-4 py-3.5 text-foreground sm:px-5"
                   >
                     {typeof column.render === "function"
                       ? column.render(row)
-                      : (row[column.key] ?? "—")}
+                      : (row?.[column.key] ?? "—")}
                   </td>
                 ))}
               </tr>
