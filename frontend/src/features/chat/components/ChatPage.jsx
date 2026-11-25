@@ -402,7 +402,7 @@ export default function ChatPage() {
   );
 
   return (
-    <div className="chat-shell flex h-screen overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
+    <div className="chat-shell chat-workspace flex h-screen overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
       {/* Sidebar */}
       <aside
         className={`${
@@ -491,7 +491,7 @@ export default function ChatPage() {
 
       {/* Main Chat */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="chat-divider flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 md:px-6">
+        <header className="chat-divider chat-header flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -585,12 +585,12 @@ export default function ChatPage() {
         </header>
 
         {/* Messages */}
-        <section className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
+        <section className="chat-messages flex-1 overflow-y-auto px-4 py-6 md:px-8">
           <div className="mx-auto max-w-3xl space-y-6">
             {messages.map((message, index) => (
               <div
                 key={`${index}-${message.role}`}
-                className={`flex gap-3 ${
+                className={`chat-message-row flex gap-3 ${
                   message.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
@@ -601,17 +601,17 @@ export default function ChatPage() {
                 )}
 
                 <div
-                  className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-7 md:max-w-[80%] ${
+                  className={`chat-message-bubble max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-7 md:max-w-[80%] ${
                     message.role === "user"
-                      ? "rounded-br-md bg-indigo-600 text-white"
-                      : "rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100"
+                      ? "chat-message-user rounded-br-md bg-indigo-600 text-white"
+                      : "chat-message-assistant rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100"
                   }`}
                 >
                   {message.content}
                 </div>
 
                 {message.role === "assistant" && Array.isArray(message.knowledgeSources) && message.knowledgeSources.length > 0 && (
-                  <div className="mt-2 max-w-2xl rounded-lg border border-gray-800 bg-gray-900/70 p-3 text-xs text-gray-400">
+                  <div className="chat-source-card mt-2 max-w-2xl rounded-lg border border-gray-800 bg-gray-900/70 p-3 text-xs text-gray-400">
                     <p className="mb-2 font-semibold text-gray-300">Knowledge sources</p>
                     <ul className="space-y-1">
                       {message.knowledgeSources.map((source) => (
@@ -639,7 +639,7 @@ export default function ChatPage() {
                   AI
                 </div>
 
-                <div className="rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 text-sm text-gray-400">
+                <div className="chat-thinking rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 text-sm text-gray-400">
                   AI is thinking...
                 </div>
               </div>
@@ -671,7 +671,7 @@ export default function ChatPage() {
         )}
 
         {/* Input */}
-        <footer className="chat-divider border-t p-4 md:px-8">
+        <footer className="chat-divider chat-footer border-t p-4 md:px-8">
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
@@ -704,7 +704,7 @@ export default function ChatPage() {
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
+              className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
             </button>
