@@ -11,18 +11,18 @@ function getSettingsKey() {
   } catch { return SETTINGS_KEY; }
 }
 export const defaultAdminSettings = {
-  theme: "light",
+  theme: "dark",
   layout: "sidebar",
   sidebarPosition: "left",
   density: "comfortable",
   language: "en",
-  primary: "#4f46e5",
-  accent: "#eef2ff",
-  background: "#f8fafc",
-  card: "#ffffff",
-  border: "#e2e8f0",
+  primary: "#8b5cf6",
+  accent: "#252044",
+  background: "#080f1e",
+  card: "#101b2d",
+  border: "#263b55",
   fontSize: "medium",
-  designTemplate: "classic",
+  designTemplate: "futuristic",
   designStyle: "futuristic",
   projectDesign: "futuristic",
   menuOrder: [],
@@ -44,15 +44,23 @@ function readInitialSettings() {
   try {
     const stored = JSON.parse(window.localStorage.getItem(getSettingsKey()) || "{}");
     const theme = window.localStorage.getItem(THEME_KEY);
+    const designId = ["futuristic", "glass", "minimal", "classic"].includes(stored.projectDesign)
+      ? stored.projectDesign
+      : "futuristic";
+    const designPalettes = {
+      futuristic: { theme: "dark", designStyle: "futuristic", designTemplate: "futuristic", primary: "#8b5cf6", accent: "#252044", background: "#080f1e", card: "#101b2d", border: "#263b55", pageComponentStyle: "futuristic", scrollbarStyle: "futuristic", sidebarStyle: "dark", navbarStyle: "glass" },
+      glass: { theme: "light", designStyle: "glass", designTemplate: "glass", primary: "#6366f1", accent: "#e0e7ff", background: "#eef2ff", card: "#ffffff", border: "#c7d2fe", pageComponentStyle: "glass", scrollbarStyle: "rounded", sidebarStyle: "glass", navbarStyle: "glass" },
+      minimal: { theme: "light", designStyle: "minimal", designTemplate: "minimal", primary: "#475569", accent: "#e2e8f0", background: "#f8fafc", card: "#ffffff", border: "#cbd5e1", pageComponentStyle: "minimal", scrollbarStyle: "slim", sidebarStyle: "minimal", navbarStyle: "minimal" },
+      classic: { theme: "light", designStyle: "classic", designTemplate: "classic", primary: "#4f46e5", accent: "#eef2ff", background: "#f8fafc", card: "#ffffff", border: "#e2e8f0", pageComponentStyle: "soft", scrollbarStyle: "rounded", sidebarStyle: "elevated", navbarStyle: "solid" },
+    };
+    const migratingLegacySettings = !stored.projectDesign;
     return {
       ...defaultAdminSettings,
       ...stored,
-      // The user selected the futuristic dashboard; migrate the previous default
-      // while preserving any other explicitly selected design style.
-      designStyle: stored.designStyle === "classic"
-        ? "futuristic"
-        : (stored.designStyle || defaultAdminSettings.designStyle),
-      theme: stored.theme || theme || defaultAdminSettings.theme,
+      ...(migratingLegacySettings ? designPalettes[designId] : {}),
+      projectDesign: designId,
+      designStyle: designId,
+      theme: migratingLegacySettings ? designPalettes[designId].theme : (stored.theme || theme || defaultAdminSettings.theme),
     };
   } catch {
     return defaultAdminSettings;
