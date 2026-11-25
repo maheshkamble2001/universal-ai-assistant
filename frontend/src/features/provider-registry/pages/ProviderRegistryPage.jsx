@@ -4,7 +4,7 @@ import PageHeader from "../../../components/common/PageHeader";
 import { apiRequest } from "../../../lib/apiClient";
 
 const emptyProvider = { name: "", slug: "", company: "", providerType: "cloud", description: "", websiteUrl: "", documentationUrl: "" };
-const emptyVersion = { versionType: "API", versionKey: "", displayName: "", documentationUrl: "", sourceUrl: "", availabilityStatus: "UNKNOWN", runningStatus: "UNKNOWN", setup: "{}", configuration: "{}", compatibility: "{}" };
+const emptyVersion = { versionType: "API", versionKey: "", displayName: "", documentationUrl: "", sourceUrl: "", setup: "{}", configuration: "{}", compatibility: "{}" };
 
 function Notice({ notice }) {
   if (!notice) return null;
@@ -115,7 +115,6 @@ export default function ProviderRegistryPage() {
     setVersionForm({
       versionType: version.version_type, versionKey: version.version_key, displayName: version.display_name,
       documentationUrl: version.documentation_url || "", sourceUrl: version.source_url || "",
-      availabilityStatus: version.availability_status || "UNKNOWN", runningStatus: version.running_status || "UNKNOWN",
       setup: JSON.stringify(version.setup ?? JSON.parse(version.setup_json || "{}"), null, 2),
       configuration: JSON.stringify(version.configuration ?? JSON.parse(version.configuration_json || "{}"), null, 2),
       compatibility: JSON.stringify(version.compatibility ?? JSON.parse(version.compatibility_json || "{}"), null, 2),
@@ -253,8 +252,6 @@ export default function ProviderRegistryPage() {
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">Version Type<select className={inputClass+" mt-1"} value={versionForm.versionType} onChange={(e)=>setVersionForm((v)=>({...v,versionType:e.target.value}))}><option value="API">API Version</option><option value="MODEL">Model Version</option></select></label>
           {["versionKey","displayName","documentationUrl","sourceUrl"].map((key)=><label key={key} className="text-sm">{key}<input className={inputClass+" mt-1"} value={versionForm[key]} onChange={(e)=>setVersionForm((v)=>({...v,[key]:e.target.value}))} required={key==="versionKey"}/></label>)}
-          <label className="text-sm">Availability<select className={inputClass+" mt-1"} value={versionForm.availabilityStatus} onChange={(e)=>setVersionForm((v)=>({...v,availabilityStatus:e.target.value}))}><option value="UNKNOWN">Unknown</option><option value="AVAILABLE">Available</option><option value="UNAVAILABLE">Unavailable</option></select></label>
-          <label className="text-sm">Running Status<select className={inputClass+" mt-1"} value={versionForm.runningStatus} onChange={(e)=>setVersionForm((v)=>({...v,runningStatus:e.target.value}))}><option value="UNKNOWN">Unknown</option><option value="RUNNING">Running</option><option value="NOT_REACHABLE">Not Reachable</option><option value="ERROR">Error</option><option value="DISABLED">Disabled</option><option value="TESTING">Testing</option></select></label>
           {["setup","configuration","compatibility"].map((key)=><label key={key} className="text-sm">{key}<textarea className={inputClass+" mt-1 font-mono text-xs"} rows={4} value={versionForm[key]} onChange={(e)=>setVersionForm((v)=>({...v,[key]:e.target.value}))}/></label>)}
         </div>
         <div className="flex gap-2"><button disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-sm text-white">{busy ? "Saving..." : "Save Version"}</button><button type="button" onClick={()=>setShowVersionForm(false)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div>
