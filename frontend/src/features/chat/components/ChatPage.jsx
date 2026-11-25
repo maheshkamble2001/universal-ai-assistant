@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { sendEncryptedChat } from "../../../utils/crypto/index.js";
 import { AI_API_BASE_URL } from "../../../config/api.js";
 import useTheme from "../../../hooks/useTheme";
+import { Link, useLocation } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
 
 export default function ChatPage() {
   const { settings } = useTheme();
+  const location = useLocation();
   const userPreferences = settings.userPreferences || {};
   const t = (key) => translate(key, settings.language);
   const initialMessage = { role: "assistant", content: t("chat-welcome") };
@@ -503,6 +505,30 @@ export default function ChatPage() {
             <span className="mr-2">＋</span>
             {t("chat-new")}
           </button>
+        </div>
+
+        <div className="border-b border-gray-800 p-3">
+          <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">Workspace</p>
+          <nav aria-label="Workspace navigation" className="space-y-1">
+            <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-indigo-500/15 font-semibold text-indigo-300" : "text-gray-300 hover:bg-gray-800"}`}>
+              <span aria-hidden="true">✦</span><span>AI Assistant</span>
+            </Link>
+            <Link to="/settings?section=ai" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+              <span aria-hidden="true">◈</span><span>AI Preferences</span>
+            </Link>
+            <Link to="/settings?section=voice" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+              <span aria-hidden="true">♫</span><span>Voice & Language</span>
+            </Link>
+            {loggedIn ? (
+              <Link to="/settings" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+                <span aria-hidden="true">⚙</span><span>User Settings</span>
+              </Link>
+            ) : (
+              <Link to="/login" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+                <span aria-hidden="true">↪</span><span>Sign in for Settings</span>
+              </Link>
+            )}
+          </nav>
         </div>
 
         <div className="flex-1 overflow-y-auto p-3">
