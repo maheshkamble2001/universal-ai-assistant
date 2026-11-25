@@ -7,6 +7,7 @@ import {
   createProviderRegistryEntry,
   createProviderVersion,
   createRegenerationPreview,
+  getProviderRegistryDetails,
   deleteProviderRegistryEntry,
   deleteProviderVersion,
   listProviderRegistry,
@@ -113,6 +114,32 @@ test("regeneration compares existing list, adds candidates, and never removes mi
   const list = listProviderRegistry(database, user);
   assert.ok(list.some((item) => item.id === existing.id));
   assert.ok(list.some((item) => item.slug === "new-provider"));
+  database.close();
+});
+
+test("regeneration compares and adds new API and Model Versions without removing old versions", () => {
+  const database = setup();
+  const provider = createProviderRegistryEntry(database, user, { name: "Versioned Provider" });
+  createProviderVersion(database, user, provider.id, { versionType: "API", versionKey: "v1" });
+
+  const preview = createRegenerationPreview(database, user, [{
+    name: "Versioned Provider",
+    slug: "versioned-provider",
+    versions: [
+      { versionType: "API", versionKey: "v1", displayName: "API v1" },
+      { versionType: "API", versionKey: "v2", displayName: "API v2" },
+      { versionType: "MODEL", versionKey: "model-new", displayName: "New Model" },
+    ],
+  }]);
+
+  assert.equal(preview.summary.remove, 0);
+  assert.equal(preview.summary.versionsAdded, 2);
+  applyRegenerationPreview(database, user, preview.id);
+  const detail = getProviderRegistryDetails(database, provider.id, user);
+  assert.equal(detail.versions.length, 3);
+  assert.ok(detail.versions.some((item) => item.version_key === "v1"));
+  assert.ok(detail.versions.some((item) => item.version_key === "v2"));
+  assert.ok(detail.versions.some((item) => item.version_key === "model-new"));
   database.close();
 });
 
