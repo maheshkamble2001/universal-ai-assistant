@@ -394,7 +394,7 @@ export default function AIProvidersPage() {
                 minLength={2}
                 maxLength={100}
                 placeholder="e.g. My AI Provider"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
               />
             </div>
 
@@ -406,7 +406,7 @@ export default function AIProvidersPage() {
                 name="providerType"
                 value={form.providerType}
                 onChange={handleFormChange}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
               >
                 <option value="external">External</option>
                 <option value="local">Local</option>
@@ -424,7 +424,7 @@ export default function AIProvidersPage() {
                 onChange={handleFormChange}
                 required
                 placeholder="https://api.example.com/v1"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
               />
             </div>
 
@@ -439,7 +439,7 @@ export default function AIProvidersPage() {
                 required
                 maxLength={200}
                 placeholder="e.g. model-name"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
               />
             </div>
 
@@ -457,7 +457,7 @@ export default function AIProvidersPage() {
                   autoComplete="new-password"
                   maxLength={4096}
                   placeholder="Enter your provider API key"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
                 />
                 <p className="mt-1 text-xs text-gray-500">
                   The key is sent to your backend over your API connection and
@@ -553,7 +553,7 @@ export default function AIProvidersPage() {
               type="button"
               onClick={cancelEditing}
               disabled={savingEdit}
-              className="rounded-lg border px-4 py-2"
+              className="rounded-xl border border-border bg-background px-4 py-2 text-sm text-foreground transition hover:bg-muted"
             >
               Cancel
             </button>
@@ -566,8 +566,8 @@ export default function AIProvidersPage() {
           role="status"
           className={`rounded-lg border p-3 text-sm ${
             notice.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-red-200 bg-red-50 text-red-700"
+              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+              : "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-300"
           }`}
         >
           {notice.message}
