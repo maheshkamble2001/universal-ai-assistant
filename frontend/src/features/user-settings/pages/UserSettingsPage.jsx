@@ -140,6 +140,10 @@ export default function UserSettingsPage() {
   const [approvalRequests, setApprovalRequests] = useState([]);
   const [historyStatus, setHistoryStatus] = useState("");
   const [backupStatus, setBackupStatus] = useState("");
+  const [sessions, setSessions] = useState([]);
+  const [securityStatus, setSecurityStatus] = useState("");
+  const [dataStatus, setDataStatus] = useState("");
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -184,6 +188,23 @@ export default function UserSettingsPage() {
       });
     return () => { cancelled = true; };
   }, [active]);
+
+  useEffect(() => {
+    if (active !== "security") return undefined;
+    let cancelled = false;
+    setSecurityStatus("Loading active sessions…");
+    apiRequest("/auth/sessions")
+      .then((result) => {
+        if (!cancelled) {
+          setSessions(Array.isArray(result?.data) ? result.data : []);
+          setSecurityStatus("");
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setSecurityStatus(error.message || "Unable to load sessions.");
+      });
+    return () => { cancelled = true; };
+  }, [active]);
   let user = null;
   try { user = JSON.parse(sessionStorage.getItem("user") || "null"); } catch { user = null; }
   const prefs = { ...defaults, ...(settings.userPreferences || {}) };
@@ -197,6 +218,50 @@ export default function UserSettingsPage() {
       setSyncStatus("Personal preferences are synced with your account.");
     } catch (error) {
       setSyncStatus(`Local change kept. Server sync failed: ${error.message}`);
+    }
+  };
+
+  const revokeOtherSessions = async () => {
+    setSecurityStatus("Revoking other sessions…");
+    try {
+      const result = await apiRequest("/auth/sessions/revoke-others", { method: "POST", body: {} });
+      setSecurityStatus(`${result?.data?.revokedCount ?? 0} other session(s) revoked. Your current session remains active.`);
+      const refreshed = await apiRequest("/auth/sessions");
+      setSessions(Array.isArray(refreshed?.data) ? refreshed.data : []);
+    } catch (error) {
+      setSecurityStatus(error.message || "Unable to revoke other sessions.");
+    }
+  };
+
+  const exportChatData = async () => {
+    setDataStatus("Preparing your chat export…");
+    try {
+      const result = await apiRequest("/ai/conversations/export");
+      const blob = new Blob([JSON.stringify(result?.data || {}, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "uaa-my-chat-data.json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setDataStatus("Your personal chat export was downloaded.");
+    } catch (error) {
+      setDataStatus(error.message || "Unable to export chat data.");
+    }
+  };
+
+  const deleteChatHistory = async () => {
+    if (deleteConfirmation !== "DELETE_MY_CHAT_HISTORY") return;
+    setDataStatus("Deleting your chat history…");
+    try {
+      const result = await apiRequest("/ai/conversations", {
+        method: "DELETE",
+        body: { confirm: "DELETE_MY_CHAT_HISTORY" },
+      });
+      setDataStatus(`Deleted ${result?.data?.deletedConversationCount ?? 0} conversation(s). This action cannot be undone.`);
+      setDeleteConfirmation("");
+    } catch (error) {
+      setDataStatus(error.message || "Unable to delete chat history.");
     }
   };
 
@@ -342,8 +407,20 @@ export default function UserSettingsPage() {
             {active === "security" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Security & Privacy</h3><p className="mt-1 text-sm text-muted-foreground">Review the controls that protect your account.</p>
               <div className="mt-4 space-y-3">
-                <div className="rounded-xl border border-border bg-background p-3"><p className="text-sm font-medium">Authentication & sessions</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Sign-in, token lifetime, session validation and account access are enforced by platform security policies.</p></div>
+                <div className="rounded-xl border border-border bg-background p-3"><p className="text-sm font-medium">Authentication & sessions</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Review your active sign-in sessions and revoke other sessions while keeping this device signed in.</p></div>
                 <div className="rounded-xl border border-border bg-background p-3"><p className="text-sm font-medium">Data access</p><p className="mt-1 text-xs leading-5 text-muted-foreground">You cannot use personal settings to bypass role permissions or access another user's data.</p></div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <h4 className="text-sm font-semibold">Active sessions</h4>
+                <button type="button" onClick={revokeOtherSessions} disabled={!sessions.some((item) => !item.is_current)} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Revoke other sessions</button>
+              </div>
+              {securityStatus && <StatusNote>{securityStatus}</StatusNote>}
+              <div className="mt-3 space-y-2">
+                {sessions.map((session) => <div key={session.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background p-3">
+                  <div><p className="text-xs font-medium">{session.is_current ? "This device (current session)" : "Signed-in session"}</p><p className="mt-1 text-[11px] text-muted-foreground">Started: {session.created_at} · Expires: {session.expires_at}</p></div>
+                  {session.is_current && <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-1 text-[10px] font-semibold">Current</span>}
+                </div>)}
+                {!securityStatus && sessions.length === 0 && <StatusNote>No active sessions found.</StatusNote>}
               </div>
               <StatusNote>Security policy changes are not exposed as personal switches. Submit a request below for Master Admin review.</StatusNote>
               <AdminApprovalRequest category="SECURITY_PRIVACY" settingLabel="Security and privacy policy" />
@@ -351,8 +428,20 @@ export default function UserSettingsPage() {
 
             {active === "storage" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Data & Storage</h3><p className="mt-1 text-sm text-muted-foreground">Understand where your current preferences are stored.</p>
-              <div className="mt-4 rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">Personal settings storage</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Preferences are stored in this browser's local storage using an account-specific key. They are not currently synchronized across browsers or devices.</p></div>
-              <StatusNote>Personal AI, voice and notification preferences are stored against your authenticated account on the server. Appearance settings remain in this browser's account-specific storage. Chat-history retention, message export and deletion require server-side data lifecycle controls.</StatusNote>
+              <div className="mt-4 rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">Personal settings storage</p><p className="mt-1 text-xs leading-5 text-muted-foreground">AI, voice and notification preferences are stored with your authenticated account. Appearance preferences remain in this browser's account-specific storage.</p></div>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={exportChatData} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Export my chat data</button>
+              </div>
+              <div className="mt-5 rounded-xl border border-red-500/20 bg-red-500/5 p-4">
+                <p className="text-sm font-semibold">Delete my chat history</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">This permanently deletes all conversations and messages belonging to your account. It does not delete other users' data or account settings.</p>
+                <label className="mt-3 block text-xs font-medium">Type DELETE_MY_CHAT_HISTORY to confirm
+                  <input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" autoComplete="off" />
+                </label>
+                <button type="button" onClick={deleteChatHistory} disabled={deleteConfirmation !== "DELETE_MY_CHAT_HISTORY"} className="mt-3 rounded-xl border border-red-500/30 px-4 py-2.5 text-sm font-semibold text-red-600 disabled:opacity-40">Permanently delete chat history</button>
+              </div>
+              {dataStatus && <StatusNote>{dataStatus}</StatusNote>}
+              <StatusNote>Server-side chat exports include only your own conversations and user/assistant messages. They exclude credentials, permissions and other users' records.</StatusNote>
               <AdminApprovalRequest category="DATA_STORAGE" settingLabel="Data retention, export or deletion policy" />
             </section>}
 
