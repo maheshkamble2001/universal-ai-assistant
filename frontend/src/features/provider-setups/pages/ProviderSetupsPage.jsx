@@ -63,6 +63,10 @@ export default function ProviderSetupsPage() {
   const [connectionTest, setConnectionTest] = useState(null);
   const [connectionTesting, setConnectionTesting] = useState(false);
   const [connectionError, setConnectionError] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 5;
+  const totalPages = Math.max(1, Math.ceil(setups.length / pageSize));
+  const paginatedSetups = setups.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   async function runConnectionTest() {
     const approved = window.confirm("This sends a real request to Google Gemini using the configured API key to verify connectivity and retrieve model metadata. Continue?");
@@ -157,13 +161,29 @@ export default function ProviderSetupsPage() {
           {connectionError && <p role="alert" className="mt-3 text-sm text-red-600">{connectionError}</p>}
         </div>
       )}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          Showing {setups.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, setups.length)} of {setups.length} setups · 5 per page
+        </p>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={currentPage === 1}
+            className="rounded-lg border border-border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40">
+            Previous
+          </button>
+          <span className="min-w-20 text-center text-sm text-muted-foreground">Page {currentPage} of {totalPages}</span>
+          <button type="button" onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} disabled={currentPage >= totalPages}
+            className="rounded-lg border border-border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40">
+            Next
+          </button>
+        </div>
+      </div>
       <div className="space-y-5">
-        {setups.map((setup, index) => (
+        {paginatedSetups.map((setup, index) => (
           <section key={setup.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Setup {index + 1} · {setup.purpose}
+                  Setup {(currentPage - 1) * pageSize + index + 1} · {setup.purpose}
                 </p>
                 <h2 className="mt-1 text-xl font-semibold text-foreground">{setup.name}</h2>
               </div>
