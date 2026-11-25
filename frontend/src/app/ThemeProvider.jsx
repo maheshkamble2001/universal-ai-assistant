@@ -24,6 +24,7 @@ export const defaultAdminSettings = {
   fontSize: "medium",
   designTemplate: "classic",
   designStyle: "futuristic",
+  projectDesign: "futuristic",
   menuOrder: [],
   submenuOrder: {},
   hiddenMenuIds: [],
@@ -79,6 +80,7 @@ function applyAdminSettings(settings) {
   root.style.setProperty("--border", settings.border || (settings.theme === "dark" ? "#334155" : "#e2e8f0"));
   root.dataset.designTemplate = settings.designTemplate || "classic";
   root.dataset.designStyle = settings.designStyle || "classic";
+  root.dataset.projectDesign = settings.projectDesign || "futuristic";
 }
 
 export default function ThemeProvider({ children }) {
