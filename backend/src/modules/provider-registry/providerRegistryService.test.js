@@ -39,6 +39,12 @@ function setup() {
     );
     INSERT INTO ai_models (id, provider_id, model_key, display_name, version_label)
     VALUES (9, 7, 'gemini-test-model', 'Gemini Test Model', 'v-test');
+    CREATE TABLE ai_profiles (
+      id INTEGER PRIMARY KEY,
+      provider_id INTEGER NOT NULL,
+      model TEXT NOT NULL
+    );
+    INSERT INTO ai_profiles (id, provider_id, model) VALUES (3, 7, 'gemini-test-model');
   `);
   initializeProviderRegistrySchema(database);
   return database;
@@ -58,6 +64,7 @@ test("legacy runtime Providers are mirrored with stable IDs without exposing sec
   assert.equal(legacy.scope, "SHARED");
   assert.equal(legacy.canManage, false);
   assert.equal(legacy.version_count, 1);
+  assert.equal(legacy.active_reference_count, 1);
   assert.equal("encrypted_api_key" in legacy, false);
   database.close();
 });
