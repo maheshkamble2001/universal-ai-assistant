@@ -34,27 +34,27 @@ function formatDate(value) {
 
 function statusClass(status) {
   if (status === "APPROVED" || status === "SUCCEEDED") {
-    return "bg-green-100 text-green-700";
+    return "bg-emerald-500/10 text-emerald-700";
   }
 
   if (status === "REJECTED" || status === "FAILED" || status === "INVALIDATED") {
-    return "bg-red-100 text-red-700";
+    return "bg-rose-500/10 text-rose-700";
   }
 
   if (status === "PENDING_APPROVAL" || status === "EXECUTING") {
-    return "bg-amber-100 text-amber-800";
+    return "bg-amber-500/10 text-amber-600 dark:text-amber-300";
   }
 
-  return "bg-slate-100 text-slate-700";
+  return "bg-muted text-foreground";
 }
 
 function DetailBlock({ label, value }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </p>
-      <div className="mt-1 break-words text-sm text-slate-800">{value || "—"}</div>
+      <div className="mt-1 break-words text-sm text-foreground">{value || "—"}</div>
     </div>
   );
 }
@@ -222,26 +222,26 @@ export default function ApprovalsPage() {
             type="button"
             onClick={refresh}
             disabled={loading || deciding}
-            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-lg border border-border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
           >
             Refresh
           </button>
         }
       />
 
-      <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <p className="text-sm font-semibold text-amber-900">
+      <section className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-4">
+        <p className="text-sm font-semibold text-amber-600 dark:text-amber-300">
           Approval does not execute an operation.
         </p>
-        <p className="mt-1 text-sm text-amber-800">
+        <p className="mt-1 text-sm text-amber-600 dark:text-amber-300">
           Approved requests must pass a separate execution-time authorization check. This screen cannot install software or run system commands.
         </p>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <section className="rounded-xl border border-border-border bg-card p-4">
         <label
           htmlFor="approvalStatus"
-          className="mb-2 block text-sm font-medium text-slate-700"
+          className="mb-2 block text-sm font-medium text-foreground"
         >
           Filter by status
         </label>
@@ -253,7 +253,7 @@ export default function ApprovalsPage() {
             setPage(1);
             setSelectedId("");
           }}
-          className="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+          className="w-full max-w-sm rounded-lg border border-border-border bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/100 focus:ring-2 focus:ring-primary/15"
         >
           {statusOptions.map((option) => (
             <option key={option.value || "all"} value={option.value}>
@@ -266,10 +266,10 @@ export default function ApprovalsPage() {
       {error && <ErrorState message={error} onRetry={refresh} />}
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-            <h2 className="font-semibold text-slate-900">Approval requests</h2>
-            <span className="text-xs text-slate-500">
+        <section className="overflow-hidden rounded-xl border border-border-border bg-card">
+          <div className="flex items-center justify-between border-b border-border-border px-4 py-3">
+            <h2 className="font-semibold text-foreground">Approval requests</h2>
+            <span className="text-xs text-muted-foreground">
               {pagination.total || 0} total
             </span>
           </div>
@@ -277,11 +277,11 @@ export default function ApprovalsPage() {
           {loading ? (
             <LoadingState message="Loading approval requests..." />
           ) : !error && requests.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
+            <div className="p-8 text-center text-sm text-muted-foreground">
               No approval requests found.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-muted">
               {requests.map((request) => (
                 <button
                   type="button"
@@ -291,24 +291,24 @@ export default function ApprovalsPage() {
                     setActionError("");
                     setReason("");
                   }}
-                  className={`block w-full px-4 py-4 text-left transition-colors hover:bg-slate-50 ${
-                    selectedId === request.requestId ? "bg-indigo-50/70" : "bg-white"
+                  className={`block w-full px-4 py-4 text-left transition-colors hover:bg-muted ${
+                    selectedId === request.requestId ? "bg-primary/10" : "bg-card"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-foreground">
                       {request.requestType}
                     </span>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(request.status)}`}>
                       {request.status.replaceAll("_", " ")}
                     </span>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span>Risk: {request.riskLevel}</span>
                     <span>Requester: {request.requestedBy?.id || "—"}</span>
                     <span>{formatDate(request.createdAt)}</span>
                   </div>
-                  <p className="mt-2 truncate font-mono text-xs text-slate-400">
+                  <p className="mt-2 truncate font-mono text-xs text-muted-foreground">
                     {request.requestId}
                   </p>
                 </button>
@@ -316,8 +316,8 @@ export default function ApprovalsPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-            <span className="text-xs text-slate-500">
+          <div className="flex items-center justify-between border-t border-border-border px-4 py-3">
+            <span className="text-xs text-muted-foreground">
               Page {pagination.page || page} of {pagination.totalPages || 0}
             </span>
             <div className="flex gap-2">
@@ -325,7 +325,7 @@ export default function ApprovalsPage() {
                 type="button"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={loading || page <= 1}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:opacity-40"
+                className="rounded-lg border border-border-border px-3 py-1.5 text-sm text-foreground disabled:opacity-40"
               >
                 Previous
               </button>
@@ -333,7 +333,7 @@ export default function ApprovalsPage() {
                 type="button"
                 onClick={() => setPage((current) => current + 1)}
                 disabled={loading || page >= (pagination.totalPages || 0)}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:opacity-40"
+                className="rounded-lg border border-border-border px-3 py-1.5 text-sm text-foreground disabled:opacity-40"
               >
                 Next
               </button>
@@ -341,13 +341,13 @@ export default function ApprovalsPage() {
           </div>
         </section>
 
-        <section className="min-w-0 rounded-xl border border-slate-200 bg-white">
-          <div className="border-b border-slate-200 px-4 py-3">
-            <h2 className="font-semibold text-slate-900">Request details</h2>
+        <section className="min-w-0 rounded-xl border border-border-border bg-card">
+          <div className="border-b border-border-border px-4 py-3">
+            <h2 className="font-semibold text-foreground">Request details</h2>
           </div>
 
           {!selectedId ? (
-            <div className="p-8 text-center text-sm text-slate-500">
+            <div className="p-8 text-center text-sm text-muted-foreground">
               Select a request to review its details and audit history.
             </div>
           ) : detailLoading ? (
@@ -359,7 +359,7 @@ export default function ApprovalsPage() {
           ) : selectedRequest ? (
             <div className="space-y-5 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="break-all font-mono text-xs text-slate-500">
+                <span className="break-all font-mono text-xs text-muted-foreground">
                   {selectedRequest.requestId}
                 </span>
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(selectedRequest.status)}`}>
@@ -377,10 +377,10 @@ export default function ApprovalsPage() {
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Action and target
                 </p>
-                <pre className="max-h-48 overflow-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-800">
+                <pre className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">
                   {JSON.stringify({
                     target: selectedRequest.target,
                     action: selectedRequest.action,
@@ -389,24 +389,24 @@ export default function ApprovalsPage() {
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Exact proposed plan
                 </p>
-                <pre className="max-h-64 overflow-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-800">
+                <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">
                   {JSON.stringify(selectedRequest.plan, null, 2)}
                 </pre>
-                <p className="mt-2 break-all font-mono text-xs text-slate-500">
+                <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
                   SHA-256: {selectedRequest.planHash}
                 </p>
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Required permissions
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {selectedRequest.requiredPermissions.map((permission) => (
-                    <span key={permission} className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700">
+                    <span key={permission} className="rounded-md bg-muted px-2 py-1 text-xs text-foreground">
                       {permission}
                     </span>
                   ))}
@@ -414,8 +414,8 @@ export default function ApprovalsPage() {
               </div>
 
               {selectedRequest.status === "PENDING_APPROVAL" && (
-                <div className="space-y-3 rounded-xl border border-slate-200 p-3">
-                  <label htmlFor="approvalReason" className="block text-sm font-medium text-slate-700">
+                <div className="space-y-3 rounded-xl border border-border-border p-3">
+                  <label htmlFor="approvalReason" className="block text-sm font-medium text-foreground">
                     Decision reason
                   </label>
                   <textarea
@@ -425,17 +425,17 @@ export default function ApprovalsPage() {
                     rows={3}
                     maxLength={2000}
                     placeholder="Record why this request is approved or rejected..."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    className="w-full rounded-lg border border-border-border px-3 py-2 text-sm outline-none focus:border-primary/100 focus:ring-2 focus:ring-primary/15"
                   />
                   {actionError && (
-                    <p role="alert" className="text-sm text-red-600">{actionError}</p>
+                    <p role="alert" className="text-sm text-rose-600">{actionError}</p>
                   )}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => handleDecision("APPROVE")}
                       disabled={deciding}
-                      className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                      className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-card hover:bg-emerald-700 disabled:opacity-50"
                     >
                       {deciding ? "Saving..." : "Approve"}
                     </button>
@@ -443,7 +443,7 @@ export default function ApprovalsPage() {
                       type="button"
                       onClick={() => handleDecision("REJECT")}
                       disabled={deciding || !reason.trim()}
-                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                      className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-card hover:bg-rose-700 disabled:opacity-50"
                     >
                       Reject
                     </button>
@@ -452,32 +452,32 @@ export default function ApprovalsPage() {
               )}
 
               {selectedRequest.decision && (
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-sm font-semibold text-slate-800">
+                <div className="rounded-xl bg-muted p-3">
+                  <p className="text-sm font-semibold text-foreground">
                     Decision: {selectedRequest.decision.outcome}
                   </p>
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {selectedRequest.decision.reason || "No reason supplied."}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     By {selectedRequest.decision.approverId} · {formatDate(selectedRequest.decision.decidedAt)}
                   </p>
                 </div>
               )}
 
               <div>
-                <h3 className="mb-3 text-sm font-semibold text-slate-900">Audit history</h3>
+                <h3 className="mb-3 text-sm font-semibold text-foreground">Audit history</h3>
                 {events.length === 0 ? (
-                  <p className="text-sm text-slate-500">No audit events recorded.</p>
+                  <p className="text-sm text-muted-foreground">No audit events recorded.</p>
                 ) : (
-                  <ol className="space-y-3 border-l border-slate-200 pl-4">
+                  <ol className="space-y-3 border-l border-border-border pl-4">
                     {events.map((event) => (
                       <li key={event.id} className="relative">
-                        <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-indigo-500" />
-                        <p className="text-sm font-medium text-slate-800">
+                        <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-primary/100" />
+                        <p className="text-sm font-medium text-foreground">
                           {event.eventType.replaceAll("_", " ")}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-500">
+                        <p className="mt-0.5 text-xs text-muted-foreground">
                           {event.actorType} / {event.actorId} · {formatDate(event.createdAt)}
                         </p>
                       </li>
