@@ -30,7 +30,7 @@ export default function ChatPage() {
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("");
   const recognitionRef = useRef(null);
-  const speechSynthesisRef = useRef(null);
+  const lastSpokenMessageRef = useRef("");
 
   const getToken = () => sessionStorage.getItem("accessToken");
 
@@ -141,11 +141,13 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (!userPreferences.voiceOutput || typeof window === "undefined" || !window.speechSynthesis) {
-      window?.speechSynthesis?.cancel?.();
+      if (typeof window !== "undefined") window.speechSynthesis?.cancel?.();
       return undefined;
     }
     const latestAssistant = [...messages].reverse().find((item) => item.role === "assistant");
-    if (!latestAssistant?.content || loading) return undefined;
+    if (!latestAssistant?.content || loading || latestAssistant.content === initialMessage.content ||
+        latestAssistant.content === lastSpokenMessageRef.current) return undefined;
+    lastSpokenMessageRef.current = latestAssistant.content;
     const utterance = new SpeechSynthesisUtterance(latestAssistant.content);
     const language = responseLanguage !== "auto" ? responseLanguage : userPreferences.responseLanguage || settings.language || "en";
     utterance.lang = ({ mr: "mr-IN", hi: "hi-IN", en: "en-IN" })[language] || "en-IN";
