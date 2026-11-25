@@ -80,6 +80,7 @@ function applyAdminSettings(settings) {
   root.dataset.adminDensity = settings.density;
   root.dataset.sidebarPosition = settings.sidebarPosition;
   root.dataset.fontSize = settings.fontSize;
+  root.dataset.reduceMotion = settings.userPreferences?.reduceMotion ? "true" : "false";
   root.lang = settings.language;
   root.style.setProperty("--primary", settings.primary);
   root.style.setProperty("--accent", settings.accent);
