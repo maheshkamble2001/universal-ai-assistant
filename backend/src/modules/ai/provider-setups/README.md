@@ -8,12 +8,12 @@ Scan target: `architecture-improvement` branch
 Scan type: static GitHub source/configuration inspection  
 Important: this is a code-detection inventory, not a live connectivity test. No API keys or secret values are recorded here.
 
-| Setup ID | Provider / purpose | Evidence found | Detected configuration | Current finding |
+| Setup No. | Setup ID | Provider / purpose | Evidence found | Detected configuration | Current finding |
 |---|---|---|---|---|
-| `google-gemini-chat-env` | Google Gemini chat | `backend/src/modules/ai/services/aiProviderOrchestrator.js`, `backend/testGemini.js` | `GEMINI_API_KEY`, `GEMINI_MODEL`; SDK `@google/genai` locked at `2.31.0` | Integration found; live status not checked |
-| `google-gemini-embeddings-env` | Google Gemini knowledge embeddings | `backend/src/modules/ai/services/knowledgeEmbeddingService.js`, `backend/.env.example` | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL`, `GEMINI_EMBEDDING_DIMENSIONS`, `KNOWLEDGE_EMBEDDINGS_ENABLED`; default model `gemini-embedding-001`, dimensions `768` | Integration found; disabled by default in the example env; live status not checked |
-| `openai-compatible-rest` | OpenAI-compatible chat completions API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | Database-configured base URL, encrypted API key, default model; `/chat/completions` and `/models` endpoints | Generic compatible transport found; does not prove an OpenAI account/setup exists |
-| `openai-official-sdk` | Official OpenAI SDK integration | Backend dependency manifest and source scan | No `openai` SDK dependency or dedicated OpenAI environment variable found in inspected files | Not detected in inspected repository files |
+| **Setup 1** | `google-gemini-chat-env` | Google Gemini chat | `backend/src/modules/ai/services/aiProviderOrchestrator.js`, `backend/testGemini.js` | `GEMINI_API_KEY`, `GEMINI_MODEL`; SDK `@google/genai` locked at `2.31.0` | Integration found; live status not checked |
+| **Setup 1 (same provider)** | `google-gemini-embeddings-env` | Google Gemini knowledge embeddings | `backend/src/modules/ai/services/knowledgeEmbeddingService.js`, `backend/.env.example` | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL`, `GEMINI_EMBEDDING_DIMENSIONS`, `KNOWLEDGE_EMBEDDINGS_ENABLED`; default model `gemini-embedding-001`, dimensions `768` | Integration found; disabled by default in the example env; live status not checked |
+| Pending | `openai-compatible-rest` | OpenAI-compatible chat completions API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | Database-configured base URL, encrypted API key, default model; `/chat/completions` and `/models` endpoints | Generic compatible transport found; does not prove an OpenAI account/setup exists |
+| Pending | `openai-official-sdk` | Official OpenAI SDK integration | Backend dependency manifest and source scan | No `openai` SDK dependency or dedicated OpenAI environment variable found in inspected files | Not detected in inspected repository files |
 
 ## Existing provider-management infrastructure
 
