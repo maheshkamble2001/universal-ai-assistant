@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_USER_PREFERENCES, validateUserPreferences } from "./userSettingsService.js";
+import { DEFAULT_USER_PREFERENCES, validateUserPreferences } from "./userSettingsValidation.js";
 
 test("personal preference defaults are safe and administrator-managed", () => {
   assert.equal(DEFAULT_USER_PREFERENCES.preferredModelProfile, "admin-managed");
