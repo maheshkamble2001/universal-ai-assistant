@@ -125,6 +125,27 @@ export function syncLegacyProviders(database) {
       model.provider_id,
     );
   }
+
+  // The repository's existing Gemini setup inventory records v1beta as the
+  // SDK API version. Mirror it as unverified catalogue metadata, not as a
+  // claim that this endpoint is currently reachable.
+  const insertGeminiApiVersion = database.prepare(`
+    INSERT OR IGNORE INTO provider_registry_versions (
+      id, provider_registry_id, version_type, version_key, display_name,
+      documentation_url, source_url, setup_json, availability_status,
+      running_status, lifecycle_status, source_verification_status
+    )
+    SELECT ?, pr.id, 'API', 'v1beta', 'Gemini API v1beta',
+      'https://ai.google.dev/gemini-api/docs',
+      'https://ai.google.dev/gemini-api/docs',
+      '{"sdk":"@google/genai","source":"existing repository Provider Setups inventory"}',
+      'UNKNOWN', 'UNKNOWN', 'ACTIVE', 'UNVERIFIED'
+    FROM provider_registry pr
+    WHERE pr.legacy_provider_id = ? AND lower(pr.name) LIKE '%gemini%'
+  `);
+  for (const provider of legacyProviders) {
+    insertGeminiApiVersion.run(`legacy-gemini-api-${provider.id}`, provider.id);
+  }
   return legacyProviders.length;
 }
 
