@@ -1837,3 +1837,142 @@ html[data-project-design="futuristic"] #root .admin-sidebar[data-sidebar-positio
   border-right: 0;
   border-left: 1px solid rgb(103 232 249 / 16%);
 }
+
+
+/* Main navigation mirrors the dedicated Settings sidebar layout. */
+html[data-project-design="futuristic"] #root .admin-sidebar {
+  padding: 0.85rem 0.8rem 0.75rem;
+  border-color: var(--border);
+  background: var(--card);
+  box-shadow: 12px 0 38px rgb(2 8 23 / 18%);
+  color: var(--foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header {
+  min-height: 0;
+  height: auto;
+  margin: 0 0.15rem 1.1rem;
+  padding: 0.65rem 0.55rem 1rem;
+  border-bottom-color: var(--border);
+}
+
+html[data-project-design="futuristic"] #root .admin-brand-mark {
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header h2 {
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header p {
+  color: var(--muted-foreground);
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:nth-child(2) {
+  margin: 0 0.1rem 1rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:nth-child(2) p {
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav {
+  gap: 0.25rem;
+  padding: 0 0.15rem 1rem;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav > a,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > a {
+  min-height: 2.7rem;
+  border-color: transparent;
+  border-radius: 0.8rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  box-shadow: none;
+  transform: none;
+  font-size: 0.8rem;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav > a:hover,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button:hover,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > a:hover {
+  border-color: var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  transform: none;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav a.active {
+  border-color: color-mix(in srgb, var(--primary) 20%, var(--border));
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav a > span:first-child,
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > button > span:first-child {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  color: var(--muted-foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav a.active > span:first-child {
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > button[aria-expanded="true"] {
+  border-color: var(--border);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] {
+  border-left-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a {
+  color: var(--muted-foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a.active {
+  border-color: color-mix(in srgb, var(--primary) 20%, var(--border));
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child {
+  border-top-color: var(--border);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div {
+  border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div p:first-child {
+  color: var(--foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div p:last-child {
+  color: var(--muted-foreground);
+}
