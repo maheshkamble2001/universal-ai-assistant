@@ -1,5 +1,6 @@
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { parse } from "dotenv";
 
 const GEMINI_SOURCE_FILES = [
@@ -36,7 +37,7 @@ function isUsableSecret(value) {
 
 /**
  * Read-only Gemini setup inventory.
- * It reports secret presence only; it never returns or logs secret values.
+ * Reports secret presence only; never returns or logs secret values.
  * Run from the backend directory:
  *   node src/modules/ai/provider-setups/google-gemini/scanGeminiSetup.js
  */
@@ -47,8 +48,7 @@ export async function scanGeminiSetup({ backendRoot = process.cwd() } = {}) {
 
   let envValues = {};
   if (envExists) {
-    const envText = await readFile(envPath, "utf8");
-    envValues = parse(envText);
+    envValues = parse(await readFile(envPath, "utf8"));
   }
 
   let packageJson = {};
@@ -97,7 +97,6 @@ export async function scanGeminiSetup({ backendRoot = process.cwd() } = {}) {
       embeddingsTested: false,
     },
     safety: {
-      secretValuesReadForPresenceCheckOnly: true,
       secretValuesIncludedInReport: false,
       changedConfiguration: false,
       madeNetworkRequests: false,
@@ -106,12 +105,16 @@ export async function scanGeminiSetup({ backendRoot = process.cwd() } = {}) {
   };
 }
 
-if (import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+const invokedPath = process.argv[1]
+  ? pathToFileURL(path.resolve(process.argv[1])).href
+  : null;
+
+if (invokedPath === import.meta.url) {
   try {
     const report = await scanGeminiSetup();
-    process.stdout.write(`${JSON.stringify(report, null, 2)}\\n`);
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } catch (error) {
-    process.stderr.write(`Gemini setup scan failed: ${error.message}\\n`);
+    process.stderr.write(`Gemini setup scan failed: ${error.message}\n`);
     process.exitCode = 1;
   }
 }
