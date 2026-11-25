@@ -34,7 +34,7 @@ export default function AdminLayout() {
       )}
       {settings.layout !== "topbar" && <AdminSidebar mobileOpen={mobileOpen} onClose={closeMobileMenu} />}
 
-      <div className={`min-h-screen ${settings.layout === "topbar" ? "" : settings.sidebarPosition === "right" ? "md:mr-64" : "md:ml-64"}`}>
+      <div className={`min-h-screen ${settings.layout === "topbar" ? "" : settings.sidebarPosition === "right" ? (settings.projectDesign === "futuristic" ? "md:mr-[17.5rem]" : "md:mr-64") : (settings.projectDesign === "futuristic" ? "md:ml-[17.5rem]" : "md:ml-64")}`}>
         
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
