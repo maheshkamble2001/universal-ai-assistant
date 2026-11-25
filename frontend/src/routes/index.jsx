@@ -57,7 +57,7 @@ export default function AppRoutes() {
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="workspaces" element={<WorkspacesPage />} />
-          <Route path="ai-providers" element={<AIProvidersPage />} />
+          <Route path="ai-providers" element={<ProviderRegistryPage />} />
           <Route path="provider-setups" element={<ProviderSetupsPage />} />
           <Route path="ai-profiles" element={<AIProfilesPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
