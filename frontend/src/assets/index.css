@@ -1830,3 +1830,13 @@ html[data-project-design="futuristic"] #root .admin-sidebar nav > section > butt
     width: min(17.5rem, calc(100vw - 2.5rem));
   }
 }
+
+
+/* Keep the sidebar edge aligned with its configured left/right position. */
+html[data-project-design="futuristic"] #root .admin-sidebar:has(+ .admin-workspace) {
+  border-right: 1px solid rgb(103 232 249 / 16%);
+}
+html[data-project-design="futuristic"] #root .admin-sidebar[data-sidebar-position="right"] {
+  border-right: 0;
+  border-left: 1px solid rgb(103 232 249 / 16%);
+}
