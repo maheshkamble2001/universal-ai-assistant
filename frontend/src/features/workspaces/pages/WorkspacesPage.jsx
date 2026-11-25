@@ -32,20 +32,8 @@ export default function WorkspacesPage() {
   } = useServerTable({
     endpoint: "/admin/workspaces",
     initialPageSize: 10,
-    initialFilters: {
-      search: "",
-    },
+    initialFilters: { search: "" },
   });
-
-  // Search is applied after the debounce delay.
-  // Updating a filter resets pagination to page 1.
-  // const applySearch = (value) => {
-  //   setFilter("search", value);
-  // };
-
-  // The debounce hook returns the latest stable search value.
-  // This effect-free synchronization is handled below through
-  // the search input's debounced value.
 
   useEffect(() => {
     setFilter("search", debouncedSearch);
@@ -53,7 +41,6 @@ export default function WorkspacesPage() {
 
   async function handleCreateWorkspace(event) {
     event.preventDefault();
-
     const name = workspaceName.trim();
 
     if (!name) {
@@ -78,7 +65,6 @@ export default function WorkspacesPage() {
       setWorkspaceName("");
       setShowCreateForm(false);
       setSuccessMessage(result.message || "Workspace created successfully.");
-
       refresh();
     } catch (err) {
       setFormError(err.message || "Unable to create workspace.");
@@ -88,18 +74,9 @@ export default function WorkspacesPage() {
   }
 
   const columns = [
-    {
-      key: "id",
-      label: "ID",
-    },
-    {
-      key: "name",
-      label: "Workspace Name",
-    },
-    {
-      key: "slug",
-      label: "Slug",
-    },
+    { key: "id", label: "ID" },
+    { key: "name", label: "Workspace Name" },
+    { key: "slug", label: "Slug" },
     {
       key: "owner_name",
       label: "Owner",
@@ -135,7 +112,7 @@ export default function WorkspacesPage() {
               setFormError("");
               setSuccessMessage("");
             }}
-            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+            className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
           >
             {showCreateForm ? "Cancel" : "Create Workspace"}
           </button>
@@ -145,18 +122,20 @@ export default function WorkspacesPage() {
       {successMessage && (
         <div
           role="status"
-          className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
+          className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-600 dark:text-emerald-300"
         >
           {successMessage}
         </div>
       )}
 
       {showCreateForm && (
-        <section className="rounded-xl border border-gray-200 bg-white p-5">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">
-            Create Workspace
-          </h2>
-
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="mb-4">
+            <h2 className="text-base font-semibold text-foreground">Create workspace</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Add a workspace to organize platform activity.
+            </p>
+          </div>
           <form
             onSubmit={handleCreateWorkspace}
             className="flex flex-col gap-4 sm:flex-row sm:items-end"
@@ -164,11 +143,10 @@ export default function WorkspacesPage() {
             <div className="flex-1">
               <label
                 htmlFor="workspaceName"
-                className="mb-1.5 block text-sm font-medium text-gray-700"
+                className="mb-1.5 block text-sm font-medium text-foreground"
               >
                 Workspace Name
               </label>
-
               <input
                 id="workspaceName"
                 type="text"
@@ -178,28 +156,26 @@ export default function WorkspacesPage() {
                 maxLength={100}
                 required
                 disabled={creating}
-                className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
+                className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-50"
               />
             </div>
-
             <button
               type="submit"
               disabled={creating || !workspaceName.trim()}
-              className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {creating ? "Creating..." : "Create"}
+              {creating ? "Creating..." : "Create workspace"}
             </button>
           </form>
-
           {formError && (
-            <p role="alert" className="mt-3 text-sm text-red-600">
+            <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">
               {formError}
             </p>
           )}
         </section>
       )}
 
-      <section className="rounded-xl border border-gray-200 bg-white p-4">
+      <section className="rounded-2xl border border-border bg-card/90 p-4 shadow-sm sm:p-5">
         <SearchInput
           label="Search workspaces"
           value={search}
@@ -211,7 +187,18 @@ export default function WorkspacesPage() {
         />
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Workspace directory</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Workspace owners, membership and creation details
+            </p>
+          </div>
+          <span className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
+            {pagination?.totalRecords ?? data.length} records
+          </span>
+        </div>
         <DataTable
           columns={columns}
           data={data}
@@ -219,7 +206,6 @@ export default function WorkspacesPage() {
           error={error}
           emptyMessage="No workspaces found."
         />
-
         <TablePagination
           pagination={pagination}
           page={page}
