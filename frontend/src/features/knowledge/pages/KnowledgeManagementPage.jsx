@@ -631,7 +631,7 @@ export default function KnowledgeManagementPage() {
     <AdminPageContainer>
       <PageHeader title="Knowledge Management" description="Ingest, version, review and publish trusted knowledge sources under Master Admin control." actions={<button type="button" onClick={() => { setCreating((value) => !value); setSelected(null); setForm(emptyForm); }} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">{creating ? "Close form" : "Add knowledge"}</button>} />
       <Notice notice={notice} />
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+      <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300">
         <strong>Controlled ingestion:</strong> Website imports are fetched with public-network, redirect, timeout and size restrictions. Imported text remains a draft until Master Admin review, approval and explicit publication. No automatic AI activation is performed.
       </div>
 
