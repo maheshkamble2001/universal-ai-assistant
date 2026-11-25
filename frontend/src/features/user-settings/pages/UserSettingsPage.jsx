@@ -134,6 +134,8 @@ export default function UserSettingsPage() {
   const { settings, updateSettings } = useTheme();
   const updateSettingsRef = useRef(updateSettings);
   updateSettingsRef.current = updateSettings;
+  const localPreferencesRef = useRef(settings.userPreferences);
+  localPreferencesRef.current = settings.userPreferences;
   const [active, setActive] = useState("general");
   const [syncStatus, setSyncStatus] = useState("Loading your saved preferences…");
   const [history, setHistory] = useState([]);
@@ -147,15 +149,31 @@ export default function UserSettingsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    apiRequest("/user-settings")
-      .then((result) => {
+    const loadPreferences = async () => {
+      try {
+        const result = await apiRequest("/user-settings");
         if (cancelled) return;
-        updateSettingsRef.current({ userPreferences: result?.data?.preferences || defaults });
+        let savedPreferences = result?.data?.preferences || defaults;
+        if (result?.data?.version === 0 && localPreferencesRef.current) {
+          const legacyPreferences = Object.fromEntries(
+            Object.entries(localPreferencesRef.current).filter(([key]) => Object.hasOwn(defaults, key))
+          );
+          if (Object.keys(legacyPreferences).length) {
+            const migrated = await apiRequest("/user-settings", {
+              method: "PATCH",
+              body: { preferences: legacyPreferences },
+            });
+            savedPreferences = migrated?.data?.preferences || { ...savedPreferences, ...legacyPreferences };
+          }
+        }
+        if (cancelled) return;
+        updateSettingsRef.current({ userPreferences: savedPreferences });
         setSyncStatus("Personal preferences are synced with your account.");
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) setSyncStatus("Server sync is unavailable. Changes remain local until the connection returns.");
-      });
+      }
+    };
+    loadPreferences();
     return () => { cancelled = true; };
   }, []);
 
