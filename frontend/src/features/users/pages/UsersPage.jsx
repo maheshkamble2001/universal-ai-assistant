@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useServerTable } from "../../../hooks/useServerTable";
 import useDebouncedValue from "../../../hooks/useDebouncedValue";
@@ -41,18 +40,9 @@ export default function UsersPage() {
   }, [debouncedSearch, setFilter]);
 
   const columns = [
-    {
-      key: "id",
-      label: "ID",
-    },
-    {
-      key: "full_name",
-      label: "Full Name",
-    },
-    {
-      key: "email",
-      label: "Email",
-    },
+    { key: "id", label: "ID" },
+    { key: "full_name", label: "Full Name" },
+    { key: "email", label: "Email" },
     {
       key: "role_name",
       label: "Role",
@@ -62,9 +52,7 @@ export default function UsersPage() {
       key: "is_active",
       label: "Status",
       render: (user) => (
-        <StatusBadge
-          status={user.is_active ? "active" : "inactive"}
-        />
+        <StatusBadge status={user.is_active ? "active" : "inactive"} />
       ),
     },
     {
@@ -84,14 +72,20 @@ export default function UsersPage() {
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Refresh
           </button>
         }
       />
 
-      <section className="rounded-xl border border-gray-200 bg-white p-4">
+      <section className="rounded-2xl border border-border bg-card/90 p-4 shadow-sm sm:p-5">
+        <div className="mb-4">
+          <h2 className="text-sm font-semibold text-foreground">Find users</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Search by name or email, then narrow the results by role and status.
+          </p>
+        </div>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
           <SearchInput
             label="Search users"
@@ -99,7 +93,6 @@ export default function UsersPage() {
             onChange={setSearch}
             placeholder="Search name or email..."
           />
-
           <FilterSelect
             label="Role"
             value={filters.role || "all"}
@@ -110,7 +103,6 @@ export default function UsersPage() {
               { value: "user", label: "User" },
             ]}
           />
-
           <FilterSelect
             label="Status"
             value={filters.status || "all"}
@@ -124,7 +116,18 @@ export default function UsersPage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Registered users</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Account details and current access status
+            </p>
+          </div>
+          <span className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
+            {pagination?.totalRecords ?? data.length} records
+          </span>
+        </div>
         <DataTable
           columns={columns}
           data={data}
@@ -132,7 +135,6 @@ export default function UsersPage() {
           error={error}
           emptyMessage="No users found."
         />
-
         <TablePagination
           pagination={pagination}
           page={page}
