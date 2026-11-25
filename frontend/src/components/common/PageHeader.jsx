@@ -1,6 +1,6 @@
 export default function PageHeader({ title, description, actions }) {
   return (
-    <header className="relative mb-6 overflow-hidden rounded-3xl border border-violet-400/20 bg-[radial-gradient(ellipse_at_90%_0%,rgba(34,211,238,0.13),transparent_38%),linear-gradient(120deg,rgba(30,27,75,0.96),rgba(15,23,42,0.98))] px-5 py-6 text-white shadow-xl shadow-slate-950/10 sm:px-7 sm:py-7">
+    <header className="admin-page-header relative mb-6 overflow-hidden rounded-3xl border border-violet-400/20 bg-[radial-gradient(ellipse_at_90%_0%,rgba(34,211,238,0.13),transparent_38%),linear-gradient(120deg,rgba(30,27,75,0.96),rgba(15,23,42,0.98))] px-5 py-6 text-white shadow-xl shadow-slate-950/10 sm:px-7 sm:py-7">
       <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full border border-cyan-200/10" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-2 top-0 h-32 w-32 rounded-full border border-violet-200/10" />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
