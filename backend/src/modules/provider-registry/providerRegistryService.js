@@ -140,8 +140,8 @@ function assertProviderManageAccess(provider, actor) {
   if (provider.owner_user_id !== null && Number(provider.owner_user_id) !== Number(actor.id)) {
     throw registryError("You cannot manage another user's personal Provider.", 403);
   }
-  if (provider.owner_user_id === null && actor.isMasterAdmin !== true) {
-    throw registryError("Shared Providers are read-only. Add a personal copy to customize it.", 403);
+  if (provider.owner_user_id === null) {
+    throw registryError("Shared runtime Providers are read-only. Add a personal copy to customize it.", 409);
   }
 }
 
@@ -162,9 +162,7 @@ export function listProviderRegistry(database, actor) {
   return providers.map((provider) => ({
     ...provider,
     scope: provider.owner_user_id === null ? "SHARED" : "PERSONAL",
-    canManage: provider.owner_user_id === null
-      ? actor.isMasterAdmin === true
-      : Number(provider.owner_user_id) === Number(actor.id),
+    canManage: provider.owner_user_id !== null && Number(provider.owner_user_id) === Number(actor.id),
   }));
 }
 
