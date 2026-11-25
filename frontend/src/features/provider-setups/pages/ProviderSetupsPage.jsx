@@ -1,5 +1,7 @@
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
+import { useState } from "react";
+import { apiRequest } from "../../../lib/apiClient";
 
 const setups = [
   {
@@ -55,11 +57,30 @@ function Status({ children, tone = "neutral" }) {
 }
 
 export default function ProviderSetupsPage() {
+  const [scan, setScan] = useState(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState("");
+  const [showCode, setShowCode] = useState({});
+
+  async function runSetupTest() {
+    setScanning(true);
+    setScanError("");
+    try {
+      const result = await apiRequest("/admin/provider-setups/google-gemini/scan", { method: "POST" });
+      if (!result?.success || !result.data) throw new Error(result?.message || "Setup scan failed.");
+      setScan(result.data);
+    } catch (error) {
+      setScanError(error.message || "Unable to run setup scan.");
+    } finally {
+      setScanning(false);
+    }
+  }
+
   return (
     <AdminPageContainer>
       <PageHeader
         title="Provider Setups"
-        description="Read-only inventory of provider integrations, versions, configuration requirements and test evidence."
+        description="Inspect setup status, review integration code and run read-only setup checks."
         actions={
           <a
             href="https://github.com/maheshkamble2001/universal-ai-assistant/tree/architecture-improvement/backend/src/modules/ai/provider-setups"
@@ -82,9 +103,25 @@ export default function ProviderSetupsPage() {
           </div>
           <Status tone="success">Source integration detected</Status>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          This page does not read local .env files or database secrets. Configuration and live connectivity must be verified separately.
-        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={runSetupTest} disabled={scanning} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+            {scanning ? "Scanning..." : "Run Setup Status Test"}
+          </button>
+          <span className="text-xs text-muted-foreground">Local read-only scanner; no Gemini API request.</span>
+        </div>
+        {scanError && <p role="alert" className="mt-3 text-sm text-red-600">{scanError}</p>}
+        {scan && <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4">
+          <h3 className="font-semibold text-foreground">Latest scan result</h3>
+          <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+            <p>Environment file: <strong>{scan.environment?.envFileFound ? "Found" : "Not found"}</strong></p>
+            <p>API key: <strong>{scan.environment?.apiKey === "present" ? "Present (value hidden)" : "Missing / placeholder"}</strong></p>
+            <p>Model: <strong>{scan.environment?.model || "Not set"}</strong></p>
+            <p>SDK: <strong>{scan.integration?.sdkDependency || "Not detected"} {scan.integration?.sdkVersion || ""}</strong></p>
+            <p>Code: <strong>{scan.status?.codeDetected ? "Detected" : "Not detected"}</strong></p>
+            <p>Live connection: <strong>Not tested</strong></p>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">Scanned: {scan.scannedAt ? new Date(scan.scannedAt).toLocaleString() : "—"}. Secret values are never returned.</p>
+        </div>}
       </div>
 
       <div className="space-y-5">
@@ -151,6 +188,8 @@ export default function ProviderSetupsPage() {
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
+              <button type="button" onClick={() => setShowCode((current) => ({ ...current, [setup.id]: !current[setup.id] }))} className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">{showCode[setup.id] ? "Hide Code" : "View Code"}</button>
+              <button type="button" onClick={runSetupTest} disabled={scanning} className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{scanning ? "Testing..." : "Test Setup Status"}</button>
               <a href={setup.url} target="_blank" rel="noreferrer" className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">
                 Official Docs
               </a>
@@ -172,6 +211,7 @@ export default function ProviderSetupsPage() {
                 </div>
               </details>
             </div>
+            {showCode[setup.id] && <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3"><p className="text-sm font-semibold text-foreground">Code evidence</p><ul className="mt-2 space-y-2">{setup.code.map((path) => <li key={path} className="break-all text-xs text-muted-foreground">{path}</li>)}</ul><p className="mt-2 text-xs text-muted-foreground">Open the related source links above to inspect code on GitHub. This is read-only.</p></div>}
           </section>
         ))}
       </div>
