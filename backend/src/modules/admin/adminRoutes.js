@@ -718,7 +718,7 @@ router.post(
         action: "AI_PROVIDER_CONNECTION_TEST_FAILED",
         entityType: "AI_PROVIDER_SETUP",
         entityId: "google-gemini",
-        metadata: { errorName: error.name || "Error", statusCode, keySource: suppliedApiKey ? "temporary_request" : "environment" },
+        metadata: { errorName: error.name || "Error", statusCode },
       });
       return res.status(statusCode).json({
         success: false,
