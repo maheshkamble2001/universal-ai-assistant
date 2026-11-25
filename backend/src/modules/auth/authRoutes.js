@@ -9,6 +9,15 @@ import { getSecurityLimit } from "../admin/services/adminSettingsService.js";
 
 const router = express.Router();
 
+const sessionManagementLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "Too many session management requests. Please try again later." },
+});
+
+
 const registrationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: () => getSecurityLimit("security.registration_attempt_limit", 5),
@@ -46,7 +55,7 @@ router.get("/me", authMiddleware, (req, res) => {
   });
 });
 
-router.get("/sessions", authMiddleware, (req, res, next) => {
+router.get("/sessions", sessionManagementLimiter, authMiddleware, (req, res, next) => {
   try {
     const sessions = db.prepare(`
       SELECT id, created_at, expires_at,
@@ -62,7 +71,7 @@ router.get("/sessions", authMiddleware, (req, res, next) => {
   }
 });
 
-router.post("/sessions/revoke-others", authMiddleware, (req, res, next) => {
+router.post("/sessions/revoke-others", sessionManagementLimiter, authMiddleware, (req, res, next) => {
   try {
     const result = db.transaction(() => {
       const revoked = db.prepare(`
