@@ -1,4 +1,4 @@
-import { Outlet, Link, useLocation } from "react-router-dom";
+import { Outlet, Link } from "react-router-dom";
 import GlobalMenuSearch from "../../admin-shell/components/GlobalMenuSearch";
 import { useState } from "react";
 
@@ -14,7 +14,6 @@ const sections = [
 ];
 
 export default function SettingsLayout() {
-  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("design");
   const groups = [...new Set(sections.map((item) => item.group))];
