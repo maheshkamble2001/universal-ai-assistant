@@ -9,12 +9,14 @@ import { initializeDiagnosticSchema } from "../database/schema/diagnosticSchema.
 import { initializeAIEvaluationSchema } from "../database/schema/aiEvaluationSchema.js";
 import { initializeKnowledgeSchema } from "../database/schema/knowledgeSchema.js";
 import { initializeGroundingReportSchema } from "../modules/admin/services/groundingReportService.js";
+import { initializeUserSettingsSchema } from "../database/schema/userSettingsSchema.js";
 
 const initializeDatabase = db.transaction(() => {
   initializeAiProviderSchema(db);
   initializeFeatureRegistrySchema(db);
   initializeAuditLogSchema(db);
   initializeAdminSettingsSchema(db);
+  initializeUserSettingsSchema(db);
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS roles (
