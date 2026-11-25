@@ -1,8 +1,11 @@
-# Google Gemini Setup
+# Setup 1 - Google Gemini
 
 This folder documents the Google Gemini integration that already exists in the backend. It does not replace, move, or activate the existing integration.
 
 ## Setup status
+
+**Setup number:** 1  
+**Setup ID:** `google-gemini`
 
 - Repository integration: detected
 - SDK: `@google/genai` (lockfile version observed: `2.31.0`)
