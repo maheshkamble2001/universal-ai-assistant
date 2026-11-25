@@ -1,4 +1,5 @@
-import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
+import { Outlet, Link, useLocation } from "react-router-dom";
+import GlobalMenuSearch from "../../admin-shell/components/GlobalMenuSearch";
 import { useState } from "react";
 
 const sections = [
@@ -15,9 +16,11 @@ const sections = [
 export default function SettingsLayout() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("design");
   const groups = [...new Set(sections.map((item) => item.group))];
 
   function goToSection(id) {
+    setActiveSection(id);
     window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
     setMobileOpen(false);
   }
@@ -30,7 +33,7 @@ export default function SettingsLayout() {
           <div className="hidden h-8 w-px bg-border sm:block" />
           <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Control Center</p><h1 className="text-sm font-bold sm:text-base">Settings</h1></div>
         </div>
-        <button type="button" onClick={() => setMobileOpen((value) => !value)} className="rounded-lg border border-border px-3 py-2 text-sm md:hidden" aria-expanded={mobileOpen}>Sections</button>
+        <div className="flex items-center gap-2"><GlobalMenuSearch /><button type="button" onClick={() => setMobileOpen((value) => !value)} className="rounded-lg border border-border px-3 py-2 text-sm md:hidden" aria-expanded={mobileOpen}>Sections</button></div>
       </header>
       <div className="mx-auto flex w-full max-w-[1800px]">
         <aside className={`fixed inset-y-16 left-0 z-30 w-72 overflow-y-auto border-r border-border bg-card p-4 transition-transform md:sticky md:top-16 md:h-[calc(100vh-4rem)] md:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
@@ -44,7 +47,7 @@ export default function SettingsLayout() {
               <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{group}</p>
               <nav aria-label={group} className="space-y-1">
                 {sections.filter((item) => item.group === group).map((item) => (
-                  <a key={item.id} href={`#${item.id}`} onClick={() => goToSection(item.id)} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${location.hash === `#${item.id}` ? "bg-accent font-semibold text-accent-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground"}`}>
+                  <a key={item.id} href={`#${item.id}`} onClick={() => goToSection(item.id)} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${activeSection === item.id ? "bg-accent font-semibold text-accent-foreground" : "text-muted-foreground hover:bg-background hover:text-foreground"}`}>
                     <span className="w-5 text-center" aria-hidden="true">{item.icon}</span>{item.label}
                   </a>
                 ))}
