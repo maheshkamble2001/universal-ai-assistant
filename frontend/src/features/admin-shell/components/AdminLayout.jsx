@@ -3,6 +3,7 @@ import useTheme from "../../../hooks/useTheme";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import AdminSidebar from "./AdminSidebar";
 import AdminTopNavigation from "./AdminTopNavigation";
+import GlobalMenuSearch from "./GlobalMenuSearch";
 import { findAdminPage } from "../../../config/adminNavigation";
 import { translate } from "../../../i18n/translations";
 
@@ -55,7 +56,7 @@ export default function AdminLayout() {
               <h1 className="truncate text-sm font-semibold text-foreground sm:text-base">{page.pageTitle}</h1>
             </div>
           </div>
-          <div className="ml-3 flex shrink-0 items-center gap-3">
+          <div className="ml-3 flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             <button type="button" onClick={toggleTheme} className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-background" aria-label="Toggle color theme">
               {theme === "dark" ? (settings.language === "mr" ? "लाइट मोड" : settings.language === "hi" ? "लाइट मोड" : "Light mode") : (settings.language === "mr" ? "डार्क मोड" : settings.language === "hi" ? "डार्क मोड" : "Dark mode")}
             </button>
