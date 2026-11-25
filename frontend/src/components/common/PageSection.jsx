@@ -1,6 +1,6 @@
 export default function PageSection({ title, description, actions, children, className = "" }) {
   return (
-    <section className={`min-w-0 overflow-hidden rounded-2xl border border-border bg-card/90 shadow-sm shadow-slate-950/[0.04] backdrop-blur ${className}`}>
+    <section className={`admin-page-section min-w-0 overflow-hidden rounded-2xl border border-border bg-card/90 shadow-sm shadow-slate-950/[0.04] backdrop-blur ${className}`}>
       {(title || description || actions) && (
         <header className="flex flex-col gap-3 border-b border-border/80 bg-background/35 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="min-w-0">
