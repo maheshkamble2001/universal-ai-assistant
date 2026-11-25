@@ -2,6 +2,7 @@
 import Database from "better-sqlite3";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { initializeProviderRegistrySchema } from "../database/schema/providerRegistrySchema.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -110,5 +111,8 @@ db.exec(`
     ON ai_model_test_logs(model_id, tested_at);
 `);
 
+
+// Reference-safe catalogue is additive; existing runtime Provider tables and keys are untouched.
+initializeProviderRegistrySchema(db);
 
 export default db;
