@@ -68,6 +68,27 @@ export default function ProviderSetupsPage() {
   const totalPages = Math.max(1, Math.ceil(setups.length / pageSize));
   const paginatedSetups = setups.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  function getSetupIssues(setup) {
+    if (!scan) return [];
+    const issues = [];
+    if (!scan.environment?.envFileFound) issues.push("Backend .env file was not found.");
+    if (scan.environment?.apiKey !== "present") issues.push("GEMINI_API_KEY is missing or contains a placeholder. Secret value is not displayed.");
+    if (scan.integration?.sdkDependency === "not_detected") issues.push("@google/genai SDK dependency was not detected.");
+    const sourcePaths = setup.id === "google-gemini-chat"
+      ? ["src/modules/ai/services/aiProviderOrchestrator.js", "testGemini.js"]
+      : ["src/modules/ai/services/knowledgeEmbeddingService.js"];
+    const sourceFiles = scan.integration?.sourceFiles || [];
+    const missingFiles = sourcePaths.filter((file) => !sourceFiles.some((item) => item.file === file && item.detected));
+    missingFiles.forEach((file) => issues.push("Required source file not detected: " + file));
+    if (setup.id === "google-gemini-chat" && (!scan.environment?.model || scan.environment.model === "not_set")) {
+      issues.push("GEMINI_MODEL is not configured.");
+    }
+    if (setup.id === "google-gemini-embeddings" && scan.environment?.embeddingEnabled !== true) {
+      issues.push("Knowledge embeddings are disabled (KNOWLEDGE_EMBEDDINGS_ENABLED is not true).");
+    }
+    return issues;
+  }
+
   async function runConnectionTest() {
     const approved = window.confirm("This sends a real request to Google Gemini using the configured API key to verify connectivity and retrieve model metadata. Continue?");
     if (!approved) return;
@@ -190,6 +211,29 @@ export default function ProviderSetupsPage() {
               <Status tone="success">Code detected</Status>
             </div>
 
+            {scan && (() => {
+              const issues = getSetupIssues(setup);
+              return issues.length > 0 ? (
+                <div role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/5 p-4">
+                  <div className="flex items-center gap-2 font-semibold text-red-700 dark:text-red-300">
+                    <span aria-hidden="true">⚠</span>
+                    Setup issues detected ({issues.length})
+                  </div>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-700 dark:text-red-300">
+                    {issues.map((issue) => <li key={issue}>{issue}</li>)}
+                  </ul>
+                </div>
+              ) : (
+                <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-700 dark:text-emerald-300">
+                  No setup configuration or source-file errors detected by the local scanner.
+                </div>
+              );
+            })()}
+            {connectionError && (
+              <div role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">
+                Live connection test failed: {connectionError}
+              </div>
+            )}
             <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">SDK / Version</p>
