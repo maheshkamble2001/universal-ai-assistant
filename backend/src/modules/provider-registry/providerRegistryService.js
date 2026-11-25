@@ -267,8 +267,14 @@ export function deleteProviderRegistryEntry(database, actor, providerId) {
     SELECT COUNT(*) AS total FROM provider_registry_references
     WHERE provider_registry_id = ? AND is_active = 1
   `).get(providerId).total;
-  if (references > 0) {
-    throw registryError("This Provider is referenced by user resources. Remove or migrate those references before deleting it.", 409);
+  const versionReferences = database.prepare(`
+    SELECT COUNT(*) AS total
+    FROM provider_registry_references r
+    JOIN provider_registry_versions v ON v.id = r.version_registry_id
+    WHERE v.provider_registry_id = ? AND r.is_active = 1
+  `).get(providerId).total;
+  if (references > 0 || versionReferences > 0) {
+    throw registryError("This Provider or one of its Versions is referenced by user resources. Remove or migrate those references before deleting it.", 409);
   }
 
   const transaction = database.transaction(() => {
@@ -536,8 +542,9 @@ export function applyRegenerationPreview(database, actor, runId) {
       if (!current) continue;
       database.prepare(`
         UPDATE provider_registry SET
-          name = ?, company = ?, provider_type = ?, description = ?,
-          website_url = ?, documentation_url = ?, updated_at = CURRENT_TIMESTAMP
+          name = ?, company = COALESCE(?, company), provider_type = COALESCE(?, provider_type),
+          description = COALESCE(?, description), website_url = COALESCE(?, website_url),
+          documentation_url = COALESCE(?, documentation_url), updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND owner_user_id = ?
       `).run(item.name, item.company, item.providerType, item.description, item.websiteUrl, item.documentationUrl, current.id, Number(actor.id));
 
