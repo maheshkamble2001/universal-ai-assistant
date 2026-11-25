@@ -63,6 +63,8 @@ export default function ProviderSetupsPage() {
   const [connectionTest, setConnectionTest] = useState(null);
   const [connectionTesting, setConnectionTesting] = useState(false);
   const [connectionError, setConnectionError] = useState("");
+  const [newApiKey, setNewApiKey] = useState("");
+  const [newApiKeyModel, setNewApiKeyModel] = useState("gemini-3.5-flash-lite");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
   const totalPages = Math.max(1, Math.ceil(setups.length / pageSize));
@@ -102,6 +104,29 @@ export default function ProviderSetupsPage() {
       setConnectionTest({ runningStatus: "NOT_REACHABLE" });
       setConnectionError(error.message || "Gemini connection test failed.");
     } finally {
+      setConnectionTesting(false);
+    }
+  }
+  async function runNewKeyConnectionTest() {
+    const apiKey = newApiKey.trim();
+    if (!apiKey) { setConnectionError("Enter a new Gemini API key first."); return; }
+    const approved = window.confirm("Send a real request to Google Gemini using this temporary key? The key will not be saved to the server or database.");
+    if (!approved) return;
+    setConnectionTesting(true);
+    setConnectionError("");
+    setConnectionTest(null);
+    try {
+      const result = await apiRequest("/admin/provider-setups/google-gemini/connection-test", {
+        method: "POST",
+        body: { apiKey, model: newApiKeyModel.trim() || undefined },
+      });
+      setConnectionTest(result?.data || null);
+      if (!result?.success) throw new Error(result?.message || "Gemini connection test failed.");
+    } catch (error) {
+      setConnectionTest({ runningStatus: "NOT_REACHABLE" });
+      setConnectionError(error.message || "Gemini connection test failed.");
+    } finally {
+      setNewApiKey("");
       setConnectionTesting(false);
     }
   }
@@ -167,6 +192,24 @@ export default function ProviderSetupsPage() {
         </div>}
       </div>
 
+      <div className="mb-5 rounded-2xl border border-border bg-card p-4">
+        <h2 className="font-semibold text-foreground">Test with a New API Key</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Enter a temporary Gemini key to test it without changing backend/.env or saving it in the database.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm text-foreground">New Gemini API Key
+            <input type="password" autoComplete="off" value={newApiKey} onChange={(event) => setNewApiKey(event.target.value)} placeholder="Paste new API key" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" />
+          </label>
+          <label className="text-sm text-foreground">Model (optional)
+            <input type="text" value={newApiKeyModel} onChange={(event) => setNewApiKeyModel(event.target.value)} placeholder="gemini-3.5-flash-lite" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" />
+          </label>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={runNewKeyConnectionTest} disabled={connectionTesting || !newApiKey.trim()} className="rounded-lg border border-amber-500/40 px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50">
+            {connectionTesting ? "Testing..." : "Test New API Key"}
+          </button>
+          <span className="text-xs text-muted-foreground">Key is cleared from this form after the test completes. Use HTTPS outside localhost.</span>
+        </div>
+      </div>
       {connectionTest && (
         <div className="mb-5 rounded-2xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
