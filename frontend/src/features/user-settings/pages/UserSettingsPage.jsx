@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import useTheme from "../../../hooks/useTheme";
 import { apiRequest } from "../../../lib/apiClient";
@@ -57,6 +57,8 @@ function PreferenceToggle({ label, description, checked, onChange }) {
 
 export default function UserSettingsPage() {
   const { settings, updateSettings } = useTheme();
+  const updateSettingsRef = useRef(updateSettings);
+  updateSettingsRef.current = updateSettings;
   const [active, setActive] = useState("general");
   const [syncStatus, setSyncStatus] = useState("Loading your saved preferences…");
   const [history, setHistory] = useState([]);
@@ -68,7 +70,7 @@ export default function UserSettingsPage() {
     apiRequest("/user-settings")
       .then((result) => {
         if (cancelled) return;
-        updateSettings({ userPreferences: result?.data?.preferences || defaults });
+        updateSettingsRef.current({ userPreferences: result?.data?.preferences || defaults });
         setSyncStatus("Personal preferences are synced with your account.");
       })
       .catch(() => {
@@ -166,7 +168,6 @@ export default function UserSettingsPage() {
       setBackupStatus(error.message || "Unable to import this backup.");
     }
   };
-  const fieldClass = "mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary";
   const sectionTitle = sections.find((item) => item.id === active)?.label || "General";
 
   return (
