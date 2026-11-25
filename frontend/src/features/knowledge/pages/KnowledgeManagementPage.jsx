@@ -706,6 +706,7 @@ export default function KnowledgeManagementPage() {
         groundingAuditSearch={groundingAuditSearch}
         setGroundingAuditSearch={setGroundingAuditSearch}
         loadGroundingExportPreview={loadGroundingExportPreview}
+        loadingGroundingPreview={loadingGroundingPreview}
         groundingExportPreview={groundingExportPreview}
         exportingGroundingHistory={exportingGroundingHistory}
         exportGroundingHistory={exportGroundingHistory}
