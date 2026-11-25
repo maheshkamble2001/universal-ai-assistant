@@ -67,19 +67,20 @@ export function syncLegacyProviders(database) {
   `).all();
 
   const insert = database.prepare(`
-    INSERT INTO provider_registry (
+    INSERT OR IGNORE INTO provider_registry (
       id, owner_user_id, legacy_provider_id, slug, name, company,
       provider_type, description, lifecycle_status, source_verification_status
     ) VALUES (?, NULL, ?, ?, ?, NULL, ?, ?, ?, 'UNVERIFIED')
-    ON CONFLICT(legacy_provider_id) DO UPDATE SET
-      name = excluded.name,
-      slug = excluded.slug,
-      provider_type = excluded.provider_type,
+  `);
+  const update = database.prepare(`
+    UPDATE provider_registry SET
+      name = ?, provider_type = ?,
       lifecycle_status = CASE
-        WHEN excluded.lifecycle_status = 'ACTIVE' THEN 'ACTIVE'
-        ELSE provider_registry.lifecycle_status
+        WHEN ? = 'ACTIVE' THEN 'ACTIVE'
+        ELSE lifecycle_status
       END,
       updated_at = CURRENT_TIMESTAMP
+    WHERE legacy_provider_id = ?
   `);
 
   const transaction = database.transaction((rows) => {
@@ -88,12 +89,13 @@ export function syncLegacyProviders(database) {
       insert.run(
         `legacy-provider-${provider.id}`,
         provider.id,
-        provider.slug || normalizeSlug(provider.name) || `provider-${provider.id}`,
+        `legacy-provider-${provider.id}`,
         provider.name,
         provider.provider_type || "cloud",
         "Mirrored from the existing runtime Provider record. Runtime credentials remain in the protected AI Provider configuration.",
         legacyStatus,
       );
+      update.run(provider.name, provider.provider_type || "cloud", legacyStatus, provider.id);
     }
   });
   transaction(legacyProviders);
