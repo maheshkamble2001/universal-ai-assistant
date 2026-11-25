@@ -71,6 +71,8 @@ export async function scanGeminiSetup({ backendRoot = process.cwd() } = {}) {
     null;
 
   return {
+    setupNumber: 1,
+    setupName: "Setup 1 - Google Gemini",
     provider: "Google Gemini",
     scanMode: "read-only",
     environment: {
