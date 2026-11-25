@@ -45,6 +45,7 @@ export default function AppRoutes() {
 
       <Route path="/admin" element={<AdminAccessRoute />}>
         <Route element={<SettingsLayout />}>
+          <Route path="settings" element={<AdminSettingsPage />} />
         </Route>
         <Route element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
@@ -62,7 +63,6 @@ export default function AppRoutes() {
           <Route path="diagnostics" element={<DiagnosticsPage />} />
           <Route path="page-management" element={<PageManagementPage />} />
           <Route path="design-system" element={<AdminDesignSystemPage />} />
-          <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="features" element={<FeatureManagementPage />} />
           <Route path="requests" element={<RequestsPage />} />
           <Route path="audit-logs" element={<AuditLogsPage />} />
