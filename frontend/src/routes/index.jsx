@@ -26,6 +26,7 @@ const SettingsLayout = lazy(() => import("../features/admin-settings/components/
 const FeatureManagementPage = lazy(() => import("../features/feature-catalogue"));
 const RequestsPage = lazy(() => import("../features/requests"));
 const AuditLogsPage = lazy(() => import("../features/audit-logs"));
+const UserSettingsPage = lazy(() => import("../features/user-settings/pages/UserSettingsPage"));
 
 function AdminAccessRoute() {
   return (
@@ -42,6 +43,7 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/chat" element={<ChatPage />} />
+      <Route path="/settings" element={<ProtectedRoute><UserSettingsPage /></ProtectedRoute>} />
 
       <Route path="/admin" element={<AdminAccessRoute />}>
         <Route element={<SettingsLayout />}>
