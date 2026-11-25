@@ -82,7 +82,7 @@ export function syncLegacyProviders(database) {
 
   const transaction = database.transaction((rows) => {
     for (const provider of rows) {
-      const legacyStatus = Number(provider.is_enabled) === 1 ? "ACTIVE" : "DEPRECATED";
+      const legacyStatus = "ACTIVE";
       insert.run(
         `legacy-provider-${provider.id}`,
         provider.id,
@@ -152,7 +152,10 @@ export function listProviderRegistry(database, actor) {
       (SELECT COUNT(*) FROM provider_registry_versions v
         WHERE v.provider_registry_id = pr.id AND v.lifecycle_status != 'DELETED') AS version_count,
       (SELECT COUNT(*) FROM provider_registry_references r
-        WHERE r.provider_registry_id = pr.id AND r.is_active = 1) AS active_reference_count
+        WHERE r.provider_registry_id = pr.id AND r.is_active = 1)
+      + CASE WHEN pr.legacy_provider_id IS NULL THEN 0 ELSE
+        (SELECT COUNT(*) FROM ai_profiles ap WHERE ap.provider_id = pr.legacy_provider_id)
+        END AS active_reference_count
     FROM provider_registry pr
     WHERE pr.lifecycle_status != 'DELETED'
       AND (pr.owner_user_id IS NULL OR pr.owner_user_id = ?)
