@@ -254,25 +254,6 @@ export default function AdminSettingsPage() {
         </div>
       </PageSection>
 
-      <PageSection title="Sidebar & Navbar design studio" description="Select distinct navigation presentation styles. These styles are applied to the actual Admin navigation.">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-foreground">Sidebar design
-            <select value={settings.sidebarStyle || "elevated"} onChange={(event) => update("sidebarStyle", event.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15">
-              <option value="elevated">Elevated panel</option><option value="minimal">Minimal clean</option><option value="dark">Dark contrast</option><option value="glass">Glass effect</option><option value="gradient">Gradient brand</option>
-            </select>
-          </label>
-          <label className="text-sm font-medium text-foreground">Navbar design
-            <select value={settings.navbarStyle || "floating"} onChange={(event) => update("navbarStyle", event.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15">
-              <option value="floating">Floating toolbar</option><option value="minimal">Minimal line</option><option value="solid">Solid surface</option><option value="glass">Glass toolbar</option><option value="pill">Pill navigation</option>
-            </select>
-          </label>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-card/70 p-5" data-sidebar-preview={settings.sidebarStyle}><p className="text-xs font-semibold text-muted-foreground">SIDEBAR PREVIEW</p><div className="mt-3 space-y-2"><div className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">◫ Overview</div><div className="rounded-lg px-3 py-2 text-sm text-foreground">⚙ Settings</div><div className="rounded-lg px-3 py-2 text-sm text-muted-foreground">♙ Users</div></div></div>
-          <div className="rounded-2xl border border-border bg-card/70 p-5" data-navbar-preview={settings.navbarStyle}><p className="text-xs font-semibold text-muted-foreground">NAVBAR PREVIEW</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">Overview</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">AI</span><span className="rounded-lg px-3 py-2 text-sm text-foreground">Users</span></div></div>
-        </div>
-      </PageSection>
-
 
 
       <PageSection title="User dashboard design" description="Choose a preferred dashboard presentation preset for the user workspace.">
