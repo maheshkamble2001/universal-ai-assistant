@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export default function SearchInput({
   value,
   onChange,
@@ -5,7 +7,7 @@ export default function SearchInput({
   label = "Search",
   disabled = false,
 }) {
-  const inputId = "admin-shared-search";
+  const inputId = useId();
 
   return (
     <div className="w-full sm:max-w-sm">
