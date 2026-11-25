@@ -316,8 +316,8 @@ export function createProviderVersion(database, actor, providerId, input = {}) {
       id, providerId, versionType, versionKey, displayName,
       toJson(input.setup), safeUrl(input.documentationUrl, "Documentation URL"),
       toJson(input.configuration), toJson(input.compatibility),
-      ["AVAILABLE", "UNAVAILABLE", "UNKNOWN"].includes(input.availabilityStatus) ? input.availabilityStatus : "UNKNOWN",
-      ["RUNNING", "NOT_REACHABLE", "ERROR", "DISABLED", "UNKNOWN", "TESTING"].includes(input.runningStatus) ? input.runningStatus : "UNKNOWN",
+      "UNKNOWN",
+      "UNKNOWN",
       safeUrl(input.sourceUrl, "Source URL"), Number(actor.id),
     );
   } catch (error) {
@@ -358,8 +358,8 @@ export function updateProviderVersion(database, actor, providerId, versionId, in
     input.documentationUrl === undefined ? version.documentation_url : safeUrl(input.documentationUrl, "Documentation URL"),
     input.configuration === undefined ? version.configuration_json : toJson(input.configuration),
     input.compatibility === undefined ? version.compatibility_json : toJson(input.compatibility),
-    ["AVAILABLE", "UNAVAILABLE", "UNKNOWN"].includes(input.availabilityStatus) ? input.availabilityStatus : version.availability_status,
-    ["RUNNING", "NOT_REACHABLE", "ERROR", "DISABLED", "UNKNOWN", "TESTING"].includes(input.runningStatus) ? input.runningStatus : version.running_status,
+    version.availability_status,
+    version.running_status,
     input.sourceUrl === undefined ? version.source_url : safeUrl(input.sourceUrl, "Source URL"),
     versionId,
   );
