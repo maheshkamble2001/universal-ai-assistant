@@ -375,7 +375,19 @@ export function createRegenerationPreview(database, actor, candidates = []) {
       websiteUrl: safeUrl(candidate?.websiteUrl, "Website URL"),
       documentationUrl: safeUrl(candidate?.documentationUrl, "Documentation URL"),
       sourceVerificationStatus: "UNVERIFIED",
-      versions: Array.isArray(candidate?.versions) ? candidate.versions.slice(0, 100) : [],
+      versions: (Array.isArray(candidate?.versions) ? candidate.versions.slice(0, 100) : []).map((version) => {
+        const versionType = String(version?.versionType || "").toUpperCase();
+        if (!["API", "MODEL"].includes(versionType)) {
+          throw registryError("Discovered Version type must be API or MODEL.", 400);
+        }
+        return {
+          versionType,
+          versionKey: cleanText(version?.versionKey, "Discovered Version key", 160, { required: true }),
+          displayName: cleanText(version?.displayName || version?.versionKey, "Discovered Version display name", 160, { required: true }),
+          documentationUrl: safeUrl(version?.documentationUrl, "Version documentation URL"),
+          sourceUrl: safeUrl(version?.sourceUrl, "Version source URL"),
+        };
+      }),
     };
   });
 
@@ -396,10 +408,30 @@ export function createRegenerationPreview(database, actor, candidates = []) {
       keep.push({ slug: candidate.slug, name: current.name, reason: "Provider belongs to another user." });
       continue;
     }
-    const changed = current.name !== candidate.name
+    const existingVersions = database.prepare(`
+      SELECT id, version_type, version_key, display_name, documentation_url, source_url
+      FROM provider_registry_versions
+      WHERE provider_registry_id = ? AND lifecycle_status != 'DELETED'
+    `).all(current.id);
+    const versionByKey = new Map(existingVersions.map((version) => [`${version.version_type}:${version.version_key}`, version]));
+    const versionsToAdd = [];
+    const versionsToUpdate = [];
+    for (const version of candidate.versions) {
+      const existingVersion = versionByKey.get(`${version.versionType}:${version.versionKey}`);
+      if (!existingVersion) {
+        versionsToAdd.push(version);
+        continue;
+      }
+      const versionChanged = existingVersion.display_name !== version.displayName
+        || (existingVersion.documentation_url || null) !== version.documentationUrl
+        || (existingVersion.source_url || null) !== version.sourceUrl;
+      if (versionChanged) versionsToUpdate.push({ ...version, id: existingVersion.id });
+    }
+    const providerChanged = current.name !== candidate.name
       || (current.website_url || null) !== candidate.websiteUrl
       || (current.documentation_url || null) !== candidate.documentationUrl;
-    (changed ? update : keep).push(candidate);
+    const item = { ...candidate, versionsToAdd, versionsToUpdate };
+    (providerChanged || versionsToAdd.length || versionsToUpdate.length ? update : keep).push(item);
   }
 
   const discoveredSlugs = new Set(normalizedCandidates.map((item) => item.slug));
@@ -414,7 +446,7 @@ export function createRegenerationPreview(database, actor, candidates = []) {
     }));
 
   const preview = {
-    summary: { add: add.length, update: update.length, keep: keep.length + notReturned.length, remove: 0 },
+    summary: { add: add.length, update: update.length, keep: keep.length + notReturned.length, remove: 0, versionsAdded: [...add, ...update].reduce((total, item) => total + (item.versions?.length || item.versionsToAdd?.length || 0), 0), versionsUpdated: update.reduce((total, item) => total + (item.versionsToUpdate?.length || 0), 0) },
     add,
     update,
     keep: [...keep, ...notReturned],
@@ -481,6 +513,23 @@ export function applyRegenerationPreview(database, actor, runId) {
           website_url = ?, documentation_url = ?, updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND owner_user_id = ?
       `).run(item.name, item.company, item.providerType, item.description, item.websiteUrl, item.documentationUrl, current.id, Number(actor.id));
+
+      for (const version of item.versionsToAdd || []) {
+        database.prepare(`
+          INSERT OR IGNORE INTO provider_registry_versions (
+            id, provider_registry_id, version_type, version_key, display_name,
+            documentation_url, source_url, source_verification_status, created_by
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'UNVERIFIED', ?)
+        `).run(randomUUID(), current.id, version.versionType, version.versionKey, version.displayName, version.documentationUrl, version.sourceUrl, Number(actor.id));
+      }
+      for (const version of item.versionsToUpdate || []) {
+        database.prepare(`
+          UPDATE provider_registry_versions SET
+            display_name = ?, documentation_url = ?, source_url = ?,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = ? AND provider_registry_id = ?
+        `).run(version.displayName, version.documentationUrl, version.sourceUrl, version.id, current.id);
+      }
     }
 
     database.prepare(`
@@ -490,5 +539,5 @@ export function applyRegenerationPreview(database, actor, runId) {
     `).run(runId, Number(actor.id));
   });
   transaction();
-  return { id: runId, applied: true, added: preview.add.length, updated: preview.update.length, removed: 0 };
+  return { id: runId, applied: true, added: preview.add.length, updated: preview.update.length, versionsAdded: preview.summary.versionsAdded || 0, versionsUpdated: preview.summary.versionsUpdated || 0, removed: 0 };
 }
