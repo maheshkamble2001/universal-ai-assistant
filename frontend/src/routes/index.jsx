@@ -10,6 +10,7 @@ const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
 const UsersPage = lazy(() => import("../features/users"));
 const WorkspacesPage = lazy(() => import("../features/workspaces"));
 const AIProvidersPage = lazy(() => import("../features/ai-providers"));
+const ProviderSetupsPage = lazy(() => import("../features/provider-setups/pages/ProviderSetupsPage"));
 const AIProfilesPage = lazy(() => import("../features/ai-profiles"));
 const ApprovalsPage = lazy(() => import("../features/approvals"));
 const RolesPermissionsPage = lazy(() => import("../features/roles-permissions"));
@@ -54,6 +55,7 @@ export default function AppRoutes() {
           <Route path="users" element={<UsersPage />} />
           <Route path="workspaces" element={<WorkspacesPage />} />
           <Route path="ai-providers" element={<AIProvidersPage />} />
+          <Route path="provider-setups" element={<ProviderSetupsPage />} />
           <Route path="ai-profiles" element={<AIProfilesPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
           <Route path="roles" element={<RolesPermissionsPage />} />
