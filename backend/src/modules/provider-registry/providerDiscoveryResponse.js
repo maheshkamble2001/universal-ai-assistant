@@ -1,0 +1,65 @@
+const MAX_DISCOVERY_RESPONSE_CHARS = 20000;
+const MAX_DISCOVERY_CANDIDATES = 30;
+
+function extractJsonText(response) {
+  const text = String(response || "").trim();
+  if (!text || text.length > MAX_DISCOVERY_RESPONSE_CHARS) return null;
+
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (fenced?.[1]) return fenced[1].trim();
+
+  if (text.startsWith("{") && text.endsWith("}")) return text;
+
+  // Find the first complete top-level JSON object without being confused by
+  // braces inside quoted strings or escaped quote characters.
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < text.length; index += 1) {
+    const char = text[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return text.slice(start, index + 1);
+    }
+  }
+  return null;
+}
+
+export function parseProviderDiscoveryResponse(response) {
+  const jsonText = extractJsonText(response);
+  if (!jsonText) return { success: false, reason: "JSON_OBJECT_NOT_FOUND" };
+
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    return { success: false, reason: "MALFORMED_JSON" };
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { success: false, reason: "INVALID_ROOT" };
+  }
+  if (!Array.isArray(parsed.candidates)) {
+    return { success: false, reason: "CANDIDATES_ARRAY_REQUIRED" };
+  }
+  if (parsed.candidates.length > MAX_DISCOVERY_CANDIDATES) {
+    return { success: false, reason: "TOO_MANY_CANDIDATES" };
+  }
+  if (parsed.candidates.some((candidate) =>
+    !candidate || typeof candidate !== "object" || Array.isArray(candidate)
+  )) {
+    return { success: false, reason: "INVALID_CANDIDATE" };
+  }
+
+  return { success: true, data: { candidates: parsed.candidates } };
+}
