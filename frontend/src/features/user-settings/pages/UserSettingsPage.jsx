@@ -369,7 +369,8 @@ export default function UserSettingsPage() {
         </div>
         <div className="flex items-center gap-2">
           <span className="hidden text-xs text-muted-foreground sm:inline">Section {activeIndex + 1} of {sections.length}</span>
-          <Link to="/chat" className="rounded-xl border border-border px-4 py-2 text-sm hover:bg-background">← Back to Chat</Link>
+          <Link to="/chat" className="rounded-xl border border-primary/20 bg-primary/10 px-3 py-2 text-sm font-medium text-primary hover:bg-primary/15">✦ AI Assistant</Link>
+          <Link to="/chat" className="hidden rounded-xl border border-border px-3 py-2 text-sm hover:bg-background sm:inline-flex">← Back to Chat</Link>
         </div>
       </header>
 
