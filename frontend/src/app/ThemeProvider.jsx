@@ -34,6 +34,8 @@ export const defaultAdminSettings = {
   navbarStyle: "floating",
   pageLayoutPresets: {},
   userDashboardDesign: "cards",
+  pageComponentStyle: "futuristic",
+  scrollbarStyle: "futuristic",
 };
 
 function readInitialSettings() {
@@ -64,6 +66,8 @@ function applyAdminSettings(settings) {
   root.dataset.sidebarStyle = settings.sidebarStyle || "elevated";
   root.dataset.navbarStyle = settings.navbarStyle || "floating";
   root.dataset.userDashboardDesign = settings.userDashboardDesign || "cards";
+  root.dataset.pageComponentStyle = settings.pageComponentStyle || "futuristic";
+  root.dataset.scrollbarStyle = settings.scrollbarStyle || "futuristic";
   root.dataset.adminDensity = settings.density;
   root.dataset.sidebarPosition = settings.sidebarPosition;
   root.dataset.fontSize = settings.fontSize;
