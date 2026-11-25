@@ -28,6 +28,7 @@ const FeatureManagementPage = lazy(() => import("../features/feature-catalogue")
 const RequestsPage = lazy(() => import("../features/requests"));
 const AuditLogsPage = lazy(() => import("../features/audit-logs"));
 const UserSettingsPage = lazy(() => import("../features/user-settings/pages/UserSettingsPage"));
+const ManagementUtilitiesPage = lazy(() => import("../features/management-utilities/pages/ManagementUtilitiesPage"));
 
 function AdminAccessRoute() {
   return (
@@ -62,6 +63,7 @@ export default function AppRoutes() {
           <Route path="security" element={<AdminSecurityPage />} />
           <Route path="system-operations" element={<SystemOperationsPage />} />
           <Route path="ai-operations" element={<AIOperationsPage />} />
+          <Route path="management-utilities" element={<ManagementUtilitiesPage />} />
           <Route path="ai-evaluation" element={<AIEvaluationPage />} />
           <Route path="knowledge" element={<KnowledgeManagementPage />} />
           <Route path="diagnostics" element={<DiagnosticsPage />} />

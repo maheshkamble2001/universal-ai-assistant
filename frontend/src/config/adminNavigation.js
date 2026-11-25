@@ -30,6 +30,7 @@ export const adminNavigation = [
       planned("multi-ai", "Multi-AI Collaboration"),
       planned("ai-agents", "AI Agent Management"),
       planned("prompt-management", "Prompt & Instruction Library"),
+      { id: "management-utilities", label: "Management Utilities", path: "/admin/management-utilities", pageTitle: "AI Management Utilities" },
     ],
   },
   {

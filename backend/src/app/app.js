@@ -10,6 +10,8 @@ import adminRoutes from "../modules/admin/adminRoutes.js";
 import aiRoutes from "../modules/ai/aiRoutes.js";
 import approvalRoutes from "../modules/approvals/approvalRoutes.js";
 import userSettingsRoutes from "../modules/user-settings/userSettingsRoutes.js";
+import managementUtilitiesRoutes from "../modules/utilities/managementUtilitiesRoutes.js";
+import aiUtilitiesRoutes from "../modules/utilities/aiUtilitiesRoutes.js";
 
 import { notFoundMiddleware } from "../middleware/notFoundMiddleware.js";
 import { errorMiddleware } from "../middleware/errorMiddleware.js";
@@ -44,6 +46,8 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/approvals", approvalRoutes);
 app.use("/api/user-settings", userSettingsRoutes);
+app.use("/api/management-utilities", managementUtilitiesRoutes);
+app.use("/api/ai-utilities", aiUtilitiesRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
