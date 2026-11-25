@@ -31,6 +31,7 @@ import { evaluateAnswerGrounding } from "../ai/services/answerGroundingEvaluatio
 import { mergeKnowledgeMatches, retrievePublishedKnowledge } from "../ai/services/knowledgeRetrievalService.js";
 import { retrieveSemanticPublishedKnowledge } from "../ai/services/knowledgeEmbeddingService.js";
 import rateLimit from "express-rate-limit";
+import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiSetup.js";
 
 const router = express.Router();
 
@@ -624,6 +625,36 @@ router.post(
       }
 
       next(error);
+    }
+  }
+);
+
+// Provider setup diagnostics: read-only local scan. No network calls and no secret values returned.
+router.post(
+  "/provider-setups/google-gemini/scan",
+  requirePermission("ai.providers.manage"),
+  async (req, res, next) => {
+    try {
+      const report = await scanGeminiSetup();
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "AI_PROVIDER_SETUP_SCANNED",
+        entityType: "AI_PROVIDER_SETUP",
+        entityId: "google-gemini",
+        metadata: {
+          codeDetected: report.status.codeDetected,
+          configured: report.status.configured,
+          connectionTested: report.status.connectionTested,
+          scanMode: report.scanMode,
+        },
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Read-only Gemini setup scan completed. No live API request was made.",
+        data: report,
+      });
+    } catch (error) {
+      return next(error);
     }
   }
 );
