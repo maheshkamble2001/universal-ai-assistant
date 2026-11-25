@@ -1,13 +1,13 @@
-
 export default function LoadingState({
   message = "Loading...",
 }) {
   return (
     <div
       role="status"
-      className="flex min-h-32 items-center justify-center gap-3 text-sm text-gray-500"
+      aria-live="polite"
+      className="flex min-h-32 items-center justify-center gap-3 rounded-2xl border border-border bg-card px-5 py-8 text-sm text-muted-foreground"
     >
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600" />
+      <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary" />
       {message}
     </div>
   );
