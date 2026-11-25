@@ -1592,3 +1592,182 @@ html[data-project-design="classic"] #root .admin-page-header > div > div > div {
 html[data-project-design="futuristic"] #root :is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) {
   background-color: var(--card);
 }
+
+
+/* Premium sidebar refinement — navigation structure and route behavior are unchanged. */
+html[data-project-design="futuristic"] #root .admin-sidebar {
+  width: 17rem;
+  padding: 0.85rem 0.8rem 0.75rem;
+  border-right: 1px solid rgb(103 232 249 / 16%);
+  background:
+    radial-gradient(ellipse at 8% 0%, rgb(139 92 246 / 18%), transparent 34%),
+    radial-gradient(ellipse at 100% 38%, rgb(34 211 238 / 7%), transparent 35%),
+    linear-gradient(180deg, #071326 0%, #0a192d 48%, #081526 100%);
+  box-shadow: 18px 0 54px rgb(2 8 23 / 30%);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header {
+  position: relative;
+  min-height: 5.5rem;
+  height: 5.5rem;
+  margin: 0 0.15rem 1rem;
+  padding: 0 0.7rem 0.8rem;
+  border-bottom-color: rgb(148 163 184 / 15%);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header > div:first-child {
+  width: 2.8rem;
+  height: 2.8rem;
+  flex: 0 0 2.8rem;
+  border: 1px solid rgb(196 181 253 / 40%);
+  border-radius: 0.95rem;
+  background: linear-gradient(145deg, #a78bfa 0%, #6d5ce7 48%, #0891b2 100%);
+  box-shadow: 0 7px 24px rgb(99 102 241 / 30%), inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header h2 {
+  font-size: 0.9rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: #f4f7ff;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar-header p {
+  color: #8fa8c7;
+  font-size: 0.68rem;
+  letter-spacing: 0.035em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:nth-child(2) {
+  padding: 0.45rem 0.7rem 0.65rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:nth-child(2) p {
+  color: #7189a8;
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0 0.2rem 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: #294768 transparent;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav > a,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > a {
+  min-height: 2.9rem;
+  padding: 0.48rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.9rem;
+  color: #b7c7dd;
+  font-size: 0.79rem;
+  letter-spacing: 0.005em;
+  transition: transform 170ms ease, background 170ms ease, border-color 170ms ease, color 170ms ease, box-shadow 170ms ease;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav > a:hover,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button:hover,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > a:hover {
+  transform: translateX(2px);
+  border-color: rgb(103 232 249 / 18%);
+  background: linear-gradient(100deg, rgb(30 58 90 / 82%), rgb(18 42 66 / 72%));
+  color: #f4f8ff;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav a.active {
+  border-color: rgb(167 139 250 / 32%);
+  background: linear-gradient(105deg, rgb(124 92 246 / 25%), rgb(34 211 238 / 9%));
+  color: #f1eaff;
+  box-shadow: inset 3px 0 0 #a78bfa, 0 7px 22px rgb(2 8 23 / 20%);
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav a > span:first-child,
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > button > span:first-child {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  border: 1px solid rgb(148 163 184 / 12%);
+  border-radius: 0.7rem;
+  background: rgb(148 163 184 / 7%);
+  color: #9fb5d4;
+  font-size: 1rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav a.active > span:first-child {
+  border-color: rgb(167 139 250 / 30%);
+  background: rgb(139 92 246 / 18%);
+  color: #c4b5fd;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section {
+  padding: 0.12rem 0;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > button[aria-expanded="true"] {
+  border-color: rgb(103 232 249 / 12%);
+  background: rgb(24 47 73 / 70%);
+  color: #f0eaff;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] {
+  margin: 0.25rem 0 0.35rem 1.05rem;
+  padding: 0.35rem 0 0.35rem 0.75rem;
+  border-left: 1px solid rgb(103 232 249 / 22%);
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a {
+  min-height: 2.45rem;
+  padding: 0.48rem 0.7rem;
+  border-radius: 0.7rem;
+  color: #91a8c4;
+  font-size: 0.75rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a.active {
+  border-color: rgb(34 211 238 / 16%);
+  background: linear-gradient(90deg, rgb(34 211 238 / 10%), rgb(139 92 246 / 12%));
+  color: #d9f8ff;
+  box-shadow: inset 2px 0 0 #22d3ee;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav [aria-disabled="true"] {
+  opacity: 0.62;
+  font-size: 0.72rem;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child {
+  margin: 0 0.1rem;
+  padding: 0.85rem 0.25rem 0.25rem;
+  border-top: 1px solid rgb(148 163 184 / 14%);
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div {
+  border: 1px solid rgb(103 232 249 / 12%);
+  border-radius: 0.9rem;
+  background: linear-gradient(120deg, rgb(139 92 246 / 12%), rgb(34 211 238 / 5%));
+  padding: 0.8rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div p:first-child {
+  color: #e4eaff;
+  font-size: 0.75rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div p:last-child {
+  color: #8da5c2;
+  font-size: 0.68rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > button {
+  min-height: 2.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  color: #fda4af;
+  font-size: 0.78rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > button:hover {
+  border-color: rgb(251 113 133 / 20%);
+  background: rgb(159 18 57 / 14%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-project-design="futuristic"] #root .admin-sidebar nav a,
+  html[data-project-design="futuristic"] #root .admin-sidebar nav button {
+    will-change: transform;
+  }
+}
+@media (max-width: 767px) {
+  html[data-project-design="futuristic"] #root .admin-sidebar {
+    width: min(17.5rem, calc(100vw - 2.5rem));
+    box-shadow: 22px 0 70px rgb(2 8 23 / 48%);
+  }
+}
