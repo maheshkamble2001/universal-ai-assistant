@@ -2025,3 +2025,14 @@ html[data-project-design="futuristic"] #root .admin-sidebar[data-sidebar-positio
     min-height: 2.8rem;
   }
 }
+
+
+/* Personal Performance preference: honor the account-level reduced-motion setting. */
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
