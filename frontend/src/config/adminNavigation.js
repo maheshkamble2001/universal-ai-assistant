@@ -10,6 +10,9 @@ export const adminNavigation = [
       { id: "workspaces", label: "Workspaces", path: "/admin/workspaces", pageTitle: "Workspace Management" },
       planned("invitations", "Invitation Management"),
       planned("sessions", "Session Management"),
+      planned("user-groups", "User Groups"),
+      planned("user-activity-management", "User Activity Management"),
+      planned("user-support", "User Support"),
     ],
   },
   {
@@ -21,6 +24,8 @@ export const adminNavigation = [
       planned("model-routing", "Model Routing"),
       planned("ai-usage-costs", "Usage & Costs"),
       planned("multi-ai", "Multi-AI Collaboration"),
+      planned("ai-agents", "AI Agent Management"),
+      planned("prompt-management", "Prompt & Instruction Library"),
     ],
   },
   {
@@ -47,6 +52,9 @@ export const adminNavigation = [
       planned("grounding-reports", "Grounding Reports"),
       planned("rag-evaluation", "RAG Quality Evaluation"),
       planned("knowledge-versions", "Version History"),
+      planned("data-quality", "Data Quality"),
+      planned("data-import-export", "Data Import & Export"),
+      planned("data-lifecycle", "Data Lifecycle"),
     ],
   },
   {
@@ -57,6 +65,9 @@ export const adminNavigation = [
       planned("api-security", "API Security"),
       planned("threat-monitoring", "Threat Monitoring"),
       planned("active-sessions", "Active Sessions"),
+      planned("api-key-management", "API Key Management"),
+      planned("secrets-management", "Secrets Management"),
+      planned("incident-management", "Security Incidents"),
     ],
   },
   {
@@ -75,6 +86,10 @@ export const adminNavigation = [
       planned("connected-integrations", "Connected Integrations"),
       planned("plugin-permissions", "Plugin Permissions"),
       planned("plugin-validation", "Plugin Validation"),
+      planned("resource-discovery", "Resource Discovery"),
+      planned("resource-approval", "Resource Approval"),
+      planned("resource-versions", "Resource Versions"),
+      planned("api-integrations", "API Integrations"),
     ],
   },
   {
@@ -163,8 +178,77 @@ export const adminNavigation = [
       planned("page-permissions", "Page Access & Permissions"),
       planned("page-visibility", "Page Visibility & Ordering"),
       planned("page-activity", "Page Activity"),
+      planned("permission-review", "Access Reviews"),
     ],
   },
+  {
+    id: "workflow-automation", label: "Workflow & Automation Management", icon: "⇄",
+    children: [
+      planned("workflow-builder", "Workflow Builder"),
+      planned("task-management", "Task Management"),
+      planned("scheduled-jobs", "Scheduled Jobs"),
+      planned("automation-rules", "Automation Rules"),
+      planned("task-queue", "Task Queue"),
+      planned("execution-history", "Execution History"),
+      planned("failed-task-recovery", "Failed Task Recovery"),
+    ],
+  },
+  {
+    id: "business-finance", label: "Business & Finance Management", icon: "₹",
+    children: [
+      planned("subscription-management", "Subscription Management"),
+      planned("plan-management", "Free & Pro Plans"),
+      planned("usage-quotas", "Usage & Quotas"),
+      planned("billing-management", "Billing Management"),
+      planned("token-cost-management", "Token & AI Cost Management"),
+      planned("revenue-analytics", "Revenue Analytics"),
+      planned("license-management", "License Management"),
+    ],
+  },
+  {
+    id: "governance-compliance", label: "Governance & Compliance Management", icon: "⚖",
+    children: [
+      planned("approval-policies", "Approval Policies"),
+      planned("compliance-center", "Compliance Center"),
+      planned("data-retention-policies", "Data Retention Policies"),
+      planned("privacy-policy-management", "Privacy Policies"),
+      planned("change-management", "Change Management"),
+      planned("release-management", "Version & Release Management"),
+    ],
+  },
+  {
+    id: "personal-development", label: "Personal Development Management", icon: "✧",
+    children: [
+      planned("development-programs", "Development Programs"),
+      planned("skills-management", "Skills Management"),
+      planned("career-development", "Career Development"),
+      planned("health-fitness-programs", "Health & Fitness"),
+      planned("finance-learning", "Finance Learning"),
+      planned("habits-management", "Habits & Goals"),
+    ],
+  },
+  {
+    id: "marketplace-developer-tools", label: "Marketplace & Developer Tools", icon: "⌘",
+    children: [
+      planned("marketplace-catalogue", "Marketplace Catalogue"),
+      planned("micro-products", "Micro Products"),
+      planned("developer-toolkit", "Developer Toolkit"),
+      planned("code-generators", "Code Generators"),
+      planned("api-toolbox", "API Toolbox"),
+      planned("free-paid-products", "Free & Pro Products"),
+    ],
+  },
+  {
+    id: "desktop-app-management", label: "Desktop Application Management", icon: "▣",
+    children: [
+      planned("desktop-app-overview", "Desktop App Overview"),
+      planned("desktop-builds", "Build Management"),
+      planned("desktop-updates", "Update Management"),
+      planned("desktop-release-channels", "Release Channels"),
+      planned("desktop-device-sessions", "Device Management"),
+    ],
+  },
+
 ];
 
 export function findAdminPage(pathname) {
