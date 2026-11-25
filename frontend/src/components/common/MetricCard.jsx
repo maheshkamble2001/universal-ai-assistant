@@ -1,19 +1,37 @@
-export default function MetricCard({ label, value, hint, icon, tone = "neutral" }) {
+export default function MetricCard({
+  label,
+  value,
+  hint,
+  icon,
+  tone = "neutral",
+}) {
   const tones = {
-    neutral: "bg-slate-100 text-slate-700",
-    info: "bg-blue-50 text-blue-700",
-    success: "bg-emerald-50 text-emerald-700",
-    warning: "bg-amber-50 text-amber-700",
-    danger: "bg-red-50 text-red-700",
+    neutral: "border-border bg-muted text-muted-foreground",
+    info: "border-sky-400/20 bg-sky-400/10 text-sky-500",
+    success: "border-emerald-400/20 bg-emerald-400/10 text-emerald-500",
+    warning: "border-amber-400/20 bg-amber-400/10 text-amber-500",
+    danger: "border-rose-400/20 bg-rose-400/10 text-rose-500",
   };
+
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+    <article className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        {icon && <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm ${tones[tone] || tones.neutral}`}>{icon}</span>}
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        {icon && (
+          <span
+            aria-hidden="true"
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-sm ${tones[tone] || tones.neutral}`}
+          >
+            {icon}
+          </span>
+        )}
       </div>
-      <p className="mt-3 break-words text-2xl font-semibold tabular-nums text-slate-950">{value ?? "—"}</p>
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      <p className="mt-3 break-words text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-3xl">
+        {value ?? "—"}
+      </p>
+      {hint && (
+        <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{hint}</p>
+      )}
     </article>
   );
 }
