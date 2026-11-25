@@ -72,10 +72,9 @@ test("users can create and update their own Providers and Versions", () => {
 
   const listed = listProviderRegistry(database, user);
   assert.ok(listed.some((item) => item.id === provider.id && item.version_count === 1));
-  assert.throws(
-    () => createProviderRegistryEntry(database, otherUser, { name: "Other User Provider", slug: provider.slug }),
-    /already exists/,
-  );
+  const otherProvider = createProviderRegistryEntry(database, otherUser, { name: "Other User Provider", slug: provider.slug });
+  assert.equal(otherProvider.scope, "PERSONAL");
+  assert.notEqual(otherProvider.id, provider.id);
   database.close();
 });
 
