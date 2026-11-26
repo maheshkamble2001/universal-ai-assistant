@@ -64,7 +64,7 @@ export default function ManagementUtilitiesPage() {
     <AdminPageContainer>
       <PageHeader
         title="AI Management Utilities"
-        description="Use the configured Main AI and available Providers for read-only project planning, architecture analysis, code review, and security recommendations."
+        description="Use the configured management AI for read-only project planning, architecture analysis, code review, and security recommendations."
       />
       {error && <ErrorState message={error} />}
       {loading ? <LoadingState message="Loading management utilities..." /> : (
@@ -100,7 +100,7 @@ export default function ManagementUtilitiesPage() {
               className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
               {executing ? "Working with AI..." : "Run Management Utility"}
             </button>
-            <p className="text-xs leading-5 text-muted-foreground">Read-only AI assistance: this page does not edit repository files, change system settings, activate Providers, or deploy code. Review recommendations before taking action.</p>
+            <p className="text-xs leading-5 text-muted-foreground">Read-only AI assistance: this page does not edit repository files, change system settings, or deploy code. Review recommendations before taking action.</p>
           </form>
           <section className="min-h-[360px] rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3 border-b border-border pb-3">
@@ -110,7 +110,6 @@ export default function ManagementUtilitiesPage() {
             {executing ? <LoadingState message="The selected utility is processing your request..." /> : result ? (
               <>
                 <div className="mb-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  <span className="rounded-lg bg-muted px-2.5 py-1">Provider: {result.result.provider}</span>
                   <span className="rounded-lg bg-muted px-2.5 py-1">Model: {result.result.model}</span>
                 </div>
                 <div className="whitespace-pre-wrap break-words text-sm leading-7 text-foreground">{result.result.reply}</div>
