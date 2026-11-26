@@ -162,7 +162,18 @@ export default function ProviderSetupsPage() {
       if (!result?.success) throw new Error(result?.message || "Setup test failed.");
       setSetupResults((current) => ({ ...current, [setup.id]: { ...result.data, success: true, message: result.message } }));
     } catch (error) {
-      setSetupResults((current) => ({ ...current, [setup.id]: { runningStatus: "NOT_REACHABLE", success: false, message: error.message || "Setup test failed." } }));
+      const message = error.message || "Setup test failed.";
+      const normalizedMessage = message.toLowerCase();
+      const runningStatus =
+        normalizedMessage.includes("model id") ? "MODEL_REQUIRED" :
+        normalizedMessage.includes("not configured") ? "NOT_CONFIGURED" :
+        normalizedMessage.includes("rejected") || normalizedMessage.includes("unauthorized") ? "AUTH_FAILED" :
+        normalizedMessage.includes("model or endpoint") || normalizedMessage.includes("not found") ? "MODEL_OR_ENDPOINT_NOT_FOUND" :
+        normalizedMessage.includes("rate limit") || normalizedMessage.includes("quota") ? "RATE_LIMITED" :
+        normalizedMessage.includes("timed out") || normalizedMessage.includes("timeout") ? "TIMEOUT" :
+        normalizedMessage.includes("unable to reach") || normalizedMessage.includes("failed to fetch") || normalizedMessage.includes("network") ? "NOT_REACHABLE" :
+        "REQUEST_FAILED";
+      setSetupResults((current) => ({ ...current, [setup.id]: { runningStatus, success: false, message } }));
     } finally {
       setSetupInputs((current) => ({ ...current, [setup.id]: { ...(current[setup.id] || {}), apiKey: "" } }));
       setSetupTesting((current) => ({ ...current, [setup.id]: false }));
