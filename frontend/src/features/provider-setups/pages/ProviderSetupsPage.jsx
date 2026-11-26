@@ -248,6 +248,8 @@ export default function ProviderSetupsPage() {
                 ["Total", inventoryScan.summary?.total ?? 0],
                 ["Scanned", inventoryScan.summary?.scanned ?? 0],
                 ["Scan Failed", inventoryScan.summary?.failed ?? 0],
+                ["Skipped", inventoryScan.summary?.skipped ?? 0],
+                ["Deferred", inventoryScan.summary?.deferred ?? 0],
                 ["Code Detected", inventoryScan.summary?.codeDetected ?? 0],
                 ["Configured", inventoryScan.summary?.configured ?? 0],
                 ["Live Tested", inventoryScan.summary?.connectionTested ?? 0],
@@ -269,10 +271,10 @@ export default function ProviderSetupsPage() {
                     {item.error && <p className="mt-1 text-xs text-red-600">{item.error}</p>}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Status tone={item.scanStatus === "SCAN_FAILED" ? "warning" : "success"}>
-                      {item.scanStatus === "SCAN_FAILED" ? "Scan failed" : item.codeDetected ? "Code detected" : "Scanned · code not detected"}
+                    <Status tone={item.scanStatus === "SCAN_FAILED" ? "warning" : item.scanStatus === "SKIPPED_BY_ADMIN" || item.scanStatus === "DEFERRED_SYSTEM_AI_TESTING" ? "neutral" : "success"}>
+                      {item.scanStatus === "SCAN_FAILED" ? "Scan failed" : item.scanStatus === "SKIPPED_BY_ADMIN" ? "Skipped by admin" : item.scanStatus === "DEFERRED_SYSTEM_AI_TESTING" ? "Deferred · System AI testing" : item.codeDetected ? "Code detected" : "Scanned · code not detected"}
                     </Status>
-                    <Status tone={item.configured ? "success" : "warning"}>{item.configured ? "Configuration present" : "Not configured / not verified"}</Status>
+                    <Status tone={item.configured ? "success" : item.scanStatus === "SKIPPED_BY_ADMIN" || item.scanStatus === "DEFERRED_SYSTEM_AI_TESTING" ? "neutral" : "warning"}>{item.configured ? "Configuration present" : item.scanStatus === "SKIPPED_BY_ADMIN" ? "Not checked · skipped" : item.scanStatus === "DEFERRED_SYSTEM_AI_TESTING" ? "Not checked · deferred" : "Not configured / not verified"}</Status>
                     <Status tone="neutral">Live: {item.connectionTested ? "Tested" : "Not tested"}</Status>
                   </div>
                 </div>
