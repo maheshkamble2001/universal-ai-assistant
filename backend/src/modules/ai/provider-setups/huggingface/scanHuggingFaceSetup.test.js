@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { scanHuggingFaceSetup } from "./scanHuggingFaceSetup.js";
 
-test("Hugging Face scanner detects token without exposing it and marks free account as paid", async () => {
+test("Hugging Face scanner detects token without exposing it and records limited monthly free credits", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "hf-setup-scan-"));
   const secret = "hf_test_token_must_not_appear";
 
@@ -23,8 +23,9 @@ test("Hugging Face scanner detects token without exposing it and marks free acco
     assert.equal(report.environment.model, "deepseek-ai/DeepSeek-V4.1-Flash");
     assert.equal(report.status.codeDetected, true);
     assert.equal(report.status.connectionTested, false);
-    assert.equal(report.pricing.freeAccountIncludedMonthlyCredits, 0);
-    assert.equal(report.pricing.classificationForFreeAccount, "PAID_CREDITS_REQUIRED");
+    assert.equal(report.pricing.freeAccountIncludedMonthlyCreditsUsd, 0.10);
+    assert.equal(report.pricing.freeAccountCreditsSubjectToChange, true);
+    assert.equal(report.pricing.classificationForFreeAccount, "FREE_LIMITED_MONTHLY_CREDITS");
     assert.equal(report.safety.madeNetworkRequests, false);
     assert.equal(serialized.includes(secret), false);
   } finally {
