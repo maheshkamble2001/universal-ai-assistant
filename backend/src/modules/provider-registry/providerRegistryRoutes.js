@@ -222,7 +222,7 @@ router.post("/:providerId/versions/:versionId/details/generate-preview", regener
     }
     let generated;
     try {
-      const raw = aiData.reply.trim().replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\`\`\`$/, "");
+      const raw = aiData.reply.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
       generated = JSON.parse(raw);
       if (!generated || typeof generated !== "object" || Array.isArray(generated)) throw new Error("Invalid object");
     } catch {
