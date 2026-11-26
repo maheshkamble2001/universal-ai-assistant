@@ -271,7 +271,12 @@ function parseIndividualFieldResponse(reply, spec) {
 }
 
 const DETAIL_FIELD_CATALOG = {
-  "overview.overviewText": { type: "string", instruction: "Return a concise but useful plain-text overview of this exact Provider Version: purpose, capabilities, use cases, strengths and limitations. Do not guess." },
+  "overview.overviewText": { type: "string", instruction: "Describe the purpose and identity of this exact Provider Version in concise plain text. Do not include unsupported claims." },
+  "overview.usage": { type: "string", instruction: "Explain practical usage of this exact Provider Version: prerequisites, typical workflow, request/response flow, and safe invocation steps. Return useful plain text. Do not include credentials or invent details; identify unknowns." },
+  "overview.useCases": { type: "string", instruction: "Describe concrete use cases suited to this exact Provider Version. Explain when to use it and avoid unsupported claims." },
+  "overview.capabilities": { type: "string", instruction: "Describe the documented capabilities of this exact Provider Version. Separate confirmed capabilities from unknowns." },
+  "overview.strengths": { type: "string", instruction: "Describe evidence-based strengths of this exact Provider Version. Do not make comparative claims without evidence." },
+  "overview.limitations": { type: "string", instruction: "Describe known limitations, constraints, and unknowns of this exact Provider Version. Do not guess." },
   "api.baseUrl": { type: "string", instruction: "Return only the canonical API base URL as a JSON string. If unknown return null." },
   "api.apiVersion": { type: "string", instruction: "Return only the API version identifier as a JSON string. If unknown return null." },
   "api.endpoints": { type: "item", append: true, instruction: "Return exactly ONE endpoint object with name, method, path, purpose, requestFields and responseSummary. Never invent endpoint paths; if not confidently known return an object with name 'Unknown' and reason." },
