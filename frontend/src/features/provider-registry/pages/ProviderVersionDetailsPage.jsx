@@ -5,7 +5,14 @@ import PageHeader from "../../../components/common/PageHeader";
 import { apiRequest } from "../../../lib/apiClient";
 
 const GROUPS = [
-  { key: "overview", title: "1. Overview", fields: [{ key: "overviewText", label: "Provider Version Overview", kind: "string", help: "या Version चा उपयोग, क्षमता, फायदे आणि मर्यादा." }] },
+  { key: "overview", title: "1. Overview", fields: [
+    { key: "overviewText", label: "Provider Version Overview", kind: "string", help: "या Version ची ओळख आणि मुख्य उद्देश." },
+    { key: "usage", label: "Usage / वापरण्याची पद्धत", kind: "string", help: "Prerequisites, workflow, request/response flow आणि integration कशी करायची." },
+    { key: "useCases", label: "Use Cases", kind: "string", help: "हा Provider Version कोणत्या कामांसाठी वापरता येतो." },
+    { key: "capabilities", label: "Capabilities", kind: "string", help: "या Version ची documented capabilities." },
+    { key: "strengths", label: "Strengths", kind: "string", help: "पुराव्यावर आधारित फायदे आणि जमेच्या बाजू." },
+    { key: "limitations", label: "Limitations", kind: "string", help: "ज्ञात मर्यादा, अटी आणि अजून पडताळायची माहिती." }
+  ] },
   { key: "api", title: "2. API & Endpoints", fields: [
     { key: "baseUrl", label: "API Base URL", kind: "string" }, { key: "apiVersion", label: "API Version", kind: "string" },
     { key: "endpoints", label: "प्रत्येक API Endpoint", kind: "item" }, { key: "authentication", label: "Authentication पद्धती", kind: "item" },
@@ -40,9 +47,12 @@ const GROUPS = [
 ];
 
 const pretty = value => JSON.stringify(value ?? null, null, 2);
-const readField = (details, section, field) => section === "overview"
-  ? (field === "overviewText" ? details?.overview : undefined)
-  : details?.[section]?.[field];
+const readField = (details, section, field) => {
+  if (section !== "overview") return details?.[section]?.[field];
+  const overview = details?.overview;
+  if (typeof overview === "string") return field === "overviewText" ? overview : undefined;
+  return overview?.[field];
+};
 
 function ReadableValue({ value }) {
   if (value === null || value === undefined || value === "") return <span className="text-sm italic text-muted-foreground">माहिती उपलब्ध नाही</span>;
