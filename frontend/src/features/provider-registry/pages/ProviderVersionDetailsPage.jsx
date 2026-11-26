@@ -78,7 +78,7 @@ export default function ProviderVersionDetailsPage() {
       const next = {};
       GROUPS.forEach(group => group.fields.forEach(field => {
         const value = readField(result.data.details, group.key, field.key);
-        if (value !== undefined) next[group.key + "." + field.key] = pretty(value);
+        if (value !== undefined && field.kind !== "item") next[group.key + "." + field.key] = pretty(value);
       }));
       setDrafts(next);
     } catch (err) { setError(err.message || "Unable to load Version details."); }
@@ -120,7 +120,7 @@ export default function ProviderVersionDetailsPage() {
       if (!result?.success) throw new Error(result?.message || "Unable to save field.");
       setRecord(result.data);
       const saved = readField(result.data.details, group.key, field.key);
-      setDrafts(current => ({ ...current, [id]: field.kind === "item" ? "null" : pretty(saved) }));
+      setDrafts(current => { const next = { ...current }; if (field.kind === "item") delete next[id]; else next[id] = pretty(saved); return next; });
       setNotice(field.label + " database मध्ये save झाले. इतर fields बदललेले नाहीत.");
     } catch (err) { setError(err.message || "Unable to save field."); }
     finally { setSaving(""); }
