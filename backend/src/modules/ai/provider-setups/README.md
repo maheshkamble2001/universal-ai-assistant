@@ -12,7 +12,7 @@ Important: this is a code-detection inventory, not a live connectivity test. No 
 |---|---|---|---|---|
 | **Setup 1** | `google-gemini-chat-env` | Google Gemini chat | `backend/src/modules/ai/services/aiProviderOrchestrator.js`, `backend/testGemini.js` | `GEMINI_API_KEY`, `GEMINI_MODEL`; SDK `@google/genai` locked at `2.31.0` | Integration found; live status not checked |
 | **Setup 1 (same provider)** | `google-gemini-embeddings-env` | Google Gemini knowledge embeddings | `backend/src/modules/ai/services/knowledgeEmbeddingService.js`, `backend/.env.example` | `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL`, `GEMINI_EMBEDDING_DIMENSIONS`, `KNOWLEDGE_EMBEDDINGS_ENABLED`; default model `gemini-embedding-001`, dimensions `768` | Integration found; disabled by default in the example env; live status not checked |
-| Pending | `openai-compatible-rest` | OpenAI-compatible chat completions API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | Database-configured base URL, encrypted API key, default model; `/chat/completions` and `/models` endpoints | Generic compatible transport found; does not prove an OpenAI account/setup exists |
+| **Setup 2** | `groq-openai-compatible` | GroqCloud chat API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | Base URL `https://api.groq.com/openai/v1`; encrypted provider key; model ID; `/chat/completions` and `/models` endpoints | Generic compatible transport found; no Groq database record or live connection verified |\n| Excluded from FREE-only queue | `openai-official-sdk` | Official OpenAI API | Backend dependency manifest and source scan | No dedicated official OpenAI SDK integration found | OpenAI API is usage-billed; not added as a FREE provider setup |
 | Pending | `openai-official-sdk` | Official OpenAI SDK integration | Backend dependency manifest and source scan | No `openai` SDK dependency or dedicated OpenAI environment variable found in inspected files | Not detected in inspected repository files |
 
 ## Existing provider-management infrastructure
@@ -24,7 +24,7 @@ Important: this is a code-detection inventory, not a live connectivity test. No 
 - Generic provider test: `backend/src/utils/testAiProvider.js`.
 - Default orchestration: `backend/src/modules/ai/services/aiProviderOrchestrator.js`.
 
-## Known limitations from this scan
+## Setup 2 - GroqCloud\n\nSee [Groq setup details](./groq/README.md). Groq uses the existing generic OpenAI-compatible transport; no new SDK or active integration was added. Groq's Free tier is subject to account/model-specific rate limits. Verify each model's current price before classifying it as FREE.\n\n## Known limitations from this scan
 
 1. The repository scan cannot read the user's local `.env` file or local SQLite provider records.
 2. No live provider API request was made during this scan.
