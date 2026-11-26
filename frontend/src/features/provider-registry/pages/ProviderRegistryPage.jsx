@@ -175,7 +175,7 @@ export default function ProviderRegistryPage() {
   }
 
   async function generateModelVersions() {
-    if (!selected?.id || !selected.canManage) return;
+    if (!selected?.id || !selected.canGenerateVersions) return;
     setBusy(true); setNotice(null); setVersionPreview(null);
     try {
       const result = await apiRequest("/provider-registry/" + encodeURIComponent(selected.id) + "/versions/generate-preview", {
@@ -301,14 +301,14 @@ export default function ProviderRegistryPage() {
             <div className="grid gap-2 text-sm sm:grid-cols-2"><p>Website: {selected.website_url || "—"}</p><p>Documentation: {selected.documentation_url || "—"}</p><p>Source verification: {selected.source_verification_status}</p><p>Legacy runtime reference: {selected.legacy_provider_id ?? "None"}</p></div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
               <h3 className="font-semibold">2. Version List ({versions.length})</h3>
-              {selected.canManage && <div className="flex flex-wrap gap-2">
+              {selected.canGenerateVersions && <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={generateModelVersions} disabled={busy} className="rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary disabled:opacity-50">{busy ? "Generating..." : "Generate AI Versions"}</button>
                 <button type="button" onClick={() => { setEditingVersionId(""); setVersionForm(emptyVersion); setShowVersionForm(true); }} className="rounded-lg bg-primary px-3 py-2 text-sm text-white">Add Version</button>
               </div>}
             </div>
             {versionPreview && versionPreview.providerId === selected.id && <div className="space-y-3 rounded-xl border border-amber-500/40 bg-muted/30 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><h4 className="font-semibold">Generated AI Versions Preview</h4><p className="text-xs text-muted-foreground">{versionPreview.providerName} · {versionPreview.discovery?.sourceVerificationStatus || "UNVERIFIED"} · Not live-verified</p></div>
+                <div><h4 className="font-semibold">Generated AI Versions Preview</h4><p className="text-xs text-muted-foreground">{versionPreview.providerName} · {versionPreview.discovery?.sourceVerificationStatus || "UNVERIFIED"} · Not live-verified · {selected.scope === "SHARED" ? "Shared catalogue (Master Admin)" : "Personal catalogue"}</p></div>
                 <button type="button" disabled={busy || !versionPreview.versions?.length} onClick={applyGeneratedVersions} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Apply Versions</button>
               </div>
               {versionPreview.versions?.length ? <div className="space-y-2">{versionPreview.versions.map((item) => <div key={item.versionKey} className="rounded-lg border border-border bg-card p-3">
