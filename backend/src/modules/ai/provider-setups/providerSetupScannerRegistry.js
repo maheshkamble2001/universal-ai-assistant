@@ -1,0 +1,91 @@
+import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiSetup.js";
+import { scanGroqSetup } from "../ai/provider-setups/groq/scanGroqSetup.js";
+import { scanOpenRouterSetup } from "../ai/provider-setups/openrouter/scanOpenRouterSetup.js";
+import { scanCloudflareWorkersAiSetup } from "../ai/provider-setups/cloudflare-workers-ai/scanCloudflareWorkersAiSetup.js";
+import { scanNvidiaNimSetup } from "../ai/provider-setups/nvidia-nim/scanNvidiaNimSetup.js";
+import { scanZaiSetup } from "../ai/provider-setups/zai/scanZaiSetup.js";
+import { scanCohereSetup } from "../ai/provider-setups/cohere/scanCohereSetup.js";
+import { scanOllamaSetup } from "../ai/provider-setups/ollama/scanOllamaSetup.js";
+import { scanLmStudioSetup } from "../ai/provider-setups/lm-studio/scanLmStudioSetup.js";
+import { scanLocalAiSetup } from "../ai/provider-setups/localai/scanLocalAiSetup.js";
+
+/**
+ * Aggregate read-only inventory for every active Provider Setup.
+ * Scanners inspect source/config presence only. They do not call provider APIs,
+ * install software, start local servers, enable providers, or change settings.
+ */
+export const PROVIDER_SETUP_SCANNERS = [
+  { id: "google-gemini-chat", provider: "Google Gemini", purpose: "Chat Generation", pricingClass: "FREE_TIER", scanner: scanGeminiSetup },
+  { id: "google-gemini-embeddings", provider: "Google Gemini", purpose: "Knowledge Embeddings", pricingClass: "FREE_TIER", scanner: scanGeminiSetup },
+  { id: "groq", provider: "Groq", purpose: "Hosted Chat API", pricingClass: "FREE_TIER_MODEL_DEPENDENT", scanner: scanGroqSetup },
+  { id: "openrouter", provider: "OpenRouter", purpose: "Free routed models", pricingClass: "FREE_MODELS_ONLY", scanner: scanOpenRouterSetup },
+  { id: "cloudflare-workers-ai", provider: "Cloudflare Workers AI", purpose: "Hosted inference", pricingClass: "FREE_DAILY_ALLOWANCE", scanner: scanCloudflareWorkersAiSetup },
+  { id: "nvidia-nim", provider: "NVIDIA NIM", purpose: "Developer inference", pricingClass: "FREE_DEVELOPER_ACCESS_LIMITED", scanner: scanNvidiaNimSetup },
+  { id: "zai", provider: "Z.ai (GLM)", purpose: "Hosted Chat API", pricingClass: "FREE_MODEL_ALLOWLIST", scanner: scanZaiSetup },
+  { id: "cohere", provider: "Cohere", purpose: "Trial / Evaluation", pricingClass: "FREE_TRIAL_ONLY", scanner: scanCohereSetup },
+  { id: "ollama", provider: "Ollama", purpose: "Local inference", pricingClass: "FREE_LOCAL_SOFTWARE", scanner: scanOllamaSetup },
+  { id: "lm-studio", provider: "LM Studio", purpose: "Local inference", pricingClass: "FREE_LOCAL_SOFTWARE", scanner: scanLmStudioSetup },
+  { id: "localai", provider: "LocalAI", purpose: "Self-hosted inference", pricingClass: "FREE_LOCAL_SOFTWARE", scanner: scanLocalAiSetup },
+];
+
+function summarizeSetup(setup, report, scanError = null) {
+  const sourceFiles = report?.integration?.sourceFiles || [];
+  const codeDetected = report?.status?.codeDetected === true;
+  const configured =
+    report?.status?.configured === true ||
+    report?.status?.environmentKeyPresent === true ||
+    report?.status?.environmentValuesPresent === true ||
+    report?.status?.environmentTokenPresent === true ||
+    report?.environment?.apiKey === "present" ||
+    report?.environment?.apiKey === "present_but_not_used_by_generic_local_transport" ||
+    report?.environment?.token === "present";
+
+  return {
+    id: setup.id,
+    provider: setup.provider,
+    purpose: setup.purpose,
+    pricingClass: setup.pricingClass,
+    scanStatus: scanError ? "SCAN_FAILED" : codeDetected ? "SCANNED_CODE_DETECTED" : "SCANNED_CODE_NOT_DETECTED",
+    codeDetected,
+    configured,
+    connectionTested: report?.status?.connectionTested === true,
+    chatTested: report?.status?.chatTested === true,
+    sourceFiles,
+    report: report || null,
+    error: scanError,
+  };
+}
+
+export async function scanAllProviderSetups({ backendRoot = process.cwd() } = {}) {
+  const results = await Promise.all(PROVIDER_SETUP_SCANNERS.map(async (setup) => {
+    try {
+      const report = await setup.scanner({ backendRoot });
+      return summarizeSetup(setup, report);
+    } catch (error) {
+      return summarizeSetup(setup, null, error?.message || "Scanner failed");
+    }
+  }));
+
+  const summary = {
+    total: results.length,
+    scanned: results.filter((item) => item.scanStatus !== "SCAN_FAILED").length,
+    failed: results.filter((item) => item.scanStatus === "SCAN_FAILED").length,
+    codeDetected: results.filter((item) => item.codeDetected).length,
+    configured: results.filter((item) => item.configured).length,
+    connectionTested: results.filter((item) => item.connectionTested).length,
+    chatTested: results.filter((item) => item.chatTested).length,
+  };
+
+  return {
+    scanMode: "read-only",
+    summary,
+    setups: results,
+    scannedAt: new Date().toISOString(),
+    safety: {
+      madeNetworkRequests: false,
+      changedConfiguration: false,
+      enabledProviders: false,
+      secretValuesReturned: false,
+    },
+  };
+}
