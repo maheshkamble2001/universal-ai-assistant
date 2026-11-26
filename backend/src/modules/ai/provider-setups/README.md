@@ -11,6 +11,7 @@ This folder documents provider setup evidence for the `architecture-improvement`
 | **Setup 2** | `groq-openai-compatible` | GroqCloud chat API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.groq.com/openai/v1`; encrypted provider key; `/chat/completions` | Generic compatible transport found; Groq DB record and live connection not verified |
 | **Setup 3** | `openrouter-openai-compatible` | OpenRouter free-model API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://openrouter.ai/api/v1`; encrypted provider key; exact free model ID; `/chat/completions` | Generic compatible transport found; OpenRouter DB record and live connection not verified |
 | **Setup 4** | `cloudflare-workers-ai-openai-compatible` | Cloudflare Workers AI | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | Account-specific `https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1`; encrypted API token; `@cf/*` model ID | Generic compatible transport found; Cloudflare account configuration and live connection not verified |
+| **Setup 5** | `nvidia-nim-openai-compatible` | NVIDIA NIM hosted API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://integrate.api.nvidia.com/v1`; encrypted NVIDIA API key; exact Free Endpoint model ID; `/chat/completions` | Generic compatible chat transport found; NVIDIA account/model eligibility and live chat not verified |
 | Excluded from FREE-only queue | `openai-official-sdk` | Official OpenAI API | Source/dependency inspection | No dedicated official SDK integration recorded in this inventory | Not included as a FREE provider setup |
 
 ## Existing provider-management infrastructure
@@ -28,12 +29,13 @@ This folder documents provider setup evidence for the `architecture-improvement`
 - [Setup 2 - GroqCloud](./groq/README.md)
 - [Setup 3 - OpenRouter](./openrouter/README.md)
 - [Setup 4 - Cloudflare Workers AI](./cloudflare-workers-ai/README.md)
+- [Setup 5 - NVIDIA NIM](./nvidia-nim/README.md)
 
 ## Known limitations
 
 1. A GitHub source scan cannot read the user's local `.env` file or local SQLite provider records.
 2. No live provider API request is made by these setup scanners.
-3. The existing generic provider test checks the `/models` endpoint; it is not a full chat-generation test. Cloudflare Chat Completions support is documented, but its compatibility with this generic `/models` check has not been established.
+3. The existing generic provider test checks the `/models` endpoint; it is not a full chat-generation test. Cloudflare and NVIDIA chat endpoint compatibility is documented, but compatibility with the generic `/models` check has not been established.
 4. Current runtime selection reads the latest enabled database provider; independent multiple setups per provider are not yet represented as a dedicated setup entity.
 5. Generic API compatibility does not guarantee support for every provider-specific feature or optional header.
 
