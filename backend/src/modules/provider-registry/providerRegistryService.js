@@ -416,6 +416,80 @@ export function updateProviderVersion(database, actor, providerId, versionId, in
   return database.prepare("SELECT * FROM provider_registry_versions WHERE id = ?").get(versionId);
 }
 
+
+export function getProviderVersionDetails(database, actor, providerId, versionId) {
+  const provider = getProviderRow(database, providerId);
+  if (!provider || (provider.owner_user_id !== null && Number(provider.owner_user_id) !== Number(actor.id))) {
+    throw registryError("Provider not found.", 404);
+  }
+  const version = database.prepare(`
+    SELECT * FROM provider_registry_versions
+    WHERE id = ? AND provider_registry_id = ? AND lifecycle_status != 'DELETED'
+  `).get(versionId, providerId);
+  if (!version) throw registryError("Provider Version not found.", 404);
+  const details = database.prepare("SELECT * FROM provider_version_details WHERE version_id = ?").get(versionId);
+  const history = database.prepare(`
+    SELECT id, generation_status, change_type, created_at
+    FROM provider_version_details_history WHERE version_id = ?
+    ORDER BY created_at DESC, id DESC LIMIT 20
+  `).all(versionId);
+  return {
+    provider: { id: provider.id, name: provider.name, slug: provider.slug, scope: provider.scope },
+    version: {
+      ...version,
+      setup: parseJson(version.setup_json),
+      configuration: parseJson(version.configuration_json),
+      compatibility: parseJson(version.compatibility_json),
+    },
+    details: details ? parseJson(details.details_json) : null,
+    generationStatus: details?.generation_status || "NOT_GENERATED",
+    generatedAt: details?.generated_at || null,
+    updatedAt: details?.updated_at || null,
+    history,
+    canEdit: provider.owner_user_id !== null && Number(provider.owner_user_id) === Number(actor.id),
+  };
+}
+
+export function saveProviderVersionDetails(database, actor, providerId, versionId, input = {}) {
+  const provider = getProviderRow(database, providerId);
+  assertProviderManageAccess(provider, actor);
+  if (provider.owner_user_id === null) throw registryError("Shared Provider Version details are read-only.", 409);
+  const version = database.prepare(`
+    SELECT id FROM provider_registry_versions
+    WHERE id = ? AND provider_registry_id = ? AND lifecycle_status != 'DELETED'
+  `).get(versionId, providerId);
+  if (!version) throw registryError("Provider Version not found.", 404);
+  const detailsJson = toJson(input.details, {});
+  const details = JSON.parse(detailsJson);
+  const allowedStatus = input.generationStatus === "REVIEWED" ? "REVIEWED" : "UNVERIFIED";
+  const current = database.prepare("SELECT details_json, generation_status FROM provider_version_details WHERE version_id = ?").get(versionId);
+  const changeType = input.changeType === "REGENERATED" ? "REGENERATED" : "GENERATED";
+  const transaction = database.transaction(() => {
+    if (current) {
+      database.prepare(`
+        INSERT INTO provider_version_details_history (version_id, details_json, generation_status, change_type, changed_by)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(versionId, current.details_json, current.generation_status, changeType, Number(actor.id));
+      database.prepare(`
+        UPDATE provider_version_details SET details_json = ?, generation_status = ?,
+          generated_by = ?, generated_at = CURRENT_TIMESTAMP, updated_by = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE version_id = ?
+      `).run(JSON.stringify(details), allowedStatus, Number(actor.id), Number(actor.id), versionId);
+    } else {
+      database.prepare(`
+        INSERT INTO provider_version_details (version_id, details_json, generation_status, generated_by, generated_at, updated_by)
+        VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, ?)
+      `).run(versionId, JSON.stringify(details), allowedStatus, Number(actor.id), Number(actor.id));
+    }
+    database.prepare(`
+      INSERT INTO provider_version_details_history (version_id, details_json, generation_status, change_type, changed_by)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(versionId, JSON.stringify(details), allowedStatus, changeType, Number(actor.id));
+  });
+  transaction();
+  return getProviderVersionDetails(database, actor, providerId, versionId);
+}
+
 export function deleteProviderVersion(database, actor, providerId, versionId) {
   const provider = getProviderRow(database, providerId);
   assertProviderManageAccess(provider, actor);
