@@ -490,8 +490,22 @@ export function saveProviderVersionDetails(database, actor, providerId, versionI
         verification: ["status", "sources", "unknowns", "verificationChecklist", "warnings"],
       };
       if (!allowedFields[input.section]?.includes(input.field)) throw registryError("Unknown Version detail field.", 400);
+      const arrayFields = new Set([
+        "api.endpoints", "api.authentication", "api.headers", "api.queryParameters", "api.requestParameters",
+        "bindings.sdkPackages", "bindings.methods", "bindings.parameterMappings", "bindings.examples",
+        "documentation.officialUrls", "documentation.setupGuide", "documentation.examples", "documentation.errorCodes",
+        "setup.installCommands", "setup.environmentVariables", "setup.prerequisites", "setup.stepByStep",
+        "compatibility.languages", "compatibility.runtimeRequirements", "compatibility.supportedPlatforms",
+        "compatibility.dependencies", "compatibility.notes", "verification.sources", "verification.unknowns",
+        "verification.verificationChecklist", "verification.warnings",
+      ]);
+      const isArrayField = arrayFields.has(input.section + "." + input.field);
+      if (isArrayField !== (input.appendToArray === true)) {
+        throw registryError(isArrayField ? "This detail must be appended as one item." : "This detail does not support array append.", 400);
+      }
+      if (isArrayField && (input.value === null || input.value === undefined)) throw registryError("A non-empty detail item is required.", 400);
       const currentSection = input.section === "overview" ? currentDetails.overview : (currentDetails[input.section] || {});
-      const fieldValue = input.appendToArray === true
+      const fieldValue = isArrayField
         ? [...(Array.isArray(currentSection?.[input.field]) ? currentSection[input.field] : []), input.value]
         : input.value;
       const nextSection = input.section === "overview"
