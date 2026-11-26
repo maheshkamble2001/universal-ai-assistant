@@ -465,10 +465,25 @@ export function saveProviderVersionDetails(database, actor, providerId, versionI
     WHERE id = ? AND provider_registry_id = ? AND lifecycle_status != 'DELETED'
   `).get(versionId, providerId);
   if (!version) throw registryError("Provider Version not found.", 404);
-  const detailsJson = toJson(input.details, {});
-  const details = JSON.parse(detailsJson);
-  const allowedStatus = input.generationStatus === "REVIEWED" ? "REVIEWED" : "UNVERIFIED";
   const current = database.prepare("SELECT details_json, generation_status FROM provider_version_details WHERE version_id = ?").get(versionId);
+  const currentDetails = current ? parseJson(current.details_json) : {};
+  let details;
+  if (typeof input.section === "string") {
+    const allowedSections = ["overview", "api", "bindings", "documentation", "setup", "compatibility", "verification"];
+    if (!allowedSections.includes(input.section)) throw registryError("Unknown Version details section.", 400);
+    const sectionValue = input.value;
+    if (sectionValue === undefined) throw registryError("Section value is required.", 400);
+    if (input.section === "overview" && typeof sectionValue !== "string") throw registryError("Overview must be text.", 400);
+    if (input.section !== "overview" && (!sectionValue || typeof sectionValue !== "object" || Array.isArray(sectionValue))) {
+      throw registryError("This section must contain a JSON object.", 400);
+    }
+    details = { ...currentDetails, [input.section]: sectionValue };
+  } else {
+    const detailsJson = toJson(input.details, {});
+    details = JSON.parse(detailsJson);
+  }
+  const detailsJson = JSON.stringify(details);
+  const allowedStatus = input.generationStatus === "REVIEWED" ? "REVIEWED" : "UNVERIFIED";
   const changeType = input.changeType === "REGENERATED" ? "REGENERATED" : "GENERATED";
   const transaction = database.transaction(() => {
     if (current) {
