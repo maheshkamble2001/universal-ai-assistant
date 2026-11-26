@@ -58,6 +58,9 @@ function Status({ children, tone = "neutral" }) {
 
 export default function ProviderSetupsPage() {
   const [scan, setScan] = useState(null);
+  const [inventoryScan, setInventoryScan] = useState(null);
+  const [inventoryScanning, setInventoryScanning] = useState(false);
+  const [inventoryScanError, setInventoryScanError] = useState("");
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState("");
   const [connectionTest, setConnectionTest] = useState(null);
@@ -157,6 +160,20 @@ export default function ProviderSetupsPage() {
       setSetupTesting((current) => ({ ...current, [setup.id]: false }));
     }
   }
+  async function runAllProviderSetupsScan() {
+    setInventoryScanning(true);
+    setInventoryScanError("");
+    try {
+      const result = await apiRequest("/admin/provider-setups/scan-all", { method: "POST" });
+      if (!result?.success || !result.data) throw new Error(result?.message || "Provider setup inventory scan failed.");
+      setInventoryScan(result.data);
+    } catch (error) {
+      setInventoryScanError(error.message || "Unable to scan all provider setups.");
+    } finally {
+      setInventoryScanning(false);
+    }
+  }
+
   async function runSetupTest() {
     setScanning(true);
     setScanError("");
@@ -187,6 +204,63 @@ export default function ProviderSetupsPage() {
           </a>
         }
       />
+
+      <div className="mb-5 rounded-2xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-foreground">All Provider Setups Inventory</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Scan every active FREE/local provider setup. Read-only source/configuration checks only; no live API calls or provider activation.
+            </p>
+          </div>
+          <button type="button" onClick={runAllProviderSetupsScan} disabled={inventoryScanning} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+            {inventoryScanning ? "Scanning all providers..." : "Scan All Provider Setups"}
+          </button>
+        </div>
+        {inventoryScanError && <p role="alert" className="mt-3 text-sm text-red-600">{inventoryScanError}</p>}
+        {inventoryScan && (
+          <div className="mt-4 space-y-4">
+            <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+              {[
+                ["Total", inventoryScan.summary?.total ?? 0],
+                ["Scanned", inventoryScan.summary?.scanned ?? 0],
+                ["Scan Failed", inventoryScan.summary?.failed ?? 0],
+                ["Code Detected", inventoryScan.summary?.codeDetected ?? 0],
+                ["Configured", inventoryScan.summary?.configured ?? 0],
+                ["Live Tested", inventoryScan.summary?.connectionTested ?? 0],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl border border-border bg-muted/40 p-3">
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <p className="mt-1 text-xl font-semibold text-foreground">{value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="divide-y divide-border rounded-xl border border-border">
+              {(inventoryScan.setups || []).map((item) => (
+                <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground">{item.provider} <span className="text-muted-foreground">· {item.purpose}</span></p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {(item.sourceFiles || []).filter((source) => source.detected).length}/{(item.sourceFiles || []).length} source files detected · {item.pricingClass}
+                    </p>
+                    {item.error && <p className="mt-1 text-xs text-red-600">{item.error}</p>}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Status tone={item.scanStatus === "SCAN_FAILED" ? "warning" : "success"}>
+                      {item.scanStatus === "SCAN_FAILED" ? "Scan failed" : item.codeDetected ? "Code detected" : "Scanned · code not detected"}
+                    </Status>
+                    <Status tone={item.configured ? "success" : "warning"}>{item.configured ? "Configuration present" : "Not configured / not verified"}</Status>
+                    <Status tone="neutral">Live: {item.connectionTested ? "Tested" : "Not tested"}</Status>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Read-only scan · {inventoryScan.scannedAt ? new Date(inventoryScan.scannedAt).toLocaleString() : "—"} · Secret values are never displayed. Source detection is not a live connection test.
+            </p>
+          </div>
+        )}
+      </div>
 
       <div className="mb-5 rounded-2xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
