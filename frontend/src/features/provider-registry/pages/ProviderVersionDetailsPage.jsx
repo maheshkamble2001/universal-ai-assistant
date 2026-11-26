@@ -95,7 +95,7 @@ export default function ProviderVersionDetailsPage() {
             <textarea className="mt-1 w-full rounded-lg border border-border bg-background p-3 text-sm" rows={2} maxLength={500} value={instructions} onChange={event => setInstructions(event.target.value)} placeholder="Example: Focus on REST endpoints, SDK methods and request/response binding." />
           </label>
           <button type="button" disabled={busy || !record.canGenerateDetails} onClick={generate} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Working..." : "Regenerate Details"}</button>
-          {!record.canGenerateDetails && <p className="text-xs text-muted-foreground">Only the Provider owner or Master Admin can generate details for this Version.</p>}{record.canGenerateDetails && !record.canEdit && <p className="text-xs text-muted-foreground">Master Admin can generate a draft for this shared Version. Saving shared catalogue details remains restricted.</p>}
+          {!record.canGenerateDetails && <p className="text-xs text-muted-foreground">Only the Provider owner or Master Admin can generate details for this Version.</p>}{record.canGenerateDetails && !record.canEdit && <p className="text-xs text-muted-foreground">Master Admin can generate and save details for this shared Version. All changes remain in the catalogue documentation only; no provider is activated.</p>}
         </section>
 
         <section className="space-y-3 rounded-xl border border-border bg-card p-4">
