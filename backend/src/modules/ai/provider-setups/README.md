@@ -16,6 +16,7 @@ This folder documents provider setup evidence for the `architecture-improvement`
 | **Setup 7** | `cohere-trial-openai-compatible` | Cohere Compatibility API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.cohere.ai/compatibility/v1`; encrypted Trial API key; `/chat/completions` | Generic compatible chat transport found; trial key, account limits and live chat not verified; trial is not production/commercial eligible |
 | **Setup 8** | `ollama-local-openai-compatible` | Ollama local inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:11434/v1`; provider type `local`; no API key; model installed locally | Local URL validation and compatible transport detected; Ollama runtime and installed models not checked |
 | **Setup 9 (not FREE)** | `huggingface-inference-providers` | Hugging Face routed inference | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://router.huggingface.co/v1`; fine-grained HF token; `/chat/completions` | OpenAI-compatible chat transport found; Free accounts currently receive $0.10/month in credits (subject to change); additional usage requires purchased credits |
+| **Setup 10** | `lm-studio-local-openai-compatible` | LM Studio local inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:1234/v1`; provider type `local`; no API key by default; local model ID | Compatible local chat and models endpoints documented; app/server/model not checked; generic local transport cannot send optional LM Studio auth token |
 | Excluded from FREE-only queue | `openai-official-sdk` | Official OpenAI API | Source/dependency inspection | No dedicated official SDK integration recorded in this inventory | Not included as a FREE provider setup |
 
 ## Existing provider-management infrastructure
@@ -38,12 +39,13 @@ This folder documents provider setup evidence for the `architecture-improvement`
 - [Setup 7 - Cohere](./cohere/README.md)
 - [Setup 8 - Ollama (Local AI)](./ollama/README.md)
 - [Setup 9 - Hugging Face Inference Providers](./huggingface/README.md)
+- [Setup 10 - LM Studio (Local AI)](./lm-studio/README.md)
 
 ## Known limitations
 
 1. A GitHub source scan cannot read the user's local `.env` file or local SQLite provider records.
 2. No live provider API request is made by these setup scanners.
-3. The existing generic provider test checks the `/models` endpoint; it is not a full chat-generation test. Cloudflare, NVIDIA, Z.ai, and Cohere compatibility chat paths are documented, but compatibility with the generic `/models` check has not been established. Ollama documents local OpenAI-compatible chat and models endpoints; local runtime availability is not established by static source inspection.
+3. The existing generic provider test checks the `/models` endpoint; it is not a full chat-generation test. Cloudflare, NVIDIA, Z.ai, and Cohere compatibility chat paths are documented, but compatibility with the generic `/models` check has not been established. Ollama and LM Studio document local OpenAI-compatible chat and models endpoints; local runtime availability is not established by static source inspection.
 4. Current runtime selection reads the latest enabled database provider; independent multiple setups per provider are not yet represented as a dedicated setup entity.
 5. Generic API compatibility does not guarantee support for every provider-specific feature or optional header. Cohere reasoning effort, vision, tools, citations, and structured outputs are not wired through the current generic transport.
 
