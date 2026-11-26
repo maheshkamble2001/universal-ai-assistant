@@ -191,6 +191,90 @@ router.put("/:providerId/versions/:versionId/details", (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+const DETAIL_FIELD_CATALOG = {
+  "api.baseUrl": { type: "string", instruction: "Return only the canonical API base URL as a JSON string. If unknown return null." },
+  "api.apiVersion": { type: "string", instruction: "Return only the API version identifier as a JSON string. If unknown return null." },
+  "api.endpoints": { type: "item", append: true, instruction: "Return exactly ONE endpoint object with name, method, path, purpose, requestFields and responseSummary. Never invent endpoint paths; if not confidently known return an object with name 'Unknown' and reason." },
+  "api.authentication": { type: "item", append: true, instruction: "Return exactly ONE authentication method object with name, description and requiredFields. Never include real credentials." },
+  "api.headers": { type: "item", append: true, instruction: "Return exactly ONE HTTP header object with name, valueExample and purpose. Never include secrets." },
+  "api.queryParameters": { type: "item", append: true, instruction: "Return exactly ONE query parameter object with name, type, required and purpose." },
+  "api.requestParameters": { type: "item", append: true, instruction: "Return exactly ONE request parameter object with name, type, required and purpose." },
+  "bindings.sdkPackages": { type: "item", append: true, instruction: "Return exactly ONE official or widely used SDK package object with language, packageName, installCommand and sourceUrl. Do not invent packages." },
+  "bindings.methods": { type: "item", append: true, instruction: "Return exactly ONE SDK method object with packageName, methodName, purpose and parameters." },
+  "bindings.parameterMappings": { type: "item", append: true, instruction: "Return exactly ONE parameter mapping object with sourceField, targetField and explanation." },
+  "bindings.requestSchema": { type: "object", instruction: "Return only the request JSON schema object. If unknown return {}." },
+  "bindings.responseSchema": { type: "object", instruction: "Return only the response JSON schema object. If unknown return {}." },
+  "bindings.examples": { type: "item", append: true, instruction: "Return exactly ONE concise request/response example object. Use placeholders, never real secrets." },
+  "documentation.officialUrls": { type: "item", append: true, instruction: "Return exactly ONE official documentation URL as a JSON string. If unknown return null." },
+  "documentation.setupGuide": { type: "item", append: true, instruction: "Return exactly ONE setup instruction object with title and description." },
+  "documentation.examples": { type: "item", append: true, instruction: "Return exactly ONE documentation example object with title, description and example." },
+  "documentation.errorCodes": { type: "item", append: true, instruction: "Return exactly ONE error code object with code, meaning and suggestedAction." },
+  "documentation.rateLimits": { type: "object", instruction: "Return only known public rate limit information as a JSON object. If unknown return {}." },
+  "documentation.pricing": { type: "object", instruction: "Return only known public pricing information as a JSON object. Never guess prices; return {} if unknown." },
+  "setup.installCommands": { type: "item", append: true, instruction: "Return exactly ONE safe install command object with language, command and purpose." },
+  "setup.environmentVariables": { type: "item", append: true, instruction: "Return exactly ONE environment variable object with name, purpose and exampleValue. Never include real secrets." },
+  "setup.configuration": { type: "object", instruction: "Return only the non-secret configuration shape as a JSON object. Never include API keys." },
+  "setup.prerequisites": { type: "item", append: true, instruction: "Return exactly ONE prerequisite object with name and reason." },
+  "setup.stepByStep": { type: "item", append: true, instruction: "Return exactly ONE setup step object with step and description." },
+  "compatibility.languages": { type: "item", append: true, instruction: "Return exactly ONE supported language string. Do not guess." },
+  "compatibility.runtimeRequirements": { type: "item", append: true, instruction: "Return exactly ONE runtime requirement object with runtime and version." },
+  "compatibility.supportedPlatforms": { type: "item", append: true, instruction: "Return exactly ONE supported platform string. Do not guess." },
+  "compatibility.dependencies": { type: "item", append: true, instruction: "Return exactly ONE dependency object with name, version and purpose." },
+  "compatibility.notes": { type: "item", append: true, instruction: "Return exactly ONE compatibility note string." },
+  "verification.status": { type: "string", instruction: "Return only the string UNVERIFIED." },
+  "verification.sources": { type: "item", append: true, instruction: "Return exactly ONE known source URL string, or null if none is known." },
+  "verification.unknowns": { type: "item", append: true, instruction: "Return exactly ONE important unknown or uncertainty string." },
+  "verification.verificationChecklist": { type: "item", append: true, instruction: "Return exactly ONE manual verification checklist item string." },
+  "verification.warnings": { type: "item", append: true, instruction: "Return exactly ONE relevant warning string." }
+};
+
+router.post("/:providerId/versions/:versionId/details/field/generate-preview", regenerateLimiter, async (req, res, next) => {
+  try {
+    const current = getProviderVersionDetails(db, req.user, req.params.providerId, req.params.versionId);
+    if (!current.canGenerateDetails) return res.status(403).json({ success: false, message: "You cannot generate details for this Version." });
+    const path = typeof req.body?.path === "string" ? req.body.path : "";
+    const spec = DETAIL_FIELD_CATALOG[path];
+    if (!spec) return res.status(400).json({ success: false, message: "Unknown individual detail field." });
+    const [section, field] = path.split(".");
+    const instructions = typeof req.body?.instructions === "string" ? req.body.instructions.trim().slice(0, 300) : "";
+    const prompt = [
+      "Generate ONE individual technical documentation detail for the selected AI Provider Version.",
+      spec.instruction,
+      "Use only reliable knowledge. Do not invent facts, URLs, endpoint paths, SDK names, parameters, limits or prices. Use null or an empty object when unknown.",
+      "Return ONLY valid JSON, with no markdown fences or explanatory prose.",
+      "This is knowledge-based draft content, not live web research or API testing. Keep it unverified.",
+      `Provider: ${current.provider.name}`,
+      `Version type: ${current.version.version_type}`,
+      `Version identifier: ${current.version.version_key}`,
+      `Version display name: ${current.version.display_name}`,
+      `Official documentation URL: ${current.version.documentation_url || "Not supplied"}`,
+      `Source URL: ${current.version.source_url || "Not supplied"}`,
+      instructions ? `Additional focus: ${instructions}` : ""
+    ].filter(Boolean).join("\\n\\n");
+    const result = await generateAIResponse(prompt, null, [], "auto", "", {});
+    const aiData = result?.body?.data;
+    if (!result?.body?.success || typeof aiData?.reply !== "string" || aiData.degraded === true) {
+      return res.status(result?.status || 503).json({ success: false, message: aiData?.message || result?.body?.message || "Individual field generation unavailable. Nothing was saved." });
+    }
+    let value;
+    try {
+      const raw = aiData.reply.trim().replace(/^```(?:json)?\\s*/i, "").replace(/```\\s*$/, "");
+      value = JSON.parse(raw);
+      if (spec.type === "string" && typeof value !== "string" && value !== null) throw new Error("Expected string");
+      if (spec.type === "object" && (!value || typeof value !== "object" || Array.isArray(value))) throw new Error("Expected object");
+      if (spec.type === "item" && value === undefined) throw new Error("Expected one item");
+    } catch {
+      return res.status(502).json({ success: false, message: "AI returned invalid individual field data. Nothing was saved." });
+    }
+    if (section === "verification" && field === "status") value = "UNVERIFIED";
+    return res.status(200).json({
+      success: true,
+      message: "One field draft generated. Save it explicitly to persist.",
+      data: { section, field, path, value, appendToArray: spec.append === true, generationStatus: "UNVERIFIED", aiProvider: aiData.provider || "Main AI", aiModel: aiData.model || "Not reported" }
+    });
+  } catch (error) { return next(error); }
+});
+
 router.post("/:providerId/versions/:versionId/details/:section/generate-preview", regenerateLimiter, async (req, res, next) => {
   try {
     const current = getProviderVersionDetails(db, req.user, req.params.providerId, req.params.versionId);
