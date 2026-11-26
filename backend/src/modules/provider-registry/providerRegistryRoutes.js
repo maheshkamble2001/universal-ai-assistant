@@ -120,12 +120,7 @@ router.post("/regenerate/preview", regenerateLimiter, async (req, res, next) => 
     }));
     const scope = typeof req.body?.scope === "string" ? req.body.scope.trim().slice(0, 80) : "general-purpose AI providers";
     const prompt = [
-      "Create a cautious discovery draft for an AI Provider catalogue.",
-      "This runtime has no web-browsing or source-fetching capability. Do not claim that you searched the internet or verified current availability.",
-      "Return ONLY valid JSON with shape: { \"candidates\": [ { \"name\": string, \"slug\": string, \"company\": string|null, \"providerType\": \"cloud\"|\"local\"|\"self_hosted\", \"description\": string, \"websiteUrl\": string|null, \"documentationUrl\": string|null, \"versions\": [ { \"versionType\": \"API\"|\"MODEL\", \"versionKey\": string, \"displayName\": string, \"documentationUrl\": string|null, \"sourceUrl\": string|null } ] } ] }.",
-      "Only include Provider names and version identifiers you know with reasonable confidence. If uncertain, omit them. Never invent URLs; use null when you cannot confidently recall the exact official URL.",
-      "Keep the response under 12000 characters and at most 30 Providers, each with at most 30 Versions.",
-      `Requested discovery scope: ${scope}`,
+      "Generate only AI Provider names for the catalogue. Do not generate descriptions, company names, slugs, URLs, API details, models, versions, setup instructions, credentials, pricing, or capabilities.",,      "Return ONLY valid JSON with this exact shape: { \\"candidates\\": [ string ] }. Each array item must be one Provider name only.",,      "Use names of real AI Provider companies/services you know with reasonable confidence. Do not invent names. Exclude names already present in the existing registry. Return at most 30 unique names.",,      "Do not add any other fields or explanatory text.",      `Requested discovery scope: ${scope}`,
       `Existing registry (reference only; do not duplicate): ${JSON.stringify(existing)}`,
     ].join("\n\n");
 
