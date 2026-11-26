@@ -15,10 +15,23 @@ This folder documents provider setup evidence for the `architecture-improvement`
 | **Setup 6** | `zai-glm-openai-compatible` | Z.ai (GLM) API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.z.ai/api/paas/v4`; encrypted API key; `/chat/completions`; known free model IDs `glm-4.7-flash`, `glm-4.5-flash`, `glm-4.6v-flash` | Generic compatible chat transport found; Z.ai account, free quota and live chat not verified |
 | **Setup 7** | `cohere-trial-openai-compatible` | Cohere Compatibility API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.cohere.ai/compatibility/v1`; encrypted Trial API key; `/chat/completions` | Generic compatible chat transport found; trial key, account limits and live chat not verified; trial is not production/commercial eligible |
 | **Setup 8** | `ollama-local-openai-compatible` | Ollama local inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:11434/v1`; provider type `local`; no API key; model installed locally | Local URL validation and compatible transport detected; Ollama runtime and installed models not checked |
-| Deferred (paid required) | `huggingface-inference-providers` | Hugging Face hosted Inference Providers | Official pricing page | `https://router.huggingface.co/v1` | Removed from active FREE-only setups: Free accounts have no included monthly credits and must purchase credits to use hosted inference |
 | **Setup 10** | `lm-studio-local-openai-compatible` | LM Studio local inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:1234/v1`; provider type `local`; no API key by default; local model ID | Compatible local chat and models endpoints documented; app/server/model not checked; generic local transport cannot send optional LM Studio auth token |
 | **Setup 11** | `localai-local-openai-compatible` | LocalAI self-hosted inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:8080/v1`; provider type `local`; no token sent by current generic local transport | OpenAI-compatible API documented; LocalAI install/server/model not checked; server must be loopback-only |
 | Excluded from FREE-only queue | `openai-official-sdk` | Official OpenAI API | Source/dependency inspection | No dedicated official SDK integration recorded in this inventory | Not included as a FREE provider setup |
+
+## Free-only selection policy
+
+- Keep only providers/models that can be used without purchasing credits, starting a paid subscription, or enabling pay-as-you-go.
+- Groq: use only models currently listed under its free plan.
+- OpenRouter: use only model IDs ending in `:free`; never fall back to a paid model.
+- Cloudflare Workers AI: use only models eligible under the Workers Free allowance; exclude models requiring a paid plan or prepaid credits.
+- NVIDIA NIM: developer/prototype access only; verify the account's free access and do not treat it as production entitlement.
+- Z.ai: use only models explicitly marked free (such as eligible Flash models); verify current account quota.
+- Cohere: trial/evaluation only; not for production or commercial workloads unless the provider grants an eligible free production key.
+- Gemini: use only models with a current Free Tier in Google AI Studio; paid-only models and paid grounding/tool charges are excluded.
+- Ollama, LM Studio, and LocalAI: free local software; hardware, electricity, model licenses, and storage still apply.
+- Hugging Face Inference Providers removed from active setup: Free accounts currently have no included inference credits; hosted inference requires purchased credits or a paid subscription.
+- Do not add a provider whose free status cannot be confirmed. Defer it until its no-payment offer is verified.
 
 ## Existing provider-management infrastructure
 
