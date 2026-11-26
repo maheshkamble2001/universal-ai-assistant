@@ -233,7 +233,7 @@ export default function ProviderSetupsPage() {
           <div>
             <h2 className="font-semibold text-foreground">All Provider Setups Inventory</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Scan every active FREE/local provider setup. Read-only source/configuration checks only; no live API calls or provider activation.
+              Scan active hosted setups. Admin-skipped providers and deferred System AI tools are listed without being scanned. Read-only checks only; no provider activation.
             </p>
           </div>
           <button type="button" onClick={runAllProviderSetupsScan} disabled={inventoryScanning} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
