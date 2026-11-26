@@ -473,9 +473,11 @@ export function saveProviderVersionDetails(database, actor, providerId, versionI
     if (!allowedSections.includes(input.section)) throw registryError("Unknown Version details section.", 400);
     const sectionValue = input.value;
     if (sectionValue === undefined) throw registryError("Section value is required.", 400);
-    if (input.section === "overview" && typeof sectionValue !== "string") throw registryError("Overview must be text.", 400);
-    if (input.section !== "overview" && (!sectionValue || typeof sectionValue !== "object" || Array.isArray(sectionValue))) {
-      throw registryError("This section must contain a JSON object.", 400);
+    if (typeof input.field !== "string") {
+      if (input.section === "overview" && typeof sectionValue !== "string") throw registryError("Overview must be text.", 400);
+      if (input.section !== "overview" && (!sectionValue || typeof sectionValue !== "object" || Array.isArray(sectionValue))) {
+        throw registryError("This section must contain a JSON object.", 400);
+      }
     }
     if (typeof input.field === "string") {
       const allowedFields = {
