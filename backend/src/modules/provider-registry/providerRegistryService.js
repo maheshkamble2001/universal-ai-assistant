@@ -490,9 +490,12 @@ export function saveProviderVersionDetails(database, actor, providerId, versionI
       };
       if (!allowedFields[input.section]?.includes(input.field)) throw registryError("Unknown Version detail field.", 400);
       const currentSection = input.section === "overview" ? currentDetails.overview : (currentDetails[input.section] || {});
+      const fieldValue = input.appendToArray === true
+        ? [...(Array.isArray(currentSection?.[input.field]) ? currentSection[input.field] : []), input.value]
+        : input.value;
       const nextSection = input.section === "overview"
-        ? input.value
-        : { ...currentSection, [input.field]: input.value };
+        ? fieldValue
+        : { ...currentSection, [input.field]: fieldValue };
       if (input.value === undefined) throw registryError("Field value is required.", 400);
       if (input.section === "overview" && typeof input.value !== "string") throw registryError("Overview must be text.", 400);
       if (input.section !== "overview" && (!nextSection || typeof nextSection !== "object" || Array.isArray(nextSection))) {
