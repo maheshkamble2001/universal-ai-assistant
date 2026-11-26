@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { sendConfiguredProviderMessage } from "../../../utils/configuredProviderRequest.js";
 import { createMainAIFallbackResponse } from "./mainAIFallbackService.js";
+import { logAIProviderTokenUsage } from "../../../utils/logAITokenUsage.js";
 
 const REQUEST_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_TOKENS = 2048;
@@ -65,6 +66,7 @@ async function sendGeminiMessage(
       }, timeoutMs);
     });
     const response = await Promise.race([request, timeoutPromise]);
+    logAIProviderTokenUsage({ provider: "Google Gemini", model, usage: response.usageMetadata });
     const reply = typeof response.text === "string" ? response.text.trim() : "";
     if (!reply) return { success: false, status: 502, message: "Gemini returned no text response." };
     return {
