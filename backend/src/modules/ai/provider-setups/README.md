@@ -33,6 +33,17 @@ This folder documents provider setup evidence for the `architecture-improvement`
 - Hugging Face Inference Providers removed from active setup: Free accounts currently have no included inference credits; hosted inference requires purchased credits or a paid subscription.
 - Do not add a provider whose free status cannot be confirmed. Defer it until its no-payment offer is verified.
 
+## Aggregate Project Setups scanner
+
+- Scanner registry: `providerSetupScannerRegistry.js`
+- Scanner tests: `providerSetupScannerRegistry.test.js`
+- Master Admin endpoint: `POST /api/admin/provider-setups/scan-all`
+- The Project Setups menu uses this endpoint to list all active provider setup checks, including both Gemini chat and embeddings as separate setup entries.
+- The aggregate scanner invokes each read-only scanner independently and reports per-setup failures without hiding successful scans.
+- It reports source-code detection and configuration-presence indicators only. It does not call provider APIs, inspect the encrypted provider database, run a live connection test, install software, download models, or enable providers.
+- Hugging Face is excluded from the active scanner registry because hosted inference requires purchased credits for a Free account.
+- Run tests from the backend directory: `node --test src/modules/ai/provider-setups/providerSetupScannerRegistry.test.js`.
+
 ## Existing provider-management infrastructure
 
 - Provider records: `ai_providers` table and `AIProvider` model.
