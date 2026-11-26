@@ -7,7 +7,7 @@ import { apiRequest } from "../../../lib/apiClient";
 const GROUPS = [
   { key: "overview", title: "1. Overview", fields: [
     { key: "overviewText", label: "Provider Version Overview", kind: "string", help: "या Version ची ओळख आणि मुख्य उद्देश." },
-    { key: "usage", label: "Usage / वापरण्याची पद्धत", kind: "string", help: "Prerequisites, workflow, request/response flow आणि integration कशी करायची." },
+    { key: "usage", label: "Usage / Provider काय करू शकतो", kind: "string", help: "Provider ची प्रत्यक्ष कामे व क्षमता — उदा. text generation, coding, reasoning, summarization, translation इत्यादी (फक्त समर्थित असल्यास)." },
     { key: "useCases", label: "Use Cases", kind: "string", help: "हा Provider Version कोणत्या कामांसाठी वापरता येतो." },
     { key: "capabilities", label: "Capabilities", kind: "string", help: "या Version ची documented capabilities." },
     { key: "strengths", label: "Strengths", kind: "string", help: "पुराव्यावर आधारित फायदे आणि जमेच्या बाजू." },
