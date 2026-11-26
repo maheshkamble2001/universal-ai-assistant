@@ -13,6 +13,8 @@ import {
   deleteProviderRegistryEntry,
   deleteProviderVersion,
   getProviderRegistryDetails,
+  getProviderVersionDetails,
+  saveProviderVersionDetails,
   listProviderRegistry,
   updateProviderRegistryEntry,
   updateProviderVersion,
@@ -172,6 +174,67 @@ router.patch("/:providerId/versions/:versionId", (req, res, next) => {
   } catch (error) {
     return next(error);
   }
+});
+
+
+router.get("/:providerId/versions/:versionId/details", (req, res, next) => {
+  try {
+    const data = getProviderVersionDetails(db, req.user, req.params.providerId, req.params.versionId);
+    return res.status(200).json({ success: true, message: "Version details retrieved.", data });
+  } catch (error) { return next(error); }
+});
+
+router.put("/:providerId/versions/:versionId/details", (req, res, next) => {
+  try {
+    const data = saveProviderVersionDetails(db, req.user, req.params.providerId, req.params.versionId, req.body || {});
+    return res.status(200).json({ success: true, message: "Version details saved to database.", data });
+  } catch (error) { return next(error); }
+});
+
+router.post("/:providerId/versions/:versionId/details/generate-preview", regenerateLimiter, async (req, res, next) => {
+  try {
+    const current = getProviderVersionDetails(db, req.user, req.params.providerId, req.params.versionId);
+    if (!current.canEdit && req.user.isMasterAdmin !== true) {
+      return res.status(403).json({ success: false, message: "You cannot generate details for this Version." });
+    }
+    const prompt = [
+      "Create a structured technical documentation draft for the selected API or model version.",
+      "Use only facts you can state with reasonable confidence. Never invent endpoint paths, parameters, headers, SDK methods, schemas, pricing, limits, or URLs. Use null or empty arrays for unknown fields and explicitly list unknowns.",
+      "Do not include credentials, API keys, secrets, or runnable code containing secrets.",
+      "Return ONLY valid JSON with this shape:",
+      "{\"overview\":\"\",\"api\":{\"baseUrl\":null,\"apiVersion\":null,\"endpoints\":[],\"authentication\":[],\"headers\":[],\"queryParameters\":[],\"requestParameters\":[]},\"bindings\":{\"sdkPackages\":[],\"methods\":[],\"parameterMappings\":[],\"requestSchema\":{},\"responseSchema\":{},\"examples\":[]},\"documentation\":{\"officialUrls\":[],\"setupGuide\":[],\"examples\":[],\"errorCodes\":[],\"rateLimits\":null,\"pricing\":null},\"setup\":{\"installCommands\":[],\"environmentVariables\":[],\"configuration\":{}},\"compatibility\":{\"languages\":[],\"runtimeRequirements\":[],\"notes\":[]},\"verification\":{\"status\":\"UNVERIFIED\",\"sources\":[],\"unknowns\":[]}}",
+      `Provider: ${current.provider.name}`,
+      `Version type: ${current.version.version_type}`,
+      `Version key: ${current.version.version_key}`,
+      `Display name: ${current.version.display_name}`,
+      `Existing documentation URL: ${current.version.documentation_url || "Not supplied"}`,
+      `Existing source URL: ${current.version.source_url || "Not supplied"}`,
+      `Existing setup: ${JSON.stringify(current.version.setup)}`,
+      `Existing configuration: ${JSON.stringify(current.version.configuration)}`,
+      `Existing compatibility: ${JSON.stringify(current.version.compatibility)}`,
+      typeof req.body?.instructions === "string" ? `Additional focus: ${req.body.instructions.trim().slice(0, 500)}` : "",
+      "This is a knowledge-based draft, not live API verification or web research. Preserve unknowns as unknown."
+    ].filter(Boolean).join("\\n\\n");
+    const result = await generateAIResponse(prompt, null, [], "auto", "", {});
+    const aiData = result?.body?.data;
+    if (!result?.body?.success || typeof aiData?.reply !== "string" || aiData.degraded === true) {
+      return res.status(result?.status || 503).json({ success: false, message: aiData?.message || result?.body?.message || "AI details generation unavailable. No data saved." });
+    }
+    let generated;
+    try {
+      const raw = aiData.reply.trim().replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\`\`\`$/, "");
+      generated = JSON.parse(raw);
+      if (!generated || typeof generated !== "object" || Array.isArray(generated)) throw new Error("Invalid object");
+    } catch {
+      return res.status(502).json({ success: false, message: "AI returned invalid details JSON. Nothing was saved." });
+    }
+    generated.verification = { ...(generated.verification || {}), status: "UNVERIFIED", generationSource: "MAIN_AI_MODEL_KNOWLEDGE", webSearchPerformed: false };
+    return res.status(200).json({
+      success: true,
+      message: "Generated details preview. Review and save explicitly; nothing has been stored.",
+      data: { details: generated, generationStatus: "UNVERIFIED", aiProvider: aiData.provider || "Main AI", aiModel: aiData.model || "Not reported" }
+    });
+  } catch (error) { return next(error); }
 });
 
 router.delete("/:providerId/versions/:versionId", (req, res, next) => {
