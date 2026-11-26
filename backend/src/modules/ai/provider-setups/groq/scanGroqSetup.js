@@ -104,9 +104,9 @@ const invokedPath = process.argv[1]
 if (invokedPath === import.meta.url) {
   try {
     const report = await scanGroqSetup();
-    process.stdout.write(`${JSON.stringify(report, null, 2)}\\n`);
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } catch (error) {
-    process.stderr.write(`Groq setup scan failed: ${error.message}\\n`);
+    process.stderr.write(`Groq setup scan failed: ${error.message}\n`);
     process.exitCode = 1;
   }
 }
