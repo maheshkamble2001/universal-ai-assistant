@@ -446,15 +446,20 @@ export function getProviderVersionDetails(database, actor, providerId, versionId
     generatedAt: details?.generated_at || null,
     updatedAt: details?.updated_at || null,
     history,
-    canEdit: provider.owner_user_id !== null && Number(provider.owner_user_id) === Number(actor.id),
+    canEdit: (provider.owner_user_id !== null && Number(provider.owner_user_id) === Number(actor.id)) || actor.isMasterAdmin === true,
     canGenerateDetails: (provider.owner_user_id !== null && Number(provider.owner_user_id) === Number(actor.id)) || actor.isMasterAdmin === true,
   };
 }
 
 export function saveProviderVersionDetails(database, actor, providerId, versionId, input = {}) {
   const provider = getProviderRow(database, providerId);
-  assertProviderManageAccess(provider, actor);
-  if (provider.owner_user_id === null) throw registryError("Shared Provider Version details are read-only.", 409);
+  if (!provider) throw registryError("Provider not found.", 404);
+  if (provider.owner_user_id === null && actor.isMasterAdmin !== true) {
+    throw registryError("Only the Master Admin can save details for a shared Provider Version.", 403);
+  }
+  if (provider.owner_user_id !== null && Number(provider.owner_user_id) !== Number(actor.id)) {
+    throw registryError("You cannot manage another user's personal Provider.", 403);
+  }
   const version = database.prepare(`
     SELECT id FROM provider_registry_versions
     WHERE id = ? AND provider_registry_id = ? AND lifecycle_status != 'DELETED'
