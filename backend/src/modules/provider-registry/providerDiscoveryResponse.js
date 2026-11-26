@@ -55,11 +55,23 @@ export function parseProviderDiscoveryResponse(response) {
   if (parsed.candidates.length > MAX_DISCOVERY_CANDIDATES) {
     return { success: false, reason: "TOO_MANY_CANDIDATES" };
   }
-  if (parsed.candidates.some((candidate) =>
-    !candidate || typeof candidate !== "object" || Array.isArray(candidate)
-  )) {
-    return { success: false, reason: "INVALID_CANDIDATE" };
+  const names = [];
+  const seen = new Set();
+  for (const candidate of parsed.candidates) {
+    const rawName = typeof candidate === "string" ? candidate : candidate?.name;
+    if (typeof rawName !== "string") {
+      return { success: false, reason: "PROVIDER_NAME_REQUIRED" };
+    }
+    const name = rawName.trim();
+    if (!name || name.length > 120) {
+      return { success: false, reason: "INVALID_PROVIDER_NAME" };
+    }
+    const key = name.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    // Keep only the name; discard any extra AI-generated fields.
+    names.push({ name });
   }
 
-  return { success: true, data: { candidates: parsed.candidates } };
+  return { success: true, data: { candidates: names } };
 }
