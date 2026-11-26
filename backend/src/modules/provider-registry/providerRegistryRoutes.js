@@ -192,6 +192,7 @@ router.put("/:providerId/versions/:versionId/details", (req, res, next) => {
 });
 
 const DETAIL_FIELD_CATALOG = {
+  "overview.overviewText": { type: "string", instruction: "Return a concise but useful plain-text overview of this exact Provider Version: purpose, capabilities, use cases, strengths and limitations. Do not guess." },
   "api.baseUrl": { type: "string", instruction: "Return only the canonical API base URL as a JSON string. If unknown return null." },
   "api.apiVersion": { type: "string", instruction: "Return only the API version identifier as a JSON string. If unknown return null." },
   "api.endpoints": { type: "item", append: true, instruction: "Return exactly ONE endpoint object with name, method, path, purpose, requestFields and responseSummary. Never invent endpoint paths; if not confidently known return an object with name 'Unknown' and reason." },
