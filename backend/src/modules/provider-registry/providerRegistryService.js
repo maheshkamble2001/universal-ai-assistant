@@ -60,7 +60,7 @@ function parseJson(value) {
 }
 
 function hasGeminiProjectSetup(provider) {
-  return /gemini|google/i.test([provider?.name, provider?.slug, provider?.company].filter(Boolean).join(" "));
+  return /gemini/i.test([provider?.name, provider?.slug, provider?.company].filter(Boolean).join(" "));
 }
 
 function getProviderIntegrationStatus(provider) {
