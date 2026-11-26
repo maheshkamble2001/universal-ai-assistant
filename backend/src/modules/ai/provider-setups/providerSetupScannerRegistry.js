@@ -1,13 +1,13 @@
-import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiSetup.js";
-import { scanGroqSetup } from "../ai/provider-setups/groq/scanGroqSetup.js";
-import { scanOpenRouterSetup } from "../ai/provider-setups/openrouter/scanOpenRouterSetup.js";
-import { scanCloudflareWorkersAiSetup } from "../ai/provider-setups/cloudflare-workers-ai/scanCloudflareWorkersAiSetup.js";
-import { scanNvidiaNimSetup } from "../ai/provider-setups/nvidia-nim/scanNvidiaNimSetup.js";
-import { scanZaiSetup } from "../ai/provider-setups/zai/scanZaiSetup.js";
-import { scanCohereSetup } from "../ai/provider-setups/cohere/scanCohereSetup.js";
-import { scanOllamaSetup } from "../ai/provider-setups/ollama/scanOllamaSetup.js";
-import { scanLmStudioSetup } from "../ai/provider-setups/lm-studio/scanLmStudioSetup.js";
-import { scanLocalAiSetup } from "../ai/provider-setups/localai/scanLocalAiSetup.js";
+import { scanGeminiSetup } from "./google-gemini/scanGeminiSetup.js";
+import { scanGroqSetup } from "./groq/scanGroqSetup.js";
+import { scanOpenRouterSetup } from "./openrouter/scanOpenRouterSetup.js";
+import { scanCloudflareWorkersAiSetup } from "./cloudflare-workers-ai/scanCloudflareWorkersAiSetup.js";
+import { scanNvidiaNimSetup } from "./nvidia-nim/scanNvidiaNimSetup.js";
+import { scanZaiSetup } from "./zai/scanZaiSetup.js";
+import { scanCohereSetup } from "./cohere/scanCohereSetup.js";
+import { scanOllamaSetup } from "./ollama/scanOllamaSetup.js";
+import { scanLmStudioSetup } from "./lm-studio/scanLmStudioSetup.js";
+import { scanLocalAiSetup } from "./localai/scanLocalAiSetup.js";
 
 /**
  * Aggregate read-only inventory for every active Provider Setup.
