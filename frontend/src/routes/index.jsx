@@ -29,6 +29,7 @@ const AuditLogsPage = lazy(() => import("../features/audit-logs"));
 const UserSettingsPage = lazy(() => import("../features/user-settings/pages/UserSettingsPage"));
 const ManagementUtilitiesPage = lazy(() => import("../features/management-utilities/pages/ManagementUtilitiesPage"));
 const ProviderRegistryPage = lazy(() => import("../features/provider-registry/pages/ProviderRegistryPage"));
+const ProviderVersionDetailsPage = lazy(() => import("../features/provider-registry/pages/ProviderVersionDetailsPage"));
 
 function AdminAccessRoute() {
   return (
@@ -47,6 +48,7 @@ export default function AppRoutes() {
       <Route path="/chat" element={<ChatPage />} />
       <Route path="/settings" element={<ProtectedRoute><UserSettingsPage /></ProtectedRoute>} />
       <Route path="/providers" element={<ProtectedRoute><ProviderRegistryPage /></ProtectedRoute>} />
+      <Route path="/providers/:providerId/versions/:versionId" element={<ProtectedRoute><ProviderVersionDetailsPage /></ProtectedRoute>} />
 
       <Route path="/admin" element={<AdminAccessRoute />}>
         <Route element={<SettingsLayout />}>
@@ -57,6 +59,7 @@ export default function AppRoutes() {
           <Route path="users" element={<UsersPage />} />
           <Route path="workspaces" element={<WorkspacesPage />} />
           <Route path="ai-providers" element={<ProviderRegistryPage />} />
+          <Route path="ai-providers/:providerId/versions/:versionId" element={<ProviderVersionDetailsPage />} />
           <Route path="provider-setups" element={<ProviderSetupsPage />} />
           <Route path="ai-profiles" element={<AIProfilesPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
