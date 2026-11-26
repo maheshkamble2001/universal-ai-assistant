@@ -165,7 +165,7 @@ export default function ProviderRegistryPage() {
       });
       if (!result?.success) throw new Error(result?.message || "AI regeneration failed.");
       setPreview(result.data);
-      setNotice({ type: "success", message: "AI discovery preview is ready. No registry changes have been made yet." });
+      setNotice({ type: "success", message: "Provider names are ready for review. No registry changes have been made yet." });
     } catch (error) { setNotice({ type: "error", message: error.message }); }
     finally { setBusy(false); }
   }
@@ -197,18 +197,18 @@ export default function ProviderRegistryPage() {
 
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-64 flex-1 text-sm font-medium">AI discovery scope
+          <label className="min-w-64 flex-1 text-sm font-medium">Provider discovery scope
             <input className={inputClass + " mt-1"} value={regenerationScope} onChange={(e) => setRegenerationScope(e.target.value)} maxLength={80} />
           </label>
-          <button type="button" disabled={busy} onClick={regenerate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Working..." : "AI Regenerate Preview"}</button>
+          <button type="button" disabled={busy} onClick={regenerate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Working..." : "Generate Providers"}</button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">AI compares its discovery draft with your existing list. Candidates are marked unverified; this first version does not browse the web. Missing entries are retained and no records are automatically deleted.</p>
+        <p className="mt-2 text-xs text-muted-foreground">AI generates Provider names only. It does not generate models, API details, URLs, setup instructions, or credentials. Review the names before applying; no Provider is activated.</p>
       </section>
 
       {preview && <section className="space-y-3 rounded-2xl border border-amber-500/40 bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="font-semibold">Regeneration Preview</h2><p className="text-xs text-muted-foreground">Source: {preview.discovery?.source || "AI"} · Verification: {preview.discovery?.sourceVerificationStatus || "UNVERIFIED"}</p></div>
-          <button type="button" disabled={busy} onClick={applyPreview} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">Apply Additions & Updates</button>
+          <div><h2 className="font-semibold">Generated Provider Names Preview</h2><p className="text-xs text-muted-foreground">Source: {preview.discovery?.source || "AI"} · Verification: {preview.discovery?.sourceVerificationStatus || "UNVERIFIED"}</p></div>
+          <button type="button" disabled={busy} onClick={applyPreview} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">Apply Provider Names</button>
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           {Object.entries(preview.summary || {}).map(([key, value]) => <div key={key} className="rounded-lg bg-muted p-3"><p className="text-xs uppercase text-muted-foreground">{key}</p><p className="text-2xl font-semibold">{value}</p></div>)}
