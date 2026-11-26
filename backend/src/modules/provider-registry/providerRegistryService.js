@@ -216,14 +216,19 @@ export function getProviderRegistryDetails(database, providerId, actor) {
   const versions = database.prepare(`
     SELECT * FROM provider_registry_versions
     WHERE provider_registry_id = ? AND lifecycle_status != 'DELETED'
-    ORDER BY CASE WHEN lower(version_key) IN ('v1beta', lower(COALESCE((SELECT default_model FROM ai_providers WHERE id = (SELECT legacy_provider_id FROM provider_registry WHERE id = ?)), 'gemini-3.5-flash-lite')), 'gemini-embedding-001') THEN 0 ELSE 1 END, version_type, version_key
-  `).all(providerId, providerId).map((version) => ({
+    ORDER BY version_type, version_key
+  `).all(providerId).map((version) => ({
     ...version,
     integration_status: getVersionIntegrationStatus(provider, version),
     setup: parseJson(version.setup_json),
     configuration: parseJson(version.configuration_json),
     compatibility: parseJson(version.compatibility_json),
-  }));
+  })).sort((left, right) => {
+    if (left.integration_status === right.integration_status) {
+      return left.version_type.localeCompare(right.version_type) || left.version_key.localeCompare(right.version_key);
+    }
+    return left.integration_status === "INTEGRATED" ? -1 : 1;
+  });
   return {
     ...provider,
     scope: provider.owner_user_id === null ? "SHARED" : "PERSONAL",
