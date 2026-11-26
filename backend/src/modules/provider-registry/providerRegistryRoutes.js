@@ -48,7 +48,11 @@ router.get("/:providerId", (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Provider details retrieved successfully.",
-      data: getProviderRegistryDetails(db, req.params.providerId, req.user),
+      data: {
+        ...getProviderRegistryDetails(db, req.params.providerId, req.user),
+        canGenerateVersions: getProviderRegistryDetails(db, req.params.providerId, req.user).canManage
+          || req.user.isMasterAdmin === true,
+      },
     });
   } catch (error) {
     return next(error);
@@ -86,8 +90,8 @@ router.delete("/:providerId", (req, res, next) => {
 router.post("/:providerId/versions/generate-preview", regenerateLimiter, async (req, res, next) => {
   try {
     const provider = getProviderRegistryDetails(db, req.params.providerId, req.user);
-    if (!provider.canManage) {
-      return res.status(409).json({ success: false, message: "Shared runtime Providers are read-only. Add a personal Provider copy to generate its catalogue." });
+    if (!provider.canManage && req.user.isMasterAdmin !== true) {
+      return res.status(403).json({ success: false, message: "Only the Master Admin can generate versions for shared Providers." });
     }
     const currentVersions = provider.versions
       .filter((item) => item.version_type === "MODEL")
@@ -142,7 +146,7 @@ router.post("/:providerId/versions/generate-preview", regenerateLimiter, async (
 router.post("/:providerId/versions/apply-generated", (req, res, next) => {
   try {
     const data = applyGeneratedProviderVersions(db, req.user, req.params.providerId, req.body?.versions || []);
-    return res.status(200).json({ success: true, message: "Generated model versions applied to the personal Provider catalogue.", data });
+    return res.status(200).json({ success: true, message: "Generated model versions applied to the Provider catalogue.", data });
   } catch (error) { return next(error); }
 });
 
