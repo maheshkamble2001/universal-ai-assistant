@@ -634,7 +634,14 @@ export function applyRegenerationPreview(database, actor, runId) {
 
 export function applyGeneratedProviderVersions(database, actor, providerId, candidates = []) {
   const provider = getProviderRow(database, providerId);
-  assertProviderManageAccess(provider, actor);
+  if (!provider) throw registryError("Provider not found.", 404);
+  if (provider.owner_user_id === null) {
+    if (actor.isMasterAdmin !== true) {
+      throw registryError("Only the Master Admin can add generated versions to a shared Provider catalogue.", 403);
+    }
+  } else if (Number(provider.owner_user_id) !== Number(actor.id)) {
+    throw registryError("You cannot manage another user's personal Provider.", 403);
+  }
   if (!Array.isArray(candidates) || candidates.length > 30) {
     throw registryError("Generated versions must be an array with at most 30 entries.", 400);
   }
