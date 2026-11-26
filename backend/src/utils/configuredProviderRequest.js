@@ -1,5 +1,6 @@
 import { decryptApiKey } from "./aiProviderEncryption.js";
 import { validateProviderUrl } from "./providerUrlSecurity.js";
+import { logAIProviderTokenUsage } from "./logAITokenUsage.js";
 
 const REQUEST_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_TOKENS = 2048;
@@ -140,6 +141,7 @@ export async function sendConfiguredProviderMessage(
             : "AI provider request failed. Check provider settings.",
       };
     }
+    logAIProviderTokenUsage({ provider: provider.name, model: selectedModel, usage: result?.usage });
     const reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) {
       return { success: false, status: 502, message: "The AI provider returned an unexpected response." };
