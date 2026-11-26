@@ -32,6 +32,7 @@ import { mergeKnowledgeMatches, retrievePublishedKnowledge } from "../ai/service
 import { retrieveSemanticPublishedKnowledge } from "../ai/services/knowledgeEmbeddingService.js";
 import rateLimit from "express-rate-limit";
 import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiSetup.js";
+import { scanAllProviderSetups } from "../ai/provider-setups/providerSetupScannerRegistry.js";
 
 const router = express.Router();
 
@@ -625,6 +626,38 @@ router.post(
       }
 
       next(error);
+    }
+  }
+);
+
+// Aggregate provider setup diagnostics: read-only scans only, no live provider calls.
+router.post(
+  "/provider-setups/scan-all",
+  requirePermission("ai.providers.manage"),
+  async (req, res, next) => {
+    try {
+      const report = await scanAllProviderSetups();
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "AI_PROVIDER_SETUP_INVENTORY_SCANNED",
+        entityType: "AI_PROVIDER_SETUP",
+        entityId: "all-active-free-setups",
+        metadata: {
+          total: report.summary.total,
+          scanned: report.summary.scanned,
+          failed: report.summary.failed,
+          codeDetected: report.summary.codeDetected,
+          configured: report.summary.configured,
+          scanMode: report.scanMode,
+        },
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Read-only scan completed for all active provider setups. No live provider API calls were made.",
+        data: report,
+      });
+    } catch (error) {
+      return next(error);
     }
   }
 );
