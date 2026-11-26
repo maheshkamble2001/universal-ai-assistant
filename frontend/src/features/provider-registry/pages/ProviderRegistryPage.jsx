@@ -232,8 +232,32 @@ export default function ProviderRegistryPage() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(240px,0.8fr)_minmax(0,2fr)]">
         <section className="rounded-2xl border border-border bg-card p-3">
-          <h2 className="mb-3 font-semibold">1. Provider List ({providers.length})</h2>
-          {loading ? <p className="p-3 text-sm text-muted-foreground">Loading Providers...</p> : providers.length === 0 ? <p className="p-3 text-sm text-muted-foreground">No Providers yet. Add a personal Provider or generate a preview.</p> : <div className="space-y-2">{providers.map((provider) => <button key={provider.id} type="button" onClick={() => selectProvider(provider.id)} className={`w-full rounded-xl border p-3 text-left ${selectedId === provider.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}><div className="flex items-center justify-between gap-2"><span className="font-medium">{provider.name}</span><span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{provider.scope}</span></div><p className="mt-1 text-xs text-muted-foreground">{provider.slug} · {provider.version_count} versions</p><p className="mt-1 text-xs text-muted-foreground">{provider.active_reference_count} active references</p></button>)}</div>}
+          <h2 className="mb-3 font-semibold">1. Provider List ({filteredProviders.length} of {providers.length})</h2>
+          <input
+            type="search"
+            value={providerSearch}
+            onChange={(event) => { setProviderSearch(event.target.value); setProviderPage(1); }}
+            placeholder="Search providers..."
+            aria-label="Search providers"
+            className={inputClass + " mb-3"}
+          />
+          {loading ? <p className="p-3 text-sm text-muted-foreground">Loading Providers...</p> : providers.length === 0 ? <p className="p-3 text-sm text-muted-foreground">No Providers yet. Add a personal Provider or generate a preview.</p> : filteredProviders.length === 0 ? <p className="p-3 text-sm text-muted-foreground">No Providers match your search.</p> : <>
+            <div className="space-y-2">{paginatedProviders.map((provider) => <button key={provider.id} type="button" onClick={() => selectProvider(provider.id)} className={`w-full rounded-xl border p-3 text-left ${selectedId === provider.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}><div className="flex items-center justify-between gap-2"><span className="font-medium">{provider.name}</span><span className="rounded-full bg-muted px-2 py-0.5 text-[10px]">{provider.scope}</span></div><p className="mt-1 text-xs text-muted-foreground">{provider.slug} · {provider.version_count} versions</p><p className="mt-1 text-xs text-muted-foreground">{provider.active_reference_count} active references</p></button>)}</div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                Rows per page
+                <select value={providerPageSize} onChange={(event) => { setProviderPageSize(Number(event.target.value)); setProviderPage(1); }} className="rounded-lg border border-border bg-background px-2 py-1 text-foreground" aria-label="Providers per page">
+                  <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+                </select>
+              </label>
+              <span className="text-xs text-muted-foreground">{providerStartIndex + 1}–{Math.min(providerStartIndex + providerPageSize, filteredProviders.length)} of {filteredProviders.length}</span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setProviderPage((page) => Math.max(1, page - 1))} disabled={currentProviderPage <= 1} className="rounded-lg border border-border px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                <span className="min-w-16 text-center text-xs text-muted-foreground">Page {currentProviderPage} / {providerTotalPages}</span>
+                <button type="button" onClick={() => setProviderPage((page) => Math.min(providerTotalPages, page + 1))} disabled={currentProviderPage >= providerTotalPages} className="rounded-lg border border-border px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+              </div>
+            </div>
+          </>}
         </section>
 
         <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
