@@ -428,7 +428,7 @@ export function createRegenerationPreview(database, actor, candidates = []) {
       slug,
       name,
       company: cleanText(candidate?.company, "Company", 120),
-      providerType: cleanText(candidate?.providerType || "cloud", "Provider type", 40),
+      providerType: candidate?.providerType ? cleanText(candidate.providerType, "Provider type", 40) : null,
       description: cleanText(candidate?.description, "Description", 2000),
       websiteUrl: safeUrl(candidate?.websiteUrl, "Website URL"),
       documentationUrl: safeUrl(candidate?.documentationUrl, "Documentation URL"),
@@ -485,9 +485,7 @@ export function createRegenerationPreview(database, actor, candidates = []) {
         || (existingVersion.source_url || null) !== version.sourceUrl;
       if (versionChanged) versionsToUpdate.push({ ...version, id: existingVersion.id });
     }
-    const providerChanged = current.name !== candidate.name
-      || (current.website_url || null) !== candidate.websiteUrl
-      || (current.documentation_url || null) !== candidate.documentationUrl;
+    const providerChanged = current.name !== candidate.name;
     const item = { ...candidate, versionsToAdd, versionsToUpdate };
     (providerChanged || versionsToAdd.length || versionsToUpdate.length ? update : keep).push(item);
   }
@@ -545,7 +543,7 @@ export function applyRegenerationPreview(database, actor, runId) {
           id, owner_user_id, slug, name, company, provider_type, description,
           website_url, documentation_url, source_verification_status, created_by
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'UNVERIFIED', ?)
-      `).run(id, Number(actor.id), item.slug, item.name, item.company, item.providerType, item.description, item.websiteUrl, item.documentationUrl, Number(actor.id));
+      `).run(id, Number(actor.id), item.slug, item.name, item.company, item.providerType || "cloud", item.description, item.websiteUrl, item.documentationUrl, Number(actor.id));
       for (const version of item.versions || []) {
         const versionType = String(version?.versionType || "").toUpperCase();
         const versionKey = cleanText(version?.versionKey, "Version key", 160);
