@@ -20,6 +20,33 @@ const MAX_API_KEY_LENGTH = 4096;
 const MAX_MODEL_LENGTH = 200;
 const REQUEST_TIMEOUT_MS = 20000;
 
+const MAX_RESPONSE_BYTES = 128 * 1024;
+
+async function readProviderJsonLimited(response) {
+  if (!response.body) throw new Error("Provider returned an empty response.");
+  const reader = response.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new Error("Provider test response exceeded the size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
+
 export async function testProviderSetupConnection({ providerId, apiKey: suppliedApiKey, model: suppliedModel } = {}) {
   const config = PROVIDER_TEST_CONFIG[providerId];
   if (!config) {
@@ -70,13 +97,12 @@ export async function testProviderSetupConnection({ providerId, apiKey: supplied
       redirect: "error",
     });
 
-    const responseText = await response.text();
-    if (responseText.length > 128 * 1024) {
-      return { success: false, status: 502, message: "Provider returned an unexpectedly large test response.", data: { runningStatus: "INVALID_RESPONSE", model } };
-    }
-
     let payload = null;
-    try { payload = responseText ? JSON.parse(responseText) : null; } catch { /* Sanitized below. */ }
+    try {
+      payload = await readProviderJsonLimited(response);
+    } catch {
+      return { success: false, status: 502, message: "Provider returned an invalid or oversized test response.", data: { runningStatus: "INVALID_RESPONSE", model } };
+    }
     if (!response.ok) {
       const message = response.status === 401 || response.status === 403
         ? "Provider rejected the API key or account access."
