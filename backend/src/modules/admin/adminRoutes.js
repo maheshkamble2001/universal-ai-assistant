@@ -3157,4 +3157,53 @@ router.get("/knowledge/search", requirePermission("ai.providers.manage"), (req, 
   } catch (error) { if (error.statusCode === 400) return res.status(400).json({ success: false, message: error.message }); return next(error); }
 });
 
+// Individual scan and explicit live chat verification for supported hosted setups.
+router.post("/provider-setups/:providerId/scan", requirePermission("ai.providers.manage"), async (req, res, next) => {
+  try {
+    const providerId = String(req.params.providerId || "");
+    if (!PROVIDER_SETUP_LIVE_TEST_IDS.includes(providerId)) {
+      return res.status(404).json({ success: false, message: "Individual setup scanning is not enabled for this provider." });
+    }
+    const report = await scanProviderSetupById(providerId);
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "AI_PROVIDER_SETUP_SCANNED",
+      entityType: "AI_PROVIDER_SETUP",
+      entityId: providerId,
+      metadata: { codeDetected: report?.status?.codeDetected === true, scanMode: report?.scanMode || "read-only" },
+    });
+    return res.status(200).json({ success: true, message: "Read-only provider setup scan completed.", data: report });
+  } catch (error) { return next(error); }
+});
+
+router.post("/provider-setups/:providerId/connection-test", requirePermission("ai.providers.manage"), async (req, res, next) => {
+  try {
+    const providerId = String(req.params.providerId || "");
+    if (!PROVIDER_SETUP_LIVE_TEST_IDS.includes(providerId)) {
+      return res.status(404).json({ success: false, message: "Individual live testing is not enabled for this provider." });
+    }
+    const result = await testProviderSetupConnection({
+      providerId,
+      apiKey: req.body?.apiKey,
+      model: req.body?.model,
+    });
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: result.success ? "AI_PROVIDER_CONNECTION_TESTED" : "AI_PROVIDER_CONNECTION_TEST_FAILED",
+      entityType: "AI_PROVIDER_SETUP",
+      entityId: providerId,
+      metadata: {
+        runningStatus: result.data?.runningStatus || "NOT_REACHABLE",
+        model: result.data?.model || null,
+        keySource: result.data?.keySource || (req.body?.apiKey ? "temporary_request" : "backend_environment"),
+      },
+    });
+    return res.status(result.status || 200).json({
+      success: result.success,
+      message: result.message,
+      data: result.data || null,
+    });
+  } catch (error) { return next(error); }
+});
+
 export default router;
