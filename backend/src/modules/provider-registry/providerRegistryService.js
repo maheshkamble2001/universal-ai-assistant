@@ -630,3 +630,52 @@ export function applyRegenerationPreview(database, actor, runId) {
   transaction();
   return { id: runId, applied: true, added, updated, skipped: Math.max(0, preview.add.length - added), versionsAdded: preview.summary.versionsAdded || 0, versionsUpdated: preview.summary.versionsUpdated || 0, removed: 0 };
 }
+
+
+export function applyGeneratedProviderVersions(database, actor, providerId, candidates = []) {
+  const provider = getProviderRow(database, providerId);
+  assertProviderManageAccess(provider, actor);
+  if (!Array.isArray(candidates) || candidates.length > 30) {
+    throw registryError("Generated versions must be an array with at most 30 entries.", 400);
+  }
+  const normalized = candidates.map((item) => {
+    const versionKey = cleanText(item?.versionKey, "Version", 160, { required: true });
+    const displayName = cleanText(item?.displayName, "Name", 160, { required: true });
+    const availabilityStatus = String(item?.availabilityStatus || "UNKNOWN").toUpperCase();
+    const pricingType = String(item?.pricingType || "UNKNOWN").toUpperCase();
+    if (!["AVAILABLE", "UNAVAILABLE", "UNKNOWN"].includes(availabilityStatus)) {
+      throw registryError("Availability must be AVAILABLE, UNAVAILABLE, or UNKNOWN.", 400);
+    }
+    if (!["FREE", "PAID", "FREE_AND_PAID", "UNKNOWN"].includes(pricingType)) {
+      throw registryError("Pricing must be FREE, PAID, FREE_AND_PAID, or UNKNOWN.", 400);
+    }
+    return { versionKey, displayName, availabilityStatus, pricingType };
+  });
+  const insert = database.prepare(`
+    INSERT INTO provider_registry_versions (
+      id, provider_registry_id, version_type, version_key, display_name,
+      configuration_json, availability_status, running_status,
+      source_verification_status, created_by
+    ) VALUES (?, ?, 'MODEL', ?, ?, ?, ?, 'UNKNOWN', 'UNVERIFIED', ?)
+  `);
+  let added = 0;
+  let skipped = 0;
+  const transaction = database.transaction(() => {
+    for (const item of normalized) {
+      const existing = database.prepare(`
+        SELECT id FROM provider_registry_versions
+        WHERE provider_registry_id = ? AND version_type = 'MODEL'
+          AND lower(version_key) = lower(?) AND lifecycle_status != 'DELETED'
+      `).get(providerId, item.versionKey);
+      if (existing) { skipped += 1; continue; }
+      insert.run(
+        randomUUID(), providerId, item.versionKey, item.displayName,
+        JSON.stringify({ pricingType: item.pricingType }),
+        item.availabilityStatus, Number(actor.id),
+      );
+      added += 1;
+    }
+  });
+  transaction();
+  return { providerId, added, skipped, total: normalized.length };
+}
