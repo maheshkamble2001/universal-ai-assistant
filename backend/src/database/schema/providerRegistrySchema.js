@@ -62,6 +62,35 @@ export function initializeProviderRegistrySchema(database) {
     CREATE INDEX IF NOT EXISTS idx_provider_registry_versions_provider
       ON provider_registry_versions(provider_registry_id, lifecycle_status);
 
+    CREATE TABLE IF NOT EXISTS provider_version_details (
+      version_id TEXT PRIMARY KEY,
+      details_json TEXT NOT NULL,
+      generation_status TEXT NOT NULL DEFAULT 'UNVERIFIED'
+        CHECK (generation_status IN ('UNVERIFIED', 'REVIEWED')),
+      generated_by INTEGER,
+      generated_at TEXT,
+      updated_by INTEGER,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (version_id) REFERENCES provider_registry_versions(id) ON DELETE CASCADE,
+      FOREIGN KEY (generated_by) REFERENCES users(id) ON DELETE SET NULL,
+      FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS provider_version_details_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      version_id TEXT NOT NULL,
+      details_json TEXT NOT NULL,
+      generation_status TEXT NOT NULL DEFAULT 'UNVERIFIED',
+      change_type TEXT NOT NULL CHECK (change_type IN ('GENERATED', 'REGENERATED')),
+      changed_by INTEGER,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (version_id) REFERENCES provider_registry_versions(id) ON DELETE CASCADE,
+      FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_provider_version_details_history
+      ON provider_version_details_history(version_id, created_at DESC);
+
     CREATE TABLE IF NOT EXISTS provider_registry_references (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       provider_registry_id TEXT NOT NULL,
