@@ -32,7 +32,8 @@ import { mergeKnowledgeMatches, retrievePublishedKnowledge } from "../ai/service
 import { retrieveSemanticPublishedKnowledge } from "../ai/services/knowledgeEmbeddingService.js";
 import rateLimit from "express-rate-limit";
 import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiSetup.js";
-import { scanAllProviderSetups } from "../ai/provider-setups/providerSetupScannerRegistry.js";
+import { scanAllProviderSetups, scanProviderSetupById } from "../ai/provider-setups/providerSetupScannerRegistry.js";
+import { testProviderSetupConnection, PROVIDER_SETUP_LIVE_TEST_IDS } from "../ai/provider-setups/providerSetupLiveTest.js";
 
 const router = express.Router();
 
