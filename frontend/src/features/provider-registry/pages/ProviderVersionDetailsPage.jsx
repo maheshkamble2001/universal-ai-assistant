@@ -94,8 +94,8 @@ export default function ProviderVersionDetailsPage() {
           <label className="block text-sm">Additional instructions (optional)
             <textarea className="mt-1 w-full rounded-lg border border-border bg-background p-3 text-sm" rows={2} maxLength={500} value={instructions} onChange={event => setInstructions(event.target.value)} placeholder="Example: Focus on REST endpoints, SDK methods and request/response binding." />
           </label>
-          <button type="button" disabled={busy || !record.canEdit} onClick={generate} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Working..." : "Regenerate Details"}</button>
-          {!record.canEdit && <p className="text-xs text-muted-foreground">This shared Provider Version is read-only.</p>}
+          <button type="button" disabled={busy || !record.canGenerateDetails} onClick={generate} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Working..." : "Regenerate Details"}</button>
+          {!record.canGenerateDetails && <p className="text-xs text-muted-foreground">Only the Provider owner or Master Admin can generate details for this Version.</p>}{record.canGenerateDetails && !record.canEdit && <p className="text-xs text-muted-foreground">Master Admin can generate a draft for this shared Version. Saving shared catalogue details remains restricted.</p>}
         </section>
 
         <section className="space-y-3 rounded-xl border border-border bg-card p-4">
