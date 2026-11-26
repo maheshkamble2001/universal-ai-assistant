@@ -481,7 +481,7 @@ export function saveProviderVersionDetails(database, actor, providerId, versionI
     }
     if (typeof input.field === "string") {
       const allowedFields = {
-        overview: ["overviewText"],
+        overview: ["overviewText", "usage", "useCases", "capabilities", "strengths", "limitations"],
         api: ["baseUrl", "apiVersion", "endpoints", "authentication", "headers", "queryParameters", "requestParameters"],
         bindings: ["sdkPackages", "methods", "parameterMappings", "requestSchema", "responseSchema", "examples"],
         documentation: ["officialUrls", "setupGuide", "examples", "errorCodes", "rateLimits", "pricing"],
@@ -504,16 +504,16 @@ export function saveProviderVersionDetails(database, actor, providerId, versionI
         throw registryError(isArrayField ? "This detail must be appended as one item." : "This detail does not support array append.", 400);
       }
       if (isArrayField && (input.value === null || input.value === undefined)) throw registryError("A non-empty detail item is required.", 400);
-      const currentSection = input.section === "overview" ? currentDetails.overview : (currentDetails[input.section] || {});
+      const currentSection = input.section === "overview"
+        ? (typeof currentDetails.overview === "string" ? { overviewText: currentDetails.overview } : (currentDetails.overview || {}))
+        : (currentDetails[input.section] || {});
       const fieldValue = isArrayField
         ? [...(Array.isArray(currentSection?.[input.field]) ? currentSection[input.field] : []), input.value]
         : input.value;
-      const nextSection = input.section === "overview"
-        ? fieldValue
-        : { ...currentSection, [input.field]: fieldValue };
+      const nextSection = { ...currentSection, [input.field]: fieldValue };
       if (input.value === undefined) throw registryError("Field value is required.", 400);
-      if (input.section === "overview" && typeof input.value !== "string") throw registryError("Overview must be text.", 400);
-      if (input.section !== "overview" && (!nextSection || typeof nextSection !== "object" || Array.isArray(nextSection))) {
+      if (input.section === "overview" && typeof input.value !== "string") throw registryError("Overview detail fields must be text.", 400);
+      if (!nextSection || typeof nextSection !== "object" || Array.isArray(nextSection)) {
         throw registryError("Section data must be an object.", 400);
       }
       details = { ...currentDetails, [input.section]: nextSection };
