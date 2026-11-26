@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseProviderDiscoveryResponse } from "./providerDiscoveryResponse.js";
+import { parseProviderDiscoveryResponse, parseProviderVersionsResponse } from "./providerDiscoveryResponse.js";
 
 test("parses a names-only Provider discovery list", () => {
   const result = parseProviderDiscoveryResponse(JSON.stringify({ candidates: ["Gemini", "OpenAI"] }));
@@ -43,4 +43,27 @@ test("rejects invalid root, missing candidates, and invalid names", () => {
 test("rejects oversized responses and more than 30 candidates", () => {
   assert.equal(parseProviderDiscoveryResponse("x".repeat(20001)).success, false);
   assert.equal(parseProviderDiscoveryResponse(JSON.stringify({ candidates: Array.from({ length: 31 }, (_, i) => "Provider " + i) })).success, false);
+});
+
+
+test("parses AI model versions with availability and pricing metadata", () => {
+  const result = parseProviderVersionsResponse(JSON.stringify({ versions: [
+    { version: "model-a", name: "Model A", availability: "AVAILABLE", pricing: "FREE" },
+    { version: "model-b", name: "Model B", availability: "UNKNOWN", pricing: "PAID" },
+  ] }));
+  assert.equal(result.success, true);
+  assert.deepEqual(result.data.versions, [
+    { versionKey: "model-a", displayName: "Model A", availabilityStatus: "AVAILABLE", pricingType: "FREE" },
+    { versionKey: "model-b", displayName: "Model B", availabilityStatus: "UNKNOWN", pricingType: "PAID" },
+  ]);
+});
+
+test("rejects invalid model version metadata and deduplicates version identifiers", () => {
+  assert.equal(parseProviderVersionsResponse('{"versions":[{"version":"x","name":"X","availability":"ACTIVE","pricing":"FREE"}]}').success, false);
+  const result = parseProviderVersionsResponse(JSON.stringify({ versions: [
+    { version: "model-a", name: "Model A", availability: "AVAILABLE", pricing: "FREE" },
+    { version: "MODEL-A", name: "Duplicate", availability: "UNKNOWN", pricing: "PAID" },
+  ] }));
+  assert.equal(result.success, true);
+  assert.equal(result.data.versions.length, 1);
 });
