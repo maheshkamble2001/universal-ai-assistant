@@ -65,7 +65,14 @@ test("legacy runtime Providers are mirrored with stable IDs without exposing sec
   assert.equal(legacy.scope, "SHARED");
   assert.equal(legacy.canManage, false);
   assert.equal(legacy.version_count, 2);
+  assert.equal(legacy.integration_status, "INTEGRATED");
   assert.equal(legacy.active_reference_count, 1);
+  assert.equal(list[0].id, legacy.id, "project-integrated Provider is listed first");
+  const details = getProviderRegistryDetails(database, legacy.id, user);
+  assert.equal(details.integration_status, "INTEGRATED");
+  assert.equal(details.versions[0].version_key, "v1beta");
+  assert.equal(details.versions[0].integration_status, "INTEGRATED");
+  assert.equal(details.versions[1].integration_status, "NOT_INTEGRATED");
   assert.equal("encrypted_api_key" in legacy, false);
   database.close();
 });
