@@ -259,7 +259,7 @@ router.post("/:providerId/versions/:versionId/details/field/generate-preview", d
       `Official documentation URL: ${current.version.documentation_url || "Not supplied"}`,
       `Source URL: ${current.version.source_url || "Not supplied"}`,
       instructions ? `Additional focus: ${instructions}` : ""
-    ].filter(Boolean).join("\\n\\n");
+    ].filter(Boolean).join("\n\n");
     const result = await generateAIResponse(prompt, null, [], "auto", "", {});
     const aiData = result?.body?.data;
     if (!result?.body?.success || typeof aiData?.reply !== "string" || aiData.degraded === true) {
@@ -267,7 +267,7 @@ router.post("/:providerId/versions/:versionId/details/field/generate-preview", d
     }
     let value;
     try {
-      const raw = aiData.reply.trim().replace(/^```(?:json)?\\s*/i, "").replace(/```\\s*$/, "");
+      const raw = aiData.reply.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
       value = JSON.parse(raw);
       if (spec.type === "string" && typeof value !== "string" && value !== null) throw new Error("Expected string");
       if (spec.type === "object" && (!value || typeof value !== "object" || Array.isArray(value))) throw new Error("Expected object");
