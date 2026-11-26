@@ -31,6 +31,14 @@ const regenerateLimiter = rateLimit({
   message: { success: false, message: "Provider regeneration limit reached. Try again later." },
 });
 
+const detailFieldLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "Individual detail generation limit reached. Try again later." },
+});
+
 router.use(authMiddleware);
 
 router.get("/", (req, res, next) => {
@@ -229,7 +237,7 @@ const DETAIL_FIELD_CATALOG = {
   "verification.warnings": { type: "item", append: true, instruction: "Return exactly ONE relevant warning string." }
 };
 
-router.post("/:providerId/versions/:versionId/details/field/generate-preview", regenerateLimiter, async (req, res, next) => {
+router.post("/:providerId/versions/:versionId/details/field/generate-preview", detailFieldLimiter, async (req, res, next) => {
   try {
     const current = getProviderVersionDetails(db, req.user, req.params.providerId, req.params.versionId);
     if (!current.canGenerateDetails) return res.status(403).json({ success: false, message: "You cannot generate details for this Version." });
@@ -263,7 +271,7 @@ router.post("/:providerId/versions/:versionId/details/field/generate-preview", r
       value = JSON.parse(raw);
       if (spec.type === "string" && typeof value !== "string" && value !== null) throw new Error("Expected string");
       if (spec.type === "object" && (!value || typeof value !== "object" || Array.isArray(value))) throw new Error("Expected object");
-      if (spec.type === "item" && value === undefined) throw new Error("Expected one item");
+      if (spec.type === "item" && (value === undefined || value === null)) throw new Error("Expected one non-null item");
     } catch {
       return res.status(502).json({ success: false, message: "AI returned invalid individual field data. Nothing was saved." });
     }
