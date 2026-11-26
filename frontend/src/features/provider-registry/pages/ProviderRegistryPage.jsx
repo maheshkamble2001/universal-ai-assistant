@@ -38,6 +38,7 @@ export default function ProviderRegistryPage() {
   const [editingVersionId, setEditingVersionId] = useState("");
   const [showVersionForm, setShowVersionForm] = useState(false);
   const [regenerationScope, setRegenerationScope] = useState("general-purpose AI providers");
+  const [versionGenerationInstructions, setVersionGenerationInstructions] = useState("");
   const [preview, setPreview] = useState(null);
   const [versionPreview, setVersionPreview] = useState(null);
 
@@ -179,7 +180,7 @@ export default function ProviderRegistryPage() {
     setBusy(true); setNotice(null); setVersionPreview(null);
     try {
       const result = await apiRequest("/provider-registry/" + encodeURIComponent(selected.id) + "/versions/generate-preview", {
-        method: "POST", body: {},
+        method: "POST", body: { generationInstructions: versionGenerationInstructions },
       });
       if (!result?.success) throw new Error(result?.message || "Unable to generate model versions.");
       setVersionPreview(result.data);
@@ -242,8 +243,8 @@ export default function ProviderRegistryPage() {
 
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-64 flex-1 text-sm font-medium">Provider discovery scope
-            <input className={inputClass + " mt-1"} value={regenerationScope} onChange={(e) => setRegenerationScope(e.target.value)} maxLength={80} />
+          <label className="min-w-64 flex-1 text-sm font-medium">What Providers should AI find?
+            <textarea className={inputClass + " mt-1"} value={regenerationScope} onChange={(e) => setRegenerationScope(e.target.value)} maxLength={500} rows={2} placeholder="Example: Free AI providers for text generation and coding, excluding image-only providers." />
           </label>
           <button type="button" disabled={busy} onClick={regenerate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Working..." : "Generate Providers"}</button>
         </div>
@@ -299,12 +300,19 @@ export default function ProviderRegistryPage() {
               {selected.canManage && <div className="flex gap-2"><button type="button" onClick={beginProviderEdit} className="rounded-lg border border-border px-3 py-2 text-sm">Edit</button><button type="button" onClick={removeProvider} disabled={busy} className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-600">Delete</button></div>}
             </div>
             <div className="grid gap-2 text-sm sm:grid-cols-2"><p>Website: {selected.website_url || "—"}</p><p>Documentation: {selected.documentation_url || "—"}</p><p>Source verification: {selected.source_verification_status}</p><p>Legacy runtime reference: {selected.legacy_provider_id ?? "None"}</p></div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+            <div className="space-y-2 border-t border-border pt-3">
               <h3 className="font-semibold">2. Version List ({versions.length})</h3>
+              {selected.canGenerateVersions && <label className="block text-sm font-medium">What Versions should AI find? (Optional)
+                <textarea className={inputClass + " mt-1"} value={versionGenerationInstructions} onChange={(event) => setVersionGenerationInstructions(event.target.value)} maxLength={500} rows={2} placeholder="Example: Find only latest stable text-generation models, include free and paid options, exclude preview and deprecated models." />
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">{versionGenerationInstructions.length}/500 characters</span>
+              </label>}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+
               {selected.canGenerateVersions && <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={generateModelVersions} disabled={busy} className="rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary disabled:opacity-50">{busy ? "Generating..." : "Generate AI Versions"}</button>
                 <button type="button" onClick={() => { setEditingVersionId(""); setVersionForm(emptyVersion); setShowVersionForm(true); }} className="rounded-lg bg-primary px-3 py-2 text-sm text-white">Add Version</button>
               </div>}
+              </div>
             </div>
             {versionPreview && versionPreview.providerId === selected.id && <div className="space-y-3 rounded-xl border border-amber-500/40 bg-muted/30 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
