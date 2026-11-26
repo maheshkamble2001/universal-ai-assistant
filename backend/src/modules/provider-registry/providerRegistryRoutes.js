@@ -5,6 +5,7 @@ import db from "../../config/database.js";
 import authMiddleware from "../../middleware/authMiddleware.js";
 import { createAIProviderOrchestrator } from "../ai/services/aiProviderOrchestrator.js";
 import {
+  applyGeneratedProviderVersions,
   applyRegenerationPreview,
   createProviderRegistryEntry,
   createProviderVersion,
@@ -79,6 +80,70 @@ router.delete("/:providerId", (req, res, next) => {
   } catch (error) {
     return next(error);
   }
+});
+
+
+router.post("/:providerId/versions/generate-preview", regenerateLimiter, async (req, res, next) => {
+  try {
+    const provider = getProviderRegistryDetails(db, req.params.providerId, req.user);
+    if (!provider.canManage) {
+      return res.status(409).json({ success: false, message: "Shared runtime Providers are read-only. Add a personal Provider copy to generate its catalogue." });
+    }
+    const currentVersions = provider.versions
+      .filter((item) => item.version_type === "MODEL")
+      .map((item) => ({ version: item.version_key, name: item.display_name }));
+    const prompt = [
+      "You are preparing a draft catalogue of model versions for one selected AI Provider.",
+      "Return only real model identifiers and public model names that you know with reasonable confidence. Do not invent model names.",
+      "Return ONLY valid JSON with this exact shape: { \"versions\": [{ \"version\": \"model-id\", \"name\": \"Public model name\", \"availability\": \"AVAILABLE|UNAVAILABLE|UNKNOWN\", \"pricing\": \"FREE|PAID|FREE_AND_PAID|UNKNOWN\" }] }.",
+      "Availability means public release status, not whether this user's API key works. If uncertain, use UNKNOWN.",
+      "Pricing is indicative public pricing category, not a guaranteed quote. If uncertain, use UNKNOWN. Do not invent prices.",
+      "Generate at most 30 unique model versions. Exclude versions already listed.",
+      `Selected Provider: ${provider.name}`,
+      `Existing model versions to exclude: ${JSON.stringify(currentVersions)}`,
+      "Do not include API versions, setup steps, API keys, URLs, or extra fields.",
+    ].join("\n\n");
+    const result = await generateAIResponse(prompt, null, [], "auto", "", {});
+    const aiData = result?.body?.data;
+    const reply = aiData?.reply;
+    if (!result?.body?.success || typeof reply !== "string" || aiData.degraded === true) {
+      return res.status(result?.status || 503).json({
+        success: false,
+        message: aiData?.message || result?.body?.message || "AI model version discovery is unavailable. No changes were made.",
+      });
+    }
+    const { parseProviderVersionsResponse } = await import("./providerDiscoveryResponse.js");
+    const parsed = parseProviderVersionsResponse(reply);
+    if (!parsed.success) {
+      console.warn("Provider version discovery response was rejected:", { reason: parsed.reason });
+      return res.status(502).json({ success: false, message: "AI returned an invalid model version list. No changes were made." });
+    }
+    const existingKeys = new Set(currentVersions.map((item) => item.version.toLowerCase()));
+    const versions = parsed.data.versions.filter((item) => !existingKeys.has(item.versionKey.toLowerCase()));
+    return res.status(200).json({
+      success: true,
+      message: "Generated model versions are ready for review. No registry changes have been made.",
+      data: {
+        providerId: provider.id,
+        providerName: provider.name,
+        versions,
+        discovery: {
+          source: "MAIN_AI_MODEL_KNOWLEDGE",
+          provider: aiData.provider || "Main AI",
+          model: aiData.model || "Not reported",
+          sourceVerificationStatus: "UNVERIFIED",
+          webSearchPerformed: false,
+        },
+      },
+    });
+  } catch (error) { return next(error); }
+});
+
+router.post("/:providerId/versions/apply-generated", (req, res, next) => {
+  try {
+    const data = applyGeneratedProviderVersions(db, req.user, req.params.providerId, req.body?.versions || []);
+    return res.status(200).json({ success: true, message: "Generated model versions applied to the personal Provider catalogue.", data });
+  } catch (error) { return next(error); }
 });
 
 router.post("/:providerId/versions", (req, res, next) => {
