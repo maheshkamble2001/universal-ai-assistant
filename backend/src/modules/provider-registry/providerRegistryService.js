@@ -481,6 +481,7 @@ export function saveProviderVersionDetails(database, actor, providerId, versionI
     }
     if (typeof input.field === "string") {
       const allowedFields = {
+        overview: ["overviewText"],
         api: ["baseUrl", "apiVersion", "endpoints", "authentication", "headers", "queryParameters", "requestParameters"],
         bindings: ["sdkPackages", "methods", "parameterMappings", "requestSchema", "responseSchema", "examples"],
         documentation: ["officialUrls", "setupGuide", "examples", "errorCodes", "rateLimits", "pricing"],
