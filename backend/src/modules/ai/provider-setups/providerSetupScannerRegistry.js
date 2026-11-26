@@ -18,14 +18,14 @@ export const PROVIDER_SETUP_SCANNERS = [
   { id: "google-gemini-chat", provider: "Google Gemini", purpose: "Chat Generation", pricingClass: "FREE_TIER", scanner: scanGeminiSetup },
   { id: "google-gemini-embeddings", provider: "Google Gemini", purpose: "Knowledge Embeddings", pricingClass: "FREE_TIER", scanner: scanGeminiSetup },
   { id: "groq", provider: "Groq", purpose: "Hosted Chat API", pricingClass: "FREE_TIER_MODEL_DEPENDENT", scanner: scanGroqSetup },
-  { id: "openrouter", provider: "OpenRouter", purpose: "Free routed models", pricingClass: "FREE_MODELS_ONLY", scanner: scanOpenRouterSetup },
-  { id: "cloudflare-workers-ai", provider: "Cloudflare Workers AI", purpose: "Hosted inference", pricingClass: "FREE_DAILY_ALLOWANCE", scanner: scanCloudflareWorkersAiSetup },
+  { id: "openrouter", provider: "OpenRouter", purpose: "Free routed models", pricingClass: "FREE_MODELS_ONLY", lifecycle: "SKIPPED_BY_ADMIN", scanner: scanOpenRouterSetup },
+  { id: "cloudflare-workers-ai", provider: "Cloudflare Workers AI", purpose: "Hosted inference", pricingClass: "FREE_DAILY_ALLOWANCE", lifecycle: "SKIPPED_BY_ADMIN", scanner: scanCloudflareWorkersAiSetup },
   { id: "nvidia-nim", provider: "NVIDIA NIM", purpose: "Developer inference", pricingClass: "FREE_DEVELOPER_ACCESS_LIMITED", scanner: scanNvidiaNimSetup },
-  { id: "zai", provider: "Z.ai (GLM)", purpose: "Hosted Chat API", pricingClass: "FREE_MODEL_ALLOWLIST", scanner: scanZaiSetup },
+  { id: "zai", provider: "Z.ai (GLM)", purpose: "Hosted Chat API", pricingClass: "FREE_MODEL_ALLOWLIST", lifecycle: "SKIPPED_BY_ADMIN", scanner: scanZaiSetup },
   { id: "cohere", provider: "Cohere", purpose: "Trial / Evaluation", pricingClass: "FREE_TRIAL_ONLY", scanner: scanCohereSetup },
-  { id: "ollama", provider: "Ollama", purpose: "Local inference", pricingClass: "FREE_LOCAL_SOFTWARE", scanner: scanOllamaSetup },
-  { id: "lm-studio", provider: "LM Studio", purpose: "Local inference", pricingClass: "FREE_LOCAL_SOFTWARE", scanner: scanLmStudioSetup },
-  { id: "localai", provider: "LocalAI", purpose: "Self-hosted inference", pricingClass: "FREE_LOCAL_SOFTWARE", scanner: scanLocalAiSetup },
+  { id: "ollama", provider: "Ollama", purpose: "Local inference", pricingClass: "FREE_LOCAL_SOFTWARE", lifecycle: "DEFERRED_SYSTEM_AI_TESTING", scanner: scanOllamaSetup },
+  { id: "lm-studio", provider: "LM Studio", purpose: "Local inference", pricingClass: "FREE_LOCAL_SOFTWARE", lifecycle: "DEFERRED_SYSTEM_AI_TESTING", scanner: scanLmStudioSetup },
+  { id: "localai", provider: "LocalAI", purpose: "Self-hosted inference", pricingClass: "FREE_LOCAL_SOFTWARE", lifecycle: "DEFERRED_SYSTEM_AI_TESTING", scanner: scanLocalAiSetup },
 ];
 
 function summarizeSetup(setup, report, scanError = null) {
@@ -58,6 +58,23 @@ function summarizeSetup(setup, report, scanError = null) {
 
 export async function scanAllProviderSetups({ backendRoot = process.cwd() } = {}) {
   const results = await Promise.all(PROVIDER_SETUP_SCANNERS.map(async (setup) => {
+    if (setup.lifecycle === "SKIPPED_BY_ADMIN" || setup.lifecycle === "DEFERRED_SYSTEM_AI_TESTING") {
+      return {
+        id: setup.id,
+        provider: setup.provider,
+        purpose: setup.purpose,
+        pricingClass: setup.pricingClass,
+        scanStatus: setup.lifecycle,
+        lifecycle: setup.lifecycle,
+        codeDetected: false,
+        configured: false,
+        connectionTested: false,
+        chatTested: false,
+        sourceFiles: [],
+        report: null,
+        error: null,
+      };
+    }
     try {
       const report = await setup.scanner({ backendRoot });
       return summarizeSetup(setup, report);
@@ -68,8 +85,10 @@ export async function scanAllProviderSetups({ backendRoot = process.cwd() } = {}
 
   const summary = {
     total: results.length,
-    scanned: results.filter((item) => item.scanStatus !== "SCAN_FAILED").length,
+    scanned: results.filter((item) => !["SCAN_FAILED", "SKIPPED_BY_ADMIN", "DEFERRED_SYSTEM_AI_TESTING"].includes(item.scanStatus)).length,
     failed: results.filter((item) => item.scanStatus === "SCAN_FAILED").length,
+    skipped: results.filter((item) => item.scanStatus === "SKIPPED_BY_ADMIN").length,
+    deferred: results.filter((item) => item.scanStatus === "DEFERRED_SYSTEM_AI_TESTING").length,
     codeDetected: results.filter((item) => item.codeDetected).length,
     configured: results.filter((item) => item.configured).length,
     connectionTested: results.filter((item) => item.connectionTested).length,
