@@ -39,6 +39,7 @@ export default function ProviderRegistryPage() {
   const [showVersionForm, setShowVersionForm] = useState(false);
   const [regenerationScope, setRegenerationScope] = useState("general-purpose AI providers");
   const [preview, setPreview] = useState(null);
+  const [versionPreview, setVersionPreview] = useState(null);
 
   const loadProviders = useCallback(async (preferredId) => {
     setLoading(true);
@@ -173,6 +174,37 @@ export default function ProviderRegistryPage() {
     finally { setBusy(false); }
   }
 
+  async function generateModelVersions() {
+    if (!selected?.id || !selected.canManage) return;
+    setBusy(true); setNotice(null); setVersionPreview(null);
+    try {
+      const result = await apiRequest("/provider-registry/" + encodeURIComponent(selected.id) + "/versions/generate-preview", {
+        method: "POST", body: {},
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to generate model versions.");
+      setVersionPreview(result.data);
+      setNotice({ type: "success", message: "Model versions generated for review. No registry changes have been made." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setBusy(false); }
+  }
+
+  async function applyGeneratedVersions() {
+    if (!versionPreview?.versions?.length || !selected?.id) return;
+    if (!window.confirm("Apply the displayed model versions to this Provider catalogue? Existing versions will be retained.")) return;
+    setBusy(true);
+    try {
+      const result = await apiRequest("/provider-registry/" + encodeURIComponent(selected.id) + "/versions/apply-generated", {
+        method: "POST", body: { versions: versionPreview.versions },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to apply generated model versions.");
+      setVersionPreview(null);
+      setNotice({ type: "success", message: result.message || "Generated model versions added." });
+      await selectProvider(selected.id);
+      await loadProviders(selected.id);
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setBusy(false); }
+  }
+
   async function applyPreview() {
     if (!preview?.id || !window.confirm("Apply only the displayed additions and updates? Existing missing Providers will be retained; nothing will be deleted.")) return;
     setBusy(true);
@@ -267,7 +299,24 @@ export default function ProviderRegistryPage() {
               {selected.canManage && <div className="flex gap-2"><button type="button" onClick={beginProviderEdit} className="rounded-lg border border-border px-3 py-2 text-sm">Edit</button><button type="button" onClick={removeProvider} disabled={busy} className="rounded-lg border border-red-500/40 px-3 py-2 text-sm text-red-600">Delete</button></div>}
             </div>
             <div className="grid gap-2 text-sm sm:grid-cols-2"><p>Website: {selected.website_url || "—"}</p><p>Documentation: {selected.documentation_url || "—"}</p><p>Source verification: {selected.source_verification_status}</p><p>Legacy runtime reference: {selected.legacy_provider_id ?? "None"}</p></div>
-            <div className="flex items-center justify-between gap-2 border-t border-border pt-3"><h3 className="font-semibold">2. Version List ({versions.length})</h3>{selected.canManage && <button type="button" onClick={() => { setEditingVersionId(""); setVersionForm(emptyVersion); setShowVersionForm(true); }} className="rounded-lg bg-primary px-3 py-2 text-sm text-white">Add Version</button>}</div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+              <h3 className="font-semibold">2. Version List ({versions.length})</h3>
+              {selected.canManage && <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={generateModelVersions} disabled={busy} className="rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary disabled:opacity-50">{busy ? "Generating..." : "Generate AI Versions"}</button>
+                <button type="button" onClick={() => { setEditingVersionId(""); setVersionForm(emptyVersion); setShowVersionForm(true); }} className="rounded-lg bg-primary px-3 py-2 text-sm text-white">Add Version</button>
+              </div>}
+            </div>
+            {versionPreview && versionPreview.providerId === selected.id && <div className="space-y-3 rounded-xl border border-amber-500/40 bg-muted/30 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><h4 className="font-semibold">Generated AI Versions Preview</h4><p className="text-xs text-muted-foreground">{versionPreview.providerName} · {versionPreview.discovery?.sourceVerificationStatus || "UNVERIFIED"} · Not live-verified</p></div>
+                <button type="button" disabled={busy || !versionPreview.versions?.length} onClick={applyGeneratedVersions} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Apply Versions</button>
+              </div>
+              {versionPreview.versions?.length ? <div className="space-y-2">{versionPreview.versions.map((item) => <div key={item.versionKey} className="rounded-lg border border-border bg-card p-3">
+                <p className="font-medium">{item.displayName}</p><p className="text-xs text-muted-foreground">{item.versionKey}</p>
+                <div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-muted px-2 py-1">Availability: {item.availabilityStatus}</span><span className="rounded-full bg-muted px-2 py-1">Pricing: {item.pricingType.replaceAll("_", " + ")}</span></div>
+              </div>)}</div> : <p className="text-sm text-muted-foreground">No new model versions were returned. Existing versions were excluded.</p>}
+              <p className="text-xs text-amber-700">AI-generated catalogue data is unverified. Availability and Free/Paid classification must be checked against the Provider's official pricing and model documentation. This does not test your API key or activate a model.</p>
+            </div>}
             {versions.length === 0 ? <p className="text-sm text-muted-foreground">No API or Model Versions registered.</p> : <div className="space-y-2">{versions.map((version) => <div key={version.id} className="rounded-xl border border-border p-3"><div className="flex flex-wrap items-start justify-between gap-2"><div><div className="font-medium">{version.display_name}</div><p className="text-xs text-muted-foreground">{version.version_type} · {version.version_key}</p></div>{selected.canManage && <div className="flex gap-2"><button type="button" onClick={() => beginVersionEdit(version)} className="rounded border border-border px-2 py-1 text-xs">Edit</button><button type="button" onClick={() => removeVersion(version)} disabled={busy} className="rounded border border-red-500/40 px-2 py-1 text-xs text-red-600">Delete</button></div>}</div><div className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2"><p>Availability: {version.availability_status}</p><p>Running: {version.running_status}</p><p>Documentation: {version.documentation_url || "—"}</p><p>Source verification: {version.source_verification_status}</p></div><details className="mt-3 rounded-lg bg-muted/50 p-3"><summary className="cursor-pointer text-xs font-medium">View Setup, Configuration & Compatibility</summary><div className="mt-3 grid gap-3 md:grid-cols-3">{[["Setup",version.setup_json],["Configuration",version.configuration_json],["Compatibility",version.compatibility_json]].map(([label,value])=><div key={label}><p className="mb-1 text-xs font-semibold">{label}</p><pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-background p-2 text-[11px]">{value || "{}"}</pre></div>)}</div></details></div>)}</div>}
           </>}
         </section>
