@@ -447,6 +447,7 @@ export function getProviderVersionDetails(database, actor, providerId, versionId
     updatedAt: details?.updated_at || null,
     history,
     canEdit: provider.owner_user_id !== null && Number(provider.owner_user_id) === Number(actor.id),
+    canGenerateDetails: (provider.owner_user_id !== null && Number(provider.owner_user_id) === Number(actor.id)) || actor.isMasterAdmin === true,
   };
 }
 
