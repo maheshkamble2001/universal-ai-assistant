@@ -210,3 +210,24 @@ test("generated model versions are applied with availability and pricing metadat
   assert.throws(() => applyGeneratedProviderVersions(database, otherUser, provider.id, []), /another user's/);
   database.close();
 });
+
+
+test("only Master Admin can apply generated versions to shared Provider catalogues", () => {
+  const database = setup();
+  syncLegacyProviders(database);
+  const sharedProviderId = "legacy-provider-7";
+  const masterAdmin = { id: 1, isMasterAdmin: true };
+  assert.throws(
+    () => applyGeneratedProviderVersions(database, user, sharedProviderId, [
+      { versionKey: "shared-model", displayName: "Shared Model", availabilityStatus: "AVAILABLE", pricingType: "FREE" },
+    ]),
+    /Only the Master Admin/,
+  );
+  const applied = applyGeneratedProviderVersions(database, masterAdmin, sharedProviderId, [
+    { versionKey: "shared-model", displayName: "Shared Model", availabilityStatus: "AVAILABLE", pricingType: "FREE" },
+  ]);
+  assert.equal(applied.added, 1);
+  const detail = getProviderRegistryDetails(database, sharedProviderId, masterAdmin);
+  assert.ok(detail.versions.some((item) => item.version_key === "shared-model"));
+  database.close();
+});
