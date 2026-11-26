@@ -486,6 +486,7 @@ export default function ProviderSetupsPage() {
                 <p className="mt-2">{setupResults[setup.id].message}</p>
                 {setup.id === "google-gemini-chat" && <p className="mt-1">Model: {setupResults[setup.id].model || "—"} · Provider version: {setupResults[setup.id].providerVersion || "Not reported"}</p>}
                 {setup.id === "google-gemini-embeddings" && <p className="mt-1">Model: {setupResults[setup.id].model || "—"} · Dimensions: {setupResults[setup.id].dimensions || "—"} · Valid vector: {setupResults[setup.id].vectorValid ? "Yes" : "No"}</p>}
+                {!setup.id.startsWith("google-gemini-") && <p className="mt-1">Model: {setupResults[setup.id].model || setupInputs[setup.id]?.model || "—"} · Chat response: {setupResults[setup.id].responseReceived ? "Received" : "Not verified"} · Key source: {setupResults[setup.id].keySource === "temporary_request" ? "Temporary key" : setupResults[setup.id].keySource === "backend_environment" ? "Backend environment" : "Not reported"}</p>}
                 <p className="mt-1 text-xs text-muted-foreground">Last tested: {setupResults[setup.id].testedAt ? new Date(setupResults[setup.id].testedAt).toLocaleString() : "—"}</p>
               </div>}
             </div>
@@ -505,11 +506,8 @@ export default function ProviderSetupsPage() {
                 </summary>
                 <div className="mt-3 w-full rounded-xl bg-muted/60 p-3 text-sm sm:min-w-[320px]">
                   <p className="font-medium text-foreground">Read-only local checks</p>
-                  <code className="mt-2 block break-all text-xs">
-                    node --test src/modules/ai/provider-setups/google-gemini/scanGeminiSetup.test.js
-                  </code>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Run from the backend folder. This runs scanner tests only; it does not call Gemini or verify the API key.
+                    Use “Scan This Setup” for a read-only source/configuration check. Use “Test This Setup” for an explicitly confirmed live request to the selected provider and model. Live tests can consume provider quota; temporary keys are not saved and are cleared from the form after the request.
                   </p>
                 </div>
               </details>
