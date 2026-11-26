@@ -30,6 +30,10 @@ test("aggregate scanner includes every active free/local setup and preserves sep
     assert.equal(report.setups.every((item) => item.scanStatus !== "SCAN_FAILED"), true);
     assert.equal(report.safety.madeNetworkRequests, false);
     assert.equal(report.safety.secretValuesReturned, false);
+    assert.equal(report.summary.skipped, 3);
+    assert.equal(report.summary.deferred, 3);
+    assert.equal(report.setups.find((item) => item.id === "openrouter").scanStatus, "SKIPPED_BY_ADMIN");
+    assert.equal(report.setups.find((item) => item.id === "ollama").scanStatus, "DEFERRED_SYSTEM_AI_TESTING");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
