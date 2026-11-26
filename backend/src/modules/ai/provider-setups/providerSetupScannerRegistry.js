@@ -89,3 +89,15 @@ export async function scanAllProviderSetups({ backendRoot = process.cwd() } = {}
     },
   };
 }
+
+
+const INDIVIDUAL_HOSTED_SETUP_IDS = new Set(["groq", "nvidia-nim", "cohere"]);
+
+export async function scanProviderSetupById(id, { backendRoot = process.cwd() } = {}) {
+  if (!INDIVIDUAL_HOSTED_SETUP_IDS.has(id)) {
+    throw new Error("Individual setup scan is not enabled for this provider.");
+  }
+  const setup = PROVIDER_SETUP_SCANNERS.find((item) => item.id === id);
+  if (!setup) throw new Error("Provider setup was not found.");
+  return setup.scanner({ backendRoot });
+}
