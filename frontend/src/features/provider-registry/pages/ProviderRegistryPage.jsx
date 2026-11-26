@@ -26,6 +26,9 @@ export default function ProviderRegistryPage() {
   const [providerSearch, setProviderSearch] = useState("");
   const [providerPage, setProviderPage] = useState(1);
   const [providerPageSize, setProviderPageSize] = useState(10);
+  const [versionSearch, setVersionSearch] = useState("");
+  const [versionPage, setVersionPage] = useState(1);
+  const [versionPageSize, setVersionPageSize] = useState(10);
   const [selectedId, setSelectedId] = useState("");
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -66,6 +69,8 @@ export default function ProviderRegistryPage() {
 
   async function selectProvider(id) {
     setSelectedId(id);
+    setVersionSearch("");
+    setVersionPage(1);
     setNotice(null);
     try {
       const result = await apiRequest("/provider-registry/" + encodeURIComponent(id));
@@ -220,6 +225,16 @@ export default function ProviderRegistryPage() {
 
   const inputClass = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground";
   const versions = selected?.versions || [];
+  const normalizedVersionSearch = versionSearch.trim().toLowerCase();
+  const filteredVersions = versions.filter((version) => {
+    if (!normalizedVersionSearch) return true;
+    return [version.display_name, version.version_key, version.version_type, version.availability_status, version.running_status, version.configuration?.pricingType, version.source_verification_status]
+      .some((value) => String(value || "").toLowerCase().includes(normalizedVersionSearch));
+  });
+  const versionTotalPages = Math.max(1, Math.ceil(filteredVersions.length / versionPageSize));
+  const currentVersionPage = Math.min(versionPage, versionTotalPages);
+  const versionStartIndex = (currentVersionPage - 1) * versionPageSize;
+  const paginatedVersions = filteredVersions.slice(versionStartIndex, versionStartIndex + versionPageSize);
   const normalizedProviderSearch = providerSearch.trim().toLowerCase();
   const filteredProviders = providers.filter((provider) => {
     if (!normalizedProviderSearch) return true;
@@ -325,7 +340,28 @@ export default function ProviderRegistryPage() {
               </div>)}</div> : <p className="text-sm text-muted-foreground">No new model versions were returned. Existing versions were excluded.</p>}
               <p className="text-xs text-amber-700">AI-generated catalogue data is unverified. Availability and Free/Paid classification must be checked against the Provider's official pricing and model documentation. This does not test your API key or activate a model.</p>
             </div>}
-            {versions.length === 0 ? <p className="text-sm text-muted-foreground">No API or Model Versions registered.</p> : <div className="space-y-2">{versions.map((version) => <div key={version.id} className="rounded-xl border border-border p-3"><div className="flex flex-wrap items-start justify-between gap-2"><div><div className="font-medium">{version.display_name}</div><p className="text-xs text-muted-foreground">{version.version_type} · {version.version_key}</p></div>{selected.canManage && <div className="flex gap-2"><button type="button" onClick={() => beginVersionEdit(version)} className="rounded border border-border px-2 py-1 text-xs">Edit</button><button type="button" onClick={() => removeVersion(version)} disabled={busy} className="rounded border border-red-500/40 px-2 py-1 text-xs text-red-600">Delete</button></div>}</div><div className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2"><p>Availability: {version.availability_status}</p><p>Pricing: {version.configuration?.pricingType ? version.configuration.pricingType.replaceAll("_", " + ") : "Not specified"}</p><p>Running: {version.running_status}</p><p>Documentation: {version.documentation_url || "—"}</p><p>Source verification: {version.source_verification_status}</p></div><details className="mt-3 rounded-lg bg-muted/50 p-3"><summary className="cursor-pointer text-xs font-medium">View Setup, Configuration & Compatibility</summary><div className="mt-3 grid gap-3 md:grid-cols-3">{[["Setup",version.setup_json],["Configuration",version.configuration_json],["Compatibility",version.compatibility_json]].map(([label,value])=><div key={label}><p className="mb-1 text-xs font-semibold">{label}</p><pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-background p-2 text-[11px]">{value || "{}"}</pre></div>)}</div></details></div>)}</div>}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-sm font-semibold">Registered Versions ({filteredVersions.length} of {versions.length})</h4>
+                <label className="text-xs text-muted-foreground">Rows per page{" "}
+                  <select value={versionPageSize} onChange={(event) => { setVersionPageSize(Number(event.target.value)); setVersionPage(1); }} className="ml-1 rounded-lg border border-border bg-background px-2 py-1 text-foreground" aria-label="Versions per page">
+                    <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+                  </select>
+                </label>
+              </div>
+              <input type="search" value={versionSearch} onChange={(event) => { setVersionSearch(event.target.value); setVersionPage(1); }} placeholder="Search versions by name, ID, type, availability or pricing..." aria-label="Search versions" className={inputClass} />
+              {versions.length === 0 ? <p className="text-sm text-muted-foreground">No API or Model Versions registered.</p> : filteredVersions.length === 0 ? <p className="text-sm text-muted-foreground">No Versions match your search.</p> : <>
+                <div className="space-y-2">{paginatedVersions.map((version) => <div key={version.id} className="rounded-xl border border-border p-3"><div className="flex flex-wrap items-start justify-between gap-2"><div><div className="font-medium">{version.display_name}</div><p className="text-xs text-muted-foreground">{version.version_type} · {version.version_key}</p></div>{selected.canManage && <div className="flex gap-2"><button type="button" onClick={() => beginVersionEdit(version)} className="rounded border border-border px-2 py-1 text-xs">Edit</button><button type="button" onClick={() => removeVersion(version)} disabled={busy} className="rounded border border-red-500/40 px-2 py-1 text-xs text-red-600">Delete</button></div>}</div><div className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2"><p>Availability: {version.availability_status}</p><p>Pricing: {version.configuration?.pricingType ? version.configuration.pricingType.replaceAll("_", " + ") : "Not specified"}</p><p>Running: {version.running_status}</p><p>Documentation: {version.documentation_url || "—"}</p><p>Source verification: {version.source_verification_status}</p></div><details className="mt-3 rounded-lg bg-muted/50 p-3"><summary className="cursor-pointer text-xs font-medium">View Setup, Configuration & Compatibility</summary><div className="mt-3 grid gap-3 md:grid-cols-3">{[["Setup",version.setup_json],["Configuration",version.configuration_json],["Compatibility",version.compatibility_json]].map(([label,value])=><div key={label}><p className="mb-1 text-xs font-semibold">{label}</p><pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-background p-2 text-[11px]">{value || "{}"}</pre></div>)}</div></details></div>)}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                  <span className="text-xs text-muted-foreground">{versionStartIndex + 1}–{Math.min(versionStartIndex + versionPageSize, filteredVersions.length)} of {filteredVersions.length}</span>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => setVersionPage((page) => Math.max(1, page - 1))} disabled={currentVersionPage <= 1} className="rounded-lg border border-border px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                    <span className="min-w-16 text-center text-xs text-muted-foreground">Page {currentVersionPage} / {versionTotalPages}</span>
+                    <button type="button" onClick={() => setVersionPage((page) => Math.min(versionTotalPages, page + 1))} disabled={currentVersionPage >= versionTotalPages} className="rounded-lg border border-border px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+                  </div>
+                </div>
+              </>}
+            </div>
           </>}
         </section>
       </div>
