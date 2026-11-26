@@ -59,6 +59,23 @@ function parseJson(value) {
   }
 }
 
+function hasGeminiProjectSetup(provider) {
+  return /gemini|google/i.test([provider?.name, provider?.slug, provider?.company].filter(Boolean).join(" "));
+}
+
+function getProviderIntegrationStatus(provider) {
+  return hasGeminiProjectSetup(provider) ? "INTEGRATED" : "NOT_INTEGRATED";
+}
+
+function getVersionIntegrationStatus(provider, version) {
+  if (!hasGeminiProjectSetup(provider)) return "NOT_INTEGRATED";
+  const key = String(version?.version_key || "").trim().toLowerCase();
+  const configuredChatModel = String(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim().toLowerCase();
+  if (version?.version_type === "API" && key === "v1beta") return "INTEGRATED";
+  if (version?.version_type === "MODEL" && [configuredChatModel, "gemini-embedding-001"].includes(key)) return "INTEGRATED";
+  return "NOT_INTEGRATED";
+}
+
 export function syncLegacyProviders(database) {
   const legacyProviders = database.prepare(`
     SELECT id, name, slug, provider_type, is_enabled
@@ -180,12 +197,13 @@ export function listProviderRegistry(database, actor) {
     FROM provider_registry pr
     WHERE pr.lifecycle_status != 'DELETED'
       AND (pr.owner_user_id IS NULL OR pr.owner_user_id = ?)
-    ORDER BY CASE WHEN pr.owner_user_id IS NULL THEN 0 ELSE 1 END, pr.name COLLATE NOCASE
+    ORDER BY CASE WHEN lower(pr.name) LIKE '%gemini%' OR lower(pr.slug) LIKE '%gemini%' THEN 0 ELSE 1 END, CASE WHEN pr.owner_user_id IS NULL THEN 0 ELSE 1 END, pr.name COLLATE NOCASE
   `).all(Number(actor.id));
 
   return providers.map((provider) => ({
     ...provider,
     scope: provider.owner_user_id === null ? "SHARED" : "PERSONAL",
+    integration_status: getProviderIntegrationStatus(provider),
     canManage: provider.owner_user_id !== null && Number(provider.owner_user_id) === Number(actor.id),
   }));
 }
@@ -198,9 +216,10 @@ export function getProviderRegistryDetails(database, providerId, actor) {
   const versions = database.prepare(`
     SELECT * FROM provider_registry_versions
     WHERE provider_registry_id = ? AND lifecycle_status != 'DELETED'
-    ORDER BY version_type, version_key
-  `).all(providerId).map((version) => ({
+    ORDER BY CASE WHEN lower(version_key) IN ('v1beta', lower(COALESCE((SELECT default_model FROM ai_providers WHERE id = (SELECT legacy_provider_id FROM provider_registry WHERE id = ?)), 'gemini-3.5-flash-lite')), 'gemini-embedding-001') THEN 0 ELSE 1 END, version_type, version_key
+  `).all(providerId, providerId).map((version) => ({
     ...version,
+    integration_status: getVersionIntegrationStatus(provider, version),
     setup: parseJson(version.setup_json),
     configuration: parseJson(version.configuration_json),
     compatibility: parseJson(version.compatibility_json),
