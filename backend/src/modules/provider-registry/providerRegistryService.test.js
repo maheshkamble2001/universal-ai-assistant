@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import Database from "better-sqlite3";
 import { initializeProviderRegistrySchema } from "../../database/schema/providerRegistrySchema.js";
 import {
+  applyGeneratedProviderVersions,
   applyRegenerationPreview,
   createProviderRegistryEntry,
   createProviderVersion,
@@ -189,5 +190,23 @@ test("regeneration cannot mutate shared legacy Provider references", () => {
     () => deleteProviderRegistryEntry(database, user, "legacy-provider-7"),
     /Shared runtime Providers/,
   );
+  database.close();
+});
+
+
+test("generated model versions are applied with availability and pricing metadata", () => {
+  const database = setup();
+  const provider = createProviderRegistryEntry(database, user, { name: "Personal Models Provider" });
+  const result = applyGeneratedProviderVersions(database, user, provider.id, [
+    { versionKey: "model-free", displayName: "Free Model", availabilityStatus: "AVAILABLE", pricingType: "FREE" },
+    { versionKey: "model-paid", displayName: "Paid Model", availabilityStatus: "UNKNOWN", pricingType: "PAID" },
+  ]);
+  assert.deepEqual(result, { providerId: provider.id, added: 2, skipped: 0, total: 2 });
+  const detail = getProviderRegistryDetails(database, provider.id, user);
+  const free = detail.versions.find((item) => item.version_key === "model-free");
+  assert.equal(free.availability_status, "AVAILABLE");
+  assert.equal(free.configuration.pricingType, "FREE");
+  assert.equal(free.source_verification_status, "UNVERIFIED");
+  assert.throws(() => applyGeneratedProviderVersions(database, otherUser, provider.id, []), /another user's/);
   database.close();
 });
