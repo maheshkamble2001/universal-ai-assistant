@@ -4,7 +4,7 @@ This folder documents Hugging Face's routed Inference Providers API using the re
 
 ## Important FREE-only classification
 
-**Do not classify this setup as FREE.** The current official pricing page states that Free users receive no included monthly Inference Providers credits. Free users must purchase credits to call routed Inference Providers. PRO users receive $2 monthly credits, but PRO is a paid subscription. Pricing and included credits can change; re-check the official pricing page before enabling.
+**Classification: FREE with a very small monthly credit allowance (not unlimited).** The current official pricing page lists $0.10 monthly credits for Free users, subject to change. After those credits are exhausted, additional use requires purchased credits (pay-as-you-go). PRO users receive $2 monthly credits, but PRO is a paid subscription. Verify current balance and billing settings before use.
 
 Official pricing: https://huggingface.co/docs/inference-providers/main/pricing
 
@@ -17,7 +17,7 @@ Official pricing: https://huggingface.co/docs/inference-providers/main/pricing
 - Authentication: Bearer Hugging Face fine-grained token
 - Required token permission: `Make calls to Inference Providers`
 - Protocol: OpenAI-compatible Chat Completions
-- Pricing classification for a Free account: `PAID` / credits must be purchased
+- Pricing classification for a Free account: `FREE + LIMITED CREDITS` ($0.10/month currently documented; subject to change)
 - No automatic free model assumption: model weights being open-source does not make hosted inference free.
 
 Official references:
@@ -75,6 +75,6 @@ node --test src/modules/ai/provider-setups/huggingface/scanHuggingFaceSetup.test
 - Never store a real token in source control, this folder, logs, or chat.
 - Keep provider disabled until explicit Master Admin approval.
 - Do not classify open-weight models as free hosted inference.
-- Do not use this provider for a FREE-only request unless the account dashboard explicitly confirms usable no-cost credits.
+- Use only within the available included $0.10 monthly Free credits; never spend beyond that allowance without explicit Master Admin approval.
 - Do not enable pay-as-you-go, purchase credits, or a paid fallback without explicit Master Admin approval.
 - Set and monitor spending limits before any paid use.
