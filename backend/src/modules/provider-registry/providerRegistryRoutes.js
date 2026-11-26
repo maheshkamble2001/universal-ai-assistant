@@ -214,7 +214,7 @@ router.post("/:providerId/versions/:versionId/details/generate-preview", regener
       `Existing compatibility: ${JSON.stringify(current.version.compatibility)}`,
       typeof req.body?.instructions === "string" ? `Additional focus: ${req.body.instructions.trim().slice(0, 500)}` : "",
       "This is a knowledge-based draft, not live API verification or web research. Preserve unknowns as unknown."
-    ].filter(Boolean).join("\\n\\n");
+    ].filter(Boolean).join("\n\n");
     const result = await generateAIResponse(prompt, null, [], "auto", "", {});
     const aiData = result?.body?.data;
     if (!result?.body?.success || typeof aiData?.reply !== "string" || aiData.degraded === true) {
