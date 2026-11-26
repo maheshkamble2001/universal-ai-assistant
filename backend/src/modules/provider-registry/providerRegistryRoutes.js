@@ -199,6 +199,77 @@ router.put("/:providerId/versions/:versionId/details", (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+function parseIndividualFieldResponse(reply, spec) {
+  if (typeof reply !== "string" || !reply.trim()) {
+    throw new Error("AI returned an empty response.");
+  }
+
+  const raw = reply.trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  if (spec.type === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed === "string") return parsed;
+    } catch {
+      // Plain text is valid for scalar text fields such as Overview.
+    }
+    if (!raw || raw === "null") throw new Error("AI returned no text value.");
+    return raw;
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (spec.type === "object" && parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+    if (spec.type === "item") {
+      if (parsed === null || parsed === undefined) throw new Error("Empty item");
+      if (Array.isArray(parsed)) {
+        if (parsed.length === 1 && parsed[0] !== null && parsed[0] !== undefined) return parsed[0];
+        throw new Error("Expected one item, not an array of multiple items.");
+      }
+      return parsed;
+    }
+  } catch (error) {
+    if (error.message === "Expected one item, not an array of multiple items.") throw error;
+  }
+
+  // Accept a JSON object embedded in a short explanation or a Markdown response.
+  const start = raw.search(/[\[{]/);
+  if (start >= 0) {
+    const opening = raw[start];
+    const closing = opening === "{" ? "}" : "]";
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let index = start; index < raw.length; index += 1) {
+      const char = raw[index];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === "\\") escaped = true;
+        else if (char === '"') inString = false;
+        continue;
+      }
+      if (char === '"') { inString = true; continue; }
+      if (char === opening) depth += 1;
+      if (char === closing) {
+        depth -= 1;
+        if (depth === 0) {
+          const candidate = JSON.parse(raw.slice(start, index + 1));
+          if (spec.type === "object" && candidate && typeof candidate === "object" && !Array.isArray(candidate)) return candidate;
+          if (spec.type === "item") {
+            if (Array.isArray(candidate) && candidate.length === 1) return candidate[0];
+            if (!Array.isArray(candidate) && candidate !== null) return candidate;
+          }
+          break;
+        }
+      }
+    }
+  }
+  throw new Error("AI response did not contain the requested JSON value.");
+}
+
 const DETAIL_FIELD_CATALOG = {
   "overview.overviewText": { type: "string", instruction: "Return a concise but useful plain-text overview of this exact Provider Version: purpose, capabilities, use cases, strengths and limitations. Do not guess." },
   "api.baseUrl": { type: "string", instruction: "Return only the canonical API base URL as a JSON string. If unknown return null." },
@@ -267,13 +338,14 @@ router.post("/:providerId/versions/:versionId/details/field/generate-preview", d
     }
     let value;
     try {
-      const raw = aiData.reply.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
-      value = JSON.parse(raw);
-      if (spec.type === "string" && typeof value !== "string" && value !== null) throw new Error("Expected string");
-      if (spec.type === "object" && (!value || typeof value !== "object" || Array.isArray(value))) throw new Error("Expected object");
-      if (spec.type === "item" && (value === undefined || value === null)) throw new Error("Expected one non-null item");
+      value = parseIndividualFieldResponse(aiData.reply, spec);
     } catch {
-      return res.status(502).json({ success: false, message: "AI returned invalid individual field data. Nothing was saved." });
+      return res.status(502).json({
+        success: false,
+        message: spec.type === "string"
+          ? "AI returned an empty or invalid text value. Please retry this field."
+          : "AI response was not valid for this field. The parser now accepts plain JSON, fenced JSON and JSON embedded in a short explanation. Please retry; nothing was saved."
+      });
     }
     if (section === "verification" && field === "status") value = "UNVERIFIED";
     return res.status(200).json({
