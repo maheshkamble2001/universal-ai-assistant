@@ -477,7 +477,29 @@ export function saveProviderVersionDetails(database, actor, providerId, versionI
     if (input.section !== "overview" && (!sectionValue || typeof sectionValue !== "object" || Array.isArray(sectionValue))) {
       throw registryError("This section must contain a JSON object.", 400);
     }
-    details = { ...currentDetails, [input.section]: sectionValue };
+    if (typeof input.field === "string") {
+      const allowedFields = {
+        api: ["baseUrl", "apiVersion", "endpoints", "authentication", "headers", "queryParameters", "requestParameters"],
+        bindings: ["sdkPackages", "methods", "parameterMappings", "requestSchema", "responseSchema", "examples"],
+        documentation: ["officialUrls", "setupGuide", "examples", "errorCodes", "rateLimits", "pricing"],
+        setup: ["installCommands", "environmentVariables", "configuration", "prerequisites", "stepByStep"],
+        compatibility: ["languages", "runtimeRequirements", "supportedPlatforms", "dependencies", "notes"],
+        verification: ["status", "sources", "unknowns", "verificationChecklist", "warnings"],
+      };
+      if (!allowedFields[input.section]?.includes(input.field)) throw registryError("Unknown Version detail field.", 400);
+      const currentSection = input.section === "overview" ? currentDetails.overview : (currentDetails[input.section] || {});
+      const nextSection = input.section === "overview"
+        ? input.value
+        : { ...currentSection, [input.field]: input.value };
+      if (input.value === undefined) throw registryError("Field value is required.", 400);
+      if (input.section === "overview" && typeof input.value !== "string") throw registryError("Overview must be text.", 400);
+      if (input.section !== "overview" && (!nextSection || typeof nextSection !== "object" || Array.isArray(nextSection))) {
+        throw registryError("Section data must be an object.", 400);
+      }
+      details = { ...currentDetails, [input.section]: nextSection };
+    } else {
+      details = { ...currentDetails, [input.section]: sectionValue };
+    }
   } else {
     const detailsJson = toJson(input.details, {});
     details = JSON.parse(detailsJson);
