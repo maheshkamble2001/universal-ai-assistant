@@ -11,7 +11,7 @@ test("Groq scanner detects generic transport and redacts the API key", async () 
 
   try {
     await mkdir(path.join(root, "utils"), { recursive: true });
-    await writeFile(path.join(root, ".env"), `GROQ_API_KEY=${secret}\\nGROQ_MODEL=openai/gpt-oss-20b\\n`);
+    await writeFile(path.join(root, ".env"), `GROQ_API_KEY=${secret}\nGROQ_MODEL=openai/gpt-oss-20b\n`);
     await writeFile(path.join(root, "utils/configuredProviderRequest.js"), "// fixture");
     await writeFile(path.join(root, "utils/testAiProvider.js"), "// fixture");
 
@@ -35,7 +35,7 @@ test("Groq scanner reports missing key without treating it as configured", async
   const root = await mkdtemp(path.join(os.tmpdir(), "groq-setup-scan-"));
 
   try {
-    await writeFile(path.join(root, ".env"), "GROQ_API_KEY=\\n");
+    await writeFile(path.join(root, ".env"), "GROQ_API_KEY=\n");
     const report = await scanGroqSetup({ backendRoot: root });
 
     assert.equal(report.environment.apiKey, "missing_or_placeholder");
