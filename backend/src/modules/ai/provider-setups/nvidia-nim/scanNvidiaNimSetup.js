@@ -4,8 +4,8 @@ import { pathToFileURL } from "node:url";
 import { parse } from "dotenv";
 
 const SOURCE_FILES = [
-  "utils/configuredProviderRequest.js",
-  "utils/testAiProvider.js",
+  "src/utils/configuredProviderRequest.js",
+  "src/utils/testAiProvider.js",
 ];
 
 const PLACEHOLDERS = new Set([
