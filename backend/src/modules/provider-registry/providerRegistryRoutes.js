@@ -120,7 +120,7 @@ router.post("/regenerate/preview", regenerateLimiter, async (req, res, next) => 
     }));
     const scope = typeof req.body?.scope === "string" ? req.body.scope.trim().slice(0, 80) : "general-purpose AI providers";
     const prompt = [
-      "Generate only AI Provider names for the catalogue. Do not generate descriptions, company names, slugs, URLs, API details, models, versions, setup instructions, credentials, pricing, or capabilities.",,      "Return ONLY valid JSON with this exact shape: { \\"candidates\\": [ string ] }. Each array item must be one Provider name only.",,      "Use names of real AI Provider companies/services you know with reasonable confidence. Do not invent names. Exclude names already present in the existing registry. Return at most 30 unique names.",,      "Do not add any other fields or explanatory text.",      `Requested discovery scope: ${scope}`,
+      "Generate only AI Provider names for the catalogue. Do not generate descriptions, company names, slugs, URLs, API details, models, versions, setup instructions, credentials, pricing, or capabilities.",      "Return ONLY valid JSON with this exact shape: { \\"candidates\\": [ string ] }. Each array item must be one Provider name only.",      "Use names of real AI Provider companies/services you know with reasonable confidence. Do not invent names. Exclude names already present in the existing registry. Return at most 30 unique names.",      "Do not add any other fields or explanatory text.",      `Requested discovery scope: ${scope}`,
       `Existing registry (reference only; do not duplicate): ${JSON.stringify(existing)}`,
     ].join("\n\n");
 
