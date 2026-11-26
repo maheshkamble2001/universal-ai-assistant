@@ -295,7 +295,7 @@ export default function ProviderRegistryPage() {
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 Rows per page
                 <select value={providerPageSize} onChange={(event) => { setProviderPageSize(Number(event.target.value)); setProviderPage(1); }} className="rounded-lg border border-border bg-background px-2 py-1 text-foreground" aria-label="Providers per page">
-                  <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+                  <option value={1}>1</option><option value={2}>2</option><option value={3}>3</option><option value={4}>4</option><option value={5}>5</option><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
                 </select>
               </label>
               <span className="text-xs text-muted-foreground">{providerStartIndex + 1}–{Math.min(providerStartIndex + providerPageSize, filteredProviders.length)} of {filteredProviders.length}</span>
