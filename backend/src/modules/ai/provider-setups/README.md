@@ -14,7 +14,7 @@ This folder documents provider setup evidence for the `architecture-improvement`
 | **Setup 5** | `nvidia-nim-openai-compatible` | NVIDIA NIM hosted API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://integrate.api.nvidia.com/v1`; encrypted NVIDIA API key; exact Free Endpoint model ID; `/chat/completions` | Generic compatible chat transport found; NVIDIA account/model eligibility and live chat not verified |
 | **Setup 6** | `zai-glm-openai-compatible` | Z.ai (GLM) API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.z.ai/api/paas/v4`; encrypted API key; `/chat/completions`; known free model IDs `glm-4.7-flash`, `glm-4.5-flash`, `glm-4.6v-flash` | Generic compatible chat transport found; Z.ai account, free quota and live chat not verified |
 | **Setup 7** | `cohere-trial-openai-compatible` | Cohere Compatibility API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.cohere.ai/compatibility/v1`; encrypted Trial API key; `/chat/completions` | Generic compatible chat transport found; trial key, account limits and live chat not verified; trial is not production/commercial eligible |
-| Excluded from FREE-only queue | `openai-official-sdk` | Official OpenAI API | Source/dependency inspection | No dedicated official SDK integration recorded in this inventory | Not included as a FREE provider setup |
+| **Setup 8** | `ollama-local-openai-compatible` | Ollama local inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:11434/v1`; provider type `local`; no API key; model installed locally | Local URL validation and compatible transport detected; Ollama runtime and installed models not checked |\n| Excluded from FREE-only queue | `openai-official-sdk` | Official OpenAI API | Source/dependency inspection | No dedicated official SDK integration recorded in this inventory | Not included as a FREE provider setup |
 
 ## Existing provider-management infrastructure
 
@@ -33,13 +33,13 @@ This folder documents provider setup evidence for the `architecture-improvement`
 - [Setup 4 - Cloudflare Workers AI](./cloudflare-workers-ai/README.md)
 - [Setup 5 - NVIDIA NIM](./nvidia-nim/README.md)
 - [Setup 6 - Z.ai (GLM)](./zai/README.md)
-- [Setup 7 - Cohere](./cohere/README.md)
+- [Setup 7 - Cohere](./cohere/README.md)\n- [Setup 8 - Ollama (Local AI)](./ollama/README.md)
 
 ## Known limitations
 
 1. A GitHub source scan cannot read the user's local `.env` file or local SQLite provider records.
 2. No live provider API request is made by these setup scanners.
-3. The existing generic provider test checks the `/models` endpoint; it is not a full chat-generation test. Cloudflare, NVIDIA, Z.ai, and Cohere compatibility chat paths are documented, but compatibility with the generic `/models` check has not been established.
+3. The existing generic provider test checks the `/models` endpoint; it is not a full chat-generation test. Cloudflare, NVIDIA, Z.ai, and Cohere compatibility chat paths are documented, but compatibility with the generic `/models` check has not been established. Ollama documents local OpenAI-compatible chat and models endpoints; local runtime availability is not established by static source inspection.
 4. Current runtime selection reads the latest enabled database provider; independent multiple setups per provider are not yet represented as a dedicated setup entity.
 5. Generic API compatibility does not guarantee support for every provider-specific feature or optional header. Cohere reasoning effort, vision, tools, citations, and structured outputs are not wired through the current generic transport.
 
