@@ -452,9 +452,35 @@ export function createRegenerationPreview(database, actor, candidates = []) {
   const add = [];
   const update = [];
   const keep = [];
+  const seenCandidateSlugs = new Set();
+  const reservedSlugs = new Set(
+    database.prepare("SELECT slug FROM provider_registry WHERE owner_user_id = ?")
+      .all(Number(actor.id))
+      .map((row) => row.slug)
+  );
+
   for (const candidate of normalizedCandidates) {
+    if (seenCandidateSlugs.has(candidate.slug)) {
+      keep.push({
+        slug: candidate.slug,
+        name: candidate.name,
+        reason: "Another generated Provider name resolves to the same slug; duplicate skipped.",
+      });
+      continue;
+    }
+    seenCandidateSlugs.add(candidate.slug);
+
     const current = bySlug.get(candidate.slug);
     if (!current) {
+      if (reservedSlugs.has(candidate.slug)) {
+        keep.push({
+          slug: candidate.slug,
+          name: candidate.name,
+          reason: "This slug is already reserved by an existing or previously deleted Provider.",
+        });
+        continue;
+      }
+      reservedSlugs.add(candidate.slug);
       add.push(candidate);
       continue;
     }
@@ -530,11 +556,15 @@ export function applyRegenerationPreview(database, actor, runId) {
   if (!run) throw registryError("Regeneration preview not found or already applied.", 404);
 
   const preview = JSON.parse(run.preview_json);
+  let added = 0;
+  let updated = 0;
   const transaction = database.transaction(() => {
     for (const item of preview.add) {
+      // The unique index includes soft-deleted rows too. Re-check every row
+      // at apply time, and safely skip any slug that has since been reserved.
       const existing = database.prepare(`
         SELECT id FROM provider_registry
-        WHERE owner_user_id = ? AND slug = ? AND lifecycle_status != 'DELETED'
+        WHERE owner_user_id = ? AND slug = ?
       `).get(Number(actor.id), item.slug);
       if (existing) continue;
       const id = randomUUID();
@@ -544,6 +574,7 @@ export function applyRegenerationPreview(database, actor, runId) {
           website_url, documentation_url, source_verification_status, created_by
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'UNVERIFIED', ?)
       `).run(id, Number(actor.id), item.slug, item.name, item.company, item.providerType || "cloud", item.description, item.websiteUrl, item.documentationUrl, Number(actor.id));
+      added += 1;
       for (const version of item.versions || []) {
         const versionType = String(version?.versionType || "").toUpperCase();
         const versionKey = cleanText(version?.versionKey, "Version key", 160);
@@ -579,6 +610,7 @@ export function applyRegenerationPreview(database, actor, runId) {
           ) VALUES (?, ?, ?, ?, ?, ?, ?, 'UNVERIFIED', ?)
         `).run(randomUUID(), current.id, version.versionType, version.versionKey, version.displayName, version.documentationUrl, version.sourceUrl, Number(actor.id));
       }
+      updated += 1;
       for (const version of item.versionsToUpdate || []) {
         database.prepare(`
           UPDATE provider_registry_versions SET
@@ -596,5 +628,5 @@ export function applyRegenerationPreview(database, actor, runId) {
     `).run(runId, Number(actor.id));
   });
   transaction();
-  return { id: runId, applied: true, added: preview.add.length, updated: preview.update.length, versionsAdded: preview.summary.versionsAdded || 0, versionsUpdated: preview.summary.versionsUpdated || 0, removed: 0 };
+  return { id: runId, applied: true, added, updated, skipped: Math.max(0, preview.add.length - added), versionsAdded: preview.summary.versionsAdded || 0, versionsUpdated: preview.summary.versionsUpdated || 0, removed: 0 };
 }
