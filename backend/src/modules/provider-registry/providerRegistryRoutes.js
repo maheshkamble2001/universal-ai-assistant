@@ -191,6 +191,57 @@ router.put("/:providerId/versions/:versionId/details", (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+router.post("/:providerId/versions/:versionId/details/:section/generate-preview", regenerateLimiter, async (req, res, next) => {
+  try {
+    const current = getProviderVersionDetails(db, req.user, req.params.providerId, req.params.versionId);
+    if (!current.canGenerateDetails) return res.status(403).json({ success: false, message: "You cannot generate details for this Version." });
+    const section = req.params.section;
+    const sectionPrompts = {
+      overview: "Return a detailed plain-text overview string: purpose, capabilities, use cases, strengths, limitations and important version-specific notes.",
+      api: "Return a JSON object with baseUrl, apiVersion, endpoints array, authentication array, headers array, queryParameters array, requestParameters array, HTTP methods, request flow and response behavior. Do not guess endpoint paths.",
+      bindings: "Return a JSON object with sdkPackages array, methods array, parameterMappings array, requestSchema object, responseSchema object and examples array. Include realistic JSON shape only when confident.",
+      documentation: "Return a JSON object with officialUrls array, setupGuide array, examples array, errorCodes array, rateLimits and pricing. Do not invent prices or URLs.",
+      setup: "Return a JSON object with installCommands array, environmentVariables array, configuration object, prerequisites array and stepByStep array. Never include real secrets or API keys.",
+      compatibility: "Return a JSON object with languages array, runtimeRequirements array, supportedPlatforms array, dependencies array and notes array.",
+      verification: "Return a JSON object with status fixed to UNVERIFIED, sources array, unknowns array, verificationChecklist array and warnings array. Do not claim live verification."
+    };
+    if (!sectionPrompts[section]) return res.status(400).json({ success: false, message: "Unknown Version details section." });
+    const prompt = [
+      "Generate ONLY the requested section of a technical specification for the selected AI Provider Version.",
+      sectionPrompts[section],
+      "Use only reliable knowledge. Never invent endpoint paths, schemas, SDK methods, limits, prices, URLs or compatibility. Represent unknown facts as null, empty arrays or explicit unknown entries.",
+      "For overview return only a JSON string. For every other section return only a JSON object. No markdown fences or extra prose.",
+      "This is a knowledge-based draft, not live web research or API testing. Keep verification UNVERIFIED.",
+      `Provider: ${current.provider.name}`,
+      `Version type: ${current.version.version_type}`,
+      `Version key: ${current.version.version_key}`,
+      `Display name: ${current.version.display_name}`,
+      `Official documentation URL if supplied: ${current.version.documentation_url || "Not supplied"}`,
+      `Source URL if supplied: ${current.version.source_url || "Not supplied"}`,
+      `Existing version setup: ${JSON.stringify(current.version.setup)}`,
+      `Existing configuration: ${JSON.stringify(current.version.configuration)}`,
+      `Existing compatibility: ${JSON.stringify(current.version.compatibility)}`,
+      `Current saved section (reference only): ${JSON.stringify(current.details?.[section] ?? null)}`,
+      typeof req.body?.instructions === "string" ? `Additional focus: ${req.body.instructions.trim().slice(0, 500)}` : ""
+    ].filter(Boolean).join("\n\n");
+    const result = await generateAIResponse(prompt, null, [], "auto", "", {});
+    const aiData = result?.body?.data;
+    if (!result?.body?.success || typeof aiData?.reply !== "string" || aiData.degraded === true) {
+      return res.status(result?.status || 503).json({ success: false, message: aiData?.message || result?.body?.message || "Section generation unavailable. No data saved." });
+    }
+    let value;
+    try {
+      const raw = aiData.reply.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+      value = JSON.parse(raw);
+      if (section === "overview" ? typeof value !== "string" : (!value || typeof value !== "object" || Array.isArray(value))) throw new Error("Invalid section value");
+    } catch {
+      return res.status(502).json({ success: false, message: "AI returned invalid section data. Nothing was saved." });
+    }
+    if (section === "verification") value = { ...value, status: "UNVERIFIED", generationSource: "MAIN_AI_MODEL_KNOWLEDGE", webSearchPerformed: false };
+    return res.status(200).json({ success: true, message: "Section draft generated. Save this section separately to persist it.", data: { section, value, generationStatus: "UNVERIFIED", aiProvider: aiData.provider || "Main AI", aiModel: aiData.model || "Not reported" } });
+  } catch (error) { return next(error); }
+});
+
 router.post("/:providerId/versions/:versionId/details/generate-preview", regenerateLimiter, async (req, res, next) => {
   try {
     const current = getProviderVersionDetails(db, req.user, req.params.providerId, req.params.versionId);
