@@ -14,7 +14,9 @@ This folder documents provider setup evidence for the `architecture-improvement`
 | **Setup 5** | `nvidia-nim-openai-compatible` | NVIDIA NIM hosted API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://integrate.api.nvidia.com/v1`; encrypted NVIDIA API key; exact Free Endpoint model ID; `/chat/completions` | Generic compatible chat transport found; NVIDIA account/model eligibility and live chat not verified |
 | **Setup 6** | `zai-glm-openai-compatible` | Z.ai (GLM) API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.z.ai/api/paas/v4`; encrypted API key; `/chat/completions`; known free model IDs `glm-4.7-flash`, `glm-4.5-flash`, `glm-4.6v-flash` | Generic compatible chat transport found; Z.ai account, free quota and live chat not verified |
 | **Setup 7** | `cohere-trial-openai-compatible` | Cohere Compatibility API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.cohere.ai/compatibility/v1`; encrypted Trial API key; `/chat/completions` | Generic compatible chat transport found; trial key, account limits and live chat not verified; trial is not production/commercial eligible |
-| **Setup 8** | `ollama-local-openai-compatible` | Ollama local inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:11434/v1`; provider type `local`; no API key; model installed locally | Local URL validation and compatible transport detected; Ollama runtime and installed models not checked |\n| **Setup 9 (not FREE)** | `huggingface-inference-providers` | Hugging Face routed inference | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://router.huggingface.co/v1`; fine-grained HF token; `/chat/completions` | OpenAI-compatible chat transport found; Free accounts currently receive $0.10/month in credits (subject to change); additional usage requires purchased credits |\n| Excluded from FREE-only queue | `openai-official-sdk` | Official OpenAI API | Source/dependency inspection | No dedicated official SDK integration recorded in this inventory | Not included as a FREE provider setup |
+| **Setup 8** | `ollama-local-openai-compatible` | Ollama local inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:11434/v1`; provider type `local`; no API key; model installed locally | Local URL validation and compatible transport detected; Ollama runtime and installed models not checked |
+| **Setup 9 (not FREE)** | `huggingface-inference-providers` | Hugging Face routed inference | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://router.huggingface.co/v1`; fine-grained HF token; `/chat/completions` | OpenAI-compatible chat transport found; Free accounts currently receive $0.10/month in credits (subject to change); additional usage requires purchased credits |
+| Excluded from FREE-only queue | `openai-official-sdk` | Official OpenAI API | Source/dependency inspection | No dedicated official SDK integration recorded in this inventory | Not included as a FREE provider setup |
 
 ## Existing provider-management infrastructure
 
@@ -33,7 +35,9 @@ This folder documents provider setup evidence for the `architecture-improvement`
 - [Setup 4 - Cloudflare Workers AI](./cloudflare-workers-ai/README.md)
 - [Setup 5 - NVIDIA NIM](./nvidia-nim/README.md)
 - [Setup 6 - Z.ai (GLM)](./zai/README.md)
-- [Setup 7 - Cohere](./cohere/README.md)\n- [Setup 8 - Ollama (Local AI)](./ollama/README.md)\n- [Setup 9 - Hugging Face Inference Providers](./huggingface/README.md)
+- [Setup 7 - Cohere](./cohere/README.md)
+- [Setup 8 - Ollama (Local AI)](./ollama/README.md)
+- [Setup 9 - Hugging Face Inference Providers](./huggingface/README.md)
 
 ## Known limitations
 
