@@ -15,7 +15,7 @@ This folder documents provider setup evidence for the `architecture-improvement`
 | **Setup 6** | `zai-glm-openai-compatible` | Z.ai (GLM) API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.z.ai/api/paas/v4`; encrypted API key; `/chat/completions`; known free model IDs `glm-4.7-flash`, `glm-4.5-flash`, `glm-4.6v-flash` | Generic compatible chat transport found; Z.ai account, free quota and live chat not verified |
 | **Setup 7** | `cohere-trial-openai-compatible` | Cohere Compatibility API | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://api.cohere.ai/compatibility/v1`; encrypted Trial API key; `/chat/completions` | Generic compatible chat transport found; trial key, account limits and live chat not verified; trial is not production/commercial eligible |
 | **Setup 8** | `ollama-local-openai-compatible` | Ollama local inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:11434/v1`; provider type `local`; no API key; model installed locally | Local URL validation and compatible transport detected; Ollama runtime and installed models not checked |
-| **Setup 9 (not FREE)** | `huggingface-inference-providers` | Hugging Face routed inference | `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `https://router.huggingface.co/v1`; fine-grained HF token; `/chat/completions` | OpenAI-compatible chat transport found; Free accounts currently receive $0.10/month in credits (subject to change); additional usage requires purchased credits |
+| Deferred (paid required) | `huggingface-inference-providers` | Hugging Face hosted Inference Providers | Official pricing page | `https://router.huggingface.co/v1` | Removed from active FREE-only setups: Free accounts have no included monthly credits and must purchase credits to use hosted inference |
 | **Setup 10** | `lm-studio-local-openai-compatible` | LM Studio local inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:1234/v1`; provider type `local`; no API key by default; local model ID | Compatible local chat and models endpoints documented; app/server/model not checked; generic local transport cannot send optional LM Studio auth token |
 | **Setup 11** | `localai-local-openai-compatible` | LocalAI self-hosted inference | `backend/src/utils/providerUrlSecurity.js`, `backend/src/utils/configuredProviderRequest.js`, `backend/src/utils/testAiProvider.js` | `http://127.0.0.1:8080/v1`; provider type `local`; no token sent by current generic local transport | OpenAI-compatible API documented; LocalAI install/server/model not checked; server must be loopback-only |
 | Excluded from FREE-only queue | `openai-official-sdk` | Official OpenAI API | Source/dependency inspection | No dedicated official SDK integration recorded in this inventory | Not included as a FREE provider setup |
@@ -39,9 +39,12 @@ This folder documents provider setup evidence for the `architecture-improvement`
 - [Setup 6 - Z.ai (GLM)](./zai/README.md)
 - [Setup 7 - Cohere](./cohere/README.md)
 - [Setup 8 - Ollama (Local AI)](./ollama/README.md)
-- [Setup 9 - Hugging Face Inference Providers](./huggingface/README.md)
 - [Setup 10 - LM Studio (Local AI)](./lm-studio/README.md)
 - [Setup 11 - LocalAI (Self-hosted AI Runtime)](./localai/README.md)
+
+## Deferred / paid-required providers
+
+- Hugging Face Inference Providers: excluded from active FREE-only setups because Free accounts currently have no included inference credits; hosted inference requires purchased credits. Reconsider only if a no-payment free allowance becomes available again.
 
 ## Known limitations
 
