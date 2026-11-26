@@ -23,6 +23,9 @@ function parseObject(value, label) {
 
 export default function ProviderRegistryPage() {
   const [providers, setProviders] = useState([]);
+  const [providerSearch, setProviderSearch] = useState("");
+  const [providerPage, setProviderPage] = useState(1);
+  const [providerPageSize, setProviderPageSize] = useState(10);
   const [selectedId, setSelectedId] = useState("");
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -184,6 +187,16 @@ export default function ProviderRegistryPage() {
 
   const inputClass = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground";
   const versions = selected?.versions || [];
+  const normalizedProviderSearch = providerSearch.trim().toLowerCase();
+  const filteredProviders = providers.filter((provider) => {
+    if (!normalizedProviderSearch) return true;
+    return [provider.name, provider.slug, provider.company, provider.scope, provider.provider_type]
+      .some((value) => String(value || "").toLowerCase().includes(normalizedProviderSearch));
+  });
+  const providerTotalPages = Math.max(1, Math.ceil(filteredProviders.length / providerPageSize));
+  const currentProviderPage = Math.min(providerPage, providerTotalPages);
+  const providerStartIndex = (currentProviderPage - 1) * providerPageSize;
+  const paginatedProviders = filteredProviders.slice(providerStartIndex, providerStartIndex + providerPageSize);
 
   return (
     <AdminPageContainer>
