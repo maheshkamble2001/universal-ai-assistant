@@ -227,6 +227,7 @@ export function getProviderRegistryDetails(database, providerId, actor) {
   return {
     ...provider,
     scope: provider.owner_user_id === null ? "SHARED" : "PERSONAL",
+    integration_status: getProviderIntegrationStatus(provider),
     // Shared runtime Providers are read-only in this registry for every role.
     // Master Admin changes runtime configuration only through protected AI Provider settings.
     canManage: provider.owner_user_id !== null
