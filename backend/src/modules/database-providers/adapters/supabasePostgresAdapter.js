@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
 import pg from "pg";
 
 const { Pool } = pg;
 
-function normalizeConnectionString(connectionString) {
+function buildConnectionConfig(connectionString, caCertPath) {
   if (typeof connectionString !== "string" || !connectionString.trim()) {
     throw Object.assign(new Error("SUPABASE_DATABASE_URL is not configured."), {
       code: "SUPABASE_NOT_CONFIGURED",
@@ -24,13 +26,44 @@ function normalizeConnectionString(connectionString) {
     });
   }
 
-  // Supabase PostgreSQL endpoints require TLS. Preserve an explicit provider
-  // setting, and default to require when the URI does not specify one.
+  if (typeof caCertPath === "string" && caCertPath.trim()) {
+    const certPath = isAbsolute(caCertPath)
+      ? caCertPath
+      : resolve(process.cwd(), caCertPath);
+    let ca;
+    try {
+      ca = readFileSync(certPath, "utf8");
+    } catch {
+      throw Object.assign(new Error("Supabase CA certificate file could not be read."), {
+        code: "SUPABASE_CA_CERT_UNREADABLE",
+      });
+    }
+
+    if (!ca.includes("-----BEGIN CERTIFICATE-----")) {
+      throw Object.assign(new Error("Supabase CA certificate file is not a valid PEM certificate."), {
+        code: "SUPABASE_CA_CERT_INVALID",
+      });
+    }
+
+    // Remove sslmode because node-postgres connection-string SSL options can
+    // override the explicit CA configuration supplied through the ssl object.
+    parsed.searchParams.delete("sslmode");
+    parsed.searchParams.delete("sslrootcert");
+    parsed.searchParams.delete("sslcert");
+    parsed.searchParams.delete("sslkey");
+
+    return {
+      connectionString: parsed.toString(),
+      ssl: { rejectUnauthorized: true, ca },
+    };
+  }
+
+  // Preserve an explicit provider SSL mode; otherwise require TLS.
   if (!parsed.searchParams.has("sslmode")) {
     parsed.searchParams.set("sslmode", "require");
   }
 
-  return parsed.toString();
+  return { connectionString: parsed.toString() };
 }
 
 /**
@@ -39,11 +72,13 @@ function normalizeConnectionString(connectionString) {
  */
 export function createSupabasePostgresAdapter({
   connectionString = process.env.SUPABASE_DATABASE_URL,
+  caCertPath = process.env.SUPABASE_CA_CERT_PATH || "./certs/supabase-ca.crt",
   poolOptions = {},
   poolFactory = (options) => new Pool(options),
 } = {}) {
+  const connectionConfig = buildConnectionConfig(connectionString, caCertPath);
   const pool = poolFactory({
-    connectionString: normalizeConnectionString(connectionString),
+    ...connectionConfig,
     application_name: "universal-ai-assistant",
     max: 3,
     idleTimeoutMillis: 30_000,
