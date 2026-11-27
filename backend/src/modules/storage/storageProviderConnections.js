@@ -148,6 +148,9 @@ function signR2Request({ method, url, accessKeyId, secretAccessKey, now = new Da
 
 async function testCloudflareR2(env, fetchImpl) {
   const accountId = required(env, "CLOUDFLARE_R2_ACCOUNT_ID");
+  if (!/^[a-f0-9]{32}$/i.test(accountId)) {
+    throw new Error("CLOUDFLARE_R2_ACCOUNT_ID must be a 32-character account identifier.");
+  }
   const accessKeyId = required(env, "CLOUDFLARE_R2_ACCESS_KEY_ID");
   const secretAccessKey = required(env, "CLOUDFLARE_R2_SECRET_ACCESS_KEY");
   const bucket = required(env, "CLOUDFLARE_R2_BUCKET");
