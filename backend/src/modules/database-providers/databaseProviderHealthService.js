@@ -88,3 +88,34 @@ export async function checkAivenPostgresHealth() {
     await adapter?.close().catch(() => {});
   }
 }
+
+
+/**
+ * Performs a read-only connectivity check against Supabase PostgreSQL.
+ * No schema or application data is changed.
+ */
+export async function checkSupabasePostgresHealth() {
+  if (!process.env.SUPABASE_DATABASE_URL?.trim()) {
+    return {
+      provider: "supabase-postgres",
+      status: "NOT_CONFIGURED",
+      checkedAt: new Date().toISOString(),
+    };
+  }
+
+  let adapter;
+  try {
+    const { createSupabasePostgresAdapter } = await import("./adapters/supabasePostgresAdapter.js");
+    adapter = createSupabasePostgresAdapter();
+    return await adapter.healthCheck();
+  } catch (error) {
+    return {
+      provider: "supabase-postgres",
+      status: "CONFIGURATION_ERROR",
+      errorCode: error?.code || "SUPABASE_CONFIGURATION_ERROR",
+      checkedAt: new Date().toISOString(),
+    };
+  } finally {
+    await adapter?.close().catch(() => {});
+  }
+}

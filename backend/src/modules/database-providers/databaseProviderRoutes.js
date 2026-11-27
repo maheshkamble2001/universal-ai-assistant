@@ -1,6 +1,6 @@
 import express from "express";
 import authMiddleware from "../../middleware/authMiddleware.js";
-import { checkNeonDatabaseHealth, checkPrismaPostgresHealth, checkAivenPostgresHealth } from "./databaseProviderHealthService.js";
+import { checkNeonDatabaseHealth, checkPrismaPostgresHealth, checkAivenPostgresHealth, checkSupabasePostgresHealth } from "./databaseProviderHealthService.js";
 
 const router = express.Router();
 
@@ -67,3 +67,23 @@ router.get("/aiven-postgres/health", async (req, res) => {
 });
 
 export default router;
+
+
+router.get("/supabase-postgres/health", async (req, res) => {
+  if (req.user?.isMasterAdmin !== true) {
+    return res.status(403).json({
+      success: false,
+      message: "Only the Master Admin can view database provider health.",
+    });
+  }
+
+  const health = await checkSupabasePostgresHealth();
+  const statusCode = health.status === "CONNECTED" ? 200 : 503;
+  return res.status(statusCode).json({
+    success: health.status === "CONNECTED",
+    message: health.status === "CONNECTED"
+      ? "Supabase PostgreSQL connection is healthy."
+      : "Supabase PostgreSQL is not currently healthy.",
+    data: health,
+  });
+});
