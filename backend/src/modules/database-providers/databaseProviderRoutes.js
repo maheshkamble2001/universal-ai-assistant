@@ -1,6 +1,6 @@
 import express from "express";
 import authMiddleware from "../../middleware/authMiddleware.js";
-import { checkNeonDatabaseHealth } from "./databaseProviderHealthService.js";
+import { checkNeonDatabaseHealth, checkPrismaPostgresHealth } from "./databaseProviderHealthService.js";
 
 const router = express.Router();
 
@@ -28,3 +28,22 @@ router.get("/neon/health", async (req, res) => {
 });
 
 export default router;
+
+router.get("/prisma-postgres/health", async (req, res) => {
+  if (req.user?.isMasterAdmin !== true) {
+    return res.status(403).json({
+      success: false,
+      message: "Only the Master Admin can view database provider health.",
+    });
+  }
+
+  const health = await checkPrismaPostgresHealth();
+  const statusCode = health.status === "CONNECTED" ? 200 : 503;
+  return res.status(statusCode).json({
+    success: health.status === "CONNECTED",
+    message: health.status === "CONNECTED"
+      ? "Prisma Postgres connection is healthy."
+      : "Prisma Postgres is not currently healthy.",
+    data: health,
+  });
+});
