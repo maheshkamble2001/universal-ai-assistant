@@ -126,14 +126,14 @@ function signR2Request({ method, url, accessKeyId, secretAccessKey, now = new Da
     canonicalHeaders,
     signedHeaders,
     payloadHash,
-  ].join("\\n");
+  ].join("\n");
   const scope = `${dateStamp}/auto/s3/aws4_request`;
   const stringToSign = [
     "AWS4-HMAC-SHA256",
     amzDate,
     scope,
     createHash("sha256").update(canonicalRequest).digest("hex"),
-  ].join("\\n");
+  ].join("\n");
   const dateKey = hmac(`AWS4${secretAccessKey}`, dateStamp);
   const regionKey = hmac(dateKey, "auto");
   const serviceKey = hmac(regionKey, "s3");
