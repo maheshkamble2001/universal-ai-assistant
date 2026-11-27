@@ -1,0 +1,30 @@
+import express from "express";
+import authMiddleware from "../../middleware/authMiddleware.js";
+import { checkNeonDatabaseHealth } from "./databaseProviderHealthService.js";
+
+const router = express.Router();
+
+router.use(authMiddleware);
+
+// Database connection details are Master Admin-only. The response deliberately
+// excludes hostnames, usernames, connection strings, and credentials.
+router.get("/neon/health", async (req, res) => {
+  if (req.user?.isMasterAdmin !== true) {
+    return res.status(403).json({
+      success: false,
+      message: "Only the Master Admin can view database provider health.",
+    });
+  }
+
+  const health = await checkNeonDatabaseHealth();
+  const statusCode = health.status === "CONNECTED" ? 200 : 503;
+  return res.status(statusCode).json({
+    success: health.status === "CONNECTED",
+    message: health.status === "CONNECTED"
+      ? "Neon PostgreSQL connection is healthy."
+      : "Neon PostgreSQL is not currently healthy.",
+    data: health,
+  });
+});
+
+export default router;
