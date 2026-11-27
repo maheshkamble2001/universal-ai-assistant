@@ -6,6 +6,8 @@ import {
   getObjectMetadata as defaultGetObjectMetadata,
 } from "./storageService.js";
 
+const MAX_MODEL_READ_BYTES = 2 * 1024 * 1024;
+
 function validateScope(scope) {
   if (scope !== "shared" && scope !== "model") {
     throw new TypeError("Storage scope must be shared or model.");
@@ -62,6 +64,10 @@ export function createModelStorageGateway({
       const context = await resolveContext({ userId, modelId, scope, action: "read" });
       const objectKey = namespaceKey(scope, context.keyPrefixModelId, key);
       const metadata = await getObjectMetadata({ providerId: context.providerId, key: objectKey });
+      const size = Number(metadata?.size ?? metadata?.contentLength);
+      if (!Number.isFinite(size) || size < 0 || size > MAX_MODEL_READ_BYTES) {
+        throw new Error("Model storage read exceeds the configured 2 MiB limit or has unknown size.");
+      }
       return getObject({ providerId: context.providerId, key: objectKey, metadata });
     },
 
