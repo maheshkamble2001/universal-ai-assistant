@@ -34,6 +34,7 @@ import rateLimit from "express-rate-limit";
 import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiSetup.js";
 import { scanAllProviderSetups, scanProviderSetupById } from "../ai/provider-setups/providerSetupScannerRegistry.js";
 import { testProviderSetupConnection, PROVIDER_SETUP_LIVE_TEST_IDS } from "../ai/provider-setups/providerSetupLiveTest.js";
+import { getStorageOverview } from "../storage/storageDashboardService.js";
 
 const router = express.Router();
 
@@ -250,6 +251,24 @@ router.get(
         success: true,
         message: "System diagnostic events retrieved successfully.",
         data: getDiagnosticEvents(db, requestedDays),
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+
+// Read-only storage inventory and provider quota overview.
+router.get(
+  "/storage/overview",
+  requirePermission("users.read"),
+  (req, res, next) => {
+    try {
+      return res.status(200).json({
+        success: true,
+        message: "Storage overview retrieved successfully.",
+        data: getStorageOverview(db),
       });
     } catch (error) {
       next(error);
