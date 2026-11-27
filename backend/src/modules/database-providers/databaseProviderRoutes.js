@@ -1,6 +1,6 @@
 import express from "express";
 import authMiddleware from "../../middleware/authMiddleware.js";
-import { checkNeonDatabaseHealth, checkPrismaPostgresHealth } from "./databaseProviderHealthService.js";
+import { checkNeonDatabaseHealth, checkPrismaPostgresHealth, checkAivenPostgresHealth } from "./databaseProviderHealthService.js";
 
 const router = express.Router();
 
@@ -42,6 +42,26 @@ router.get("/prisma-postgres/health", async (req, res) => {
     message: health.status === "CONNECTED"
       ? "Prisma Postgres connection is healthy."
       : "Prisma Postgres is not currently healthy.",
+    data: health,
+  });
+});
+
+
+router.get("/aiven-postgres/health", async (req, res) => {
+  if (req.user?.isMasterAdmin !== true) {
+    return res.status(403).json({
+      success: false,
+      message: "Only the Master Admin can view database provider health.",
+    });
+  }
+
+  const health = await checkAivenPostgresHealth();
+  const statusCode = health.status === "CONNECTED" ? 200 : 503;
+  return res.status(statusCode).json({
+    success: health.status === "CONNECTED",
+    message: health.status === "CONNECTED"
+      ? "Aiven PostgreSQL connection is healthy."
+      : "Aiven PostgreSQL is not currently healthy.",
     data: health,
   });
 });
