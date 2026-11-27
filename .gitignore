@@ -64,6 +64,7 @@ web_modules/
 
 # Local TLS certificates (including provider-specific CA files)
 backend/certs/*.pem
+backend/certs/*.crt
 
 # Build output and framework caches
 .cache
