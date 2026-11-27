@@ -10,6 +10,7 @@ import { initializeAIEvaluationSchema } from "../database/schema/aiEvaluationSch
 import { initializeKnowledgeSchema } from "../database/schema/knowledgeSchema.js";
 import { initializeGroundingReportSchema } from "../modules/admin/services/groundingReportService.js";
 import { initializeUserSettingsSchema } from "../database/schema/userSettingsSchema.js";
+import { initializeStorageSchema } from "../database/schema/storageSchema.js";
 
 const initializeDatabase = db.transaction(() => {
   initializeAiProviderSchema(db);
@@ -17,6 +18,7 @@ const initializeDatabase = db.transaction(() => {
   initializeAuditLogSchema(db);
   initializeAdminSettingsSchema(db);
   initializeUserSettingsSchema(db);
+  initializeStorageSchema(db);
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS roles (
