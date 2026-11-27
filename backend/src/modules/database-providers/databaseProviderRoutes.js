@@ -27,8 +27,6 @@ router.get("/neon/health", async (req, res) => {
   });
 });
 
-export default router;
-
 router.get("/prisma-postgres/health", async (req, res) => {
   if (req.user?.isMasterAdmin !== true) {
     return res.status(403).json({
@@ -47,3 +45,5 @@ router.get("/prisma-postgres/health", async (req, res) => {
     data: health,
   });
 });
+
+export default router;
