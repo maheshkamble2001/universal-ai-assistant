@@ -25,7 +25,7 @@ coverage
 # nyc test coverage
 .nyc_output
 
-# Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-task-files)
+# Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-files)
 .grunt
 
 # Bower dependency directory (https://bower.io/)
@@ -41,7 +41,7 @@ build/Release
 node_modules/
 jspm_packages/
 
-# Snowpack dependency directory (https://snowpack.dev/)
+# Snowpack build directory
 web_modules/
 
 # TypeScript cache
@@ -50,19 +50,11 @@ web_modules/
 # Optional npm cache directory
 .npm
 
-# Optional eslint cache
+# Optional caches and histories
 .eslintcache
-
-# Optional stylelint cache
 .stylelintcache
-
-# Optional REPL history
 .node_repl_history
-
-# Output of 'npm pack'
 *.tgz
-
-# Yarn Integrity file
 .yarn-integrity
 
 # dotenv environment variable files
@@ -70,65 +62,28 @@ web_modules/
 .env.*
 !.env.example
 
-# parcel-bundler cache (https://parceljs.org/)
+# Local TLS certificates (including provider-specific CA files)
+backend/certs/*.pem
+
+# Build output and framework caches
 .cache
 .parcel-cache
-
-# Next.js build output
 .next
 out
-
-# Nuxt.js build / generate output
 .nuxt
 dist
 .output
-
-# Gatsby files
-.cache/
-# Comment in the public line in if your project uses Gatsby and not Next.js
-# https://nextjs.org/blog/next-9-1#public-directory-support
-# public
-
-# vuepress build output
 .vuepress/dist
-
-# vuepress v2.x temp directory
 .temp
-
-# Sveltekit cache directory
 .svelte-kit/
-
-# vitepress build output
 **/.vitepress/dist
-
-# vitepress cache directory
 **/.vitepress/cache
-
-# Docusaurus cache and generated files
 .docusaurus
-
-# Serverless directories
 .serverless/
-
-# FuseBox cache
-.fusebox/
-
-# DynamoDB Local files
 .dynamodb/
-
-# Firebase cache directory
 .firebase/
-
-# TernJS port file
-.tern-port
-
-# Stores Visual Studio Code versions used for testing Visual Studio Code extensions
 .vscode-test
-
-# pnpm
 .pnpm-store
-
-# yarn v3
 .pnp.*
 .yarn/*
 !.yarn/patches
@@ -136,26 +91,16 @@ dist
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
-
-# Vite files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
-
-# Astro generated types
 .astro/
-
-# Turbo Repo
 .turbo
-
-
 
 # Local SQLite database files
 backend/data/*.sqlite
 backend/data/*.sqlite3
 backend/data/*.db
-
-# SQLite temporary journal and WAL files
 backend/data/*.sqlite-journal
 backend/data/*.sqlite-wal
 backend/data/*.sqlite-shm
