@@ -58,3 +58,33 @@ export async function checkPrismaPostgresHealth() {
     await adapter?.close().catch(() => {});
   }
 }
+
+/**
+ * Performs a read-only connectivity check against Aiven PostgreSQL.
+ * No schema or application data is changed.
+ */
+export async function checkAivenPostgresHealth() {
+  if (!process.env.AIVEN_DATABASE_URL?.trim()) {
+    return {
+      provider: "aiven-postgres",
+      status: "NOT_CONFIGURED",
+      checkedAt: new Date().toISOString(),
+    };
+  }
+
+  let adapter;
+  try {
+    const { createAivenPostgresAdapter } = await import("./adapters/aivenPostgresAdapter.js");
+    adapter = createAivenPostgresAdapter();
+    return await adapter.healthCheck();
+  } catch (error) {
+    return {
+      provider: "aiven-postgres",
+      status: "CONFIGURATION_ERROR",
+      errorCode: error?.code || "AIVEN_CONFIGURATION_ERROR",
+      checkedAt: new Date().toISOString(),
+    };
+  } finally {
+    await adapter?.close().catch(() => {});
+  }
+}
