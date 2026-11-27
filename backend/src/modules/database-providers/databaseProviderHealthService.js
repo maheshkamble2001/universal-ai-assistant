@@ -28,3 +28,33 @@ export async function checkNeonDatabaseHealth() {
     await adapter?.close().catch(() => {});
   }
 }
+
+/**
+ * Performs a read-only connectivity check against Prisma Postgres.
+ * No schema or application data is changed.
+ */
+export async function checkPrismaPostgresHealth() {
+  if (!process.env.PRISMA_DATABASE_URL?.trim()) {
+    return {
+      provider: "prisma-postgres",
+      status: "NOT_CONFIGURED",
+      checkedAt: new Date().toISOString(),
+    };
+  }
+
+  let adapter;
+  try {
+    const { createPrismaPostgresAdapter } = await import("./adapters/prismaPostgresAdapter.js");
+    adapter = createPrismaPostgresAdapter();
+    return await adapter.healthCheck();
+  } catch (error) {
+    return {
+      provider: "prisma-postgres",
+      status: "CONFIGURATION_ERROR",
+      errorCode: error?.code || "PRISMA_CONFIGURATION_ERROR",
+      checkedAt: new Date().toISOString(),
+    };
+  } finally {
+    await adapter?.close().catch(() => {});
+  }
+}
