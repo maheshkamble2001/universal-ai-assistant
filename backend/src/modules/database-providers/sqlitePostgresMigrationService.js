@@ -182,6 +182,37 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
         details: { table: table.name, sourceRows: sourceCount, destinationRows: destinationCount },
       });
     }
+
+    const primaryKeyColumns = table.columns
+      .filter((column) => column.primaryKeyPosition > 0)
+      .sort((left, right) => left.primaryKeyPosition - right.primaryKeyPosition);
+    if (!primaryKeyColumns.length) {
+      throw Object.assign(new Error(`EXISTING_TABLE_PRIMARY_KEY_REQUIRED:${table.name}`), {
+        code: "EXISTING_TABLE_PRIMARY_KEY_REQUIRED",
+        details: { table: table.name },
+      });
+    }
+    const keyNames = primaryKeyColumns.map((column) => column.name);
+    const sourceKeys = db.prepare(
+      `SELECT ${keyNames.map(quote).join(", ")} FROM ${quote(table.name)}`,
+    ).all().map((row) => JSON.stringify(keyNames.map((name) => row[name] == null ? null : String(row[name]))));
+    const targetKeysResult = await adapter.query(
+      `SELECT ${keyNames.map(quote).join(", ")} FROM ${quote("public")}.${quote(table.name)}`,
+    );
+    const targetKeys = (targetKeysResult.rows || [])
+      .map((row) => JSON.stringify(keyNames.map((name) => row[name] == null ? null : String(row[name]))));
+    const sourceKeySet = new Set(sourceKeys);
+    const targetKeySet = new Set(targetKeys);
+    const keysMatch = sourceKeySet.size === sourceKeys.length
+      && targetKeySet.size === targetKeys.length
+      && sourceKeySet.size === targetKeySet.size
+      && [...sourceKeySet].every((key) => targetKeySet.has(key));
+    if (!keysMatch) {
+      throw Object.assign(new Error(`EXISTING_TABLE_PRIMARY_KEY_MISMATCH:${table.name}`), {
+        code: "EXISTING_TABLE_PRIMARY_KEY_MISMATCH",
+        details: { table: table.name, sourceKeyCount: sourceKeySet.size, destinationKeyCount: targetKeySet.size },
+      });
+    }
     existingTableNames.add(table.name);
   }
 
