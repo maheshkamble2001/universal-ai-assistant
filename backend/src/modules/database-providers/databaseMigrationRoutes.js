@@ -6,6 +6,7 @@ import { createPrismaPostgresAdapter } from "./adapters/prismaPostgresAdapter.js
 import { createAivenPostgresAdapter } from "./adapters/aivenPostgresAdapter.js";
 import { createSupabasePostgresAdapter } from "./adapters/supabasePostgresAdapter.js";
 import { recordAuditEvent } from "../admin/services/auditLogService.js";
+import { inspectSqliteMigrationSchema, migrateSqliteToPostgres } from "./sqlitePostgresMigrationService.js";
 
 const router = express.Router();
 
@@ -59,6 +60,69 @@ router.get("/connections", (req, res) => {
 
 // Phase 1 is deliberately read-only: discover tables and columns without
 // exposing connection strings or running user-supplied SQL.
+router.get("/sqlite/schema", (req, res) => {
+  try {
+    const schema = inspectSqliteMigrationSchema();
+    return res.status(200).json({ success: true, data: schema });
+  } catch (error) {
+    console.error("SQLite migration schema inspection failed:", error?.message || error);
+    return res.status(500).json({ success: false, message: "Unable to inspect the complete SQLite schema." });
+  }
+});
+
+router.post("/:providerId/migrate/sqlite", async (req, res, next) => {
+  const { providerId } = req.params;
+  const provider = providers[providerId];
+  if (!provider) return res.status(404).json({ success: false, message: "Unknown destination database provider." });
+  if (!process.env[provider.envKey]?.trim()) {
+    return res.status(409).json({ success: false, message: "The destination database is not configured." });
+  }
+
+  let adapter;
+  try {
+    adapter = provider.createAdapter();
+    const result = await migrateSqliteToPostgres(adapter, {
+      batchSize: 250,
+      onProgress: (progress) => console.info("[database-migration]", progress),
+    });
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "DATABASE_SQLITE_TO_POSTGRES_MIGRATION",
+      entityType: "DATABASE",
+      entityId: providerId,
+      outcome: "SUCCESS",
+      metadata: { providerId, tableCount: result.tableCount, totalRows: result.totalRows },
+    });
+    return res.status(200).json({
+      success: true,
+      message: "SQLite schema and data migration completed and row counts verified.",
+      data: { providerId, ...result },
+    });
+  } catch (error) {
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "DATABASE_SQLITE_TO_POSTGRES_MIGRATION",
+      entityType: "DATABASE",
+      entityId: providerId,
+      outcome: "FAILURE",
+      metadata: { providerId, errorCode: error?.code || "MIGRATION_FAILED" },
+    });
+    if (error?.code === "DESTINATION_NOT_EMPTY") {
+      return res.status(409).json({
+        success: false,
+        message: "Destination public schema is not empty. Migration stopped without changing existing destination data.",
+        data: { existingTables: error.details || [] },
+      });
+    }
+    if (error?.code === "TRANSACTION_SUPPORT_REQUIRED") {
+      return res.status(500).json({ success: false, message: "Destination adapter does not support safe transactional migration." });
+    }
+    return next(error);
+  } finally {
+    await adapter?.close().catch(() => {});
+  }
+});
+
 router.get("/:providerId/tables", async (req, res) => {
   const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 120).toLocaleLowerCase() : "";
   const { providerId } = req.params;
