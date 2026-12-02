@@ -15,6 +15,7 @@ import aiUtilitiesRoutes from "../modules/utilities/aiUtilitiesRoutes.js";
 import providerRegistryRoutes from "../modules/provider-registry/providerRegistryRoutes.js";
 import storageRoutes from "../modules/storage/storageRoutes.js";
 import databaseProviderRoutes from "../modules/database-providers/databaseProviderRoutes.js";
+import databaseMigrationRoutes from "../modules/database-providers/databaseMigrationRoutes.js";
 
 import { notFoundMiddleware } from "../middleware/notFoundMiddleware.js";
 import { errorMiddleware } from "../middleware/errorMiddleware.js";
@@ -54,6 +55,7 @@ app.use("/api/ai-utilities", aiUtilitiesRoutes);
 app.use("/api/provider-registry", providerRegistryRoutes);
 app.use("/api/storage", storageRoutes);
 app.use("/api/database-providers", databaseProviderRoutes);
+app.use("/api/database-migration", databaseMigrationRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
