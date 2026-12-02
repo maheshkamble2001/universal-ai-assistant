@@ -351,6 +351,211 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     created_at: { type: DataTypes.TEXT, allowNull: false },
   });
 
+  // Supabase PostgreSQL: approvals, settings, knowledge, storage,
+  // notifications and audit history. All user/actor IDs are external Neon IDs.
+  const ApprovalRequest = defineModel(supabase, "ApprovalRequest", "approval_requests", {
+    id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    request_type: { type: DataTypes.TEXT, allowNull: false },
+    requested_by_type: { type: DataTypes.TEXT, allowNull: false },
+    requested_by_id: { type: DataTypes.TEXT, allowNull: false },
+    target_json: { type: DataTypes.TEXT, allowNull: false },
+    action_json: { type: DataTypes.TEXT, allowNull: false },
+    plan_json: { type: DataTypes.TEXT, allowNull: false },
+    plan_version: { type: DataTypes.INTEGER, allowNull: false },
+    plan_hash: { type: DataTypes.TEXT, allowNull: false },
+    risk_level: { type: DataTypes.TEXT, allowNull: false },
+    required_permissions_json: { type: DataTypes.TEXT, allowNull: false },
+    status: { type: DataTypes.TEXT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    expires_at: { type: DataTypes.TEXT, allowNull: false },
+    decision_json: { type: DataTypes.TEXT, allowNull: true },
+    execution_json: { type: DataTypes.TEXT, allowNull: true },
+    expired_at: { type: DataTypes.TEXT, allowNull: true },
+    invalidated_at: { type: DataTypes.TEXT, allowNull: true },
+    created_record_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const ApprovalEvent = defineModel(supabase, "ApprovalEvent", "approval_events", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    approval_request_id: { type: DataTypes.TEXT, allowNull: false },
+    event_type: { type: DataTypes.TEXT, allowNull: false },
+    actor_type: { type: DataTypes.TEXT, allowNull: false },
+    actor_id: { type: DataTypes.TEXT, allowNull: false },
+    details_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const AdminSetting = defineModel(supabase, "AdminSetting", "admin_settings", {
+    setting_key: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    setting_value: { type: DataTypes.TEXT, allowNull: false },
+    value_type: { type: DataTypes.TEXT, allowNull: false },
+    category: { type: DataTypes.TEXT, allowNull: false, defaultValue: "GENERAL" },
+    updated_by: { type: DataTypes.INTEGER, allowNull: true },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const UserSetting = defineModel(supabase, "UserSetting", "user_settings", {
+    user_id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+    settings_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" },
+    version: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const UserSettingHistory = defineModel(supabase, "UserSettingHistory", "user_settings_history", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    user_id: { type: DataTypes.INTEGER, allowNull: false },
+    version: { type: DataTypes.INTEGER, allowNull: false },
+    changed_keys_json: { type: DataTypes.TEXT, allowNull: false },
+    previous_settings_json: { type: DataTypes.TEXT, allowNull: false },
+    current_settings_json: { type: DataTypes.TEXT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const KnowledgeDocument = defineModel(supabase, "KnowledgeDocument", "knowledge_documents", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    title: { type: DataTypes.TEXT, allowNull: false },
+    source_type: { type: DataTypes.TEXT, allowNull: false },
+    source_url: { type: DataTypes.TEXT, allowNull: true },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "DRAFT" },
+    created_by: { type: DataTypes.INTEGER, allowNull: true },
+    reviewed_by: { type: DataTypes.INTEGER, allowNull: true },
+    published_at: { type: DataTypes.TEXT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+    source_name: { type: DataTypes.TEXT, allowNull: true },
+  });
+
+  const KnowledgeDocumentVersion = defineModel(supabase, "KnowledgeDocumentVersion", "knowledge_document_versions", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    document_id: { type: DataTypes.INTEGER, allowNull: false },
+    version_number: { type: DataTypes.INTEGER, allowNull: false },
+    content: { type: DataTypes.TEXT, allowNull: false },
+    content_hash: { type: DataTypes.TEXT, allowNull: false },
+    created_by: { type: DataTypes.INTEGER, allowNull: true },
+    review_note: { type: DataTypes.TEXT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const KnowledgeChunk = defineModel(supabase, "KnowledgeChunk", "knowledge_chunks", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    version_id: { type: DataTypes.INTEGER, allowNull: false },
+    document_id: { type: DataTypes.INTEGER, allowNull: false },
+    chunk_index: { type: DataTypes.INTEGER, allowNull: false },
+    content: { type: DataTypes.TEXT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const KnowledgeChunkEmbedding = defineModel(supabase, "KnowledgeChunkEmbedding", "knowledge_chunk_embeddings", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    chunk_id: { type: DataTypes.INTEGER, allowNull: false },
+    document_id: { type: DataTypes.INTEGER, allowNull: false },
+    version_id: { type: DataTypes.INTEGER, allowNull: false },
+    provider: { type: DataTypes.TEXT, allowNull: false },
+    model: { type: DataTypes.TEXT, allowNull: false },
+    dimensions: { type: DataTypes.INTEGER, allowNull: false },
+    embedding_json: { type: DataTypes.TEXT, allowNull: false },
+    content_hash: { type: DataTypes.TEXT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const StorageProviderAccount = defineModel(supabase, "StorageProviderAccount", "storage_provider_accounts", {
+    id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    provider_key: { type: DataTypes.TEXT, allowNull: false },
+    display_name: { type: DataTypes.TEXT, allowNull: false },
+    storage_kind: { type: DataTypes.TEXT, allowNull: false, defaultValue: "object" },
+    connection_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "unknown" },
+    is_enabled: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    quota_bytes: { type: DataTypes.BIGINT, allowNull: true },
+    used_bytes: { type: DataTypes.BIGINT, allowNull: true },
+    quota_source: { type: DataTypes.TEXT, allowNull: true },
+    usage_source: { type: DataTypes.TEXT, allowNull: true },
+    last_checked_at: { type: DataTypes.TEXT, allowNull: true },
+    metadata_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const StorageAllocationBucket = defineModel(supabase, "StorageAllocationBucket", "storage_allocation_buckets", {
+    id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    bucket_key: { type: DataTypes.TEXT, allowNull: false, unique: true },
+    display_name: { type: DataTypes.TEXT, allowNull: false },
+    purpose: { type: DataTypes.TEXT, allowNull: false },
+    resource_type: { type: DataTypes.TEXT, allowNull: false },
+    scope_type: { type: DataTypes.TEXT, allowNull: false, defaultValue: "shared" },
+    scope_key: { type: DataTypes.TEXT, allowNull: true },
+    provider_account_id: { type: DataTypes.TEXT, allowNull: true },
+    allocated_bytes: { type: DataTypes.BIGINT, allowNull: true },
+    used_bytes: { type: DataTypes.BIGINT, allowNull: true },
+    usage_source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "application_tracked" },
+    is_enabled: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const StorageUsageSnapshot = defineModel(supabase, "StorageUsageSnapshot", "storage_usage_snapshots", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    provider_account_id: { type: DataTypes.TEXT, allowNull: false },
+    quota_bytes: { type: DataTypes.BIGINT, allowNull: true },
+    used_bytes: { type: DataTypes.BIGINT, allowNull: true },
+    connection_status: { type: DataTypes.TEXT, allowNull: false },
+    source: { type: DataTypes.TEXT, allowNull: false },
+    captured_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const AdminNotification = defineModel(supabase, "AdminNotification", "admin_notifications", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    user_id: { type: DataTypes.INTEGER, allowNull: false },
+    notification_type: { type: DataTypes.TEXT, allowNull: false },
+    title: { type: DataTypes.TEXT, allowNull: false },
+    message: { type: DataTypes.TEXT, allowNull: false },
+    metadata_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" },
+    is_read: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    read_at: { type: DataTypes.TEXT, allowNull: true },
+  });
+
+  const AdminNotificationPreference = defineModel(supabase, "AdminNotificationPreference", "admin_notification_preferences", {
+    user_id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+    notification_type: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    is_enabled: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    muted_until: { type: DataTypes.TEXT, allowNull: true },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const AdminNotificationOutbox = defineModel(supabase, "AdminNotificationOutbox", "admin_notification_outbox", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    event_key: { type: DataTypes.TEXT, allowNull: false, unique: true },
+    user_id: { type: DataTypes.INTEGER, allowNull: false },
+    notification_type: { type: DataTypes.TEXT, allowNull: false },
+    title: { type: DataTypes.TEXT, allowNull: false },
+    message: { type: DataTypes.TEXT, allowNull: false },
+    metadata_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "PENDING" },
+    attempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    next_attempt_at: { type: DataTypes.TEXT, allowNull: false },
+    last_error: { type: DataTypes.TEXT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    delivered_at: { type: DataTypes.TEXT, allowNull: true },
+    suppressed_at: { type: DataTypes.TEXT, allowNull: true },
+  });
+
+  ApprovalRequest.hasMany(ApprovalEvent, { foreignKey: "approval_request_id", as: "events" });
+  ApprovalEvent.belongsTo(ApprovalRequest, { foreignKey: "approval_request_id", as: "request" });
+  KnowledgeDocument.hasMany(KnowledgeDocumentVersion, { foreignKey: "document_id", as: "versions" });
+  KnowledgeDocumentVersion.belongsTo(KnowledgeDocument, { foreignKey: "document_id", as: "document" });
+  KnowledgeDocumentVersion.hasMany(KnowledgeChunk, { foreignKey: "version_id", as: "chunks" });
+  KnowledgeChunk.belongsTo(KnowledgeDocumentVersion, { foreignKey: "version_id", as: "version" });
+  KnowledgeDocument.hasMany(KnowledgeChunk, { foreignKey: "document_id", as: "chunks" });
+  KnowledgeChunk.belongsTo(KnowledgeDocument, { foreignKey: "document_id", as: "document" });
+  KnowledgeChunk.hasMany(KnowledgeChunkEmbedding, { foreignKey: "chunk_id", as: "embeddings" });
+  KnowledgeChunkEmbedding.belongsTo(KnowledgeChunk, { foreignKey: "chunk_id", as: "chunk" });
+  StorageProviderAccount.hasMany(StorageAllocationBucket, { foreignKey: "provider_account_id", as: "allocations" });
+  StorageAllocationBucket.belongsTo(StorageProviderAccount, { foreignKey: "provider_account_id", as: "providerAccount" });
+  StorageProviderAccount.hasMany(StorageUsageSnapshot, { foreignKey: "provider_account_id", as: "usageSnapshots" });
+  StorageUsageSnapshot.belongsTo(StorageProviderAccount, { foreignKey: "provider_account_id", as: "providerAccount" });
+
   Conversation.hasMany(Message, { foreignKey: "conversation_id", as: "messages" });
   Message.belongsTo(Conversation, { foreignKey: "conversation_id", as: "conversation" });
 
@@ -368,7 +573,26 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
       ProviderRegistryReference,
       ProviderRegistryRegenerationRun,
     }),
-    supabase: Object.freeze({ Conversation, Message, AuditLog }),
+    supabase: Object.freeze({
+      Conversation,
+      Message,
+      AuditLog,
+      ApprovalRequest,
+      ApprovalEvent,
+      AdminSetting,
+      UserSetting,
+      UserSettingHistory,
+      KnowledgeDocument,
+      KnowledgeDocumentVersion,
+      KnowledgeChunk,
+      KnowledgeChunkEmbedding,
+      StorageProviderAccount,
+      StorageAllocationBucket,
+      StorageUsageSnapshot,
+      AdminNotification,
+      AdminNotificationPreference,
+      AdminNotificationOutbox,
+    }),
   });
 
   registeredModelSets.set(neon, {
