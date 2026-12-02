@@ -71,12 +71,12 @@ router.get(
 router.get(
   "/settings/security",
   requirePermission("users.read"),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       return res.status(200).json({
         success: true,
         message: "Security settings retrieved successfully.",
-        data: listAdminSettings(),
+        data: await listAdminSettings(),
       });
     } catch (error) {
       next(error);
@@ -87,19 +87,25 @@ router.get(
 router.patch(
   "/settings/security/:settingKey",
   requirePermission("users.manage"),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
-      const updated = updateAdminSecuritySetting(
+      const updated = await updateAdminSecuritySetting(
         req.params.settingKey,
         req.body?.value,
         req.user.id
       );
-      recordAuditEvent({
-        actorUserId: req.user.id,
+      const { AuditLog } = getApplicationModels().supabase;
+      await AuditLog.create({
+        actor_user_id: req.user.id,
         action: "SECURITY_SETTING_UPDATED",
-        entityType: "ADMIN_SETTING",
-        entityId: updated.setting_key,
-        metadata: { settingKey: updated.setting_key, value: updated.setting_value },
+        entity_type: "ADMIN_SETTING",
+        entity_id: updated.setting_key,
+        outcome: "SUCCESS",
+        metadata_json: JSON.stringify({
+          settingKey: updated.setting_key,
+          value: updated.setting_value,
+        }),
+        created_at: new Date().toISOString(),
       });
       return res.status(200).json({
         success: true,
@@ -107,8 +113,8 @@ router.patch(
         data: updated,
       });
     } catch (error) {
-      if (error.statusCode === 400) {
-        return res.status(400).json({ success: false, message: error.message });
+      if ([400, 404].includes(error.statusCode)) {
+        return res.status(error.statusCode).json({ success: false, message: error.message });
       }
       next(error);
     }
