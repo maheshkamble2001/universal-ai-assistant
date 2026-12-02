@@ -88,7 +88,8 @@ router.get("/sessions", sessionManagementLimiter, authMiddleware, async (req, re
 
 router.post("/sessions/revoke-others", sessionManagementLimiter, authMiddleware, async (req, res, next) => {
   try {
-    const { AuthSession, AuditLog } = getApplicationModels();
+    const { AuthSession } = getApplicationModels().neon;
+    const { AuditLog } = getApplicationModels().supabase;
     const { revokedCount } = await AuthSession.sequelize.transaction(async (transaction) => {
       const [revokedCount] = await AuthSession.update(
         {
