@@ -23,7 +23,19 @@ function getSqliteSchema() {
   `).all();
 
   return tables.map(({ name, sql }) => {
-    const columns = db.pragma(`table_xinfo(${quote(name)})`)
+    const rawColumns = db.pragma(`table_xinfo(${quote(name)})`);
+    const rawIndexes = db.pragma(`index_list(${quote(name)})`);
+    const unsupportedFeatures = [];
+    if (/^\\s*CREATE\\s+VIRTUAL\\s+TABLE/i.test(String(sql || ""))) {
+      unsupportedFeatures.push("VIRTUAL_TABLE");
+    }
+    if (rawColumns.some((column) => Number(column.hidden || 0) !== 0)) {
+      unsupportedFeatures.push("GENERATED_OR_HIDDEN_COLUMNS");
+    }
+    if (rawIndexes.some((index) => Number(index.partial || 0) === 1)) {
+      unsupportedFeatures.push("PARTIAL_INDEX");
+    }
+    const columns = rawColumns
       .filter((column) => Number(column.hidden || 0) === 0)
       .map((column) => ({
         name: column.name,
@@ -46,16 +58,27 @@ function getSqliteSchema() {
       };
     });
 
-    const indexes = db.pragma(`index_list(${quote(name)})`)
+    const indexes = rawIndexes
       .filter((index) => index.origin !== "pk" && Number(index.partial || 0) === 0)
-      .map((index) => ({
-        name: index.name, unique: Boolean(index.unique),
-        columns: db.pragma(`index_info(${quote(index.name)})`).map((column) => column.name).filter(Boolean),
-      }))
+      .map((index) => {
+        const indexColumns = db.pragma(`index_info(${quote(index.name)})`);
+        if (indexColumns.some((column) => !column.name)) {
+          unsupportedFeatures.push("EXPRESSION_INDEX");
+        }
+        return {
+          name: index.name,
+          unique: Boolean(index.unique),
+          columns: indexColumns.map((column) => column.name).filter(Boolean),
+        };
+      })
       .filter((index) => index.columns.length > 0);
 
     const autoIncrement = /AUTOINCREMENT/i.test(String(sql || ""));
-    return { name, columns, foreignKeys, indexes, autoIncrement, sourceSql: sql || null };
+    return {
+      name, columns, foreignKeys, indexes, autoIncrement,
+      unsupportedFeatures: [...new Set(unsupportedFeatures)],
+      sourceSql: sql || null,
+    };
   });
 }
 
@@ -70,6 +93,10 @@ export function inspectSqliteMigrationSchema() {
     engine: "SQLITE",
     tableCount: tables.length,
     totalRows: Object.values(counts).reduce((sum, count) => sum + count, 0),
+    compatibility: {
+      supported: tables.every((table) => table.unsupportedFeatures.length === 0),
+      unsupportedFeatureCount: tables.reduce((sum, table) => sum + table.unsupportedFeatures.length, 0),
+    },
     tables: tables.map((table) => ({ ...table, rowCount: counts[table.name] })),
   };
 }
@@ -122,6 +149,15 @@ async function countTargetTables(adapter) {
 export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProgress = () => {} } = {}) {
   const schema = getSqliteSchema();
   if (!schema.length) throw Object.assign(new Error("SOURCE_HAS_NO_TABLES"), { code: "SOURCE_HAS_NO_TABLES" });
+  const unsupportedTables = schema
+    .filter((table) => table.unsupportedFeatures.length > 0)
+    .map((table) => ({ table: table.name, features: table.unsupportedFeatures }));
+  if (unsupportedTables.length) {
+    throw Object.assign(new Error("UNSUPPORTED_SQLITE_FEATURES"), {
+      code: "UNSUPPORTED_SQLITE_FEATURES",
+      details: unsupportedTables,
+    });
+  }
   const existing = await countTargetTables(adapter);
   if (existing.length) {
     throw Object.assign(new Error("DESTINATION_NOT_EMPTY"), {
