@@ -26,7 +26,7 @@ function getSqliteSchema() {
     const rawColumns = db.pragma(`table_xinfo(${quote(name)})`);
     const rawIndexes = db.pragma(`index_list(${quote(name)})`);
     const unsupportedFeatures = [];
-    if (/^\\s*CREATE\\s+VIRTUAL\\s+TABLE/i.test(String(sql || ""))) {
+    if (/^\s*CREATE\s+VIRTUAL\s+TABLE/i.test(String(sql || ""))) {
       unsupportedFeatures.push("VIRTUAL_TABLE");
     }
     if (rawColumns.some((column) => Number(column.hidden || 0) !== 0)) {
