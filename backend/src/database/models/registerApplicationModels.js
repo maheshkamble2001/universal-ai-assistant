@@ -176,6 +176,128 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     updated_at: { type: DataTypes.TEXT, allowNull: false },
   });
 
+  // Provider Registry: keep registry catalogue/version history on the same
+  // Prisma connection as provider and model records. User IDs are external
+  // Neon identifiers and intentionally have no Sequelize association here.
+  const ProviderRegistry = defineModel(prisma, "ProviderRegistry", "provider_registry", {
+    id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    owner_user_id: { type: DataTypes.INTEGER, allowNull: true },
+    legacy_provider_id: { type: DataTypes.INTEGER, allowNull: true },
+    slug: { type: DataTypes.TEXT, allowNull: false },
+    name: { type: DataTypes.TEXT, allowNull: false },
+    company: { type: DataTypes.TEXT, allowNull: true },
+    provider_type: { type: DataTypes.TEXT, allowNull: false, defaultValue: "cloud" },
+    description: { type: DataTypes.TEXT, allowNull: true },
+    website_url: { type: DataTypes.TEXT, allowNull: true },
+    documentation_url: { type: DataTypes.TEXT, allowNull: true },
+    lifecycle_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ACTIVE" },
+    source_verification_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "UNVERIFIED" },
+    created_by: { type: DataTypes.INTEGER, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const ProviderRegistryVersion = defineModel(prisma, "ProviderRegistryVersion", "provider_registry_versions", {
+    id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    provider_registry_id: { type: DataTypes.TEXT, allowNull: false },
+    version_type: { type: DataTypes.TEXT, allowNull: false },
+    version_key: { type: DataTypes.TEXT, allowNull: false },
+    display_name: { type: DataTypes.TEXT, allowNull: false },
+    setup_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" },
+    documentation_url: { type: DataTypes.TEXT, allowNull: true },
+    configuration_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" },
+    compatibility_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" },
+    availability_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "UNKNOWN" },
+    running_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "UNKNOWN" },
+    lifecycle_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ACTIVE" },
+    source_url: { type: DataTypes.TEXT, allowNull: true },
+    source_verification_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "UNVERIFIED" },
+    created_by: { type: DataTypes.INTEGER, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const ProviderVersionDetails = defineModel(prisma, "ProviderVersionDetails", "provider_version_details", {
+    version_id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    details_json: { type: DataTypes.TEXT, allowNull: false },
+    generation_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "UNVERIFIED" },
+    generated_by: { type: DataTypes.INTEGER, allowNull: true },
+    generated_at: { type: DataTypes.TEXT, allowNull: true },
+    updated_by: { type: DataTypes.INTEGER, allowNull: true },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const ProviderVersionDetailsHistory = defineModel(prisma, "ProviderVersionDetailsHistory", "provider_version_details_history", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    version_id: { type: DataTypes.TEXT, allowNull: false },
+    details_json: { type: DataTypes.TEXT, allowNull: false },
+    generation_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "UNVERIFIED" },
+    change_type: { type: DataTypes.TEXT, allowNull: false },
+    changed_by: { type: DataTypes.INTEGER, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const ProviderRegistryReference = defineModel(prisma, "ProviderRegistryReference", "provider_registry_references", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    provider_registry_id: { type: DataTypes.TEXT, allowNull: false },
+    version_registry_id: { type: DataTypes.TEXT, allowNull: true },
+    user_id: { type: DataTypes.INTEGER, allowNull: false },
+    reference_type: { type: DataTypes.TEXT, allowNull: false },
+    reference_key: { type: DataTypes.TEXT, allowNull: false },
+    is_active: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  const ProviderRegistryRegenerationRun = defineModel(prisma, "ProviderRegistryRegenerationRun", "provider_registry_regeneration_runs", {
+    id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    user_id: { type: DataTypes.INTEGER, allowNull: false },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "PREVIEW" },
+    preview_json: { type: DataTypes.TEXT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    applied_at: { type: DataTypes.TEXT, allowNull: true },
+  });
+
+  ProviderRegistry.hasMany(ProviderRegistryVersion, {
+    foreignKey: "provider_registry_id",
+    as: "versions",
+  });
+  ProviderRegistryVersion.belongsTo(ProviderRegistry, {
+    foreignKey: "provider_registry_id",
+    as: "provider",
+  });
+  ProviderRegistryVersion.hasOne(ProviderVersionDetails, {
+    foreignKey: "version_id",
+    as: "details",
+  });
+  ProviderVersionDetails.belongsTo(ProviderRegistryVersion, {
+    foreignKey: "version_id",
+    as: "version",
+  });
+  ProviderRegistryVersion.hasMany(ProviderVersionDetailsHistory, {
+    foreignKey: "version_id",
+    as: "detailsHistory",
+  });
+  ProviderVersionDetailsHistory.belongsTo(ProviderRegistryVersion, {
+    foreignKey: "version_id",
+    as: "version",
+  });
+  ProviderRegistry.hasMany(ProviderRegistryReference, {
+    foreignKey: "provider_registry_id",
+    as: "references",
+  });
+  ProviderRegistryReference.belongsTo(ProviderRegistry, {
+    foreignKey: "provider_registry_id",
+    as: "provider",
+  });
+  ProviderRegistryVersion.hasMany(ProviderRegistryReference, {
+    foreignKey: "version_registry_id",
+    as: "references",
+  });
+  ProviderRegistryReference.belongsTo(ProviderRegistryVersion, {
+    foreignKey: "version_registry_id",
+    as: "version",
+  });
+
   AIProvider.hasMany(AIModel, { foreignKey: "provider_id", as: "models" });
   AIModel.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
   AIModel.hasMany(AIModelTestLog, { foreignKey: "model_id", as: "testLogs" });
@@ -209,7 +331,18 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
 
   return Object.freeze({
     neon: Object.freeze({ User, Role, Permission, RolePermission, Workspace, WorkspaceMember, AuthSession }),
-    prisma: Object.freeze({ AIProvider, AIModel, AIModelTestLog, AIProfile }),
+    prisma: Object.freeze({
+      AIProvider,
+      AIModel,
+      AIModelTestLog,
+      AIProfile,
+      ProviderRegistry,
+      ProviderRegistryVersion,
+      ProviderVersionDetails,
+      ProviderVersionDetailsHistory,
+      ProviderRegistryReference,
+      ProviderRegistryRegenerationRun,
+    }),
     supabase: Object.freeze({ Conversation, Message }),
   });
 }
