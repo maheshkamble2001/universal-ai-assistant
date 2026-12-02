@@ -34,7 +34,7 @@ router.get("/connections", (req, res) => {
     engine: "POSTGRESQL",
     configured: Boolean(process.env[provider.envKey]?.trim()),
     canRead: true,
-    canWrite: true,
+    canWrite: false,
   }));
 
   return res.status(200).json({
@@ -157,10 +157,10 @@ router.get("/:providerId/tables/:schema/:table/columns", async (req, res) => {
   try {
     adapter = provider.createAdapter();
     const result = await adapter.query(`
-      SELECT column_name AS name,
-             data_type AS "dataType",
-             is_nullable = 'YES' AS nullable,
-             column_default AS "defaultValue",
+      SELECT c.column_name AS name,
+             c.data_type AS "dataType",
+             c.is_nullable = 'YES' AS nullable,
+             c.column_default AS "defaultValue",
              CASE WHEN pk.column_name IS NULL THEN false ELSE true END AS "primaryKey"
       FROM information_schema.columns c
       LEFT JOIN (
