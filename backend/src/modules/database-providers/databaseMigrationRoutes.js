@@ -109,18 +109,29 @@ router.post("/:providerId/migrate/sqlite", async (req, res, next) => {
       outcome: "FAILURE",
       metadata: { providerId, errorCode: error?.code || "MIGRATION_FAILED" },
     });
-    if (["TABLE_SELECTION_REQUIRED", "INVALID_TABLE_SELECTION", "UNKNOWN_SOURCE_TABLE", "TABLE_DEPENDENCIES_REQUIRED"].includes(error?.code)) {
+    if (["TABLE_SELECTION_REQUIRED", "INVALID_TABLE_SELECTION", "UNKNOWN_SOURCE_TABLE"].includes(error?.code)) {
       return res.status(400).json({
         success: false,
-        message: error.code === "TABLE_DEPENDENCIES_REQUIRED"
-          ? "Select the referenced parent tables too, or remove the dependent child tables from your selection."
-          : error.code === "TABLE_SELECTION_REQUIRED"
-            ? "Select at least one source table to migrate."
-            : error.code === "UNKNOWN_SOURCE_TABLE"
-              ? "One or more selected tables are not present in the SQLite source."
-              : "The selected table list is invalid.",
+        message: error.code === "TABLE_SELECTION_REQUIRED"
+          ? "Select at least one source table to migrate."
+          : error.code === "UNKNOWN_SOURCE_TABLE"
+            ? "One or more selected tables are not present in the SQLite source."
+            : "The selected table list is invalid.",
         code: error.code,
         data: { details: error.details || [] },
+      });
+    }
+    if ([
+      "EXISTING_TABLE_SCHEMA_MISMATCH",
+      "EXISTING_TABLE_ROW_COUNT_MISMATCH",
+      "EXISTING_TABLE_PRIMARY_KEY_REQUIRED",
+      "EXISTING_TABLE_PRIMARY_KEY_MISMATCH",
+    ].includes(error?.code)) {
+      return res.status(409).json({
+        success: false,
+        message: "An existing destination table does not safely match the SQLite source. It was preserved and no data was overwritten.",
+        code: error.code,
+        data: { details: error.details || {} },
       });
     }
     if (error?.code === "DESTINATION_NOT_EMPTY") {
