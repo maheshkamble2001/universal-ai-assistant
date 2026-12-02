@@ -3,7 +3,7 @@ const MATH_PATTERN = /^\s*(-?\d+(?:\.\d+)?)\s*([+*/-])\s*(-?\d+(?:\.\d+)?)\s*[?=
 
 function getLanguage(message, requested) {
   if (["mr", "hi", "en"].includes(requested)) return requested;
-  if (/[\\u0900-\\u097F]/u.test(message)) return "mr";
+  if (/[\u0900-\u097F]/u.test(message)) return "mr";
   return "en";
 }
 
