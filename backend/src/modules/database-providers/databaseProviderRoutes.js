@@ -1,5 +1,6 @@
 import express from "express";
-import { stat } from "node:fs/promises";
+import { stat, statfs } from "node:fs/promises";
+import { dirname } from "node:path";
 import db from "../../config/database.js";
 import authMiddleware from "../../middleware/authMiddleware.js";
 import { createNeonPostgresAdapter } from "./adapters/neonPostgresAdapter.js";
@@ -190,14 +191,20 @@ router.get("/storage", async (req, res) => {
         throw error;
       }
     };
-    const [fileSizeBytes, walSizeBytes, shmSizeBytes] = await Promise.all([
+    const [fileSizeBytes, walSizeBytes, shmSizeBytes, filesystem] = await Promise.all([
       readFileSize(databasePath),
       readFileSize(`${databasePath}-wal`),
       readFileSize(`${databasePath}-shm`),
+      statfs(dirname(databasePath)),
     ]);
     const pageCount = Number(db.pragma("page_count", { simple: true }));
     const pageSize = Number(db.pragma("page_size", { simple: true }));
     const freePages = Number(db.pragma("freelist_count", { simple: true }));
+    const filesystemTotalBytes = Number(filesystem.blocks) * Number(filesystem.bsize);
+    const filesystemAvailableBytes = Number(filesystem.bavail) * Number(filesystem.bsize);
+    const filesystemUsedPercent = filesystemTotalBytes > 0
+      ? Number((((filesystemTotalBytes - filesystemAvailableBytes) / filesystemTotalBytes) * 100).toFixed(1))
+      : null;
     const sqlite = {
       provider: "sqlite",
       name: "SQLite (Primary)",
@@ -210,7 +217,10 @@ router.get("/storage", async (req, res) => {
       freePages,
       quotaBytes: null,
       availableBytes: null,
-      quotaStatus: "LOCAL_FILESYSTEM_LIMIT_NOT_CONFIGURED",
+      filesystemTotalBytes,
+      filesystemAvailableBytes,
+      filesystemUsedPercent,
+      quotaStatus: "SHARED_LOCAL_FILESYSTEM",
       checkedAt: new Date().toISOString(),
     };
     const postgres = await Promise.all(postgresStorageProviders.map(readPostgresStorage));
