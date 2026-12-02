@@ -93,7 +93,7 @@ function buildForeignKey(table, foreignKey, suffix) {
 }
 
 async function countTargetTables(adapter) {
-  const result = await transaction.query(`
+  const result = await adapter.query(`
     SELECT table_name FROM information_schema.tables
     WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
       AND table_name NOT LIKE 'pg_%'
