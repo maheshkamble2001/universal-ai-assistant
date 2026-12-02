@@ -541,6 +541,33 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     suppressed_at: { type: DataTypes.TEXT, allowNull: true },
   });
 
+  const GroundingReportSchedule = defineModel(supabase, "GroundingReportSchedule", "grounding_report_schedules", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    name: { type: DataTypes.TEXT, allowNull: false },
+    frequency: { type: DataTypes.TEXT, allowNull: false },
+    run_at_utc: { type: DataTypes.TEXT, allowNull: false },
+    day_of_week: { type: DataTypes.INTEGER, allowNull: true },
+    day_of_month: { type: DataTypes.INTEGER, allowNull: true },
+    is_enabled: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    next_run_at: { type: DataTypes.TEXT, allowNull: false },
+    last_run_at: { type: DataTypes.TEXT, allowNull: true },
+    created_by: { type: DataTypes.INTEGER, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+    notify_in_app: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+  });
+
+  const GroundingReportRun = defineModel(supabase, "GroundingReportRun", "grounding_report_runs", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    schedule_id: { type: DataTypes.INTEGER, allowNull: false },
+    period_start: { type: DataTypes.TEXT, allowNull: false },
+    period_end: { type: DataTypes.TEXT, allowNull: false },
+    report_json: { type: DataTypes.TEXT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
+  GroundingReportSchedule.hasMany(GroundingReportRun, { foreignKey: "schedule_id", as: "runs" });
+  GroundingReportRun.belongsTo(GroundingReportSchedule, { foreignKey: "schedule_id", as: "schedule" });
   ApprovalRequest.hasMany(ApprovalEvent, { foreignKey: "approval_request_id", as: "events" });
   ApprovalEvent.belongsTo(ApprovalRequest, { foreignKey: "approval_request_id", as: "request" });
   KnowledgeDocument.hasMany(KnowledgeDocumentVersion, { foreignKey: "document_id", as: "versions" });
@@ -592,6 +619,8 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
       AdminNotification,
       AdminNotificationPreference,
       AdminNotificationOutbox,
+      GroundingReportSchedule,
+      GroundingReportRun,
     }),
   });
 
