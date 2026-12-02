@@ -1,7 +1,6 @@
 import db from "../../config/database.js";
 import {
   buildCreateTableSql,
-  buildForeignKeySql,
   mapSqliteType,
   mapSqliteRowValues,
 } from "./sqlitePostgresSchemaBuilder.js";
@@ -108,7 +107,6 @@ export function inspectSqliteMigrationSchema() {
 
 const buildCreateTable = buildCreateTableSql;
 
-const buildForeignKey = (table, foreignKey) => buildForeignKeySql(table, foreignKey);
 
 async function countTargetTables(adapter) {
   const result = await adapter.query(`
@@ -133,18 +131,10 @@ export function selectMigrationTables(schema, selectedTableNames) {
   if (unknown.length) {
     throw Object.assign(new Error("UNKNOWN_SOURCE_TABLE"), { code: "UNKNOWN_SOURCE_TABLE", details: unknown });
   }
-  const selected = requested.map((name) => byName.get(name));
-  const selectedNames = new Set(requested);
-  const dependencies = selected.flatMap((table) => table.foreignKeys
-    .filter((fk) => !selectedNames.has(fk.table))
-    .map((fk) => ({ table: table.name, requires: fk.table })));
-  if (dependencies.length) {
-    throw Object.assign(new Error("TABLE_DEPENDENCIES_REQUIRED"), {
-      code: "TABLE_DEPENDENCIES_REQUIRED",
-      details: dependencies,
-    });
-  }
-  return selected;
+
+  // Relationships are intentionally managed by Sequelize, not PostgreSQL FK constraints.
+  // A selected child table can therefore be migrated independently of its parent table.
+  return requested.map((name) => byName.get(name));
 }
 
 export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProgress = () => {}, selectedTables } = {}) {
@@ -160,12 +150,39 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
       details: unsupportedTables,
     });
   }
-  const existing = await countTargetTables(adapter);
-  if (existing.length) {
-    throw Object.assign(new Error("DESTINATION_NOT_EMPTY"), {
-      code: "DESTINATION_NOT_EMPTY",
-      details: existing.map((table) => table.table_name),
-    });
+  const existingRows = await countTargetTables(adapter);
+  const existingNames = new Set(existingRows.map((table) => table.table_name));
+  const existingTableNames = new Set();
+  const sourceRowCounts = new Map();
+
+  // Existing destination tables are preserved. Reuse them only when their
+  // source columns and row counts match; never overwrite or re-copy their rows.
+  for (const table of schema) {
+    const sourceCount = Number(db.prepare(`SELECT COUNT(*) AS count FROM ${quote(table.name)}`).get().count);
+    sourceRowCounts.set(table.name, sourceCount);
+    if (!existingNames.has(table.name)) continue;
+
+    const columnResult = await adapter.query(
+      `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position`,
+      [table.name],
+    );
+    const targetColumns = new Set((columnResult.rows || []).map((row) => row.column_name));
+    const missingColumns = table.columns.map((column) => column.name).filter((name) => !targetColumns.has(name));
+    if (missingColumns.length) {
+      throw Object.assign(new Error(`EXISTING_TABLE_SCHEMA_MISMATCH:${table.name}`), {
+        code: "EXISTING_TABLE_SCHEMA_MISMATCH",
+        details: { table: table.name, missingColumns },
+      });
+    }
+    const targetCount = await adapter.query(`SELECT COUNT(*)::bigint AS count FROM ${quote("public")}.${quote(table.name)}`);
+    const destinationCount = Number(targetCount.rows?.[0]?.count || 0);
+    if (destinationCount !== sourceCount) {
+      throw Object.assign(new Error(`EXISTING_TABLE_ROW_COUNT_MISMATCH:${table.name}`), {
+        code: "EXISTING_TABLE_ROW_COUNT_MISMATCH",
+        details: { table: table.name, sourceRows: sourceCount, destinationRows: destinationCount },
+      });
+    }
+    existingTableNames.add(table.name);
   }
 
   if (typeof adapter.withTransaction !== "function") {
@@ -181,25 +198,18 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
       migrationPhase = "CREATE_TABLES";
       for (const table of schema) {
         migrationTable = table.name;
-        await transaction.query(buildCreateTable(table));
-      onProgress({ phase: "CREATE_TABLES", table: table.name });
-    }
-
-      migrationPhase = "CREATE_FOREIGN_KEYS";
-      for (const table of schema) {
-        migrationTable = table.name;
-        const fkGroups = [...new Map(table.foreignKeys.map((fk) => [fk.id, fk])).values()];
-      for (const fk of fkGroups) {
-        if (!schema.some((candidate) => candidate.name === fk.table)) {
-          throw Object.assign(new Error(`FOREIGN_KEY_TARGET_MISSING:${fk.table}`), { code: "FOREIGN_KEY_TARGET_MISSING" });
+        if (!existingTableNames.has(table.name)) {
+          await transaction.query(buildCreateTable(table));
         }
-        await transaction.query(buildForeignKey(table, fk, fk.id));
+        onProgress({ phase: "CREATE_TABLES", table: table.name, reusedExisting: existingTableNames.has(table.name) });
       }
-    }
+
+      // No database-level foreign keys are created. Sequelize owns associations.
 
       migrationPhase = "CREATE_INDEXES";
       for (const table of schema) {
         migrationTable = table.name;
+        if (existingTableNames.has(table.name)) continue;
         for (const index of table.indexes) {
         const name = `idx_${table.name}_${index.name}`.slice(0,63);
         const predicate = index.where ? ` WHERE ${index.where}` : "";
@@ -207,12 +217,21 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
       }
     }
 
-    // Foreign keys are deferred until commit so child rows can be copied before parent rows.
       migrationPhase = "COPY_DATA";
-      await transaction.query("SET CONSTRAINTS ALL DEFERRED");
 
       for (const table of schema) {
         migrationTable = table.name;
+        if (existingTableNames.has(table.name)) {
+          const verifiedRows = sourceRowCounts.get(table.name);
+          results.push({
+            table: table.name,
+            sourceRows: verifiedRows,
+            destinationRows: verifiedRows,
+            status: "REUSED_EXISTING_VERIFIED",
+          });
+          onProgress({ phase: "COPY_DATA", table: table.name, skipped: true, reason: "ALREADY_EXISTS_AND_VERIFIED" });
+          continue;
+        }
         const columns = table.columns.map((column) => column.name);
       const select = db.prepare(`SELECT ${columns.map(quote).join(", ")} FROM ${quote(table.name)}`);
       const insertSql = `INSERT INTO ${quote("public")}.${quote(table.name)} (${columns.map(quote).join(", ")}) VALUES (${columns.map((_, index) => `$${index + 1}`).join(", ")})`;
@@ -251,7 +270,15 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
       onProgress({ phase: "COPY_DATA", table: table.name, copiedRows: copied });
     }
 
-      return { status: "COMPLETED", tableCount: results.length, totalRows: results.reduce((sum, item) => sum + item.sourceRows, 0), tables: results };
+      return {
+        status: "COMPLETED",
+        tableCount: results.length,
+        totalRows: results.reduce((sum, item) => sum + item.sourceRows, 0),
+        createdTableCount: results.filter((item) => item.status === "VERIFIED").length,
+        reusedTableCount: results.filter((item) => item.status === "REUSED_EXISTING_VERIFIED").length,
+        relationships: "MANAGED_BY_SEQUELIZE_NO_DATABASE_FOREIGN_KEYS",
+        tables: results,
+      };
     } catch (error) {
       error.migrationPhase = migrationPhase;
       error.migrationTable = migrationTable;
