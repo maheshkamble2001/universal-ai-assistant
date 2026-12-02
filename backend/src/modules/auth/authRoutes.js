@@ -1,6 +1,7 @@
 
 import express from "express";
 import rateLimit from "express-rate-limit";
+import { Op } from "sequelize";
 import { register, login, logout } from "./authController.js";
 import authMiddleware from "../../middleware/authMiddleware.js";
 import { getApplicationModels } from "../../database/models/applicationModels.js";
@@ -98,7 +99,7 @@ router.post("/sessions/revoke-others", sessionManagementLimiter, authMiddleware,
           where: {
             user_id: req.user.id,
             is_active: 1,
-            id: { [AuthSession.sequelize.constructor.Op?.ne || Symbol.for("sequelize.op.ne")]: req.user.sessionId },
+            id: { [Op.ne]: req.user.sessionId },
           },
           transaction,
         },
