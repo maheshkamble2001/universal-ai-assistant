@@ -7,16 +7,19 @@ const DATABASE_CONFIG = Object.freeze({
     envKey: "NEON_DATABASE_URL",
     label: "Neon PostgreSQL",
     sslMode: "verify-full",
+    caEnvKey: "NEON_CA_CERT_PATH",
   },
   prisma: {
     envKey: "PRISMA_DATABASE_URL",
     label: "Prisma PostgreSQL",
     sslMode: "require",
+    caEnvKey: "PRISMA_CA_CERT_PATH",
   },
   supabase: {
     envKey: "SUPABASE_DATABASE_URL",
     label: "Supabase PostgreSQL",
     sslMode: "require",
+    caEnvKey: "SUPABASE_CA_CERT_PATH",
   },
 });
 
@@ -56,8 +59,8 @@ function getConnectionUrl(key, config) {
   return parsed.toString();
 }
 
-function getSupabaseSslOptions() {
-  const caPath = process.env.SUPABASE_CA_CERT_PATH?.trim();
+function getDatabaseSslOptions(key, config) {
+  const caPath = process.env[config.caEnvKey]?.trim();
   if (!caPath) return undefined;
 
   const absolutePath = isAbsolute(caPath) ? caPath : resolve(process.cwd(), caPath);
@@ -66,18 +69,20 @@ function getSupabaseSslOptions() {
     ca = readFileSync(absolutePath, "utf8");
   } catch {
     throw Object.assign(
-      new Error("Supabase CA certificate could not be read."),
-      { code: "SUPABASE_CA_CERT_UNREADABLE" },
+      new Error(`${config.caEnvKey} certificate file could not be read.`),
+      { code: "DATABASE_CA_CERT_UNREADABLE", database: key, envKey: config.caEnvKey },
     );
   }
 
   if (!ca.includes("-----BEGIN CERTIFICATE-----")) {
     throw Object.assign(
-      new Error("Supabase CA certificate is not a valid PEM certificate."),
-      { code: "SUPABASE_CA_CERT_INVALID" },
+      new Error(`${config.caEnvKey} must point to a PEM-encoded CA certificate.`),
+      { code: "DATABASE_CA_CERT_INVALID", database: key, envKey: config.caEnvKey },
     );
   }
 
+  // Keep certificate and hostname verification enabled. The supplied CA must
+  // be the trusted root/intermediate that signed the database server chain.
   return { require: true, rejectUnauthorized: true, ca };
 }
 
@@ -119,22 +124,21 @@ export function getDatabaseConnection(databaseKey) {
     },
   };
 
-  // If a Supabase CA certificate is supplied, use strict certificate
-  // verification. Remove URL SSL parameters because pg's URL parser can
-  // otherwise override the explicit CA configuration.
-  if (key === "supabase" && process.env.SUPABASE_CA_CERT_PATH?.trim()) {
+  const sslOptions = getDatabaseSslOptions(key, config);
+  let connectionUrl = url;
+
+  if (sslOptions) {
+    // pg-connection-string URL SSL settings can override dialectOptions.ssl.
+    // Remove only URL SSL parameters and pass the trusted CA explicitly.
     const parsed = new URL(url);
-    parsed.searchParams.delete("sslmode");
-    parsed.searchParams.delete("sslrootcert");
-    parsed.searchParams.delete("sslcert");
-    parsed.searchParams.delete("sslkey");
-    options.dialectOptions = { ssl: getSupabaseSslOptions() };
-    const sequelize = new Sequelize(parsed.toString(), options);
-    connections.set(key, sequelize);
-    return sequelize;
+    for (const parameter of ["sslmode", "sslrootcert", "sslcert", "sslkey"]) {
+      parsed.searchParams.delete(parameter);
+    }
+    connectionUrl = parsed.toString();
+    options.dialectOptions = { ssl: sslOptions };
   }
 
-  const sequelize = new Sequelize(url, options);
+  const sequelize = new Sequelize(connectionUrl, options);
   connections.set(key, sequelize);
   return sequelize;
 }
