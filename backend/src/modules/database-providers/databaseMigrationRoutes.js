@@ -81,8 +81,10 @@ router.post("/:providerId/migrate/sqlite", async (req, res, next) => {
   let adapter;
   try {
     adapter = provider.createAdapter();
+    const selectedTables = req.body?.selectedTables;
     const result = await migrateSqliteToPostgres(adapter, {
       batchSize: 250,
+      selectedTables,
       onProgress: (progress) => console.info("[database-migration]", progress),
     });
     recordAuditEvent({
@@ -91,7 +93,7 @@ router.post("/:providerId/migrate/sqlite", async (req, res, next) => {
       entityType: "DATABASE",
       entityId: providerId,
       outcome: "SUCCESS",
-      metadata: { providerId, tableCount: result.tableCount, totalRows: result.totalRows },
+      metadata: { providerId, tableCount: result.tableCount, totalRows: result.totalRows, selectedTables },
     });
     return res.status(200).json({
       success: true,
@@ -107,6 +109,20 @@ router.post("/:providerId/migrate/sqlite", async (req, res, next) => {
       outcome: "FAILURE",
       metadata: { providerId, errorCode: error?.code || "MIGRATION_FAILED" },
     });
+    if (["TABLE_SELECTION_REQUIRED", "INVALID_TABLE_SELECTION", "UNKNOWN_SOURCE_TABLE", "TABLE_DEPENDENCIES_REQUIRED"].includes(error?.code)) {
+      return res.status(400).json({
+        success: false,
+        message: error.code === "TABLE_DEPENDENCIES_REQUIRED"
+          ? "Select the referenced parent tables too, or remove the dependent child tables from your selection."
+          : error.code === "TABLE_SELECTION_REQUIRED"
+            ? "Select at least one source table to migrate."
+            : error.code === "UNKNOWN_SOURCE_TABLE"
+              ? "One or more selected tables are not present in the SQLite source."
+              : "The selected table list is invalid.",
+        code: error.code,
+        data: { details: error.details || [] },
+      });
+    }
     if (error?.code === "DESTINATION_NOT_EMPTY") {
       return res.status(409).json({
         success: false,
