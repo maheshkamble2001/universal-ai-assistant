@@ -326,7 +326,7 @@ router.post("/:providerId/operations/execute", async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: `${normalized.operation.replaceAll("_", " ")} completed successfully.`,
-      data: { providerId, schema: normalized.schema, table: normalized.table, operation: normalized.operation, approvalRequestId: approval.requestId },
+      data: { providerId, schema: normalized.schema, table: normalized.table, operation: normalized.operation },
     });
   } catch (error) {
     recordAuditEvent({
