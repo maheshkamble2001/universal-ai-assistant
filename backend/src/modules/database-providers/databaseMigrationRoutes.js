@@ -117,6 +117,14 @@ router.post("/:providerId/migrate/sqlite", async (req, res, next) => {
     if (error?.code === "TRANSACTION_SUPPORT_REQUIRED") {
       return res.status(500).json({ success: false, message: "Destination adapter does not support safe transactional migration." });
     }
+    if (error?.code === "UNSUPPORTED_SQLITE_FEATURES") {
+      return res.status(422).json({
+        success: false,
+        message: "Migration stopped because some SQLite schema features are not yet supported. No destination changes were committed.",
+        code: error.code,
+        data: { unsupportedTables: error.details || [] },
+      });
+    }
     return res.status(500).json({
       success: false,
       message: "SQLite migration failed. The destination transaction was rolled back; existing destination data was not overwritten.",
