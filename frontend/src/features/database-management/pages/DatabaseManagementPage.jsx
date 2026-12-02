@@ -64,6 +64,7 @@ export default function DatabaseManagementPage() {
   const location = useLocation();
   const section = sections[location.pathname] || sections["/admin/databases"];
   const [health, setHealth] = useState([]);
+  const [storage, setStorage] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -82,6 +83,12 @@ export default function DatabaseManagementPage() {
       }
     }));
     setHealth(results);
+    try {
+      const storageResult = await apiRequest("/database-providers/storage");
+      setStorage(storageResult?.data?.databases || []);
+    } catch {
+      setStorage([]);
+    }
     setLoading(false);
   }, []);
 
@@ -117,9 +124,31 @@ export default function DatabaseManagementPage() {
       )}
       {location.pathname === "/admin/databases/inventory" && <DatabaseTable rows={allDatabases} />}
       {location.pathname === "/admin/databases/storage" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {allDatabases.map((item) => <article key={item.id} className="rounded-2xl border border-border bg-card/90 p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold text-foreground">{item.name}</h2><p className="mt-1 text-xs text-muted-foreground">{item.type}</p></div><StatusPill status={item.status || "ERROR"} /></div><p className="mt-4 text-sm font-medium text-foreground">Storage usage not available</p><p className="mt-1 text-xs leading-5 text-muted-foreground">A verified capacity/usage metric is not currently exposed for this database provider. No estimate is displayed.</p></article>)}
-        </div>
+        <>
+          <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <Metric label="Databases monitored" value={storage.length || "—"} hint="SQLite + configured PostgreSQL providers" />
+            <Metric label="Known database usage" value={formatBytes(storage.reduce((sum, item) => sum + (Number(item.usedBytes) || 0), 0))} hint="Sum of available actual database sizes" />
+            <Metric label="Configured quotas" value={storage.filter((item) => Number.isFinite(item.quotaBytes)).length} hint="Provider limits verified and reported" />
+            <Metric label="Last checked" value={storage[0]?.checkedAt ? new Date(storage[0].checkedAt).toLocaleTimeString() : "—"} hint="Refresh status to update metrics" />
+          </section>
+          <div className="grid gap-4 md:grid-cols-2">
+            {storage.map((item) => (
+              <article key={item.provider} className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold text-foreground">{item.name}</h2><p className="mt-1 text-xs text-muted-foreground">{item.database || (item.provider === "sqlite" ? "Primary application database" : "External PostgreSQL database")}</p></div><StatusPill status={item.status || "ERROR"} /></div>
+                <div className="mt-5 grid grid-cols-2 gap-4">
+                  <div><p className="text-xs text-muted-foreground">Used</p><p className="mt-1 text-xl font-bold tabular-nums text-foreground">{item.usedBytes != null ? formatBytes(item.usedBytes) : "—"}</p></div>
+                  <div><p className="text-xs text-muted-foreground">Plan / Storage limit</p><p className="mt-1 text-xl font-bold tabular-nums text-foreground">{item.quotaBytes != null ? formatBytes(item.quotaBytes) : "Not available"}</p></div>
+                  <div><p className="text-xs text-muted-foreground">Available</p><p className="mt-1 font-semibold text-foreground">{item.availableBytes != null ? formatBytes(item.availableBytes) : "Not available"}</p></div>
+                  <div><p className="text-xs text-muted-foreground">Usage</p><p className="mt-1 font-semibold text-foreground">{item.quotaBytes > 0 && item.usedBytes != null ? `${((item.usedBytes / item.quotaBytes) * 100).toFixed(1)}%` : "Not available"}</p></div>
+                </div>
+                {item.provider === "sqlite" && <p className="mt-4 text-xs leading-5 text-muted-foreground">Used includes the SQLite database, WAL and shared-memory files. No local disk quota is configured.</p>}
+                {item.provider !== "sqlite" && item.usedBytes != null && <p className="mt-4 text-xs leading-5 text-muted-foreground">Actual database size from PostgreSQL. Provider plan quota is not exposed by this SQL connection and is not estimated.</p>}
+                {item.status === "NOT_CONFIGURED" && <p className="mt-3 text-xs text-muted-foreground">Configure this provider before its storage can be measured.</p>}
+                {item.status === "NOT_REACHABLE" && <p className="mt-3 text-xs text-muted-foreground">Storage could not be read. Check provider connection health.</p>}
+              </article>
+            ))}
+          </div>
+        </>
       )}
       {location.pathname === "/admin/databases/performance" && <DatabaseTable rows={allDatabases} showPerformance />}
       {location.pathname === "/admin/databases/migration" && (
@@ -135,6 +164,16 @@ export default function DatabaseManagementPage() {
       <p className="text-xs leading-5 text-muted-foreground">Storage capacity and used-space values are intentionally not inferred from connection health. Database credentials and full connection strings are never displayed in this management UI.</p>
     </AdminPageContainer>
   );
+}
+
+function formatBytes(value) {
+  if (!Number.isFinite(value)) return "—";
+  if (value < 1024) return `${value} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let size = value / 1024;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
+  return `${size.toFixed(2)} ${units[unit]}`;
 }
 
 function DatabaseTable({ rows, showPerformance = false }) {
