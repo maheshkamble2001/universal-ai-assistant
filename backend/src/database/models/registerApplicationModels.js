@@ -14,6 +14,10 @@ function defineModel(connection, modelName, tableName, attributes) {
   });
 }
 
+// A server process should register each database's models only once.
+// The tuple check prevents accidentally reusing a registry with mixed DBs.
+const registeredModelSets = new WeakMap();
+
 /**
  * Registers the existing application models against their owning databases.
  *
@@ -25,6 +29,14 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
   assertSequelizeInstance(neon, "neon");
   assertSequelizeInstance(prisma, "prisma");
   assertSequelizeInstance(supabase, "supabase");
+
+  const existing = registeredModelSets.get(neon);
+  if (existing) {
+    if (existing.connections.prisma !== prisma || existing.connections.supabase !== supabase) {
+      throw new Error("Application models are already registered with different database connections.");
+    }
+    return existing.models;
+  }
 
   // Neon: identity, authorization, sessions and workspaces.
   const User = defineModel(neon, "User", "users", {
@@ -329,7 +341,7 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
   Conversation.hasMany(Message, { foreignKey: "conversation_id", as: "messages" });
   Message.belongsTo(Conversation, { foreignKey: "conversation_id", as: "conversation" });
 
-  return Object.freeze({
+  const models = Object.freeze({
     neon: Object.freeze({ User, Role, Permission, RolePermission, Workspace, WorkspaceMember, AuthSession }),
     prisma: Object.freeze({
       AIProvider,
@@ -345,6 +357,12 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     }),
     supabase: Object.freeze({ Conversation, Message }),
   });
+
+  registeredModelSets.set(neon, {
+    connections: { prisma, supabase },
+    models,
+  });
+  return models;
 }
 
 export default registerApplicationModels;
