@@ -30,6 +30,7 @@ const UserSettingsPage = lazy(() => import("../features/user-settings/pages/User
 const ManagementUtilitiesPage = lazy(() => import("../features/management-utilities/pages/ManagementUtilitiesPage"));
 const ProviderRegistryPage = lazy(() => import("../features/provider-registry/pages/ProviderRegistryPage"));
 const ProviderVersionDetailsPage = lazy(() => import("../features/provider-registry/pages/ProviderVersionDetailsPage"));
+const DatabaseManagementPage = lazy(() => import("../features/database-management/pages/DatabaseManagementPage"));
 
 function AdminAccessRoute() {
   return (
@@ -61,6 +62,12 @@ export default function AppRoutes() {
           <Route path="ai-providers" element={<ProviderRegistryPage />} />
           <Route path="ai-providers/:providerId/versions/:versionId" element={<ProviderVersionDetailsPage />} />
           <Route path="provider-setups" element={<ProviderSetupsPage />} />
+          <Route path="databases" element={<DatabaseManagementPage />} />
+          <Route path="databases/inventory" element={<DatabaseManagementPage />} />
+          <Route path="databases/storage" element={<DatabaseManagementPage />} />
+          <Route path="databases/performance" element={<DatabaseManagementPage />} />
+          <Route path="databases/migration" element={<DatabaseManagementPage />} />
+          <Route path="databases/migration-history" element={<DatabaseManagementPage />} />
           <Route path="ai-profiles" element={<AIProfilesPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
           <Route path="roles" element={<RolesPermissionsPage />} />
