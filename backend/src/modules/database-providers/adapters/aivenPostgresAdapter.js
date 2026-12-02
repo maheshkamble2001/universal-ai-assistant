@@ -1,3 +1,4 @@
+import { withPoolTransaction } from "./postgresTransaction.js";
 import { readFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import pg from "pg";
@@ -93,6 +94,11 @@ export function createAivenPostgresAdapter({
         });
       }
       return pool.query(sql, values);
+    },
+
+    async withTransaction(callback) {
+      if (closed) throw new Error("Database adapter is closed.");
+      return withPoolTransaction(pool, callback);
     },
 
     async healthCheck() {
