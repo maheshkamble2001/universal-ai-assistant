@@ -317,6 +317,19 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
   AIProvider.hasMany(AIProfile, { foreignKey: "provider_id", as: "profiles" });
   AIProfile.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
 
+  // Supabase PostgreSQL: audit history is stored independently from
+  // Neon identity and is linked by scalar actor_user_id only.
+  const AuditLog = defineModel(supabase, "AuditLog", "audit_logs", {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    actor_user_id: { type: DataTypes.INTEGER, allowNull: true },
+    action: { type: DataTypes.TEXT, allowNull: false },
+    entity_type: { type: DataTypes.TEXT, allowNull: false },
+    entity_id: { type: DataTypes.TEXT, allowNull: true },
+    outcome: { type: DataTypes.TEXT, allowNull: false, defaultValue: "SUCCESS" },
+    metadata_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+
   // Supabase PostgreSQL: conversations and messages. user_id/profile_id remain
   // external IDs (Neon/Prisma respectively); only conversation_id is local.
   const Conversation = defineModel(supabase, "Conversation", "conversations", {
@@ -355,7 +368,7 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
       ProviderRegistryReference,
       ProviderRegistryRegenerationRun,
     }),
-    supabase: Object.freeze({ Conversation, Message }),
+    supabase: Object.freeze({ Conversation, Message, AuditLog }),
   });
 
   registeredModelSets.set(neon, {
