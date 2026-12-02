@@ -1646,13 +1646,13 @@ router.patch(
 router.get(
   "/requests",
   requirePermission("requests.review"),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       const parsed = parseApprovalPayload(approvalListQuerySchema, req.query);
       if (!parsed.success) {
         throw new BadRequestError("Invalid request queue query.", parsed.details);
       }
-      const result = getApprovalRequests({ requester: req.user, ...parsed.data });
+      const result = await getApprovalRequests({ requester: req.user, ...parsed.data });
       return res.status(200).json({
         success: true,
         message: "Admin request queue retrieved successfully.",
