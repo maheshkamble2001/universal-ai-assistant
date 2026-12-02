@@ -113,7 +113,7 @@ export default function DatabaseManagementPage() {
             <Metric label="Database providers" value={allDatabases.length} hint="Primary + external providers" />
             <Metric label="Connected external" value={loading ? "—" : connected} hint="Live health checks" />
             <Metric label="Configured external" value={loading ? "—" : configured} hint="Based on provider configuration" />
-            <Metric label="Storage metrics" value="Unavailable" hint="Provider usage APIs not integrated yet" />
+            <Metric label="Storage metrics" value={storage.length ? "Live" : "—"} hint="Actual database sizes + local disk capacity" />
           </section>
           <div className="grid gap-4 xl:grid-cols-2">
             <InfoPanel title="Database inventory">View the primary SQLite database and configured cloud database providers, including their current connection status.</InfoPanel>
@@ -136,13 +136,19 @@ export default function DatabaseManagementPage() {
               <article key={item.provider} className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold text-foreground">{item.name}</h2><p className="mt-1 text-xs text-muted-foreground">{item.database || (item.provider === "sqlite" ? "Primary application database" : "External PostgreSQL database")}</p></div><StatusPill status={item.status || "ERROR"} /></div>
                 <div className="mt-5 grid grid-cols-2 gap-4">
-                  <div><p className="text-xs text-muted-foreground">Used</p><p className="mt-1 text-xl font-bold tabular-nums text-foreground">{item.usedBytes != null ? formatBytes(item.usedBytes) : "—"}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Plan / Storage limit</p><p className="mt-1 text-xl font-bold tabular-nums text-foreground">{item.quotaBytes != null ? formatBytes(item.quotaBytes) : "Not available"}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Available</p><p className="mt-1 font-semibold text-foreground">{item.availableBytes != null ? formatBytes(item.availableBytes) : "Not available"}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Usage</p><p className="mt-1 font-semibold text-foreground">{item.quotaBytes > 0 && item.usedBytes != null ? `${((item.usedBytes / item.quotaBytes) * 100).toFixed(1)}%` : "Not available"}</p></div>
+                  <div><p className="text-xs text-muted-foreground">Database used</p><p className="mt-1 text-xl font-bold tabular-nums text-foreground">{item.usedBytes != null ? formatBytes(item.usedBytes) : "—"}</p></div>
+                  <div><p className="text-xs text-muted-foreground">{item.provider === "sqlite" ? "Local disk total" : "Plan / Storage limit"}</p><p className="mt-1 text-xl font-bold tabular-nums text-foreground">{item.provider === "sqlite" ? formatBytes(item.filesystemTotalBytes) : item.quotaBytes != null ? formatBytes(item.quotaBytes) : "Not available"}</p></div>
+                  <div><p className="text-xs text-muted-foreground">{item.provider === "sqlite" ? "Local disk available" : "Available"}</p><p className="mt-1 font-semibold text-foreground">{item.provider === "sqlite" ? formatBytes(item.filesystemAvailableBytes) : item.availableBytes != null ? formatBytes(item.availableBytes) : "Not available"}</p></div>
+                  <div><p className="text-xs text-muted-foreground">{item.provider === "sqlite" ? "Overall disk used" : "Database usage"}</p><p className="mt-1 font-semibold text-foreground">{item.quotaBytes > 0 && item.usedBytes != null ? `${((item.usedBytes / item.quotaBytes) * 100).toFixed(1)}%` : item.filesystemUsedPercent != null ? `${item.filesystemUsedPercent}%` : "Not available"}</p></div>
                 </div>
-                {item.provider === "sqlite" && <p className="mt-4 text-xs leading-5 text-muted-foreground">Used includes the SQLite database, WAL and shared-memory files. No local disk quota is configured.</p>}
-                {item.provider !== "sqlite" && item.usedBytes != null && <p className="mt-4 text-xs leading-5 text-muted-foreground">Actual database size from PostgreSQL. Provider plan quota is not exposed by this SQL connection and is not estimated.</p>}
+                {(item.quotaBytes > 0 && item.usedBytes != null || item.filesystemUsedPercent != null) && (
+                  <div className="mt-4">
+                    <div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>{item.provider === "sqlite" ? "Filesystem capacity used" : "Plan quota used"}</span><span>{item.quotaBytes > 0 && item.usedBytes != null ? `${((item.usedBytes / item.quotaBytes) * 100).toFixed(1)}%` : `${item.filesystemUsedPercent}%`}</span></div>
+                    <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, item.quotaBytes > 0 && item.usedBytes != null ? (item.usedBytes / item.quotaBytes) * 100 : item.filesystemUsedPercent)}%` }} /></div>
+                  </div>
+                )}
+                {item.provider === "sqlite" && <p className="mt-4 text-xs leading-5 text-muted-foreground">Database used includes the SQLite database, WAL and shared-memory files. Disk capacity/free space is for the whole drive or mounted filesystem shared by other files; its percentage is not SQLite-only.</p>}
+                {item.provider !== "sqlite" && item.usedBytes != null && <p className="mt-4 text-xs leading-5 text-muted-foreground">Actual database size from PostgreSQL. Provider plan quota and remaining cloud storage are not exposed by this SQL connection, so percentage is shown only when a verified quota is available.</p>}
                 {item.status === "NOT_CONFIGURED" && <p className="mt-3 text-xs text-muted-foreground">Configure this provider before its storage can be measured.</p>}
                 {item.status === "NOT_REACHABLE" && <p className="mt-3 text-xs text-muted-foreground">Storage could not be read. Check provider connection health.</p>}
               </article>
