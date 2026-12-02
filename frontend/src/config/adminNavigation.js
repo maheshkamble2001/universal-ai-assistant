@@ -136,6 +136,17 @@ export const adminNavigation = [
     ],
   },
   {
+    id: "database-management", label: "Database Management", icon: "▤",
+    children: [
+      { id: "database-overview", label: "Overview", path: "/admin/databases", pageTitle: "Database Overview" },
+      { id: "database-inventory", label: "Database Inventory", path: "/admin/databases/inventory", pageTitle: "Database Inventory" },
+      { id: "database-storage", label: "Storage & Usage", path: "/admin/databases/storage", pageTitle: "Storage & Usage" },
+      { id: "database-performance", label: "Performance", path: "/admin/databases/performance", pageTitle: "Database Performance" },
+      { id: "database-migration", label: "Data Migration", path: "/admin/databases/migration", pageTitle: "Data Migration" },
+      { id: "database-migration-history", label: "Migration History", path: "/admin/databases/migration-history", pageTitle: "Migration History" },
+    ],
+  },
+  {
     id: "backup-recovery", label: "Backup & Disaster Recovery", icon: "▣",
     children: [
       { id: "system-operations", label: "System Monitoring", path: "/admin/system-operations", pageTitle: "System Monitoring" },
