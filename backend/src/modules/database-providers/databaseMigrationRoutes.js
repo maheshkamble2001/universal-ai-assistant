@@ -7,6 +7,7 @@ import { createPrismaPostgresAdapter } from "./adapters/prismaPostgresAdapter.js
 import { createAivenPostgresAdapter } from "./adapters/aivenPostgresAdapter.js";
 import { createSupabasePostgresAdapter } from "./adapters/supabasePostgresAdapter.js";
 import {
+  submitApprovalRequest,
   getApprovalRequest,
   authorizeApprovalExecution,
   markApprovalExecutionStarted,
@@ -26,7 +27,7 @@ const providers = {
 };
 
 function isValidIdentifier(value) {
-  return typeof value === "string" && value.length > 0 && value.length <=  PostgreSQL_IDENTIFIER_LIMIT && !value.includes("\\0");
+  return typeof value === "string" && value.length > 0 && value.length <=  PostgreSQL_IDENTIFIER_LIMIT && !value.includes("\0");
 }
 const PostgreSQL_IDENTIFIER_LIMIT = 63;
 
@@ -275,6 +276,52 @@ async function tableExists(adapter, schema, table) {
   );
   return result.rows.length > 0;
 }
+
+
+router.post("/:providerId/operations/approval-request", (req, res, next) => {
+  const { providerId } = req.params;
+  if (providerId === "sqlite") {
+    return res.status(403).json({ success: false, message: "SQLite Backup is a read-only migration source." });
+  }
+  if (!providers[providerId]) {
+    return res.status(404).json({ success: false, message: "Unknown database provider." });
+  }
+  if (!process.env[providers[providerId].envKey]?.trim()) {
+    return res.status(409).json({ success: false, message: "This database provider is not configured." });
+  }
+
+  const normalized = normalizeOperation({ ...req.body, providerId });
+  if (normalized.error) {
+    return res.status(400).json({ success: false, message: normalized.error });
+  }
+
+  try {
+    const request = submitApprovalRequest({
+      requestType: "DATABASE_TABLE_OPERATION",
+      target: { providerId, schema: normalized.schema, table: normalized.table },
+      action: { operation: normalized.operation },
+      plan: normalized.plan,
+      planVersion: 1,
+      riskLevel: normalized.operation === "TRUNCATE_TABLE" ? "CRITICAL"
+        : normalized.operation === "DELETE_TABLE" ? "HIGH" : "MEDIUM",
+      requiredPermissions: ["DATABASE_SCHEMA_WRITE"],
+      expiresInMinutes: 60,
+    }, req.user);
+    return res.status(201).json({
+      success: true,
+      message: "Database operation sent to Master Admin approval.",
+      data: {
+        requestId: request.requestId,
+        status: request.status,
+        riskLevel: request.riskLevel,
+        planHash: request.planHash,
+        expiresAt: request.expiresAt,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
 
 router.post("/:providerId/operations/execute", async (req, res, next) => {
   const { providerId } = req.params;
