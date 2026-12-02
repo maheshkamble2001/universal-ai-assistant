@@ -26,9 +26,6 @@ function getSqliteSchema() {
     if (rawColumns.some((column) => Number(column.hidden || 0) !== 0)) {
       unsupportedFeatures.push("GENERATED_OR_HIDDEN_COLUMNS");
     }
-    if (rawIndexes.some((index) => Number(index.partial || 0) === 1)) {
-      unsupportedFeatures.push("PARTIAL_INDEX");
-    }
     const columns = rawColumns
       .filter((column) => Number(column.hidden || 0) === 0)
       .map((column) => ({
@@ -59,10 +56,20 @@ function getSqliteSchema() {
         if (indexColumns.some((column) => !column.name)) {
           unsupportedFeatures.push("EXPRESSION_INDEX");
         }
+        const indexSql = db.prepare(
+          "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
+        ).get(index.name)?.sql || "";
+        const whereMatch = Number(index.partial || 0) === 1
+          ? String(indexSql).match(/\\bWHERE\\b([\\s\\S]+)$/i)
+          : null;
+        if (Number(index.partial || 0) === 1 && !whereMatch) {
+          unsupportedFeatures.push("PARTIAL_INDEX_PREDICATE");
+        }
         return {
           name: index.name,
           unique: Boolean(index.unique),
           columns: indexColumns.map((column) => column.name).filter(Boolean),
+          where: whereMatch ? whereMatch[1].trim().replace(/;\\s*$/, "") : null,
         };
       })
       .filter((index) => index.columns.length > 0);
@@ -191,7 +198,8 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
         migrationTable = table.name;
         for (const index of table.indexes) {
         const name = `idx_${table.name}_${index.name}`.slice(0,63);
-        await transaction.query(`CREATE ${index.unique ? "UNIQUE " : ""}INDEX ${quote(name)} ON ${quote("public")}.${quote(table.name)} (${index.columns.map(quote).join(", ")})`);
+        const predicate = index.where ? ` WHERE ${index.where}` : "";
+        await transaction.query(`CREATE ${index.unique ? "UNIQUE " : ""}INDEX ${quote(name)} ON ${quote("public")}.${quote(table.name)} (${index.columns.map(quote).join(", ")})${predicate}`);
       }
     }
 
