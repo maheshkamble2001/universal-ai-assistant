@@ -76,14 +76,9 @@ export default function DatabaseManagementPage() {
         return { ...provider, ...(result?.data || {}), status: result?.data?.status || "ERROR" };
       } catch (err) {
         const message = err?.message || "Unable to check provider health.";
-        const status = message.toLowerCase().includes("not configured")
-          ? "NOT_CONFIGURED"
-          : message.toLowerCase().includes("not currently healthy")
-            ? "NOT_REACHABLE"
-            : message.toLowerCase().includes("master admin")
-              ? "ACCESS_DENIED"
-              : "ERROR";
-        return { ...provider, status, message };
+        const status = err?.data?.data?.status
+          || (err?.status === 403 ? "ACCESS_DENIED" : "ERROR");
+        return { ...provider, ...err?.data?.data, status, message };
       }
     }));
     setHealth(results);
