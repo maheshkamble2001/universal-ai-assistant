@@ -1,5 +1,6 @@
 
 import express from "express";
+import { Op } from "sequelize";
 import authMiddleware from "../../middleware/authMiddleware.js";
 import { requirePermission } from "../../middleware/permissionMiddleware.js";
 import db from "../../config/database.js";
@@ -377,8 +378,7 @@ router.get(
       const role = ["admin", "user"].includes(req.query.role) ? req.query.role : "all";
       const status = ["active", "inactive"].includes(req.query.status) ? req.query.status : "all";
 
-      const { User, Role } = getApplicationModels().neon;
-      const { Op } = await import("sequelize");
+      const { User } = getApplicationModels().neon;
       const where = {};
 
       if (search) {
@@ -400,32 +400,17 @@ router.get(
       if (status === "active") where.is_active = 1;
       else if (status === "inactive") where.is_active = 0;
 
-      const result = await User.findAndCountAll({
-        where,
-        attributes: ["id", "full_name", "email", "role_id", "is_master_admin", "is_active", "created_at"],
-        include: [{ model: Role, as: "role", attributes: ["name"], required: false }],
-        order: [["id", "DESC"]],
-        limit,
-        offset: (page - 1) * limit,
-        distinct: true,
-      });
-
-      const totalRecords = Number(result.count);
+      const totalRecords = await User.count({ where });
       const totalPages = Math.ceil(totalRecords / limit);
       const currentPage = totalPages === 0 ? 1 : Math.min(page, totalPages);
-      const data = result.rows.slice(0, limit).map((row) => {
-        const user = row.get({ plain: true });
-        return {
-          id: user.id,
-          full_name: user.full_name,
-          email: user.email,
-          role_id: user.role_id,
-          is_master_admin: user.is_master_admin,
-          is_active: user.is_active,
-          created_at: user.created_at,
-          role_name: user.role?.name ?? null,
-        };
+      const users = await User.findAll({
+        where,
+        attributes: ["id", "full_name", "email", "role_id", "is_master_admin", "is_active", "created_at"],
+        order: [["id", "DESC"]],
+        limit,
+        offset: (currentPage - 1) * limit,
       });
+      const data = users.map((row) => row.get({ plain: true }));
 
       return res.status(200).json({
         success: true,
