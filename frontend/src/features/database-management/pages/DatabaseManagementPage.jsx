@@ -96,7 +96,7 @@ export default function DatabaseManagementPage() {
 
   const connected = health.filter((item) => item.status === "CONNECTED").length;
   const configured = health.filter((item) => item.status !== "NOT_CONFIGURED").length;
-  const primary = { id: "sqlite", name: "SQLite", type: "Primary application database", status: "PRIMARY" };
+  const primary = { id: "sqlite", name: "SQLite Backup", type: "Backup / local source database", status: "PRIMARY" };
   const allDatabases = [primary, ...health];
 
   return (
@@ -126,7 +126,7 @@ export default function DatabaseManagementPage() {
       {location.pathname === "/admin/databases/storage" && (
         <>
           <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <Metric label="Databases monitored" value={storage.length || "—"} hint="SQLite + configured PostgreSQL providers" />
+            <Metric label="Databases monitored" value={storage.length || "—"} hint="SQLite Backup + configured PostgreSQL providers" />
             <Metric label="Known database usage" value={formatBytes(storage.reduce((sum, item) => sum + (Number(item.usedBytes) || 0), 0))} hint="Sum of available actual database sizes" />
             <Metric label="Configured quotas" value={storage.filter((item) => Number.isFinite(item.quotaBytes)).length} hint="Provider limits verified and reported" />
             <Metric label="Last checked" value={storage[0]?.checkedAt ? new Date(storage[0].checkedAt).toLocaleTimeString() : "—"} hint="Refresh status to update metrics" />
@@ -193,6 +193,112 @@ function DatabaseTable({ rows, showPerformance = false }) {
 }
 
 
+
+function TableOperations() {
+  const [providerId, setProviderId] = useState("neon");
+  const [operation, setOperation] = useState("CREATE_TABLE");
+  const [schema, setSchema] = useState("public");
+  const [table, setTable] = useState("");
+  const [columnsJson, setColumnsJson] = useState('[{"name":"id","dataType":"INTEGER","nullable":false,"primaryKey":true}]');
+  const [approvalRequestId, setApprovalRequestId] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [operationError, setOperationError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const requestBody = () => {
+    const body = { operation, schema: schema.trim(), table: table.trim() };
+    if (operation === "CREATE_TABLE") {
+      try {
+        body.columns = JSON.parse(columnsJson);
+      } catch {
+        throw new Error("Columns JSON is invalid. Please correct it before requesting approval.");
+      }
+    }
+    return body;
+  };
+
+  const requestApproval = async () => {
+    setBusy(true);
+    setOperationError("");
+    setStatusMessage("");
+    try {
+      const result = await apiRequest(`/database-migration/${providerId}/operations/approval-request`, {
+        method: "POST",
+        body: requestBody(),
+      });
+      setApprovalRequestId(result?.data?.requestId || "");
+      setStatusMessage(`Approval request created: ${result?.data?.requestId}. Open Approval Center, approve this request, then execute it here.`);
+    } catch (err) {
+      setOperationError(err?.message || "Unable to create approval request.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const executeApproved = async () => {
+    if (!approvalRequestId.trim()) {
+      setOperationError("Create an approval request first and enter its request ID.");
+      return;
+    }
+    setBusy(true);
+    setOperationError("");
+    setStatusMessage("");
+    try {
+      const result = await apiRequest(`/database-migration/${providerId}/operations/execute`, {
+        method: "POST",
+        body: { ...requestBody(), approvalRequestId: approvalRequestId.trim() },
+      });
+      setStatusMessage(result?.message || "Approved table operation completed.");
+      setApprovalRequestId("");
+    } catch (err) {
+      setOperationError(err?.message || "Operation was not executed. Confirm approval status and plan details.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
+      <div><h2 className="font-semibold text-foreground">PostgreSQL Table Operations</h2><p className="mt-1 text-sm text-muted-foreground">Create, delete or truncate a table. Every request is bound to its exact schema, table and column plan.</p></div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <label className="text-sm font-medium text-foreground">Destination database
+          <select value={providerId} onChange={(event) => { setProviderId(event.target.value); setApprovalRequestId(""); setStatusMessage(""); }} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2">
+            <option value="neon">Neon PostgreSQL</option><option value="prisma-postgres">Prisma PostgreSQL</option><option value="aiven-postgres">Aiven PostgreSQL</option><option value="supabase-postgres">Supabase PostgreSQL</option>
+          </select>
+        </label>
+        <label className="text-sm font-medium text-foreground">Operation
+          <select value={operation} onChange={(event) => { setOperation(event.target.value); setApprovalRequestId(""); setStatusMessage(""); }} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2">
+            <option value="CREATE_TABLE">Create Table</option><option value="DELETE_TABLE">Delete Table</option><option value="TRUNCATE_TABLE">Truncate Table</option>
+          </select>
+        </label>
+        <label className="text-sm font-medium text-foreground">Schema
+          <input value={schema} onChange={(event) => setSchema(event.target.value)} maxLength={63} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2" />
+        </label>
+        <label className="text-sm font-medium text-foreground">Table name
+          <input value={table} onChange={(event) => setTable(event.target.value)} maxLength={63} placeholder="e.g. app_records" className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2" />
+        </label>
+      </div>
+      {operation === "CREATE_TABLE" && <label className="mt-3 block text-sm font-medium text-foreground">Column definitions (JSON)
+        <textarea value={columnsJson} onChange={(event) => setColumnsJson(event.target.value)} rows={5} spellCheck={false} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs" />
+        <span className="mt-1 block text-xs text-muted-foreground">Allowed types: TEXT, VARCHAR(255), INTEGER, BIGINT, NUMERIC, BOOLEAN, DATE, TIMESTAMP, TIMESTAMPTZ, UUID, JSONB. Maximum 50 columns.</span>
+      </label>}
+      <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
+        <strong className="text-foreground">Approval required</strong>
+        <p className="mt-1">First submit the operation for approval. In Approval Center, approve the exact request. Then return here and execute using the same plan. Delete and Truncate are destructive and cannot be undone by this tool.</p>
+      </div>
+      {approvalRequestId && <label className="mt-3 block text-sm font-medium text-foreground">Approval request ID
+        <input value={approvalRequestId} onChange={(event) => setApprovalRequestId(event.target.value)} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs" />
+      </label>}
+      {operationError && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{operationError}</p>}
+      {statusMessage && <p role="status" className="mt-3 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{statusMessage}</p>}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={requestApproval} disabled={busy || !table.trim() || !schema.trim()} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Working..." : "Submit for approval"}</button>
+        <button type="button" onClick={executeApproved} disabled={busy || !approvalRequestId.trim() || !table.trim()} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Execute approved operation</button>
+      </div>
+    </section>
+  );
+}
+
 function MigrationExplorer() {
   const [source, setSource] = useState("sqlite");
   const [tables, setTables] = useState([]);
@@ -242,7 +348,7 @@ function MigrationExplorer() {
     <div className="space-y-4">
       <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><h2 className="font-semibold text-foreground">Database Explorer</h2><p className="mt-1 text-sm text-muted-foreground">Phase 1 · Read-only schema discovery. No SQL changes or data transfer are executed.</p></div>
+          <div><h2 className="font-semibold text-foreground">Database Explorer</h2><p className="mt-1 text-sm text-muted-foreground">Inspect schemas and manage PostgreSQL tables through Master Admin approval.</p></div>
           <button type="button" onClick={loadTables} disabled={loadingTables} className="rounded-xl border border-border px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">{loadingTables ? "Loading..." : "Refresh tables"}</button>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -255,7 +361,7 @@ function MigrationExplorer() {
               <option value="supabase-postgres">Supabase PostgreSQL</option>
             </select>
           </label>
-          <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground"><strong className="text-foreground">Safety mode</strong><p className="mt-1">SQLite is available as a backup/source for inspection only. Create, delete, truncate and migration execution are not enabled.</p></div>
+          <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground"><strong className="text-foreground">Safety mode</strong><p className="mt-1">SQLite Backup is read-only. PostgreSQL table changes require a separate approval request and explicit execution after approval.</p></div>
         </div>
         {loadError && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{loadError}</p>}
         {message && <p className="mt-3 text-sm text-muted-foreground">{message}</p>}
@@ -278,7 +384,7 @@ function MigrationExplorer() {
           </div>
         </section>
       </div>
-      <InfoPanel title="Next phase">After schema discovery is verified, the next phase can add destination table creation and dry-run migration planning with column/type mapping. Destructive actions will require a separate explicit confirmation and approval workflow.</InfoPanel>
+      <TableOperations />
     </div>
   );
 }
