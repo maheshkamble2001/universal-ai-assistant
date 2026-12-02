@@ -281,6 +281,36 @@ function MigrationExplorer() {
   const [loadingColumns, setLoadingColumns] = useState(false);
   const [message, setMessage] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [schemaSummary, setSchemaSummary] = useState(null);
+  const [destination, setDestination] = useState("neon");
+  const [migrating, setMigrating] = useState(false);
+  const [migrationResult, setMigrationResult] = useState(null);
+
+  const loadSchemaSummary = useCallback(async () => {
+    try {
+      const result = await apiRequest("/database-migration/sqlite/schema");
+      setSchemaSummary(result?.data || null);
+    } catch (err) {
+      setLoadError(err?.message || "Unable to inspect the complete SQLite schema.");
+    }
+  }, []);
+
+  const runMigration = async () => {
+    if (!window.confirm("This will create all SQLite tables and copy all records to the selected PostgreSQL database. The destination must be empty. Continue?")) return;
+    setMigrating(true);
+    setMigrationResult(null);
+    setLoadError("");
+    setMessage("");
+    try {
+      const result = await apiRequest("/database-migration/" + destination + "/migrate/sqlite", { method: "POST", body: {} });
+      setMigrationResult(result?.data || null);
+      setMessage(result?.message || "Migration completed and verified.");
+    } catch (err) {
+      setLoadError(err?.message || "Migration failed. The destination transaction was rolled back.");
+    } finally {
+      setMigrating(false);
+    }
+  };
 
   const loadTables = useCallback(async () => {
     setLoadingTables(true);
@@ -301,6 +331,7 @@ function MigrationExplorer() {
   }, [source]);
 
   useEffect(() => { loadTables(); }, [loadTables]);
+  useEffect(() => { loadSchemaSummary(); }, [loadSchemaSummary]);
 
   const selectTable = async (item) => {
     setSelectedTable(item.name);
@@ -337,6 +368,24 @@ function MigrationExplorer() {
           <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground"><strong className="text-foreground">Safety mode</strong><p className="mt-1">SQLite Backup is read-only. PostgreSQL table operations execute directly after validation and confirmation.</p></div>
         </div>
         {loadError && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{loadError}</p>}
+        {schemaSummary && (
+          <div className="mt-4 rounded-xl border border-border bg-background p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><h3 className="font-semibold text-foreground">Complete SQLite schema</h3><p className="mt-1 text-sm text-muted-foreground">{schemaSummary.tableCount} tables · {Number(schemaSummary.totalRows || 0).toLocaleString()} records · primary keys, foreign keys and indexes inspected</p></div>
+              <div className="flex flex-wrap gap-2">
+                <select value={destination} onChange={(event) => setDestination(event.target.value)} className="rounded-xl border border-border bg-background px-3 py-2 text-sm" aria-label="Migration destination">
+                  <option value="neon">Neon PostgreSQL</option><option value="prisma-postgres">Prisma PostgreSQL</option><option value="aiven-postgres">Aiven PostgreSQL</option><option value="supabase-postgres">Supabase PostgreSQL</option>
+                </select>
+                <button type="button" onClick={runMigration} disabled={migrating || !schemaSummary.tableCount} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{migrating ? "Migrating..." : "Create all tables + migrate data"}</button>
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">The destination must be empty. All tables are created before records are copied. The process stops and rolls back on an error. SQLite source data is read-only.</p>
+            <div className="mt-3 max-h-48 overflow-y-auto rounded-lg border border-border">
+              {schemaSummary.tables?.map((table) => <div key={table.name} className="flex items-center justify-between gap-3 border-b border-border px-3 py-2 text-xs last:border-0"><span className="font-medium text-foreground">{table.name}</span><span className="text-muted-foreground">{table.columns.length} columns · {table.foreignKeys.length} FK · {table.rowCount} rows</span></div>)}
+            </div>
+          </div>
+        )}
+        {migrationResult && <div role="status" className="mt-3 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">Verified: {migrationResult.tableCount} tables and {Number(migrationResult.totalRows || 0).toLocaleString()} records copied to {destination}.</div>}
         {message && <p className="mt-3 text-sm text-muted-foreground">{message}</p>}
       </section>
       <div className="grid gap-4 xl:grid-cols-2">
