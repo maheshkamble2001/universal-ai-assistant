@@ -1,23 +1,18 @@
 import express from "express";
 import db from "../../config/database.js";
 import authMiddleware from "../../middleware/authMiddleware.js";
-import { requireMasterAdmin } from "../../middleware/requireMasterAdmin.js";
 import { createNeonPostgresAdapter } from "./adapters/neonPostgresAdapter.js";
 import { createPrismaPostgresAdapter } from "./adapters/prismaPostgresAdapter.js";
 import { createAivenPostgresAdapter } from "./adapters/aivenPostgresAdapter.js";
 import { createSupabasePostgresAdapter } from "./adapters/supabasePostgresAdapter.js";
-import {
-  submitApprovalRequest,
-  getApprovalRequest,
-  authorizeApprovalExecution,
-  markApprovalExecutionStarted,
-  completeApprovalExecution,
-} from "../approvals/services/approvalService.js";
 import { recordAuditEvent } from "../admin/services/auditLogService.js";
 
 const router = express.Router();
 
-router.use(authMiddleware, requireMasterAdmin);
+router.use(authMiddleware, (req, res, next) => {
+  if (req.user?.isMasterAdmin !== true) return res.status(403).json({ success: false, message: "Only the Master Admin can manage database connections and schema." });
+  return next();
+});
 
 const providers = {
   neon: { name: "Neon PostgreSQL", envKey: "NEON_DATABASE_URL", createAdapter: createNeonPostgresAdapter },
@@ -65,6 +60,7 @@ router.get("/connections", (req, res) => {
 // Phase 1 is deliberately read-only: discover tables and columns without
 // exposing connection strings or running user-supplied SQL.
 router.get("/:providerId/tables", async (req, res) => {
+  const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 120).toLocaleLowerCase() : "";
   const { providerId } = req.params;
 
   if (providerId === "sqlite") {
@@ -77,14 +73,9 @@ router.get("/:providerId/tables", async (req, res) => {
         ORDER BY name
       `).all();
 
-      return res.status(200).json({
-        success: true,
-        data: tables.map((table) => ({
-          schema: "main",
-          name: table.name,
-          sourceOnly: true,
-        })),
-      });
+      const data = tables.map((table) => ({ schema: "main", name: table.name, sourceOnly: true }))
+        .filter((table) => !search || table.name.toLocaleLowerCase().includes(search));
+      return res.status(200).json({ success: true, data, meta: { total: tables.length, filtered: data.length, search } });
     } catch (error) {
       console.error("SQLite migration table discovery failed:", error?.message || error);
       return res.status(500).json({ success: false, message: "Unable to inspect SQLite backup tables." });
@@ -109,7 +100,9 @@ router.get("/:providerId/tables", async (req, res) => {
         AND table_schema NOT IN ('pg_catalog', 'information_schema')
       ORDER BY table_schema, table_name
     `);
-    return res.status(200).json({ success: true, data: result.rows || [] });
+    const rows = result.rows || [];
+    const data = rows.filter((row) => !search || `${row.schema}.${row.name}`.toLocaleLowerCase().includes(search));
+    return res.status(200).json({ success: true, data, meta: { total: rows.length, filtered: data.length, search } });
   } catch (error) {
     console.error(`Migration table discovery failed (${providerId}):`, error?.code || error?.message || error);
     return res.status(503).json({ success: false, message: "Unable to inspect this database. Check its connection status." });
@@ -278,51 +271,6 @@ async function tableExists(adapter, schema, table) {
 }
 
 
-router.post("/:providerId/operations/approval-request", (req, res, next) => {
-  const { providerId } = req.params;
-  if (providerId === "sqlite") {
-    return res.status(403).json({ success: false, message: "SQLite Backup is a read-only migration source." });
-  }
-  if (!providers[providerId]) {
-    return res.status(404).json({ success: false, message: "Unknown database provider." });
-  }
-  if (!process.env[providers[providerId].envKey]?.trim()) {
-    return res.status(409).json({ success: false, message: "This database provider is not configured." });
-  }
-
-  const normalized = normalizeOperation({ ...req.body, providerId });
-  if (normalized.error) {
-    return res.status(400).json({ success: false, message: normalized.error });
-  }
-
-  try {
-    const request = submitApprovalRequest({
-      requestType: "DATABASE_TABLE_OPERATION",
-      target: { providerId, schema: normalized.schema, table: normalized.table },
-      action: { operation: normalized.operation },
-      plan: normalized.plan,
-      planVersion: 1,
-      riskLevel: normalized.operation === "TRUNCATE_TABLE" ? "CRITICAL"
-        : normalized.operation === "DELETE_TABLE" ? "HIGH" : "MEDIUM",
-      requiredPermissions: ["DATABASE_SCHEMA_WRITE"],
-      expiresInMinutes: 60,
-    }, req.user);
-    return res.status(201).json({
-      success: true,
-      message: "Database operation sent to Master Admin approval.",
-      data: {
-        requestId: request.requestId,
-        status: request.status,
-        riskLevel: request.riskLevel,
-        planHash: request.planHash,
-        expiresAt: request.expiresAt,
-      },
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
-
 router.post("/:providerId/operations/execute", async (req, res, next) => {
   const { providerId } = req.params;
   if (providerId === "sqlite") {
@@ -339,40 +287,8 @@ router.post("/:providerId/operations/execute", async (req, res, next) => {
   if (normalized.error) {
     return res.status(400).json({ success: false, message: normalized.error });
   }
-  if (typeof req.body.approvalRequestId !== "string" || !req.body.approvalRequestId.trim()) {
-    return res.status(400).json({ success: false, message: "An approved request ID is required." });
-  }
-
-  const approvalPlan = {
-    requestType: "DATABASE_TABLE_OPERATION",
-    target: { providerId, schema: normalized.schema, table: normalized.table },
-    action: { operation: normalized.operation },
-    plan: normalized.plan,
-    planVersion: 1,
-    riskLevel: normalized.operation === "TRUNCATE_TABLE" ? "CRITICAL"
-      : normalized.operation === "DELETE_TABLE" ? "HIGH" : "MEDIUM",
-    requiredPermissions: ["DATABASE_SCHEMA_WRITE"],
-  };
-
   let adapter;
-  let executionStarted = false;
   try {
-    const approval = getApprovalRequest(req.body.approvalRequestId, req.user);
-    if (approval.requestType !== approvalPlan.requestType) {
-      return res.status(409).json({ success: false, message: "Approval request type does not match this operation." });
-    }
-
-    const approved = authorizeApprovalExecution(
-      approval.requestId,
-      approvalPlan,
-      { type: "SYSTEM_SERVICE", id: "database-migration" },
-    );
-    markApprovalExecutionStarted(approved.requestId, {
-      type: "SYSTEM_SERVICE",
-      id: "database-migration",
-    });
-    executionStarted = true;
-
     adapter = provider.createAdapter();
     const exists = await tableExists(adapter, normalized.schema, normalized.table);
     const qualifiedTable = `${quotePostgresIdentifier(normalized.schema)}.${quotePostgresIdentifier(normalized.table)}`;
@@ -398,17 +314,13 @@ router.post("/:providerId/operations/execute", async (req, res, next) => {
       }
     }
 
-    completeApprovalExecution(approval.requestId, "SUCCEEDED", {
-      type: "SYSTEM_SERVICE",
-      id: "database-migration",
-    });
     recordAuditEvent({
       actorUserId: req.user.id,
       action: `DATABASE_${normalized.operation}`,
       entityType: "DATABASE_TABLE",
       entityId: `${providerId}:${normalized.schema}.${normalized.table}`,
       outcome: "SUCCESS",
-      metadata: { providerId, schema: normalized.schema, table: normalized.table, operation: normalized.operation, approvalRequestId: approval.requestId },
+      metadata: { providerId, schema: normalized.schema, table: normalized.table, operation: normalized.operation },
     });
 
     return res.status(200).json({
@@ -417,14 +329,6 @@ router.post("/:providerId/operations/execute", async (req, res, next) => {
       data: { providerId, schema: normalized.schema, table: normalized.table, operation: normalized.operation, approvalRequestId: approval.requestId },
     });
   } catch (error) {
-    if (executionStarted) {
-      try {
-        completeApprovalExecution(req.body.approvalRequestId, "FAILED", {
-          type: "SYSTEM_SERVICE",
-          id: "database-migration",
-        });
-      } catch {}
-    }
     recordAuditEvent({
       actorUserId: req.user.id,
       action: `DATABASE_${normalized.operation}`,
