@@ -50,7 +50,7 @@ function getSqliteSchema() {
     });
 
     const indexes = rawIndexes
-      .filter((index) => index.origin !== "pk" && Number(index.partial || 0) === 0)
+      .filter((index) => index.origin !== "pk")
       .map((index) => {
         const indexColumns = db.pragma(`index_info(${quote(index.name)})`);
         if (indexColumns.some((column) => !column.name)) {
