@@ -117,7 +117,15 @@ router.post("/:providerId/migrate/sqlite", async (req, res, next) => {
     if (error?.code === "TRANSACTION_SUPPORT_REQUIRED") {
       return res.status(500).json({ success: false, message: "Destination adapter does not support safe transactional migration." });
     }
-    return next(error);
+    return res.status(500).json({
+      success: false,
+      message: "SQLite migration failed. The destination transaction was rolled back; existing destination data was not overwritten.",
+      code: error?.code || "MIGRATION_FAILED",
+      data: {
+        phase: error?.migrationPhase || "PRECHECK",
+        table: error?.migrationTable || null,
+      },
+    });
   } finally {
     await adapter?.close().catch(() => {});
   }
