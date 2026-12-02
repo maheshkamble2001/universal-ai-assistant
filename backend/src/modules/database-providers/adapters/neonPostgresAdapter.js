@@ -1,3 +1,4 @@
+import { withPoolTransaction } from "./postgresTransaction.js";
 import pg from "pg";
 
 const { Pool } = pg;
@@ -67,6 +68,11 @@ export function createNeonPostgresAdapter({
         });
       }
       return pool.query(text, values);
+    },
+
+    async withTransaction(callback) {
+      if (closed) throw new Error("Database adapter is closed.");
+      return withPoolTransaction(pool, callback);
     },
 
     async healthCheck() {
