@@ -21,7 +21,7 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
-router.get("/", (req, res, next) => {
+router.get("/", async (req, res, next) => {
   try {
     const parsed = parseApprovalPayload(approvalListQuerySchema, req.query);
 
@@ -29,7 +29,7 @@ router.get("/", (req, res, next) => {
       throw new BadRequestError("Invalid approval list query.", parsed.details);
     }
 
-    const result = getApprovalRequests({
+    const result = await getApprovalRequests({
       requester: req.user,
       ...parsed.data,
     });
@@ -45,7 +45,7 @@ router.get("/", (req, res, next) => {
   }
 });
 
-router.post("/", (req, res, next) => {
+router.post("/", async (req, res, next) => {
   try {
     const parsed = parseApprovalPayload(createApprovalSchema, req.body);
 
@@ -53,7 +53,7 @@ router.post("/", (req, res, next) => {
       throw new BadRequestError("Invalid approval request.", parsed.details);
     }
 
-    const request = submitApprovalRequest(parsed.data, req.user);
+    const request = await submitApprovalRequest(parsed.data, req.user);
 
     return res.status(201).json({
       success: true,
@@ -65,9 +65,9 @@ router.post("/", (req, res, next) => {
   }
 });
 
-router.get("/:id/events", (req, res, next) => {
+router.get("/:id/events", async (req, res, next) => {
   try {
-    const events = getApprovalRequestEvents(req.params.id, req.user);
+    const events = await getApprovalRequestEvents(req.params.id, req.user);
 
     return res.status(200).json({
       success: true,
@@ -79,9 +79,9 @@ router.get("/:id/events", (req, res, next) => {
   }
 });
 
-router.get("/:id", (req, res, next) => {
+router.get("/:id", async (req, res, next) => {
   try {
-    const request = getApprovalRequest(req.params.id, req.user);
+    const request = await getApprovalRequest(req.params.id, req.user);
 
     return res.status(200).json({
       success: true,
@@ -93,7 +93,7 @@ router.get("/:id", (req, res, next) => {
   }
 });
 
-router.post("/:id/decision", requireMasterAdmin, (req, res, next) => {
+router.post("/:id/decision", requireMasterAdmin, async (req, res, next) => {
   try {
     const parsed = parseApprovalPayload(decideApprovalSchema, req.body);
 
@@ -101,7 +101,7 @@ router.post("/:id/decision", requireMasterAdmin, (req, res, next) => {
       throw new BadRequestError("Invalid approval decision.", parsed.details);
     }
 
-    const request = decideApprovalRequest(req.params.id, parsed.data, req.user);
+    const request = await decideApprovalRequest(req.params.id, parsed.data, req.user);
 
     return res.status(200).json({
       success: true,
