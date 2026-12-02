@@ -53,7 +53,7 @@ function assertValidExpiryMinutes(value) {
   return minutes;
 }
 
-export function submitApprovalRequest(input, requester) {
+export async function submitApprovalRequest(input, requester) {
   const createdAt = new Date();
   const expiresInMinutes = assertValidExpiryMinutes(input.expiresInMinutes);
   const expiresAt = new Date(createdAt.getTime() + expiresInMinutes * 60_000);
@@ -76,16 +76,16 @@ export function submitApprovalRequest(input, requester) {
       expiresAt,
     });
 
-    return createApprovalRecord(request);
+    return await createApprovalRecord(request);
   } catch (error) {
     translateDomainError(error);
   }
 }
 
-export function getApprovalRequest(requestId, requester) {
-  expireOverdueApprovals();
+export async function getApprovalRequest(requestId, requester) {
+  await expireOverdueApprovals();
 
-  const request = getApprovalById(requestId);
+  const request = await getApprovalById(requestId);
 
   if (!request) {
     throw new NotFoundError("Approval request not found.");
@@ -98,19 +98,19 @@ export function getApprovalRequest(requestId, requester) {
   return request;
 }
 
-export function getApprovalRequestEvents(requestId, requester) {
-  const request = getApprovalRequest(requestId, requester);
+export async function getApprovalRequestEvents(requestId, requester) {
+  const request = await getApprovalRequest(requestId, requester);
 
   return listApprovalEvents(request.requestId);
 }
 
-export function getApprovalRequests({
+export async function getApprovalRequests({
   requester,
   status,
   page = 1,
   limit = 20,
 }) {
-  expireOverdueApprovals();
+  await expireOverdueApprovals();
 
   if (!Number.isSafeInteger(page) || page < 1) {
     throw new BadRequestError("page must be a positive integer.");
@@ -120,7 +120,7 @@ export function getApprovalRequests({
     throw new BadRequestError(`limit must be between 1 and ${MAX_PAGE_SIZE}.`);
   }
 
-  const result = listApprovals({
+  const result = await listApprovals({
     requesterId: requester.id,
     isMasterAdmin: requester.isMasterAdmin === true,
     status,
@@ -139,10 +139,10 @@ export function getApprovalRequests({
   };
 }
 
-export function decideApprovalRequest(requestId, input, approver) {
-  expireOverdueApprovals();
+export async function decideApprovalRequest(requestId, input, approver) {
+  await expireOverdueApprovals();
 
-  const current = getApprovalById(requestId);
+  const current = await getApprovalById(requestId);
 
   if (!current) {
     throw new NotFoundError("Approval request not found.");
@@ -159,7 +159,7 @@ export function decideApprovalRequest(requestId, input, approver) {
       decidedAt: new Date(),
     });
 
-    const saved = updateApprovalLifecycle({
+    const saved = await updateApprovalLifecycle({
       request: updated,
       expectedStatus: "PENDING_APPROVAL",
       eventType: input.decision === "APPROVE" ? "REQUEST_APPROVED" : "REQUEST_REJECTED",
@@ -176,7 +176,7 @@ export function decideApprovalRequest(requestId, input, approver) {
       throw new ConflictError("Approval request was already changed. Refresh and try again.");
     }
 
-    return getApprovalById(requestId);
+    return await getApprovalById(requestId);
   } catch (error) {
     translateDomainError(error);
   }
@@ -196,9 +196,9 @@ function requireInternalActor(actor) {
   return { type: actor.type, id: String(actor.id) };
 }
 
-export function authorizeApprovalExecution(requestId, proposedPlan, actor) {
+export async function authorizeApprovalExecution(requestId, proposedPlan, actor) {
   const internalActor = requireInternalActor(actor);
-  const current = getApprovalById(requestId);
+  const current = await getApprovalById(requestId);
 
   if (!current) {
     throw new NotFoundError("Approval request not found.");
@@ -209,7 +209,7 @@ export function authorizeApprovalExecution(requestId, proposedPlan, actor) {
     const invalidated = updated.status === "INVALIDATED";
     const expired = updated.status === "EXPIRED";
 
-    const saved = updateApprovalLifecycle({
+    const saved = await updateApprovalLifecycle({
       request: updated,
       expectedStatus: "APPROVED",
       eventType: invalidated
@@ -241,15 +241,15 @@ export function authorizeApprovalExecution(requestId, proposedPlan, actor) {
       throw new ConflictError("Approval request has expired.");
     }
 
-    return getApprovalById(requestId);
+    return await getApprovalById(requestId);
   } catch (error) {
     translateDomainError(error);
   }
 }
 
-export function markApprovalExecutionStarted(requestId, actor) {
+export async function markApprovalExecutionStarted(requestId, actor) {
   const internalActor = requireInternalActor(actor);
-  const current = getApprovalById(requestId);
+  const current = await getApprovalById(requestId);
 
   if (!current) {
     throw new NotFoundError("Approval request not found.");
@@ -257,7 +257,7 @@ export function markApprovalExecutionStarted(requestId, actor) {
 
   try {
     const updated = startApprovedExecution(current, new Date());
-    const saved = updateApprovalLifecycle({
+    const saved = await updateApprovalLifecycle({
       request: updated,
       expectedStatus: "EXECUTION_AUTHORIZED",
       eventType: "EXECUTION_STARTED",
@@ -270,15 +270,15 @@ export function markApprovalExecutionStarted(requestId, actor) {
       throw new ConflictError("Approval execution state changed before it could start.");
     }
 
-    return getApprovalById(requestId);
+    return await getApprovalById(requestId);
   } catch (error) {
     translateDomainError(error);
   }
 }
 
-export function completeApprovalExecution(requestId, outcome, actor) {
+export async function completeApprovalExecution(requestId, outcome, actor) {
   const internalActor = requireInternalActor(actor);
-  const current = getApprovalById(requestId);
+  const current = await getApprovalById(requestId);
 
   if (!current) {
     throw new NotFoundError("Approval request not found.");
@@ -286,7 +286,7 @@ export function completeApprovalExecution(requestId, outcome, actor) {
 
   try {
     const updated = finishApprovedExecution(current, outcome, new Date());
-    const saved = updateApprovalLifecycle({
+    const saved = await updateApprovalLifecycle({
       request: updated,
       expectedStatus: "EXECUTING",
       eventType: `EXECUTION_${outcome}`,
@@ -299,7 +299,7 @@ export function completeApprovalExecution(requestId, outcome, actor) {
       throw new ConflictError("Approval execution state changed before completion.");
     }
 
-    return getApprovalById(requestId);
+    return await getApprovalById(requestId);
   } catch (error) {
     translateDomainError(error);
   }
