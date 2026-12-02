@@ -59,3 +59,24 @@ export function buildForeignKeySql(table, foreignKey) {
 
   return `ALTER TABLE ${quote("public")}.${quote(table.name)} ADD CONSTRAINT ${quote(constraintName)} FOREIGN KEY (${sourceCols}) REFERENCES ${quote("public")}.${quote(foreignKey.table)} (${targetCols}) ON UPDATE ${foreignKey.onUpdate} ON DELETE ${foreignKey.onDelete} DEFERRABLE INITIALLY DEFERRED`;
 }
+
+
+/**
+ * Convert a better-sqlite3 row into values in the exact target-column order.
+ * Missing properties are a programming/schema-mapping error; they must never
+ * silently become NULL because that can corrupt otherwise valid migrations.
+ */
+export function mapSqliteRowValues(row, columns, rowNumber, tableName) {
+  return columns.map((column) => {
+    if (!Object.prototype.hasOwnProperty.call(row, column.name)) {
+      throw Object.assign(
+        new Error(`SOURCE_COLUMN_MISSING:${tableName}:${column.name}:row:${rowNumber}`),
+        { code: "SOURCE_COLUMN_MISSING", table: tableName, column: column.name, rowNumber },
+      );
+    }
+    const value = row[column.name];
+    if (value === null || value === undefined) return value ?? null;
+    if (/BOOL/i.test(column.sourceType)) return Boolean(value);
+    return value;
+  });
+}
