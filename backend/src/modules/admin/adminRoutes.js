@@ -431,80 +431,90 @@ router.get(
 router.get(
   "/workspaces",
   requirePermission("workspaces.manage"),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       const { page, limit } = getPagination(req.query);
-
-      const search =
-        typeof req.query.search === "string"
-          ? req.query.search.trim().slice(0, 100)
-          : "";
-
-      const whereClause = search
-        ? `WHERE (
-            w.name LIKE ?
-            OR w.slug LIKE ?
-            OR u.full_name LIKE ?
-            OR u.email LIKE ?
-          )`
+      const search = typeof req.query.search === "string"
+        ? req.query.search.trim().slice(0, 100)
         : "";
+      const { Workspace, User, WorkspaceMember } = getApplicationModels().neon;
+      const where = {};
+      const ownerWhere = search
+        ? { [Op.or]: [
+            { full_name: { [Op.iLike]: `%${search}%` } },
+            { email: { [Op.iLike]: `%${search}%` } },
+          ] }
+        : undefined;
 
-      const searchValue = `%${search}%`;
-      const params = search
-        ? [searchValue, searchValue, searchValue, searchValue]
-        : [];
+      if (search) {
+        where[Op.or] = [
+          { name: { [Op.iLike]: `%${search}%` } },
+          { slug: { [Op.iLike]: `%${search}%` } },
+          { "$owner.full_name$": { [Op.iLike]: `%${search}%` } },
+          { "$owner.email$": { [Op.iLike]: `%${search}%` } },
+        ];
+      }
 
-      const countResult = db.prepare(`
-        SELECT COUNT(*) AS total
-        FROM workspaces w
-        LEFT JOIN users u ON u.id = w.owner_user_id
-        ${whereClause}
-      `).get(...params);
-
-      const totalRecords = countResult.total;
+      const totalRecords = await Workspace.count({
+        where,
+        include: [{ model: User, as: "owner", attributes: [], required: false }],
+        distinct: true,
+      });
       const totalPages = Math.ceil(totalRecords / limit);
-      const currentPage =
-        totalPages === 0 ? 1 : Math.min(page, totalPages);
-      const offset = (currentPage - 1) * limit;
+      const currentPage = totalPages === 0 ? 1 : Math.min(page, totalPages);
+      const workspaces = await Workspace.findAll({
+        where,
+        attributes: ["id", "name", "slug", "owner_user_id", "created_at", "updated_at"],
+        include: [
+          {
+            model: User,
+            as: "owner",
+            attributes: ["full_name", "email"],
+            required: false,
+          },
+          {
+            model: WorkspaceMember,
+            as: "membershipRecords",
+            attributes: [],
+            required: false,
+          },
+        ],
+        order: [["id", "DESC"]],
+        limit,
+        offset: (currentPage - 1) * limit,
+        subQuery: false,
+        group: undefined,
+      });
 
-      const workspaces = db.prepare(`
-        SELECT
-          w.id,
-          w.name,
-          w.slug,
-          w.owner_user_id,
-          u.full_name AS owner_name,
-          u.email AS owner_email,
-          (
-            SELECT COUNT(*)
-            FROM workspace_members wm
-            WHERE wm.workspace_id = w.id
-          ) AS member_count,
-          w.created_at,
-          w.updated_at
-        FROM workspaces w
-        LEFT JOIN users u ON u.id = w.owner_user_id
-        ${whereClause}
-        ORDER BY w.id DESC
-        LIMIT ? OFFSET ?
-      `).all(...params, limit, offset);
+      const data = await Promise.all(workspaces.map(async (row) => {
+        const workspace = row.get({ plain: true });
+        const memberCount = await WorkspaceMember.count({
+          where: { workspace_id: workspace.id },
+        });
+        return {
+          id: workspace.id,
+          name: workspace.name,
+          slug: workspace.slug,
+          owner_user_id: workspace.owner_user_id,
+          owner_name: workspace.owner?.full_name ?? null,
+          owner_email: workspace.owner?.email ?? null,
+          member_count: memberCount,
+          created_at: workspace.created_at,
+          updated_at: workspace.updated_at,
+        };
+      }));
 
       return res.status(200).json({
         success: true,
         message: "Workspaces retrieved successfully.",
-        data: workspaces,
-        pagination: getPaginationMetadata(
-          currentPage,
-          limit,
-          totalRecords
-        ),
+        data,
+        pagination: getPaginationMetadata(currentPage, limit, totalRecords),
       });
     } catch (error) {
       next(error);
     }
   }
 );
-
 
 
 /* Create workspace */
