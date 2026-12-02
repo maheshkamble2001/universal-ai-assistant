@@ -368,92 +368,70 @@ router.post(
 router.get(
   "/users",
   requirePermission("users.read"),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       const { page, limit } = getPagination(req.query);
+      const search = typeof req.query.search === "string"
+        ? req.query.search.trim().slice(0, 100)
+        : "";
+      const role = ["admin", "user"].includes(req.query.role) ? req.query.role : "all";
+      const status = ["active", "inactive"].includes(req.query.status) ? req.query.status : "all";
 
-      const search =
-        typeof req.query.search === "string"
-          ? req.query.search.trim().slice(0, 100)
-          : "";
-
-      const role =
-        ["admin", "user"].includes(req.query.role)
-          ? req.query.role
-          : "all";
-
-      const status =
-        ["active", "inactive"].includes(req.query.status)
-          ? req.query.status
-          : "all";
-
-      const conditions = [];
-      const params = [];
+      const { User, Role } = getApplicationModels().neon;
+      const { Op } = await import("sequelize");
+      const where = {};
 
       if (search) {
-        conditions.push(
-          "(full_name LIKE ? OR email LIKE ?)"
-        );
-        const searchValue = `%${search}%`;
-        params.push(searchValue, searchValue);
+        where[Op.or] = [
+          { full_name: { [Op.iLike]: `%${search}%` } },
+          { email: { [Op.iLike]: `%${search}%` } },
+        ];
       }
-
       if (role === "admin") {
-        conditions.push(
-          "(is_master_admin = 1 OR role_id = 1)"
-        );
+        where[Op.and] = [...(where[Op.and] || []), {
+          [Op.or]: [{ is_master_admin: 1 }, { role_id: 1 }],
+        }];
       } else if (role === "user") {
-        conditions.push(
-          "(is_master_admin = 0 AND role_id != 1)"
-        );
+        where[Op.and] = [...(where[Op.and] || []), {
+          is_master_admin: 0,
+          role_id: { [Op.ne]: 1 },
+        }];
       }
+      if (status === "active") where.is_active = 1;
+      else if (status === "inactive") where.is_active = 0;
 
-      if (status === "active") {
-        conditions.push("is_active = 1");
-      } else if (status === "inactive") {
-        conditions.push("is_active = 0");
-      }
+      const result = await User.findAndCountAll({
+        where,
+        attributes: ["id", "full_name", "email", "role_id", "is_master_admin", "is_active", "created_at"],
+        include: [{ model: Role, as: "role", attributes: ["name"], required: false }],
+        order: [["id", "DESC"]],
+        limit,
+        offset: (page - 1) * limit,
+        distinct: true,
+      });
 
-      const whereClause = conditions.length
-        ? `WHERE ${conditions.join(" AND ")}`
-        : "";
-
-      const countResult = db.prepare(`
-        SELECT COUNT(*) AS total
-        FROM users
-        ${whereClause}
-      `).get(...params);
-
-      const totalRecords = countResult.total;
+      const totalRecords = Number(result.count);
       const totalPages = Math.ceil(totalRecords / limit);
-      const currentPage =
-        totalPages === 0 ? 1 : Math.min(page, totalPages);
-      const offset = (currentPage - 1) * limit;
-
-      const users = db.prepare(`
-        SELECT
-          id,
-          full_name,
-          email,
-          role_id,
-          is_master_admin,
-          is_active,
-          created_at
-        FROM users
-        ${whereClause}
-        ORDER BY id DESC
-        LIMIT ? OFFSET ?
-      `).all(...params, limit, offset);
+      const currentPage = totalPages === 0 ? 1 : Math.min(page, totalPages);
+      const data = result.rows.slice(0, limit).map((row) => {
+        const user = row.get({ plain: true });
+        return {
+          id: user.id,
+          full_name: user.full_name,
+          email: user.email,
+          role_id: user.role_id,
+          is_master_admin: user.is_master_admin,
+          is_active: user.is_active,
+          created_at: user.created_at,
+          role_name: user.role?.name ?? null,
+        };
+      });
 
       return res.status(200).json({
         success: true,
         message: "Users retrieved successfully.",
-        data: users,
-        pagination: getPaginationMetadata(
-          currentPage,
-          limit,
-          totalRecords
-        ),
+        data,
+        pagination: getPaginationMetadata(currentPage, limit, totalRecords),
       });
     } catch (error) {
       next(error);
