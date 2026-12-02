@@ -177,14 +177,17 @@ function formatBytes(value) {
 }
 
 function DatabaseTable({ rows, showPerformance = false }) {
+  const [databaseSearch, setDatabaseSearch] = useState("");
+  const filteredRows = rows.filter((row) => (row.name + " " + row.type + " " + row.id).toLocaleLowerCase().includes(databaseSearch.trim().toLocaleLowerCase()));
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-card/90 shadow-sm">
-      <div className="border-b border-border p-5"><h2 className="font-semibold text-foreground">Database providers</h2><p className="mt-1 text-xs text-muted-foreground">Credentials and connection strings are hidden.</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5"><div><h2 className="font-semibold text-foreground">Database providers</h2><p className="mt-1 text-xs text-muted-foreground">Credentials and connection strings are hidden.</p></div><input type="search" value={databaseSearch} onChange={(event) => setDatabaseSearch(event.target.value)} placeholder="Search databases..." aria-label="Search databases" className="w-full max-w-xs rounded-xl border border-border bg-background px-3 py-2 text-sm" /></div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border text-left text-sm">
           <thead className="bg-muted text-xs uppercase text-muted-foreground"><tr><th className="px-4 py-3">Database</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Status</th>{showPerformance && <><th className="px-4 py-3">Latency</th><th className="px-4 py-3">Server</th></>}</tr></thead>
           <tbody className="divide-y divide-border/70">
-            {rows.map((row) => <tr key={row.id}><td className="px-4 py-3 font-semibold text-foreground">{row.name}</td><td className="px-4 py-3 text-muted-foreground">{row.type}</td><td className="px-4 py-3"><StatusPill status={row.status || "ERROR"} /></td>{showPerformance && <><td className="px-4 py-3 tabular-nums">{row.latencyMs != null ? `${row.latencyMs} ms` : "—"}</td><td className="px-4 py-3 text-xs text-muted-foreground">{row.serverVersion || "—"}</td></>}</tr>)}
+            {filteredRows.map((row) => <tr key={row.id}><td className="px-4 py-3 font-semibold text-foreground">{row.name}</td><td className="px-4 py-3 text-muted-foreground">{row.type}</td><td className="px-4 py-3"><StatusPill status={row.status || "ERROR"} /></td>{showPerformance && <><td className="px-4 py-3 tabular-nums">{row.latencyMs != null ? `${row.latencyMs} ms` : "—"}</td><td className="px-4 py-3 text-xs text-muted-foreground">{row.serverVersion || "—"}</td></>}</tr>)}
+            {!filteredRows.length && <tr><td colSpan={showPerformance ? 5 : 3} className="px-4 py-6 text-center text-sm text-muted-foreground">No databases match this search.</td></tr>}
           </tbody>
         </table>
       </div>
