@@ -1,4 +1,5 @@
 import db from "../../config/database.js";
+import { createHash } from "node:crypto";
 import {
   buildCreateTableSql,
   mapSqliteType,
@@ -242,7 +243,8 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
         migrationTable = table.name;
         if (existingTableNames.has(table.name)) continue;
         for (const index of table.indexes) {
-        const name = `idx_${table.name}_${index.name}`.slice(0,63);
+        const indexIdentity = `${table.name}\u0000${index.name}`;
+        const name = `idx_${createHash("sha256").update(indexIdentity).digest("hex").slice(0, 56)}`;
         const predicate = index.where ? ` WHERE ${index.where}` : "";
         await transaction.query(`CREATE ${index.unique ? "UNIQUE " : ""}INDEX ${quote(name)} ON ${quote("public")}.${quote(table.name)} (${index.columns.map(quote).join(", ")})${predicate}`);
       }
