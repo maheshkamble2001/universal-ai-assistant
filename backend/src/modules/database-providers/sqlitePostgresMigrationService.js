@@ -93,7 +93,7 @@ function buildForeignKey(table, foreignKey, suffix) {
 }
 
 async function countTargetTables(adapter) {
-  const result = await adapter.query(`
+  const result = await transaction.query(`
     SELECT table_name FROM information_schema.tables
     WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
       AND table_name NOT LIKE 'pg_%'
@@ -113,10 +113,12 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
     });
   }
 
-  await adapter.query("BEGIN");
-  const results = [];
-  try {
-    await adapter.query(`CREATE SCHEMA IF NOT EXISTS ${quote("public")}`);
+  if (typeof adapter.withTransaction !== "function") {
+    throw Object.assign(new Error("TRANSACTION_SUPPORT_REQUIRED"), { code: "TRANSACTION_SUPPORT_REQUIRED" });
+  }
+  return adapter.withTransaction(async (transaction) => {
+    const results = [];
+    await transaction.query(`CREATE SCHEMA IF NOT EXISTS ${quote("public")}`);
     for (const table of schema) {
       await adapter.query(buildCreateTable(table));
       onProgress({ phase: "CREATE_TABLES", table: table.name });
@@ -157,7 +159,7 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
         if (insertBatch.length >= batchSize) await flush();
       }
       await flush();
-      const targetCount = await adapter.query(`SELECT COUNT(*)::bigint AS count FROM ${quote("public")}.${quote(table.name)}`);
+      const targetCount = await transaction.query(`SELECT COUNT(*)::bigint AS count FROM ${quote("public")}.${quote(table.name)}`);
       const verified = Number(targetCount.rows?.[0]?.count || 0);
       if (verified !== copied) {
         throw Object.assign(new Error(`ROW_COUNT_MISMATCH:${table.name}`), { code: "ROW_COUNT_MISMATCH" });
@@ -166,10 +168,6 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
       onProgress({ phase: "COPY_DATA", table: table.name, copiedRows: copied });
     }
 
-    await adapter.query("COMMIT");
     return { status: "COMPLETED", tableCount: results.length, totalRows: results.reduce((sum, item) => sum + item.sourceRows, 0), tables: results };
-  } catch (error) {
-    await adapter.query("ROLLBACK").catch(() => {});
-    throw error;
-  }
+  });
 }
