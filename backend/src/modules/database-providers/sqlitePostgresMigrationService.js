@@ -3,6 +3,7 @@ import {
   buildCreateTableSql,
   buildForeignKeySql,
   mapSqliteType,
+  mapSqliteRowValues,
 } from "./sqlitePostgresSchemaBuilder.js";
 
 const quote = (value) => `"${String(value).replaceAll('"', '""')}"`;
@@ -74,7 +75,10 @@ function getSqliteSchema() {
       })
       .filter((index) => index.columns.length > 0);
 
-    const autoIncrement = /AUTOINCREMENT/i.test(String(sql || ""));
+    const primaryKeyColumns = columns.filter((column) => column.primaryKeyPosition > 0);
+    // SQLite exact INTEGER PRIMARY KEY aliases rowid even without AUTOINCREMENT.
+    const autoIncrement = /AUTOINCREMENT/i.test(String(sql || ""))
+      || (primaryKeyColumns.length === 1 && /^INTEGER$/i.test(primaryKeyColumns[0].sourceType));
     return {
       name, columns, foreignKeys, indexes, autoIncrement,
       unsupportedFeatures: [...new Set(unsupportedFeatures)],
@@ -217,12 +221,8 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
       const flush = async () => {
         if (!insertBatch.length) return;
         for (const row of insertBatch.splice(0)) {
-          await transaction.query(insertSql, columns.map((column) => {
-            const value = row[column.name];
-            if (value === undefined) return null;
-            if (/BOOL/i.test(column.sourceType)) return value === null ? null : Boolean(value);
-            return value;
-          }));
+          const values = mapSqliteRowValues(row, table.columns, copied + 1, table.name);
+          await transaction.query(insertSql, values);
           copied += 1;
         }
       };
