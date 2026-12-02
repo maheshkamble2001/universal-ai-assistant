@@ -9,7 +9,8 @@
     "start": "node src/server.js",
     "test:crypto:integration": "node test-crypto.js && node test-crypto-validation.js && node test-replay-attack.js && node test-concurrent-replay.js",
     "test:session-expiry": "node test-session-expiry.js",
-    "test:storage": "node --test src/modules/storage/storageProviderRegistry.test.js src/modules/storage/storageService.test.js src/modules/storage/storageDashboardService.test.js src/modules/storage/storageProviderConnections.test.js"
+    "test:storage": "node --test src/modules/storage/storageProviderRegistry.test.js src/modules/storage/storageService.test.js src/modules/storage/storageDashboardService.test.js src/modules/storage/storageProviderConnections.test.js",
+    "test:db-migration": "node --test src/modules/database-providers/sqlitePostgresSchemaBuilder.test.js"
   },
   "keywords": [],
   "author": "",
