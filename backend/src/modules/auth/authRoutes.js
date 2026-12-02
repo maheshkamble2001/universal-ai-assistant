@@ -3,8 +3,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { register, login, logout } from "./authController.js";
 import authMiddleware from "../../middleware/authMiddleware.js";
-import db from "../../config/database.js";
-import { recordAuditEvent } from "../admin/services/auditLogService.js";
+import { getApplicationModels } from "../../database/models/applicationModels.js";
 import { getSecurityLimit } from "../admin/services/adminSettingsService.js";
 
 const router = express.Router();
@@ -55,48 +54,78 @@ router.get("/me", authMiddleware, (req, res) => {
   });
 });
 
-router.get("/sessions", sessionManagementLimiter, authMiddleware, (req, res, next) => {
+router.get("/sessions", sessionManagementLimiter, authMiddleware, async (req, res, next) => {
   try {
-    const sessions = db.prepare(`
-      SELECT id, created_at, expires_at,
-        CASE WHEN id = ? THEN 1 ELSE 0 END AS is_current
-      FROM auth_sessions
-      WHERE user_id = ? AND is_active = 1 AND expires_at > CURRENT_TIMESTAMP
-      ORDER BY created_at DESC
-      LIMIT 50
-    `).all(req.user.sessionId, req.user.id);
-    return res.status(200).json({ success: true, data: sessions });
+    const { AuthSession } = getApplicationModels().neon;
+    const sessions = await AuthSession.findAll({
+      where: {
+        user_id: req.user.id,
+        is_active: 1,
+      },
+      attributes: ["id", "created_at", "expires_at"],
+      order: [["created_at", "DESC"]],
+      limit: 50,
+      raw: true,
+    });
+
+    const now = Date.now();
+    const activeSessions = sessions
+      .filter((session) => {
+        const expiry = Date.parse(session.expires_at);
+        return Number.isFinite(expiry) && expiry > now;
+      })
+      .map((session) => ({
+        ...session,
+        is_current: session.id === req.user.sessionId ? 1 : 0,
+      }));
+
+    return res.status(200).json({ success: true, data: activeSessions });
   } catch (error) {
     return next(error);
   }
 });
 
-router.post("/sessions/revoke-others", sessionManagementLimiter, authMiddleware, (req, res, next) => {
+router.post("/sessions/revoke-others", sessionManagementLimiter, authMiddleware, async (req, res, next) => {
   try {
-    const result = db.transaction(() => {
-      const revoked = db.prepare(`
-        UPDATE auth_sessions
-        SET is_active = 0, revoked_at = CURRENT_TIMESTAMP
-        WHERE user_id = ? AND is_active = 1 AND id != ?
-      `).run(req.user.id, req.user.sessionId);
-      recordAuditEvent({
-        actorUserId: req.user.id,
-        action: "USER_REVOKED_OTHER_SESSIONS",
-        entityType: "AUTH_SESSION",
-        metadata: { revokedCount: revoked.changes },
-      });
-      return revoked.changes;
-    }).immediate();
+    const { AuthSession, AuditLog } = getApplicationModels();
+    const { revokedCount } = await AuthSession.sequelize.transaction(async (transaction) => {
+      const [revokedCount] = await AuthSession.update(
+        {
+          is_active: 0,
+          revoked_at: new Date().toISOString(),
+        },
+        {
+          where: {
+            user_id: req.user.id,
+            is_active: 1,
+            id: { [AuthSession.sequelize.constructor.Op?.ne || Symbol.for("sequelize.op.ne")]: req.user.sessionId },
+          },
+          transaction,
+        },
+      );
+      return { revokedCount };
+    });
+
+    // Audit is persisted in Supabase after the Neon session transaction commits.
+    await AuditLog.create({
+      actor_user_id: req.user.id,
+      action: "USER_REVOKED_OTHER_SESSIONS",
+      entity_type: "AUTH_SESSION",
+      entity_id: null,
+      outcome: "SUCCESS",
+      metadata_json: JSON.stringify({ revokedCount }),
+      created_at: new Date().toISOString(),
+    });
+
     return res.status(200).json({
       success: true,
       message: "All other active sessions have been revoked.",
-      data: { revokedCount: result },
+      data: { revokedCount },
     });
   } catch (error) {
     return next(error);
   }
 });
-
 
 router.post("/logout", authMiddleware, logout);
 
