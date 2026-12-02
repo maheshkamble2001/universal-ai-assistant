@@ -124,3 +124,67 @@ node src/database/scripts/inspectMigrationInventory.js > migration-inventory.jso
 ```
 
 The script opens the configured SQLite file in read-only mode and emits row counts, columns, foreign keys, indexes, and a foreign-key check. Share the generated report for live-data reconciliation. Do not run any migration command at this stage.
+
+
+## Verified live SQLite inventory (2026-12-02)
+
+The user supplied the output of `inspectMigrationInventory.js`. The report identifies the database as `universal-ai-assistant.sqlite`, marks the inspection as read-only, and reports:
+
+- 45 tables
+- 670 total rows
+- `foreign_key_check`: empty array (no FK violations reported by this inspection)
+- No data was migrated or modified by the inspection.
+
+### Non-empty table counts
+
+| Table | Rows | Owning domain |
+|---|---:|---|
+| `provider_registry` | 116 | Provider Registry |
+| `audit_logs` | 116 | Audit & Operations |
+| `messages` | 100 | Chat |
+| `provider_registry_versions` | 81 | Provider Registry |
+| `provider_version_details_history` | 78 | Provider Registry |
+| `auth_sessions` | 37 | Identity |
+| `conversations` | 32 | Chat |
+| `provider_registry_regeneration_runs` | 17 | Provider Registry |
+| `ai_request_events` | 12 | Audit & Operations |
+| `system_diagnostic_events` | 12 | Audit & Operations |
+| `app_schema_migrations` | 8 | Platform migration metadata; special handling |
+| `ai_profiles` | 4 | AI Configuration |
+| `knowledge_documents` | 4 | Knowledge |
+| `knowledge_document_versions` | 4 | Knowledge |
+| `knowledge_chunks` | 4 | Knowledge |
+| `grounding_report_runs` | 4 | Grounding Reports |
+| `roles` | 2 | Identity |
+| `users` | 2 | Identity |
+| `workspaces` | 3 | Workspace |
+| `workspace_members` | 3 | Workspace |
+| `admin_settings` | 3 | Settings |
+| `knowledge_chunk_embeddings` | 3 | Knowledge |
+| `ai_providers` | 3 | AI Configuration |
+| `grounding_report_schedules` | 2 | Grounding Reports |
+| `ai_evaluation_datasets` | 1 | AI Evaluation |
+| `admin_notification_preferences` | 1 | Grounding & Notifications |
+
+All other inventoried tables currently report zero rows. Empty tables still belong in the schema migration plan; zero rows is not a reason to omit their schemas or relationships.
+
+### Inventory-driven refinements and cautions
+
+1. Provider Registry is a data-heavy active domain in this database (296 rows across registry, versions, version details/history and regeneration runs, before counting its currently empty child tables). Preserve IDs and internal FK order; verify registry-to-legacy-provider links before any move.
+2. Chat currently has 132 rows across conversations and messages. Keep message/conversation referential integrity and verify every non-null conversation profile/user reference before cutover.
+3. Audit & Operations currently has 140 rows across audit logs, AI request events, and diagnostic events. These are important historical records and must be checksum-verified.
+4. Identity currently has 41 rows across users, roles, permissions, role_permissions, and auth_sessions. Keep user IDs and role/permission links unchanged; session continuity/revocation must be explicitly planned.
+5. Knowledge has 15 rows across its four document/chunk/embedding tables. Preserve version/chunk/embedding dependency order.
+6. Grounding reports currently have 6 rows across schedules and runs. The report-to-audit read dependency still requires a service/projection before database separation.
+7. `app_schema_migrations` has 8 rows and is shared migration bookkeeping, not a business management table. Do not copy it unchanged into every domain DB; create destination-scoped schema migration ledgers and a central migration-run ledger.
+8. Inventory confirms `provider_registry_references`, `provider_version_details`, and some other child tables currently have zero rows; they still remain in the Provider Registry schema because their FKs and future runtime behavior matter.
+9. The FK check being clean validates the current SQLite constraints only. It does not prove application-level references, service joins, destination compatibility, or migration readiness.
+
+### Inventory reconciliation status
+
+- Table coverage: all 45 inventoried tables have an ownership or special-metadata treatment in this document.
+- Live row counts: recorded above for every non-empty table; remaining tables are zero.
+- SQLite FK check: clean at inventory time.
+- Application cross-domain query audit: pending.
+- Destination schema compatibility and connection tests: pending.
+- Dry-run, data copy, cutover, and rollback rehearsal: not started.
