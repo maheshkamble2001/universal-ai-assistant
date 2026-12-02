@@ -120,7 +120,7 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
     const results = [];
     await transaction.query(`CREATE SCHEMA IF NOT EXISTS ${quote("public")}`);
     for (const table of schema) {
-      await adapter.query(buildCreateTable(table));
+      await transaction.query(buildCreateTable(table));
       onProgress({ phase: "CREATE_TABLES", table: table.name });
     }
 
@@ -130,14 +130,14 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
         if (!schema.some((candidate) => candidate.name === fk.table)) {
           throw Object.assign(new Error(`FOREIGN_KEY_TARGET_MISSING:${fk.table}`), { code: "FOREIGN_KEY_TARGET_MISSING" });
         }
-        await adapter.query(buildForeignKey(table, fk, fk.id));
+        await transaction.query(buildForeignKey(table, fk, fk.id));
       }
     }
 
     for (const table of schema) {
       for (const index of table.indexes) {
         const name = `idx_${table.name}_${index.name}`.slice(0,63);
-        await adapter.query(`CREATE ${index.unique ? "UNIQUE " : ""}INDEX ${quote(name)} ON ${quote("public")}.${quote(table.name)} (${index.columns.map(quote).join(", ")})`);
+        await transaction.query(`CREATE ${index.unique ? "UNIQUE " : ""}INDEX ${quote(name)} ON ${quote("public")}.${quote(table.name)} (${index.columns.map(quote).join(", ")})`);
       }
     }
 
@@ -150,7 +150,7 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
       const flush = async () => {
         if (!insertBatch.length) return;
         for (const row of insertBatch.splice(0)) {
-          await adapter.query(insertSql, columns.map((column) => row[column] === undefined ? null : row[column]));
+          await transaction.query(insertSql, columns.map((column) => row[column] === undefined ? null : row[column]));
           copied += 1;
         }
       };
