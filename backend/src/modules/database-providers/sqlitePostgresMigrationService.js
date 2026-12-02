@@ -109,9 +109,37 @@ async function countTargetTables(adapter) {
   return result.rows || [];
 }
 
-export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProgress = () => {} } = {}) {
-  const schema = getSqliteSchema();
-  if (!schema.length) throw Object.assign(new Error("SOURCE_HAS_NO_TABLES"), { code: "SOURCE_HAS_NO_TABLES" });
+export function selectMigrationTables(schema, selectedTableNames) {
+  if (!Array.isArray(selectedTableNames) || selectedTableNames.length === 0) {
+    throw Object.assign(new Error("TABLE_SELECTION_REQUIRED"), { code: "TABLE_SELECTION_REQUIRED" });
+  }
+  const requested = [...new Set(selectedTableNames)];
+  if (requested.length !== selectedTableNames.length || requested.some((name) => typeof name !== "string" || !name.trim())) {
+    throw Object.assign(new Error("INVALID_TABLE_SELECTION"), { code: "INVALID_TABLE_SELECTION" });
+  }
+  const byName = new Map(schema.map((table) => [table.name, table]));
+  const unknown = requested.filter((name) => !byName.has(name));
+  if (unknown.length) {
+    throw Object.assign(new Error("UNKNOWN_SOURCE_TABLE"), { code: "UNKNOWN_SOURCE_TABLE", details: unknown });
+  }
+  const selected = requested.map((name) => byName.get(name));
+  const selectedNames = new Set(requested);
+  const dependencies = selected.flatMap((table) => table.foreignKeys
+    .filter((fk) => !selectedNames.has(fk.table))
+    .map((fk) => ({ table: table.name, requires: fk.table })));
+  if (dependencies.length) {
+    throw Object.assign(new Error("TABLE_DEPENDENCIES_REQUIRED"), {
+      code: "TABLE_DEPENDENCIES_REQUIRED",
+      details: dependencies,
+    });
+  }
+  return selected;
+}
+
+export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProgress = () => {}, selectedTables } = {}) {
+  const allTables = getSqliteSchema();
+  if (!allTables.length) throw Object.assign(new Error("SOURCE_HAS_NO_TABLES"), { code: "SOURCE_HAS_NO_TABLES" });
+  const schema = selectMigrationTables(allTables, selectedTables);
   const unsupportedTables = schema
     .filter((table) => table.unsupportedFeatures.length > 0)
     .map((table) => ({ table: table.name, features: table.unsupportedFeatures }));
