@@ -144,6 +144,7 @@ The user supplied the output of `inspectMigrationInventory.js`. The report ident
 | `messages` | 100 | Chat |
 | `provider_registry_versions` | 81 | Provider Registry |
 | `provider_version_details_history` | 78 | Provider Registry |
+| `provider_version_details` | 4 | Provider Registry |
 | `auth_sessions` | 37 | Identity |
 | `conversations` | 32 | Chat |
 | `provider_registry_regeneration_runs` | 17 | Provider Registry |
@@ -155,6 +156,8 @@ The user supplied the output of `inspectMigrationInventory.js`. The report ident
 | `knowledge_document_versions` | 4 | Knowledge |
 | `knowledge_chunks` | 4 | Knowledge |
 | `grounding_report_runs` | 4 | Grounding Reports |
+| `permissions` | 7 | Identity |
+| `role_permissions` | 7 | Identity |
 | `roles` | 2 | Identity |
 | `users` | 2 | Identity |
 | `workspaces` | 3 | Workspace |
@@ -173,7 +176,7 @@ All other inventoried tables currently report zero rows. Empty tables still belo
 1. Provider Registry is a data-heavy active domain in this database (296 rows across registry, versions, version details/history and regeneration runs, before counting its currently empty child tables). Preserve IDs and internal FK order; verify registry-to-legacy-provider links before any move.
 2. Chat currently has 132 rows across conversations and messages. Keep message/conversation referential integrity and verify every non-null conversation profile/user reference before cutover.
 3. Audit & Operations currently has 140 rows across audit logs, AI request events, and diagnostic events. These are important historical records and must be checksum-verified.
-4. Identity currently has 41 rows across users, roles, permissions, role_permissions, and auth_sessions. Keep user IDs and role/permission links unchanged; session continuity/revocation must be explicitly planned.
+4. Identity currently has 55 rows across users, roles, permissions, role_permissions, and auth_sessions. Keep user IDs and role/permission links unchanged; session continuity/revocation must be explicitly planned.
 5. Knowledge has 15 rows across its four document/chunk/embedding tables. Preserve version/chunk/embedding dependency order.
 6. Grounding reports currently have 6 rows across schedules and runs. The report-to-audit read dependency still requires a service/projection before database separation.
 7. `app_schema_migrations` has 8 rows and is shared migration bookkeeping, not a business management table. Do not copy it unchanged into every domain DB; create destination-scoped schema migration ledgers and a central migration-run ledger.
