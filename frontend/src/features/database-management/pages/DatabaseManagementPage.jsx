@@ -157,13 +157,7 @@ export default function DatabaseManagementPage() {
         </>
       )}
       {location.pathname === "/admin/databases/performance" && <DatabaseTable rows={allDatabases} showPerformance />}
-      {location.pathname === "/admin/databases/migration" && (
-        <div className="grid gap-4 xl:grid-cols-2">
-          <InfoPanel title="Migration workflow">The migration interface is planned as a separate, approval-controlled workflow. It will include source and destination selection, object/table selection, schema compatibility checks, dry run, row counts, checksum validation and a final execution approval.</InfoPanel>
-          <InfoPanel title="Safety controls">No migration is executed from this page. Existing SQLite data remains untouched. Before enabling execution, the backend must implement backup/restore, resumable jobs, conflict handling, rollback strategy and audit records.</InfoPanel>
-          <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-5 md:col-span-2"><p className="font-semibold text-foreground">Migration engine not enabled</p><p className="mt-1 text-sm text-muted-foreground">This is an informational placeholder. Provider connections alone do not guarantee that cross-database migration is safe or supported.</p></div>
-        </div>
-      )}
+      {location.pathname === "/admin/databases/migration" && <MigrationExplorer />}
       {location.pathname === "/admin/databases/migration-history" && (
         <InfoPanel title="No migration history yet">Migration history will appear here after the approved migration engine is implemented and a migration job has been run. No historical activity is fabricated.</InfoPanel>
       )}
@@ -195,5 +189,96 @@ function DatabaseTable({ rows, showPerformance = false }) {
         </table>
       </div>
     </section>
+  );
+}
+
+
+function MigrationExplorer() {
+  const [source, setSource] = useState("sqlite");
+  const [tables, setTables] = useState([]);
+  const [selectedTable, setSelectedTable] = useState("");
+  const [columns, setColumns] = useState([]);
+  const [loadingTables, setLoadingTables] = useState(false);
+  const [loadingColumns, setLoadingColumns] = useState(false);
+  const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState("");
+
+  const loadTables = useCallback(async () => {
+    setLoadingTables(true);
+    setLoadError("");
+    setMessage("");
+    setSelectedTable("");
+    setColumns([]);
+    try {
+      const result = await apiRequest(`/database-migration/${source}/tables`);
+      setTables(result?.data || []);
+      if (!(result?.data || []).length) setMessage("No user tables found in this database.");
+    } catch (err) {
+      setTables([]);
+      setLoadError(err?.message || "Unable to load database tables.");
+    } finally {
+      setLoadingTables(false);
+    }
+  }, [source]);
+
+  useEffect(() => { loadTables(); }, [loadTables]);
+
+  const selectTable = async (item) => {
+    setSelectedTable(item.name);
+    setColumns([]);
+    setLoadingColumns(true);
+    setLoadError("");
+    try {
+      const result = await apiRequest(`/database-migration/${source}/tables/${encodeURIComponent(item.schema)}/${encodeURIComponent(item.name)}/columns`);
+      setColumns(result?.data || []);
+    } catch (err) {
+      setLoadError(err?.message || "Unable to load table columns.");
+    } finally {
+      setLoadingColumns(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h2 className="font-semibold text-foreground">Database Explorer</h2><p className="mt-1 text-sm text-muted-foreground">Phase 1 · Read-only schema discovery. No SQL changes or data transfer are executed.</p></div>
+          <button type="button" onClick={loadTables} disabled={loadingTables} className="rounded-xl border border-border px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">{loadingTables ? "Loading..." : "Refresh tables"}</button>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <label className="text-sm font-medium text-foreground">Source database
+            <select value={source} onChange={(event) => setSource(event.target.value)} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2">
+              <option value="sqlite">SQLite Backup (read-only source)</option>
+              <option value="neon">Neon PostgreSQL</option>
+              <option value="prisma-postgres">Prisma PostgreSQL</option>
+              <option value="aiven-postgres">Aiven PostgreSQL</option>
+              <option value="supabase-postgres">Supabase PostgreSQL</option>
+            </select>
+          </label>
+          <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground"><strong className="text-foreground">Safety mode</strong><p className="mt-1">SQLite is available as a backup/source for inspection only. Create, delete, truncate and migration execution are not enabled.</p></div>
+        </div>
+        {loadError && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{loadError}</p>}
+        {message && <p className="mt-3 text-sm text-muted-foreground">{message}</p>}
+      </section>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
+          <h3 className="font-semibold text-foreground">Tables {tables.length > 0 && <span className="text-muted-foreground">({tables.length})</span>}</h3>
+          <div className="mt-3 max-h-[440px] space-y-2 overflow-y-auto">
+            {loadingTables && <p className="text-sm text-muted-foreground">Discovering tables...</p>}
+            {!loadingTables && tables.map((item) => <button type="button" key={`${item.schema}.${item.name}`} onClick={() => selectTable(item)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-3 text-left text-sm transition ${selectedTable === item.name ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}><span className="font-medium text-foreground">{item.name}</span><span className="text-xs text-muted-foreground">{item.schema}</span></button>)}
+            {!loadingTables && !tables.length && !loadError && <p className="text-sm text-muted-foreground">No tables to display.</p>}
+          </div>
+        </section>
+        <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
+          <h3 className="font-semibold text-foreground">Columns {selectedTable && <span className="text-muted-foreground">· {selectedTable}</span>}</h3>
+          <div className="mt-3 overflow-x-auto">
+            {loadingColumns && <p className="text-sm text-muted-foreground">Loading columns...</p>}
+            {!loadingColumns && !selectedTable && <p className="text-sm text-muted-foreground">Select a table to inspect its schema.</p>}
+            {!loadingColumns && columns.length > 0 && <table className="min-w-full text-left text-sm"><thead className="text-xs text-muted-foreground"><tr><th className="py-2 pr-3">Column</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Nullable</th><th className="py-2">Key</th></tr></thead><tbody className="divide-y divide-border">{columns.map((column) => <tr key={column.name}><td className="py-2 pr-3 font-medium text-foreground">{column.name}</td><td className="py-2 pr-3 text-muted-foreground">{column.dataType}</td><td className="py-2 pr-3 text-muted-foreground">{column.nullable ? "Yes" : "No"}</td><td className="py-2 text-muted-foreground">{column.primaryKey ? "Primary" : "—"}</td></tr>)}</tbody></table>}
+          </div>
+        </section>
+      </div>
+      <InfoPanel title="Next phase">After schema discovery is verified, the next phase can add destination table creation and dry-run migration planning with column/type mapping. Destructive actions will require a separate explicit confirmation and approval workflow.</InfoPanel>
+    </div>
   );
 }
