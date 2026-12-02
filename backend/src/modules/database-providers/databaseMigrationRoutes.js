@@ -148,6 +148,11 @@ router.post("/:providerId/migrate/sqlite", async (req, res, next) => {
       data: {
         phase: error?.migrationPhase || "PRECHECK",
         table: error?.migrationTable || null,
+        databaseError: String(error?.message || "Unknown database error").slice(0, 500),
+        constraint: error?.constraint || null,
+        schema: error?.schema || null,
+        detail: error?.detail ? String(error.detail).slice(0, 300) : null,
+        hint: error?.hint ? String(error.hint).slice(0, 300) : null,
       },
     });
   } finally {
