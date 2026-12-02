@@ -1,10 +1,9 @@
-import db from "../../../config/database.js";
+import { Op } from "sequelize";
+import { getApplicationModels } from "../../../database/models/applicationModels.js";
 
 function parseJson(value, field, fallback = null) {
-  if (value === null || value === undefined) {
-    return fallback;
-  }
-
+  if (value === null || value === undefined) return fallback;
+  if (typeof value !== "string") return value;
   try {
     return JSON.parse(value);
   } catch {
@@ -14,97 +13,63 @@ function parseJson(value, field, fallback = null) {
 
 function mapApprovalRow(row) {
   if (!row) return null;
-
+  const value = typeof row.get === "function" ? row.get({ plain: true }) : row;
   return {
-    requestId: row.id,
-    requestType: row.request_type,
-    requestedBy: {
-      type: row.requested_by_type,
-      id: row.requested_by_id,
-    },
-    target: parseJson(row.target_json, "target"),
-    action: parseJson(row.action_json, "action"),
-    plan: parseJson(row.plan_json, "plan"),
-    planVersion: row.plan_version,
-    planHash: row.plan_hash,
-    riskLevel: row.risk_level,
-    requiredPermissions: parseJson(row.required_permissions_json, "requiredPermissions", []),
-    status: row.status,
-    createdAt: row.created_at,
-    expiresAt: row.expires_at,
-    decision: parseJson(row.decision_json, "decision"),
-    execution: parseJson(row.execution_json, "execution"),
-    ...(row.expired_at ? { expiredAt: row.expired_at } : {}),
-    ...(row.invalidated_at ? { invalidatedAt: row.invalidated_at } : {}),
+    requestId: value.id,
+    requestType: value.request_type,
+    requestedBy: { type: value.requested_by_type, id: value.requested_by_id },
+    target: parseJson(value.target_json, "target"),
+    action: parseJson(value.action_json, "action"),
+    plan: parseJson(value.plan_json, "plan"),
+    planVersion: value.plan_version,
+    planHash: value.plan_hash,
+    riskLevel: value.risk_level,
+    requiredPermissions: parseJson(value.required_permissions_json, "requiredPermissions", []),
+    status: value.status,
+    createdAt: value.created_at,
+    expiresAt: value.expires_at,
+    decision: parseJson(value.decision_json, "decision"),
+    execution: parseJson(value.execution_json, "execution"),
+    ...(value.expired_at ? { expiredAt: value.expired_at } : {}),
+    ...(value.invalidated_at ? { invalidatedAt: value.invalidated_at } : {}),
   };
 }
 
-function insertEvent({
-  requestId,
-  eventType,
-  actorType,
-  actorId,
-  details = {},
-  createdAt,
+async function insertEvent(models, transaction, {
+  requestId, eventType, actorType, actorId, details = {}, createdAt,
 }) {
-  db.prepare(`
-    INSERT INTO approval_events (
-      approval_request_id,
-      event_type,
-      actor_type,
-      actor_id,
-      details_json,
-      created_at
-    )
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(
-    requestId,
-    eventType,
-    actorType,
-    String(actorId),
-    JSON.stringify(details),
-    createdAt,
-  );
+  await models.ApprovalEvent.create({
+    approval_request_id: requestId,
+    event_type: eventType,
+    actor_type: actorType,
+    actor_id: String(actorId),
+    details_json: JSON.stringify(details),
+    created_at: createdAt,
+  }, { transaction });
 }
 
-export function createApprovalRecord(request) {
-  const persist = db.transaction(() => {
-    db.prepare(`
-      INSERT INTO approval_requests (
-        id,
-        request_type,
-        requested_by_type,
-        requested_by_id,
-        target_json,
-        action_json,
-        plan_json,
-        plan_version,
-        plan_hash,
-        risk_level,
-        required_permissions_json,
-        status,
-        created_at,
-        expires_at
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      request.requestId,
-      request.requestType,
-      request.requestedBy.type,
-      request.requestedBy.id,
-      JSON.stringify(request.target),
-      JSON.stringify(request.action),
-      JSON.stringify(request.plan),
-      request.planVersion,
-      request.planHash,
-      request.riskLevel,
-      JSON.stringify(request.requiredPermissions),
-      request.status,
-      request.createdAt,
-      request.expiresAt,
-    );
+export async function createApprovalRecord(request) {
+  const models = getApplicationModels().supabase;
+  await models.ApprovalRequest.sequelize.transaction(async (transaction) => {
+    await models.ApprovalRequest.create({
+      id: request.requestId,
+      request_type: request.requestType,
+      requested_by_type: request.requestedBy.type,
+      requested_by_id: request.requestedBy.id,
+      target_json: JSON.stringify(request.target),
+      action_json: JSON.stringify(request.action),
+      plan_json: JSON.stringify(request.plan),
+      plan_version: request.planVersion,
+      plan_hash: request.planHash,
+      risk_level: request.riskLevel,
+      required_permissions_json: JSON.stringify(request.requiredPermissions),
+      status: request.status,
+      created_at: request.createdAt,
+      expires_at: request.expiresAt,
+      created_record_at: new Date().toISOString(),
+    }, { transaction });
 
-    insertEvent({
+    await insertEvent(models, transaction, {
       requestId: request.requestId,
       eventType: "REQUEST_CREATED",
       actorType: request.requestedBy.type,
@@ -117,99 +82,56 @@ export function createApprovalRecord(request) {
       createdAt: request.createdAt,
     });
   });
-
-  persist();
   return getApprovalById(request.requestId);
 }
 
-export function getApprovalById(requestId) {
-  const row = db.prepare(`
-    SELECT *
-    FROM approval_requests
-    WHERE id = ?
-  `).get(requestId);
-
+export async function getApprovalById(requestId) {
+  const { ApprovalRequest } = getApplicationModels().supabase;
+  const row = await ApprovalRequest.findByPk(requestId);
   return mapApprovalRow(row);
 }
 
-export function listApprovals({
-  requesterId,
-  isMasterAdmin,
-  status,
-  limit,
-  offset,
+export async function listApprovals({
+  requesterId, isMasterAdmin, status, limit, offset,
 }) {
-  const conditions = [];
-  const params = [];
+  const { ApprovalRequest } = getApplicationModels().supabase;
+  const where = {};
+  if (!isMasterAdmin) where.requested_by_id = String(requesterId);
+  if (status) where.status = status;
 
-  if (!isMasterAdmin) {
-    conditions.push("requested_by_id = ?");
-    params.push(String(requesterId));
-  }
-
-  if (status) {
-    conditions.push("status = ?");
-    params.push(status);
-  }
-
-  const whereClause = conditions.length
-    ? `WHERE ${conditions.join(" AND ")}`
-    : "";
-
-  const total = db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM approval_requests
-    ${whereClause}
-  `).get(...params).total;
-
-  const rows = db.prepare(`
-    SELECT *
-    FROM approval_requests
-    ${whereClause}
-    ORDER BY created_at DESC, id DESC
-    LIMIT ? OFFSET ?
-  `).all(...params, limit, offset);
+  const result = await ApprovalRequest.findAndCountAll({
+    where,
+    order: [["created_at", "DESC"], ["id", "DESC"]],
+    limit,
+    offset,
+  });
 
   return {
-    data: rows.map(mapApprovalRow),
-    total,
+    data: result.rows.map(mapApprovalRow),
+    total: Number(result.count),
   };
 }
 
-export function updateApprovalLifecycle({
-  request,
-  expectedStatus,
-  eventType,
-  actorType,
-  actorId,
-  details = {},
-  occurredAt = new Date().toISOString(),
+export async function updateApprovalLifecycle({
+  request, expectedStatus, eventType, actorType, actorId,
+  details = {}, occurredAt = new Date().toISOString(),
 }) {
-  const persist = db.transaction(() => {
-    const result = db.prepare(`
-      UPDATE approval_requests
-      SET
-        status = ?,
-        decision_json = ?,
-        execution_json = ?,
-        expired_at = ?,
-        invalidated_at = ?
-      WHERE id = ? AND status = ?
-    `).run(
-      request.status,
-      request.decision ? JSON.stringify(request.decision) : null,
-      request.execution ? JSON.stringify(request.execution) : null,
-      request.expiredAt || null,
-      request.invalidatedAt || null,
-      request.requestId,
-      expectedStatus,
-    );
+  const models = getApplicationModels().supabase;
+  return models.ApprovalRequest.sequelize.transaction(async (transaction) => {
+    const [updatedRows] = await models.ApprovalRequest.update({
+      status: request.status,
+      decision_json: request.decision ? JSON.stringify(request.decision) : null,
+      execution_json: request.execution ? JSON.stringify(request.execution) : null,
+      expired_at: request.expiredAt || null,
+      invalidated_at: request.invalidatedAt || null,
+    }, {
+      where: { id: request.requestId, status: expectedStatus },
+      transaction,
+    });
 
-    if (result.changes !== 1) {
-      return false;
-    }
+    if (updatedRows !== 1) return false;
 
-    insertEvent({
+    await insertEvent(models, transaction, {
       requestId: request.requestId,
       eventType,
       actorType,
@@ -222,35 +144,38 @@ export function updateApprovalLifecycle({
       },
       createdAt: occurredAt,
     });
-
     return true;
   });
-
-  return persist();
 }
 
-export function expireOverdueApprovals(now = new Date()) {
+export async function expireOverdueApprovals(now = new Date()) {
+  const models = getApplicationModels().supabase;
   const timestamp = now.toISOString();
 
-  const expire = db.transaction(() => {
-    const overdue = db.prepare(`
-      SELECT id, status
-      FROM approval_requests
-      WHERE status IN ('PENDING_APPROVAL', 'APPROVED')
-        AND expires_at <= ?
-    `).all(timestamp);
+  return models.ApprovalRequest.sequelize.transaction(async (transaction) => {
+    const overdue = await models.ApprovalRequest.findAll({
+      attributes: ["id", "status"],
+      where: {
+        status: { [Op.in]: ["PENDING_APPROVAL", "APPROVED"] },
+        expires_at: { [Op.lte]: timestamp },
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
 
-    const update = db.prepare(`
-      UPDATE approval_requests
-      SET status = 'EXPIRED', expired_at = ?
-      WHERE id = ? AND status = ?
-    `);
-
+    let expiredCount = 0;
     for (const row of overdue) {
-      const result = update.run(timestamp, row.id, row.status);
+      const [updatedRows] = await models.ApprovalRequest.update({
+        status: "EXPIRED",
+        expired_at: timestamp,
+      }, {
+        where: { id: row.id, status: row.status },
+        transaction,
+      });
 
-      if (result.changes === 1) {
-        insertEvent({
+      if (updatedRows === 1) {
+        expiredCount += 1;
+        await insertEvent(models, transaction, {
           requestId: row.id,
           eventType: "REQUEST_EXPIRED",
           actorType: "SYSTEM_SERVICE",
@@ -260,30 +185,26 @@ export function expireOverdueApprovals(now = new Date()) {
         });
       }
     }
-
-    return overdue.length;
+    return expiredCount;
   });
-
-  return expire();
 }
 
-export function listApprovalEvents(requestId) {
-  return db.prepare(`
-    SELECT
-      id,
-      approval_request_id AS requestId,
-      event_type AS eventType,
-      actor_type AS actorType,
-      actor_id AS actorId,
-      details_json AS detailsJson,
-      created_at AS createdAt
-    FROM approval_events
-    WHERE approval_request_id = ?
-    ORDER BY created_at ASC, id ASC
-  `).all(requestId).map((event) => ({
-    ...event,
-    details: parseJson(event.detailsJson, "event.details", {}),
-    detailsJson: undefined,
+export async function listApprovalEvents(requestId) {
+  const { ApprovalEvent } = getApplicationModels().supabase;
+  const rows = await ApprovalEvent.findAll({
+    where: { approval_request_id: requestId },
+    order: [["created_at", "ASC"], ["id", "ASC"]],
+    raw: true,
+  });
+
+  return rows.map((event) => ({
+    id: event.id,
+    requestId: event.approval_request_id,
+    eventType: event.event_type,
+    actorType: event.actor_type,
+    actorId: event.actor_id,
+    createdAt: event.created_at,
+    details: parseJson(event.details_json, "event.details", {}),
   }));
 }
 
