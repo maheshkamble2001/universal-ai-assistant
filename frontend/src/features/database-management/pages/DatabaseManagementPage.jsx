@@ -272,141 +272,150 @@ function TableOperations() {
 }
 
 function MigrationExplorer() {
-  const [source, setSource] = useState("sqlite");
   const [tables, setTables] = useState([]);
-  const [tableSearch, setTableSearch] = useState("");
-  const [selectedTable, setSelectedTable] = useState("");
-  const [columns, setColumns] = useState([]);
-  const [loadingTables, setLoadingTables] = useState(false);
-  const [loadingColumns, setLoadingColumns] = useState(false);
-  const [message, setMessage] = useState("");
-  const [loadError, setLoadError] = useState("");
-  const [schemaSummary, setSchemaSummary] = useState(null);
+  const [selectedTables, setSelectedTables] = useState([]);
+  const [search, setSearch] = useState("");
   const [destination, setDestination] = useState("neon");
+  const [loading, setLoading] = useState(true);
   const [migrating, setMigrating] = useState(false);
-  const [migrationResult, setMigrationResult] = useState(null);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState(null);
 
-  const loadSchemaSummary = useCallback(async () => {
+  const loadSchema = useCallback(async () => {
+    setLoading(true);
+    setError("");
     try {
-      const result = await apiRequest("/database-migration/sqlite/schema");
-      setSchemaSummary(result?.data || null);
+      const response = await apiRequest("/database-migration/sqlite/schema");
+      const sourceTables = response?.data?.tables || [];
+      setTables(sourceTables);
+      setSelectedTables((current) => current.filter((name) => sourceTables.some((table) => table.name === name)));
     } catch (err) {
-      setLoadError(err?.message || "Unable to inspect the complete SQLite schema.");
+      setError(err?.message || "Unable to load SQLite tables.");
+    } finally {
+      setLoading(false);
     }
   }, []);
 
-  const runMigration = async () => {
-    if (!window.confirm("This will create all SQLite tables and copy all records to the selected PostgreSQL database. The destination must be empty. Continue?")) return;
-    setMigrating(true);
-    setMigrationResult(null);
-    setLoadError("");
-    setMessage("");
-    try {
-      const result = await apiRequest("/database-migration/" + destination + "/migrate/sqlite", { method: "POST", body: {} });
-      setMigrationResult(result?.data || null);
-      setMessage(result?.message || "Migration completed and verified.");
-    } catch (err) {
-      setLoadError(err?.message || "Migration failed. The destination transaction was rolled back.");
-    } finally {
-      setMigrating(false);
-    }
+  useEffect(() => { loadSchema(); }, [loadSchema]);
+
+  const filteredTables = tables.filter((table) => table.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const selectedRows = tables.filter((table) => selectedTables.includes(table.name));
+  const selectedRowsCount = selectedRows.reduce((sum, table) => sum + Number(table.rowCount || 0), 0);
+  const allVisibleSelected = filteredTables.length > 0 && filteredTables.every((table) => selectedTables.includes(table.name));
+
+  const toggleTable = (name) => {
+    setSelectedTables((current) => current.includes(name)
+      ? current.filter((item) => item !== name)
+      : [...current, name]);
+    setResult(null);
   };
 
-  const loadTables = useCallback(async () => {
-    setLoadingTables(true);
-    setLoadError("");
-    setMessage("");
-    setSelectedTable("");
-    setColumns([]);
-    try {
-      const result = await apiRequest(`/database-migration/${source}/tables`);
-      setTables(result?.data || []);
-      if (!(result?.data || []).length) setMessage("No user tables found in this database.");
-    } catch (err) {
-      setTables([]);
-      setLoadError(err?.message || "Unable to load database tables.");
-    } finally {
-      setLoadingTables(false);
+  const toggleVisible = () => {
+    setSelectedTables((current) => allVisibleSelected
+      ? current.filter((name) => !filteredTables.some((table) => table.name === name))
+      : [...new Set([...current, ...filteredTables.map((table) => table.name)])]);
+    setResult(null);
+  };
+
+  const runMigration = async () => {
+    if (!selectedTables.length) {
+      setError("Select at least one table.");
+      return;
     }
-  }, [source]);
+    const selectedNames = selectedRows.map((table) => table.name);
+    const message = `Migrate ${selectedNames.length} selected tables and ${selectedRowsCount.toLocaleString()} records to ${destination}? The destination public schema must be empty. Existing source SQLite data will not be changed.`;
+    if (!window.confirm(message)) return;
 
-  useEffect(() => { loadTables(); }, [loadTables]);
-  useEffect(() => { loadSchemaSummary(); }, [loadSchemaSummary]);
-
-  const selectTable = async (item) => {
-    setSelectedTable(item.name);
-    setColumns([]);
-    setLoadingColumns(true);
-    setLoadError("");
+    setMigrating(true);
+    setError("");
+    setResult(null);
     try {
-      const result = await apiRequest(`/database-migration/${source}/tables/${encodeURIComponent(item.schema)}/${encodeURIComponent(item.name)}/columns`);
-      setColumns(result?.data || []);
+      const response = await apiRequest(`/database-migration/${destination}/migrate/sqlite`, {
+        method: "POST",
+        body: { selectedTables: selectedNames },
+      });
+      setResult(response?.data || null);
     } catch (err) {
-      setLoadError(err?.message || "Unable to load table columns.");
+      const details = err?.data?.data?.details || err?.data?.data?.unsupportedTables || [];
+      const detailText = details.length
+        ? ` Details: ${details.map((item) => typeof item === "string" ? item : item.table ? `${item.table}: ${item.requires || (item.features || []).join(", ")}` : JSON.stringify(item)).join("; ")}`
+        : "";
+      setError((err?.message || "Migration failed.") + detailText);
     } finally {
-      setLoadingColumns(false);
+      setMigrating(false);
     }
   };
 
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><h2 className="font-semibold text-foreground">Database Explorer</h2><p className="mt-1 text-sm text-muted-foreground">Inspect schemas and manage PostgreSQL tables directly as Master Admin.</p></div>
-          <button type="button" onClick={loadTables} disabled={loadingTables} className="rounded-xl border border-border px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">{loadingTables ? "Loading..." : "Refresh tables"}</button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-foreground">SQLite → PostgreSQL</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Choose only the tables you want to migrate.</p>
+          </div>
+          <button type="button" onClick={loadSchema} disabled={loading || migrating} className="rounded-xl border border-border px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            {loading ? "Loading..." : "Refresh"}
+          </button>
         </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <label className="text-sm font-medium text-foreground">Source database
-            <select value={source} onChange={(event) => setSource(event.target.value)} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2">
-              <option value="sqlite">SQLite Backup (read-only source)</option>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Source tables</p><p className="mt-1 text-xl font-bold text-foreground">{tables.length}</p></div>
+          <div className="rounded-xl bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Selected tables</p><p className="mt-1 text-xl font-bold text-foreground">{selectedTables.length}</p></div>
+          <div className="rounded-xl bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Selected records</p><p className="mt-1 text-xl font-bold text-foreground">{selectedRowsCount.toLocaleString()}</p></div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <label className="text-sm font-medium text-foreground">Source
+            <input value="SQLite (read-only)" readOnly className="mt-1 block w-full rounded-xl border border-border bg-muted px-3 py-2 text-sm text-muted-foreground" />
+          </label>
+          <label className="text-sm font-medium text-foreground">Destination
+            <select value={destination} onChange={(event) => setDestination(event.target.value)} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2 text-sm">
               <option value="neon">Neon PostgreSQL</option>
               <option value="prisma-postgres">Prisma PostgreSQL</option>
               <option value="aiven-postgres">Aiven PostgreSQL</option>
               <option value="supabase-postgres">Supabase PostgreSQL</option>
             </select>
           </label>
-          <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground"><strong className="text-foreground">Safety mode</strong><p className="mt-1">SQLite Backup is read-only. PostgreSQL table operations execute directly after validation and confirmation.</p></div>
+          <div className="flex items-end">
+            <button type="button" onClick={runMigration} disabled={loading || migrating || selectedTables.length === 0} className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto">
+              {migrating ? "Migrating..." : `Migrate ${selectedTables.length} tables`}
+            </button>
+          </div>
         </div>
-        {loadError && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{loadError}</p>}
-        {schemaSummary && (
-          <div className="mt-4 rounded-xl border border-border bg-background p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h3 className="font-semibold text-foreground">Complete SQLite schema</h3><p className="mt-1 text-sm text-muted-foreground">{schemaSummary.tableCount} tables · {Number(schemaSummary.totalRows || 0).toLocaleString()} records · primary keys, foreign keys and indexes inspected</p></div>
-              <div className="flex flex-wrap gap-2">
-                <select value={destination} onChange={(event) => setDestination(event.target.value)} className="rounded-xl border border-border bg-background px-3 py-2 text-sm" aria-label="Migration destination">
-                  <option value="neon">Neon PostgreSQL</option><option value="prisma-postgres">Prisma PostgreSQL</option><option value="aiven-postgres">Aiven PostgreSQL</option><option value="supabase-postgres">Supabase PostgreSQL</option>
-                </select>
-                <button type="button" onClick={runMigration} disabled={migrating || !schemaSummary.tableCount} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{migrating ? "Migrating..." : "Create all tables + migrate data"}</button>
-              </div>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">The destination must be empty. All tables are created before records are copied. The process stops and rolls back on an error. SQLite source data is read-only.</p>
-            <div className="mt-3 max-h-48 overflow-y-auto rounded-lg border border-border">
-              {schemaSummary.tables?.map((table) => <div key={table.name} className="flex items-center justify-between gap-3 border-b border-border px-3 py-2 text-xs last:border-0"><span className="font-medium text-foreground">{table.name}</span><span className="text-muted-foreground">{table.columns.length} columns · {table.foreignKeys.length} FK · {table.rowCount} rows</span></div>)}
-            </div>
-          </div>
-        )}
-        {migrationResult && <div role="status" className="mt-3 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">Verified: {migrationResult.tableCount} tables and {Number(migrationResult.totalRows || 0).toLocaleString()} records copied to {destination}.</div>}
-        {message && <p className="mt-3 text-sm text-muted-foreground">{message}</p>}
+        <p className="mt-2 text-xs text-muted-foreground">Destination public schema must be empty. Selected tables are migrated together in one transaction; any failure rolls back the migration.</p>
       </section>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold text-foreground">Tables {tables.length > 0 && <span className="text-muted-foreground">({tables.length})</span>}</h3><input type="search" value={tableSearch} onChange={(event) => setTableSearch(event.target.value)} placeholder="Search tables..." aria-label="Search tables" className="w-full max-w-xs rounded-xl border border-border bg-background px-3 py-2 text-sm" /></div>
-          <div className="mt-3 max-h-[440px] space-y-2 overflow-y-auto">
-            {loadingTables && <p className="text-sm text-muted-foreground">Discovering tables...</p>}
-            {!loadingTables && tables.filter((item) => `${item.schema}.${item.name}`.toLocaleLowerCase().includes(tableSearch.trim().toLocaleLowerCase())).map((item) => <button type="button" key={`${item.schema}.${item.name}`} onClick={() => selectTable(item)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-3 text-left text-sm transition ${selectedTable === item.name ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}><span className="font-medium text-foreground">{item.name}</span><span className="text-xs text-muted-foreground">{item.schema}</span></button>)}
-            {!loadingTables && !tables.filter((item) => `${item.schema}.${item.name}`.toLocaleLowerCase().includes(tableSearch.trim().toLocaleLowerCase())).length && !loadError && <p className="text-sm text-muted-foreground">No tables to display.</p>}
-          </div>
-        </section>
-        <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
-          <h3 className="font-semibold text-foreground">Columns {selectedTable && <span className="text-muted-foreground">· {selectedTable}</span>}</h3>
-          <div className="mt-3 overflow-x-auto">
-            {loadingColumns && <p className="text-sm text-muted-foreground">Loading columns...</p>}
-            {!loadingColumns && !selectedTable && <p className="text-sm text-muted-foreground">Select a table to inspect its schema.</p>}
-            {!loadingColumns && columns.length > 0 && <table className="min-w-full text-left text-sm"><thead className="text-xs text-muted-foreground"><tr><th className="py-2 pr-3">Column</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Nullable</th><th className="py-2">Key</th></tr></thead><tbody className="divide-y divide-border">{columns.map((column) => <tr key={column.name}><td className="py-2 pr-3 font-medium text-foreground">{column.name}</td><td className="py-2 pr-3 text-muted-foreground">{column.dataType}</td><td className="py-2 pr-3 text-muted-foreground">{column.nullable ? "Yes" : "No"}</td><td className="py-2 text-muted-foreground">{column.primaryKey ? "Primary" : "—"}</td></tr>)}</tbody></table>}
-          </div>
-        </section>
-      </div>
-      <TableOperations />
+
+      {error && <p role="alert" className="rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{error}</p>}
+      {result && <div role="status" className="rounded-xl bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-300">Verified: {result.tableCount} selected tables and {Number(result.totalRows || 0).toLocaleString()} records migrated to {destination}.</div>}
+
+      <section className="overflow-hidden rounded-2xl border border-border bg-card/90 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+          <div><h3 className="font-semibold text-foreground">Select tables</h3><p className="mt-1 text-xs text-muted-foreground">Select individual tables or all filtered results.</p></div>
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tables..." aria-label="Search source tables" className="w-full max-w-xs rounded-xl border border-border bg-background px-3 py-2 text-sm" />
+        </div>
+        <div className="flex items-center justify-between border-b border-border px-4 py-3 text-sm">
+          <label className="flex items-center gap-2 font-medium text-foreground">
+            <input type="checkbox" checked={allVisibleSelected} onChange={toggleVisible} disabled={!filteredTables.length || loading} />
+            Select all visible
+          </label>
+          <span className="text-xs text-muted-foreground">{filteredTables.length} shown</span>
+        </div>
+        <div className="max-h-[520px] overflow-y-auto divide-y divide-border">
+          {loading && <p className="p-4 text-sm text-muted-foreground">Loading SQLite tables...</p>}
+          {!loading && filteredTables.map((table) => (
+            <label key={table.name} className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-muted/40">
+              <input type="checkbox" checked={selectedTables.includes(table.name)} onChange={() => toggleTable(table.name)} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-foreground">{table.name}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{table.columns.length} columns · {table.foreignKeys.length} foreign keys · {Number(table.rowCount || 0).toLocaleString()} rows</span>
+              </span>
+              {table.unsupportedFeatures?.length > 0 && <span className="rounded-full bg-amber-500/10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300">Needs review</span>}
+            </label>
+          ))}
+          {!loading && !filteredTables.length && <p className="p-4 text-sm text-muted-foreground">No tables match this search.</p>}
+        </div>
+      </section>
     </div>
   );
 }
