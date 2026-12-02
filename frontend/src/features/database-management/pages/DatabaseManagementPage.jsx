@@ -280,6 +280,45 @@ function MigrationExplorer() {
   const [migrating, setMigrating] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  const [destinationTables, setDestinationTables] = useState([]);
+  const [destinationSearch, setDestinationSearch] = useState("");
+  const [loadingDestinationTables, setLoadingDestinationTables] = useState(false);
+  const [tableAction, setTableAction] = useState("");
+  const [tableActionMessage, setTableActionMessage] = useState("");
+
+  const loadDestinationTables = useCallback(async () => {
+    setLoadingDestinationTables(true);
+    setTableActionMessage("");
+    try {
+      const response = await apiRequest(`/database-migration/${destination}/tables`);
+      setDestinationTables(response?.data || []);
+    } catch (err) {
+      setDestinationTables([]);
+      setTableActionMessage(err?.message || "Unable to load destination tables. Check the provider connection.");
+    } finally {
+      setLoadingDestinationTables(false);
+    }
+  }, [destination]);
+
+  const runDestinationTableAction = async (item, operation) => {
+    const qualifiedName = `${item.schema}.${item.name}`;
+    const actionLabel = operation === "DELETE_TABLE" ? "permanently delete" : "remove all rows from";
+    if (!window.confirm(`Are you sure you want to ${actionLabel} ${qualifiedName} in ${destination}? This action cannot be undone.`)) return;
+    setTableAction(`${operation}:${qualifiedName}`);
+    setTableActionMessage("");
+    try {
+      const response = await apiRequest(`/database-migration/${destination}/operations/execute`, {
+        method: "POST",
+        body: { operation, schema: item.schema, table: item.name },
+      });
+      setTableActionMessage(response?.message || `${qualifiedName} updated successfully.`);
+      await loadDestinationTables();
+    } catch (err) {
+      setTableActionMessage(err?.message || `Unable to ${operation === "DELETE_TABLE" ? "delete" : "truncate"} ${qualifiedName}.`);
+    } finally {
+      setTableAction("");
+    }
+  };
 
   const loadSchema = useCallback(async () => {
     setLoading(true);
@@ -297,6 +336,11 @@ function MigrationExplorer() {
   }, []);
 
   useEffect(() => { loadSchema(); }, [loadSchema]);
+  useEffect(() => { loadDestinationTables(); }, [loadDestinationTables]);
+
+  const filteredDestinationTables = destinationTables.filter((table) =>
+    `${table.schema}.${table.name}`.toLocaleLowerCase().includes(destinationSearch.trim().toLocaleLowerCase())
+  );
 
   const filteredTables = tables.filter((table) => table.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const selectedRows = tables.filter((table) => selectedTables.includes(table.name));
@@ -388,6 +432,38 @@ function MigrationExplorer() {
 
       {error && <p role="alert" className="rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{error}</p>}
       {result && <div role="status" className="rounded-xl bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-300">Verified: {result.tableCount} selected tables and {Number(result.totalRows || 0).toLocaleString()} records migrated to {destination}.</div>}
+
+      <section className="overflow-hidden rounded-2xl border border-border bg-card/90 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+          <div>
+            <h3 className="font-semibold text-foreground">Destination tables</h3>
+            <p className="mt-1 text-xs text-muted-foreground">View tables in the selected PostgreSQL database. Truncate clears rows; Delete removes the table structure too.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input type="search" value={destinationSearch} onChange={(event) => setDestinationSearch(event.target.value)} placeholder="Search destination..." aria-label="Search destination tables" className="w-full max-w-xs rounded-xl border border-border bg-background px-3 py-2 text-sm" />
+            <button type="button" onClick={loadDestinationTables} disabled={loadingDestinationTables || Boolean(tableAction)} className="rounded-xl border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50">{loadingDestinationTables ? "Loading..." : "Refresh"}</button>
+          </div>
+        </div>
+        {tableActionMessage && <p role="status" className="border-b border-border px-4 py-3 text-sm text-muted-foreground">{tableActionMessage}</p>}
+        <div className="divide-y divide-border">
+          {loadingDestinationTables && <p className="p-4 text-sm text-muted-foreground">Loading destination tables...</p>}
+          {!loadingDestinationTables && filteredDestinationTables.map((item) => {
+            const key = `${item.schema}.${item.name}`;
+            const busy = tableAction.endsWith(key);
+            return (
+              <div key={key} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
+                  <p className="text-xs text-muted-foreground">{item.schema}</p>
+                </div>
+                <button type="button" onClick={() => runDestinationTableAction(item, "TRUNCATE_TABLE")} disabled={Boolean(tableAction)} className="rounded-lg border border-amber-500/40 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-500/10 disabled:opacity-50">{busy && tableAction.startsWith("TRUNCATE_TABLE") ? "Truncating..." : "Truncate"}</button>
+                <button type="button" onClick={() => runDestinationTableAction(item, "DELETE_TABLE")} disabled={Boolean(tableAction)} className="rounded-lg border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 disabled:opacity-50">{busy && tableAction.startsWith("DELETE_TABLE") ? "Deleting..." : "Delete"}</button>
+              </div>
+            );
+          })}
+          {!loadingDestinationTables && !filteredDestinationTables.length && <p className="p-4 text-sm text-muted-foreground">{destinationTables.length ? "No destination tables match this search." : "No destination tables found, or the selected provider is not configured."}</p>}
+        </div>
+      </section>
 
       <section className="overflow-hidden rounded-2xl border border-border bg-card/90 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
