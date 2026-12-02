@@ -380,11 +380,22 @@ function MigrationExplorer() {
       });
       setResult(response?.data || null);
     } catch (err) {
-      const details = err?.data?.data?.details || err?.data?.data?.unsupportedTables || [];
+      const payload = err?.data || {};
+      const diagnostic = payload?.data || {};
+      const details = diagnostic.details || diagnostic.unsupportedTables || [];
       const detailText = details.length
         ? ` Details: ${details.map((item) => typeof item === "string" ? item : item.table ? `${item.table}: ${item.requires || (item.features || []).join(", ")}` : JSON.stringify(item)).join("; ")}`
         : "";
-      setError((err?.message || "Migration failed.") + detailText);
+      const contextText = [
+        payload.code ? `Code: ${payload.code}` : "",
+        diagnostic.phase ? `Phase: ${diagnostic.phase}` : "",
+        diagnostic.table ? `Table: ${diagnostic.table}` : "",
+        diagnostic.databaseError ? `Database error: ${diagnostic.databaseError}` : "",
+        diagnostic.constraint ? `Constraint: ${diagnostic.constraint}` : "",
+        diagnostic.detail ? `Detail: ${diagnostic.detail}` : "",
+        diagnostic.hint ? `Hint: ${diagnostic.hint}` : "",
+      ].filter(Boolean).join(" · ");
+      setError([err?.message || "Migration failed.", contextText, detailText].filter(Boolean).join(" "));
     } finally {
       setMigrating(false);
     }
