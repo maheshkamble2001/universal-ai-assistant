@@ -200,7 +200,6 @@ function TableOperations() {
   const [schema, setSchema] = useState("public");
   const [table, setTable] = useState("");
   const [columnsJson, setColumnsJson] = useState('[{"name":"id","dataType":"INTEGER","nullable":false,"primaryKey":true}]');
-  const [approvalRequestId, setApprovalRequestId] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [operationError, setOperationError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -208,66 +207,40 @@ function TableOperations() {
   const requestBody = () => {
     const body = { operation, schema: schema.trim(), table: table.trim() };
     if (operation === "CREATE_TABLE") {
-      try {
-        body.columns = JSON.parse(columnsJson);
-      } catch {
-        throw new Error("Columns JSON is invalid. Please correct it before requesting approval.");
-      }
+      try { body.columns = JSON.parse(columnsJson); }
+      catch { throw new Error("Columns JSON is invalid. Please correct it before execution."); }
     }
     return body;
   };
 
-  const requestApproval = async () => {
-    setBusy(true);
-    setOperationError("");
-    setStatusMessage("");
-    try {
-      const result = await apiRequest(`/database-migration/${providerId}/operations/approval-request`, {
-        method: "POST",
-        body: requestBody(),
-      });
-      setApprovalRequestId(result?.data?.requestId || "");
-      setStatusMessage(`Approval request created: ${result?.data?.requestId}. Open Approval Center, approve this request, then execute it here.`);
-    } catch (err) {
-      setOperationError(err?.message || "Unable to create approval request.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const executeApproved = async () => {
-    if (!approvalRequestId.trim()) {
-      setOperationError("Create an approval request first and enter its request ID.");
-      return;
-    }
-    setBusy(true);
-    setOperationError("");
-    setStatusMessage("");
+  const executeOperation = async () => {
+    const destructive = operation === "DELETE_TABLE" || operation === "TRUNCATE_TABLE";
+    const confirmation = destructive
+      ? window.confirm(`This will permanently ${operation === "DELETE_TABLE" ? "delete" : "empty"} ${schema}.${table}. Continue?`)
+      : true;
+    if (!confirmation) return;
+    setBusy(true); setOperationError(""); setStatusMessage("");
     try {
       const result = await apiRequest(`/database-migration/${providerId}/operations/execute`, {
-        method: "POST",
-        body: { ...requestBody(), approvalRequestId: approvalRequestId.trim() },
+        method: "POST", body: requestBody(),
       });
-      setStatusMessage(result?.message || "Approved table operation completed.");
-      setApprovalRequestId("");
+      setStatusMessage(result?.message || "Database operation completed successfully.");
     } catch (err) {
-      setOperationError(err?.message || "Operation was not executed. Confirm approval status and plan details.");
-    } finally {
-      setBusy(false);
-    }
+      setOperationError(err?.message || "Database operation failed.");
+    } finally { setBusy(false); }
   };
 
   return (
     <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
-      <div><h2 className="font-semibold text-foreground">PostgreSQL Table Operations</h2><p className="mt-1 text-sm text-muted-foreground">Create, delete or truncate a table. Every request is bound to its exact schema, table and column plan.</p></div>
+      <div><h2 className="font-semibold text-foreground">PostgreSQL Table Operations</h2><p className="mt-1 text-sm text-muted-foreground">Run validated table operations directly. Destructive actions require an explicit confirmation.</p></div>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <label className="text-sm font-medium text-foreground">Destination database
-          <select value={providerId} onChange={(event) => { setProviderId(event.target.value); setApprovalRequestId(""); setStatusMessage(""); }} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2">
-            <option value="neon">Neon PostgreSQL</option><option value="prisma-postgres">Prisma PostgreSQL</option><option value="aiven-postgres">Aiven PostgreSQL</option><option value="supabase-postgres">Supabase PostgreSQL</option>
+          <select value={providerId} onChange={(event) => setProviderId(event.target.value)} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2">
+            <option value="neon">Neon PostgreSQL</option><option value="prisma-postgres">Prisma Postgres</option><option value="aiven-postgres">Aiven PostgreSQL</option><option value="supabase-postgres">Supabase PostgreSQL</option>
           </select>
         </label>
         <label className="text-sm font-medium text-foreground">Operation
-          <select value={operation} onChange={(event) => { setOperation(event.target.value); setApprovalRequestId(""); setStatusMessage(""); }} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2">
+          <select value={operation} onChange={(event) => setOperation(event.target.value)} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2">
             <option value="CREATE_TABLE">Create Table</option><option value="DELETE_TABLE">Delete Table</option><option value="TRUNCATE_TABLE">Truncate Table</option>
           </select>
         </label>
@@ -283,17 +256,13 @@ function TableOperations() {
         <span className="mt-1 block text-xs text-muted-foreground">Allowed types: TEXT, VARCHAR(255), INTEGER, BIGINT, NUMERIC, BOOLEAN, DATE, TIMESTAMP, TIMESTAMPTZ, UUID, JSONB. Maximum 50 columns.</span>
       </label>}
       <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground">
-        <strong className="text-foreground">Approval required</strong>
-        <p className="mt-1">First submit the operation for approval. In Approval Center, approve the exact request. Then return here and execute using the same plan. Delete and Truncate are destructive and cannot be undone by this tool.</p>
+        <strong className="text-foreground">Direct execution</strong>
+        <p className="mt-1">No approval workflow is used for database actions. Master Admin authorization, schema validation and audit logging remain enabled. Delete and Truncate cannot be undone.</p>
       </div>
-      {approvalRequestId && <label className="mt-3 block text-sm font-medium text-foreground">Approval request ID
-        <input value={approvalRequestId} onChange={(event) => setApprovalRequestId(event.target.value)} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs" />
-      </label>}
       {operationError && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{operationError}</p>}
       {statusMessage && <p role="status" className="mt-3 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{statusMessage}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={requestApproval} disabled={busy || !table.trim() || !schema.trim()} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Working..." : "Submit for approval"}</button>
-        <button type="button" onClick={executeApproved} disabled={busy || !approvalRequestId.trim() || !table.trim()} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Execute approved operation</button>
+        <button type="button" onClick={executeOperation} disabled={busy || !table.trim() || !schema.trim()} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Executing..." : "Execute operation"}</button>
       </div>
     </section>
   );
@@ -302,6 +271,7 @@ function TableOperations() {
 function MigrationExplorer() {
   const [source, setSource] = useState("sqlite");
   const [tables, setTables] = useState([]);
+  const [tableSearch, setTableSearch] = useState("");
   const [selectedTable, setSelectedTable] = useState("");
   const [columns, setColumns] = useState([]);
   const [loadingTables, setLoadingTables] = useState(false);
@@ -348,7 +318,7 @@ function MigrationExplorer() {
     <div className="space-y-4">
       <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><h2 className="font-semibold text-foreground">Database Explorer</h2><p className="mt-1 text-sm text-muted-foreground">Inspect schemas and manage PostgreSQL tables through Master Admin approval.</p></div>
+          <div><h2 className="font-semibold text-foreground">Database Explorer</h2><p className="mt-1 text-sm text-muted-foreground">Inspect schemas and manage PostgreSQL tables directly as Master Admin.</p></div>
           <button type="button" onClick={loadTables} disabled={loadingTables} className="rounded-xl border border-border px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">{loadingTables ? "Loading..." : "Refresh tables"}</button>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -361,18 +331,18 @@ function MigrationExplorer() {
               <option value="supabase-postgres">Supabase PostgreSQL</option>
             </select>
           </label>
-          <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground"><strong className="text-foreground">Safety mode</strong><p className="mt-1">SQLite Backup is read-only. PostgreSQL table changes require a separate approval request and explicit execution after approval.</p></div>
+          <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground"><strong className="text-foreground">Safety mode</strong><p className="mt-1">SQLite Backup is read-only. PostgreSQL table operations execute directly after validation and confirmation.</p></div>
         </div>
         {loadError && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{loadError}</p>}
         {message && <p className="mt-3 text-sm text-muted-foreground">{message}</p>}
       </section>
       <div className="grid gap-4 xl:grid-cols-2">
         <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
-          <h3 className="font-semibold text-foreground">Tables {tables.length > 0 && <span className="text-muted-foreground">({tables.length})</span>}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold text-foreground">Tables {tables.length > 0 && <span className="text-muted-foreground">({tables.length})</span>}</h3><input type="search" value={tableSearch} onChange={(event) => setTableSearch(event.target.value)} placeholder="Search tables..." aria-label="Search tables" className="w-full max-w-xs rounded-xl border border-border bg-background px-3 py-2 text-sm" /></div>
           <div className="mt-3 max-h-[440px] space-y-2 overflow-y-auto">
             {loadingTables && <p className="text-sm text-muted-foreground">Discovering tables...</p>}
-            {!loadingTables && tables.map((item) => <button type="button" key={`${item.schema}.${item.name}`} onClick={() => selectTable(item)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-3 text-left text-sm transition ${selectedTable === item.name ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}><span className="font-medium text-foreground">{item.name}</span><span className="text-xs text-muted-foreground">{item.schema}</span></button>)}
-            {!loadingTables && !tables.length && !loadError && <p className="text-sm text-muted-foreground">No tables to display.</p>}
+            {!loadingTables && tables.filter((item) => `${item.schema}.${item.name}`.toLocaleLowerCase().includes(tableSearch.trim().toLocaleLowerCase())).map((item) => <button type="button" key={`${item.schema}.${item.name}`} onClick={() => selectTable(item)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-3 text-left text-sm transition ${selectedTable === item.name ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}><span className="font-medium text-foreground">{item.name}</span><span className="text-xs text-muted-foreground">{item.schema}</span></button>)}
+            {!loadingTables && !tables.filter((item) => `${item.schema}.${item.name}`.toLocaleLowerCase().includes(tableSearch.trim().toLocaleLowerCase())).length && !loadError && <p className="text-sm text-muted-foreground">No tables to display.</p>}
           </div>
         </section>
         <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm">
