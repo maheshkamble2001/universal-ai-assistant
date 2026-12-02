@@ -207,7 +207,7 @@ router.get("/storage", async (req, res) => {
       : null;
     const sqlite = {
       provider: "sqlite",
-      name: "SQLite (Primary)",
+      name: "SQLite Backup",
       status: "CONNECTED",
       usedBytes: fileSizeBytes + walSizeBytes + shmSizeBytes,
       databaseFileBytes: fileSizeBytes,
