@@ -1,5 +1,5 @@
-const GREETING_PATTERN = /^(hi|hello|hey|namaskar|नमस्कार|नमस्ते|हॅलो|हाय)[!.?\\s]*$/iu;
-const MATH_PATTERN = /^\\s*(-?\\d+(?:\\.\\d+)?)\\s*([+*/-])\\s*(-?\\d+(?:\\.\\d+)?)\\s*[?=]?\\s*$/;
+const GREETING_PATTERN = /^(hi|hello|hey|namaskar|नमस्कार|नमस्ते|हॅलो|हाय)[!.?\s]*$/iu;
+const MATH_PATTERN = /^\s*(-?\d+(?:\.\d+)?)\s*([+*/-])\s*(-?\d+(?:\.\d+)?)\s*[?=]?\s*$/;
 
 function getLanguage(message, requested) {
   if (["mr", "hi", "en"].includes(requested)) return requested;
