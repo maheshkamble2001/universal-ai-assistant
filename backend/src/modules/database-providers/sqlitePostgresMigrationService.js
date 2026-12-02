@@ -133,16 +133,24 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
   if (typeof adapter.withTransaction !== "function") {
     throw Object.assign(new Error("TRANSACTION_SUPPORT_REQUIRED"), { code: "TRANSACTION_SUPPORT_REQUIRED" });
   }
+  let migrationPhase = "BEGIN_TRANSACTION";
+  let migrationTable = null;
   return adapter.withTransaction(async (transaction) => {
     const results = [];
-    await transaction.query(`CREATE SCHEMA IF NOT EXISTS ${quote("public")}`);
-    for (const table of schema) {
-      await transaction.query(buildCreateTable(table));
+    try {
+      migrationPhase = "CREATE_SCHEMA";
+      await transaction.query(`CREATE SCHEMA IF NOT EXISTS ${quote("public")}`);
+      migrationPhase = "CREATE_TABLES";
+      for (const table of schema) {
+        migrationTable = table.name;
+        await transaction.query(buildCreateTable(table));
       onProgress({ phase: "CREATE_TABLES", table: table.name });
     }
 
-    for (const table of schema) {
-      const fkGroups = [...new Map(table.foreignKeys.map((fk) => [fk.id, fk])).values()];
+      migrationPhase = "CREATE_FOREIGN_KEYS";
+      for (const table of schema) {
+        migrationTable = table.name;
+        const fkGroups = [...new Map(table.foreignKeys.map((fk) => [fk.id, fk])).values()];
       for (const fk of fkGroups) {
         if (!schema.some((candidate) => candidate.name === fk.table)) {
           throw Object.assign(new Error(`FOREIGN_KEY_TARGET_MISSING:${fk.table}`), { code: "FOREIGN_KEY_TARGET_MISSING" });
@@ -151,18 +159,22 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
       }
     }
 
-    for (const table of schema) {
-      for (const index of table.indexes) {
+      migrationPhase = "CREATE_INDEXES";
+      for (const table of schema) {
+        migrationTable = table.name;
+        for (const index of table.indexes) {
         const name = `idx_${table.name}_${index.name}`.slice(0,63);
         await transaction.query(`CREATE ${index.unique ? "UNIQUE " : ""}INDEX ${quote(name)} ON ${quote("public")}.${quote(table.name)} (${index.columns.map(quote).join(", ")})`);
       }
     }
 
     // Foreign keys are deferred until commit so child rows can be copied before parent rows.
-    await transaction.query("SET CONSTRAINTS ALL DEFERRED");
+      migrationPhase = "COPY_DATA";
+      await transaction.query("SET CONSTRAINTS ALL DEFERRED");
 
-    for (const table of schema) {
-      const columns = table.columns.map((column) => column.name);
+      for (const table of schema) {
+        migrationTable = table.name;
+        const columns = table.columns.map((column) => column.name);
       const select = db.prepare(`SELECT ${columns.map(quote).join(", ")} FROM ${quote(table.name)}`);
       const insertSql = `INSERT INTO ${quote("public")}.${quote(table.name)} (${columns.map(quote).join(", ")}) VALUES (${columns.map((_, index) => `$${index + 1}`).join(", ")})`;
       const insertBatch = [];
@@ -184,12 +196,14 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
         if (insertBatch.length >= batchSize) await flush();
       }
       await flush();
-      const targetCount = await transaction.query(`SELECT COUNT(*)::bigint AS count FROM ${quote("public")}.${quote(table.name)}`);
+        migrationPhase = "VERIFY_ROWS";
+        const targetCount = await transaction.query(`SELECT COUNT(*)::bigint AS count FROM ${quote("public")}.${quote(table.name)}`);
       const verified = Number(targetCount.rows?.[0]?.count || 0);
       if (verified !== copied) {
         throw Object.assign(new Error(`ROW_COUNT_MISMATCH:${table.name}`), { code: "ROW_COUNT_MISMATCH" });
       }
-      if (table.autoIncrement) {
+        migrationPhase = "SYNC_IDENTITY";
+        if (table.autoIncrement) {
         const identityColumn = table.columns.find((column) => column.primaryKeyPosition === 1 && /INT/i.test(column.sourceType));
         if (identityColumn) {
           await transaction.query(
@@ -202,6 +216,11 @@ export async function migrateSqliteToPostgres(adapter, { batchSize = 250, onProg
       onProgress({ phase: "COPY_DATA", table: table.name, copiedRows: copied });
     }
 
-    return { status: "COMPLETED", tableCount: results.length, totalRows: results.reduce((sum, item) => sum + item.sourceRows, 0), tables: results };
+      return { status: "COMPLETED", tableCount: results.length, totalRows: results.reduce((sum, item) => sum + item.sourceRows, 0), tables: results };
+    } catch (error) {
+      error.migrationPhase = migrationPhase;
+      error.migrationTable = migrationTable;
+      throw error;
+    }
   });
 }
