@@ -3,6 +3,7 @@ import express from "express";
 import authMiddleware from "../../middleware/authMiddleware.js";
 import { requirePermission } from "../../middleware/permissionMiddleware.js";
 import db from "../../config/database.js";
+import { getApplicationModels } from "../../database/models/applicationModels.js";
 import {
   getPagination,
   getPaginationMetadata,
