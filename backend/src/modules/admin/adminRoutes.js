@@ -439,13 +439,6 @@ router.get(
         : "";
       const { Workspace, User, WorkspaceMember } = getApplicationModels().neon;
       const where = {};
-      const ownerWhere = search
-        ? { [Op.or]: [
-            { full_name: { [Op.iLike]: `%${search}%` } },
-            { email: { [Op.iLike]: `%${search}%` } },
-          ] }
-        : undefined;
-
       if (search) {
         where[Op.or] = [
           { name: { [Op.iLike]: `%${search}%` } },
@@ -472,18 +465,10 @@ router.get(
             attributes: ["full_name", "email"],
             required: false,
           },
-          {
-            model: WorkspaceMember,
-            as: "membershipRecords",
-            attributes: [],
-            required: false,
-          },
         ],
         order: [["id", "DESC"]],
         limit,
         offset: (currentPage - 1) * limit,
-        subQuery: false,
-        group: undefined,
       });
 
       const data = await Promise.all(workspaces.map(async (row) => {
