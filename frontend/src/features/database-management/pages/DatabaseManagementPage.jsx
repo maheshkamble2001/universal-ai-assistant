@@ -117,7 +117,7 @@ export default function DatabaseManagementPage() {
           </section>
           <div className="grid gap-4 xl:grid-cols-2">
             <InfoPanel title="Database inventory">View the primary SQLite database and configured cloud database providers, including their current connection status.</InfoPanel>
-            <InfoPanel title="Migration safety">Migration execution is not enabled in this phase. Source/destination selection, schema mapping, dry-run validation, approval and audit logging must be implemented before data can be moved.</InfoPanel>
+            <InfoPanel title="Migration safety">Data-copy migration is not enabled in this phase. Source/destination selection, schema mapping, dry-run validation and data-transfer verification must be implemented before records can be moved.</InfoPanel>
           </div>
           <DatabaseTable rows={allDatabases} />
         </>
@@ -159,7 +159,7 @@ export default function DatabaseManagementPage() {
       {location.pathname === "/admin/databases/performance" && <DatabaseTable rows={allDatabases} showPerformance />}
       {location.pathname === "/admin/databases/migration" && <MigrationExplorer />}
       {location.pathname === "/admin/databases/migration-history" && (
-        <InfoPanel title="No migration history yet">Migration history will appear here after the approved migration engine is implemented and a migration job has been run. No historical activity is fabricated.</InfoPanel>
+        <InfoPanel title="No migration history yet">Migration history will appear here after the data-transfer engine is implemented and a migration job has been run. No historical activity is fabricated.</InfoPanel>
       )}
       <p className="text-xs leading-5 text-muted-foreground">Storage capacity and used-space values are intentionally not inferred from connection health. Database credentials and full connection strings are never displayed in this management UI.</p>
     </AdminPageContainer>
