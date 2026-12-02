@@ -6,6 +6,13 @@ import { createNeonPostgresAdapter } from "./adapters/neonPostgresAdapter.js";
 import { createPrismaPostgresAdapter } from "./adapters/prismaPostgresAdapter.js";
 import { createAivenPostgresAdapter } from "./adapters/aivenPostgresAdapter.js";
 import { createSupabasePostgresAdapter } from "./adapters/supabasePostgresAdapter.js";
+import {
+  getApprovalRequest,
+  authorizeApprovalExecution,
+  markApprovalExecutionStarted,
+  completeApprovalExecution,
+} from "../approvals/services/approvalService.js";
+import { recordAuditEvent } from "../admin/services/auditLogService.js";
 
 const router = express.Router();
 
@@ -189,5 +196,204 @@ router.get("/:providerId/tables/:schema/:table/columns", async (req, res) => {
     await adapter?.close().catch(() => {});
   }
 });
+
+
+const ALLOWED_COLUMN_TYPES = new Set([
+  "TEXT", "VARCHAR(255)", "INTEGER", "BIGINT", "NUMERIC",
+  "BOOLEAN", "DATE", "TIMESTAMP", "TIMESTAMPTZ", "UUID", "JSONB",
+]);
+
+function quotePostgresIdentifier(value) {
+  return `"${value.replaceAll('"', '""')}"`;
+}
+
+function normalizeOperation(input) {
+  const operation = input?.operation;
+  const schema = input?.schema;
+  const table = input?.table;
+
+  if (!["CREATE_TABLE", "DELETE_TABLE", "TRUNCATE_TABLE"].includes(operation)) {
+    return { error: "Unsupported table operation." };
+  }
+  if (!isValidIdentifier(schema) || !isValidIdentifier(table)) {
+    return { error: "Schema and table names must be valid PostgreSQL identifiers (1–63 characters)." };
+  }
+  if (["pg_catalog", "information_schema"].includes(schema)) {
+    return { error: "System schemas cannot be modified." };
+  }
+
+  let columns = [];
+  if (operation === "CREATE_TABLE") {
+    if (!Array.isArray(input.columns) || input.columns.length < 1 || input.columns.length > 50) {
+      return { error: "Create Table requires between 1 and 50 column definitions." };
+    }
+    const names = new Set();
+    for (const column of input.columns) {
+      if (!column || !isValidIdentifier(column.name) || names.has(column.name)) {
+        return { error: "Column names must be unique valid PostgreSQL identifiers." };
+      }
+      if (!ALLOWED_COLUMN_TYPES.has(column.dataType)) {
+        return { error: `Unsupported data type for column ${column.name}.` };
+      }
+      if (column.nullable !== undefined && typeof column.nullable !== "boolean") {
+        return { error: "Column nullable must be a boolean." };
+      }
+      if (column.primaryKey !== undefined && typeof column.primaryKey !== "boolean") {
+        return { error: "Column primaryKey must be a boolean." };
+      }
+      names.add(column.name);
+      columns.push({
+        name: column.name,
+        dataType: column.dataType,
+        nullable: column.nullable !== false,
+        primaryKey: column.primaryKey === true,
+      });
+    }
+    if (columns.filter((column) => column.primaryKey).length > 1) {
+      return { error: "Only one primary-key column is supported in this initial release." };
+    }
+  }
+  return {
+    operation,
+    schema,
+    table,
+    columns,
+    plan: {
+      providerId: input.providerId,
+      schema,
+      table,
+      operation,
+      columns,
+    },
+  };
+}
+
+async function tableExists(adapter, schema, table) {
+  const result = await adapter.query(
+    "SELECT 1 FROM information_schema.tables WHERE table_schema = $1 AND table_name = $2 AND table_type = 'BASE TABLE'",
+    [schema, table],
+  );
+  return result.rows.length > 0;
+}
+
+router.post("/:providerId/operations/execute", async (req, res, next) => {
+  const { providerId } = req.params;
+  if (providerId === "sqlite") {
+    return res.status(403).json({ success: false, message: "SQLite Backup is a read-only migration source." });
+  }
+
+  const provider = providers[providerId];
+  if (!provider) return res.status(404).json({ success: false, message: "Unknown database provider." });
+  if (!process.env[provider.envKey]?.trim()) {
+    return res.status(409).json({ success: false, message: "This database provider is not configured." });
+  }
+
+  const normalized = normalizeOperation({ ...req.body, providerId });
+  if (normalized.error) {
+    return res.status(400).json({ success: false, message: normalized.error });
+  }
+  if (typeof req.body.approvalRequestId !== "string" || !req.body.approvalRequestId.trim()) {
+    return res.status(400).json({ success: false, message: "An approved request ID is required." });
+  }
+
+  const approvalPlan = {
+    requestType: "DATABASE_TABLE_OPERATION",
+    target: { providerId, schema: normalized.schema, table: normalized.table },
+    action: { operation: normalized.operation },
+    plan: normalized.plan,
+    planVersion: 1,
+    riskLevel: normalized.operation === "TRUNCATE_TABLE" ? "CRITICAL"
+      : normalized.operation === "DELETE_TABLE" ? "HIGH" : "MEDIUM",
+    requiredPermissions: ["DATABASE_SCHEMA_WRITE"],
+  };
+
+  let adapter;
+  let executionStarted = false;
+  try {
+    const approval = getApprovalRequest(req.body.approvalRequestId, req.user);
+    if (approval.requestType !== approvalPlan.requestType) {
+      return res.status(409).json({ success: false, message: "Approval request type does not match this operation." });
+    }
+
+    const approved = authorizeApprovalExecution(
+      approval.requestId,
+      approvalPlan,
+      { type: "SYSTEM_SERVICE", id: "database-migration" },
+    );
+    markApprovalExecutionStarted(approved.requestId, {
+      type: "SYSTEM_SERVICE",
+      id: "database-migration",
+    });
+    executionStarted = true;
+
+    adapter = provider.createAdapter();
+    const exists = await tableExists(adapter, normalized.schema, normalized.table);
+    const qualifiedTable = `${quotePostgresIdentifier(normalized.schema)}.${quotePostgresIdentifier(normalized.table)}`;
+
+    if (normalized.operation === "CREATE_TABLE") {
+      if (exists) throw Object.assign(new Error("TABLE_ALREADY_EXISTS"), { code: "TABLE_ALREADY_EXISTS" });
+      const definitions = normalized.columns.map((column) => {
+        const parts = [
+          quotePostgresIdentifier(column.name),
+          column.dataType,
+        ];
+        if (!column.nullable) parts.push("NOT NULL");
+        if (column.primaryKey) parts.push("PRIMARY KEY");
+        return parts.join(" ");
+      });
+      await adapter.query(`CREATE TABLE ${qualifiedTable} (${definitions.join(", ")})`);
+    } else {
+      if (!exists) throw Object.assign(new Error("TABLE_NOT_FOUND"), { code: "TABLE_NOT_FOUND" });
+      if (normalized.operation === "DELETE_TABLE") {
+        await adapter.query(`DROP TABLE ${qualifiedTable} RESTRICT`);
+      } else {
+        await adapter.query(`TRUNCATE TABLE ${qualifiedTable} RESTRICT`);
+      }
+    }
+
+    completeApprovalExecution(approval.requestId, "SUCCEEDED", {
+      type: "SYSTEM_SERVICE",
+      id: "database-migration",
+    });
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: `DATABASE_${normalized.operation}`,
+      entityType: "DATABASE_TABLE",
+      entityId: `${providerId}:${normalized.schema}.${normalized.table}`,
+      outcome: "SUCCESS",
+      metadata: { providerId, schema: normalized.schema, table: normalized.table, operation: normalized.operation, approvalRequestId: approval.requestId },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `${normalized.operation.replaceAll("_", " ")} completed successfully.`,
+      data: { providerId, schema: normalized.schema, table: normalized.table, operation: normalized.operation, approvalRequestId: approval.requestId },
+    });
+  } catch (error) {
+    if (executionStarted) {
+      try {
+        completeApprovalExecution(req.body.approvalRequestId, "FAILED", {
+          type: "SYSTEM_SERVICE",
+          id: "database-migration",
+        });
+      } catch {}
+    }
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: `DATABASE_${normalized.operation}`,
+      entityType: "DATABASE_TABLE",
+      entityId: `${providerId}:${normalized.schema}.${normalized.table}`,
+      outcome: "FAILURE",
+      metadata: { providerId, schema: normalized.schema, table: normalized.table, operation: normalized.operation, errorCode: error?.code || "DATABASE_OPERATION_FAILED" },
+    });
+    if (["TABLE_ALREADY_EXISTS", "TABLE_NOT_FOUND"].includes(error?.code)) {
+      return res.status(409).json({ success: false, message: error.code === "TABLE_ALREADY_EXISTS" ? "The destination table already exists." : "The selected table no longer exists." });
+    }
+    return next(error);
+  } finally {
+    await adapter?.close().catch(() => {});
+  }
+});
+
 
 export default router;
