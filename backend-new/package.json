@@ -1,0 +1,15 @@
+{
+  "name": "universal-ai-assistant-backend-new",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Parallel modular-monolith backend scaffold; not active until approved.",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/**/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}
