@@ -65,7 +65,7 @@ export function createSqliteAdapter({
         });
       }
       const statement = resolveConnection().prepare(sql);
-      return statement[method](params);
+      return Array.isArray(params) ? statement[method](...params) : statement[method](params);
     },
     async close() {
       connected = false;

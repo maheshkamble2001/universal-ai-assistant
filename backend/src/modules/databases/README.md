@@ -45,6 +45,8 @@ current database.
    during application startup.
 10. Startup and shutdown use best-effort connection handling and graceful cleanup.
 
-The first implementation step is the connection manager contract and failover policy.
-Provider adapters, persistence, APIs, and synchronization are added incrementally
-with tests; this scaffold does not claim those runtime features are already active.
+The connection manager contract, explicit SQLite failover policy, and first SQL adapter
+implementations are now present. Adapter tests use injected/fake connections and do not
+contact live database servers. The adapters are not yet wired into application startup;
+connection persistence/encryption, Master Admin APIs, real SQLite replication, outbox
+synchronization, backup/restore workflows, and production failover remain future steps.
