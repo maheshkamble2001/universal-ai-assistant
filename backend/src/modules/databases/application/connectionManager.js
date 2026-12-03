@@ -146,7 +146,9 @@ export class DatabaseConnectionManager {
       connection.lastCheckedAt = new Date().toISOString();
       try {
         const result = await connection.adapter.healthCheck();
-        connection.status = result?.status === "CONNECTED" ? CONNECTION_STATUSES.CONNECTED : connection.status;
+        connection.status = result?.status === "CONNECTED"
+          ? CONNECTION_STATUSES.CONNECTED
+          : CONNECTION_STATUSES.DISCONNECTED;
         connection.lastErrorCode = result?.errorCode || null;
         return { ...publicConnection(connection), health: result };
       } catch (error) {
@@ -187,7 +189,7 @@ export class DatabaseConnectionManager {
     }
     connection.enabled = false;
     connection.status = CONNECTION_STATUSES.DISABLED;
-    await connection.adapter.close().catch(() => {});
+    await Promise.resolve(connection.adapter.close()).catch(() => {});
     return publicConnection(connection);
   }
 
