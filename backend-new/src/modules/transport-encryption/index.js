@@ -1,5 +1,12 @@
 import {createCryptoSessionService} from "./application/cryptoSessionService.js";
 import {createCryptoSessionHandler} from "./api/createCryptoSessionHandler.js";
 import {createPayloadEncryptionMiddleware} from "./api/createPayloadEncryptionMiddleware.js";
-import {createInMemoryCryptoSessionStore} from "./infrastructure/inMemoryCryptoSessionStore.js";
-export function createTransportEncryption({enabled}){const sessionStore=createInMemoryCryptoSessionStore(),cryptoSessionService=createCryptoSessionService({sessionStore});return {sessionHandler:createCryptoSessionHandler({cryptoSessionService}),middleware:createPayloadEncryptionMiddleware({enabled,cryptoSessionService})};}
+import {createRedisCryptoSessionStore} from "./infrastructure/redisCryptoSessionStore.js";
+export function createTransportEncryption({enabled,redis}){
+  if(enabled&&!redis) throw new TypeError("Redis must be connected when ENCRYPTION_ENABLED=true.");
+  const service=enabled?createCryptoSessionService({sessionStore:createRedisCryptoSessionStore({redis})}):null;
+  return Object.freeze({
+    sessionHandler:enabled?createCryptoSessionHandler({cryptoSessionService:service}):(_req,res)=>res.status(404).json({success:false,message:"Payload encryption is disabled."}),
+    middleware:createPayloadEncryptionMiddleware({enabled,cryptoSessionService:service})
+  });
+}

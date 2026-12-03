@@ -1,2 +1,8 @@
 import {AppError} from "../../../core/errors/AppError.js";
-export function createCryptoSessionHandler({cryptoSessionService}){return (req,res,next)=>{try{return res.status(201).json({success:true,data:cryptoSessionService.createSession(req.body?.clientPublicKey)});}catch(error){return next(new AppError("Unable to create encrypted session.",{code:"CRYPTO_SESSION_CREATION_FAILED",statusCode:400,cause:error}));}};}
+import {asyncHandler} from "../../../core/http/asyncHandler.js";
+export function createCryptoSessionHandler({cryptoSessionService}){
+  return asyncHandler(async(req,res)=>{
+    try {const data=await cryptoSessionService.createSession(req.body?.clientPublicKey);return res.status(201).json({success:true,data});}
+    catch(error){throw new AppError("Unable to create encrypted session.",{code:"CRYPTO_SESSION_CREATION_FAILED",statusCode:400,cause:error});}
+  });
+}

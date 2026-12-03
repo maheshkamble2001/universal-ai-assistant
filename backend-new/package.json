@@ -9,7 +9,7 @@
     "dev": "nodemon src/server.js",
     "test": "node --test",
     "test:core": "node --test tests/unit/core/config/env.test.js tests/unit/core/security/corsPolicy.test.js tests/unit/shared/eventBus.test.js",
-    "test:encryption": "node --test tests/unit/modules/transport-encryption/cryptoPrimitives.test.js",
+    "test:encryption": "node --test tests/unit/modules/transport-encryption/*.test.js",
     "test:databases": "node --test src/modules/databases/application/connectionManager.test.js src/modules/databases/infrastructure/adapters/sequelizeAdapterFactory.test.js",
     "test:database-models": "node --test src/database/models/registerApplicationModels.test.js",
     "test:database-schemas": "node --test src/database/schema/adminSettingsSchema.test.js src/database/schema/aiProviderSchema.test.js src/database/schema/auditLogSchema.test.js src/database/schema/featureRegistrySchema.test.js src/database/schema/userSettingsSchema.test.js",
