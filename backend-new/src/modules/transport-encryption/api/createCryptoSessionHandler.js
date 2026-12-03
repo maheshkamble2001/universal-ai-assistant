@@ -1,0 +1,2 @@
+import {AppError} from "../../../core/errors/AppError.js";
+export function createCryptoSessionHandler({cryptoSessionService}){return (req,res,next)=>{try{return res.status(201).json({success:true,data:cryptoSessionService.createSession(req.body?.clientPublicKey)});}catch(error){return next(new AppError("Unable to create encrypted session.",{code:"CRYPTO_SESSION_CREATION_FAILED",statusCode:400,cause:error}));}};}
