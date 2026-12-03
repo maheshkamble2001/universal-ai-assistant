@@ -7,7 +7,11 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:databases": "node --test src/modules/databases/application/connectionManager.test.js src/modules/databases/infrastructure/adapters/sequelizeAdapterFactory.test.js",
+    "test:database-models": "node --test src/database/models/registerApplicationModels.test.js",
+    "test:database-schemas": "node --test src/database/schema/*.test.js",
+    "test:db-migration": "node --test src/modules/database-providers/sqlitePostgresSchemaBuilder.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
