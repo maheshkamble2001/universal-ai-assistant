@@ -1,26 +1,12 @@
-# Universal AI Assistant — New Backend
+# New Backend
 
-This is the clean, parallel backend architecture. The existing `backend/` remains the active and authoritative runtime until migration, parity checks, and explicit cutover approval are complete.
+Parallel Feature-based Modular Monolith + Adapter Pattern. The existing `backend/` remains active and untouched until feature migration, parity tests, and explicit cutover approval.
 
-## Architecture
+- `src/app`: bootstrap and composition
+- `src/core`: cross-cutting config, errors, HTTP, middleware, security, logging, utilities
+- `src/modules/<feature>`: `api/`, `application/`, `domain/`, `infrastructure/`
+- `src/shared`: contracts, events, types
+- `tests`: unit, integration, architecture
+- `scripts`: development, diagnostics, migrations
 
-- Feature-based modular monolith.
-- Each business module owns its API, application use-cases, domain rules, and infrastructure adapters.
-- `core/` contains cross-cutting runtime concerns only.
-- `shared/` contains stable contracts and cross-module events, not business logic.
-- Database access is adapter-based and injected; modules must not create ad-hoc database connections.
-- Provider credentials must never be logged or returned by APIs.
-- Protected configuration, migration, deployment, and destructive operations remain Master Admin approval-gated.
-
-## Migration safety rules
-
-1. Do not delete, rename, or modify the existing `backend/` runtime as part of this parallel build.
-2. Do not copy secrets, live database files, backups, or user data into this folder.
-3. Preserve current API contracts and authorization behavior when a feature is migrated.
-4. Migrate one feature at a time; add compatibility tests before cutover.
-5. Keep database schema changes additive and reviewed. Never reset or overwrite existing data.
-6. Do not switch the application entry point until all required tests pass and the user explicitly approves cutover.
-
-## Current status
-
-Architecture scaffold only. Existing feature code has not yet been migrated. See `MIGRATION-PLAN.md` for the staged approach.
+Do not copy secrets, live DB files, backups, or user data. Preserve current API contracts, auth, Master Admin approval gates, schemas, and data. Install from this folder with `npm install` to create its own lockfile.
