@@ -10,7 +10,7 @@
     "test": "node --test",
     "test:databases": "node --test src/modules/databases/application/connectionManager.test.js src/modules/databases/infrastructure/adapters/sequelizeAdapterFactory.test.js",
     "test:database-models": "node --test src/database/models/registerApplicationModels.test.js",
-    "test:database-schemas": "node --test src/database/schema/*.test.js",
+    "test:database-schemas": "node --test src/database/schema/adminSettingsSchema.test.js src/database/schema/aiProviderSchema.test.js src/database/schema/auditLogSchema.test.js src/database/schema/featureRegistrySchema.test.js src/database/schema/userSettingsSchema.test.js",
     "test:db-migration": "node --test src/modules/database-providers/sqlitePostgresSchemaBuilder.test.js"
   },
   "engines": {
