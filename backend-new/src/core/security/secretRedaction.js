@@ -1,0 +1,2 @@
+const SENSITIVE=/(password|secret|token|api[-_]?key|authorization|cookie|session[-_]?key|database[-_]?url)/i;
+export function redactSensitive(value,{replacement="[REDACTED]"}={}){if(Array.isArray(value))return value.map(item=>redactSensitive(item,{replacement}));if(value&&typeof value==="object")return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,SENSITIVE.test(key)?replacement:redactSensitive(item,{replacement})]));return value;}
