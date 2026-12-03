@@ -1,1 +1,5 @@
-Add unit, integration, and architecture boundary tests here. Integration tests must use isolated test databases and must never target production or the existing user database.
+# Tests
+- unit/: isolated business and utility tests
+- integration/: adapters, database and HTTP integration tests
+- architecture/: dependency direction and module boundary tests
+Tests must use isolated fixtures and must never connect to production services or mutate the active backend database.

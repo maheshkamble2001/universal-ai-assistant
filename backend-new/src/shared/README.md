@@ -1,1 +1,2 @@
-Stable cross-module contracts, event definitions, and shared types only. Do not place business services here.
+# Shared
+Only stable cross-module contracts belong here: constants, API response contracts, event interfaces, and shared types. Feature-specific business logic must remain inside its owning module.

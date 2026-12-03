@@ -1,1 +1,10 @@
-Cross-cutting infrastructure only: configuration, errors, HTTP, middleware, security, and generic utilities. Keep feature business logic inside its owning module.
+# Core Foundation
+Cross-cutting infrastructure shared by feature modules.
+- config: validated runtime configuration
+- errors: application errors and centralized HTTP error mapping
+- http: request handlers and HTTP helpers
+- logging: structured logger interface
+- middleware: request context and cross-cutting middleware
+- security: CORS and security helpers
+- utils: framework-independent utilities
+Feature business rules belong in feature modules, not core.
