@@ -29,3 +29,14 @@ test("auth middleware forwards infrastructure errors to error handler",async()=>
  await middleware(req,res,error=>{forwarded=error;});
  assert.equal(forwarded.code,"ECONNREFUSED");
 });
+
+test("auth middleware uses verified JWT role claims instead of stale Redis role metadata",async()=>{
+ const middleware=setup({
+  claims:{sub:"5",sid:"sid-1",roleId:1,isMasterAdmin:true},
+  session:{userId:5,roleId:2,isMasterAdmin:false,expiresAt:"2027-01-01T00:00:00.000Z"}
+ });
+ const req={headers:{authorization:"Bearer token"}},res=response();
+ await middleware(req,res,()=>{});
+ assert.equal(req.auth.roleId,1);
+ assert.equal(req.auth.isMasterAdmin,true);
+});
