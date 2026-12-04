@@ -1,6 +1,5 @@
 import {randomUUID} from "node:crypto";
-import {normalizeEmail,USER_ROLES} from "../domain/userPolicy.js";
-
+import {normalizeEmail} from "../domain/userPolicy.js";
 function authError(message,code="INVALID_CREDENTIALS",statusCode=401){return Object.assign(new Error(message),{code,statusCode});}
 export function createAuthService({userRepository,sessionRepository,sessionStore,passwordVerifier,tokenService,sessionTtlSeconds=86400,clock=()=>new Date()}={}){
  if(!userRepository||typeof userRepository.findByEmail!=="function")throw new TypeError("A user repository is required.");
@@ -9,7 +8,7 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
  if(typeof passwordVerifier!=="function"||!tokenService||typeof tokenService.sign!=="function")throw new TypeError("Password verifier and token service are required.");
  return Object.freeze({
   async login({email,password}={}){
-   const normalizedEmail=normalizeEmail(email);
+   let normalizedEmail;try{normalizedEmail=normalizeEmail(email);}catch{throw authError("Invalid email or password.");}
    if(typeof password!=="string"||!password)throw authError("Invalid email or password.");
    const user=await userRepository.findByEmail(normalizedEmail,{includePassword:true});
    if(!user||Number(user.is_active)!==1)throw authError("Invalid email or password.");
@@ -21,7 +20,8 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
    try{await sessionStore.save(sessionId,{userId:user.id,roleId:Number(user.role_id),isMasterAdmin:Number(user.is_master_admin)===1,expiresAt},sessionTtlSeconds);}
    catch(error){await sessionRepository.revoke(sessionId,now.toISOString()).catch(()=>{});throw Object.assign(new Error("Authentication service is temporarily unavailable."),{code:"SESSION_STORE_UNAVAILABLE",statusCode:503,cause:error});}
    const claims={sub:String(user.id),sid:sessionId,roleId:Number(user.role_id),isMasterAdmin:Number(user.is_master_admin)===1};
-   return {accessToken:tokenService.sign(claims,{expiresIn:sessionTtlSeconds}),tokenType:"Bearer",expiresAt,user:{id:user.id,name:user.full_name,email:user.email,roleId:Number(user.role_id),isMasterAdmin:Number(user.is_master_admin)===1}};
+   let accessToken;try{accessToken=tokenService.sign(claims,{expiresIn:sessionTtlSeconds});}catch(error){await sessionRepository.revoke(sessionId,now.toISOString()).catch(()=>{});await sessionStore.remove(sessionId).catch(()=>{});throw error;}
+   return {accessToken,tokenType:"Bearer",expiresAt,user:{id:user.id,name:user.full_name,email:user.email,roleId:Number(user.role_id),isMasterAdmin:Number(user.is_master_admin)===1}};
   },
   async logout(sessionId){if(!sessionId)return false;const now=clock().toISOString();await sessionRepository.revoke(sessionId,now);await sessionStore.remove(sessionId);return true;}
  });
