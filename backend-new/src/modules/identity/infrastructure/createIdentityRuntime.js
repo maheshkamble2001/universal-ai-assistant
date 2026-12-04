@@ -14,5 +14,6 @@ export function createIdentityRuntime({neon,redis,jwtSecret,sessionTtlSeconds=86
  const models=registerAuthModels(neon),userRepository=createSequelizeUserRepository({User:models.User}),sessionRepository=createSequelizeAuthSessionRepository({AuthSession:models.AuthSession}),sessionStore=createRedisSessionStore({redis}),tokenService=createJwtTokenService({secret:jwtSecret});
  const authService=createAuthService({userRepository,sessionRepository,sessionStore,passwordVerifier:verifyPassword,tokenService,sessionTtlSeconds});
  const authenticate=createAuthMiddleware({tokenService,sessionStore,sessionRepository});
- return Object.freeze({models,userService:createUserService({repository:userRepository,passwordHasher:password=>bcrypt.hash(password,12)}),authService,authenticate,router:createIdentityRouter({authService,authenticate})});
+ const userService=createUserService({repository:userRepository,passwordHasher:password=>bcrypt.hash(password,12)});
+ return Object.freeze({models,userService,authService,authenticate,router:createIdentityRouter({authService,userService,authenticate})});
 }
