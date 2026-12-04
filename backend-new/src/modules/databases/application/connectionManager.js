@@ -52,7 +52,7 @@ export class DatabaseConnectionManager {
     this.#adapterFactories.set(normalizedType, factory);
   }
 
-  addConnection(definition) {
+  hasAdapter(type) {\n    return this.#adapterFactories.has(String(type || "").trim().toLowerCase());\n  }\n\n  addConnection(definition) {
     const id = String(definition?.id || "").trim();
     const name = String(definition?.name || "").trim();
     const type = String(definition?.type || "").trim().toLowerCase();
