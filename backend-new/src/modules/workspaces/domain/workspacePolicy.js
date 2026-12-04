@@ -1,9 +1,8 @@
 export function normalizeWorkspaceName(value) {
-  if (typeof value !== "string") return "";
-  return value.trim();
+  return typeof value === "string" ? value.trim() : "";
 }
 export function createWorkspaceSlugBase(name) {
-  return name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+  return name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 export function validateWorkspaceName(value) {

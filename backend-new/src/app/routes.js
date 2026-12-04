@@ -10,6 +10,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
+  if(identityRuntime.adminWorkspacesRouter)api.use("/admin/workspaces",identityRuntime.adminWorkspacesRouter);
  }
  app.use(API_PREFIX,api);
  logger?.debug?.("routes.registered",{prefix:API_PREFIX,encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime)});

@@ -18,28 +18,24 @@ export function createSequelizeWorkspaceRepository({ sequelize, Workspace, Works
       });
       const rows = await Promise.all(result.rows.map(async row => {
         const item = row.get ? row.get({ plain: true }) : row;
-        const memberCount = await WorkspaceMember.count({ where: { workspace_id: item.id } });
         return {
           id: item.id, name: item.name, slug: item.slug, owner_user_id: item.owner_user_id,
           owner_name: item.owner?.full_name ?? null, owner_email: item.owner?.email ?? null,
-          member_count: memberCount, created_at: item.created_at, updated_at: item.updated_at,
+          member_count: await WorkspaceMember.count({ where: { workspace_id: item.id } }),
+          created_at: item.created_at, updated_at: item.updated_at,
         };
       }));
       return { count: Number(result.count), rows };
     },
     async create({ name, ownerUserId }) {
       return sequelize.transaction(async transaction => {
-        const slugBase = name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+        const slugBase = name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
           .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
         let slug = slugBase, suffix = 1;
         while (await Workspace.findOne({ where: { slug }, attributes: ["id"], transaction })) slug = `${slugBase}-${suffix++}`;
         const now = new Date().toISOString();
-        const workspace = await Workspace.create({
-          name, slug, owner_user_id: ownerUserId, created_at: now, updated_at: now,
-        }, { transaction });
-        await WorkspaceMember.create({
-          workspace_id: workspace.id, user_id: ownerUserId, membership_role: "OWNER",
-        }, { transaction });
+        const workspace = await Workspace.create({ name, slug, owner_user_id: ownerUserId, created_at: now, updated_at: now }, { transaction });
+        await WorkspaceMember.create({ workspace_id: workspace.id, user_id: ownerUserId, membership_role: "OWNER" }, { transaction });
         const created = await Workspace.findByPk(workspace.id, {
           attributes: ["id", "name", "slug", "owner_user_id", "created_at", "updated_at"],
           include: [{ model: User, as: "owner", attributes: ["full_name", "email"], required: false }],

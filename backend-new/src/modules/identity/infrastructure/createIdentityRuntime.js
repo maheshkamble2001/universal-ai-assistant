@@ -13,6 +13,7 @@ import { createAdminUsersRouter } from "../api/createAdminUsersRouter.js";
 import { createAuthorizationService } from "../../authorization/application/authorizationService.js";
 import { createSequelizePermissionRepository } from "../../authorization/infrastructure/sequelizePermissionRepository.js";
 import { createAuthorizationRouter } from "../../authorization/api/createAuthorizationRouter.js";
+import { createWorkspaceRuntime } from "../../workspaces/infrastructure/createWorkspaceRuntime.js";
 import bcrypt from "bcrypt";
 export function createIdentityRuntime({ neon, redis, jwtSecret, sessionTtlSeconds = 86400 } = {}) {
   if (!neon || !redis) throw new TypeError("Neon and Redis must be connected to enable authentication.");
@@ -30,5 +31,10 @@ export function createIdentityRuntime({ neon, redis, jwtSecret, sessionTtlSecond
   const identityRouter = createIdentityRouter({ authService, userService, authenticate });
   const identityController = createIdentityController({ authService, userService });
   const adminUsersRouter = createAdminUsersRouter({ authenticate, authorizationService, identityController });
-  return Object.freeze({ models, userService, authService, authenticate, authorizationService, router: identityRouter, authorizationRouter, adminUsersRouter });
+  const workspaceRuntime = createWorkspaceRuntime({ neon, userModel: models.User, authenticate, authorizationService });
+  return Object.freeze({
+    models, userService, authService, authenticate, authorizationService,
+    router: identityRouter, authorizationRouter, adminUsersRouter,
+    adminWorkspacesRouter: workspaceRuntime.router, workspaceRuntime,
+  });
 }
