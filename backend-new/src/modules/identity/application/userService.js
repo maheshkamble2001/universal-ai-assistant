@@ -1,4 +1,4 @@
-import {validatePublicRegistration,toPublicUser,assertMasterAdmin,USER_ROLES} from "../domain/userPolicy.js";
+import {validatePublicRegistration,toPublicUser,USER_ROLES} from "../domain/userPolicy.js";
 export function createUserService({repository,passwordHasher}={}){
  if(!repository||typeof repository.findByEmail!=="function"||typeof repository.createPublicUser!=="function")throw new TypeError("A user repository is required.");
  if(typeof passwordHasher!=="function")throw new TypeError("A password hasher is required.");
@@ -17,8 +17,7 @@ export function createUserService({repository,passwordHasher}={}){
    }
   },
   async getById(id){const user=await repository.findById(id);return toPublicUser(user);},
-  async list(actor,options){
-   assertMasterAdmin({role_id:actor?.roleId,is_master_admin:actor?.isMasterAdmin?1:0});
+  async list(options){
    if(typeof repository.list!=="function")throw new Error("User listing is not supported by this repository.");
    const result=await repository.list(options);
    return {count:result.count,rows:result.rows.map(toPublicUser)};
