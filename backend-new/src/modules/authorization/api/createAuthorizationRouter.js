@@ -9,6 +9,7 @@ export function createAuthorizationRouter({ authorizationService, authenticate }
   router.post("/roles", authenticate, controller.createRole);
   router.patch("/roles/:roleId", authenticate, controller.updateRole);
   router.get("/permissions", authenticate, controller.listPermissions);
+  router.post("/permissions", authenticate, controller.createPermission);
   router.get("/roles/:roleId/permissions", authenticate, controller.listRolePermissions);
   router.put("/roles/:roleId/permissions", authenticate, controller.assignRolePermissions);
   return router;
