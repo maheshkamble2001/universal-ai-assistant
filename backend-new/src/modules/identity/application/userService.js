@@ -9,13 +9,7 @@ export function createUserService({repository,passwordHasher}={}){
    if(existing)throw Object.assign(new Error("An account with this email already exists."),{code:"EMAIL_ALREADY_EXISTS",statusCode:409});
    const passwordHash=await passwordHasher(clean.password);
    try{
-    const user=await repository.createPublicUser({
-     name:clean.name,
-     email:clean.email,
-     password_hash:passwordHash,
-     role_id:USER_ROLES.USER,
-     is_master_admin:0
-    });
+    const user=await repository.createPublicUser({name:clean.name,email:clean.email,password_hash:passwordHash,role_id:USER_ROLES.USER,is_master_admin:0});
     return toPublicUser(user.get?user.get({plain:true}):user);
    }catch(error){
     if(error?.name==="SequelizeUniqueConstraintError"||error?.original?.code==="23505"||error?.code==="SQLITE_CONSTRAINT_UNIQUE")throw Object.assign(new Error("An account with this email already exists."),{code:"EMAIL_ALREADY_EXISTS",statusCode:409});
