@@ -24,6 +24,20 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
    let accessToken;try{accessToken=tokenService.sign(claims,{expiresIn:sessionTtlSeconds});}catch(error){await sessionRepository.revoke(sessionId,now.toISOString()).catch(()=>{});await sessionStore.remove(sessionId).catch(()=>{});throw error;}
    return {accessToken,tokenType:"Bearer",expiresAt,user:{id:user.id,name:user.full_name,email:user.email,roleId:Number(user.role_id),isMasterAdmin:Number(user.is_master_admin)===1}};
   },
-  async logout(sessionId){if(!sessionId)return false;const now=clock().toISOString();await sessionRepository.revoke(sessionId,now);await sessionStore.remove(sessionId);return true;}
+  async logout(sessionId){if(!sessionId)return false;const now=clock().toISOString();await sessionRepository.revoke(sessionId,now);await sessionStore.remove(sessionId);return true;},
+  async listSessions(userId,currentSessionId){
+   if(typeof sessionRepository.listActiveForUser!=="function")throw new Error("Session listing is not supported by this repository.");
+   const now=clock().getTime();
+   const sessions=await sessionRepository.listActiveForUser(userId);
+   return sessions.filter(session=>{const expiry=Date.parse(session.expires_at);return Number.isFinite(expiry)&&expiry>now;})
+    .map(session=>({...session,is_current:session.id===currentSessionId?1:0}));
+  },
+  async revokeOtherSessions(userId,currentSessionId){
+   if(typeof sessionRepository.revokeOthers!=="function")throw new Error("Session revocation is not supported by this repository.");
+   const now=clock().toISOString();
+   const ids=await sessionRepository.revokeOthers(userId,currentSessionId,now);
+   await Promise.all(ids.map(id=>sessionStore.remove(id)));
+   return {revokedCount:ids.length};
+  }
  });
 }
