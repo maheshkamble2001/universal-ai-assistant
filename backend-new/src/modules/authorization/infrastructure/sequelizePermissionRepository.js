@@ -26,7 +26,11 @@ export function createSequelizePermissionRepository({ Role, Permission, RolePerm
       const [count] = await Role.update({ description: description || null }, { where: { id: Number(id) } });
       return count > 0;
     },
-    async createPermission({ name, description }) {\n      const permission = await Permission.create({ name, description: description || null, created_at: new Date().toISOString() });\n      return permission.get ? permission.get({ plain: true }) : permission;\n    },\n    async listPermissions() {
+    async createPermission({ name, description }) {
+      const permission = await Permission.create({ name, description: description || null, created_at: new Date().toISOString() });
+      return permission.get ? permission.get({ plain: true }) : permission;
+    },
+    async listPermissions() {
       return Permission.findAll({ attributes: ["id", "name", "description", "created_at"], order: [["name", "ASC"]], raw: true });
     },
     async listRolePermissions(roleId) {
