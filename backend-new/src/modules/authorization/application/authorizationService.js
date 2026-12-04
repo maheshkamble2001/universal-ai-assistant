@@ -48,6 +48,16 @@ export function createAuthorizationService({ permissionRepository } = {}) {
       await permissionRepository.updateRoleDescription(id, description);
       return permissionRepository.findRoleById(id);
     },
+    async createPermission(input = {}) {
+      if (typeof input.name !== "string") fail("Permission name is required.", "VALIDATION_ERROR", 400);
+      const name = input.name.trim().toLowerCase();
+      if (!/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/.test(name) || name.length > 100) fail("Permission name must be a valid key such as users.read.", "VALIDATION_ERROR", 400);
+      if (typeof input.description !== "undefined" && input.description !== null && typeof input.description !== "string") fail("Description must be a string.", "VALIDATION_ERROR", 400);
+      const description = input.description?.trim() || null;
+      if (description && description.length > 500) fail("Description cannot exceed 500 characters.", "VALIDATION_ERROR", 400);
+      try { return await permissionRepository.createPermission({ name, description }); }
+      catch (error) { if (error?.name === "SequelizeUniqueConstraintError" || error?.original?.code === "23505") fail("A permission with this name already exists.", "PERMISSION_ALREADY_EXISTS", 409); throw error; }
+    },
     async listPermissions() { return permissionRepository.listPermissions(); },
     async listRolePermissions(actor, roleId) {
       if (!master(actor)) fail("Master Admin privileges are required.", "FORBIDDEN", 403);
