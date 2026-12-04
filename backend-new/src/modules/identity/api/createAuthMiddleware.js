@@ -11,7 +11,9 @@ export function createAuthMiddleware({tokenService,sessionStore,sessionRepositor
    if(!session||String(session.userId)!==String(claims.sub)||Date.parse(session.expiresAt)<=Date.now())return res.status(401).json({success:false,message:"Session is invalid or expired."});
    const persisted=await sessionRepository.findActive(claims.sid,Number(claims.sub));
    if(!persisted||Date.parse(persisted.expires_at)<=Date.now())return res.status(401).json({success:false,message:"Session is invalid or expired."});
-   req.auth={userId:Number(claims.sub),sessionId:claims.sid,roleId:Number(session.roleId),isMasterAdmin:session.isMasterAdmin===true};
+   const roleId=Number(claims.roleId);
+   if(!Number.isSafeInteger(roleId)||roleId<=0) return res.status(401).json({success:false,message:"Invalid or expired access token."});
+   req.auth={userId:Number(claims.sub),sessionId:claims.sid,roleId,isMasterAdmin:claims.isMasterAdmin===true};
    return next();
   }catch(error){if(error?.name==="JsonWebTokenError"||error?.name==="TokenExpiredError"||error?.name==="NotBeforeError")return res.status(401).json({success:false,message:"Invalid or expired access token."});return next(error);}
  };
