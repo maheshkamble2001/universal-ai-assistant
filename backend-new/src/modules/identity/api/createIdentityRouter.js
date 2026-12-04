@@ -9,7 +9,6 @@ export function createIdentityRouter({authService,userService,authenticate}={}){
  router.post("/login",loginLimiter,controller.login);
  router.post("/logout",authenticate,controller.logout);
  router.get("/me",authenticate,controller.currentUser);
- router.get("/users",authenticate,controller.listUsers);
  router.get("/sessions",sessionLimiter,authenticate,controller.listSessions);
  router.post("/sessions/revoke-others",sessionLimiter,authenticate,controller.revokeOtherSessions);
  return router;
