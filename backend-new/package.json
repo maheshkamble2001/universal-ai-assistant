@@ -16,9 +16,10 @@
     "test:db-migration": "node --test src/modules/database-providers/sqlitePostgresSchemaBuilder.test.js",
     "test:attendance": "node --test tests/unit/modules/attendance/*.test.js",
     "test:architecture": "node --test tests/architecture/*.test.js",
-    "test:identity": "node --test tests/unit/modules/identity/userPolicy.test.js tests/unit/modules/identity/userService.test.js",
+    "test:identity": "node --test tests/unit/modules/identity/userPolicy.test.js tests/unit/modules/identity/userService.test.js tests/unit/modules/identity/adminUsersController.test.js",
     "test:authorization": "node --test tests/unit/modules/authorization/*.test.js",
-    "test:auth": "node --test tests/unit/modules/identity/authService.test.js"
+    "test:auth": "node --test tests/unit/modules/identity/authService.test.js",
+    "test:admin-users": "node --test tests/unit/modules/identity/adminUsersController.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
