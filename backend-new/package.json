@@ -14,7 +14,8 @@
     "test:database-models": "node --test src/database/models/registerApplicationModels.test.js",
     "test:database-schemas": "node --test src/database/schema/adminSettingsSchema.test.js src/database/schema/aiProviderSchema.test.js src/database/schema/auditLogSchema.test.js src/database/schema/featureRegistrySchema.test.js src/database/schema/userSettingsSchema.test.js",
     "test:db-migration": "node --test src/modules/database-providers/sqlitePostgresSchemaBuilder.test.js",
-    "test:attendance": "node --test tests/unit/modules/attendance/*.test.js"
+    "test:attendance": "node --test tests/unit/modules/attendance/*.test.js",
+    "test:architecture": "node --test tests/architecture/*.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
