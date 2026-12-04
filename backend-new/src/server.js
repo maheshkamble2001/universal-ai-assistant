@@ -4,8 +4,9 @@ import {loadConfig} from "./core/config/env.js";
 import {createLogger} from "./core/logging/logger.js";
 import {createRedisClient} from "./core/cache/createRedisClient.js";
 import {createDatabaseRuntime} from "./modules/databases/application/databaseRuntime.js";
+import {createIdentityRuntime} from "./modules/identity/infrastructure/createIdentityRuntime.js";
 async function start(){
- const config=loadConfig(),logger=createLogger({level:config.logLevel});let redisConnection=null;
+ const config=loadConfig(),logger=createLogger({level:config.logLevel});let redisConnection=null,identityRuntime=null;
  const databaseRuntime=createDatabaseRuntime({definitions:config.databaseConnections,logger});
  const databaseResults=await databaseRuntime.initialize();
  for(const result of databaseResults)logger.info("database.startup.result",{id:result.id,status:result.status,errorCode:result.lastErrorCode||null});
@@ -14,7 +15,12 @@ async function start(){
   try{await redisConnection.connect();}
   catch(error){logger.error("redis.startup.failed",{code:error?.code||"REDIS_CONNECTION_FAILED",message:error.message});await redisConnection.close().catch(()=>{});redisConnection=null;if(config.encryptionEnabled)throw new Error("Redis is required while ENCRYPTION_ENABLED=true.");}
  }
- const app=createApp({config,logger,redis:redisConnection?.client||null,databaseRuntime});
+ const neonStatus=databaseRuntime.statuses().find(item=>item.id==="neon"&&item.status==="CONNECTED");
+ if(neonStatus&&redisConnection&&config.jwtSecret){
+  try{identityRuntime=createIdentityRuntime({neon:databaseRuntime.getSequelize("neon"),redis:redisConnection.client,jwtSecret:config.jwtSecret});logger.info("identity.runtime.ready");}
+  catch(error){logger.error("identity.runtime.disabled",{code:error?.code||"IDENTITY_RUNTIME_FAILED",message:error.message});}
+ }else logger.warn("identity.runtime.disabled",{reason:!neonStatus?"NEON_UNAVAILABLE":!redisConnection?"REDIS_UNAVAILABLE":"JWT_SECRET_NOT_CONFIGURED"});
+ const app=createApp({config,logger,redis:redisConnection?.client||null,databaseRuntime,identityRuntime});
  const server=app.listen(config.port,config.host,()=>logger.info("server.started",{host:config.host,port:config.port,environment:config.nodeEnv}));
  let closing=false;
  async function shutdown(signal){if(closing)return;closing=true;logger.info("server.shutdown.started",{signal});server.close(async error=>{if(error){logger.error("server.shutdown.failed",{message:error.message});process.exitCode=1;}try{await Promise.all([databaseRuntime.close(),redisConnection?.close()]);}catch(e){logger.error("infrastructure.shutdown.failed",{message:e.message});process.exitCode=1;}});}
