@@ -20,7 +20,8 @@
     "test:authorization": "node --test tests/unit/modules/authorization/authorizationService.test.js tests/unit/modules/authorization/menuCatalog.test.js tests/unit/modules/authorization/permissionMiddleware.test.js tests/unit/modules/authorization/rolePolicy.test.js tests/unit/modules/authorization/sequelizePermissionRepository.test.js",
     "test:auth": "node --test tests/unit/modules/identity/authService.test.js",
     "test:admin-users": "node --test tests/unit/modules/identity/adminUsersController.test.js",
-    "test:workspaces": "node --test tests/unit/modules/workspaces/workspacePolicy.test.js tests/unit/modules/workspaces/workspaceService.test.js tests/unit/modules/workspaces/workspaceController.test.js tests/unit/modules/workspaces/workspaceModels.test.js tests/integration/workspaces/workspaceRoutes.test.js"
+    "test:workspaces": "node --test tests/unit/modules/workspaces/workspacePolicy.test.js tests/unit/modules/workspaces/workspaceService.test.js tests/unit/modules/workspaces/workspaceController.test.js tests/unit/modules/workspaces/workspaceModels.test.js tests/integration/workspaces/workspaceRoutes.test.js",
+    "test:approvals": "node --test tests/unit/modules/approvals/approvalLifecycle.test.js tests/unit/modules/approvals/approvalValidators.test.js tests/unit/modules/approvals/approvalService.test.js tests/unit/modules/approvals/approvalModels.test.js tests/unit/modules/approvals/approvalRepository.test.js tests/integration/approvals/approvalRoutes.test.js"
   },
   "engines": {
     "node": ">=20.9.0"

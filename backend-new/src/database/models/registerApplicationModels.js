@@ -568,8 +568,8 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
 
   GroundingReportSchedule.hasMany(GroundingReportRun, { foreignKey: "schedule_id", as: "runs" });
   GroundingReportRun.belongsTo(GroundingReportSchedule, { foreignKey: "schedule_id", as: "schedule" });
-  ApprovalRequest.hasMany(ApprovalEvent, { foreignKey: "approval_request_id", as: "events" });
-  ApprovalEvent.belongsTo(ApprovalRequest, { foreignKey: "approval_request_id", as: "request" });
+  ApprovalRequest.hasMany(ApprovalEvent, { foreignKey: "approval_request_id", as: "events", constraints: false });
+  ApprovalEvent.belongsTo(ApprovalRequest, { foreignKey: "approval_request_id", as: "request", constraints: false });
   KnowledgeDocument.hasMany(KnowledgeDocumentVersion, { foreignKey: "document_id", as: "versions" });
   KnowledgeDocumentVersion.belongsTo(KnowledgeDocument, { foreignKey: "document_id", as: "document" });
   KnowledgeDocumentVersion.hasMany(KnowledgeChunk, { foreignKey: "version_id", as: "chunks" });

@@ -1,12 +1,22 @@
 import {Router} from "express";
 import {API_PREFIX,HEALTH_PATH} from "../shared/constants/index.js";
 import {createTransportEncryption} from "../modules/transport-encryption/index.js";
+import {createApprovalRuntime} from "../modules/approvals/infrastructure/createApprovalRuntime.js";
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis});
  api.post("/crypto/session",encryption.sessionHandler);
  api.use(encryption.middleware);
  api.get(HEALTH_PATH,(_req,res)=>res.status(200).json({success:true,mode:"parallel-scaffold",encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime),databases:databaseRuntime?.statuses?.()||[],timestamp:new Date().toISOString()}));
  if(identityRuntime){
+  try{
+   const supabase=databaseRuntime?.getSequelize?.("supabase");
+   if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
+   const approvals=createApprovalRuntime({supabase,authenticate:identityRuntime.authenticate});
+   api.use("/approvals",approvals.router);
+  }catch(error){
+   logger?.warn?.("approvals.runtime.disabled",{code:error?.code||"APPROVAL_RUNTIME_DISABLED"});
+   api.use("/approvals",(_req,res)=>res.status(503).json({success:false,message:"Approvals service is temporarily unavailable because Supabase is not connected."}));
+  }
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
