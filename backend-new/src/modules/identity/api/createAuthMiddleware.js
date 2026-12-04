@@ -1,0 +1,16 @@
+export function createAuthMiddleware({tokenService,sessionStore}={}){
+ if(!tokenService||typeof tokenService.verify!=="function"||!sessionStore||typeof sessionStore.get!=="function")throw new TypeError("Token service and Redis session store are required.");
+ return async function authenticate(req,res,next){
+  const header=String(req.headers.authorization||"");
+  const match=/^Bearer\s+(.+)$/i.exec(header);
+  if(!match)return res.status(401).json({success:false,message:"Authentication is required."});
+  try{
+   const claims=tokenService.verify(match[1]);
+   if(!claims?.sub||!claims?.sid)throw new Error("Invalid token claims.");
+   const session=await sessionStore.get(claims.sid);
+   if(!session||String(session.userId)!==String(claims.sub)||Date.parse(session.expiresAt)<=Date.now())return res.status(401).json({success:false,message:"Session is invalid or expired."});
+   req.auth={userId:Number(claims.sub),sessionId:claims.sid,roleId:Number(session.roleId),isMasterAdmin:session.isMasterAdmin===true};
+   return next();
+  }catch(error){if(error?.name==="JsonWebTokenError"||error?.name==="TokenExpiredError"||error?.name==="NotBeforeError")return res.status(401).json({success:false,message:"Invalid or expired access token."});return next(error);}
+ };
+}
