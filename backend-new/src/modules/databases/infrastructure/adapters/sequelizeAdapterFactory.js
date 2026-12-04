@@ -100,7 +100,7 @@ export function createSequelizeAdapter({
     }
 
     return {
-      type: adapterName,
+      type: adapterName,\n      getSequelize() {\n        if (closed || !sequelize) throw Object.assign(new Error("Database adapter is not connected."), { code: "DATABASE_UNAVAILABLE" });\n        return sequelize;\n      },
       async connect() {
         closed = false;
         await getInstance().authenticate();

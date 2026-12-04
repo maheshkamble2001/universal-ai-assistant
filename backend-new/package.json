@@ -11,7 +11,7 @@
     "test:core": "node --test tests/unit/core/config/env.test.js tests/unit/core/security/corsPolicy.test.js tests/unit/shared/eventBus.test.js",
     "test:encryption": "node --test tests/unit/modules/transport-encryption/*.test.js",
     "test:databases": "node --test src/modules/databases/application/connectionManager.test.js src/modules/databases/application/databaseRuntime.test.js src/modules/databases/infrastructure/adapters/sequelizeAdapterFactory.test.js",
-    "test:database-models": "node --test src/database/models/registerApplicationModels.test.js",
+    "test:database-models": "node --test src/database/models/registerApplicationModels.test.js src/database/models/modelRegistry.test.js",
     "test:database-schemas": "node --test src/database/schema/adminSettingsSchema.test.js src/database/schema/aiProviderSchema.test.js src/database/schema/auditLogSchema.test.js src/database/schema/featureRegistrySchema.test.js src/database/schema/userSettingsSchema.test.js",
     "test:db-migration": "node --test src/modules/database-providers/sqlitePostgresSchemaBuilder.test.js",
     "test:attendance": "node --test tests/unit/modules/attendance/*.test.js",
