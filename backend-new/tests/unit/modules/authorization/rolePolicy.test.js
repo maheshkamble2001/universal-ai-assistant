@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {hasRole,requireMasterAdmin} from "../../../../src/modules/authorization/domain/rolePolicy.js";
+test("role checks preserve MASTER_ADMIN id 1 and USER id 2 policy",()=>{assert.equal(hasRole({roleId:1,isMasterAdmin:true},"MASTER_ADMIN"),true);assert.equal(hasRole({roleId:1,isMasterAdmin:false},"MASTER_ADMIN"),false);assert.equal(hasRole({roleId:2,isMasterAdmin:false},"USER"),true);assert.equal(requireMasterAdmin({roleId:2,isMasterAdmin:false}),false);});
