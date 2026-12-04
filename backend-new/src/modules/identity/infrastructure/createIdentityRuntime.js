@@ -8,6 +8,8 @@ import { createJwtTokenService } from "./jwtTokenService.js";
 import { registerAuthModels } from "./registerAuthModels.js";
 import { createAuthMiddleware } from "../api/createAuthMiddleware.js";
 import { createIdentityRouter } from "../api/createIdentityRouter.js";
+import { createIdentityController } from "../api/createIdentityController.js";
+import { createAdminUsersRouter } from "../api/createAdminUsersRouter.js";
 import { createAuthorizationService } from "../../authorization/application/authorizationService.js";
 import { createSequelizePermissionRepository } from "../../authorization/infrastructure/sequelizePermissionRepository.js";
 import { createAuthorizationRouter } from "../../authorization/api/createAuthorizationRouter.js";
@@ -26,8 +28,7 @@ export function createIdentityRuntime({ neon, redis, jwtSecret, sessionTtlSecond
   const authorizationService = createAuthorizationService({ permissionRepository });
   const authorizationRouter = createAuthorizationRouter({ authorizationService, authenticate });
   const identityRouter = createIdentityRouter({ authService, userService, authenticate });
-  return Object.freeze({
-    models, userService, authService, authenticate, authorizationService,
-    router: identityRouter, authorizationRouter,
-  });
+  const identityController = createIdentityController({ authService, userService });
+  const adminUsersRouter = createAdminUsersRouter({ authenticate, authorizationService, identityController });
+  return Object.freeze({ models, userService, authService, authenticate, authorizationService, router: identityRouter, authorizationRouter, adminUsersRouter });
 }
