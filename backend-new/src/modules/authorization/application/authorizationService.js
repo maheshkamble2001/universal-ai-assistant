@@ -2,7 +2,7 @@ import { hasRole } from "../domain/rolePolicy.js";
 function fail(message, code, statusCode) { throw Object.assign(new Error(message), { code, statusCode }); }
 function normalizeRoleName(value) {
   if (typeof value !== "string") fail("Role name is required.", "VALIDATION_ERROR", 400);
-  const name = value.trim().toUpperCase().replace(/[\\s-]+/g, "_");
+  const name = value.trim().toUpperCase().replace(/[\s-]+/g, "_");
   if (!/^[A-Z][A-Z0-9_]{1,49}$/.test(name)) fail("Role name must contain 2-50 letters, numbers or underscores.", "VALIDATION_ERROR", 400);
   return name;
 }
