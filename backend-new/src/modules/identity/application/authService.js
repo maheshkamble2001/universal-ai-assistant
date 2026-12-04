@@ -6,10 +6,11 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
  if(!sessionRepository||typeof sessionRepository.create!=="function"||typeof sessionRepository.revoke!=="function")throw new TypeError("A session repository is required.");
  if(!sessionStore||typeof sessionStore.save!=="function"||typeof sessionStore.remove!=="function")throw new TypeError("A Redis session store is required.");
  if(typeof passwordVerifier!=="function"||!tokenService||typeof tokenService.sign!=="function")throw new TypeError("Password verifier and token service are required.");
+ if(!Number.isInteger(sessionTtlSeconds)||sessionTtlSeconds<60||sessionTtlSeconds>604800)throw new TypeError("Session TTL must be between 60 seconds and 7 days.");
  return Object.freeze({
   async login({email,password}={}){
    let normalizedEmail;try{normalizedEmail=normalizeEmail(email);}catch{throw authError("Invalid email or password.");}
-   if(typeof password!=="string"||!password)throw authError("Invalid email or password.");
+   if(typeof password!=="string"||!password||Buffer.byteLength(password,"utf8")>72)throw authError("Invalid email or password.");
    const user=await userRepository.findByEmail(normalizedEmail,{includePassword:true});
    if(!user||Number(user.is_active)!==1)throw authError("Invalid email or password.");
    const valid=await passwordVerifier(password,user.password_hash);
