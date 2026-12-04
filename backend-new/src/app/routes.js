@@ -6,6 +6,11 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
  api.post("/crypto/session",encryption.sessionHandler);
  api.use(encryption.middleware);
  api.get(HEALTH_PATH,(_req,res)=>res.status(200).json({success:true,mode:"parallel-scaffold",encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime),databases:databaseRuntime?.statuses?.()||[],timestamp:new Date().toISOString()}));
- if(identityRuntime){api.use("/auth",identityRuntime.router);if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);}
- app.use(API_PREFIX,api);logger?.debug?.("routes.registered",{prefix:API_PREFIX,encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime)});
+ if(identityRuntime){
+  api.use("/auth",identityRuntime.router);
+  if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
+  if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
+ }
+ app.use(API_PREFIX,api);
+ logger?.debug?.("routes.registered",{prefix:API_PREFIX,encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime)});
 }
