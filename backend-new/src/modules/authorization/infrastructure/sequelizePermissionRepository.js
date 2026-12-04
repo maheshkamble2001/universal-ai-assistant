@@ -1,6 +1,6 @@
 export function createSequelizePermissionRepository({ Role, Permission, RolePermission } = {}) {
   for (const [name, model] of Object.entries({ Role, Permission, RolePermission })) {
-    if (!model) throw new TypeError(`Registered Sequelize ${name} model is required.`);
+    if (!model) throw new TypeError(`A registered Sequelize ${name} model is required.`);
   }
   return Object.freeze({
     async hasPermission(roleId, permissionName) {
