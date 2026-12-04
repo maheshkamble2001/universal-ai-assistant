@@ -21,7 +21,8 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
   return Object.freeze({
     async initialize(){return initialize();},
     statuses(){return manager.listConnections();},
-    getAdapter(id){return manager.getConnection(id);},\n    getSequelize(id){return manager.getSequelize(id);},
+    getAdapter(id){return manager.getConnection(id);},
+    getSequelize(id){return manager.getSequelize(id);},
     async check(id){return manager.testConnection(id);},
     async close(){return manager.closeAll();}
   });
