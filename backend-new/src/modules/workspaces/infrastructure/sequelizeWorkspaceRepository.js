@@ -35,7 +35,7 @@ export function createSequelizeWorkspaceRepository({ sequelize, Workspace, Works
         while (await Workspace.findOne({ where: { slug }, attributes: ["id"], transaction })) slug = `${slugBase}-${suffix++}`;
         const now = new Date().toISOString();
         const workspace = await Workspace.create({ name, slug, owner_user_id: ownerUserId, created_at: now, updated_at: now }, { transaction });
-        await WorkspaceMember.create({ workspace_id: workspace.id, user_id: ownerUserId, membership_role: "OWNER" }, { transaction });
+        await WorkspaceMember.create({ workspace_id: workspace.id, user_id: ownerUserId, membership_role: "OWNER", created_at: now }, { transaction });
         const created = await Workspace.findByPk(workspace.id, {
           attributes: ["id", "name", "slug", "owner_user_id", "created_at", "updated_at"],
           include: [{ model: User, as: "owner", attributes: ["full_name", "email"], required: false }],

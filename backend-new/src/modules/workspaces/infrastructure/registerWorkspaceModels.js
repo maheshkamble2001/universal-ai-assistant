@@ -18,6 +18,7 @@ export function registerWorkspaceModels(sequelize, { User } = {}) {
     workspace_id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
     user_id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
     membership_role: { type: DataTypes.TEXT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "workspace_members", timestamps: false, freezeTableName: true });
   if (!Workspace.associations.owner) Workspace.belongsTo(registeredUser, { foreignKey: "owner_user_id", as: "owner", constraints: false });
   if (!Workspace.associations.members) Workspace.hasMany(WorkspaceMember, { foreignKey: "workspace_id", as: "members", constraints: false });
