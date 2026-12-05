@@ -7,8 +7,8 @@ import {createInfrastructureRouter} from "../modules/infrastructure/api/createIn
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis});
  api.post("/crypto/session",encryption.sessionHandler);
- api.use(encryption.middleware);
  api.get(HEALTH_PATH,(_req,res)=>res.status(200).json({success:true,mode:"parallel-scaffold",encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime),databases:databaseRuntime?.statuses?.()||[],timestamp:new Date().toISOString()}));
+ api.use(encryption.middleware);
  if(identityRuntime){
   try{
    const supabase=databaseRuntime?.getSequelize?.("supabase");
