@@ -62,6 +62,17 @@ export function createInfrastructureRouter({ authenticate, redis, config, queueM
       return res.status(202).json({ success: true, data: { jobId: String(job.id), queue: "heavyTasks", state: "queued" } });
     } catch { return res.status(503).json({ success: false, message: "Unable to queue aggregation job." }); }
   });
+  router.get("/jobs", authenticate, masterAdmin, async (req, res) => {
+    if (!queueManager) return res.json({ success: true, data: { jobs: [], checkedAt: new Date().toISOString() } });
+    const requestedLimit = Number(req.query.limit || 20);
+    const limit = Number.isInteger(requestedLimit) ? Math.max(1, Math.min(requestedLimit, 50)) : 20;
+    try {
+      const jobs = await queueManager.getRecentJobs(limit);
+      return res.json({ success: true, data: { jobs, checkedAt: new Date().toISOString() } });
+    } catch {
+      return res.status(503).json({ success: false, message: "Job monitoring is temporarily unavailable." });
+    }
+  });
   router.get("/queues", authenticate, masterAdmin, async (_req, res) => {
     if (!queueManager) return res.json({ success: true, data: { status: "DISCONNECTED", queues: {}, message: "Queue monitoring is unavailable because Redis queue runtime is not configured.", checkedAt: new Date().toISOString() } });
     try {
