@@ -2,7 +2,7 @@ export function createAuthMiddleware({tokenService,sessionStore,sessionRepositor
  if(!tokenService||typeof tokenService.verify!=="function"||!sessionStore||typeof sessionStore.get!=="function"||!sessionRepository||typeof sessionRepository.findActive!=="function") throw new TypeError("Token service, Redis session store and session repository are required.");
  return async function authenticate(req,res,next) {
   const header=String(req.headers.authorization||"");
-  const match=/^Bearer\\s+(.+)$/i.exec(header);
+  const match=/^Bearer\s+(.+)$/i.exec(header);
   if(!match) return res.status(401).json({success:false,message:"Authentication is required."});
   try {
    const claims=tokenService.verify(match[1]);
