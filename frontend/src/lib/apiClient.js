@@ -1,4 +1,3 @@
-import { API_BASE_URL } from "../config/api.js";
 import { secureApiRequest } from "./secureTransport.js";
 
 export async function apiRequest(endpoint, options = {}) {
