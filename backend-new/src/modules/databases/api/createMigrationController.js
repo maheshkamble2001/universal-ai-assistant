@@ -44,7 +44,7 @@ export function createMigrationController({databaseRuntime}={}){
     const streamProgress=String(req.headers.accept||"").includes("text/event-stream");
     if(streamProgress){startSse(res);writeSse(res,"started",{planId:plan.planId,totalTables:plan.orderedTables.length,batchSize:batchSize||500});}
     const tableProgress=new Map();
-    const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,onProgress:update=>{tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted});if(streamProgress)writeSse(res,"progress",{...update,totalTables:plan.orderedTables.length});}});
+    const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,onProgress:update=>{tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted});if(streamProgress)writeSse(res,update.type==="table_completed"?"table_completed":"progress",{...update,totalTables:plan.orderedTables.length});}});
     report.progressSummary={totalTables:plan.orderedTables.length,completedTables:report.tables.length,totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted,tables:plan.orderedTables.map(table=>({table,...(tableProgress.get(table)||{rowsRead:0,rowsInserted:0})}))};
     if(streamProgress){writeSse(res,"completed",{success:true,data:report});return res.end();}
     return res.status(200).json({success:true,message:"Database migration completed.",data:report});
