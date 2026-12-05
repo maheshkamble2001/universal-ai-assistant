@@ -32,6 +32,9 @@ export default function RedisManagerPage() {
   const [queueHealth, setQueueHealth] = useState(null);
   const [queueError, setQueueError] = useState("");
   const [queueLoading, setQueueLoading] = useState(false);
+  const [cacheHealth, setCacheHealth] = useState(null);
+  const [cacheError, setCacheError] = useState("");
+  const [cacheLoading, setCacheLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -63,12 +66,21 @@ export default function RedisManagerPage() {
     }
   }, []);
 
-  useEffect(() => { loadHealth(); loadQueueHealth(); }, [loadHealth, loadQueueHealth]);
+  const loadCacheHealth = useCallback(async () => {
+    setCacheLoading(true); setCacheError("");
+    try {
+      const result = await apiRequest("/admin/infrastructure/cache");
+      if (!result?.success || !result.data) throw new Error(result?.message || "Unable to load cache metrics.");
+      setCacheHealth(result.data);
+    } catch (err) { setCacheError(err.message || "Cache metrics are unavailable."); }
+    finally { setCacheLoading(false); }
+  }, []);
+  useEffect(() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); }, [loadHealth, loadQueueHealth, loadCacheHealth]);
 
   const connected = health?.status === "CONNECTED";
   return (
     <AdminPageContainer>
-      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={() => { loadHealth(); loadQueueHealth(); }} disabled={loading || queueLoading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
+      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); }} disabled={loading || queueLoading || cacheLoading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
       {error && <ErrorState message={error} onRetry={loadHealth} />}
       {loading ? <LoadingState message="Collecting Redis metrics..." /> : health ? (
         <>
@@ -100,7 +112,15 @@ export default function RedisManagerPage() {
             {queueHealth?.queues && Object.keys(queueHealth.queues).length ? <div className="grid gap-3 p-5 md:grid-cols-2">{Object.entries(queueHealth.queues).map(([key, queue]) => <article key={key} className="rounded-xl border border-border bg-background p-4"><h3 className="font-semibold capitalize text-foreground">{key.replace(/([A-Z])/g, " $1")}</h3><p className="mt-1 break-all text-xs text-muted-foreground">{queue.name}</p><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{["wait","active","delayed","failed","completed","paused"].map(state => <div key={state} className="rounded-lg bg-muted/60 p-3"><p className="text-xs capitalize text-muted-foreground">{state}</p><p className="mt-1 text-xl font-semibold tabular-nums text-foreground">{queue.counts?.[state] ?? 0}</p></div>)}</div></article>)}</div> : !queueError && !queueLoading ? <p className="p-5 text-sm text-muted-foreground">No queue runtime metrics are currently available.</p> : null}
             <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">Snapshot: {queueHealth?.checkedAt ? new Date(queueHealth.checkedAt).toLocaleString() : "Not available"}. This page is read-only; jobs cannot be deleted or retried from this monitor.</p>
           </section>
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+                    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5"><div><h2 className="font-semibold text-foreground">Application cache</h2><p className="mt-1 text-sm text-muted-foreground">Cache namespace usage and Redis hit/miss statistics.</p></div><span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${cacheHealth?.status === "CONNECTED" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{cacheLoading ? "CHECKING" : cacheHealth?.status || "UNAVAILABLE"}</span></div>
+            {cacheError ? <p className="p-5 text-sm text-amber-700 dark:text-amber-300">{cacheError}</p> : null}
+            {cacheHealth?.metrics ? <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 xl:grid-cols-5">
+              <Metric label="Namespace keys" value={cacheHealth.metrics.namespaceKeys} /><Metric label="Hit rate" value={cacheHealth.metrics.hitRatePercent == null ? "—" : `${cacheHealth.metrics.hitRatePercent}%`} /><Metric label="Keyspace hits" value={cacheHealth.metrics.keyspaceHits} /><Metric label="Keyspace misses" value={cacheHealth.metrics.keyspaceMisses} /><Metric label="Evicted keys" value={cacheHealth.metrics.evictedKeys} /><Metric label="Expired keys" value={cacheHealth.metrics.expiredKeys} /><Metric label="Redis memory" value={formatBytes(cacheHealth.memoryUsedBytes)} /><Metric label="Cache snapshot" value={cacheHealth.checkedAt ? new Date(cacheHealth.checkedAt).toLocaleTimeString() : "—"} />
+            </div> : !cacheLoading && !cacheError ? <p className="p-5 text-sm text-muted-foreground">Cache metrics are not currently available.</p> : null}
+            <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">Statistics are read-only. Cache keys and stored values are not exposed in this dashboard.</p>
+          </section>
+<section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
             <h2 className="font-semibold text-foreground">Redis responsibilities</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{["Authentication session store","Encrypted transport sessions","Application cache","Background queues and workers"].map(label => <div key={label} className="rounded-xl border border-border bg-background p-3 text-sm font-medium text-foreground">{label}</div>)}</div>
             <p className="mt-3 text-xs leading-5 text-muted-foreground">Queue metrics are provided by BullMQ. Worker process health, cache hit ratio and session-level controls will be connected when their runtime services expose safe management contracts.</p>
