@@ -20,7 +20,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    api.use("/approvals",(_req,res)=>res.status(503).json({success:false,message:"Approvals service is temporarily unavailable because Supabase is not connected."}));
   }
   api.use("/migrations",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
-  api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager}));
+  api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
