@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {inspectColumnSchemaSupport} from "./migrationSchemaBuilder.js";
 const identifier=value=>typeof value==="string"&&value.length>0&&value.length<=128&&!value.includes("\0");
 function issue(message,code,details){throw Object.assign(new Error(message),{code,details});}
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==="object")return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));return value;}
@@ -33,11 +34,14 @@ export function createMigrationPlan({source,target,sourceTables,targetTables=[],
  const tables=orderedTables.map(name=>{
   const sourceTable=sourceByName.get(name),targetTable=targetByName.get(name),sourceColumns=Array.isArray(sourceTable.columns)?sourceTable.columns:[],targetColumns=Array.isArray(targetTable?.columns)?targetTable.columns:[];
   const mappings=columnMappings[name]||{};
-  const columns=sourceColumns.map(column=>{const targetName=mappings[column.name]||column.name;const targetColumn=targetColumns.find(item=>item.name===targetName)||null;return {source:column.name,target:targetName,sourceType:column.dataType||column.type||null,targetType:targetColumn?.dataType||targetColumn?.type||null,existsInDestination:Boolean(targetColumn),sourceNullable:column.nullable!==false&&column.nullable!=="NO",sourceDefaultValue:column.defaultValue??null,sourceIsIdentity:column.isIdentity===true||column.isIdentity==="YES",sourceCharacterLength:column.characterLength??null,sourceNumericPrecision:column.numericPrecision??null,sourceNumericScale:column.numericScale??null,nullable:targetColumn?.nullable??null,targetDefaultValue:targetColumn?.defaultValue??null};});
+  const sourcePrimaryKey=sourceTable.primaryKey||[];
+  const columns=sourceColumns.map(column=>{const targetName=mappings[column.name]||column.name;const targetColumn=targetColumns.find(item=>item.name===targetName)||null;const isIdentity=column.isIdentity===true||column.isIdentity==="YES"||/^nextval\\('/i.test(String(column.defaultValue??"").trim());return {source:column.name,target:targetName,sourceType:column.dataType||column.type||null,targetType:targetColumn?.dataType||targetColumn?.type||null,existsInDestination:Boolean(targetColumn),isPrimaryKey:sourcePrimaryKey.includes(column.name),isIdentity,sourceNullable:column.nullable!==false&&column.nullable!=="NO",sourceDefaultValue:column.defaultValue??null,sourceIsIdentity:isIdentity,sourceCharacterLength:column.characterLength??null,sourceNumericPrecision:column.numericPrecision??null,sourceNumericScale:column.numericScale??null,nullable:targetColumn?.nullable??null,targetDefaultValue:targetColumn?.defaultValue??null};});
   const missing=columns.filter(column=>!column.existsInDestination).map(column=>column.target);
-  return {name,action:targetTable?"REUSE_OR_VALIDATE":"CREATE",sourceColumnCount:sourceColumns.length,targetColumnCount:targetColumns.length,columns,missingTargetColumns:missing,sourcePrimaryKey:(sourceTable.primaryKey||[]),destinationExists:Boolean(targetTable)};
+  const schemaWarnings=targetTable?[]:columns.flatMap(column=>inspectColumnSchemaSupport(column).map(warning=>({...warning,table:name})));
+  return {name,action:targetTable?"EXISTS":"CREATE_TABLE",sourceColumnCount:sourceColumns.length,targetColumnCount:targetColumns.length,columns,missingTargetColumns:missing,sourcePrimaryKey,destinationExists:Boolean(targetTable),schemaWarnings};
  });
- const base={source:{id:source.id,type:source.type},target:{id:target.id,type:target.type},conflictPolicy,orderedTables,tables,missingDependencies,relationshipWarnings,foreignKeys:"NOT_CREATED_APPLICATION_RELATIONSHIPS_ONLY"};
+ const summary={totalTables:tables.length,tablesToCreate:tables.filter(table=>table.action==="CREATE_TABLE").length,existingTables:tables.filter(table=>table.action==="EXISTS").length,totalColumns:tables.reduce((sum,table)=>sum+table.columns.length,0),missingDestinationColumns:tables.reduce((sum,table)=>sum+table.missingTargetColumns.length,0),schemaErrors:tables.reduce((sum,table)=>sum+table.schemaWarnings.filter(warning=>warning.severity==="ERROR").length,0)};
+ const base={source:{id:source.id,type:source.type},target:{id:target.id,type:target.type},conflictPolicy,orderedTables,tables,summary,missingDependencies,relationshipWarnings,foreignKeys:"NOT_CREATED_APPLICATION_RELATIONSHIPS_ONLY"};
  const planHash=hash(base);
  return Object.freeze({...base,planId:planHash.slice(0,24),planHash,createdAt:new Date().toISOString(),requiresDestinationSchemaChanges:tables.some(table=>table.missingTargetColumns.length>0||table.action==="CREATE"),status:"PREVIEW"});
 }
