@@ -128,6 +128,28 @@ test("USER is denied all role and permission management APIs", async () => {
   }
 });
 
+test("Admin dashboard requires authentication", async () => {
+  await request(app).get("/api/admin/dashboard").expect(401);
+});
+
+test("USER cannot access the Admin dashboard", async () => {
+  const response = await request(app).get("/api/admin/dashboard")
+    .set("Authorization", "Bearer user-token").expect(403);
+  assert.equal(response.body.success, false);
+});
+
+test("Master Admin can retrieve the Admin dashboard profile", async () => {
+  const response = await request(app).get("/api/admin/dashboard")
+    .set("Authorization", "Bearer master-token").expect(200);
+  assert.equal(response.body.success, true);
+  assert.equal(response.body.data.adminId, 1);
+  assert.equal(response.body.data.roleId, 1);
+  assert.equal(response.body.data.isMasterAdmin, true);
+  assert.deepEqual(response.body.data.admin, {
+    id: 1, name: "Master Admin", email: "master@example.test",
+  });
+});
+
 test("USER cannot access the Admin user listing even with users.read permission", async () => {
   const response = await request(app).get("/api/admin/users")
     .set("Authorization", "Bearer user-token").expect(403);
