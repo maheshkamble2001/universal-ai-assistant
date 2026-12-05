@@ -7,6 +7,7 @@ export function createTransportEncryption({enabled,redis}){
   const service=enabled?createCryptoSessionService({sessionStore:createRedisCryptoSessionStore({redis})}):null;
   return Object.freeze({
     sessionHandler:enabled?createCryptoSessionHandler({cryptoSessionService:service}):(_req,res)=>res.status(404).json({success:false,message:"Payload encryption is disabled."}),
-    middleware:createPayloadEncryptionMiddleware({enabled,cryptoSessionService:service})
+    middleware:createPayloadEncryptionMiddleware({enabled,cryptoSessionService:service}),
+    getSessionStats:()=>service?service.getStats():Promise.resolve({activeSessions:0,maximumSessions:0,ttlLimitMs:0,checkedAt:new Date().toISOString()})
   });
 }
