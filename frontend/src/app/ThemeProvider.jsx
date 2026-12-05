@@ -16,11 +16,11 @@ export const defaultAdminSettings = {
   sidebarPosition: "left",
   density: "comfortable",
   language: "en",
-  primary: "#8b5cf6",
-  accent: "#252044",
-  background: "#080f1e",
-  card: "#101b2d",
-  border: "#263b55",
+  primary: "#15803d",
+  accent: "#123b2a",
+  background: "#07130e",
+  card: "#0d1f17",
+  border: "#1c3a2b",
   fontSize: "medium",
   designTemplate: "futuristic",
   designStyle: "futuristic",
@@ -39,6 +39,11 @@ export const defaultAdminSettings = {
   scrollbarStyle: "futuristic",
 };
 
+const THEME_SURFACES = {
+  light: { background: "#f4faf6", card: "#ffffff", border: "#d4e5da", accent: "#e8f5ec" },
+  dark: { background: "#07130e", card: "#0d1f17", border: "#1c3a2b", accent: "#123b2a" },
+};
+
 function readInitialSettings() {
   if (typeof window === "undefined") return defaultAdminSettings;
   try {
@@ -51,16 +56,17 @@ function readInitialSettings() {
       ? stored.projectDesign
       : "futuristic";
     const designPalettes = {
-      futuristic: { theme: "dark", designStyle: "futuristic", designTemplate: "futuristic", primary: "#8b5cf6", accent: "#252044", background: "#080f1e", card: "#101b2d", border: "#263b55", pageComponentStyle: "futuristic", scrollbarStyle: "futuristic", sidebarStyle: "dark", navbarStyle: "glass" },
+      futuristic: { theme: "dark", designStyle: "futuristic", designTemplate: "futuristic", primary: "#15803d", accent: "#123b2a", background: "#07130e", card: "#0d1f17", border: "#1c3a2b", pageComponentStyle: "futuristic", scrollbarStyle: "futuristic", sidebarStyle: "dark", navbarStyle: "glass" },
       glass: { theme: "light", designStyle: "glass", designTemplate: "glass", primary: "#6366f1", accent: "#e0e7ff", background: "#eef2ff", card: "#ffffff", border: "#c7d2fe", pageComponentStyle: "glass", scrollbarStyle: "rounded", sidebarStyle: "glass", navbarStyle: "glass" },
       minimal: { theme: "light", designStyle: "minimal", designTemplate: "minimal", primary: "#475569", accent: "#e2e8f0", background: "#f8fafc", card: "#ffffff", border: "#cbd5e1", pageComponentStyle: "minimal", scrollbarStyle: "slim", sidebarStyle: "minimal", navbarStyle: "minimal" },
       classic: { theme: "light", designStyle: "classic", designTemplate: "classic", primary: "#4f46e5", accent: "#eef2ff", background: "#f8fafc", card: "#ffffff", border: "#e2e8f0", pageComponentStyle: "soft", scrollbarStyle: "rounded", sidebarStyle: "elevated", navbarStyle: "solid" },
     };
     const migratingLegacySettings = !stored.projectDesign;
+    const migratingOldPurpleDefault = designId === "futuristic" && stored.primary === "#8b5cf6" && stored.accent === "#252044";
     return {
       ...defaultAdminSettings,
       ...stored,
-      ...(migratingLegacySettings ? designPalettes[designId] : {}),
+      ...(migratingLegacySettings || migratingOldPurpleDefault ? designPalettes[designId] : {}),
       projectDesign: designId,
       designStyle: designId,
       theme: migratingLegacySettings ? designPalettes[designId].theme : (stored.theme || theme || defaultAdminSettings.theme),
@@ -86,7 +92,9 @@ function applyAdminSettings(settings) {
   root.dataset.reduceMotion = settings.userPreferences?.reduceMotion ? "true" : "false";
   root.lang = settings.language;
   root.style.setProperty("--primary", settings.primary);
+  root.style.setProperty("--primary-foreground", settings.theme === "dark" ? "#f0fdf4" : "#ffffff");
   root.style.setProperty("--accent", settings.accent);
+  root.style.setProperty("--accent-foreground", settings.theme === "dark" ? "#dcfce7" : "#14532d");
   root.style.setProperty("--background", settings.background);
   root.style.setProperty("--card", settings.card || (settings.theme === "dark" ? "#111729" : "#ffffff"));
   root.style.setProperty("--border", settings.border || (settings.theme === "dark" ? "#334155" : "#e2e8f0"));
@@ -113,19 +121,15 @@ export default function ThemeProvider({ children }) {
   const value = useMemo(() => ({
     theme: settings.theme,
     settings,
-    setTheme: (theme) => setSettings((current) => ({ ...current, theme, background: theme === "dark" ? "#0b1020" : "#f8fafc", card: theme === "dark" ? "#111729" : "#ffffff", border: theme === "dark" ? "#334155" : "#e2e8f0" })),
+    setTheme: (theme) => setSettings((current) => ({ ...current, theme, ...THEME_SURFACES[theme] })), 
     updateSettings: (updates) => setSettings((current) => {
       const next = { ...current, ...updates };
       if (Object.keys(updates).length === 1 && Object.prototype.hasOwnProperty.call(updates, "theme")) {
         const dark = updates.theme === "dark";
-        const defaults = {
-          background: { light: "#f8fafc", dark: "#0b1020" },
-          card: { light: "#ffffff", dark: "#111729" },
-          border: { light: "#e2e8f0", dark: "#334155" },
-        };
-        for (const [key, palette] of Object.entries(defaults)) {
-          if (current[key] === palette.light || current[key] === palette.dark) {
-            next[key] = dark ? palette.dark : palette.light;
+        for (const [key, palette] of Object.entries(THEME_SURFACES.light)) {
+          const darkValue = THEME_SURFACES.dark[key];
+          if (current[key] === palette || current[key] === darkValue || current[key] === "#f8fafc" || current[key] === "#0b1020" || current[key] === "#ffffff" || current[key] === "#e2e8f0" || current[key] === "#334155") {
+            next[key] = dark ? darkValue : palette;
           }
         }
       }
@@ -135,9 +139,11 @@ export default function ThemeProvider({ children }) {
     toggleTheme: () => setSettings((current) => ({
       ...current,
       theme: current.theme === "dark" ? "light" : "dark",
-      background: current.background === "#f8fafc" || current.background === "#0b1020" ? (current.theme === "dark" ? "#f8fafc" : "#0b1020") : current.background,
-      card: current.card === "#ffffff" || current.card === "#111729" ? (current.theme === "dark" ? "#ffffff" : "#111729") : current.card,
-      border: current.border === "#e2e8f0" || current.border === "#334155" ? (current.theme === "dark" ? "#e2e8f0" : "#334155") : current.border,
+      ...Object.fromEntries(Object.entries(THEME_SURFACES[current.theme === "dark" ? "light" : "dark"]).map(([key, value]) => {
+        const currentValue = current[key];
+        const knownValues = [THEME_SURFACES.light[key], THEME_SURFACES.dark[key], "#f8fafc", "#0b1020", "#ffffff", "#e2e8f0", "#334155"];
+        return [key, knownValues.includes(currentValue) ? value : currentValue];
+      })), 
     })),
   }), [settings]);
 
