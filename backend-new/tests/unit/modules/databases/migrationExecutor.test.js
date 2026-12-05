@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";import {executeMigrationPlan} from "../../../../src/modules/databases/migrations/migrationExecutor.js";
-function setup({existingRows=0,failOnInsert=false}={}){const state={inserted:[],createdTables:[],transactions:0,rolledBack:false};const source={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name.replaceAll('"','""')+'"' } };},async query(sql,{replacements}){const rows=[{id:1,name:"A"},{id:2,name:"B"}].slice(replacements.offset,replacements.offset+replacements.limit);return [rows,{}];}};const target={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name+'"'},async bulkInsert(table,rows){if(failOnInsert&&table==="users")throw Object.assign(new Error("write failed"),{code:"WRITE_FAILED"});state.inserted.push({table,rows});},async createTable(table,definition){state.createdTables.push({table,definition});}};},async query(){return [[{row_count:existingRows}],{}];},async transaction(fn){state.transactions++;const previous=state.inserted.length;try{return await fn({id:"tx"});}catch(error){state.rolledBack=true;state.inserted.length=previous;throw error;}}};return {source,target,state};}
+function setup({existingRows=0,failOnInsert=false}={}){const state={inserted:[],createdTables:[],transactions:0,rolledBack:false};const source={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name.replaceAll('"','""')+'"' } };},async query(sql,{replacements}){const rows=[{id:1,name:"A"},{id:2,name:"B"}].slice(replacements.offset,replacements.offset+replacements.limit);return [rows,{}];}};const target={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name+'"'},async bulkInsert(table,rows){if(failOnInsert&&table==="users")throw Object.assign(new Error("write failed"),{code:"WRITE_FAILED"});state.inserted.push({table,rows});},async createTable(table,definition){state.createdTables.push({table,definition});}};},async query(){return [[{row_count:existingRows+state.inserted.filter(item=>item.table==="users").reduce((sum,item)=>sum+item.rows.length,0)}],{}];},async transaction(fn){state.transactions++;const previous=state.inserted.length;try{return await fn({id:"tx"});}catch(error){state.rolledBack=true;state.inserted.length=previous;throw error;}}};return {source,target,state};}
 const plan={source:{id:"neon"},target:{id:"supabase"},planId:"plan-1",planHash:"a".repeat(64),conflictPolicy:"FAIL_IF_EXISTS",orderedTables:["users"],tables:[{name:"users",destinationExists:true,missingTargetColumns:[],columns:[{source:"id",target:"id",nullable:false},{source:"name",target:"name",nullable:true}],sourcePrimaryKey:["id"]}]};
 test("copies rows in batches within one destination transaction",async()=>{const {source,target,state}=setup();const report=await executeMigrationPlan({source,target,plan,batchSize:1});assert.equal(report.status,"SUCCEEDED");assert.equal(report.totalRowsRead,2);assert.equal(state.transactions,1);assert.equal(state.inserted.length,2);});
 test("does not write into a populated destination with FAIL_IF_EXISTS",async()=>{const {source,target,state}=setup({existingRows:3});await assert.rejects(executeMigrationPlan({source,target,plan}),{code:"MIGRATION_DESTINATION_NOT_EMPTY"});assert.equal(state.inserted.length,0);});
@@ -34,6 +34,21 @@ test("cancels between batches, rolls back writes and preserves recovery progress
   assert.equal(error.migrationReport.batchesCompleted,1);
   assert.equal(error.migrationReport.totalRowsInserted,1);
   assert.deepEqual(error.migrationReport.completedTables,[]);
+  return true;
+ });
+ assert.equal(state.rolledBack,true);
+ assert.equal(state.inserted.length,0);
+});
+
+test("rolls back when destination row count differs from copied rows",async()=>{
+ const {source,target,state}=setup();
+ const query=target.query.bind(target);
+ target.query=async(...args)=>{const result=await query(...args);if(state.inserted.length>0)return [[{row_count:1}],{}];return result;};
+ await assert.rejects(executeMigrationPlan({source,target,plan,batchSize:2}),error=>{
+  assert.equal(error.code,"MIGRATION_ROW_COUNT_MISMATCH");
+  assert.equal(error.details.expectedRows,2);
+  assert.equal(error.details.actualRows,1);
+  assert.equal(error.migrationReport.rolledBack,true);
   return true;
  });
  assert.equal(state.rolledBack,true);
