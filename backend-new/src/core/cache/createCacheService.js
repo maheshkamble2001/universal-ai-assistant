@@ -27,6 +27,33 @@ export function createCacheService({ redis, defaultTtlSeconds = 300 } = {}) {
       return { stored: true, ttlSeconds };
     },
     async delete(cacheKey) { return (await redis.del(key(cacheKey))) > 0; },
+    async getStats() {
+      const [statsInfo, keyCount] = await Promise.all([
+        redis.info("stats"),
+        (async () => {
+          let cursor = "0", count = 0;
+          do {
+            const [next, keys] = await redis.scan(cursor, "MATCH", key("*"), "COUNT", 200);
+            cursor = next;
+            count += keys.length;
+          } while (cursor !== "0");
+          return count;
+        })(),
+      ]);
+      const stats = {};
+      for (const line of String(statsInfo).split("\n")) {
+        const index = line.indexOf(":");
+        if (index > 0 && !line.startsWith("#")) stats[line.slice(0, index)] = line.slice(index + 1).trim();
+      }
+      const hits = Number(stats.keyspace_hits || 0), misses = Number(stats.keyspace_misses || 0);
+      const total = hits + misses;
+      return {
+        namespaceKeys: keyCount, keyspaceHits: hits, keyspaceMisses: misses,
+        hitRatePercent: total ? Number(((hits / total) * 100).toFixed(2)) : null,
+        evictedKeys: Number(stats.evicted_keys || 0), expiredKeys: Number(stats.expired_keys || 0),
+        checkedAt: new Date().toISOString(),
+      };
+    },
     async clearNamespace() {
       let cursor = "0", removed = 0;
       do {
