@@ -153,3 +153,108 @@ test("unknown API endpoint returns a structured 404 response", async () => {
   assert.equal(response.body.success, false);
   assert.equal(response.body.code, "ROUTE_NOT_FOUND");
 });
+
+
+function createSessionLifecycleApp() {
+  const expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
+  const tokens = {
+    "session-a-token": { sub: "1", sid: "session-a", roleId: 1, isMasterAdmin: true },
+    "session-b-token": { sub: "1", sid: "session-b", roleId: 1, isMasterAdmin: true },
+  };
+  const sessions = new Map([
+    ["session-a", { id: "session-a", userId: 1, expiresAt, expires_at: expiresAt, isActive: true }],
+    ["session-b", { id: "session-b", userId: 1, expiresAt, expires_at: expiresAt, isActive: true }],
+  ]);
+  const authenticateLifecycle = createAuthMiddleware({
+    tokenService: {
+      verify(token) {
+        const claims = tokens[token];
+        if (!claims) throw Object.assign(new Error("Invalid token"), { name: "JsonWebTokenError" });
+        return claims;
+      },
+    },
+    sessionStore: {
+      async get(id) {
+        const session = sessions.get(id);
+        return session?.isActive ? { userId: session.userId, expiresAt: session.expiresAt } : null;
+      },
+      async remove(id) {
+        const session = sessions.get(id);
+        if (session) session.isActive = false;
+      },
+    },
+    sessionRepository: {
+      async findActive(id, userId) {
+        const session = sessions.get(id);
+        return session?.isActive && session.userId === userId ? { id, expires_at: session.expires_at } : null;
+      },
+    },
+  });
+  const lifecycleAuthService = {
+    async login() { throw new Error("Not used by this test."); },
+    async logout(id) {
+      const session = sessions.get(id);
+      if (session) session.isActive = false;
+      return true;
+    },
+    async listSessions(userId, currentSessionId) {
+      return [...sessions.values()]
+        .filter(session => session.userId === userId && session.isActive)
+        .map(session => ({ id: session.id, created_at: expiresAt, expires_at: session.expires_at, is_current: session.id === currentSessionId ? 1 : 0 }));
+    },
+    async revokeOtherSessions(userId, currentSessionId) {
+      const ids = [...sessions.values()]
+        .filter(session => session.userId === userId && session.isActive && session.id !== currentSessionId)
+        .map(session => session.id);
+      for (const id of ids) sessions.get(id).isActive = false;
+      return { revokedCount: ids.length };
+    },
+  };
+  const lifecycleUserService = {
+    async getById(id) {
+      return { id, name: "Master Admin", email: "master@example.test", roleId: 1, isMasterAdmin: true, isActive: true };
+    },
+    async list() { return { count: 0, rows: [] }; },
+  };
+  const router = createIdentityRouter({
+    authService: lifecycleAuthService,
+    userService: lifecycleUserService,
+    authenticate: authenticateLifecycle,
+  });
+  return createApp({
+    config: { encryptionEnabled: false, corsOrigins: [], jsonBodyLimit: "100kb", isProduction: false, logLevel: "silent" },
+    logger: { debug() {}, error() {} },
+    databaseRuntime: { statuses: () => [] },
+    identityRuntime: { router },
+  });
+}
+
+test("logout revokes the active session and blocks subsequent protected profile access", async () => {
+  const lifecycleApp = createSessionLifecycleApp();
+  await request(lifecycleApp).post("/api/auth/logout")
+    .set("Authorization", "Bearer session-a-token").expect(200);
+  const response = await request(lifecycleApp).get("/api/auth/me")
+    .set("Authorization", "Bearer session-a-token").expect(401);
+  assert.match(response.body.message, /Session is invalid or expired/);
+});
+
+test("session listing returns only active sessions and marks the current session", async () => {
+  const lifecycleApp = createSessionLifecycleApp();
+  const response = await request(lifecycleApp).get("/api/auth/sessions")
+    .set("Authorization", "Bearer session-a-token").expect(200);
+  assert.equal(response.body.data.length, 2);
+  assert.equal(response.body.data.find(item => item.id === "session-a").is_current, 1);
+  assert.equal(response.body.data.find(item => item.id === "session-b").is_current, 0);
+});
+
+test("revoke-other-sessions keeps the current session active and blocks the other session", async () => {
+  const lifecycleApp = createSessionLifecycleApp();
+  const revoke = await request(lifecycleApp).post("/api/auth/sessions/revoke-others")
+    .set("Authorization", "Bearer session-a-token").expect(200);
+  assert.equal(revoke.body.data.revokedCount, 1);
+  await request(lifecycleApp).get("/api/auth/me")
+    .set("Authorization", "Bearer session-a-token").expect(200);
+  const revoked = await request(lifecycleApp).get("/api/auth/me")
+    .set("Authorization", "Bearer session-b-token").expect(401);
+  assert.match(revoked.body.message, /Session is invalid or expired/);
+});
