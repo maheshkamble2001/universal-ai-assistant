@@ -70,6 +70,7 @@ const permissionRepository = {
 const authorizationService = createAuthorizationService({ permissionRepository });
 const identityController = createIdentityController({ authService, userService });
 const identityRuntime = {
+  authenticate,
   router: createIdentityRouter({ authService, userService, authenticate }),
   authorizationRouter: createAuthorizationRouter({ authorizationService, authenticate }),
   adminUsersRouter: createAdminUsersRouter({ authenticate, authorizationService, identityController }),
