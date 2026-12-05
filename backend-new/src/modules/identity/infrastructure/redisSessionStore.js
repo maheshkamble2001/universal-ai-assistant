@@ -12,13 +12,6 @@ export function createRedisSessionStore({redis,keyPrefix="auth:session:"}={}){
    } while(cursor!=="0");
    return {activeRedisSessions:count,checkedAt:new Date().toISOString()};
   },
-  async getStats(){
-   let cursor="0",count=0;
-   do {
-    const [next,keys]=await redis.scan(cursor,"MATCH",`${keyPrefix}*`,"COUNT",200);
-    cursor=next;count+=keys.length;
-   } while(cursor!=="0");
-   return {activeRedisSessions:count,checkedAt:new Date().toISOString()};
-  }
+
  });
 }
