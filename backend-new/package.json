@@ -17,7 +17,7 @@
     "test:attendance": "node --test tests/unit/modules/attendance/*.test.js",
     "test:architecture": "node --test tests/architecture/*.test.js",
     "test:identity": "node --test tests/unit/modules/identity/userPolicy.test.js tests/unit/modules/identity/userService.test.js tests/unit/modules/identity/adminUsersController.test.js",
-    "test:authorization": "node --test tests/unit/modules/authorization/authorizationService.test.js tests/unit/modules/authorization/menuCatalog.test.js tests/unit/modules/authorization/permissionMiddleware.test.js tests/unit/modules/authorization/rolePolicy.test.js tests/unit/modules/authorization/sequelizePermissionRepository.test.js",
+    "test:authorization": "node --test tests/unit/modules/authorization/authorizationService.test.js tests/unit/modules/authorization/menuCatalog.test.js tests/unit/modules/authorization/permissionMiddleware.test.js tests/unit/modules/authorization/rolePolicy.test.js tests/unit/modules/authorization/sequelizePermissionRepository.test.js tests/unit/modules/authorization/masterAdminMiddleware.test.js",
     "test:auth": "node --test tests/unit/modules/identity/authService.test.js",
     "test:admin-users": "node --test tests/unit/modules/identity/adminUsersController.test.js",
     "test:workspaces": "node --test tests/unit/modules/workspaces/workspacePolicy.test.js tests/unit/modules/workspaces/workspaceService.test.js tests/unit/modules/workspaces/workspaceController.test.js tests/unit/modules/workspaces/workspaceModels.test.js tests/integration/workspaces/workspaceRoutes.test.js",
