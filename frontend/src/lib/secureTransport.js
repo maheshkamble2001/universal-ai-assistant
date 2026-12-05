@@ -9,7 +9,12 @@ const MAX_ENCRYPTED_JSON_BYTES = 1024 * 1024;
 const SESSION_REQUIRED_CODE = 'CRYPTO_SESSION_REQUIRED';
 let activeSession = null;
 let sessionPromise = null;
-let encryptionEnabledPromise = null;
+const FRONTEND_ENCRYPTION_ENABLED = (() => {
+  const value = String(import.meta.env?.VITE_ENCRYPTION_ENABLED ?? 'false').trim().toLowerCase();
+  if (value === 'true') return true;
+  if (value === 'false' || value === '') return false;
+  throw new Error('VITE_ENCRYPTION_ENABLED must be either true or false.');
+})();
 
 function encodeBase64Url(bytes) {
   let binary = '';
@@ -27,24 +32,7 @@ function decodeBase64Url(value) {
 }
 
 async function isEncryptionEnabled() {
-  if (!encryptionEnabledPromise) {
-    encryptionEnabledPromise = fetch(API_BASE_URL + '/health', {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    }).then(async (response) => {
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result || typeof result.encryptionEnabled !== 'boolean') {
-        // Legacy backend health responses predate the centralized capability flag.
-        if (response.ok && result?.success === true) return false;
-        throw new Error(result?.message || 'Unable to determine API encryption capability.');
-      }
-      return result.encryptionEnabled;
-    }).catch((error) => {
-      encryptionEnabledPromise = null;
-      throw error;
-    });
-  }
-  return encryptionEnabledPromise;
+  return FRONTEND_ENCRYPTION_ENABLED;
 }
 
 async function createSession() {
@@ -245,5 +233,4 @@ export async function secureApiRequest(endpoint, options = {}) {
 export function resetSecureTransportSession() {
   activeSession = null;
   sessionPromise = null;
-  encryptionEnabledPromise = null;
 }
