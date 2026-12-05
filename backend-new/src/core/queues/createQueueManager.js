@@ -35,6 +35,21 @@ export function createQueueManager({ redisUrl, logger = console } = {}) {
       if (typeof field !== "string" || !field.trim() || field.length > 100) throw new TypeError("A valid aggregation field is required.");
       return queues.heavyTasks.add(operation, { records, field, requestedBy }, { attempts: 2, backoff: { type: "exponential", delay: 1500 } });
     },
+    async getRecentJobs(limit = 20) {
+      const safeLimit = Math.max(1, Math.min(Number(limit) || 20, 50));
+      const states = ["active", "waiting", "delayed", "failed", "completed"];
+      const entries = await Promise.all(Object.entries(queues).map(async ([queueKey, queue]) => {
+        const jobs = await queue.getJobs(states, 0, safeLimit - 1, true);
+        return jobs.map(async (job) => ({
+          id: String(job.id), queue: queueKey, name: job.name, state: await job.getState(),
+          progress: typeof job.progress === "number" ? job.progress : null,
+          attemptsMade: job.attemptsMade, timestamp: job.timestamp,
+          processedOn: job.processedOn || null, finishedOn: job.finishedOn || null,
+          failedReason: job.failedReason || null,
+        }));
+      }));
+      return (await Promise.all(entries.flat())).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, safeLimit);
+    },
     async getHealth() {
       const entries = await Promise.all(Object.entries(queues).map(async ([key, queue]) => {
         const counts = await queue.getJobCounts("wait", "active", "delayed", "failed", "completed", "paused");
