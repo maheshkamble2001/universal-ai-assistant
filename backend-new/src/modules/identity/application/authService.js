@@ -8,18 +8,14 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
  if(typeof passwordVerifier!=="function"||!tokenService||typeof tokenService.sign!=="function")throw new TypeError("Password verifier and token service are required.");
  if(!Number.isInteger(sessionTtlSeconds)||sessionTtlSeconds<60||sessionTtlSeconds>604800)throw new TypeError("Session TTL must be between 60 seconds and 7 days.");
  return Object.freeze({
-  async login({email,password}={}){
+  async login({email,password}={}, {requireMasterAdmin=false}={}){
    let normalizedEmail;try{normalizedEmail=normalizeEmail(email);}catch{throw authError("Invalid email or password.");}
    if(typeof password!=="string"||!password||Buffer.byteLength(password,"utf8")>72)throw authError("Invalid email or password.");
    const user=await userRepository.findByEmail(normalizedEmail,{includePassword:true});
    if(!user||Number(user.is_active)!==1)throw authError("Invalid email or password.");
    const valid=await passwordVerifier(password,user.password_hash);
    if(!valid)throw authError("Invalid email or password.");
-
-   // This API backs the Master Admin login page. Enforce the role on the
-   // server before creating either a Redis session or an access token.
-   try{assertMasterAdmin(user);}catch{throw authError("Master Admin access is required.","MASTER_ADMIN_REQUIRED",403);}
-
+   if(requireMasterAdmin){try{assertMasterAdmin(user);}catch{throw authError("Master Admin access is required.","MASTER_ADMIN_REQUIRED",403);}}
    const sessionId=randomUUID(),now=clock(),expiresAt=new Date(now.getTime()+sessionTtlSeconds*1000).toISOString();
    const session={id:sessionId,userId:user.id,createdAt:now.toISOString(),expiresAt};
    await sessionRepository.create({id:sessionId,user_id:user.id,is_active:1,created_at:session.createdAt,expires_at:expiresAt,revoked_at:null});
