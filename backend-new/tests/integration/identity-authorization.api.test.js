@@ -108,15 +108,36 @@ test("current-user API returns the authenticated user's profile", async () => {
   assert.equal(response.body.data.isMasterAdmin, true);
 });
 
-test("USER is denied Master Admin role-management APIs", async () => {
-  const response = await request(app).get("/api/authorization/roles")
+test("USER is denied all role and permission management APIs", async () => {
+  const cases = [
+    ["get", "/api/authorization/roles"],
+    ["post", "/api/authorization/roles"],
+    ["patch", "/api/authorization/roles/3"],
+    ["get", "/api/authorization/permissions"],
+    ["post", "/api/authorization/permissions"],
+    ["get", "/api/authorization/roles/3/permissions"],
+    ["put", "/api/authorization/roles/3/permissions"],
+  ];
+  for (const [method, path] of cases) {
+    const response = await request(app)[method](path)
+      .set("Authorization", "Bearer user-token")
+      .send({ name: "SUPPORT", permissionIds: [1] })
+      .expect(403);
+    assert.match(response.body.message, /Master Admin/);
+  }
+});
+
+test("USER cannot access the Admin user listing even with users.read permission", async () => {
+  const response = await request(app).get("/api/admin/users")
     .set("Authorization", "Bearer user-token").expect(403);
   assert.match(response.body.message, /Master Admin/);
 });
 
-test("USER may access only explicitly assigned permission-protected APIs", async () => {
-  await request(app).get("/api/admin/users")
+test("USER can still retrieve only menu entries allowed by assigned permissions", async () => {
+  const response = await request(app).get("/api/authorization/menus")
     .set("Authorization", "Bearer user-token").expect(200);
+  assert.ok(Array.isArray(response.body.data));
+  assert.ok(response.body.data.every(item => item.permission === "users.read"));
 });
 
 test("Master Admin can access admin user listing", async () => {
