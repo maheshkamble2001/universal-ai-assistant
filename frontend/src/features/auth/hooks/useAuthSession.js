@@ -3,10 +3,12 @@ import {
   getCurrentUser,
   logoutCurrentSession,
 } from "../api/authApi";
+import { resetSecureTransportSession } from "../../../lib/secureTransport.js";
 
 function clearLocalSession() {
   sessionStorage.removeItem("accessToken");
   sessionStorage.removeItem("user");
+  resetSecureTransportSession();
 }
 
 export default function useAuthSession() {
