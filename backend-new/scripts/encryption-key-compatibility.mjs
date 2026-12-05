@@ -1,9 +1,7 @@
 import "dotenv/config";
-import {webcrypto} from "node:crypto";
 import {encryptJsonPayload,decryptJsonPayload} from "../../frontend/src/lib/cryptoPrimitives.js";
 import {decryptJson,encryptJson} from "../src/modules/transport-encryption/infrastructure/cryptoPrimitives.js";
 
-globalThis.crypto = webcrypto;
 
 function readConfiguredKey(value) {
   const raw = String(value || "").trim();
@@ -20,7 +18,7 @@ function readConfiguredKey(value) {
 async function main() {
   const rawKey = readConfiguredKey(process.env.ENCRYPTION_KEY);
   try {
-    const frontendKey = await crypto.subtle.importKey(
+    const frontendKey = await globalThis.crypto.subtle.importKey(
       "raw", rawKey, {name:"AES-GCM"}, false, ["encrypt","decrypt"]
     );
 
