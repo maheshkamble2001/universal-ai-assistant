@@ -1,51 +1,17 @@
-
 import { API_BASE_URL } from "../config/api.js";
-
+import { secureApiRequest } from "./secureTransport.js";
 
 export async function apiRequest(endpoint, options = {}) {
-  const token = sessionStorage.getItem("accessToken");
+  const token = options.token || sessionStorage.getItem("accessToken");
 
   if (!token) {
     throw new Error("Please log in to continue.");
   }
 
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    ...options.headers,
-  };
-
-  if (options.body !== undefined) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    method: options.method || "GET",
-    headers,
-    ...(options.body !== undefined
-      ? { body: JSON.stringify(options.body) }
-      : {}),
-    ...(options.signal ? { signal: options.signal } : {}),
+  return secureApiRequest(endpoint, {
+    ...options,
+    token,
   });
-
-  const contentType = response.headers.get("content-type") || "";
-  let result = null;
-  if (contentType.includes("application/json")) {
-    try {
-      result = await response.json();
-    } catch {
-      // Empty or malformed JSON responses should still produce the HTTP status error below.
-      result = null;
-    }
-  }
-
-  if (!response.ok) {
-    const error = new Error(result?.message || `Request failed (${response.status}).`);
-    error.status = response.status;
-    error.data = result;
-    throw error;
-  }
-
-  return result;
 }
 
 export function buildQueryString(params = {}) {
