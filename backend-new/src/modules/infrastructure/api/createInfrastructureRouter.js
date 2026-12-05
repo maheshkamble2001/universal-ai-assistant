@@ -10,7 +10,7 @@ function parseInfo(info) {
   return result;
 }
 function numeric(value) { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : null; }
-export function createInfrastructureRouter({ authenticate, redis, config, queueManager = null, cacheService = null, workerManager = null } = {}) {
+export function createInfrastructureRouter({ authenticate, redis, config, queueManager = null, cacheService = null, workerManager = null, identityRuntime = null, getEncryptionSessionStats = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router(), masterAdmin = createMasterAdminMiddleware();
   router.get("/security", authenticate, masterAdmin, (_req, res) => res.json({ success: true, data: {
@@ -36,6 +36,23 @@ export function createInfrastructureRouter({ authenticate, redis, config, queueM
       return res.json({ success: true, data: { status: "CONNECTED", metrics, memoryUsedBytes: numeric(memory.used_memory), checkedAt: new Date().toISOString() } });
     } catch {
       return res.json({ success: true, data: { status: "DEGRADED", metrics: null, checkedAt: new Date().toISOString() } });
+    }
+  });
+  router.get("/auth-sessions", authenticate, masterAdmin, async (_req, res) => {
+    if (!identityRuntime?.getSessionStats) return res.json({ success: true, data: { status: "UNAVAILABLE", databaseActiveSessions: null, redisActiveSessions: null, checkedAt: new Date().toISOString() } });
+    try {
+      const metrics = await identityRuntime.getSessionStats();
+      return res.json({ success: true, data: { status: "CONNECTED", ...metrics } });
+    } catch {
+      return res.json({ success: true, data: { status: "DEGRADED", databaseActiveSessions: null, redisActiveSessions: null, checkedAt: new Date().toISOString() } });
+    }
+  });
+  router.get("/encryption-sessions", authenticate, masterAdmin, async (_req, res) => {
+    if (typeof getEncryptionSessionStats !== "function") return res.json({ success: true, data: { status: "UNAVAILABLE", activeSessions: null, maximumSessions: null, ttlLimitMs: null, checkedAt: new Date().toISOString() } });
+    try {
+      return res.json({ success: true, data: { status: config?.encryptionEnabled ? "CONNECTED" : "DISABLED", ...(await getEncryptionSessionStats()) } });
+    } catch {
+      return res.json({ success: true, data: { status: "DEGRADED", activeSessions: null, maximumSessions: null, ttlLimitMs: null, checkedAt: new Date().toISOString() } });
     }
   });
   router.get("/workers", authenticate, masterAdmin, async (_req, res) => {
