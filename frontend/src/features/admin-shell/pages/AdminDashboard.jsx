@@ -24,21 +24,21 @@ import { apiRequest } from "../../../lib/apiClient";
 import AdminNotificationsPanel from "../../../components/admin/AdminNotificationsPanel";
 
 const modules = [
-  { title: "Users", description: "Review registered accounts, invitations and account status.", path: "/admin/users", icon: Users, category: "Access", accent: "violet" },
-  { title: "Roles & Permissions", description: "Control roles and permissions across the platform.", path: "/admin/roles", icon: KeyRound, category: "Access", accent: "blue" },
+  { title: "Users", description: "Review registered accounts, invitations and account status.", path: "/admin/users", icon: Users, category: "Access", accent: "emerald" },
+  { title: "Roles & Permissions", description: "Control roles and permissions across the platform.", path: "/admin/roles", icon: KeyRound, category: "Access", accent: "emerald" },
   { title: "Settings & Security", description: "Manage authentication protection and active sessions.", path: "/admin/security", icon: ShieldCheck, category: "Security", accent: "emerald" },
-  { title: "Monitoring & Reports", description: "Review system health, usage metrics and backups.", path: "/admin/system-operations", icon: Activity, category: "Operations", accent: "cyan" },
-  { title: "Workspaces", description: "Manage workspaces, memberships and collaboration boundaries.", path: "/admin/workspaces", icon: Network, category: "Access", accent: "blue" },
-  { title: "AI Providers", description: "Configure AI provider connections and credentials.", path: "/admin/ai-providers", icon: BrainCircuit, category: "AI platform", accent: "violet" },
-  { title: "AI Profiles", description: "Manage AI profiles and model selection.", path: "/admin/ai-profiles", icon: Settings2, category: "AI platform", accent: "cyan" },
+  { title: "Monitoring & Reports", description: "Review system health, usage metrics and backups.", path: "/admin/system-operations", icon: Activity, category: "Operations", accent: "green" },
+  { title: "Workspaces", description: "Manage workspaces, memberships and collaboration boundaries.", path: "/admin/workspaces", icon: Network, category: "Access", accent: "emerald" },
+  { title: "AI Providers", description: "Configure AI provider connections and credentials.", path: "/admin/ai-providers", icon: BrainCircuit, category: "AI platform", accent: "emerald" },
+  { title: "AI Profiles", description: "Manage AI profiles and model selection.", path: "/admin/ai-profiles", icon: Settings2, category: "AI platform", accent: "green" },
   { title: "AI Operations Center", description: "Monitor provider traffic, request health and latency.", path: "/admin/ai-operations", icon: Gauge, category: "AI platform", accent: "emerald" },
-  { title: "AI Evaluation & Benchmark", description: "Compare model responses, quality and latency.", path: "/admin/ai-evaluation", icon: Workflow, category: "AI platform", accent: "blue" },
-  { title: "Knowledge Management", description: "Ingest, review, version and publish trusted knowledge.", path: "/admin/knowledge", icon: BookOpen, category: "Knowledge", accent: "cyan" },
-  { title: "Debugging & Diagnostics", description: "Inspect sanitized failures and trace request activity.", path: "/admin/diagnostics", icon: Activity, category: "Operations", accent: "blue" },
+  { title: "AI Evaluation & Benchmark", description: "Compare model responses, quality and latency.", path: "/admin/ai-evaluation", icon: Workflow, category: "AI platform", accent: "emerald" },
+  { title: "Knowledge Management", description: "Ingest, review, version and publish trusted knowledge.", path: "/admin/knowledge", icon: BookOpen, category: "Knowledge", accent: "green" },
+  { title: "Debugging & Diagnostics", description: "Inspect sanitized failures and trace request activity.", path: "/admin/diagnostics", icon: Activity, category: "Operations", accent: "emerald" },
   { title: "Approvals", description: "Review proposed protected actions before execution.", path: "/admin/approvals", icon: ClipboardCheck, category: "Governance", accent: "emerald" },
-  { title: "Features", description: "Review platform feature controls and availability.", path: "/admin/features", icon: Sparkles, category: "Governance", accent: "violet" },
-  { title: "Requests", description: "Review user requests and access needs.", path: "/admin/requests", icon: ArrowUpRight, category: "Governance", accent: "cyan" },
-  { title: "Audit Logs", description: "Inspect administrative activity records.", path: "/admin/audit-logs", icon: Database, category: "Governance", accent: "blue" },
+  { title: "Features", description: "Review platform feature controls and availability.", path: "/admin/features", icon: Sparkles, category: "Governance", accent: "emerald" },
+  { title: "Requests", description: "Review user requests and access needs.", path: "/admin/requests", icon: ArrowUpRight, category: "Governance", accent: "green" },
+  { title: "Audit Logs", description: "Inspect administrative activity records.", path: "/admin/audit-logs", icon: Database, category: "Governance", accent: "emerald" },
 ];
 
 const quickActions = [
@@ -49,10 +49,10 @@ const quickActions = [
 ];
 
 const accentClasses = {
-  violet: "border-violet-400/20 bg-violet-400/10 text-violet-200 group-hover:border-violet-300/40",
-  blue: "border-blue-400/20 bg-blue-400/10 text-blue-200 group-hover:border-blue-300/40",
   emerald: "border-emerald-400/20 bg-emerald-400/10 text-emerald-200 group-hover:border-emerald-300/40",
-  cyan: "border-cyan-400/20 bg-cyan-400/10 text-cyan-200 group-hover:border-cyan-300/40",
+  emerald: "border-emerald-400/20 bg-emerald-400/10 text-emerald-200 group-hover:border-emerald-300/40",
+  emerald: "border-emerald-400/20 bg-emerald-400/10 text-emerald-200 group-hover:border-emerald-300/40",
+  green: "border-green-400/20 bg-green-400/10 text-green-200 group-hover:border-green-300/40",
 };
 
 export default function AdminDashboard() {
@@ -93,19 +93,19 @@ export default function AdminDashboard() {
 
   return (
     <div className="relative mx-auto w-full max-w-[1600px] space-y-8 pb-10">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/3 top-56 h-64 w-64 rounded-full bg-cyan-500/[0.06] blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/3 top-56 h-64 w-64 rounded-full bg-green-500/[0.06] blur-3xl" />
 
-      <section className="relative overflow-hidden rounded-[1.75rem] border border-indigo-300/20 bg-[radial-gradient(ellipse_at_85%_15%,rgba(34,211,238,0.18),transparent_34%),radial-gradient(ellipse_at_10%_100%,rgba(139,92,246,0.2),transparent_42%),linear-gradient(125deg,#11152d_0%,#171b3a_52%,#0d1b30_100%)] p-6 text-white shadow-[0_24px_80px_rgba(15,23,42,0.22)] sm:p-8 lg:p-10">
+      <section className="relative overflow-hidden rounded-[1.75rem] border border-emerald-300/20 bg-[radial-gradient(ellipse_at_85%_15%,rgba(34,197,94,0.18),transparent_34%),radial-gradient(ellipse_at_10%_100%,rgba(16,185,129,0.2),transparent_42%),linear-gradient(125deg,#071b13_0%,#0d2b1d_52%,#10251c_100%)] p-6 text-white shadow-[0_24px_80px_rgba(15,23,42,0.22)] sm:p-8 lg:p-10">
         <div aria-hidden="true" className="absolute -right-8 -top-12 h-64 w-64 rounded-full border border-white/[0.07]" />
-        <div aria-hidden="true" className="absolute -right-1 top-5 h-48 w-48 rounded-full border border-cyan-200/[0.08]" />
+        <div aria-hidden="true" className="absolute -right-1 top-5 h-48 w-48 rounded-full border border-green-200/[0.08]" />
         <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-200/20 bg-cyan-200/[0.08] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-100">
+            <div className="inline-flex items-center gap-2 rounded-full border border-green-200/20 bg-green-200/[0.08] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-green-100">
               <Sparkles className="h-3.5 w-3.5" /> Universal AI · Master Console
             </div>
             <h1 className="mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl lg:text-[2.7rem]">
-              Your platform, <span className="bg-gradient-to-r from-violet-300 via-cyan-200 to-blue-200 bg-clip-text text-transparent">under control.</span>
+              Your platform, <span className="bg-gradient-to-r from-emerald-300 via-green-200 to-emerald-200 bg-clip-text text-transparent">under control.</span>
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
               A unified command center for access, AI infrastructure, trusted knowledge and platform governance.
@@ -120,13 +120,13 @@ export default function AdminDashboard() {
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <div className="hidden h-20 w-20 items-center justify-center rounded-3xl border border-white/10 bg-white/[0.06] shadow-inner shadow-white/5 sm:flex">
-              <span className="bg-gradient-to-br from-violet-200 to-cyan-200 bg-clip-text text-4xl font-black text-transparent">U</span>
+              <span className="bg-gradient-to-br from-emerald-200 to-green-200 bg-clip-text text-4xl font-black text-transparent">U</span>
             </div>
             <button
               type="button"
               onClick={loadDashboard}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white backdrop-blur transition hover:border-cyan-200/40 hover:bg-white/[0.13] disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white backdrop-blur transition hover:border-green-200/40 hover:bg-white/[0.13] disabled:cursor-wait disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
               {loading ? "Refreshing..." : "Refresh status"}
@@ -136,7 +136,7 @@ export default function AdminDashboard() {
         <div className="relative mt-8 grid grid-cols-1 gap-3 border-t border-white/10 pt-6 sm:grid-cols-3">
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.045] p-4">
             <p className="text-xs text-slate-400">Management modules</p>
-            <p className="mt-1 text-2xl font-semibold text-white">{modules.length}<span className="ml-2 text-xs font-medium text-cyan-200">available</span></p>
+            <p className="mt-1 text-2xl font-semibold text-white">{modules.length}<span className="ml-2 text-xs font-medium text-green-200">available</span></p>
           </div>
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.045] p-4">
             <p className="text-xs text-slate-400">Administrator identity</p>
@@ -165,7 +165,7 @@ export default function AdminDashboard() {
       <section className="relative">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-300">Launchpad</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Launchpad</p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">Quick actions</h2>
             <p className="mt-1 text-sm text-muted-foreground">Jump directly into frequently used control areas.</p>
           </div>
@@ -174,13 +174,13 @@ export default function AdminDashboard() {
           {quickActions.map((action) => {
             const Icon = action.icon;
             return (
-              <Link key={action.path} to={action.path} className="group flex items-center gap-4 rounded-2xl border border-border bg-card/80 p-4 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-violet-400/40 hover:shadow-lg hover:shadow-violet-950/10">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-400/10 text-violet-500"><Icon className="h-5 w-5" /></span>
+              <Link key={action.path} to={action.path} className="group flex items-center gap-4 rounded-2xl border border-border bg-card/80 p-4 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-emerald-400/40 hover:shadow-lg hover:shadow-emerald-950/10">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-400/10 text-emerald-500"><Icon className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-foreground">{action.title}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">{action.description}</span>
                 </span>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-violet-400" />
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-emerald-400" />
               </Link>
             );
           })}
@@ -192,7 +192,7 @@ export default function AdminDashboard() {
       <section className="relative">
         <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-500">Platform architecture</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-green-500">Platform architecture</p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">Administration modules</h2>
             <p className="mt-1 text-sm text-muted-foreground">Explore and manage each part of your AI platform.</p>
           </div>
@@ -204,7 +204,7 @@ export default function AdminDashboard() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search modules..."
               aria-label="Search administration modules"
-              className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15"
+              className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/15"
             />
           </label>
         </div>
@@ -215,7 +215,7 @@ export default function AdminDashboard() {
               <Link
                 key={module.path}
                 to={module.path}
-                className="group rounded-2xl border border-border bg-card/80 p-5 shadow-sm backdrop-blur transition duration-200 hover:-translate-y-1 hover:border-violet-400/40 hover:shadow-xl hover:shadow-violet-950/[0.08]"
+                className="group rounded-2xl border border-border bg-card/80 p-5 shadow-sm backdrop-blur transition duration-200 hover:-translate-y-1 hover:border-emerald-400/40 hover:shadow-xl hover:shadow-emerald-950/[0.08]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className={`flex h-11 w-11 items-center justify-center rounded-xl border transition ${accentClasses[module.accent]}`}>
@@ -223,9 +223,9 @@ export default function AdminDashboard() {
                   </span>
                   <span className="rounded-full border border-border bg-background/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{module.category}</span>
                 </div>
-                <h3 className="mt-5 text-base font-semibold text-foreground transition group-hover:text-violet-400">{module.title}</h3>
+                <h3 className="mt-5 text-base font-semibold text-foreground transition group-hover:text-emerald-400">{module.title}</h3>
                 <p className="mt-2 min-h-10 text-sm leading-6 text-muted-foreground">{module.description}</p>
-                <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-violet-500">
+                <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-emerald-500">
                   Open module <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
                 </span>
               </Link>
@@ -245,7 +245,7 @@ export default function AdminDashboard() {
         <section className="relative overflow-hidden rounded-2xl border border-border bg-card/80 p-5 shadow-sm backdrop-blur sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-400">Security checkpoint</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-400">Security checkpoint</p>
               <h2 className="mt-1 text-lg font-semibold text-foreground">Administrator session</h2>
               <p className="mt-1 text-sm text-muted-foreground">Identity details returned by the protected dashboard API.</p>
             </div>
