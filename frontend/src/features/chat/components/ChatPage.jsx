@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sendEncryptedChat } from "../../../utils/crypto/index.js";
-import { AI_API_BASE_URL } from "../../../config/api.js";
+import { secureApiRequest } from "../../../lib/secureTransport.js";
 import useTheme from "../../../hooks/useTheme";
 import { Link, useLocation } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
@@ -47,21 +46,8 @@ export default function ChatPage() {
     setHistoryLoading(true);
 
     try {
-      const response = await fetch(`${AI_API_BASE_URL}/conversations`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const result = await response.json().catch(() => null);
-
-      if (response.status === 401) {
-        sessionStorage.removeItem("accessToken");
-        setConversations([]);
-        return;
-      }
-
-      if (!response.ok || result?.success !== true) {
+      const result = await secureApiRequest("/ai/conversations", { token });
+      if (result?.success !== true) {
         throw new Error(result?.message || "Unable to load chat history.");
       }
 
@@ -85,23 +71,8 @@ export default function ChatPage() {
     setProfilesLoading(true);
 
     try {
-      const response = await fetch(`${AI_API_BASE_URL}/profiles`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const result = await response.json().catch(() => null);
-
-      if (response.status === 401) {
-        sessionStorage.removeItem("accessToken");
-        setProfiles([]);
-        setSelectedProfileId("");
-        setConversations([]);
-        return;
-      }
-
-      if (!response.ok || result?.success !== true) {
+      const result = await secureApiRequest("/ai/profiles", { token });
+      if (result?.success !== true) {
         throw new Error(result?.message || "Unable to load AI Profiles.");
       }
 
@@ -171,28 +142,16 @@ export default function ChatPage() {
   }, [messages, loading]);
 
   async function createConversation(token, profileId = null) {
-    const response = await fetch(`${AI_API_BASE_URL}/conversations`, {
+    const result = await secureApiRequest("/ai/conversations", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
+      token,
+      body: {
         title: "New Chat",
         profileId: profileId ? Number(profileId) : null,
-      }),
+      },
     });
-
-    const result = await response.json().catch(() => null);
-
-    if (response.status === 401) {
-      sessionStorage.removeItem("accessToken");
-    }
-
-    if (!response.ok || result?.success !== true) {
-      throw new Error(
-        result?.message || "Unable to create a new conversation.",
-      );
+    if (result?.success !== true) {
+      throw new Error(result?.message || "Unable to create a new conversation.");
     }
 
     setConversationId(result.data.id);
@@ -217,24 +176,8 @@ export default function ChatPage() {
     setProviderInfo(null);
 
     try {
-      const response = await fetch(
-        `${AI_API_BASE_URL}/conversations/${id}/messages`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      const result = await response.json().catch(() => null);
-
-      if (response.status === 401) {
-        sessionStorage.removeItem("accessToken");
-        setConversations([]);
-        throw new Error("Your session has expired. Please log in again.");
-      }
-
-      if (!response.ok || result?.success !== true) {
+      const result = await secureApiRequest(`/ai/conversations/${id}/messages`, { token });
+      if (result?.success !== true) {
         throw new Error(result?.message || "Unable to open this conversation.");
       }
 
@@ -361,22 +304,11 @@ export default function ChatPage() {
     }
 
     try {
-      const response = await fetch(`${AI_API_BASE_URL}/conversations/${id}`, {
+      const result = await secureApiRequest(`/ai/conversations/${id}`, {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        token,
       });
-
-      const result = await response.json().catch(() => null);
-
-      if (response.status === 401) {
-        sessionStorage.removeItem("accessToken");
-        setConversations([]);
-        throw new Error("Your session has expired. Please log in again.");
-      }
-
-      if (!response.ok || result?.success !== true) {
+      if (result?.success !== true) {
         throw new Error(result?.message || "Unable to delete conversation.");
       }
 
@@ -424,12 +356,15 @@ export default function ChatPage() {
       }
 
       // The profileId is included in the encrypted request payload.
-      const result = await sendEncryptedChat(message, {
-        accessToken: token,
-        conversationId:
-          token && activeConversationId ? activeConversationId : undefined,
-        profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
-        responseLanguage,
+      const result = await secureApiRequest("/ai/chat", {
+        method: "POST",
+        token,
+        body: {
+          message,
+          conversationId: token && activeConversationId ? activeConversationId : undefined,
+          profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
+          responseLanguage,
+        },
       });
       if (result?.success !== true) {
         throw new Error(
