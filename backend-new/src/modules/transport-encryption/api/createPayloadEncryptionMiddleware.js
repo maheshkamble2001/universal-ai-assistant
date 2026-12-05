@@ -15,7 +15,7 @@ export function createPayloadEncryptionMiddleware({enabled,cryptoSessionService}
     res.json=(body)=>{try{return originalJson(encryptJson(body,key));}catch(error){clear();throw new AppError("Unable to encrypt API response.",{code:"RESPONSE_ENCRYPTION_FAILED",statusCode:500,cause:error});}};
     try {
       if(["GET","HEAD"].includes(req.method)){
-        if(req.query?.reqData){const payload=decryptJson(req.query.reqData,key);Object.defineProperty(req,"query",{configurable:true,enumerable:true,writable:true,value:payload});}
+        if(req.query?.reqData){const encoded=req.query.reqData;const encrypted=typeof encoded==="string"?JSON.parse(encoded):encoded;const payload=decryptJson(encrypted,key);Object.defineProperty(req,"query",{configurable:true,enumerable:true,writable:true,value:payload});}
         else if(Object.keys(req.query||{}).length) throw new Error("Encrypted reqData query parameter is required.");
       } else {
         req.body=decryptJson(req.body,key);
