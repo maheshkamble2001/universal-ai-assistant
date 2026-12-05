@@ -13,7 +13,8 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
  const tablePlans=new Map(plan.tables.map(table=>[table.name,table]));
  const report={planId:plan.planId,planHash:plan.planHash,status:"RUNNING",startedAt:new Date().toISOString(),completedAt:null,tables:[],completedTables:[],sourceConsistency:"REPEATABLE_READ_SNAPSHOT",batchesCompleted:0,totalRowsRead:0,totalRowsInserted:0};
  try{
-  await source.transaction({isolationLevel:"REPEATABLE READ",readOnly:true},async sourceTransaction=>{\n   await target.transaction(async transaction=>{
+  await target.transaction(async transaction=>{
+   await source.transaction({isolationLevel:"REPEATABLE READ",readOnly:true},async sourceTransaction=>{
    for(const tableName of plan.orderedTables){
     throwIfAborted(signal,report,tableName);
     const table=tablePlans.get(tableName);if(!table)fail("The plan is missing a selected table.","MIGRATION_PLAN_TABLE_MISSING",{table:tableName});
@@ -53,6 +54,7 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     onProgress({type:"table_completed",table:tableName,rowsRead:read,rowsInserted:inserted,destinationRowsAfter,verified:true,completedTables:report.completedTables.length,totalTables:plan.orderedTables.length});
    }
    throwIfAborted(signal,report,null);
+   });
   });
   report.status="SUCCEEDED";report.completedAt=new Date().toISOString();return report;
  }catch(error){report.status=error.code==="MIGRATION_CANCELLED"?"CANCELLED":"FAILED";report.completedAt=new Date().toISOString();report.errorCode=error.code||"MIGRATION_EXECUTION_FAILED";report.errorMessage=error.message;report.rolledBack=true;report.recovery={transactionRolledBack:true,retryRequiresFreshPreview:true};throw Object.assign(error,{migrationReport:report});}
