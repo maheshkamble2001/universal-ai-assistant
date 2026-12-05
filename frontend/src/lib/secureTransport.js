@@ -246,8 +246,43 @@ export async function testEncryptionRoundTrip(message = 'Hello Universal AI Assi
   if (typeof message !== 'string' || !message.trim()) {
     throw new TypeError('Encryption test message must be a non-empty string.');
   }
-  return secureApiRequest('/crypto/test', {
-    method: 'POST',
-    body: { message, test: true },
-  });
+
+  try {
+    const result = await secureApiRequest('/crypto/test', {
+      method: 'POST',
+      body: { message, test: true },
+    });
+    if (!result?.success || !result?.data?.backendRequestDecryptionSuccessful) {
+      const error = new Error('Backend did not confirm successful request decryption.');
+      error.encryptionStage = 'backend_request_decryption';
+      throw error;
+    }
+    return {
+      success: true,
+      diagnostics: {
+        frontendRequestEncryption: 'PASSED',
+        backendRequestDecryption: 'PASSED',
+        backendResponseEncryption: 'PASSED',
+        frontendResponseDecryption: 'PASSED',
+      },
+      details: result.data,
+    };
+  } catch (error) {
+    if (error?.encryptionStage) throw error;
+    const code = error?.data?.code;
+    let stage = 'transport_or_session';
+    if (code === 'REQUEST_DECRYPTION_FAILED') stage = 'backend_request_decryption';
+    else if (String(error?.message || '').includes('Encrypted API response')) stage = 'frontend_response_decryption';
+    else if (String(error?.message || '').includes('unencrypted API response') ||
+             String(error?.message || '').includes('non-JSON response')) stage = 'backend_response_encryption';
+    else if (code === 'CRYPTO_SESSION_REQUIRED' || code === 'CRYPTO_SESSION_CREATION_FAILED') stage = 'session_handshake';
+    error.encryptionStage = stage;
+    error.encryptionDiagnostics = {
+      frontendRequestEncryption: stage === 'backend_request_decryption' || stage === 'frontend_response_decryption' || stage === 'backend_response_encryption' ? 'SENT' : 'UNKNOWN',
+      backendRequestDecryption: code === 'REQUEST_DECRYPTION_FAILED' ? 'FAILED' : 'UNKNOWN',
+      backendResponseEncryption: stage === 'backend_response_encryption' ? 'FAILED' : 'UNKNOWN',
+      frontendResponseDecryption: stage === 'frontend_response_decryption' ? 'FAILED' : 'UNKNOWN',
+    };
+    throw error;
+  }
 }
