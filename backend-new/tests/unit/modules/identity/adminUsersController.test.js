@@ -11,13 +11,13 @@ function response() {
   };
 }
 
-function setup(list) {
+function setup(list, getById = async () => null) {
   const authService = {
     login: async () => ({}),
     logout: async () => true,
   };
   const userService = {
-    getById: async () => null,
+    getById,
     list,
   };
   return createIdentityController({ authService, userService });
@@ -73,4 +73,38 @@ test("admin user listing bounds page size and search length", async () => {
   assert.equal(received.search.length, 100);
   assert.equal(received.role, "all");
   assert.equal(received.status, "all");
+});
+
+test("admin dashboard returns only the active Master Admin profile fields", async () => {
+  const controller = setup(async () => ({ count: 0, rows: [] }), async (id) => ({
+    id, name: "Master Admin", email: "master@example.test", roleId: 1, isMasterAdmin: true, isActive: true,
+  }));
+  const res = response();
+  await controller.getAdminDashboard({ auth: { userId: 1 } }, res, (error) => { throw error; });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.deepEqual(res.body.data.admin, { id: 1, name: "Master Admin", email: "master@example.test" });
+  assert.equal(res.body.data.adminId, 1);
+  assert.equal(res.body.data.roleId, 1);
+  assert.equal(res.body.data.isMasterAdmin, true);
+  assert.equal(typeof res.body.data.checkedAt, "string");
+  assert.equal("password_hash" in res.body.data.admin, false);
+});
+
+test("admin dashboard rejects inactive or non-Master-Admin account records", async () => {
+  const controller = setup(async () => ({ count: 0, rows: [] }), async () => ({
+    id: 2, name: "Standard User", email: "user@example.test", roleId: 2, isMasterAdmin: false, isActive: true,
+  }));
+  const res = response();
+  await controller.getAdminDashboard({ auth: { userId: 2 } }, res, (error) => { throw error; });
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.code, "MASTER_ADMIN_REQUIRED");
+});
+
+test("admin dashboard returns not found when the authenticated account no longer exists", async () => {
+  const controller = setup(async () => ({ count: 0, rows: [] }));
+  const res = response();
+  await controller.getAdminDashboard({ auth: { userId: 999 } }, res, (error) => { throw error; });
+  assert.equal(res.statusCode, 404);
+  assert.equal(res.body.code, "ADMIN_ACCOUNT_NOT_FOUND");
 });
