@@ -34,20 +34,23 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     report.tables.push(tableReport);
     while(true){
      throwIfAborted(signal,report,tableName);
-     const batch=await readBatch(source,tableName,primaryKey,batchSize,offset);if(!batch.length)break;
+     const batch=await readBatch(source,tableName,primaryKey,batchSize,offset);throwIfAborted(signal,report,tableName);if(!batch.length)break;
      const rows=batch.map(row=>mapRow({row,mappings,targetColumns}));
      await target.getQueryInterface().bulkInsert(tableName,rows,{transaction});
      read+=batch.length;inserted+=batch.length;offset+=batch.length;report.batchesCompleted+=1;report.totalRowsRead+=batch.length;report.totalRowsInserted+=batch.length;Object.assign(tableReport,{rowsRead:read,rowsInserted:inserted});
      onProgress({type:"progress",table:tableName,rowsRead:read,rowsInserted:inserted,batchesCompleted:report.batchesCompleted});
      if(batch.length<batchSize)break;
     }
+    const destinationRowsAfter=await countRows(target,tableName,transaction);
+    Object.assign(tableReport,{destinationRowsAfter,verified:destinationRowsAfter===inserted});
+    if(destinationRowsAfter!==inserted)fail("Destination row count does not match the rows copied; the migration transaction was rolled back.","MIGRATION_ROW_COUNT_MISMATCH",{table:tableName,expectedRows:inserted,actualRows:destinationRowsAfter});
     const identityColumns=table.columns.filter(column=>column.sourceIsIdentity===true||column.sourceIsIdentity==="YES"||/^nextval\(/i.test(String(column.sourceDefaultValue||""))).map(column=>column.target);
     for(const columnName of identityColumns){
      const quotedTable=quote(target,tableName),quotedColumn=quote(target,columnName);
      await target.query("SELECT setval(pg_get_serial_sequence(:tableName, :columnName), COALESCE(MAX("+quotedColumn+"), 1), MAX("+quotedColumn+") IS NOT NULL) FROM "+quotedTable,{replacements:{tableName:"public."+tableName,columnName},transaction});
     }
     Object.assign(tableReport,{completed:true});report.completedTables.push(tableName);
-    onProgress({type:"table_completed",table:tableName,rowsRead:read,rowsInserted:inserted,completedTables:report.completedTables.length,totalTables:plan.orderedTables.length});
+    onProgress({type:"table_completed",table:tableName,rowsRead:read,rowsInserted:inserted,destinationRowsAfter,verified:true,completedTables:report.completedTables.length,totalTables:plan.orderedTables.length});
    }
    throwIfAborted(signal,report,null);
   });
