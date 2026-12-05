@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import useAuthSession from "../../auth/hooks/useAuthSession";
 import useTheme from "../../../hooks/useTheme";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import AdminSidebar from "./AdminSidebar";
@@ -9,6 +11,9 @@ import { translate } from "../../../i18n/translations";
 
 export default function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const navigate = useNavigate();
+  const { user, logout } = useAuthSession();
   const { theme, toggleTheme, settings } = useTheme();
   const location = useLocation();
   const pageInfo = findAdminPage(location.pathname);
@@ -24,6 +29,23 @@ export default function AdminLayout() {
   function closeMobileMenu() {
     setMobileOpen(false);
   }
+
+  async function handleLogout() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await logout();
+    } catch {
+      // Local credentials are cleared by the session hook even if the API is unavailable.
+    } finally {
+      navigate("/login", { replace: true });
+      setSigningOut(false);
+    }
+  }
+
+  const displayName = user?.name || user?.full_name || "Master Admin";
+  const displayEmail = user?.email || "Signed-in account";
+  const avatarLetter = displayName.trim().charAt(0).toUpperCase() || "A";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -78,14 +100,15 @@ export default function AdminLayout() {
             <GlobalMenuSearch />
             <details className="relative">
               <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-border bg-background p-1.5 hover:bg-accent/40" aria-label="Open profile menu">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">A</span>
-                <span className="hidden pr-2 text-left sm:block"><span className="block text-xs font-semibold text-foreground">Master Admin</span><span className="block text-[10px] text-muted-foreground">Profile & preferences</span></span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">{avatarLetter}</span>
+                <span className="hidden max-w-40 pr-2 text-left sm:block"><span className="block truncate text-xs font-semibold text-foreground">{displayName}</span><span className="block truncate text-[10px] text-muted-foreground">{displayEmail}</span></span>
                 <span className="pr-1 text-xs text-muted-foreground" aria-hidden="true">▾</span>
               </summary>
               <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-border bg-card p-2 shadow-xl">
-                <div className="border-b border-border px-3 py-2"><p className="text-sm font-semibold text-foreground">Master Admin</p><p className="text-xs text-muted-foreground">Account menu</p></div>
+                <div className="border-b border-border px-3 py-2"><p className="truncate text-sm font-semibold text-foreground">{displayName}</p><p className="truncate text-xs text-muted-foreground">{displayEmail}</p><p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-accent">{user?.isMasterAdmin ? "Master Admin" : "Account"}</p></div>
                 <Link to="/admin/settings" className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-foreground hover:bg-accent"><span aria-hidden="true">⚙</span> Settings & Preferences</Link>
                 <Link to="/admin" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground hover:bg-background"><span aria-hidden="true">◉</span> Admin workspace</Link>
+                <button type="button" onClick={handleLogout} disabled={signingOut} className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:cursor-wait disabled:opacity-60"><span aria-hidden="true">↪</span>{signingOut ? "Signing out…" : "Sign out"}</button>
               </div>
             </details>
           </div>
