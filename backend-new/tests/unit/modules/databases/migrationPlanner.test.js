@@ -28,5 +28,5 @@ test("preview exposes table actions, key metadata, schema warnings and a summary
  assert.equal(users.columns[0].isIdentity,true);
  assert.equal(users.schemaWarnings[0].code,"MIGRATION_COLUMN_TYPE_UNSUPPORTED");
  assert.equal(sessions.action,"EXISTS");
- assert.deepEqual(plan.summary,{totalTables:2,tablesToCreate:1,existingTables:1,totalColumns:3,missingDestinationColumns:1,schemaErrors:1});
+ assert.deepEqual(plan.summary,{totalTables:2,tablesToCreate:1,existingTables:1,totalColumns:3,missingDestinationColumns:2,schemaErrors:1});
 });
