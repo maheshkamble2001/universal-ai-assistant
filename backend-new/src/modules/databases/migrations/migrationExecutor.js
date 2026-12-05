@@ -36,7 +36,7 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
      onProgress({table:tableName,rowsRead:read,rowsInserted:inserted});
      if(batch.length<batchSize)break;
     }
-    const identityColumns=table.columns.filter(column=>column.sourceIsIdentity===true||column.sourceIsIdentity==="YES"||/^nextval\\(/i.test(String(column.sourceDefaultValue||""))).map(column=>column.target);
+    const identityColumns=table.columns.filter(column=>column.sourceIsIdentity===true||column.sourceIsIdentity==="YES"||/^nextval\(/i.test(String(column.sourceDefaultValue||""))).map(column=>column.target);
     for(const columnName of identityColumns){
      const quotedTable=quote(target,tableName),quotedColumn=quote(target,columnName);
      await target.query("SELECT setval(pg_get_serial_sequence(:tableName, :columnName), COALESCE(MAX("+quotedColumn+"), 1), MAX("+quotedColumn+") IS NOT NULL) FROM "+quotedTable,{replacements:{tableName:"public."+tableName,columnName},transaction});
