@@ -26,7 +26,7 @@ export function createMigrationController({databaseRuntime}={}){
  }
  function respondError(res,error,defaultCode){
   const status=error.code==="MIGRATION_CANCELLED"?409:error.code?.startsWith("MIGRATION_")||error.code==="MIGRATION_DATABASE_INVALID"?400:error.code==="DATABASE_UNAVAILABLE"?503:500;
-  return fail(res,status,status===500?"Database migration operation failed.":error.message,error.code||defaultCode,error.details||error.migrationReport);
+  return fail(res,status,status===500?"Database migration operation failed.":error.message,error.code||defaultCode,(error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details));
  }
  return Object.freeze({
   async preview(req,res){
@@ -54,7 +54,7 @@ export function createMigrationController({databaseRuntime}={}){
     report.progressSummary={totalTables:plan.orderedTables.length,completedTables:report.tables.length,totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted,tables:plan.orderedTables.map(table=>({table,...(tableProgress.get(table)||{rowsRead:0,rowsInserted:0})}))};
     if(streamProgress){writeSse(res,"completed",{success:true,data:report});return res.end();}
     return res.status(200).json({success:true,message:"Database migration completed.",data:report});
-   }catch(error){if(res.headersSent){writeSse(res,"error",{success:false,message:error.message,code:error.code||"MIGRATION_EXECUTION_FAILED",details:error.details||error.migrationReport});return res.end();}return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
+   }catch(error){if(res.headersSent){writeSse(res,"error",{success:false,message:error.message,code:error.code||"MIGRATION_EXECUTION_FAILED",details:error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details});return res.end();}return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
   }
  });
 }
