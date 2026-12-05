@@ -27,9 +27,9 @@ const TYPE_BUILDERS=Object.freeze({
 const AUTO_INCREMENT_DEFAULT=/^nextval\('[^']+'::regclass\)$/i;
 function parseDefault(column){
  const raw=column.sourceDefaultValue;
- if(raw==null||raw==="")return {};
- const value=String(raw).trim();
+ const value=raw==null?"":String(raw).trim();
  if(column.sourceIsIdentity===true||column.sourceIsIdentity==="YES"||AUTO_INCREMENT_DEFAULT.test(value))return {autoIncrement:true};
+ if(value==="")return {};
  if(/^NULL(?:::.*)?$/i.test(value))return {};
  if(/^(?:true|false)(?:::boolean)?$/i.test(value))return {defaultValue:value.replace(/::boolean$/i,"").toLowerCase()==="true"};
  const numeric=value.match(/^(-?\d+(?:\.\d+)?)(?:::[a-zA-Z ]+)?$/);
