@@ -3,7 +3,7 @@ const DEFAULT_BATCH_SIZE=500,MAX_BATCH_SIZE=2000;
 function fail(message,code,details){throw Object.assign(new Error(message),{code,details});}
 function quote(sequelize,name){if(typeof name!=="string"||!name||name.length>128||name.includes("\0"))fail("Unsafe SQL identifier.","MIGRATION_IDENTIFIER_INVALID");return sequelize.getQueryInterface().queryGenerator.quoteIdentifier(name);}
 async function countRows(sequelize,table,transaction){const [rows]=await sequelize.query("SELECT COUNT(*) AS row_count FROM "+quote(sequelize,table),{transaction});return Number(rows?.[0]?.row_count??0);}
-async function readBatch(source,table,primaryKey,limit,offset){const order=" ORDER BY "+primaryKey.map(name=>quote(source,name)).join(", "),sql="SELECT * FROM "+quote(source,table)+order+" LIMIT :limit OFFSET :offset";const [rows]=await source.query(sql,{replacements:{limit,offset}});return rows;}
+async function readBatch(source,table,primaryKey,limit,offset,transaction){const order=" ORDER BY "+primaryKey.map(name=>quote(source,name)).join(", "),sql="SELECT * FROM "+quote(source,table)+order+" LIMIT :limit OFFSET :offset";const [rows]=await source.query(sql,{replacements:{limit,offset},transaction});return rows;}
 function throwIfAborted(signal,report,table){if(signal?.aborted){throw Object.assign(new Error("Migration was cancelled. Destination changes were rolled back."),{code:"MIGRATION_CANCELLED",details:{table:table||null,completedTables:[...report.completedTables],totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted,batchesCompleted:report.batchesCompleted}});}}
 export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT_BATCH_SIZE,onProgress=()=>{},signal}={}){
  if(!source||!target||!plan)fail("Source, destination and migration plan are required.","MIGRATION_EXECUTION_INPUT_REQUIRED");
@@ -11,9 +11,9 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
  if(plan.conflictPolicy!=="FAIL_IF_EXISTS")fail("Only FAIL_IF_EXISTS is supported by this executor.","MIGRATION_CONFLICT_POLICY_UNSUPPORTED");
  if(!Number.isSafeInteger(batchSize)||batchSize<1||batchSize>MAX_BATCH_SIZE)fail("Batch size must be between 1 and 2000.","MIGRATION_BATCH_SIZE_INVALID");
  const tablePlans=new Map(plan.tables.map(table=>[table.name,table]));
- const report={planId:plan.planId,planHash:plan.planHash,status:"RUNNING",startedAt:new Date().toISOString(),completedAt:null,tables:[],completedTables:[],batchesCompleted:0,totalRowsRead:0,totalRowsInserted:0};
+ const report={planId:plan.planId,planHash:plan.planHash,status:"RUNNING",startedAt:new Date().toISOString(),completedAt:null,tables:[],completedTables:[],sourceConsistency:"REPEATABLE_READ_SNAPSHOT",batchesCompleted:0,totalRowsRead:0,totalRowsInserted:0};
  try{
-  await target.transaction(async transaction=>{
+  await source.transaction({isolationLevel:"REPEATABLE READ",readOnly:true},async sourceTransaction=>{\n   await target.transaction(async transaction=>{
    for(const tableName of plan.orderedTables){
     throwIfAborted(signal,report,tableName);
     const table=tablePlans.get(tableName);if(!table)fail("The plan is missing a selected table.","MIGRATION_PLAN_TABLE_MISSING",{table:tableName});
@@ -34,7 +34,7 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     report.tables.push(tableReport);
     while(true){
      throwIfAborted(signal,report,tableName);
-     const batch=await readBatch(source,tableName,primaryKey,batchSize,offset);throwIfAborted(signal,report,tableName);if(!batch.length)break;
+     const batch=await readBatch(source,tableName,primaryKey,batchSize,offset,sourceTransaction);throwIfAborted(signal,report,tableName);if(!batch.length)break;
      const rows=batch.map(row=>mapRow({row,mappings,targetColumns}));
      await target.getQueryInterface().bulkInsert(tableName,rows,{transaction});
      read+=batch.length;inserted+=batch.length;offset+=batch.length;report.batchesCompleted+=1;report.totalRowsRead+=batch.length;report.totalRowsInserted+=batch.length;Object.assign(tableReport,{rowsRead:read,rowsInserted:inserted});
