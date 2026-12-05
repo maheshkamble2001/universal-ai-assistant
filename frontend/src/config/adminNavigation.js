@@ -66,6 +66,8 @@ export const adminNavigation = [
     id: "security", label: "Security Management", icon: "⚿",
     children: [
       { id: "security-settings", label: "Security Overview", path: "/admin/security", pageTitle: "Security Overview" },
+      { id: "encryption-manager", label: "Encryption Manager", path: "/admin/security/encryption", pageTitle: "Encryption Manager" },
+      { id: "redis-manager", label: "Redis Manager", path: "/admin/security/redis", pageTitle: "Redis Manager" },
       planned("authentication", "Authentication Policies"),
       planned("api-security", "API Security"),
       planned("threat-monitoring", "Threat Monitoring"),
