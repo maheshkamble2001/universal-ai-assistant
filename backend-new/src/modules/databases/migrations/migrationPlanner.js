@@ -33,7 +33,7 @@ export function createMigrationPlan({source,target,sourceTables,targetTables=[],
  const tables=orderedTables.map(name=>{
   const sourceTable=sourceByName.get(name),targetTable=targetByName.get(name),sourceColumns=Array.isArray(sourceTable.columns)?sourceTable.columns:[],targetColumns=Array.isArray(targetTable?.columns)?targetTable.columns:[];
   const mappings=columnMappings[name]||{};
-  const columns=sourceColumns.map(column=>{const targetName=mappings[column.name]||column.name;const targetColumn=targetColumns.find(item=>item.name===targetName)||null;return {source:column.name,target:targetName,sourceType:column.dataType||column.type||null,targetType:targetColumn?.dataType||targetColumn?.type||null,existsInDestination:Boolean(targetColumn),nullable:targetColumn?.nullable??null};});
+  const columns=sourceColumns.map(column=>{const targetName=mappings[column.name]||column.name;const targetColumn=targetColumns.find(item=>item.name===targetName)||null;return {source:column.name,target:targetName,sourceType:column.dataType||column.type||null,targetType:targetColumn?.dataType||targetColumn?.type||null,existsInDestination:Boolean(targetColumn),nullable:targetColumn?.nullable??null,targetDefaultValue:targetColumn?.defaultValue??null};});
   const missing=columns.filter(column=>!column.existsInDestination).map(column=>column.target);
   return {name,action:targetTable?"REUSE_OR_VALIDATE":"CREATE",sourceColumnCount:sourceColumns.length,targetColumnCount:targetColumns.length,columns,missingTargetColumns:missing,sourcePrimaryKey:(sourceTable.primaryKey||[]),destinationExists:Boolean(targetTable)};
  });

@@ -1,8 +1,47 @@
 import {createMigrationPlan} from "../migrations/migrationPlanner.js";
+import {executeMigrationPlan} from "../migrations/migrationExecutor.js";
 import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
 const ALLOWED_DATABASES=new Set(["neon","prisma","supabase"]);
 function fail(res,status,message,code,details){return res.status(status).json({success:false,message,code,...(details?{details}:{})});}
-async function inspect(sequelize){const [tableRows]=await sequelize.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name NOT LIKE 'SequelizeMeta' ORDER BY table_name");const tables=[];for(const row of tableRows){const [columns]=await sequelize.query("SELECT column_name AS name,data_type AS \"dataType\",is_nullable='YES' AS nullable,column_default AS \"defaultValue\" FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position",{bind:[row.table_name]});const [keys]=await sequelize.query("SELECT kcu.column_name AS name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.table_schema=kcu.table_schema AND tc.table_name=kcu.table_name WHERE tc.constraint_type='PRIMARY KEY' AND tc.table_schema='public' AND tc.table_name=$1 ORDER BY kcu.ordinal_position",{bind:[row.table_name]});tables.push({name:row.table_name,columns,primaryKey:keys.map(key=>key.name)});}return tables;}
-export function createMigrationController({databaseRuntime}={}){if(!databaseRuntime)throw new TypeError("Database runtime is required.");return Object.freeze({
- async preview(req,res){if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");const {sourceId,targetId,selectedTables,columnMappings={},relationships=[],dependencies=[],conflictPolicy="FAIL_IF_EXISTS"}=req.body||{};if(!ALLOWED_DATABASES.has(sourceId)||!ALLOWED_DATABASES.has(targetId))return fail(res,400,"Only configured application databases can be selected.","MIGRATION_DATABASE_INVALID");try{const sourceDb=databaseRuntime.getSequelize(sourceId),targetDb=databaseRuntime.getSequelize(targetId);const [sourceTables,targetTables]=await Promise.all([inspect(sourceDb),inspect(targetDb)]);const plan=createMigrationPlan({source:{id:sourceId,type:"postgres"},target:{id:targetId,type:"postgres"},sourceTables,targetTables,selectedTables,columnMappings,relationships,dependencies,conflictPolicy});return res.status(200).json({success:true,message:"Migration preview generated. No database schema or data was changed.",data:plan});}catch(error){const status=error.code?.startsWith("MIGRATION_")?400:error.code==="DATABASE_UNAVAILABLE"?503:500;return fail(res,status,status===500?"Unable to inspect database schemas.":error.message,error.code||"MIGRATION_PREVIEW_FAILED",error.details);}}
-});}
+async function inspect(sequelize){
+ const [tableRows]=await sequelize.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name <> 'SequelizeMeta' ORDER BY table_name");
+ const tables=[];
+ for(const row of tableRows){
+  const [columns]=await sequelize.query("SELECT column_name AS name,data_type AS \"dataType\",is_nullable='YES' AS nullable,column_default AS \"defaultValue\" FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position",{bind:[row.table_name]});
+  const [keys]=await sequelize.query("SELECT kcu.column_name AS name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.table_schema=kcu.table_schema AND tc.table_name=kcu.table_name WHERE tc.constraint_type='PRIMARY KEY' AND tc.table_schema='public' AND tc.table_name=$1 ORDER BY kcu.ordinal_position",{bind:[row.table_name]});
+  tables.push({name:row.table_name,columns,primaryKey:keys.map(key=>key.name)});
+ }
+ return tables;
+}
+export function createMigrationController({databaseRuntime}={}){
+ if(!databaseRuntime)throw new TypeError("Database runtime is required.");
+ async function buildPlan(body){
+  const {sourceId,targetId,selectedTables,columnMappings={},relationships=[],dependencies=[],conflictPolicy="FAIL_IF_EXISTS"}=body||{};
+  if(!ALLOWED_DATABASES.has(sourceId)||!ALLOWED_DATABASES.has(targetId))throw Object.assign(new Error("Only configured application databases can be selected."),{code:"MIGRATION_DATABASE_INVALID"});
+  const sourceDb=databaseRuntime.getSequelize(sourceId),targetDb=databaseRuntime.getSequelize(targetId);
+  const [sourceTables,targetTables]=await Promise.all([inspect(sourceDb),inspect(targetDb)]);
+  return {sourceDb,targetDb,plan:createMigrationPlan({source:{id:sourceId,type:"postgres"},target:{id:targetId,type:"postgres"},sourceTables,targetTables,selectedTables,columnMappings,relationships,dependencies,conflictPolicy})};
+ }
+ function respondError(res,error,defaultCode){
+  const status=error.code?.startsWith("MIGRATION_")||error.code==="MIGRATION_DATABASE_INVALID"?400:error.code==="DATABASE_UNAVAILABLE"?503:500;
+  return fail(res,status,status===500?"Database migration operation failed.":error.message,error.code||defaultCode,error.details||error.migrationReport);
+ }
+ return Object.freeze({
+  async preview(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   try{const {plan}=await buildPlan(req.body);return res.status(200).json({success:true,message:"Migration preview generated. No database schema or data was changed.",data:plan});}
+   catch(error){return respondError(res,error,"MIGRATION_PREVIEW_FAILED");}
+  },
+  async execute(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   try{
+    const {planHash,batchSize}=req.body||{};
+    if(typeof planHash!=="string"||!/^[a-f0-9]{64}$/.test(planHash))return fail(res,400,"A valid preview planHash is required.","MIGRATION_PLAN_HASH_REQUIRED");
+    const {sourceDb,targetDb,plan}=await buildPlan(req.body);
+    if(plan.planHash!==planHash)return fail(res,409,"Database schema or migration selection changed after preview. Generate a new preview.","MIGRATION_PLAN_STALE",{currentPlanHash:plan.planHash});
+    const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize});
+    return res.status(200).json({success:true,message:"Database migration completed.",data:report});
+   }catch(error){return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
+  }
+ });
+}

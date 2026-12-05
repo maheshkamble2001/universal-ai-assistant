@@ -22,7 +22,7 @@
     "test:admin-users": "node --test tests/unit/modules/identity/adminUsersController.test.js",
     "test:workspaces": "node --test tests/unit/modules/workspaces/workspacePolicy.test.js tests/unit/modules/workspaces/workspaceService.test.js tests/unit/modules/workspaces/workspaceController.test.js tests/unit/modules/workspaces/workspaceModels.test.js tests/integration/workspaces/workspaceRoutes.test.js",
     "test:approvals": "node --test tests/unit/modules/approvals/approvalLifecycle.test.js tests/unit/modules/approvals/approvalValidators.test.js tests/unit/modules/approvals/approvalService.test.js tests/unit/modules/approvals/approvalModels.test.js tests/unit/modules/approvals/approvalRepository.test.js tests/integration/approvals/approvalRoutes.test.js",
-    "test:database-migrations": "node --test tests/unit/modules/databases/migrationPlanner.test.js tests/unit/modules/databases/migrationValueMapper.test.js tests/unit/modules/databases/migrationController.test.js"
+    "test:database-migrations": "node --test tests/unit/modules/databases/migrationPlanner.test.js tests/unit/modules/databases/migrationValueMapper.test.js tests/unit/modules/databases/migrationController.test.js tests/unit/modules/databases/migrationExecutor.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
