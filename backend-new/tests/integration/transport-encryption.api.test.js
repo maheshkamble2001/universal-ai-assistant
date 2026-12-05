@@ -8,11 +8,18 @@ import {decryptJson,encryptJson} from "../../src/modules/transport-encryption/in
 import {HKDF_INFO} from "../../src/modules/transport-encryption/domain/encryptionPolicy.js";
 
 function createRedisMock(){
-  const values=new Map();
+  const values=new Map(),indexes=new Map();
   return {
-    async set(key,value){values.set(key,value);},
+    async eval(_script,keyCount,indexKey,sessionKey,now,max,ttl,id,stored){
+      assert.equal(keyCount,2);
+      const index=indexes.get(indexKey)||new Map();
+      for(const [member,expiry] of index)if(expiry<=Number(now))index.delete(member);
+      if(index.size>=Number(max)){indexes.set(indexKey,index);return 0;}
+      values.set(sessionKey,stored);index.set(id,Number(now)+Number(ttl));indexes.set(indexKey,index);return 1;
+    },
     async get(key){return values.get(key)||null;},
-    async del(key){return values.delete(key)?1:0;}
+    async del(key){return values.delete(key)?1:0;},
+    async zrem(key,id){return indexes.get(key)?.delete(id)?1:0;}
   };
 }
 
