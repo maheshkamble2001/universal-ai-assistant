@@ -19,5 +19,7 @@ test("streams live migration progress events when requested",async()=>{
  assert.match(result.headers["content-type"],/text\/event-stream/);
  assert.match(result.text,/event: started\ndata:/);
  assert.match(result.text,/event: progress\ndata:/);
+ assert.match(result.text,/event: table_completed\ndata:/);
+ assert.match(result.text,/"completedTables":1/);
  assert.match(result.text,/event: completed\ndata:/);
 });
