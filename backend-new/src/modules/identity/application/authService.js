@@ -25,7 +25,7 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
    let accessToken;try{accessToken=tokenService.sign(claims,{expiresIn:sessionTtlSeconds});}catch(error){await sessionRepository.revoke(sessionId,now.toISOString()).catch(()=>{});await sessionStore.remove(sessionId).catch(()=>{});throw error;}
    return {accessToken,tokenType:"Bearer",expiresAt,user:{id:user.id,name:user.full_name,email:user.email,roleId:Number(user.role_id),isMasterAdmin:Number(user.is_master_admin)===1}};
   },
-  async logout(sessionId){if(!sessionId)return false;const now=clock().toISOString();await sessionRepository.revoke(sessionId,now);await sessionStore.remove(sessionId);return true;},
+  async logout(sessionId){if(!sessionId)return false;const now=clock().toISOString();await sessionRepository.revoke(sessionId,now);await sessionStore.remove(sessionId).catch(()=>{});return true;},
   async listSessions(userId,currentSessionId){
    if(typeof sessionRepository.listActiveForUser!=="function")throw new Error("Session listing is not supported by this repository.");
    const now=clock().getTime();
