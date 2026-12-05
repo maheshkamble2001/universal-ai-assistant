@@ -238,3 +238,16 @@ export function resetSecureTransportSession() {
   activeSession = null;
   sessionPromise = null;
 }
+/**
+ * Development-only diagnostic. The server exposes /crypto/test only when
+ * ENCRYPTION_TEST_API_ENABLED=true and never in production.
+ */
+export async function testEncryptionRoundTrip(message = 'Hello Universal AI Assistant') {
+  if (typeof message !== 'string' || !message.trim()) {
+    throw new TypeError('Encryption test message must be a non-empty string.');
+  }
+  return secureApiRequest('/crypto/test', {
+    method: 'POST',
+    body: { message, test: true },
+  });
+}
