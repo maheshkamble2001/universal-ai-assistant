@@ -16,7 +16,7 @@
     "test:db-migration": "node --test src/modules/database-providers/sqlitePostgresSchemaBuilder.test.js",
     "test:attendance": "node --test tests/unit/modules/attendance/*.test.js",
     "test:architecture": "node --test tests/architecture/*.test.js",
-    "test:identity": "node --test tests/unit/modules/identity/userPolicy.test.js tests/unit/modules/identity/userService.test.js tests/unit/modules/identity/adminUsersController.test.js tests/unit/modules/identity/authMiddleware.test.js tests/unit/modules/identity/authService.test.js tests/integration/identity-authorization.api.test.js",
+    "test:identity": "node --test tests/unit/modules/identity/userPolicy.test.js tests/unit/modules/identity/userService.test.js tests/unit/modules/identity/adminUsersController.test.js tests/unit/modules/identity/authMiddleware.test.js tests/unit/modules/identity/authService.test.js tests/unit/modules/identity/redisSessionStore.test.js tests/integration/identity-authorization.api.test.js",
     "test:authorization": "node --test tests/unit/modules/authorization/authorizationService.test.js tests/unit/modules/authorization/menuCatalog.test.js tests/unit/modules/authorization/permissionMiddleware.test.js tests/unit/modules/authorization/rolePolicy.test.js tests/unit/modules/authorization/sequelizePermissionRepository.test.js tests/unit/modules/authorization/masterAdminMiddleware.test.js",
     "test:auth": "node --test tests/unit/modules/identity/authService.test.js",
     "test:admin-users": "node --test tests/unit/modules/identity/adminUsersController.test.js",
