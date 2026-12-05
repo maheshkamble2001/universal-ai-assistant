@@ -41,6 +41,21 @@ function parseDefault(column){
  fail("The source column has a default expression that cannot be safely reproduced.", "MIGRATION_DEFAULT_UNSUPPORTED",{column:column.source,defaultValue:value});
 }
 
+/** Returns non-throwing schema diagnostics for migration preview. */
+export function inspectColumnSchemaSupport(column={}){
+ const typeName=String(column.sourceType||"").toLowerCase();
+ const warnings=[];
+ if(!TYPE_BUILDERS[typeName])warnings.push({code:"MIGRATION_COLUMN_TYPE_UNSUPPORTED",severity:"ERROR",column:column.source||null,type:typeName});
+ else {
+  try{parseDefault(column);}
+  catch(error){warnings.push({code:error.code||"MIGRATION_DEFAULT_UNSUPPORTED",severity:"ERROR",column:column.source||null,defaultValue:column.sourceDefaultValue??null});}
+  const raw=String(column.sourceDefaultValue??"").trim();
+  const identity=column.sourceIsIdentity===true||column.sourceIsIdentity==="YES"||AUTO_INCREMENT_DEFAULT.test(raw);
+  if(identity&&!INTEGER_TYPES.has(typeName))warnings.push({code:"MIGRATION_IDENTITY_UNSUPPORTED",severity:"ERROR",column:column.source||null,type:typeName});
+ }
+ return warnings;
+}
+
 /** Converts inspected PostgreSQL metadata into a safe Sequelize createTable definition. */
 export function buildSequelizeTableDefinition({table,DataTypes:types=DataTypes}={}){
  if(!table||typeof table.name!=="string"||!Array.isArray(table.columns)||table.columns.length===0)fail("A table with inspected source columns is required.","MIGRATION_SCHEMA_METADATA_REQUIRED");
