@@ -2,7 +2,11 @@ import { API_BASE_URL } from '../config/api.js';
 
 const SESSION_PATH = '/crypto/session';
 const SESSION_HEADER = 'x-crypto-session-id';
-const HKDF_INFO = new TextEncoder().encode('universal-ai-assistant:v1');
+const ENCRYPTION_CONTEXT = String(import.meta.env?.VITE_ENCRYPTION_KEY ?? 'universal-ai-assistant:transport:v1').trim();
+if (!ENCRYPTION_CONTEXT || new TextEncoder().encode(ENCRYPTION_CONTEXT).byteLength > 256) {
+  throw new Error('VITE_ENCRYPTION_KEY must be a non-empty public context up to 256 UTF-8 bytes.');
+}
+const HKDF_INFO = new TextEncoder().encode(ENCRYPTION_CONTEXT);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const MAX_ENCRYPTED_JSON_BYTES = 1024 * 1024;
