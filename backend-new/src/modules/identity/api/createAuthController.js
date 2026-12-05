@@ -18,7 +18,7 @@ export function createAuthController({authService}={}){
   async listSessions(req,res,next){
    try{
     const sessions=await authService.listSessions(req.auth.userId,req.auth.sessionId);
-    return res.status(200).json({success:true,message:"Active sessions retrieved successfully.",data:{sessions}});
+    return res.status(200).json({success:true,message:"Active sessions retrieved successfully.",data:sessions});
    }catch(error){return next(error);}
   },
   async revokeOtherSessions(req,res,next){
