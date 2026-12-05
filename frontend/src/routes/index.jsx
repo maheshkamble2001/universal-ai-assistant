@@ -14,6 +14,8 @@ const AIProfilesPage = lazy(() => import("../features/ai-profiles"));
 const ApprovalsPage = lazy(() => import("../features/approvals"));
 const RolesPermissionsPage = lazy(() => import("../features/roles-permissions"));
 const AdminSecurityPage = lazy(() => import("../features/security"));
+const EncryptionManagerPage = lazy(() => import("../features/security/pages/EncryptionManagerPage"));
+const RedisManagerPage = lazy(() => import("../features/security/pages/RedisManagerPage"));
 const SystemOperationsPage = lazy(() => import("../features/system-operations"));
 const AIOperationsPage = lazy(() => import("../features/ai-operations"));
 const AIEvaluationPage = lazy(() => import("../features/evaluation"));
@@ -72,6 +74,8 @@ export default function AppRoutes() {
           <Route path="approvals" element={<ApprovalsPage />} />
           <Route path="roles" element={<RolesPermissionsPage />} />
           <Route path="security" element={<AdminSecurityPage />} />
+          <Route path="security/encryption" element={<EncryptionManagerPage />} />
+          <Route path="security/redis" element={<RedisManagerPage />} />
           <Route path="system-operations" element={<SystemOperationsPage />} />
           <Route path="ai-operations" element={<AIOperationsPage />} />
           <Route path="management-utilities" element={<ManagementUtilitiesPage />} />
