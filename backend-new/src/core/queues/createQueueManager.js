@@ -23,6 +23,18 @@ export function createQueueManager({ redisUrl, logger = console } = {}) {
   );
   let closed = false;
   return Object.freeze({
+    async enqueueExport({ format, records, columns, requestedBy } = {}) {
+      if (!["json", "csv"].includes(format)) throw new TypeError("Export format must be json or csv.");
+      if (!Array.isArray(records) || records.length > 10000) throw new RangeError("Export requires at most 10000 records.");
+      const jobName = format === "csv" ? "csv-export" : "json-export";
+      return queues.exports.add(jobName, { records, columns, requestedBy }, { attempts: 2, backoff: { type: "exponential", delay: 1000 } });
+    },
+    async enqueueHeavyTask({ operation, records, field, requestedBy } = {}) {
+      if (operation !== "aggregate-counts") throw new TypeError("Unsupported heavy task operation.");
+      if (!Array.isArray(records) || records.length > 50000) throw new RangeError("Aggregation requires at most 50000 records.");
+      if (typeof field !== "string" || !field.trim() || field.length > 100) throw new TypeError("A valid aggregation field is required.");
+      return queues.heavyTasks.add(operation, { records, field, requestedBy }, { attempts: 2, backoff: { type: "exponential", delay: 1500 } });
+    },
     async getHealth() {
       const entries = await Promise.all(Object.entries(queues).map(async ([key, queue]) => {
         const counts = await queue.getJobCounts("wait", "active", "delayed", "failed", "completed", "paused");
