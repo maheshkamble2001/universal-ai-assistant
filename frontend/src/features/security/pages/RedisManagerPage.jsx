@@ -29,6 +29,9 @@ function Metric({ label, value, hint }) {
 
 export default function RedisManagerPage() {
   const [health, setHealth] = useState(null);
+  const [queueHealth, setQueueHealth] = useState(null);
+  const [queueError, setQueueError] = useState("");
+  const [queueLoading, setQueueLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -46,12 +49,26 @@ export default function RedisManagerPage() {
     }
   }, []);
 
-  useEffect(() => { loadHealth(); }, [loadHealth]);
+  const loadQueueHealth = useCallback(async () => {
+    setQueueLoading(true);
+    setQueueError("");
+    try {
+      const result = await apiRequest("/admin/infrastructure/queues");
+      if (!result?.success || !result.data) throw new Error(result?.message || "Unable to load queue metrics.");
+      setQueueHealth(result.data);
+    } catch (err) {
+      setQueueError(err.message || "Queue metrics are unavailable.");
+    } finally {
+      setQueueLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadHealth(); loadQueueHealth(); }, [loadHealth, loadQueueHealth]);
 
   const connected = health?.status === "CONNECTED";
   return (
     <AdminPageContainer>
-      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={loadHealth} disabled={loading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
+      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={() => { loadHealth(); loadQueueHealth(); }} disabled={loading || queueLoading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
       {error && <ErrorState message={error} onRetry={loadHealth} />}
       {loading ? <LoadingState message="Collecting Redis metrics..." /> : health ? (
         <>
@@ -74,11 +91,29 @@ export default function RedisManagerPage() {
             {!health.keyspace?.length ? <p className="p-6 text-sm text-muted-foreground">No keyspace information is currently available.</p> : <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr><th className="px-5 py-3">Database</th><th className="px-5 py-3">Keys</th><th className="px-5 py-3">Expires</th><th className="px-5 py-3">Average TTL</th></tr></thead><tbody className="divide-y divide-border">{health.keyspace.map((entry) => <tr key={entry.database}><td className="px-5 py-3 font-medium text-foreground">{entry.database}</td><td className="px-5 py-3 tabular-nums text-foreground">{entry.keys ?? "—"}</td><td className="px-5 py-3 tabular-nums text-foreground">{entry.expires ?? "—"}</td><td className="px-5 py-3 tabular-nums text-foreground">{entry.avg_ttl == null ? "—" : `${entry.avg_ttl} ms`}</td></tr>)}</tbody></table></div>}
           </section>
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-5">
+              <div><h2 className="font-semibold text-foreground">Background queues</h2><p className="mt-1 text-sm text-muted-foreground">BullMQ job counts for export and heavy-task queues.</p></div>
+              <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${queueHealth?.status === "CONNECTED" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{queueLoading ? "CHECKING" : queueHealth?.status || "UNAVAILABLE"}</span>
+            </div>
+            {queueError ? <p className="p-5 text-sm text-amber-700 dark:text-amber-300">{queueError}</p> : null}
+            {queueHealth?.message ? <p className="p-5 text-sm text-muted-foreground">{queueHealth.message}</p> : null}
+            {queueHealth?.queues && Object.keys(queueHealth.queues).length ? <div className="grid gap-3 p-5 md:grid-cols-2">
+              {Object.entries(queueHealth.queues).map(([key, queue]) => <article key={key} className="rounded-xl border border-border bg-background p-4">
+                <h3 className="font-semibold capitalize text-foreground">{key.replace(/([A-Z])/g, " $1")}</h3>
+                <p className="mt-1 break-all text-xs text-muted-foreground">{queue.name}</p>
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {["wait", "active", "delayed", "failed", "completed", "paused"].map((state) => <div key={state} className="rounded-lg bg-muted/60 p-3"><p className="text-xs capitalize text-muted-foreground">{state}</p><p className="mt-1 text-xl font-semibold tabular-nums text-foreground">{queue.counts?.[state] ?? 0}</p></div>)}
+                </div>
+              </article>)}
+            </div> : !queueError && !queueLoading ? <p className="p-5 text-sm text-muted-foreground">No queue runtime metrics are currently available.</p> : null}
+            <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">Snapshot: {queueHealth?.checkedAt ? new Date(queueHealth.checkedAt).toLocaleString() : "Not available"}. This page is read-only; jobs cannot be deleted or retried from this monitor.</p>
+          </section>
             <h2 className="font-semibold text-foreground">Redis responsibilities</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {["Authentication session store", "Encrypted transport sessions", "Application cache", "Background queues and workers"].map((label) => <div key={label} className="rounded-xl border border-border bg-background p-3 text-sm font-medium text-foreground">{label}</div>)}
             </div>
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">This screen currently reports server health and keyspace metrics. Queue depth, worker status, cache hit ratio and session-level controls will be connected when their runtime services expose safe management contracts.</p>
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">Queue metrics are provided by BullMQ. Worker process health, cache hit ratio and session-level controls will be connected when their runtime services expose safe management contracts.</p>
           </section>
         </>
       ) : null}
