@@ -22,6 +22,8 @@ export function createSequelizeAuthSessionRepository({AuthSession}={}) {
       return AuthSession.count({ where: { is_active: 1 } });
     },
 
+    async countActive() { return AuthSession.count({ where: { is_active: 1 } }); },
+
     async listActiveForUser(userId) {
       return AuthSession.findAll({
         where: { user_id: userId, is_active: 1 },
