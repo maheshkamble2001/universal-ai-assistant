@@ -7,7 +7,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 let activeSession = null;
 let sessionPromise = null;
-let encryptionUnavailable = false;
+let encryptionEnabledPromise = null;
 
 function encodeBase64Url(bytes) {
   let binary = "";
@@ -21,6 +21,24 @@ function decodeBase64Url(value) {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
+async function isEncryptionEnabled() {
+  if (!encryptionEnabledPromise) {
+    encryptionEnabledPromise = fetch(`${API_BASE_URL}/health`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    }).then(async (response) => {
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result || typeof result.encryptionEnabled !== "boolean") {
+        // The legacy backend has no centralized transport capability flag.
+        if (response.ok && result?.success === true) return false;
+        throw new Error(result?.message || "Unable to determine API encryption capability.");
+      }
+      return result.encryptionEnabled;
+    });
+  }
+  return encryptionEnabledPromise;
+}
+
 async function createSession() {
   const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   const clientPublicKey = encodeBase64Url(new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey)));
@@ -29,10 +47,6 @@ async function createSession() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ clientPublicKey }),
   });
-  if (response.status === 404) {
-    encryptionUnavailable = true;
-    return null;
-  }
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.success || !result?.data?.sessionId || !result?.data?.serverPublicKey || !result?.data?.salt) {
     const error = new Error(result?.message || "Unable to establish an encrypted API session.");
@@ -50,7 +64,7 @@ async function createSession() {
 }
 
 async function getSession() {
-  if (encryptionUnavailable) return null;
+  if (!(await isEncryptionEnabled())) return null;
   if (activeSession && activeSession.expiresAt > Date.now()) return activeSession;
   if (!sessionPromise) {
     sessionPromise = createSession().then((session) => {
@@ -136,5 +150,4 @@ export async function secureApiRequest(endpoint, options = {}) {
 export function resetSecureTransportSession() {
   activeSession = null;
   sessionPromise = null;
-  encryptionUnavailable = false;
 }
