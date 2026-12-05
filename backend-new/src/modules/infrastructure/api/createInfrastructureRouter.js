@@ -10,7 +10,7 @@ function parseInfo(info) {
   return result;
 }
 function numeric(value) { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : null; }
-export function createInfrastructureRouter({ authenticate, redis, config, queueManager = null, cacheService = null } = {}) {
+export function createInfrastructureRouter({ authenticate, redis, config, queueManager = null, cacheService = null, workerManager = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router(), masterAdmin = createMasterAdminMiddleware();
   router.get("/security", authenticate, masterAdmin, (_req, res) => res.json({ success: true, data: {
@@ -37,6 +37,30 @@ export function createInfrastructureRouter({ authenticate, redis, config, queueM
     } catch {
       return res.json({ success: true, data: { status: "DEGRADED", metrics: null, checkedAt: new Date().toISOString() } });
     }
+  });
+  router.get("/workers", authenticate, masterAdmin, async (_req, res) => {
+    if (!workerManager) return res.json({ success: true, data: { status: "DISCONNECTED", workers: {}, checkedAt: new Date().toISOString() } });
+    try { return res.json({ success: true, data: await workerManager.getHealth() }); }
+    catch { return res.json({ success: true, data: { status: "DEGRADED", workers: {}, checkedAt: new Date().toISOString() } }); }
+  });
+  router.post("/queues/exports", authenticate, masterAdmin, async (req, res) => {
+    if (!queueManager) return res.status(503).json({ success: false, message: "Queue service is unavailable." });
+    const { format, records, columns } = req.body || {};
+    if (!["json", "csv"].includes(format) || !Array.isArray(records) || records.length > 10000) return res.status(400).json({ success: false, message: "Provide json or csv format and no more than 10000 records." });
+    if (columns !== undefined && (!Array.isArray(columns) || columns.length > 100 || columns.some((item) => typeof item !== "string" || item.length > 100))) return res.status(400).json({ success: false, message: "Columns must be an array of up to 100 short names." });
+    try {
+      const job = await queueManager.enqueueExport({ format, records, columns, requestedBy: req.user?.id ?? null });
+      return res.status(202).json({ success: true, data: { jobId: String(job.id), queue: "exports", state: "queued" } });
+    } catch { return res.status(503).json({ success: false, message: "Unable to queue export job." }); }
+  });
+  router.post("/queues/aggregate", authenticate, masterAdmin, async (req, res) => {
+    if (!queueManager) return res.status(503).json({ success: false, message: "Queue service is unavailable." });
+    const { records, field } = req.body || {};
+    if (!Array.isArray(records) || records.length > 50000 || typeof field !== "string" || !field.trim() || field.length > 100) return res.status(400).json({ success: false, message: "Provide a field and no more than 50000 records." });
+    try {
+      const job = await queueManager.enqueueHeavyTask({ operation: "aggregate-counts", records, field, requestedBy: req.user?.id ?? null });
+      return res.status(202).json({ success: true, data: { jobId: String(job.id), queue: "heavyTasks", state: "queued" } });
+    } catch { return res.status(503).json({ success: false, message: "Unable to queue aggregation job." }); }
   });
   router.get("/queues", authenticate, masterAdmin, async (_req, res) => {
     if (!queueManager) return res.json({ success: true, data: { status: "DISCONNECTED", queues: {}, message: "Queue monitoring is unavailable because Redis queue runtime is not configured.", checkedAt: new Date().toISOString() } });
