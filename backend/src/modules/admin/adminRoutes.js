@@ -37,6 +37,7 @@ import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiS
 import { scanAllProviderSetups, scanProviderSetupById } from "../ai/provider-setups/providerSetupScannerRegistry.js";
 import { testProviderSetupConnection, PROVIDER_SETUP_LIVE_TEST_IDS } from "../ai/provider-setups/providerSetupLiveTest.js";
 import { getStorageOverview } from "../storage/storageDashboardService.js";
+import { getRedisHealthSnapshot } from "../../services/redisHealthService.js";
 
 const router = express.Router();
 
@@ -51,6 +52,44 @@ const knowledgeUrlImportLimiter = rateLimit({
 
 // All routes require authentication.
 router.use(authMiddleware, requireMasterAdmin);
+
+// Infrastructure monitoring. Redis remains optional for the legacy API runtime.
+router.get(
+  "/infrastructure/redis",
+  requirePermission("users.read"),
+  async (req, res, next) => {
+    try {
+      return res.status(200).json({
+        success: true,
+        message: "Redis infrastructure status retrieved successfully.",
+        data: await getRedisHealthSnapshot(),
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
+
+// The legacy backend retains its existing encrypted chat transport.
+// The global transport-encryption policy is exposed separately from its existing chat session flow.
+router.get(
+  "/infrastructure/security",
+  requirePermission("users.read"),
+  (req, res) => {
+    const enabled = String(process.env.ENCRYPTION_ENABLED || "false").trim().toLowerCase() === "true";
+    return res.status(200).json({
+      success: true,
+      data: {
+        transportEncryptionEnabled: enabled,
+        keyExchange: "ECDH P-256",
+        keyDerivation: "HKDF-SHA-256",
+        payloadCipher: "AES-256-GCM",
+        sessionTtlSeconds: 300,
+        scope: "Legacy encrypted chat endpoint",
+      },
+    });
+  }
+);
 
 // Master Admin dashboard
 router.get(
