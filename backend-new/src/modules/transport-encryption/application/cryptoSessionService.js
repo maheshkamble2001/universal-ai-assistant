@@ -9,6 +9,7 @@ export function createCryptoSessionService({sessionStore}){
         return {...session,serverPublicKey:material.serverPublicKey,salt:material.salt,algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM"};
       } finally {material.sessionKey.fill(0);}
     },
-    getSessionKey:id=>sessionStore.getKey(id)
+    getSessionKey:id=>sessionStore.getKey(id),
+    getStats:()=>sessionStore.getStats()
   });
 }
