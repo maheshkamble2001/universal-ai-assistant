@@ -178,21 +178,22 @@ async function sendRequest(endpoint, options, method, token, session) {
   if (session) headers[SESSION_HEADER] = session.id;
 
   let body;
-  if (options.body !== undefined && !['GET', 'HEAD'].includes(method)) {
-    if (isFormData(options.body)) {
+  if (!['GET', 'HEAD'].includes(method) && (options.body !== undefined || session)) {
+    const requestBody = options.body === undefined ? {} : options.body;
+    if (isFormData(requestBody)) {
       if (session) {
         throw new Error('File uploads are not supported by the encrypted JSON transport yet.');
       }
       delete headers['Content-Type'];
-      body = options.body;
+      body = requestBody;
     } else if (session) {
       headers['Content-Type'] = 'application/json';
-      body = JSON.stringify(await encryptPayload(options.body, session.key));
-    } else if (typeof options.body === 'string' || options.body instanceof Blob) {
-      body = options.body;
+      body = JSON.stringify(await encryptPayload(requestBody, session.key));
+    } else if (typeof requestBody === 'string' || requestBody instanceof Blob) {
+      body = requestBody;
     } else {
       headers['Content-Type'] = headers['Content-Type'] || 'application/json';
-      body = JSON.stringify(options.body);
+      body = JSON.stringify(requestBody);
     }
   }
 
@@ -206,7 +207,13 @@ async function sendRequest(endpoint, options, method, token, session) {
   let result = null;
   if (contentType.includes('application/json')) {
     result = await response.json().catch(() => null);
-    if (session && result?.version === 1) result = await decryptPayload(result, session.key);
+    if (session && result?.version === 1) {
+      result = await decryptPayload(result, session.key);
+    } else if (session && result?.code !== SESSION_REQUIRED_CODE) {
+      throw new Error('The server returned an unencrypted API response while encryption is enabled.');
+    }
+  } else if (session) {
+    throw new Error('The server returned a non-JSON response while encryption is enabled.');
   }
   return { response, result };
 }
