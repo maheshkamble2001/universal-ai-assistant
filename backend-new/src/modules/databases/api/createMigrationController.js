@@ -3,7 +3,7 @@ import {executeMigrationPlan} from "../migrations/migrationExecutor.js";
 import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
 const ALLOWED_DATABASES=new Set(["neon","prisma","supabase"]);
 function fail(res,status,message,code,details){return res.status(status).json({success:false,message,code,...(details?{details}:{})});}
-function writeSse(res,event,payload){if(res.destroyed||res.writableEnded)return;res.write("event: "+event+"\\ndata: "+JSON.stringify(payload)+"\\n\\n");}
+function writeSse(res,event,payload){if(res.destroyed||res.writableEnded)return;res.write("event: "+event+"\ndata: "+JSON.stringify(payload)+"\n\n");}
 function startSse(res){res.status(200);res.set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});res.flushHeaders?.();}
 async function inspect(sequelize){
  const [tableRows]=await sequelize.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name <> 'SequelizeMeta' ORDER BY table_name");
