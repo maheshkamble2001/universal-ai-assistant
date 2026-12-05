@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { authenticateMasterAdmin } from "../api/authApi";
+import { resetSecureTransportSession } from "../../../lib/secureTransport.js";
 
 export default function useMasterAdminLogin() {
   const [loading, setLoading] = useState(false);
@@ -8,6 +9,7 @@ export default function useMasterAdminLogin() {
   async function login(email, password) {
     setError("");
     setLoading(true);
+    resetSecureTransportSession();
     sessionStorage.removeItem("accessToken");
     sessionStorage.removeItem("user");
 
@@ -19,6 +21,7 @@ export default function useMasterAdminLogin() {
     } catch (err) {
       sessionStorage.removeItem("accessToken");
       sessionStorage.removeItem("user");
+      resetSecureTransportSession();
       setError(err.message || "Something went wrong during login.");
       return false;
     } finally {
