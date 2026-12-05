@@ -59,6 +59,6 @@ test("rolls back destination writes if the read snapshot cannot commit",async()=
  const {source,target,state}=setup({failSourceCommit:true});
  await assert.rejects(executeMigrationPlan({source,target,plan,batchSize:2}),error=>error.code==="SOURCE_COMMIT_FAILED"&&error.migrationReport.rolledBack===true);
  assert.equal(state.sourceTransactions,1);
- assert.equal(state.rolledBack,true);
+ assert.equal(state.sourceRolledBack,true);assert.equal(state.rolledBack,true);
  assert.equal(state.inserted.length,0);
 });
