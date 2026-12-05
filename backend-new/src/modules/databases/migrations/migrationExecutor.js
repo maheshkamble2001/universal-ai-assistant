@@ -2,7 +2,7 @@ import {buildSequelizeTableDefinition} from "./migrationSchemaBuilder.js";
 const DEFAULT_BATCH_SIZE=500,MAX_BATCH_SIZE=2000;
 function fail(message,code,details){throw Object.assign(new Error(message),{code,details});}
 function quote(sequelize,name){if(typeof name!=="string"||!name||name.length>128||name.includes("\0"))fail("Unsafe SQL identifier.","MIGRATION_IDENTIFIER_INVALID");return sequelize.getQueryInterface().queryGenerator.quoteIdentifier(name);}
-async function countRows(sequelize,table){const [rows]=await sequelize.query("SELECT COUNT(*) AS row_count FROM "+quote(sequelize,table));return Number(rows?.[0]?.row_count??0);}
+async function countRows(sequelize,table,transaction){const [rows]=await sequelize.query("SELECT COUNT(*) AS row_count FROM "+quote(sequelize,table),{transaction});return Number(rows?.[0]?.row_count??0);}
 async function readBatch(source,table,primaryKey,limit,offset){const order=" ORDER BY "+primaryKey.map(name=>quote(source,name)).join(", "),sql="SELECT * FROM "+quote(source,table)+order+" LIMIT :limit OFFSET :offset";const [rows]=await source.query(sql,{replacements:{limit,offset}});return rows;}
 export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT_BATCH_SIZE,onProgress=()=>{}}={}){
  if(!source||!target||!plan)fail("Source, destination and migration plan are required.","MIGRATION_EXECUTION_INPUT_REQUIRED");
@@ -24,7 +24,7 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     }else if(table.missingTargetColumns.length){
      fail("Existing destination table is missing mapped columns; automatic ALTER is disabled.","MIGRATION_DESTINATION_SCHEMA_MISMATCH",{table:tableName,missingSourceColumns:table.missingTargetColumns});
     }
-    const existing=await countRows(target,tableName);if(existing>0)fail("Destination table already contains data; no rows were overwritten.","MIGRATION_DESTINATION_NOT_EMPTY",{table:tableName,rowCount:existing});
+    const existing=await countRows(target,tableName,transaction);if(existing>0)fail("Destination table already contains data; no rows were overwritten.","MIGRATION_DESTINATION_NOT_EMPTY",{table:tableName,rowCount:existing});
     const targetColumns=table.columns.map(column=>({name:column.target,nullable:table.destinationExists?column.nullable:column.sourceNullable,defaultValue:table.destinationExists?column.defaultValue:column.sourceDefaultValue}));
     const mappings=table.columns.map(column=>({source:column.source,target:column.target,transform:column.transform||"IDENTITY",...(Object.hasOwn(column,"defaultValue")?{defaultValue:column.defaultValue}:{})}));
     let offset=0,read=0,inserted=0;
