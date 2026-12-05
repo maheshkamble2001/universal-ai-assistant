@@ -7,7 +7,7 @@ async function inspect(sequelize){
  const [tableRows]=await sequelize.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name <> 'SequelizeMeta' ORDER BY table_name");
  const tables=[];
  for(const row of tableRows){
-  const [columns]=await sequelize.query("SELECT column_name AS name,data_type AS \"dataType\",is_nullable='YES' AS nullable,column_default AS \"defaultValue\" FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position",{bind:[row.table_name]});
+  const [columns]=await sequelize.query("SELECT column_name AS name,data_type AS \"dataType\",is_nullable='YES' AS nullable,column_default AS \"defaultValue\",is_identity AS \"isIdentity\",character_maximum_length AS \"characterLength\",numeric_precision AS \"numericPrecision\",numeric_scale AS \"numericScale\" FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position",{bind:[row.table_name]});
   const [keys]=await sequelize.query("SELECT kcu.column_name AS name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.table_schema=kcu.table_schema AND tc.table_name=kcu.table_name WHERE tc.constraint_type='PRIMARY KEY' AND tc.table_schema='public' AND tc.table_name=$1 ORDER BY kcu.ordinal_position",{bind:[row.table_name]});
   tables.push({name:row.table_name,columns,primaryKey:keys.map(key=>key.name)});
  }
