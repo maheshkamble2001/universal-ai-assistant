@@ -225,7 +225,7 @@ function createSessionLifecycleApp() {
     config: { encryptionEnabled: false, corsOrigins: [], jsonBodyLimit: "100kb", isProduction: false, logLevel: "silent" },
     logger: { debug() {}, error() {} },
     databaseRuntime: { statuses: () => [] },
-    identityRuntime: { router },
+    identityRuntime: { authenticate: authenticateLifecycle, router },
   });
 }
 
