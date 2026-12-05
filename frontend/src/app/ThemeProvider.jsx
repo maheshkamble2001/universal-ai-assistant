@@ -66,7 +66,7 @@ function readInitialSettings() {
     return {
       ...defaultAdminSettings,
       ...stored,
-      ...(migratingLegacySettings || migratingOldPurpleDefault ? designPalettes[designId] : {}),
+      ...(migratingLegacySettings ? designPalettes[designId] : migratingOldPurpleDefault ? { primary: designPalettes.futuristic.primary, accent: designPalettes.futuristic.accent, background: designPalettes.futuristic.background, card: designPalettes.futuristic.card, border: designPalettes.futuristic.border } : {}),
       projectDesign: designId,
       designStyle: designId,
       theme: migratingLegacySettings ? designPalettes[designId].theme : (stored.theme || theme || defaultAdminSettings.theme),
