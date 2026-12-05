@@ -1,12 +1,14 @@
 import { Router } from "express";
 import { createPermissionMiddleware } from "../../authorization/api/createPermissionMiddleware.js";
+import { createMasterAdminMiddleware } from "../../authorization/api/createMasterAdminMiddleware.js";
 
 export function createAdminUsersRouter({ authenticate, authorizationService, identityController } = {}) {
   if (typeof authenticate !== "function" || !authorizationService || typeof identityController?.listAdminUsers !== "function") {
     throw new TypeError("Authentication, authorization and identity controller dependencies are required.");
   }
   const router = Router();
+  const requireMasterAdmin = createMasterAdminMiddleware();
   const requirePermission = createPermissionMiddleware({ authorizationService });
-  router.get("/users", authenticate, requirePermission("users.read"), identityController.listAdminUsers);
+  router.get("/users", authenticate, requireMasterAdmin, requirePermission("users.read"), identityController.listAdminUsers);
   return router;
 }
