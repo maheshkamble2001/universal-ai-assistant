@@ -33,10 +33,15 @@ async function authenticatedRequest(endpoint, { token, method = "GET", body } = 
     throw createApiError("Please log in to continue.", { status: 401, code: "AUTHENTICATION_REQUIRED" });
   }
 
-  return ensureSuccess(
-    await secureApiRequest(endpoint, { token, method, body }),
-    "Unable to complete the account request.",
-  );
+  try {
+    return ensureSuccess(
+      await secureApiRequest(endpoint, { token, method, body }),
+      "Unable to complete the account request.",
+    );
+  } catch (error) {
+    if (error?.status === 401) clearLocalAuthentication();
+    throw error;
+  }
 }
 
 export async function authenticateMasterAdmin(email, password) {
@@ -90,8 +95,7 @@ export async function logoutCurrentSession(token = sessionStorage.getItem("acces
 
 export async function getActiveSessions(token = sessionStorage.getItem("accessToken")) {
   const result = await authenticatedRequest("/auth/sessions", { token });
-  const sessions = result.data?.sessions ?? result.data;
-  return Array.isArray(sessions) ? sessions : [];
+  return Array.isArray(result.data) ? result.data : [];
 }
 
 export async function revokeOtherSessions(token = sessionStorage.getItem("accessToken")) {
