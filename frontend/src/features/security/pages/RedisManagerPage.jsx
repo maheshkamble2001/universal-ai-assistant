@@ -38,6 +38,9 @@ export default function RedisManagerPage() {
   const [workerHealth, setWorkerHealth] = useState(null);
   const [workerError, setWorkerError] = useState("");
   const [workerLoading, setWorkerLoading] = useState(false);
+  const [recentJobs, setRecentJobs] = useState([]);
+  const [jobsError, setJobsError] = useState("");
+  const [jobsLoading, setJobsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -87,12 +90,21 @@ export default function RedisManagerPage() {
     } catch (err) { setWorkerError(err.message || "Worker status is unavailable."); }
     finally { setWorkerLoading(false); }
   }, []);
-  useEffect(() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); }, [loadHealth, loadQueueHealth, loadCacheHealth, loadWorkerHealth]);
+  const loadRecentJobs = useCallback(async () => {
+    setJobsLoading(true); setJobsError("");
+    try {
+      const result = await apiRequest("/admin/infrastructure/jobs?limit=20");
+      if (!result?.success || !Array.isArray(result.data?.jobs)) throw new Error(result?.message || "Unable to load recent jobs.");
+      setRecentJobs(result.data.jobs);
+    } catch (err) { setJobsError(err.message || "Recent job history is unavailable."); }
+    finally { setJobsLoading(false); }
+  }, []);
+  useEffect(() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); loadRecentJobs(); }, [loadHealth, loadQueueHealth, loadCacheHealth, loadWorkerHealth, loadRecentJobs]);
 
   const connected = health?.status === "CONNECTED";
   return (
     <AdminPageContainer>
-      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); }} disabled={loading || queueLoading || cacheLoading || workerLoading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
+      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); loadRecentJobs(); }} disabled={loading || queueLoading || cacheLoading || workerLoading || jobsLoading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
       {error && <ErrorState message={error} onRetry={loadHealth} />}
       {loading ? <LoadingState message="Collecting Redis metrics..." /> : health ? (
         <>
@@ -137,6 +149,13 @@ export default function RedisManagerPage() {
             {workerError ? <p className="p-5 text-sm text-amber-700 dark:text-amber-300">{workerError}</p> : null}
             {workerHealth?.workers && Object.keys(workerHealth.workers).length ? <div className="grid gap-3 p-5 md:grid-cols-2">{Object.entries(workerHealth.workers).map(([key, worker]) => <article key={key} className="rounded-xl border border-border bg-background p-4"><h3 className="font-semibold capitalize text-foreground">{key.replace(/([A-Z])/g, " $1")}</h3><p className="mt-2 text-sm text-muted-foreground">{worker.name}</p><div className="mt-4 grid grid-cols-2 gap-3"><Metric label="Running" value={worker.running ? "Yes" : "No"} /><Metric label="Concurrency" value={worker.concurrency} /><Metric label="Paused" value={worker.paused ? "Yes" : "No"} /><Metric label="Closing" value={worker.closing ? "Yes" : "No"} /></div></article>)}</div> : !workerError && !workerLoading ? <p className="p-5 text-sm text-muted-foreground">Worker process metrics are not available.</p> : null}
             <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">Worker status is read-only. Job payloads and session data are not exposed.</p>
+          </section>
+          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5"><div><h2 className="font-semibold text-foreground">Recent background jobs</h2><p className="mt-1 text-sm text-muted-foreground">Latest 20 jobs across export and heavy-task queues.</p></div><button type="button" onClick={loadRecentJobs} disabled={jobsLoading} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50">{jobsLoading ? "Refreshing..." : "Refresh jobs"}</button></div>
+            {jobsError ? <p className="p-5 text-sm text-amber-700 dark:text-amber-300">{jobsError}</p> : null}
+            {!jobsError && !recentJobs.length && !jobsLoading ? <p className="p-5 text-sm text-muted-foreground">No recent background jobs.</p> : null}
+            {recentJobs.length ? <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr><th className="px-5 py-3">Job</th><th className="px-5 py-3">Queue</th><th className="px-5 py-3">State</th><th className="px-5 py-3">Progress</th><th className="px-5 py-3">Attempts</th><th className="px-5 py-3">Created</th></tr></thead><tbody className="divide-y divide-border">{recentJobs.map(job => <tr key={`${job.queue}-${job.id}`}><td className="px-5 py-3"><p className="font-medium text-foreground">{job.name}</p><p className="text-xs text-muted-foreground">{job.id}</p>{job.failedReason ? <p className="mt-1 max-w-xs text-xs text-red-600 dark:text-red-400">{job.failedReason}</p> : null}</td><td className="px-5 py-3 text-foreground">{job.queue}</td><td className="px-5 py-3"><span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold capitalize text-foreground">{job.state}</span></td><td className="px-5 py-3 tabular-nums text-foreground">{job.progress == null ? "—" : `${job.progress}%`}</td><td className="px-5 py-3 tabular-nums text-foreground">{job.attemptsMade}</td><td className="px-5 py-3 text-xs text-muted-foreground">{job.timestamp ? new Date(job.timestamp).toLocaleString() : "—"}</td></tr>)}</tbody></table></div> : null}
+            <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">Only job metadata is displayed; job input and result payloads are intentionally hidden.</p>
           </section>
 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
             <h2 className="font-semibold text-foreground">Redis responsibilities</h2>
