@@ -37,7 +37,7 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
    if(typeof sessionRepository.revokeOthers!=="function")throw new Error("Session revocation is not supported by this repository.");
    const now=clock().toISOString();
    const ids=await sessionRepository.revokeOthers(userId,currentSessionId,now);
-   await Promise.all(ids.map(id=>sessionStore.remove(id)));
+   // Database revocation is authoritative; Redis cleanup is best-effort.\n   await Promise.allSettled(ids.map(id=>sessionStore.remove(id)));
    return {revokedCount:ids.length};
   }
  });
