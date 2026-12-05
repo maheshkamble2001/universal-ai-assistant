@@ -41,6 +41,16 @@ export function createRedisCryptoSessionStore({redis,prefix="crypto:session:",ma
         return key.length===32&&key.toString("base64url")===encoded?key:null;
       } catch{return null;}
     },
+    async getStats(){
+      const now=Date.now();
+      await redis.zremrangebyscore(indexKey,"-inf",now);
+      return {
+        activeSessions:await redis.zcard(indexKey),
+        maximumSessions:maxSessions,
+        ttlLimitMs:CRYPTO_SESSION_TTL_MS,
+        checkedAt:new Date().toISOString()
+      };
+    },
     async delete(id){
       if(typeof id!=="string"||!id) return false;
       const removed=await redis.del(prefix+id);
