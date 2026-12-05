@@ -36,5 +36,16 @@ export function createIdentityRuntime({ neon, redis, jwtSecret, sessionTtlSecond
     models, userService, authService, authenticate, authorizationService,
     router: identityRouter, authorizationRouter, adminUsersRouter,
     adminWorkspacesRouter: workspaceRuntime.router, workspaceRuntime,
+    getSessionStats: async () => {
+      const [databaseActiveSessions, redisStats] = await Promise.all([
+        sessionRepository.countActive(),
+        sessionStore.getStats(),
+      ]);
+      return {
+        databaseActiveSessions,
+        redisActiveSessions: redisStats.activeRedisSessions,
+        checkedAt: new Date().toISOString(),
+      };
+    },
   });
 }
