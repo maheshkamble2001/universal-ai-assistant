@@ -4,13 +4,14 @@ import {createTransportEncryption} from "../modules/transport-encryption/index.j
 import {createApprovalRuntime} from "../modules/approvals/infrastructure/createApprovalRuntime.js";
 import {createMigrationRouter} from "../modules/databases/api/createMigrationRouter.js";
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
+
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
- const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext});
+ const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
  api.post("/crypto/session",encryption.sessionHandler);
  api.get(HEALTH_PATH,(_req,res)=>res.status(200).json({success:true,mode:"parallel-scaffold",encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime),databases:databaseRuntime?.statuses?.()||[],timestamp:new Date().toISOString()}));
  api.use(encryption.middleware);
  if(config.encryptionTestEnabled&&config.encryptionEnabled){
-  api.post("/crypto/test",(req,res)=>res.status(200).json({success:true,data:{backendRequestDecryptionSuccessful:true,backendReceivedMessage:typeof req.body?.message==="string"?req.body.message:null,test: req.body?.test===true,algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM",checkedAt:new Date().toISOString()}}));
+  api.post("/crypto/test",(req,res)=>res.status(200).json({success:true,data:{backendRequestDecryptionSuccessful:true,backendReceivedMessage:typeof req.body?.message==="string"?req.body.message:null,test:req.body?.test===true,algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM",checkedAt:new Date().toISOString()}}));
  }
  if(identityRuntime){
   try{
