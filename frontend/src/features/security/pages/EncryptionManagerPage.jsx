@@ -36,13 +36,13 @@ export default function EncryptionManagerPage() {
 
   return (
     <AdminPageContainer>
-      <PageHeader title="Encryption Manager" description="Review the active API transport-encryption policy and cryptographic configuration." actions={<button type="button" onClick={loadPolicy} disabled={loading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh status</button>} />
+      <PageHeader title="Encryption Manager" description="Review the backend encryption policy and the cryptographic configuration used by encrypted chat." actions={<button type="button" onClick={loadPolicy} disabled={loading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh status</button>} />
       {error && <ErrorState message={error} onRetry={loadPolicy} />}
       {loading ? <LoadingState message="Reading encryption policy..." /> : policy ? (
         <>
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h2 className="text-base font-semibold text-foreground">Central request / response encryption</h2><p className="mt-1 text-sm text-muted-foreground">The setting is read from the backend environment. This page does not expose secrets or change runtime environment variables.</p></div>
+              <div><h2 className="text-base font-semibold text-foreground">Encrypted chat transport policy</h2><p className="mt-1 text-sm text-muted-foreground">The setting is read from the backend environment. Legacy backend encryption currently protects the encrypted chat endpoint; it does not mean every legacy REST endpoint is encrypted.</p></div>
               <Status enabled={policy.transportEncryptionEnabled} />
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -54,10 +54,10 @@ export default function EncryptionManagerPage() {
           </section>
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
             <h2 className="text-base font-semibold text-foreground">Configuration</h2>
-            <p className="mt-1 text-sm text-muted-foreground">To enable or disable transport encryption, update the backend environment variable and restart the backend service.</p>
+            <p className="mt-1 text-sm text-muted-foreground">To enable or disable the new backend transport policy, update ENCRYPTION_ENABLED in backend-new and restart that service. Legacy encrypted chat keeps its existing session-based encryption flow.</p>
             <div className="mt-4 rounded-xl border border-border bg-background p-4">
               <p className="font-mono text-sm text-foreground">ENCRYPTION_ENABLED={policy.transportEncryptionEnabled ? "true" : "false"}</p>
-              <p className="mt-2 text-xs leading-5 text-muted-foreground">When enabled, the new backend requires Redis for short-lived encrypted session keys. Keep the application behind HTTPS; payload encryption does not replace TLS.</p>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">The new backend requires Redis for short-lived encrypted session keys when enabled. Keep every deployment behind HTTPS; payload encryption does not replace TLS.</p>
             </div>
           </section>
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
