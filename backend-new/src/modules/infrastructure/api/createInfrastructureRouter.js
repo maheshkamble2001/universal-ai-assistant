@@ -10,7 +10,7 @@ function parseInfo(info) {
   return result;
 }
 function numeric(value) { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : null; }
-export function createInfrastructureRouter({ authenticate, redis, config, queueManager = null } = {}) {
+export function createInfrastructureRouter({ authenticate, redis, config, queueManager = null, cacheService = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router(), masterAdmin = createMasterAdminMiddleware();
   router.get("/security", authenticate, masterAdmin, (_req, res) => res.json({ success: true, data: {
@@ -26,6 +26,16 @@ export function createInfrastructureRouter({ authenticate, redis, config, queueM
       return res.json({ success: true, data: { status: ping === "PONG" ? "CONNECTED" : "DEGRADED", version: server.redis_version || null, mode: server.redis_mode || "standalone", uptimeSeconds: numeric(server.uptime_in_seconds), databaseSize: numeric(size), memoryUsedBytes: numeric(memory.used_memory), memoryPeakBytes: numeric(memory.used_memory_peak), connectedClients: numeric(clients.connected_clients), keyspace, checkedAt: new Date().toISOString() } });
     } catch {
       return res.json({ success: true, data: { status: "DEGRADED", databaseSize: null, memoryUsedBytes: null, connectedClients: null, uptimeSeconds: null, keyspace: [] } });
+    }
+  });
+  router.get("/cache", authenticate, masterAdmin, async (_req, res) => {
+    if (!redis || !cacheService) return res.json({ success: true, data: { status: "DISCONNECTED", metrics: null, checkedAt: new Date().toISOString() } });
+    try {
+      const [metrics, memoryInfo] = await Promise.all([cacheService.getStats(), redis.info("memory")]);
+      const memory = parseInfo(memoryInfo);
+      return res.json({ success: true, data: { status: "CONNECTED", metrics, memoryUsedBytes: numeric(memory.used_memory), checkedAt: new Date().toISOString() } });
+    } catch {
+      return res.json({ success: true, data: { status: "DEGRADED", metrics: null, checkedAt: new Date().toISOString() } });
     }
   });
   router.get("/queues", authenticate, masterAdmin, async (_req, res) => {
