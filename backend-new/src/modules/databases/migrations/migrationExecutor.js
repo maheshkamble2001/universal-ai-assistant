@@ -22,7 +22,7 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     if(!table.destinationExists){
      const definition=buildSequelizeTableDefinition({table});
      await target.getQueryInterface().createTable(tableName,definition,{transaction});
-     report.tables.push({table:tableName,schemaCreated:true,rowsRead:0,rowsInserted:0,destinationRowsBefore:0});
+     
     }else if(table.missingTargetColumns.length){
      fail("Existing destination table is missing mapped columns; automatic ALTER is disabled.","MIGRATION_DESTINATION_SCHEMA_MISMATCH",{table:tableName,missingSourceColumns:table.missingTargetColumns});
     }
