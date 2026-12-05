@@ -10,7 +10,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
  api.get(HEALTH_PATH,(_req,res)=>res.status(200).json({success:true,mode:"parallel-scaffold",encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime),databases:databaseRuntime?.statuses?.()||[],timestamp:new Date().toISOString()}));
  api.use(encryption.middleware);
  if(config.encryptionTestEnabled&&config.encryptionEnabled){
-  api.post("/crypto/test",(req,res)=>res.status(200).json({success:true,data:{encryptionSuccessful:true,decryptionSuccessful:true,roundTripSuccessful:true,receivedMessage:typeof req.body?.message==="string"?req.body.message:null,test: req.body?.test===true,algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM",checkedAt:new Date().toISOString()}}));
+  api.post("/crypto/test",(req,res)=>res.status(200).json({success:true,data:{backendRequestDecryptionSuccessful:true,backendReceivedMessage:typeof req.body?.message==="string"?req.body.message:null,test: req.body?.test===true,algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM",checkedAt:new Date().toISOString()}}));
  }
  if(identityRuntime){
   try{
