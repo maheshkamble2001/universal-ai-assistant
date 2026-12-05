@@ -1,4 +1,13 @@
-import "dotenv/config";
+import { config as loadDotEnv } from "dotenv";
+
+// Load the shared .env first, then let the active environment file override it.
+loadDotEnv({ path: ".env" });
+const activeEnvironment = process.env.NODE_ENV || "development";
+if (activeEnvironment === "development") {
+  loadDotEnv({ path: ".env.development", override: true });
+} else if (activeEnvironment === "production") {
+  loadDotEnv({ path: ".env.production", override: true });
+}
 import { createApp } from "./app/app.js";
 import { loadConfig } from "./core/config/env.js";
 import { createLogger } from "./core/logging/logger.js";
