@@ -1,0 +1,62 @@
+import {DataTypes,literal} from "sequelize";
+
+function fail(message,code,details){throw Object.assign(new Error(message),{code,details});}
+const INTEGER_TYPES=new Set(["smallint","integer","bigint"]);
+const TYPE_BUILDERS=Object.freeze({
+ "smallint":()=>DataTypes.SMALLINT,
+ "integer":()=>DataTypes.INTEGER,
+ "bigint":()=>DataTypes.BIGINT,
+ "real":()=>DataTypes.REAL,
+ "double precision":()=>DataTypes.DOUBLE,
+ "numeric":column=>column.sourceNumericPrecision?DataTypes.DECIMAL(column.sourceNumericPrecision,column.sourceNumericScale??0):DataTypes.DECIMAL,
+ "decimal":column=>column.sourceNumericPrecision?DataTypes.DECIMAL(column.sourceNumericPrecision,column.sourceNumericScale??0):DataTypes.DECIMAL,
+ "boolean":()=>DataTypes.BOOLEAN,
+ "text":()=>DataTypes.TEXT,
+ "character varying":column=>column.sourceCharacterLength?DataTypes.STRING(column.sourceCharacterLength):DataTypes.STRING,
+ "character":column=>column.sourceCharacterLength?DataTypes.CHAR(column.sourceCharacterLength):DataTypes.CHAR,
+ "uuid":()=>DataTypes.UUID,
+ "date":()=>DataTypes.DATEONLY,
+ "timestamp without time zone":()=>DataTypes.DATE,
+ "timestamp with time zone":()=>DataTypes.DATE,
+ "time without time zone":()=>DataTypes.TIME,
+ "time with time zone":()=>DataTypes.TIME,
+ "json":()=>DataTypes.JSON,
+ "jsonb":()=>DataTypes.JSONB,
+ "bytea":()=>DataTypes.BLOB
+});
+const AUTO_INCREMENT_DEFAULT=/^nextval\('[^']+'::regclass\)$/i;
+function parseDefault(column){
+ const raw=column.sourceDefaultValue;
+ if(raw==null||raw==="")return {};
+ const value=String(raw).trim();
+ if(AUTO_INCREMENT_DEFAULT.test(value))return {autoIncrement:true};
+ if(/^NULL(?:::.*)?$/i.test(value))return {};
+ if(/^(?:true|false)(?:::boolean)?$/i.test(value))return {defaultValue:value.replace(/::boolean$/i,"").toLowerCase()==="true"};
+ const numeric=value.match(/^(-?\d+(?:\.\d+)?)(?:::[a-zA-Z ]+)?$/);
+ if(numeric)return {defaultValue:Number(numeric[1])};
+ const string=value.match(/^'((?:[^']|'')*)'(?:::[a-zA-Z ]+)?$/);
+ if(string)return {defaultValue:string[1].replaceAll("''","'")};
+ if(/^(?:CURRENT_TIMESTAMP|now\(\))(?:\(\d+\))?$/i.test(value))return {defaultValue:DataTypes.NOW};
+ if(/^gen_random_uuid\(\)$/i.test(value))return {defaultValue:literal("gen_random_uuid()")};
+ fail("The source column has a default expression that cannot be safely reproduced.", "MIGRATION_DEFAULT_UNSUPPORTED",{column:column.source,defaultValue:value});
+}
+
+/** Converts inspected PostgreSQL metadata into a safe Sequelize createTable definition. */
+export function buildSequelizeTableDefinition({table,DataTypes:types=DataTypes}={}){
+ if(!table||typeof table.name!=="string"||!Array.isArray(table.columns)||table.columns.length===0)fail("A table with inspected source columns is required.","MIGRATION_SCHEMA_METADATA_REQUIRED");
+ if(!Array.isArray(table.sourcePrimaryKey)||table.sourcePrimaryKey.length===0)fail("A primary key is required before a destination table can be created.","MIGRATION_PRIMARY_KEY_REQUIRED",{table:table.name});
+ const definition={};
+ for(const column of table.columns){
+  if(!column||typeof column.target!=="string"||!column.target||Object.hasOwn(definition,column.target))fail("Invalid or duplicate destination column mapping.","MIGRATION_SCHEMA_COLUMN_INVALID",{table:table.name,column:column?.target});
+  const typeName=String(column.sourceType||"").toLowerCase();
+  const buildType=TYPE_BUILDERS[typeName];
+  if(!buildType)fail("The source column type is not supported for automatic schema creation.","MIGRATION_COLUMN_TYPE_UNSUPPORTED",{table:table.name,column:column.source,type:typeName});
+  const isPrimaryKey=table.sourcePrimaryKey.includes(column.source);
+  const defaults=parseDefault(column);
+  if(defaults.autoIncrement&&(!INTEGER_TYPES.has(typeName)||!isPrimaryKey))fail("Serial or identity columns must be integer primary keys.","MIGRATION_IDENTITY_UNSUPPORTED",{table:table.name,column:column.source,type:typeName});
+  const attribute={type:buildType({...column},types),allowNull:column.sourceNullable!==false,primaryKey:isPrimaryKey,...(defaults.autoIncrement?{autoIncrement:true}:{}),...(Object.hasOwn(defaults,"defaultValue")?{defaultValue:defaults.defaultValue}:{})};
+  definition[column.target]=attribute;
+ }
+ for(const key of table.sourcePrimaryKey)if(!table.columns.some(column=>column.source===key))fail("A primary-key column is missing from the selected column mappings.","MIGRATION_PRIMARY_KEY_MAPPING_MISSING",{table:table.name,column:key});
+ return definition;
+}
