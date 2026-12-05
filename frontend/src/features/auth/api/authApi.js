@@ -1,17 +1,36 @@
-import { secureApiRequest } from "../../../lib/secureTransport.js";
+import { secureApiRequest, resetSecureTransportSession } from "../../../lib/secureTransport.js";
+
+function createApiError(message, { data, status, code } = {}) {
+  const error = new Error(message);
+  if (data !== undefined) error.data = data;
+  if (status !== undefined) error.status = status;
+  if (code) error.code = code;
+  return error;
+}
 
 function ensureSuccess(result, fallbackMessage) {
   if (!result?.success) {
-    const error = new Error(result?.message || fallbackMessage);
-    error.data = result;
-    throw error;
+    throw createApiError(result?.message || fallbackMessage, {
+      data: result,
+      code: result?.code,
+    });
   }
   return result;
 }
 
+function getResponseUser(data) {
+  return data?.user ?? data?.profile ?? data;
+}
+
+function clearLocalAuthentication() {
+  sessionStorage.removeItem("accessToken");
+  sessionStorage.removeItem("user");
+  resetSecureTransportSession();
+}
+
 async function authenticatedRequest(endpoint, { token, method = "GET", body } = {}) {
   if (!token) {
-    throw new Error("Please log in to continue.");
+    throw createApiError("Please log in to continue.", { status: 401, code: "AUTHENTICATION_REQUIRED" });
   }
 
   return ensureSuccess(
@@ -21,30 +40,38 @@ async function authenticatedRequest(endpoint, { token, method = "GET", body } = 
 }
 
 export async function authenticateMasterAdmin(email, password) {
+  const normalizedEmail = typeof email === "string" ? email.trim() : "";
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    throw createApiError("Please enter a valid email address.", { status: 400, code: "VALIDATION_ERROR" });
+  }
+  if (typeof password !== "string" || password.length === 0) {
+    throw createApiError("Please enter your password.", { status: 400, code: "VALIDATION_ERROR" });
+  }
+
   const loginResult = ensureSuccess(
     await secureApiRequest("/auth/login", {
       method: "POST",
-      body: { email: email.trim(), password },
+      body: { email: normalizedEmail, password },
     }),
     "Login failed.",
   );
   const token = loginResult.data?.accessToken;
-
-  if (!token) {
-    throw new Error("The login response did not contain an access token.");
+  if (typeof token !== "string" || token.length < 16) {
+    throw createApiError("The login response did not contain a valid access token.", {
+      data: loginResult,
+      code: "INVALID_LOGIN_RESPONSE",
+    });
   }
 
-  // Verify the token against the protected profile endpoint.
+  // Confirm the issued token through the encrypted protected profile endpoint.
   const profileResult = await authenticatedRequest("/auth/me", { token });
-  const user = profileResult.data?.user ?? profileResult.data;
+  const user = getResponseUser(profileResult.data);
   const isMasterAdmin =
     user?.isMasterAdmin === true ||
     user?.isMasterAdmin === 1 ||
     user?.isMasterAdmin === "1";
-  const isMasterAdminRole = Number(user?.roleId) === 1;
-
-  if (!isMasterAdmin || !isMasterAdminRole) {
-    throw new Error("Master Admin access is required.");
+  if (!user || !isMasterAdmin || Number(user.roleId) !== 1) {
+    throw createApiError("Master Admin access is required.", { status: 403, code: "MASTER_ADMIN_REQUIRED" });
   }
 
   return { token, user };
@@ -52,16 +79,19 @@ export async function authenticateMasterAdmin(email, password) {
 
 export async function getCurrentUser(token = sessionStorage.getItem("accessToken")) {
   const result = await authenticatedRequest("/auth/me", { token });
-  return result.data?.user ?? result.data;
+  return getResponseUser(result.data);
 }
 
 export async function logoutCurrentSession(token = sessionStorage.getItem("accessToken")) {
-  return authenticatedRequest("/auth/logout", { token, method: "POST" });
+  const result = await authenticatedRequest("/auth/logout", { token, method: "POST" });
+  clearLocalAuthentication();
+  return result;
 }
 
 export async function getActiveSessions(token = sessionStorage.getItem("accessToken")) {
   const result = await authenticatedRequest("/auth/sessions", { token });
-  return Array.isArray(result.data) ? result.data : [];
+  const sessions = result.data?.sessions ?? result.data;
+  return Array.isArray(sessions) ? sessions : [];
 }
 
 export async function revokeOtherSessions(token = sessionStorage.getItem("accessToken")) {
