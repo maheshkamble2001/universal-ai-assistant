@@ -29,7 +29,7 @@ function parseDefault(column){
  const raw=column.sourceDefaultValue;
  if(raw==null||raw==="")return {};
  const value=String(raw).trim();
- if(AUTO_INCREMENT_DEFAULT.test(value))return {autoIncrement:true};
+ if(column.sourceIsIdentity===true||column.sourceIsIdentity==="YES"||AUTO_INCREMENT_DEFAULT.test(value))return {autoIncrement:true};
  if(/^NULL(?:::.*)?$/i.test(value))return {};
  if(/^(?:true|false)(?:::boolean)?$/i.test(value))return {defaultValue:value.replace(/::boolean$/i,"").toLowerCase()==="true"};
  const numeric=value.match(/^(-?\d+(?:\.\d+)?)(?:::[a-zA-Z ]+)?$/);
