@@ -32,7 +32,7 @@ test("stores, retrieves and revokes an encryption key in Redis with a bounded TT
 });
 
 test("rejects invalid keys and TTL values before writing to Redis",async()=>{
-  const redis=createRedisMock(),store=createRedisCryptoSessionStore({redis});
+  const redis=createRedisMock(),store=createRedisCryptoSessionStore({redis,masterKey:Buffer.alloc(32,4)});
   await assert.rejects(store.create(Buffer.alloc(16)),/32 bytes/);
   await assert.rejects(store.create(Buffer.alloc(32),0),/TTL/);
   await assert.rejects(store.create(Buffer.alloc(32),CRYPTO_SESSION_TTL_MS+1),/TTL/);
@@ -51,7 +51,7 @@ test("enforces the maximum active session count atomically",async()=>{
 test("rejects invalid maximum session configuration",()=>{
   const redis=createRedisMock();
   assert.throws(()=>createRedisCryptoSessionStore({redis,masterKey:Buffer.alloc(32,4),maxSessions:0}),/maxSessions/);
-  assert.throws(()=>createRedisCryptoSessionStore({redis,maxSessions:MAX_CRYPTO_SESSIONS+1}),/maxSessions/);
+  assert.throws(()=>createRedisCryptoSessionStore({redis,masterKey:Buffer.alloc(32,4),maxSessions:MAX_CRYPTO_SESSIONS+1}),/maxSessions/);
 });
 
 test("returns null for missing, malformed and invalid-length Redis records",async()=>{
