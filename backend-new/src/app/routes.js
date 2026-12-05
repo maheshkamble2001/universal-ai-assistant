@@ -3,7 +3,8 @@ import {API_PREFIX,HEALTH_PATH} from "../shared/constants/index.js";
 import {createTransportEncryption} from "../modules/transport-encryption/index.js";
 import {createApprovalRuntime} from "../modules/approvals/infrastructure/createApprovalRuntime.js";
 import {createMigrationRouter} from "../modules/databases/api/createMigrationRouter.js";
-export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null}){
+import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
+export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis});
  api.post("/crypto/session",encryption.sessionHandler);
  api.use(encryption.middleware);
@@ -19,6 +20,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    api.use("/approvals",(_req,res)=>res.status(503).json({success:false,message:"Approvals service is temporarily unavailable because Supabase is not connected."}));
   }
   api.use("/migrations",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
+  api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager}));
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
