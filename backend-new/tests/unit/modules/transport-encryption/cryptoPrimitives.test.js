@@ -55,3 +55,16 @@ test("ECDH session material rejects malformed and non-P-256 public keys",()=>{
   const encoded=publicKey.export({format:"der",type:"spki"}).toString("base64url");
   assert.throws(()=>createEcdhSessionMaterial(encoded),/P-256/);
 });
+
+test("decryptJson rejects an incorrect 32-byte key",()=>{
+  const encrypted=encryptJson({secret:"value"},Buffer.alloc(32,4));
+  assert.throws(()=>decryptJson(encrypted,Buffer.alloc(32,5)));
+});
+
+test("decryptJson rejects modified ciphertext",()=>{
+  const key=Buffer.alloc(32,6),encrypted=encryptJson({secret:"value"},key);
+  const ciphertext=Buffer.from(encrypted.ciphertext,"base64url");
+  ciphertext[0]^=1;
+  encrypted.ciphertext=ciphertext.toString("base64url");
+  assert.throws(()=>decryptJson(encrypted,key));
+});
