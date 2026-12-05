@@ -6,6 +6,7 @@ import { createRedisClient } from "./core/cache/createRedisClient.js";
 import { createDatabaseRuntime } from "./modules/databases/application/databaseRuntime.js";
 import { createIdentityRuntime } from "./modules/identity/infrastructure/createIdentityRuntime.js";
 import { createQueueManager } from "./core/queues/createQueueManager.js";
+import { createCacheService } from "./core/cache/createCacheService.js";
 
 async function start() {
   const config = loadConfig();
@@ -13,6 +14,7 @@ async function start() {
   let redisConnection = null;
   let identityRuntime = null;
   let queueManager = null;
+  let cacheService = null;
 
   const databaseRuntime = createDatabaseRuntime({ definitions: config.databaseConnections, logger });
   const databaseResults = await databaseRuntime.initialize();
