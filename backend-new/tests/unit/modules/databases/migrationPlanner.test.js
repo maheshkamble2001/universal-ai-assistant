@@ -15,3 +15,18 @@ test("includes source column metadata needed for safe destination schema creatio
  assert.equal(column.sourceNumericPrecision,32);
  assert.equal(column.sourceNumericScale,0);
 });
+
+test("preview exposes table actions, key metadata, schema warnings and a summary",()=>{
+ const plan=createMigrationPlan({source,target,sourceTables:[
+  {name:"users",primaryKey:["id"],columns:[{name:"id",dataType:"integer",nullable:false,isIdentity:"YES"},{name:"profile",dataType:"USER-DEFINED"}]},
+  {name:"sessions",primaryKey:["id"],columns:[{name:"id",dataType:"integer"}]}
+ ],targetTables:[{name:"sessions",columns:[{name:"id",dataType:"integer"}]}],selectedTables:["users","sessions"]});
+ const users=plan.tables.find(table=>table.name==="users");
+ const sessions=plan.tables.find(table=>table.name==="sessions");
+ assert.equal(users.action,"CREATE_TABLE");
+ assert.equal(users.columns[0].isPrimaryKey,true);
+ assert.equal(users.columns[0].isIdentity,true);
+ assert.equal(users.schemaWarnings[0].code,"MIGRATION_COLUMN_TYPE_UNSUPPORTED");
+ assert.equal(sessions.action,"EXISTS");
+ assert.deepEqual(plan.summary,{totalTables:2,tablesToCreate:1,existingTables:1,totalColumns:3,missingDestinationColumns:1,schemaErrors:1});
+});
