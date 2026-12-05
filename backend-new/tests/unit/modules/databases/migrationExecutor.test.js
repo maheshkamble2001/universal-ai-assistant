@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";import {executeMigrationPlan} from "../../../../src/modules/databases/migrations/migrationExecutor.js";
-function setup({existingRows=0,failOnInsert=false}={}){const state={inserted:[],transactions:0,rolledBack:false};const source={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name.replaceAll('"','""')+'"' } };},async query(sql,{replacements}){const rows=[{id:1,name:"A"},{id:2,name:"B"}].slice(replacements.offset,replacements.offset+replacements.limit);return [rows,{}];}};const target={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name+'"'},async bulkInsert(table,rows){if(failOnInsert&&table==="users")throw Object.assign(new Error("write failed"),{code:"WRITE_FAILED"});state.inserted.push({table,rows});}};},async query(){return [[{row_count:existingRows}],{}];},async transaction(fn){state.transactions++;const previous=state.inserted.length;try{return await fn({id:"tx"});}catch(error){state.rolledBack=true;state.inserted.length=previous;throw error;}}};return {source,target,state};}
+function setup({existingRows=0,failOnInsert=false}={}){const state={inserted:[],createdTables:[],transactions:0,rolledBack:false};const source={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name.replaceAll('"','""')+'"' } };},async query(sql,{replacements}){const rows=[{id:1,name:"A"},{id:2,name:"B"}].slice(replacements.offset,replacements.offset+replacements.limit);return [rows,{}];}};const target={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name+'"'},async bulkInsert(table,rows){if(failOnInsert&&table==="users")throw Object.assign(new Error("write failed"),{code:"WRITE_FAILED"});state.inserted.push({table,rows});},async createTable(table,definition){state.createdTables.push({table,definition});}};},async query(){return [[{row_count:existingRows}],{}];},async transaction(fn){state.transactions++;const previous=state.inserted.length;try{return await fn({id:"tx"});}catch(error){state.rolledBack=true;state.inserted.length=previous;throw error;}}};return {source,target,state};}
 const plan={source:{id:"neon"},target:{id:"supabase"},planId:"plan-1",planHash:"a".repeat(64),conflictPolicy:"FAIL_IF_EXISTS",orderedTables:["users"],tables:[{name:"users",destinationExists:true,missingTargetColumns:[],columns:[{source:"id",target:"id",nullable:false},{source:"name",target:"name",nullable:true}],sourcePrimaryKey:["id"]}]};
 test("copies rows in batches within one destination transaction",async()=>{const {source,target,state}=setup();const report=await executeMigrationPlan({source,target,plan,batchSize:1});assert.equal(report.status,"SUCCEEDED");assert.equal(report.totalRowsRead,2);assert.equal(state.transactions,1);assert.equal(state.inserted.length,2);});
 test("does not write into a populated destination with FAIL_IF_EXISTS",async()=>{const {source,target,state}=setup({existingRows:3});await assert.rejects(executeMigrationPlan({source,target,plan}),{code:"MIGRATION_DESTINATION_NOT_EMPTY"});assert.equal(state.inserted.length,0);});
@@ -7,3 +7,18 @@ test("rolls back the destination transaction on write failure",async()=>{const {
 test("rejects unsupported policy and invalid batch size",async()=>{const {source,target}=setup();await assert.rejects(executeMigrationPlan({source,target,plan:{...plan,conflictPolicy:"SKIP_IDENTICAL"}}),{code:"MIGRATION_CONFLICT_POLICY_UNSUPPORTED"});await assert.rejects(executeMigrationPlan({source,target,plan,batchSize:0}),{code:"MIGRATION_BATCH_SIZE_INVALID"});});
 test("rejects absent destination columns before data copy",async()=>{const {source,target,state}=setup();await assert.rejects(executeMigrationPlan({source,target,plan:{...plan,tables:[{...plan.tables[0],missingTargetColumns:["email"]}]}}),{code:"MIGRATION_DESTINATION_SCHEMA_MISMATCH"});assert.equal(state.inserted.length,0);});
 test("rejects plans that identify the same source and destination database",async()=>{const {source,target}=setup();await assert.rejects(executeMigrationPlan({source,target,plan:{...plan,target:{id:"neon"}}}),{code:"MIGRATION_SAME_DATABASE"});});
+
+test("creates a missing destination table in the same transaction before copying rows",async()=>{
+ const {source,target,state}=setup();
+ const createPlan={...plan,tables:[{...plan.tables[0],destinationExists:false,missingTargetColumns:["id","name"],columns:[
+  {source:"id",target:"id",sourceType:"integer",sourceNullable:false,sourceDefaultValue:null,sourcePrimaryKey:true},
+  {source:"name",target:"name",sourceType:"text",sourceNullable:true,sourceDefaultValue:null}
+ ]}]};
+ const report=await executeMigrationPlan({source,target,plan:createPlan,batchSize:2});
+ assert.equal(state.transactions,1);
+ assert.equal(state.createdTables.length,1);
+ assert.equal(state.createdTables[0].table,"users");
+ assert.equal(state.createdTables[0].definition.id.primaryKey,true);
+ assert.equal(state.inserted.length,1);
+ assert.equal(report.tables[0].schemaCreated,true);
+});
