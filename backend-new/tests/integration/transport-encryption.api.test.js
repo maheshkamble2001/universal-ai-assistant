@@ -48,10 +48,9 @@ test("ECDH session enables encrypted JSON requests and encrypted API responses",
   assert.deepEqual(decryptJson(response.body,sessionKey),{success:true,data:payload});
 
   const queryPayload=encryptJson({search:"private query",page:2},sessionKey);
-  const encoded=encodeURIComponent(JSON.stringify(queryPayload));
   const queryResponse=await request(app).get("/echo-query")
     .set("x-crypto-session-id",session.sessionId)
-    .query({reqData:encoded}).expect(200);
+    .query({reqData:JSON.stringify(queryPayload)}).expect(200);
   assert.deepEqual(decryptJson(queryResponse.body,sessionKey),{success:true,data:{search:"private query",page:"2"}});
   sessionKey.fill(0);
 });
