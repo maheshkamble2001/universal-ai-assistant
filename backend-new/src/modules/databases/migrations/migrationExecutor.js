@@ -22,7 +22,7 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     let offset=0,read=0,inserted=0;
     while(true){
      const batch=await readBatch(source,tableName,primaryKey,batchSize,offset);if(!batch.length)break;
-     const rows=batch.map(row=>mapRow(row,mappings,targetColumns,tableName));
+     const rows=batch.map(row=>mapRow({row,mappings,targetColumns}));
      await target.getQueryInterface().bulkInsert(tableName,rows,{transaction});
      read+=batch.length;inserted+=batch.length;offset+=batch.length;
      onProgress({table:tableName,rowsRead:read,rowsInserted:inserted});
