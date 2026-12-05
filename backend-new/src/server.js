@@ -1,31 +1,102 @@
 import "dotenv/config";
-import {createApp} from "./app/app.js";
-import {loadConfig} from "./core/config/env.js";
-import {createLogger} from "./core/logging/logger.js";
-import {createRedisClient} from "./core/cache/createRedisClient.js";
-import {createDatabaseRuntime} from "./modules/databases/application/databaseRuntime.js";
-import {createIdentityRuntime} from "./modules/identity/infrastructure/createIdentityRuntime.js";
-import {createQueueManager} from "./core/queues/createQueueManager.js";
-async function start(){
- const config=loadConfig(),logger=createLogger({level:config.logLevel});let redisConnection=null,identityRuntime=null,queueManager=null;
- const databaseRuntime=createDatabaseRuntime({definitions:config.databaseConnections,logger});
- const databaseResults=await databaseRuntime.initialize();
- for(const result of databaseResults)logger.info("database.startup.result",{id:result.id,status:result.status,errorCode:result.lastErrorCode||null});
- if(config.redisUrl){
-  redisConnection=createRedisClient({url:config.redisUrl,keyPrefix:config.redisKeyPrefix,logger});
-  try{await redisConnection.connect();}
-  catch(error){logger.error("redis.startup.failed",{code:error?.code||"REDIS_CONNECTION_FAILED",message:error.message});await redisConnection.close().catch(()=>{});redisConnection=null;if(config.encryptionEnabled)throw new Error("Redis is required while ENCRYPTION_ENABLED=true.");}
- }
- if(redisConnection){\n  try{queueManager=createQueueManager({redisUrl:config.redisUrl,logger});}\n  catch(error){logger.warn("queues.runtime.disabled",{message:error.message});queueManager=null;}\n }\n const neonStatus=databaseRuntime.statuses().find(item=>item.id==="neon"&&item.status==="CONNECTED");
- if(neonStatus&&redisConnection&&config.jwtSecret){
-  try{identityRuntime=createIdentityRuntime({neon:databaseRuntime.getSequelize("neon"),redis:redisConnection.client,jwtSecret:config.jwtSecret});logger.info("identity.runtime.ready");}
-  catch(error){logger.error("identity.runtime.disabled",{code:error?.code||"IDENTITY_RUNTIME_FAILED",message:error.message});}
- }else logger.warn("identity.runtime.disabled",{reason:!neonStatus?"NEON_UNAVAILABLE":!redisConnection?"REDIS_UNAVAILABLE":"JWT_SECRET_NOT_CONFIGURED"});
- const app=createApp({config,logger,redis:redisConnection?.client||null,databaseRuntime,identityRuntime,queueManager});
- const server=app.listen(config.port,config.host,()=>logger.info("server.started",{host:config.host,port:config.port,environment:config.nodeEnv}));
- let closing=false;
- async function shutdown(signal){if(closing)return;closing=true;logger.info("server.shutdown.started",{signal});server.close(async error=>{if(error){logger.error("server.shutdown.failed",{message:error.message});process.exitCode=1;}try{await Promise.all([databaseRuntime.close(),queueManager?.close(),redisConnection?.close()]);}catch(e){logger.error("infrastructure.shutdown.failed",{message:e.message});process.exitCode=1;}});}
- for(const signal of ["SIGINT","SIGTERM"])process.once(signal,()=>{void shutdown(signal);});
- process.once("unhandledRejection",reason=>logger.error("process.unhandled_rejection",{message:reason instanceof Error?reason.message:String(reason)}));
+import { createApp } from "./app/app.js";
+import { loadConfig } from "./core/config/env.js";
+import { createLogger } from "./core/logging/logger.js";
+import { createRedisClient } from "./core/cache/createRedisClient.js";
+import { createDatabaseRuntime } from "./modules/databases/application/databaseRuntime.js";
+import { createIdentityRuntime } from "./modules/identity/infrastructure/createIdentityRuntime.js";
+import { createQueueManager } from "./core/queues/createQueueManager.js";
+
+async function start() {
+  const config = loadConfig();
+  const logger = createLogger({ level: config.logLevel });
+  let redisConnection = null;
+  let identityRuntime = null;
+  let queueManager = null;
+
+  const databaseRuntime = createDatabaseRuntime({ definitions: config.databaseConnections, logger });
+  const databaseResults = await databaseRuntime.initialize();
+  for (const result of databaseResults) {
+    logger.info("database.startup.result", { id: result.id, status: result.status, errorCode: result.lastErrorCode || null });
+  }
+
+  if (config.redisUrl) {
+    redisConnection = createRedisClient({ url: config.redisUrl, keyPrefix: config.redisKeyPrefix, logger });
+    try {
+      await redisConnection.connect();
+    } catch (error) {
+      logger.error("redis.startup.failed", { code: error?.code || "REDIS_CONNECTION_FAILED", message: error.message });
+      await redisConnection.close().catch(() => {});
+      redisConnection = null;
+      if (config.encryptionEnabled) throw new Error("Redis is required while ENCRYPTION_ENABLED=true.");
+    }
+  }
+
+  if (redisConnection) {
+    try {
+      queueManager = createQueueManager({ redisUrl: config.redisUrl, logger });
+    } catch (error) {
+      logger.warn("queues.runtime.disabled", { message: error.message });
+      queueManager = null;
+    }
+  }
+
+  const neonStatus = databaseRuntime.statuses().find((item) => item.id === "neon" && item.status === "CONNECTED");
+  if (neonStatus && redisConnection && config.jwtSecret) {
+    try {
+      identityRuntime = createIdentityRuntime({
+        neon: databaseRuntime.getSequelize("neon"),
+        redis: redisConnection.client,
+        jwtSecret: config.jwtSecret,
+      });
+      logger.info("identity.runtime.ready");
+    } catch (error) {
+      logger.error("identity.runtime.disabled", { code: error?.code || "IDENTITY_RUNTIME_FAILED", message: error.message });
+    }
+  } else {
+    logger.warn("identity.runtime.disabled", {
+      reason: !neonStatus ? "NEON_UNAVAILABLE" : !redisConnection ? "REDIS_UNAVAILABLE" : "JWT_SECRET_NOT_CONFIGURED",
+    });
+  }
+
+  const app = createApp({
+    config,
+    logger,
+    redis: redisConnection?.client || null,
+    databaseRuntime,
+    identityRuntime,
+    queueManager,
+  });
+  const server = app.listen(config.port, config.host, () => {
+    logger.info("server.started", { host: config.host, port: config.port, environment: config.nodeEnv });
+  });
+
+  let closing = false;
+  async function shutdown(signal) {
+    if (closing) return;
+    closing = true;
+    logger.info("server.shutdown.started", { signal });
+    server.close(async (error) => {
+      if (error) {
+        logger.error("server.shutdown.failed", { message: error.message });
+        process.exitCode = 1;
+      }
+      try {
+        await Promise.all([databaseRuntime.close(), queueManager?.close(), redisConnection?.close()]);
+      } catch (shutdownError) {
+        logger.error("infrastructure.shutdown.failed", { message: shutdownError.message });
+        process.exitCode = 1;
+      }
+    });
+  }
+
+  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => { void shutdown(signal); });
+  process.once("unhandledRejection", (reason) => {
+    logger.error("process.unhandled_rejection", { message: reason instanceof Error ? reason.message : String(reason) });
+  });
 }
-start().catch(error=>{process.stderr.write(JSON.stringify({level:"error",event:"server.startup.failed",message:error.message})+"\n");process.exitCode=1;});
+
+start().catch((error) => {
+  process.stderr.write(JSON.stringify({ level: "error", event: "server.startup.failed", message: error.message }) + "\n");
+  process.exitCode = 1;
+});
