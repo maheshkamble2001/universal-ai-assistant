@@ -1,41 +1,42 @@
-import { API_BASE_URL } from "../config/api.js";
+import { API_BASE_URL } from '../config/api.js';
 
-const SESSION_PATH = "/crypto/session";
-const SESSION_HEADER = "x-crypto-session-id";
-const HKDF_INFO = new TextEncoder().encode("universal-ai-assistant:v1");
+const SESSION_PATH = '/crypto/session';
+const SESSION_HEADER = 'x-crypto-session-id';
+const HKDF_INFO = new TextEncoder().encode('universal-ai-assistant:v1');
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const MAX_ENCRYPTED_JSON_BYTES = 1024 * 1024;
+const SESSION_REQUIRED_CODE = 'CRYPTO_SESSION_REQUIRED';
 let activeSession = null;
 let sessionPromise = null;
 let encryptionEnabledPromise = null;
 
 function encodeBase64Url(bytes) {
-  let binary = "";
+  let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
 }
 
 function decodeBase64Url(value) {
-  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) {
-    throw new Error("Invalid encrypted API payload encoding.");
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) {
+    throw new Error('Invalid encrypted API payload encoding.');
   }
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(normalized + '='.repeat((4 - normalized.length % 4) % 4));
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
 async function isEncryptionEnabled() {
   if (!encryptionEnabledPromise) {
-    encryptionEnabledPromise = fetch(`${API_BASE_URL}/health`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
+    encryptionEnabledPromise = fetch(API_BASE_URL + '/health', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
     }).then(async (response) => {
       const result = await response.json().catch(() => null);
-      if (!response.ok || !result || typeof result.encryptionEnabled !== "boolean") {
-        // The legacy backend has no centralized transport capability flag.
+      if (!response.ok || !result || typeof result.encryptionEnabled !== 'boolean') {
+        // Legacy backend health responses predate the centralized capability flag.
         if (response.ok && result?.success === true) return false;
-        throw new Error(result?.message || "Unable to determine API encryption capability.");
+        throw new Error(result?.message || 'Unable to determine API encryption capability.');
       }
       return result.encryptionEnabled;
     }).catch((error) => {
@@ -47,36 +48,50 @@ async function isEncryptionEnabled() {
 }
 
 async function createSession() {
-  const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
-  const clientPublicKey = encodeBase64Url(new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey)));
-  const response = await fetch(`${API_BASE_URL}${SESSION_PATH}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+  const pair = await crypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'],
+  );
+  const clientPublicKey = encodeBase64Url(
+    new Uint8Array(await crypto.subtle.exportKey('spki', pair.publicKey)),
+  );
+  const response = await fetch(API_BASE_URL + SESSION_PATH, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ clientPublicKey }),
   });
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result?.success || !result?.data?.sessionId || !result?.data?.serverPublicKey || !result?.data?.salt) {
-    const error = new Error(result?.message || "Unable to establish an encrypted API session.");
+  if (!response.ok || !result?.success || !result?.data?.sessionId ||
+      !result?.data?.serverPublicKey || !result?.data?.salt) {
+    const error = new Error(result?.message || 'Unable to establish an encrypted API session.');
     error.status = response.status;
     throw error;
   }
-  const serverPublicKey = await crypto.subtle.importKey("spki", decodeBase64Url(result.data.serverPublicKey), { name: "ECDH", namedCurve: "P-256" }, false, []);
-  const sharedSecret = await crypto.subtle.deriveBits({ name: "ECDH", public: serverPublicKey }, pair.privateKey, 256);
-  const hkdfKey = await crypto.subtle.importKey("raw", sharedSecret, "HKDF", false, ["deriveKey"]);
-  const key = await crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt: decodeBase64Url(result.data.salt), info: HKDF_INFO },
-    hkdfKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"],
+
+  const serverPublicKey = await crypto.subtle.importKey(
+    'spki', decodeBase64Url(result.data.serverPublicKey),
+    { name: 'ECDH', namedCurve: 'P-256' }, false, [],
   );
-  new Uint8Array(sharedSecret).fill(0);
-  const serverExpiry = Number(result.data.expiresAt);
-  if (!Number.isFinite(serverExpiry) || serverExpiry <= Date.now()) {
-    throw new Error("The encrypted API session has an invalid expiry.");
+  const sharedSecret = await crypto.subtle.deriveBits(
+    { name: 'ECDH', public: serverPublicKey }, pair.privateKey, 256,
+  );
+  try {
+    const hkdfKey = await crypto.subtle.importKey('raw', sharedSecret, 'HKDF', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt: decodeBase64Url(result.data.salt), info: HKDF_INFO },
+      hkdfKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'],
+    );
+    const serverExpiry = Number(result.data.expiresAt);
+    if (!Number.isFinite(serverExpiry) || serverExpiry <= Date.now()) {
+      throw new Error('The encrypted API session has an invalid expiry.');
+    }
+    return {
+      id: result.data.sessionId,
+      key,
+      expiresAt: Math.min(serverExpiry, Date.now() + 4 * 60 * 1000),
+    };
+  } finally {
+    new Uint8Array(sharedSecret).fill(0);
   }
-  return {
-    id: result.data.sessionId,
-    key,
-    expiresAt: Math.min(serverExpiry, Date.now() + 4 * 60 * 1000),
-  };
 }
 
 async function getSession() {
@@ -93,14 +108,14 @@ async function getSession() {
 
 async function encryptPayload(value, key) {
   const serialized = JSON.stringify(value);
-  if (serialized === undefined) throw new Error("Request payload must be JSON serializable.");
+  if (serialized === undefined) throw new Error('Request payload must be JSON serializable.');
   const plaintext = encoder.encode(serialized);
   if (plaintext.byteLength > MAX_ENCRYPTED_JSON_BYTES) {
-    throw new Error("Encrypted API payload exceeds the 1 MB limit.");
+    throw new Error('Encrypted API payload exceeds the 1 MB limit.');
   }
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = new Uint8Array(await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, tagLength: 128 }, key, plaintext,
+    { name: 'AES-GCM', iv, tagLength: 128 }, key, plaintext,
   ));
   return {
     version: 1,
@@ -111,71 +126,117 @@ async function encryptPayload(value, key) {
 }
 
 async function decryptPayload(payload, key) {
-  if (!payload || payload.version !== 1 || typeof payload.iv !== "string" || typeof payload.ciphertext !== "string" || typeof payload.tag !== "string") {
-    throw new Error("Encrypted API response has an unsupported format.");
+  if (!payload || payload.version !== 1 || typeof payload.iv !== 'string' ||
+      typeof payload.ciphertext !== 'string' || typeof payload.tag !== 'string') {
+    throw new Error('Encrypted API response has an unsupported format.');
   }
   const iv = decodeBase64Url(payload.iv);
   const ciphertext = decodeBase64Url(payload.ciphertext);
   const tag = decodeBase64Url(payload.tag);
   if (iv.length !== 12 || tag.length !== 16 || ciphertext.length > MAX_ENCRYPTED_JSON_BYTES) {
-    throw new Error("Encrypted API response has an invalid size.");
+    throw new Error('Encrypted API response has an invalid size.');
   }
   const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv, tagLength: 128 },
-    key,
+    { name: 'AES-GCM', iv, tagLength: 128 }, key,
     new Uint8Array([...ciphertext, ...tag]),
   );
   return JSON.parse(decoder.decode(plaintext));
 }
 
+function collectQueryParameters(searchParams) {
+  const query = {};
+  for (const [key, value] of searchParams.entries()) {
+    if (Object.prototype.hasOwnProperty.call(query, key)) {
+      query[key] = Array.isArray(query[key]) ? [...query[key], value] : [query[key], value];
+    } else {
+      query[key] = value;
+    }
+  }
+  return query;
+}
+
 async function buildRequestUrl(endpoint, session, method) {
-  const url = new URL(`${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`);
-  if (session && ["GET", "HEAD"].includes(method)) {
-    const query = Object.fromEntries(url.searchParams.entries());
-    url.search = "";
-    if (Object.keys(query).length) url.searchParams.set("reqData", JSON.stringify(await encryptPayload(query, session.key)));
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : '/' + endpoint;
+  const url = new URL(API_BASE_URL + normalizedEndpoint);
+  if (session && ['GET', 'HEAD'].includes(method)) {
+    const query = collectQueryParameters(url.searchParams);
+    url.search = '';
+    if (Object.keys(query).length) {
+      url.searchParams.set('reqData', JSON.stringify(await encryptPayload(query, session.key)));
+    }
   }
   return url.toString();
 }
 
-export async function secureApiRequest(endpoint, options = {}) {
-  const method = String(options.method || "GET").toUpperCase();
-  const session = await getSession();
-  const token = options.token || sessionStorage.getItem("accessToken");
-  const headers = { ...(options.headers || {}) };
-  if (token) headers.Authorization = `Bearer ${token}`;
+function isFormData(value) {
+  return typeof FormData !== 'undefined' && value instanceof FormData;
+}
 
-  let body;
-  if (!["GET", "HEAD"].includes(method) && session) {
-    headers["Content-Type"] = "application/json";
-    body = JSON.stringify(await encryptPayload(options.body === undefined ? {} : options.body, session.key));
-  } else if (options.body !== undefined) {
-    headers["Content-Type"] = "application/json";
-    body = JSON.stringify(options.body);
-  }
+async function sendRequest(endpoint, options, method, token, session) {
+  const headers = { ...(options.headers || {}) };
+  if (token) headers.Authorization = 'Bearer ' + token;
   if (session) headers[SESSION_HEADER] = session.id;
 
+  let body;
+  if (options.body !== undefined && !['GET', 'HEAD'].includes(method)) {
+    if (isFormData(options.body)) {
+      if (session) {
+        throw new Error('File uploads are not supported by the encrypted JSON transport yet.');
+      }
+      delete headers['Content-Type'];
+      body = options.body;
+    } else if (session) {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(await encryptPayload(options.body, session.key));
+    } else if (typeof options.body === 'string' || options.body instanceof Blob) {
+      body = options.body;
+    } else {
+      headers['Content-Type'] = headers['Content-Type'] || 'application/json';
+      body = JSON.stringify(options.body);
+    }
+  }
+
   const response = await fetch(await buildRequestUrl(endpoint, session, method), {
-    method, headers,
+    method,
+    headers,
     ...(body !== undefined ? { body } : {}),
     ...(options.signal ? { signal: options.signal } : {}),
   });
-  const contentType = response.headers.get("content-type") || "";
+  const contentType = response.headers.get('content-type') || '';
   let result = null;
-  if (contentType.includes("application/json")) {
+  if (contentType.includes('application/json')) {
     result = await response.json().catch(() => null);
     if (session && result?.version === 1) result = await decryptPayload(result, session.key);
   }
-  if (!response.ok) {
-    const error = new Error(result?.message || `Request failed (${response.status}).`);
-    error.status = response.status;
-    error.data = result;
-    throw error;
+  return { response, result };
+}
+
+export async function secureApiRequest(endpoint, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  const token = options.token || sessionStorage.getItem('accessToken');
+  let session = await getSession();
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { response, result } = await sendRequest(endpoint, options, method, token, session);
+    if (session && result?.code === SESSION_REQUIRED_CODE && attempt === 0) {
+      activeSession = null;
+      sessionPromise = null;
+      session = await getSession();
+      continue;
+    }
+    if (!response.ok) {
+      const error = new Error(result?.message || 'Request failed (' + response.status + ').');
+      error.status = response.status;
+      error.data = result;
+      throw error;
+    }
+    return result;
   }
-  return result;
+  throw new Error('Unable to renew the encrypted API session.');
 }
 
 export function resetSecureTransportSession() {
   activeSession = null;
   sessionPromise = null;
+  encryptionEnabledPromise = null;
 }
