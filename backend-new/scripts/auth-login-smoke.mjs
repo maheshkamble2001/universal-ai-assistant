@@ -8,7 +8,7 @@ import {
   randomBytes
 } from "node:crypto";
 
-const baseUrl = (process.env.API_BASE_URL || "http://localhost:5000/api").replace(/\\/$/, "");
+const baseUrl = (process.env.API_BASE_URL || "http://localhost:5000/api").replace(/\/$/, "");
 const email = process.env.AUTH_E2E_EMAIL;
 const password = process.env.AUTH_E2E_PASSWORD;
 const hkdfInfo = Buffer.from("universal-ai-assistant:v1", "utf8");
