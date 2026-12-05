@@ -8,16 +8,36 @@ async function readResponse(response, fallbackMessage) {
     throw new Error(fallbackMessage);
   }
   if (!response.ok || !result?.success) {
-    throw new Error(result?.message || fallbackMessage);
+    const error = new Error(result?.message || fallbackMessage);
+    error.status = response.status;
+    error.data = result;
+    throw error;
   }
   return result;
+}
+
+async function authenticatedRequest(endpoint, { token, method = "GET", body } = {}) {
+  if (!token) {
+    throw new Error("Please log in to continue.");
+  }
+
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+
+  return readResponse(response, "Unable to complete the account request.");
 }
 
 export async function authenticateMasterAdmin(email, password) {
   const loginResponse = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email: email.trim(), password }),
   });
   const loginResult = await readResponse(loginResponse, "Login failed.");
   const token = loginResult.data?.accessToken;
@@ -26,15 +46,13 @@ export async function authenticateMasterAdmin(email, password) {
     throw new Error("The login response did not contain an access token.");
   }
 
-  const profileResponse = await fetch(`${API_BASE_URL}/auth/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const profileResult = await readResponse(profileResponse, "Unable to verify your account.");
-
-  // The new backend returns { success: true, data: user }, while the legacy
-  // API returned a nested user object. Accept both response contracts.
+  // Verify the token against the legacy backend's protected profile endpoint.
+  const profileResult = await authenticatedRequest("/auth/me", { token });
   const user = profileResult.data?.user ?? profileResult.data;
-  const isMasterAdmin = user?.isMasterAdmin === true || user?.isMasterAdmin === 1 || user?.isMasterAdmin === "1";
+  const isMasterAdmin =
+    user?.isMasterAdmin === true ||
+    user?.isMasterAdmin === 1 ||
+    user?.isMasterAdmin === "1";
   const isMasterAdminRole = Number(user?.roleId) === 1;
 
   if (!isMasterAdmin || !isMasterAdminRole) {
@@ -42,4 +60,26 @@ export async function authenticateMasterAdmin(email, password) {
   }
 
   return { token, user };
+}
+
+export async function getCurrentUser(token = sessionStorage.getItem("accessToken")) {
+  const result = await authenticatedRequest("/auth/me", { token });
+  return result.data?.user ?? result.data;
+}
+
+export async function logoutCurrentSession(token = sessionStorage.getItem("accessToken")) {
+  return authenticatedRequest("/auth/logout", { token, method: "POST" });
+}
+
+export async function getActiveSessions(token = sessionStorage.getItem("accessToken")) {
+  const result = await authenticatedRequest("/auth/sessions", { token });
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function revokeOtherSessions(token = sessionStorage.getItem("accessToken")) {
+  const result = await authenticatedRequest("/auth/sessions/revoke-others", {
+    token,
+    method: "POST",
+  });
+  return result.data ?? { revokedCount: 0 };
 }
