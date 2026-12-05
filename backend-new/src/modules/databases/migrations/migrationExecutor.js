@@ -1,3 +1,4 @@
+import {buildSequelizeTableDefinition} from "./migrationSchemaBuilder.js";
 const DEFAULT_BATCH_SIZE=500,MAX_BATCH_SIZE=2000;
 function fail(message,code,details){throw Object.assign(new Error(message),{code,details});}
 function quote(sequelize,name){if(typeof name!=="string"||!name||name.length>128||name.includes("\0"))fail("Unsafe SQL identifier.","MIGRATION_IDENTIFIER_INVALID");return sequelize.getQueryInterface().queryGenerator.quoteIdentifier(name);}
@@ -14,10 +15,17 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
   await target.transaction(async transaction=>{
    for(const tableName of plan.orderedTables){
     const table=tablePlans.get(tableName);if(!table)fail("The plan is missing a selected table.","MIGRATION_PLAN_TABLE_MISSING",{table:tableName});
-    if(!table.destinationExists||table.missingTargetColumns.length||table.targetOnlyRequiredColumns?.length)fail("Destination schema is not compatible. Map/create all required columns before execution.","MIGRATION_DESTINATION_SCHEMA_MISMATCH",{table:tableName,missingSourceColumns:table.missingTargetColumns,unmappedRequiredColumns:table.targetOnlyRequiredColumns||[]});
+    if(table.targetOnlyRequiredColumns?.length)fail("Destination table has unmapped required columns.","MIGRATION_DESTINATION_SCHEMA_MISMATCH",{table:tableName,unmappedRequiredColumns:table.targetOnlyRequiredColumns});
     const primaryKey=table.sourcePrimaryKey||[];if(!primaryKey.length)fail("A primary key is required for stable batch pagination.","MIGRATION_PRIMARY_KEY_REQUIRED",{table:tableName});
+    if(!table.destinationExists){
+     const definition=buildSequelizeTableDefinition({table});
+     await target.getQueryInterface().createTable(tableName,definition,{transaction});
+     report.tables.push({table:tableName,schemaCreated:true,rowsRead:0,rowsInserted:0,destinationRowsBefore:0});
+    }else if(table.missingTargetColumns.length){
+     fail("Existing destination table is missing mapped columns; automatic ALTER is disabled.","MIGRATION_DESTINATION_SCHEMA_MISMATCH",{table:tableName,missingSourceColumns:table.missingTargetColumns});
+    }
     const existing=await countRows(target,tableName);if(existing>0)fail("Destination table already contains data; no rows were overwritten.","MIGRATION_DESTINATION_NOT_EMPTY",{table:tableName,rowCount:existing});
-    const targetColumns=table.columns.map(column=>({name:column.target,nullable:column.nullable,defaultValue:column.defaultValue}));
+    const targetColumns=table.columns.map(column=>({name:column.target,nullable:table.destinationExists?column.nullable:column.sourceNullable,defaultValue:table.destinationExists?column.defaultValue:column.sourceDefaultValue}));
     const mappings=table.columns.map(column=>({source:column.source,target:column.target,transform:column.transform||"IDENTITY",...(Object.hasOwn(column,"defaultValue")?{defaultValue:column.defaultValue}:{})}));
     let offset=0,read=0,inserted=0;
     while(true){
@@ -28,7 +36,14 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
      onProgress({table:tableName,rowsRead:read,rowsInserted:inserted});
      if(batch.length<batchSize)break;
     }
-    report.tables.push({table:tableName,rowsRead:read,rowsInserted:inserted,destinationRowsBefore:existing});
+    const identityColumns=table.columns.filter(column=>column.sourceIsIdentity===true||column.sourceIsIdentity==="YES"||/^nextval\\(/i.test(String(column.sourceDefaultValue||""))).map(column=>column.target);
+    for(const columnName of identityColumns){
+     const quotedTable=quote(target,tableName),quotedColumn=quote(target,columnName);
+     await target.query("SELECT setval(pg_get_serial_sequence(:tableName, :columnName), COALESCE(MAX("+quotedColumn+"), 1), MAX("+quotedColumn+") IS NOT NULL) FROM "+quotedTable,{replacements:{tableName:"public."+tableName,columnName},transaction});
+    }
+    const prior=report.tables.find(item=>item.table===tableName);
+    const tableReport={table:tableName,schemaCreated:!table.destinationExists,rowsRead:read,rowsInserted:inserted,destinationRowsBefore:existing};
+    if(prior)Object.assign(prior,tableReport);else report.tables.push(tableReport);
     report.totalRowsRead+=read;report.totalRowsInserted+=inserted;
    }
   });
