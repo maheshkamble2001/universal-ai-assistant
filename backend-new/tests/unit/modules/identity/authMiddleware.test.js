@@ -48,3 +48,17 @@ test("auth middleware rejects verified tokens without a valid role claim",async(
  assert.equal(res.statusCode,401);
  assert.equal(called,false);
 });
+
+test("auth middleware rejects Redis sessions with invalid expiry timestamps",async()=>{
+ const middleware=setup({session:{userId:5,roleId:2,isMasterAdmin:false,expiresAt:"not-a-date"}});
+ const req={headers:{authorization:"Bearer token"}},res=response();let called=false;
+ await middleware(req,res,()=>{called=true;});
+ assert.equal(res.statusCode,401);assert.equal(called,false);
+});
+
+test("auth middleware rejects database sessions with invalid expiry timestamps",async()=>{
+ const middleware=setup({persisted:{id:"sid-1",user_id:5,expires_at:"not-a-date"}});
+ const req={headers:{authorization:"Bearer token"}},res=response();let called=false;
+ await middleware(req,res,()=>{called=true;});
+ assert.equal(res.statusCode,401);assert.equal(called,false);
+});
