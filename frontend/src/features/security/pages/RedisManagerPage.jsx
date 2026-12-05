@@ -35,6 +35,9 @@ export default function RedisManagerPage() {
   const [cacheHealth, setCacheHealth] = useState(null);
   const [cacheError, setCacheError] = useState("");
   const [cacheLoading, setCacheLoading] = useState(false);
+  const [workerHealth, setWorkerHealth] = useState(null);
+  const [workerError, setWorkerError] = useState("");
+  const [workerLoading, setWorkerLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -75,12 +78,21 @@ export default function RedisManagerPage() {
     } catch (err) { setCacheError(err.message || "Cache metrics are unavailable."); }
     finally { setCacheLoading(false); }
   }, []);
-  useEffect(() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); }, [loadHealth, loadQueueHealth, loadCacheHealth]);
+  const loadWorkerHealth = useCallback(async () => {
+    setWorkerLoading(true); setWorkerError("");
+    try {
+      const result = await apiRequest("/admin/infrastructure/workers");
+      if (!result?.success || !result.data) throw new Error(result?.message || "Unable to load worker status.");
+      setWorkerHealth(result.data);
+    } catch (err) { setWorkerError(err.message || "Worker status is unavailable."); }
+    finally { setWorkerLoading(false); }
+  }, []);
+  useEffect(() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); }, [loadHealth, loadQueueHealth, loadCacheHealth, loadWorkerHealth]);
 
   const connected = health?.status === "CONNECTED";
   return (
     <AdminPageContainer>
-      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); }} disabled={loading || queueLoading || cacheLoading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
+      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); }} disabled={loading || queueLoading || cacheLoading || workerLoading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
       {error && <ErrorState message={error} onRetry={loadHealth} />}
       {loading ? <LoadingState message="Collecting Redis metrics..." /> : health ? (
         <>
@@ -119,6 +131,12 @@ export default function RedisManagerPage() {
               <Metric label="Namespace keys" value={cacheHealth.metrics.namespaceKeys} /><Metric label="Hit rate" value={cacheHealth.metrics.hitRatePercent == null ? "—" : `${cacheHealth.metrics.hitRatePercent}%`} /><Metric label="Keyspace hits" value={cacheHealth.metrics.keyspaceHits} /><Metric label="Keyspace misses" value={cacheHealth.metrics.keyspaceMisses} /><Metric label="Evicted keys" value={cacheHealth.metrics.evictedKeys} /><Metric label="Expired keys" value={cacheHealth.metrics.expiredKeys} /><Metric label="Redis memory" value={formatBytes(cacheHealth.memoryUsedBytes)} /><Metric label="Cache snapshot" value={cacheHealth.checkedAt ? new Date(cacheHealth.checkedAt).toLocaleTimeString() : "—"} />
             </div> : !cacheLoading && !cacheError ? <p className="p-5 text-sm text-muted-foreground">Cache metrics are not currently available.</p> : null}
             <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">Statistics are read-only. Cache keys and stored values are not exposed in this dashboard.</p>
+          </section>
+          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5"><div><h2 className="font-semibold text-foreground">Worker processes</h2><p className="mt-1 text-sm text-muted-foreground">Runtime status and concurrency for each BullMQ worker.</p></div><span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${workerHealth?.status === "CONNECTED" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{workerLoading ? "CHECKING" : workerHealth?.status || "UNAVAILABLE"}</span></div>
+            {workerError ? <p className="p-5 text-sm text-amber-700 dark:text-amber-300">{workerError}</p> : null}
+            {workerHealth?.workers && Object.keys(workerHealth.workers).length ? <div className="grid gap-3 p-5 md:grid-cols-2">{Object.entries(workerHealth.workers).map(([key, worker]) => <article key={key} className="rounded-xl border border-border bg-background p-4"><h3 className="font-semibold capitalize text-foreground">{key.replace(/([A-Z])/g, " $1")}</h3><p className="mt-2 text-sm text-muted-foreground">{worker.name}</p><div className="mt-4 grid grid-cols-2 gap-3"><Metric label="Running" value={worker.running ? "Yes" : "No"} /><Metric label="Concurrency" value={worker.concurrency} /><Metric label="Paused" value={worker.paused ? "Yes" : "No"} /><Metric label="Closing" value={worker.closing ? "Yes" : "No"} /></div></article>)}</div> : !workerError && !workerLoading ? <p className="p-5 text-sm text-muted-foreground">Worker process metrics are not available.</p> : null}
+            <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">Worker status is read-only. Job payloads and session data are not exposed.</p>
           </section>
 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
             <h2 className="font-semibold text-foreground">Redis responsibilities</h2>
