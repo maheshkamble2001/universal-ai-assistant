@@ -22,3 +22,20 @@ test("creates a missing destination table in the same transaction before copying
  assert.equal(state.inserted.length,1);
  assert.equal(report.tables[0].schemaCreated,true);
 });
+
+test("cancels between batches, rolls back writes and preserves recovery progress",async()=>{
+ const {source,target,state}=setup();
+ const controller=new AbortController();
+ await assert.rejects(executeMigrationPlan({source,target,plan,batchSize:1,signal:controller.signal,onProgress:update=>{if(update.type==="progress")controller.abort();}}),error=>{
+  assert.equal(error.code,"MIGRATION_CANCELLED");
+  assert.equal(error.migrationReport.status,"CANCELLED");
+  assert.equal(error.migrationReport.rolledBack,true);
+  assert.equal(error.migrationReport.recovery.transactionRolledBack,true);
+  assert.equal(error.migrationReport.batchesCompleted,1);
+  assert.equal(error.migrationReport.totalRowsInserted,1);
+  assert.deepEqual(error.migrationReport.completedTables,[]);
+  return true;
+ });
+ assert.equal(state.rolledBack,true);
+ assert.equal(state.inserted.length,0);
+});
