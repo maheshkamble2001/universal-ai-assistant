@@ -41,6 +41,12 @@ export default function RedisManagerPage() {
   const [recentJobs, setRecentJobs] = useState([]);
   const [jobsError, setJobsError] = useState("");
   const [jobsLoading, setJobsLoading] = useState(false);
+  const [authSessions, setAuthSessions] = useState(null);
+  const [authSessionsError, setAuthSessionsError] = useState("");
+  const [authSessionsLoading, setAuthSessionsLoading] = useState(false);
+  const [cryptoSessions, setCryptoSessions] = useState(null);
+  const [cryptoSessionsError, setCryptoSessionsError] = useState("");
+  const [cryptoSessionsLoading, setCryptoSessionsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -99,12 +105,24 @@ export default function RedisManagerPage() {
     } catch (err) { setJobsError(err.message || "Recent job history is unavailable."); }
     finally { setJobsLoading(false); }
   }, []);
-  useEffect(() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); loadRecentJobs(); }, [loadHealth, loadQueueHealth, loadCacheHealth, loadWorkerHealth, loadRecentJobs]);
+  const loadAuthSessions = useCallback(async () => {
+    setAuthSessionsLoading(true); setAuthSessionsError("");
+    try { const result = await apiRequest("/admin/infrastructure/auth-sessions"); if (!result?.success || !result.data) throw new Error(result?.message || "Unable to load authentication session metrics."); setAuthSessions(result.data); }
+    catch (err) { setAuthSessionsError(err.message || "Authentication session metrics are unavailable."); }
+    finally { setAuthSessionsLoading(false); }
+  }, []);
+  const loadCryptoSessions = useCallback(async () => {
+    setCryptoSessionsLoading(true); setCryptoSessionsError("");
+    try { const result = await apiRequest("/admin/infrastructure/encryption-sessions"); if (!result?.success || !result.data) throw new Error(result?.message || "Unable to load encryption session metrics."); setCryptoSessions(result.data); }
+    catch (err) { setCryptoSessionsError(err.message || "Encryption session metrics are unavailable."); }
+    finally { setCryptoSessionsLoading(false); }
+  }, []);
+  useEffect(() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); loadRecentJobs(); loadAuthSessions(); loadCryptoSessions(); }, [loadHealth, loadQueueHealth, loadCacheHealth, loadWorkerHealth, loadRecentJobs, loadAuthSessions, loadCryptoSessions]);
 
   const connected = health?.status === "CONNECTED";
   return (
     <AdminPageContainer>
-      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); loadRecentJobs(); }} disabled={loading || queueLoading || cacheLoading || workerLoading || jobsLoading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
+      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={() => { loadHealth(); loadQueueHealth(); loadCacheHealth(); loadWorkerHealth(); loadRecentJobs(); loadAuthSessions(); loadCryptoSessions(); }} disabled={loading || queueLoading || cacheLoading || workerLoading || jobsLoading || authSessionsLoading || cryptoSessionsLoading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
       {error && <ErrorState message={error} onRetry={loadHealth} />}
       {loading ? <LoadingState message="Collecting Redis metrics..." /> : health ? (
         <>
@@ -157,10 +175,29 @@ export default function RedisManagerPage() {
             {recentJobs.length ? <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr><th className="px-5 py-3">Job</th><th className="px-5 py-3">Queue</th><th className="px-5 py-3">State</th><th className="px-5 py-3">Progress</th><th className="px-5 py-3">Attempts</th><th className="px-5 py-3">Created</th></tr></thead><tbody className="divide-y divide-border">{recentJobs.map(job => <tr key={`${job.queue}-${job.id}`}><td className="px-5 py-3"><p className="font-medium text-foreground">{job.name}</p><p className="text-xs text-muted-foreground">{job.id}</p>{job.failedReason ? <p className="mt-1 max-w-xs text-xs text-red-600 dark:text-red-400">{job.failedReason}</p> : null}</td><td className="px-5 py-3 text-foreground">{job.queue}</td><td className="px-5 py-3"><span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold capitalize text-foreground">{job.state}</span></td><td className="px-5 py-3 tabular-nums text-foreground">{job.progress == null ? "—" : `${job.progress}%`}</td><td className="px-5 py-3 tabular-nums text-foreground">{job.attemptsMade}</td><td className="px-5 py-3 text-xs text-muted-foreground">{job.timestamp ? new Date(job.timestamp).toLocaleString() : "—"}</td></tr>)}</tbody></table></div> : null}
             <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">Only job metadata is displayed; job input and result payloads are intentionally hidden.</p>
           </section>
+          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <div className="border-b border-border p-5"><h2 className="font-semibold text-foreground">Session monitoring</h2><p className="mt-1 text-sm text-muted-foreground">Aggregate session counts only. Session identifiers, tokens and encryption keys are never returned.</p></div>
+            <div className="grid gap-4 p-5 xl:grid-cols-2">
+              <article className="rounded-xl border border-border bg-background p-4">
+                <div className="flex items-center justify-between gap-2"><h3 className="font-semibold text-foreground">Authentication sessions</h3><span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">{authSessionsLoading ? "CHECKING" : authSessions?.status || "UNKNOWN"}</span></div>
+                {authSessionsError ? <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{authSessionsError}</p> : null}
+                <div className="mt-4 grid grid-cols-2 gap-3"><Metric label="Database active" value={authSessions?.databaseActiveSessions} /><Metric label="Redis active" value={authSessions?.redisActiveSessions} /></div>
+                <p className="mt-3 text-xs text-muted-foreground">Neon stores the authoritative active session records; Redis stores session runtime data.</p>
+                <button type="button" onClick={loadAuthSessions} disabled={authSessionsLoading} className="mt-3 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50">{authSessionsLoading ? "Refreshing..." : "Refresh sessions"}</button>
+              </article>
+              <article className="rounded-xl border border-border bg-background p-4">
+                <div className="flex items-center justify-between gap-2"><h3 className="font-semibold text-foreground">ECDH encryption sessions</h3><span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">{cryptoSessionsLoading ? "CHECKING" : cryptoSessions?.status || "UNKNOWN"}</span></div>
+                {cryptoSessionsError ? <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{cryptoSessionsError}</p> : null}
+                <div className="mt-4 grid grid-cols-2 gap-3"><Metric label="Active sessions" value={cryptoSessions?.activeSessions} /><Metric label="Maximum sessions" value={cryptoSessions?.maximumSessions} /><Metric label="Session TTL" value={cryptoSessions?.ttlLimitMs == null ? "—" : `${Math.round(cryptoSessions.ttlLimitMs / 1000)} sec`} /><Metric label="Checked at" value={cryptoSessions?.checkedAt ? new Date(cryptoSessions.checkedAt).toLocaleTimeString() : "—"} /></div>
+                <p className="mt-3 text-xs text-muted-foreground">Only live session counts and expiry policy are visible; shared secrets are never exposed.</p>
+                <button type="button" onClick={loadCryptoSessions} disabled={cryptoSessionsLoading} className="mt-3 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50">{cryptoSessionsLoading ? "Refreshing..." : "Refresh sessions"}</button>
+              </article>
+            </div>
+          </section>
 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
             <h2 className="font-semibold text-foreground">Redis responsibilities</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{["Authentication session store","Encrypted transport sessions","Application cache","Background queues and workers"].map(label => <div key={label} className="rounded-xl border border-border bg-background p-3 text-sm font-medium text-foreground">{label}</div>)}</div>
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">Queue metrics are provided by BullMQ. Worker process health, cache hit ratio and session-level controls will be connected when their runtime services expose safe management contracts.</p>
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">Queue, worker, cache and aggregate session metrics are read-only. Session identifiers, tokens, key material and job payloads are intentionally excluded.</p>
           </section>
         </>
       ) : null}
