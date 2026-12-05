@@ -35,6 +35,7 @@ async function start() {
   }
 
   if (redisConnection) {
+    cacheService = createCacheService({ redis: redisConnection.client });
     try {
       queueManager = createQueueManager({ redisUrl: config.redisUrl, logger });
     } catch (error) {
@@ -68,6 +69,7 @@ async function start() {
     databaseRuntime,
     identityRuntime,
     queueManager,
+    cacheService,
   });
   const server = app.listen(config.port, config.host, () => {
     logger.info("server.started", { host: config.host, port: config.port, environment: config.nodeEnv });
