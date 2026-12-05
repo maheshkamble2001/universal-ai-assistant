@@ -9,6 +9,26 @@ export function createIdentityController({authService,userService}={}){
  return Object.freeze({
   ...auth,
   async currentUser(req,res,next){try{const user=await userService.getById(req.auth.userId);if(!user)return res.status(404).json({success:false,message:"User not found."});res.status(200).json({success:true,data:user});}catch(error){next(error);}},
+  async getAdminDashboard(req,res,next){
+   try{
+    const user=await userService.getById(req.auth.userId);
+    if(!user)return res.status(404).json({success:false,message:"Administrator account was not found.",code:"ADMIN_ACCOUNT_NOT_FOUND"});
+    if(user.roleId!==1||user.isMasterAdmin!==true||user.isActive!==true){
+     return res.status(403).json({success:false,message:"An active Master Admin account is required.",code:"MASTER_ADMIN_REQUIRED"});
+    }
+    return res.status(200).json({
+     success:true,
+     message:"Admin dashboard data retrieved successfully.",
+     data:{
+      adminId:user.id,
+      roleId:user.roleId,
+      isMasterAdmin:true,
+      admin:{id:user.id,name:user.name,email:user.email},
+      checkedAt:new Date().toISOString()
+     }
+    });
+   }catch(error){return next(error);}
+  },
   async listAdminUsers(req,res,next){
    try{
     const page=parsePositiveInteger(req.query.page,1),limit=Math.min(100,parsePositiveInteger(req.query.limit,10));
