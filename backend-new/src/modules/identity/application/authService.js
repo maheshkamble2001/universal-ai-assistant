@@ -1,5 +1,5 @@
 import {randomUUID} from "node:crypto";
-import {normalizeEmail} from "../domain/userPolicy.js";
+import {normalizeEmail,assertMasterAdmin} from "../domain/userPolicy.js";
 function authError(message,code="INVALID_CREDENTIALS",statusCode=401){return Object.assign(new Error(message),{code,statusCode});}
 export function createAuthService({userRepository,sessionRepository,sessionStore,passwordVerifier,tokenService,sessionTtlSeconds=86400,clock=()=>new Date()}={}){
  if(!userRepository||typeof userRepository.findByEmail!=="function")throw new TypeError("A user repository is required.");
@@ -15,6 +15,11 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
    if(!user||Number(user.is_active)!==1)throw authError("Invalid email or password.");
    const valid=await passwordVerifier(password,user.password_hash);
    if(!valid)throw authError("Invalid email or password.");
+
+   // This API backs the Master Admin login page. Enforce the role on the
+   // server before creating either a Redis session or an access token.
+   try{assertMasterAdmin(user);}catch{throw authError("Master Admin access is required.","MASTER_ADMIN_REQUIRED",403);}
+
    const sessionId=randomUUID(),now=clock(),expiresAt=new Date(now.getTime()+sessionTtlSeconds*1000).toISOString();
    const session={id:sessionId,userId:user.id,createdAt:now.toISOString(),expiresAt};
    await sessionRepository.create({id:sessionId,user_id:user.id,is_active:1,created_at:session.createdAt,expires_at:expiresAt,revoked_at:null});
