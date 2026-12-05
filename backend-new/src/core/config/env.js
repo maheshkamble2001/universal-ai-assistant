@@ -1,4 +1,4 @@
-const DEFAULTS={NODE_ENV:"development",PORT:"5001",HOST:"0.0.0.0",LOG_LEVEL:"info",JSON_BODY_LIMIT:"100kb",ENCRYPTION_ENABLED:"false",REDIS_KEY_PREFIX:"uaa:"};
+const DEFAULTS={NODE_ENV:"development",PORT:"5000",HOST:"0.0.0.0",LOG_LEVEL:"info",JSON_BODY_LIMIT:"100kb",ENCRYPTION_ENABLED:"false",REDIS_KEY_PREFIX:"uaa:"};
 function parseBoolean(value){const v=String(value??"false").trim().toLowerCase();if(v==="true")return true;if(v==="false")return false;throw new Error("ENCRYPTION_ENABLED must be either true or false.");}
 function databaseDefinition(env,{id,name,envKey}){const raw=String(env[envKey]||"").trim();if(!raw)return null;let parsed;try{parsed=new URL(raw);}catch{throw new Error(`${envKey} must be a valid PostgreSQL URL.`);}if(!["postgres:","postgresql:"].includes(parsed.protocol))throw new Error(`${envKey} must use PostgreSQL protocol.`);return Object.freeze({id,name,type:"postgres",role:"application",enabled:true,config:Object.freeze({url:raw,pool:Object.freeze({max:5,min:0,acquire:15000,idle:10000})})});}
 export function loadConfig(env=process.env){
