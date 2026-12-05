@@ -1,15 +1,8 @@
-import { API_BASE_URL } from "../../../config/api.js";
+import { secureApiRequest } from "../../../lib/secureTransport.js";
 
-async function readResponse(response, fallbackMessage) {
-  let result;
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error(fallbackMessage);
-  }
-  if (!response.ok || !result?.success) {
+function ensureSuccess(result, fallbackMessage) {
+  if (!result?.success) {
     const error = new Error(result?.message || fallbackMessage);
-    error.status = response.status;
     error.data = result;
     throw error;
   }
@@ -21,32 +14,27 @@ async function authenticatedRequest(endpoint, { token, method = "GET", body } = 
     throw new Error("Please log in to continue.");
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
-
-  return readResponse(response, "Unable to complete the account request.");
+  return ensureSuccess(
+    await secureApiRequest(endpoint, { token, method, body }),
+    "Unable to complete the account request.",
+  );
 }
 
 export async function authenticateMasterAdmin(email, password) {
-  const loginResponse = await fetch(`${API_BASE_URL}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: email.trim(), password }),
-  });
-  const loginResult = await readResponse(loginResponse, "Login failed.");
+  const loginResult = ensureSuccess(
+    await secureApiRequest("/auth/login", {
+      method: "POST",
+      body: { email: email.trim(), password },
+    }),
+    "Login failed.",
+  );
   const token = loginResult.data?.accessToken;
 
   if (!token) {
     throw new Error("The login response did not contain an access token.");
   }
 
-  // Verify the token against the legacy backend's protected profile endpoint.
+  // Verify the token against the protected profile endpoint.
   const profileResult = await authenticatedRequest("/auth/me", { token });
   const user = profileResult.data?.user ?? profileResult.data;
   const isMasterAdmin =
