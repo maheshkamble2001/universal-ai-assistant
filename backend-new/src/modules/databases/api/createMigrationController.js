@@ -39,7 +39,9 @@ export function createMigrationController({databaseRuntime}={}){
     if(typeof planHash!=="string"||!/^[a-f0-9]{64}$/.test(planHash))return fail(res,400,"A valid preview planHash is required.","MIGRATION_PLAN_HASH_REQUIRED");
     const {sourceDb,targetDb,plan}=await buildPlan(req.body);
     if(plan.planHash!==planHash)return fail(res,409,"Database schema or migration selection changed after preview. Generate a new preview.","MIGRATION_PLAN_STALE",{currentPlanHash:plan.planHash});
-    const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize});
+    const tableProgress=new Map();
+    const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,onProgress:update=>tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted})});
+    report.progressSummary={totalTables:plan.orderedTables.length,completedTables:report.tables.length,totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted,tables:plan.orderedTables.map(table=>({table,...(tableProgress.get(table)||{rowsRead:0,rowsInserted:0})}))};
     return res.status(200).json({success:true,message:"Database migration completed.",data:report});
    }catch(error){return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
   }
