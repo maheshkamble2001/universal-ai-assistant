@@ -74,6 +74,7 @@ async function start() {
     identityRuntime,
     queueManager,
     cacheService,
+    workerManager,
   });
   const server = app.listen(config.port, config.host, () => {
     logger.info("server.started", { host: config.host, port: config.port, environment: config.nodeEnv });
