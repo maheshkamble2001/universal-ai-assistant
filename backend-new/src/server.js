@@ -7,6 +7,7 @@ import { createDatabaseRuntime } from "./modules/databases/application/databaseR
 import { createIdentityRuntime } from "./modules/identity/infrastructure/createIdentityRuntime.js";
 import { createQueueManager } from "./core/queues/createQueueManager.js";
 import { createCacheService } from "./core/cache/createCacheService.js";
+import { createQueueWorkerManager } from "./core/queues/createQueueWorkerManager.js";
 
 async function start() {
   const config = loadConfig();
@@ -15,6 +16,7 @@ async function start() {
   let identityRuntime = null;
   let queueManager = null;
   let cacheService = null;
+  let workerManager = null;
 
   const databaseRuntime = createDatabaseRuntime({ definitions: config.databaseConnections, logger });
   const databaseResults = await databaseRuntime.initialize();
@@ -38,9 +40,11 @@ async function start() {
     cacheService = createCacheService({ redis: redisConnection.client });
     try {
       queueManager = createQueueManager({ redisUrl: config.redisUrl, logger });
+      workerManager = createQueueWorkerManager({ redisUrl: config.redisUrl, logger });
     } catch (error) {
       logger.warn("queues.runtime.disabled", { message: error.message });
       queueManager = null;
+      workerManager = null;
     }
   }
 
@@ -86,7 +90,7 @@ async function start() {
         process.exitCode = 1;
       }
       try {
-        await Promise.all([databaseRuntime.close(), queueManager?.close(), redisConnection?.close()]);
+        await Promise.all([databaseRuntime.close(), queueManager?.close(), workerManager?.close(), redisConnection?.close()]);
       } catch (shutdownError) {
         logger.error("infrastructure.shutdown.failed", { message: shutdownError.message });
         process.exitCode = 1;
