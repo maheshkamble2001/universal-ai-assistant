@@ -9,10 +9,11 @@ import {createInfrastructureRouter} from "../modules/infrastructure/api/createIn
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
  api.post("/crypto/session",encryption.sessionHandler);
- if(config.encryptionEnabled){
+ if(config.encryptionEnabled&&config.encryptionTestEnabled){
+  const decryptPayloadHandler=createDecryptPayloadHandler();
   api.post("/crypto/decrypt",(req,res)=>{
-   if(config.isProduction&&!req.secure)return res.status(400).json({success:false,message:"HTTPS is required for decrypt requests."});
-   return createDecryptPayloadHandler()(req,res);
+   if(config.isProduction||!req.secure&&req.get("x-forwarded-proto")!=="https"&&config.nodeEnv!=="development")return res.status(400).json({success:false,message:"HTTPS is required for decrypt requests."});
+   return decryptPayloadHandler(req,res);
   });
  }
  api.get(HEALTH_PATH,(_req,res)=>res.status(200).json({success:true,mode:"parallel-scaffold",encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime),databases:databaseRuntime?.statuses?.()||[],timestamp:new Date().toISOString()}));
