@@ -4,16 +4,18 @@ function fail(message,code,details){throw Object.assign(new Error(message),{code
 function quote(sequelize,name){if(typeof name!=="string"||!name||name.length>128||name.includes("\0"))fail("Unsafe SQL identifier.","MIGRATION_IDENTIFIER_INVALID");return sequelize.getQueryInterface().queryGenerator.quoteIdentifier(name);}
 async function countRows(sequelize,table,transaction){const [rows]=await sequelize.query("SELECT COUNT(*) AS row_count FROM "+quote(sequelize,table),{transaction});return Number(rows?.[0]?.row_count??0);}
 async function readBatch(source,table,primaryKey,limit,offset){const order=" ORDER BY "+primaryKey.map(name=>quote(source,name)).join(", "),sql="SELECT * FROM "+quote(source,table)+order+" LIMIT :limit OFFSET :offset";const [rows]=await source.query(sql,{replacements:{limit,offset}});return rows;}
-export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT_BATCH_SIZE,onProgress=()=>{}}={}){
+function throwIfAborted(signal,report,table){if(signal?.aborted){throw Object.assign(new Error("Migration was cancelled. Destination changes were rolled back."),{code:"MIGRATION_CANCELLED",details:{table:table||null,completedTables:[...report.completedTables],totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted}});}}
+export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT_BATCH_SIZE,onProgress=()=>{},signal}={}){
  if(!source||!target||!plan)fail("Source, destination and migration plan are required.","MIGRATION_EXECUTION_INPUT_REQUIRED");
  if(source===target||plan.source?.id===plan.target?.id)fail("Source and destination must differ.","MIGRATION_SAME_DATABASE");
  if(plan.conflictPolicy!=="FAIL_IF_EXISTS")fail("Only FAIL_IF_EXISTS is supported by this executor.","MIGRATION_CONFLICT_POLICY_UNSUPPORTED");
  if(!Number.isSafeInteger(batchSize)||batchSize<1||batchSize>MAX_BATCH_SIZE)fail("Batch size must be between 1 and 2000.","MIGRATION_BATCH_SIZE_INVALID");
  const tablePlans=new Map(plan.tables.map(table=>[table.name,table]));
- const report={planId:plan.planId,planHash:plan.planHash,status:"RUNNING",startedAt:new Date().toISOString(),completedAt:null,tables:[],totalRowsRead:0,totalRowsInserted:0};
+ const report={planId:plan.planId,planHash:plan.planHash,status:"RUNNING",startedAt:new Date().toISOString(),completedAt:null,tables:[],completedTables:[],batchesCompleted:0,totalRowsRead:0,totalRowsInserted:0};
  try{
   await target.transaction(async transaction=>{
    for(const tableName of plan.orderedTables){
+    throwIfAborted(signal,report,tableName);
     const table=tablePlans.get(tableName);if(!table)fail("The plan is missing a selected table.","MIGRATION_PLAN_TABLE_MISSING",{table:tableName});
     if(table.targetOnlyRequiredColumns?.length)fail("Destination table has unmapped required columns.","MIGRATION_DESTINATION_SCHEMA_MISMATCH",{table:tableName,unmappedRequiredColumns:table.targetOnlyRequiredColumns});
     const primaryKey=table.sourcePrimaryKey||[];if(!primaryKey.length)fail("A primary key is required for stable batch pagination.","MIGRATION_PRIMARY_KEY_REQUIRED",{table:tableName});
@@ -28,12 +30,15 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     const targetColumns=table.columns.map(column=>({name:column.target,nullable:table.destinationExists?column.nullable:column.sourceNullable,defaultValue:table.destinationExists?column.defaultValue:column.sourceDefaultValue}));
     const mappings=table.columns.map(column=>({source:column.source,target:column.target,transform:column.transform||"IDENTITY",...(Object.hasOwn(column,"defaultValue")?{defaultValue:column.defaultValue}:{})}));
     let offset=0,read=0,inserted=0;
+    const tableReport={table:tableName,schemaCreated:!table.destinationExists,rowsRead:0,rowsInserted:0,destinationRowsBefore:existing,completed:false};
+    report.tables.push(tableReport);
     while(true){
+     throwIfAborted(signal,report,tableName);
      const batch=await readBatch(source,tableName,primaryKey,batchSize,offset);if(!batch.length)break;
      const rows=batch.map(row=>mapRow({row,mappings,targetColumns}));
      await target.getQueryInterface().bulkInsert(tableName,rows,{transaction});
-     read+=batch.length;inserted+=batch.length;offset+=batch.length;
-     onProgress({table:tableName,rowsRead:read,rowsInserted:inserted});
+     read+=batch.length;inserted+=batch.length;offset+=batch.length;report.batchesCompleted+=1;report.totalRowsRead+=batch.length;report.totalRowsInserted+=batch.length;Object.assign(tableReport,{rowsRead:read,rowsInserted:inserted});
+     onProgress({type:"progress",table:tableName,rowsRead:read,rowsInserted:inserted,batchesCompleted:report.batchesCompleted});
      if(batch.length<batchSize)break;
     }
     const identityColumns=table.columns.filter(column=>column.sourceIsIdentity===true||column.sourceIsIdentity==="YES"||/^nextval\(/i.test(String(column.sourceDefaultValue||""))).map(column=>column.target);
@@ -41,15 +46,13 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
      const quotedTable=quote(target,tableName),quotedColumn=quote(target,columnName);
      await target.query("SELECT setval(pg_get_serial_sequence(:tableName, :columnName), COALESCE(MAX("+quotedColumn+"), 1), MAX("+quotedColumn+") IS NOT NULL) FROM "+quotedTable,{replacements:{tableName:"public."+tableName,columnName},transaction});
     }
-    const prior=report.tables.find(item=>item.table===tableName);
-    const tableReport={table:tableName,schemaCreated:!table.destinationExists,rowsRead:read,rowsInserted:inserted,destinationRowsBefore:existing};
-    if(prior)Object.assign(prior,tableReport);else report.tables.push(tableReport);
-    report.totalRowsRead+=read;report.totalRowsInserted+=inserted;
-    onProgress({type:"table_completed",table:tableName,rowsRead:read,rowsInserted:inserted,completedTables:report.tables.length,totalTables:plan.orderedTables.length});
+    Object.assign(tableReport,{completed:true});report.completedTables.push(tableName);
+    onProgress({type:"table_completed",table:tableName,rowsRead:read,rowsInserted:inserted,completedTables:report.completedTables.length,totalTables:plan.orderedTables.length});
    }
+   throwIfAborted(signal,report,null);
   });
   report.status="SUCCEEDED";report.completedAt=new Date().toISOString();return report;
- }catch(error){report.status="FAILED";report.completedAt=new Date().toISOString();report.errorCode=error.code||"MIGRATION_EXECUTION_FAILED";report.errorMessage=error.message;report.rolledBack=true;report.completedTables=[];throw Object.assign(error,{migrationReport:report});}
+ }catch(error){report.status=error.code==="MIGRATION_CANCELLED"?"CANCELLED":"FAILED";report.completedAt=new Date().toISOString();report.errorCode=error.code||"MIGRATION_EXECUTION_FAILED";report.errorMessage=error.message;report.rolledBack=true;report.recovery={transactionRolledBack:true,retryRequiresFreshPreview:true};throw Object.assign(error,{migrationReport:report});}
 }
 import {mapMigrationRow as mapRow} from "./migrationValueMapper.js";
 export const MIGRATION_BATCH_SIZE=Object.freeze({default:DEFAULT_BATCH_SIZE,max:MAX_BATCH_SIZE});
