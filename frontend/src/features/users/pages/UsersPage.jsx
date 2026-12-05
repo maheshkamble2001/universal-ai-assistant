@@ -44,9 +44,9 @@ export default function UsersPage() {
     { key: "full_name", label: "Full Name" },
     { key: "email", label: "Email" },
     {
-      key: "role_name",
-      label: "Role",
-      render: (user) => user.role_name || "—",
+      key: "role_id",
+      label: "Role ID",
+      render: (user) => user.role_id ?? "—",
     },
     {
       key: "is_active",
