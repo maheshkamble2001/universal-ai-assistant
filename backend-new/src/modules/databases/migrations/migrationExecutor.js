@@ -45,6 +45,7 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     const tableReport={table:tableName,schemaCreated:!table.destinationExists,rowsRead:read,rowsInserted:inserted,destinationRowsBefore:existing};
     if(prior)Object.assign(prior,tableReport);else report.tables.push(tableReport);
     report.totalRowsRead+=read;report.totalRowsInserted+=inserted;
+    onProgress({type:"table_completed",table:tableName,rowsRead:read,rowsInserted:inserted,completedTables:report.tables.length,totalTables:plan.orderedTables.length});
    }
   });
   report.status="SUCCEEDED";report.completedAt=new Date().toISOString();return report;
