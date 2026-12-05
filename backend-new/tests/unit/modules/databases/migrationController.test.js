@@ -11,3 +11,13 @@ test("regular users cannot inspect or execute migration plans",async()=>{const {
 test("execution requires a fresh preview hash and copies rows transactionally",async()=>{const {app,target}=appFor({roleId:1,isMasterAdmin:true});const preview=await request(app).post("/api/migrations/preview").send(payload);assert.equal(preview.status,200);const result=await request(app).post("/api/migrations/execute").send({...payload,planHash:preview.body.data.planHash,batchSize:1});assert.equal(result.status,200);assert.equal(result.body.data.status,"SUCCEEDED");assert.equal(result.body.data.totalRowsInserted,2);assert.deepEqual(result.body.data.progressSummary,{totalTables:1,completedTables:1,totalRowsRead:2,totalRowsInserted:2,tables:[{table:"users",rowsRead:2,rowsInserted:2}]});assert.equal(target.state.transactions,1);assert.equal(target.state.inserted.length,2);});
 test("execution rejects a stale plan hash",async()=>{const {app,target}=appFor({roleId:1,isMasterAdmin:true});const result=await request(app).post("/api/migrations/execute").send({...payload,planHash:"a".repeat(64)});assert.equal(result.status,409);assert.equal(result.body.code,"MIGRATION_PLAN_STALE");assert.equal(target.state.inserted.length,0);});
 test("rejects unsupported database ids and same-database migration",async()=>{const {app}=appFor({roleId:1,isMasterAdmin:true});assert.equal((await request(app).post("/api/migrations/preview").send({...payload,sourceId:"sqlite"})).status,400);assert.equal((await request(app).post("/api/migrations/preview").send({...payload,targetId:"neon"})).status,400);});
+test("streams live migration progress events when requested",async()=>{
+ const {app}=appFor({roleId:1,isMasterAdmin:true});
+ const preview=await request(app).post("/api/migrations/preview").send(payload);
+ const result=await request(app).post("/api/migrations/execute").set("Accept","text/event-stream").send({...payload,planHash:preview.body.data.planHash,batchSize:1});
+ assert.equal(result.status,200);
+ assert.match(result.headers["content-type"],/text\/event-stream/);
+ assert.match(result.text,/event: started\ndata:/);
+ assert.match(result.text,/event: progress\ndata:/);
+ assert.match(result.text,/event: completed\ndata:/);
+});
