@@ -1,0 +1,87 @@
+import { useCallback, useEffect, useState } from "react";
+import { apiRequest } from "../../../lib/apiClient";
+import AdminPageContainer from "../../../components/common/AdminPageContainer";
+import PageHeader from "../../../components/common/PageHeader";
+import LoadingState from "../../../components/common/LoadingState";
+import ErrorState from "../../../components/common/ErrorState";
+
+function formatBytes(value) {
+  if (!Number.isFinite(Number(value))) return "—";
+  const bytes = Number(value);
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+}
+
+function formatDuration(value) {
+  if (!Number.isFinite(Number(value))) return "—";
+  const seconds = Number(value);
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return days ? `${days}d ${hours}h` : hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+function Metric({ label, value, hint }) {
+  return <article className="rounded-xl border border-border bg-card p-4 shadow-sm"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{value ?? "—"}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</article>;
+}
+
+export default function RedisManagerPage() {
+  const [health, setHealth] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadHealth = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await apiRequest("/admin/infrastructure/redis");
+      if (!result?.success || !result.data) throw new Error(result?.message || "Unable to load Redis status.");
+      setHealth(result.data);
+    } catch (err) {
+      setError(err.message || "Unable to load Redis status.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadHealth(); }, [loadHealth]);
+
+  const connected = health?.status === "CONNECTED";
+  return (
+    <AdminPageContainer>
+      <PageHeader title="Redis Manager" description="Monitor the Redis connection used by encrypted sessions, authentication sessions, caching and background processing." actions={<button type="button" onClick={loadHealth} disabled={loading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">Refresh metrics</button>} />
+      {error && <ErrorState message={error} onRetry={loadHealth} />}
+      {loading ? <LoadingState message="Collecting Redis metrics..." /> : health ? (
+        <>
+          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-foreground">Redis connection</h2><p className="mt-1 text-sm text-muted-foreground">Live point-in-time status from the backend Redis client.</p></div><span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${connected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{health.status || "UNKNOWN"}</span></div>
+            {health.message && <p className="mt-3 text-sm text-muted-foreground">{health.message}</p>}
+            <div className="mt-5 grid gap-3 grid-cols-2 xl:grid-cols-4">
+              <Metric label="Redis version" value={health.version || "—"} />
+              <Metric label="Mode" value={health.mode || "—"} />
+              <Metric label="Connected clients" value={health.connectedClients} />
+              <Metric label="Database keys" value={health.databaseSize} />
+              <Metric label="Memory used" value={formatBytes(health.memoryUsedBytes)} hint={health.memoryPeakBytes == null ? undefined : `Peak ${formatBytes(health.memoryPeakBytes)}`} />
+              <Metric label="Redis uptime" value={formatDuration(health.uptimeSeconds)} />
+              <Metric label="Keyspace databases" value={health.keyspace?.length ?? 0} />
+              <Metric label="Last checked" value={health.checkedAt ? new Date(health.checkedAt).toLocaleTimeString() : "—"} />
+            </div>
+          </section>
+          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <div className="border-b border-border p-5"><h2 className="font-semibold text-foreground">Keyspace summary</h2><p className="mt-1 text-sm text-muted-foreground">Database-level key counts and expiry information. Key names and session values are never exposed.</p></div>
+            {!health.keyspace?.length ? <p className="p-6 text-sm text-muted-foreground">No keyspace information is currently available.</p> : <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr><th className="px-5 py-3">Database</th><th className="px-5 py-3">Keys</th><th className="px-5 py-3">Expires</th><th className="px-5 py-3">Average TTL</th></tr></thead><tbody className="divide-y divide-border">{health.keyspace.map((entry) => <tr key={entry.database}><td className="px-5 py-3 font-medium text-foreground">{entry.database}</td><td className="px-5 py-3 tabular-nums text-foreground">{entry.keys ?? "—"}</td><td className="px-5 py-3 tabular-nums text-foreground">{entry.expires ?? "—"}</td><td className="px-5 py-3 tabular-nums text-foreground">{entry.avg_ttl == null ? "—" : `${entry.avg_ttl} ms`}</td></tr>)}</tbody></table></div>}
+          </section>
+          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+            <h2 className="font-semibold text-foreground">Redis responsibilities</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {["Authentication session store", "Encrypted transport sessions", "Application cache", "Background queues and workers"].map((label) => <div key={label} className="rounded-xl border border-border bg-background p-3 text-sm font-medium text-foreground">{label}</div>)}
+            </div>
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">This screen currently reports server health and keyspace metrics. Queue depth, worker status, cache hit ratio and session-level controls will be connected when their runtime services expose safe management contracts.</p>
+          </section>
+        </>
+      ) : null}
+    </AdminPageContainer>
+  );
+}
