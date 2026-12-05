@@ -25,7 +25,7 @@ export function createMigrationController({databaseRuntime}={}){
   return {sourceDb,targetDb,plan:createMigrationPlan({source:{id:sourceId,type:"postgres"},target:{id:targetId,type:"postgres"},sourceTables,targetTables,selectedTables,columnMappings,relationships,dependencies,conflictPolicy})};
  }
  function respondError(res,error,defaultCode){
-  const status=error.code?.startsWith("MIGRATION_")||error.code==="MIGRATION_DATABASE_INVALID"?400:error.code==="DATABASE_UNAVAILABLE"?503:500;
+  const status=error.code==="MIGRATION_CANCELLED"?409:error.code?.startsWith("MIGRATION_")||error.code==="MIGRATION_DATABASE_INVALID"?400:error.code==="DATABASE_UNAVAILABLE"?503:500;
   return fail(res,status,status===500?"Database migration operation failed.":error.message,error.code||defaultCode,error.details||error.migrationReport);
  }
  return Object.freeze({
@@ -44,7 +44,13 @@ export function createMigrationController({databaseRuntime}={}){
     const streamProgress=String(req.headers.accept||"").includes("text/event-stream");
     if(streamProgress){startSse(res);writeSse(res,"started",{planId:plan.planId,totalTables:plan.orderedTables.length,batchSize:batchSize||500});}
     const tableProgress=new Map();
-    const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,onProgress:update=>{tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted});if(streamProgress)writeSse(res,update.type==="table_completed"?"table_completed":"progress",{...update,totalTables:plan.orderedTables.length});}});
+    const abortController=new AbortController();
+    const handleResponseClose=()=>{if(!res.writableEnded)abortController.abort();};
+    res.on("close",handleResponseClose);
+    let report;
+    try{
+     report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,signal:abortController.signal,onProgress:update=>{tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted});if(streamProgress)writeSse(res,update.type==="table_completed"?"table_completed":"progress",{...update,totalTables:plan.orderedTables.length});}});
+    }finally{res.off("close",handleResponseClose);}
     report.progressSummary={totalTables:plan.orderedTables.length,completedTables:report.tables.length,totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted,tables:plan.orderedTables.map(table=>({table,...(tableProgress.get(table)||{rowsRead:0,rowsInserted:0})}))};
     if(streamProgress){writeSse(res,"completed",{success:true,data:report});return res.end();}
     return res.status(200).json({success:true,message:"Database migration completed.",data:report});
