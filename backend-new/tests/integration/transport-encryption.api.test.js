@@ -24,6 +24,7 @@ function buildApp({enabled,redis}){
   app.use(encryption.middleware);
   app.post("/echo",(req,res)=>res.json({success:true,data:req.body}));
   app.get("/echo-query",(req,res)=>res.json({success:true,data:req.query}));
+  app.use((error,_req,res,_next)=>res.status(error.statusCode||500).json({success:false,code:error.code||"INTERNAL_ERROR"}));
   return app;
 }
 
@@ -52,6 +53,18 @@ test("ECDH session enables encrypted JSON requests and encrypted API responses",
     .set("x-crypto-session-id",session.sessionId)
     .query({reqData:JSON.stringify(queryPayload)}).expect(200);
   assert.deepEqual(decryptJson(queryResponse.body,sessionKey),{success:true,data:{search:"private query",page:2}});
+
+  const tampered=encryptJson({action:"tampered"},sessionKey);
+  const tag=Buffer.from(tampered.tag,"base64url");tag[0]^=1;tampered.tag=tag.toString("base64url");
+  const errorResponse=await request(app).post("/echo")
+    .set("x-crypto-session-id",session.sessionId)
+    .send(tampered).expect(400);
+  assert.deepEqual(decryptJson(errorResponse.body,sessionKey),{success:false,code:"REQUEST_DECRYPTION_FAILED"});
+
+  await redis.del("crypto:session:"+session.sessionId);
+  await request(app).post("/echo")
+    .set("x-crypto-session-id",session.sessionId)
+    .send(encryptJson({action:"after-revoke"},sessionKey)).expect(401);
   sessionKey.fill(0);
 });
 
