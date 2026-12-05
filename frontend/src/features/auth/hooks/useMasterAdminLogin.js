@@ -26,5 +26,5 @@ export default function useMasterAdminLogin() {
     }
   }
 
-  return { login, loading, error };
+  return { login, loading, error, clearError: () => setError("") };
 }
