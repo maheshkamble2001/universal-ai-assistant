@@ -3,6 +3,8 @@ import {executeMigrationPlan} from "../migrations/migrationExecutor.js";
 import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
 const ALLOWED_DATABASES=new Set(["neon","prisma","supabase"]);
 function fail(res,status,message,code,details){return res.status(status).json({success:false,message,code,...(details?{details}:{})});}
+function writeSse(res,event,payload){if(res.destroyed||res.writableEnded)return;res.write("event: "+event+"\\ndata: "+JSON.stringify(payload)+"\\n\\n");}
+function startSse(res){res.status(200);res.set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});res.flushHeaders?.();}
 async function inspect(sequelize){
  const [tableRows]=await sequelize.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name <> 'SequelizeMeta' ORDER BY table_name");
  const tables=[];
@@ -39,11 +41,14 @@ export function createMigrationController({databaseRuntime}={}){
     if(typeof planHash!=="string"||!/^[a-f0-9]{64}$/.test(planHash))return fail(res,400,"A valid preview planHash is required.","MIGRATION_PLAN_HASH_REQUIRED");
     const {sourceDb,targetDb,plan}=await buildPlan(req.body);
     if(plan.planHash!==planHash)return fail(res,409,"Database schema or migration selection changed after preview. Generate a new preview.","MIGRATION_PLAN_STALE",{currentPlanHash:plan.planHash});
+    const streamProgress=String(req.headers.accept||"").includes("text/event-stream");
+    if(streamProgress){startSse(res);writeSse(res,"started",{planId:plan.planId,totalTables:plan.orderedTables.length,batchSize:batchSize||500});}
     const tableProgress=new Map();
-    const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,onProgress:update=>tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted})});
+    const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,onProgress:update=>{tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted});if(streamProgress)writeSse(res,"progress",{...update,totalTables:plan.orderedTables.length});}});
     report.progressSummary={totalTables:plan.orderedTables.length,completedTables:report.tables.length,totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted,tables:plan.orderedTables.map(table=>({table,...(tableProgress.get(table)||{rowsRead:0,rowsInserted:0})}))};
+    if(streamProgress){writeSse(res,"completed",{success:true,data:report});return res.end();}
     return res.status(200).json({success:true,message:"Database migration completed.",data:report});
-   }catch(error){return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
+   }catch(error){if(res.headersSent){writeSse(res,"error",{success:false,message:error.message,code:error.code||"MIGRATION_EXECUTION_FAILED",details:error.details||error.migrationReport});return res.end();}return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
   }
  });
 }
