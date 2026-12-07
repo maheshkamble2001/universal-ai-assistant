@@ -1,5 +1,5 @@
-import { resolveGoogleGeminiApiKey } from "../../../../../external-setups/ai-providers/google-gemini/client/createGoogleGeminiClient.js";
-import { generateGoogleGeminiEmbedding } from "../../../../../external-setups/ai-providers/google-gemini/client/generateGoogleGeminiEmbedding.js";
+import { resolveGoogleGeminiApiKey } from "../../client/createGoogleGeminiClient.js";
+import { generateGoogleGeminiEmbedding } from "../../client/generateGoogleGeminiEmbedding.js";
 
 const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001";
 const DEFAULT_OUTPUT_DIMENSIONALITY = 3072;
