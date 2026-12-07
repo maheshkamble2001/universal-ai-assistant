@@ -123,6 +123,43 @@ export function createSequelizeAdapter({
           };
         }
       },
+      async getStorageMetrics() {
+        if (closed || !sequelize) {
+          return { status: "NOT_REACHABLE", errorCode: "DATABASE_UNAVAILABLE", checkedAt: new Date().toISOString() };
+        }
+        const checkedAt = new Date().toISOString();
+        try {
+          let rows;
+          if (dialect === "postgres") {
+            [rows] = await sequelize.query(
+              "SELECT current_database() AS database_name, pg_database_size(current_database())::bigint AS used_bytes"
+            );
+          } else if (dialect === "mysql" || dialect === "mariadb") {
+            [rows] = await sequelize.query(
+              "SELECT table_schema AS database_name, SUM(data_length + index_length) AS used_bytes FROM information_schema.tables WHERE table_schema = DATABASE() GROUP BY table_schema"
+            );
+          } else {
+            return { status: "METRIC_UNSUPPORTED", checkedAt };
+          }
+          const row = Array.isArray(rows) ? rows[0] : null;
+          if (!row) return { status: "CONNECTED", database: null, usedBytes: null, quotaBytes: null, availableBytes: null, checkedAt };
+          const usedBytes = Number(row.used_bytes);
+          return {
+            status: "CONNECTED",
+            database: row.database_name || null,
+            usedBytes: Number.isFinite(usedBytes) ? usedBytes : null,
+            quotaBytes: null,
+            availableBytes: null,
+            checkedAt,
+          };
+        } catch (error) {
+          return {
+            status: "METRIC_ERROR",
+            errorCode: error?.original?.code || error?.parent?.code || error?.code || "DATABASE_STORAGE_METRIC_FAILED",
+            checkedAt,
+          };
+        }
+      },
       async query(sql, queryOptions = {}) {
         if (closed || !sequelize) {
           throw Object.assign(new Error("Database adapter is not connected."), {
