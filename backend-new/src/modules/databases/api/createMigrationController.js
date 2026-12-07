@@ -88,9 +88,9 @@ function createSqliteMigrationSource(adapter){
 export function createMigrationController({databaseRuntime,historyDatabase=null}={}){
  if(!databaseRuntime)throw new TypeError("Database runtime is required.");
  const historyRepository=historyDatabase?createMigrationHistoryRepository({sequelize:historyDatabase}):null;
- async function buildPlan(body){
+ async function buildPlan(body,{allowSqliteSource=false}={}){
   const {sourceId,targetId,selectedTables,columnMappings={},relationships=[],dependencies=[],conflictPolicy="FAIL_IF_EXISTS"}=body||{};
-  const validSource=sourceId==="sqlite"||ALLOWED_DATABASES.has(sourceId);
+  const validSource=(allowSqliteSource&&sourceId==="sqlite")||ALLOWED_DATABASES.has(sourceId);
   if(!validSource||!ALLOWED_DATABASES.has(targetId))throw Object.assign(new Error("SQLite, Neon, Prisma and Supabase are supported migration sources; only Neon, Prisma and Supabase are valid destinations."),{code:"MIGRATION_DATABASE_INVALID"});
   const targetDb=databaseRuntime.getSequelize(targetId);
   let sourceDb,sourceTables,sourceType;
@@ -228,7 +228,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
    if(sourceId!=="sqlite"||!ALLOWED_DATABASES.has(targetId))return fail(res,400,"This compatibility endpoint supports SQLite as source and Neon, Prisma or Supabase as destination.","MIGRATION_DATABASE_INVALID");
    let historyId=null;
    try{
-    const {sourceDb,targetDb,plan}=await buildPlan({sourceId,targetId,selectedTables:req.body?.selectedTables,columnMappings:req.body?.columnMappings||{},relationships:req.body?.relationships||[],dependencies:req.body?.dependencies||[],conflictPolicy:"FAIL_IF_EXISTS"});
+    const {sourceDb,targetDb,plan}=await buildPlan({sourceId,targetId,selectedTables:req.body?.selectedTables,columnMappings:req.body?.columnMappings||{},relationships:req.body?.relationships||[],dependencies:req.body?.dependencies||[],conflictPolicy:"FAIL_IF_EXISTS"},{allowSqliteSource:true});
     if(historyRepository){const entry=await historyRepository.create({plan,actorId:req.auth?.userId??req.auth?.id??null});historyId=entry.id;}
     const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize:Number(req.body?.batchSize)||500});
     if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:report.status,report});}catch(error){report.historyPersistenceWarning=error?.code||"MIGRATION_HISTORY_UPDATE_FAILED";}}
