@@ -10,6 +10,7 @@ export function createAuthorizationController({ authorizationService } = {}) {
   const assertAdmin = req => { if (!requireMasterAdmin(req.auth)) fail("Master Admin privileges are required.", "FORBIDDEN", 403); };
   return Object.freeze({
     async listRoles(req, res) { try { assertAdmin(req); return res.json({ success: true, data: await authorizationService.listRoles() }); } catch (e) { return respondError(res, e); } },
+    async getRole(req, res) { try { assertAdmin(req); const role = await authorizationService.getRoleById(req.params.roleId); return res.json({ success: true, data: role }); } catch (e) { return respondError(res, e); } },
     async createRole(req, res) { try { assertAdmin(req); const role = await authorizationService.createRole(req.body || {}); return res.status(201).json({ success: true, data: role }); } catch (e) { return respondError(res, e); } },
     async updateRole(req, res) { try { assertAdmin(req); const role = await authorizationService.updateRole(req.params.roleId, req.body || {}); return res.json({ success: true, data: role }); } catch (e) { return respondError(res, e); } },
     async createPermission(req, res) { try { assertAdmin(req); const permission = await authorizationService.createPermission(req.body || {}); return res.status(201).json({ success: true, data: permission }); } catch (e) { return respondError(res, e); } },
