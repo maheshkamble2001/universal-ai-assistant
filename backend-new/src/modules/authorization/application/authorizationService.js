@@ -68,7 +68,8 @@ export function createAuthorizationService({ permissionRepository } = {}) {
       if ([1, 2].includes(id) || ["MASTER_ADMIN", "USER"].includes(role.name)) fail("System roles cannot be deleted.", "PROTECTED_ROLE", 403);
       const assignedUsers = await permissionRepository.countUsersForRole(id);
       if (assignedUsers > 0) fail("Role is assigned to users and cannot be deleted.", "ROLE_IN_USE", 409);
-      await permissionRepository.deleteRole(id);
+      const deleted = await permissionRepository.deleteRole(id);
+      if (!deleted) fail("Role is assigned to users or could not be deleted.", "ROLE_IN_USE", 409);
       return { id, deleted: true };
     },
     async createPermission(input = {}) {
@@ -131,7 +132,8 @@ export function createAuthorizationService({ permissionRepository } = {}) {
       const user = await permissionRepository.findUserById(targetUserId);
       if (!user) fail("User not found.", "NOT_FOUND", 404);
       if (targetUserId === 1 || Number(user.role_id) === 1 || user.is_master_admin === true || user.is_master_admin === 1) fail("The Master Admin account cannot be reassigned.", "PROTECTED_USER", 403);
-      await permissionRepository.updateUserRole(targetUserId, targetRoleId);
+      const updated = await permissionRepository.updateUserRole(targetUserId, targetRoleId);
+      if (!updated) fail("User role could not be updated because the account changed or is protected.", "USER_ROLE_ASSIGNMENT_CONFLICT", 409);
       return { userId: targetUserId, roleId: targetRoleId, roleName: role.name };
     },
     async getPermissionNames(user) {
