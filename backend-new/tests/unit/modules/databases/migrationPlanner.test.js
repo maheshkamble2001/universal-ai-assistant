@@ -51,3 +51,17 @@ test("summarizes SQLite indexes, foreign keys and unsupported schema features as
  assert.deepEqual(plan.summary,{totalTables:1,tablesToCreate:1,existingTables:0,totalColumns:1,columnsToCreate:1,missingDestinationColumns:0,schemaErrors:0,migrationWarnings:4,indexesInspected:2,foreignKeysInspected:1,unsupportedFeatures:1});
  assert.equal(plan.requiresDestinationSchemaChanges,true);
 });
+
+test("detects unmapped required destination columns and validates missing source column types",()=>{
+ const plan=createMigrationPlan({source,target,sourceTables:[{name:"users",primaryKey:["id"],columns:[
+  {name:"id",dataType:"integer",nullable:false},
+  {name:"metadata",dataType:"USER-DEFINED",nullable:true}
+ ]}],targetTables:[{name:"users",columns:[
+  {name:"id",dataType:"integer",nullable:false},
+  {name:"tenant_id",dataType:"uuid",nullable:false,defaultValue:null}
+ ]}],selectedTables:["users"]});
+ const table=plan.tables[0];
+ assert.deepEqual(table.targetOnlyRequiredColumns,["tenant_id"]);
+ assert.equal(table.schemaWarnings[0].code,"MIGRATION_COLUMN_TYPE_UNSUPPORTED");
+ assert.equal(table.schemaWarnings[0].column,"metadata");
+});
