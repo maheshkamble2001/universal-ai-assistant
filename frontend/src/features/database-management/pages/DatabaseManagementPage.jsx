@@ -297,7 +297,23 @@ function MigrationExplorer() {
     setTableActionMessage("");
     try {
       const response = await apiRequest(`/database-migration/${destination}/tables`);
-      setDestinationTables(response?.data || []);
+      const payload = response?.data;
+      const rawTables = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.tables)
+          ? payload.tables
+          : Array.isArray(response?.tables)
+            ? response.tables
+            : [];
+      const normalizedTables = rawTables
+        .filter((table) => table && typeof table.name === "string")
+        .map((table) => ({
+          ...table,
+          schema: table.schema || (destination === "sqlite" ? "main" : "public"),
+          columns: Array.isArray(table.columns) ? table.columns : [],
+          rowCount: Number.isFinite(Number(table.rowCount)) ? Number(table.rowCount) : 0,
+        }));
+      setDestinationTables(normalizedTables);
     } catch (err) {
       setDestinationTables([]);
       setTableActionMessage(err?.message || "Unable to load destination tables. Check the provider connection.");
@@ -355,7 +371,7 @@ function MigrationExplorer() {
   useEffect(() => { loadSchema(); }, [loadSchema]);
   useEffect(() => { loadDestinationTables(); }, [loadDestinationTables]);
 
-  const filteredDestinationTables = destinationTables.filter((table) =>
+  const filteredDestinationTables = (Array.isArray(destinationTables) ? destinationTables : []).filter((table) =>
     `${table.schema}.${table.name}`.toLocaleLowerCase().includes(destinationSearch.trim().toLocaleLowerCase())
   );
 
