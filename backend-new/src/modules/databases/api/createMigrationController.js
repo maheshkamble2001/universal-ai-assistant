@@ -14,8 +14,8 @@ async function inspect(sequelize){
  const [tableRows]=await sequelize.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name <> 'SequelizeMeta' ORDER BY table_name");
  const tables=[];
  for(const row of tableRows){
-  const [columns]=await sequelize.query("SELECT column_name AS name,data_type AS \"dataType\",is_nullable='YES' AS nullable,column_default AS \"defaultValue\",is_identity AS \"isIdentity\",character_maximum_length AS \"characterLength\",numeric_precision AS \"numericPrecision\",numeric_scale AS \"numericScale\" FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position",{bind:[row.table_name]});
-  const [keys]=await sequelize.query("SELECT kcu.column_name AS name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.table_schema=kcu.table_schema AND tc.table_name=kcu.table_name WHERE tc.constraint_type='PRIMARY KEY' AND tc.table_schema='public' AND tc.table_name=$1 ORDER BY kcu.ordinal_position",{bind:[row.table_name]});
+  const [columns]=await sequelize.query("SELECT column_name AS name,data_type AS \"dataType\",is_nullable='YES' AS nullable,column_default AS \"defaultValue\",is_identity AS \"isIdentity\",character_maximum_length AS \"characterLength\",numeric_precision AS \"numericPrecision\",numeric_scale AS \"numericScale\" FROM information_schema.columns WHERE table_schema='public' AND table_name=$tableName ORDER BY ordinal_position",{bind:{tableName:row.table_name}});
+  const [keys]=await sequelize.query("SELECT kcu.column_name AS name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.table_schema=kcu.table_schema AND tc.table_name=kcu.table_name WHERE tc.constraint_type='PRIMARY KEY' AND tc.table_schema='public' AND tc.table_name=$tableName ORDER BY kcu.ordinal_position",{bind:{tableName:row.table_name}});
   tables.push({name:row.table_name,columns,primaryKey:keys.map(key=>key.name)});
  }
  return tables;
@@ -150,7 +150,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
     }
     if(!ALLOWED_DATABASES.has(databaseId))return fail(res,400,"Unknown database provider.","MIGRATION_DATABASE_INVALID");
     const sequelize=databaseRuntime.getSequelize(databaseId);
-    const [rows]=await sequelize.query("SELECT c.column_name AS name,c.data_type AS \"dataType\",c.is_nullable='YES' AS nullable,c.column_default AS \"defaultValue\",CASE WHEN pk.column_name IS NULL THEN false ELSE true END AS \"primaryKey\" FROM information_schema.columns c LEFT JOIN (SELECT ku.column_name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage ku ON tc.constraint_name=ku.constraint_name AND tc.table_schema=ku.table_schema AND tc.table_name=ku.table_name WHERE tc.constraint_type='PRIMARY KEY' AND tc.table_schema=$1 AND tc.table_name=$2) pk ON pk.column_name=c.column_name WHERE c.table_schema=$1 AND c.table_name=$2 ORDER BY c.ordinal_position",{bind:[schema,table]});
+    const [rows]=await sequelize.query("SELECT c.column_name AS name,c.data_type AS \"dataType\",c.is_nullable='YES' AS nullable,c.column_default AS \"defaultValue\",CASE WHEN pk.column_name IS NULL THEN false ELSE true END AS \"primaryKey\" FROM information_schema.columns c LEFT JOIN (SELECT ku.column_name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage ku ON tc.constraint_name=ku.constraint_name AND tc.table_schema=ku.table_schema AND tc.table_name=ku.table_name WHERE tc.constraint_type='PRIMARY KEY' AND tc.table_schema=$schema AND tc.table_name=$tableName) pk ON pk.column_name=c.column_name WHERE c.table_schema=$schema AND c.table_name=$tableName ORDER BY c.ordinal_position",{bind:{schema,tableName:table}});
     if(!rows.length)return fail(res,404,"Table not found.","MIGRATION_TABLE_NOT_FOUND");
     return res.status(200).json({success:true,data:rows});
    }catch(error){return fail(res,error.code==="DATABASE_UNAVAILABLE"||error.code==="SQLITE_CONNECTION_REQUIRED"?503:500,"Unable to inspect table columns.",error.code||"MIGRATION_COLUMN_INSPECTION_FAILED");}
@@ -165,7 +165,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
    if(!["CREATE_TABLE","DELETE_TABLE","TRUNCATE_TABLE"].includes(operation)||!identifier(schema)||!identifier(table)||["pg_catalog","information_schema"].includes(schema))return fail(res,400,"Invalid table operation or identifier.","DATABASE_OPERATION_INVALID");
    try{
     const sequelize=databaseRuntime.getSequelize(databaseId),queryInterface=sequelize.getQueryInterface();
-    const [existingRows]=await sequelize.query("SELECT 1 FROM information_schema.tables WHERE table_schema=$1 AND table_name=$2 AND table_type='BASE TABLE'",{bind:[schema,table]});
+    const [existingRows]=await sequelize.query("SELECT 1 FROM information_schema.tables WHERE table_schema=$schema AND table_name=$tableName AND table_type='BASE TABLE'",{bind:{schema,tableName:table}});
     const exists=existingRows.length>0;
     if(operation==="CREATE_TABLE"){
      if(exists)return fail(res,409,"Destination table already exists.","TABLE_ALREADY_EXISTS");
