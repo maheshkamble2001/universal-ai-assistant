@@ -100,7 +100,8 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
    sourceType="postgres";
   }
   const targetTables=await inspect(targetDb);
-  return {sourceDb,targetDb,plan:createMigrationPlan({source:{id:sourceId,type:sourceType,role:sourceId==="sqlite"?"backup":undefined},target:{id:targetId,type:"postgres"},sourceTables,targetTables,selectedTables,columnMappings,relationships,dependencies,conflictPolicy})};
+  const inspectedRelationships=sourceId==="sqlite"?sourceTables.flatMap(table=>(table.foreignKeys||[]).map(foreignKey=>({sourceTable:table.name,targetTable:foreignKey.table,sourceColumn:foreignKey.from,targetColumn:foreignKey.to,kind:"SQLITE_FOREIGN_KEY",onUpdate:foreignKey.onUpdate,onDelete:foreignKey.onDelete}))):[];
+  return {sourceDb,targetDb,plan:createMigrationPlan({source:{id:sourceId,type:sourceType,role:sourceId==="sqlite"?"backup":undefined},target:{id:targetId,type:"postgres"},sourceTables,targetTables,selectedTables,columnMappings,relationships:[...relationships,...inspectedRelationships],dependencies,conflictPolicy})};
  }
  function respondError(res,error,defaultCode){
   const status=error.code==="MIGRATION_CANCELLED"?409:error.code?.startsWith("MIGRATION_")||error.code==="MIGRATION_DATABASE_INVALID"?400:error.code==="DATABASE_UNAVAILABLE"?503:500;
