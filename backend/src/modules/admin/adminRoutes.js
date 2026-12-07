@@ -35,7 +35,7 @@ import { retrieveSemanticPublishedKnowledge } from "../ai/services/knowledgeEmbe
 import rateLimit from "express-rate-limit";
 import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiSetup.js";
 import { scanAllProviderSetups, scanProviderSetupById } from "../ai/provider-setups/providerSetupScannerRegistry.js";
-import { scanExternalProviders, scanExternalProviderById } from "../ai/provider-setups/external/externalProviderRegistry.js";
+import { getExternalProviderSetupInventory, getExternalProviderSetupById } from "../ai/provider-setups/external/externalProviderSetupService.js";
 import { testProviderSetupConnection, PROVIDER_SETUP_LIVE_TEST_IDS } from "../ai/provider-setups/providerSetupLiveTest.js";
 import { getStorageOverview } from "../storage/storageDashboardService.js";
 import { getRedisHealthSnapshot } from "../../services/redisHealthService.js";
@@ -693,7 +693,7 @@ router.post(
   requirePermission("ai.providers.manage"),
   async (req, res, next) => {
     try {
-      const report = await scanExternalProviders();
+      const report = await getExternalProviderSetupInventory();
       recordAuditEvent({
         actorUserId: req.user.id,
         action: "EXTERNAL_AI_PROVIDER_SETUP_SCANNED",
@@ -726,7 +726,7 @@ router.post(
   async (req, res, next) => {
     try {
       const providerId = String(req.params.providerId || "").trim().toLowerCase();
-      const report = await scanExternalProviderById(providerId);
+      const report = await getExternalProviderSetupById(providerId);
       recordAuditEvent({
         actorUserId: req.user.id,
         action: "EXTERNAL_AI_PROVIDER_SETUP_SCANNED",
