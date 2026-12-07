@@ -3,6 +3,7 @@ import {createMigrationPlan} from "../migrations/migrationPlanner.js";
 import {executeMigrationPlan} from "../migrations/migrationExecutor.js";
 import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
 import {createMigrationHistoryRepository} from "../migrations/migrationHistoryRepository.js";
+import {mapSqliteType,normalizeSqliteDefault} from "../migrations/migrationSchemaBuilder.js";
 const ALLOWED_DATABASES=new Set(["neon","prisma","supabase"]);
 const LEGACY_DATABASES=new Set(["sqlite","neon","prisma","supabase","prisma-postgres","supabase-postgres"]);
 function canonicalDatabaseId(value){const id=String(value||"").toLowerCase();return id==="prisma-postgres"?"prisma":id==="supabase-postgres"?"supabase":id;}
@@ -33,9 +34,11 @@ export function inspectSqliteDetailed(adapter){
   if(rawColumns.some(column=>Number(column.hidden||0)!==0))unsupportedFeatures.push("GENERATED_OR_HIDDEN_COLUMNS");
   const columns=rawColumns.filter(column=>Number(column.hidden||0)===0).map(column=>({
    name:column.name,sourceType:column.type||"",targetType:mapSqliteTypeForInspection(column.type),
-   dataType:column.type||"TEXT",nullable:column.notnull!==1&&column.pk===0,
+   dataType:mapSqliteTypeForInspection(column.type),nullable:column.notnull!==1&&column.pk===0,
    primaryKeyPosition:Number(column.pk||0),primaryKey:Number(column.pk||0)>0,
-   defaultValue:column.dflt_value,
+   isIdentity:Number(column.pk||0)>0&&/^INTEGER$/i.test(String(column.type||""))&&(/AUTOINCREMENT/i.test(String(sql||""))||!String(sql||"").includes("WITHOUT ROWID")),
+   characterLength:null,numericPrecision:null,numericScale:null,
+   defaultValue:normalizeSqliteDefault(column.type,column.dflt_value),
   }));
   const foreignKeys=adapter.query(`PRAGMA foreign_key_list(${quoted})`).map(fk=>{
    const targetColumns=adapter.query(`PRAGMA table_info(${sqliteQuote(fk.table)})`).filter(column=>Number(column.pk||0)>0).sort((a,b)=>Number(a.pk)-Number(b.pk));
@@ -57,15 +60,7 @@ export function inspectSqliteDetailed(adapter){
  });
  return {source:"sqlite",engine:"SQLITE",tableCount:tables.length,totalRows:tables.reduce((sum,table)=>sum+table.rowCount,0),compatibility:{supported:tables.every(table=>table.unsupportedFeatures.length===0),unsupportedFeatureCount:tables.reduce((sum,table)=>sum+table.unsupportedFeatures.length,0)},tables};
 }
-function mapSqliteTypeForInspection(type){
- const value=String(type||"").toUpperCase();
- if(value.includes("INT"))return "BIGINT";
- if(value.includes("CHAR")||value.includes("CLOB")||value.includes("TEXT"))return "TEXT";
- if(value.includes("BLOB")||!value)return "BYTEA";
- if(value.includes("REAL")||value.includes("FLOA")||value.includes("DOUB"))return "DOUBLE PRECISION";
- if(value.includes("NUM")||value.includes("DEC"))return "NUMERIC";
- return "TEXT";
-}
+const mapSqliteTypeForInspection=mapSqliteType;
 
 function createSqliteMigrationSource(adapter){
  const quoteIdentifier=name=>'"'+String(name).replace(/"/g,'""')+'"';
