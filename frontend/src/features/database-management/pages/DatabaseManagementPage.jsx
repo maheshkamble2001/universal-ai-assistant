@@ -166,9 +166,7 @@ export default function DatabaseManagementPage() {
       )}
       {location.pathname === "/admin/databases/performance" && <DatabaseTable rows={allDatabases} showPerformance />}
       {location.pathname === "/admin/databases/migration" && <MigrationExplorer />}
-      {location.pathname === "/admin/databases/migration-history" && (
-        <InfoPanel title="No migration history yet">Migration history will appear here after the data-transfer engine is implemented and a migration job has been run. No historical activity is fabricated.</InfoPanel>
-      )}
+      {location.pathname === "/admin/databases/migration-history" && <MigrationHistoryPanel />}
       <p className="text-xs leading-5 text-muted-foreground">Storage capacity and used-space values are intentionally not inferred from connection health. Database credentials and full connection strings are never displayed in this management UI.</p>
     </AdminPageContainer>
   );
@@ -511,6 +509,79 @@ function MigrationExplorer() {
           {!loading && !filteredTables.length && <p className="p-4 text-sm text-muted-foreground">No tables match this search.</p>}
         </div>
       </section>
+    </div>
+  );
+}
+
+
+function MigrationHistoryPanel() {
+  const [items, setItems] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  const [status, setStatus] = useState("");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState(null);
+
+  const loadHistory = useCallback(async (page = 1) => {
+    setLoading(true); setError("");
+    try {
+      const query = new URLSearchParams({ page: String(page), limit: "20" });
+      if (status) query.set("status", status);
+      if (search.trim()) query.set("search", search.trim());
+      const response = await apiRequest(`/migrations/history?${query.toString()}`);
+      if (!response?.success || !Array.isArray(response?.data?.items)) throw new Error(response?.message || "Unable to load migration history.");
+      setItems(response.data.items);
+      setPagination(response.data.pagination || { page, limit: 20, total: response.data.items.length, totalPages: 1 });
+    } catch (err) { setItems([]); setError(err?.message || "Migration history is unavailable."); }
+    finally { setLoading(false); }
+  }, [status, search]);
+
+  useEffect(() => { loadHistory(1); }, [loadHistory]);
+
+  const openDetails = async (id) => {
+    try {
+      const response = await apiRequest(`/migrations/history/${encodeURIComponent(id)}`);
+      setSelected(response?.data || null);
+    } catch (err) { setError(err?.message || "Unable to load migration details."); }
+  };
+  const statusClass = (value) => ({
+    SUCCEEDED: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    RUNNING: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    FAILED: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    CANCELLED: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  }[value] || "bg-muted text-muted-foreground");
+
+  return (
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-border bg-card/90 p-4 shadow-sm">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="min-w-[180px] flex-1 text-sm font-medium text-foreground">Search migration
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Plan ID, provider, error..." className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2" />
+          </label>
+          <label className="text-sm font-medium text-foreground">Status
+            <select value={status} onChange={(event) => setStatus(event.target.value)} className="mt-1 block rounded-xl border border-border bg-background px-3 py-2">
+              <option value="">All statuses</option><option value="RUNNING">Running</option><option value="SUCCEEDED">Succeeded</option><option value="FAILED">Failed</option><option value="CANCELLED">Cancelled</option>
+            </select>
+          </label>
+          <button type="button" onClick={() => loadHistory(1)} disabled={loading} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">{loading ? "Loading..." : "Refresh"}</button>
+        </div>
+      </section>
+      {error && <ErrorState message={error} onRetry={() => loadHistory(pagination.page)} />}
+      <section className="overflow-hidden rounded-2xl border border-border bg-card/90 shadow-sm">
+        <div className="flex items-center justify-between border-b border-border p-4"><div><h2 className="font-semibold text-foreground">Migration runs</h2><p className="mt-1 text-xs text-muted-foreground">{pagination.total} recorded runs · Supabase audit storage</p></div><span className="text-xs text-muted-foreground">Page {pagination.page} of {Math.max(1, pagination.totalPages)}</span></div>
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-border text-left text-sm">
+            <thead className="bg-muted text-xs uppercase text-muted-foreground"><tr><th className="px-4 py-3">Run</th><th className="px-4 py-3">Source → Target</th><th className="px-4 py-3">Tables</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Started</th><th className="px-4 py-3">Action</th></tr></thead>
+            <tbody className="divide-y divide-border/70">
+              {items.map((item) => <tr key={item.id}><td className="px-4 py-3"><p className="font-medium text-foreground">{item.planId}</p><p className="text-xs text-muted-foreground">{item.id}</p></td><td className="px-4 py-3 text-muted-foreground">{item.sourceId} → {item.targetId}</td><td className="px-4 py-3 tabular-nums">{Array.isArray(item.selectedTables) ? item.selectedTables.length : 0}</td><td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(item.status)}`}>{item.status}</span></td><td className="px-4 py-3 text-xs text-muted-foreground">{item.startedAt ? new Date(item.startedAt).toLocaleString() : "—"}</td><td className="px-4 py-3"><button type="button" onClick={() => openDetails(item.id)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">Details</button></td></tr>)}
+              {!loading && !items.length && <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">No migration history records found.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex items-center justify-between border-t border-border p-4"><p className="text-xs text-muted-foreground">Showing {items.length} records</p><div className="flex gap-2"><button type="button" onClick={() => loadHistory(Math.max(1, pagination.page - 1))} disabled={loading || pagination.page <= 1} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-40">Previous</button><button type="button" onClick={() => loadHistory(Math.min(pagination.totalPages, pagination.page + 1))} disabled={loading || pagination.page >= pagination.totalPages} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-40">Next</button></div></div>
+      </section>
+      {selected && <section className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm"><div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold text-foreground">Migration details</h2><p className="mt-1 text-xs text-muted-foreground">{selected.id}</p></div><button type="button" onClick={() => setSelected(null)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">Close</button></div><div className="mt-4 grid gap-3 sm:grid-cols-3"><Metric label="Status" value={selected.status} /><Metric label="Rows read" value={Number(selected.report?.totalRowsRead || 0).toLocaleString()} /><Metric label="Rows inserted" value={Number(selected.report?.totalRowsInserted || 0).toLocaleString()} /></div><p className="mt-4 text-sm text-muted-foreground">Tables: {(selected.selectedTables || []).join(", ") || "—"}</p>{selected.errorCode && <p className="mt-2 text-sm text-rose-600">Error: {selected.errorCode} · {selected.errorMessage || "No additional message"}</p>}<pre className="mt-4 max-h-80 overflow-auto rounded-xl bg-muted p-3 text-xs text-foreground">{JSON.stringify(selected.report || selected.summary || {}, null, 2)}</pre></section>}
     </div>
   );
 }
