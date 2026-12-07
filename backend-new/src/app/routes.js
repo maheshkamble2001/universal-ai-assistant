@@ -8,6 +8,7 @@ import {createMigrationRouter} from "../modules/databases/api/createMigrationRou
 import {createDatabaseManagementRouter} from "../modules/databases/api/createDatabaseManagementRouter.js";
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
 import { createPromptProviderSetupRouter } from "../modules/ai/api/createPromptProviderSetupRouter.js";
+import { createMainAIRouter } from "../modules/ai/api/createMainAIRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -52,6 +53,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/databases",createDatabaseManagementRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/admin/prompt-ai",createPromptProviderSetupRouter({authenticate:identityRuntime.authenticate}));
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate}));
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
