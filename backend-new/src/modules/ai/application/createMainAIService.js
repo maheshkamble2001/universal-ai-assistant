@@ -122,7 +122,6 @@ export function createMainAIService({
             error.name = "TimeoutError";
             reject(error);
           }, timeoutMs);
-          timeoutHandle.unref?.();
         });
         const response = await Promise.race([generateInteraction({
           apiKey: config.apiKey,
