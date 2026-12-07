@@ -26,7 +26,7 @@
     "test:encryption:e2e": "node scripts/encryption-smoke.mjs",
     "test:auth:e2e": "node scripts/auth-login-smoke.mjs",
     "test:main-ai": "node --test tests/unit/modules/ai/application/createMainAIService.test.js tests/unit/modules/ai/api/createMainAIController.test.js",
-    "test:gemini-embedding-001": "node --test tests/unit/modules/ai/providers/gemini-embedding-001/setup.test.js"
+    "test:gemini-embedding-001": "node --test ../external-setups/ai-providers/google-gemini/models/gemini-embedding-001/setup.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
