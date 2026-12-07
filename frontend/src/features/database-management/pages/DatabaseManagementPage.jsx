@@ -7,10 +7,9 @@ import LoadingState from "../../../components/common/LoadingState";
 import ErrorState from "../../../components/common/ErrorState";
 
 const providers = [
-  { id: "neon", name: "Neon PostgreSQL", type: "Managed PostgreSQL", endpoint: "/database-providers/neon/health" },
-  { id: "prisma-postgres", name: "Prisma Postgres", type: "Managed PostgreSQL", endpoint: "/database-providers/prisma-postgres/health" },
-  { id: "aiven-postgres", name: "Aiven PostgreSQL", type: "Managed PostgreSQL", endpoint: "/database-providers/aiven-postgres/health" },
-  { id: "supabase-postgres", name: "Supabase PostgreSQL", type: "Managed PostgreSQL", endpoint: "/database-providers/supabase-postgres/health" },
+  { id: "neon", name: "Neon PostgreSQL", type: "Managed PostgreSQL" },
+  { id: "prisma", name: "Prisma PostgreSQL", type: "Managed PostgreSQL" },
+  { id: "supabase", name: "Supabase PostgreSQL", type: "Managed PostgreSQL" },
 ];
 
 const sections = {
@@ -71,31 +70,29 @@ export default function DatabaseManagementPage() {
   const loadHealth = useCallback(async () => {
     setLoading(true);
     setError("");
-    const results = await Promise.all(providers.map(async (provider) => {
-      try {
-        const result = await apiRequest(provider.endpoint);
-        return { ...provider, ...(result?.data || {}), status: result?.data?.status || "ERROR" };
-      } catch (err) {
-        const message = err?.message || "Unable to check provider health.";
-        const status = err?.data?.data?.status
-          || (err?.status === 403 ? "ACCESS_DENIED" : "ERROR");
-        return { ...provider, ...err?.data?.data, status, message };
-      }
-    }));
-    setHealth(results);
     try {
-      const storageResult = await apiRequest("/database-providers/storage");
-      setStorage(storageResult?.data?.databases || []);
-    } catch {
-      setStorage([]);
+      const result = await apiRequest("/databases/health");
+      if (!result?.success || !Array.isArray(result?.data?.databases)) {
+        throw new Error(result?.message || "Unable to load database connection health.");
+      }
+      const healthById = new Map(result.data.databases.map((item) => [item.id, item]));
+      setHealth(providers.map((provider) => ({
+        ...provider,
+        ...(healthById.get(provider.id) || {}),
+        status: healthById.get(provider.id)?.status || "NOT_CONFIGURED",
+      })));
+    } catch (err) {
+      setError(err?.message || "Unable to check database connections.");
+      setHealth(providers.map((provider) => ({ ...provider, status: "ERROR", message: err?.message || "Health check failed." })));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => { loadHealth(); }, [loadHealth]);
 
   const connected = health.filter((item) => item.status === "CONNECTED").length;
-  const configured = health.filter((item) => item.status !== "NOT_CONFIGURED").length;
+  const configured = health.filter((item) => item.configured === true).length;
   const primary = { id: "sqlite", name: "SQLite Backup", type: "Backup / local source database", status: "PRIMARY" };
   const allDatabases = [primary, ...health];
 
