@@ -58,6 +58,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   },
   async execute(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   let historyId=null;
    try{
     const {planHash,batchSize}=req.body||{};
     if(typeof planHash!=="string"||!/^[a-f0-9]{64}$/.test(planHash))return fail(res,400,"A valid preview planHash is required.","MIGRATION_PLAN_HASH_REQUIRED");
