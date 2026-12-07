@@ -79,6 +79,31 @@ export function createDatabaseManagementRouter({ authenticate, databaseRuntime }
     }
   });
 
+  router.get("/storage", async (_req, res) => {
+    const statuses = new Map(databaseRuntime.statuses().map((item) => [item.id, item]));
+    const storage = await Promise.all(EXPECTED_DATABASES.map(async (definition) => {
+      const current = statuses.get(definition.id);
+      if (!current) return { ...definition, provider: definition.id, configured: false, status: "NOT_CONFIGURED", usedBytes: null, quotaBytes: null, availableBytes: null };
+      if (!current.enabled || current.status !== "CONNECTED") {
+        return { ...definition, provider: definition.id, configured: true, status: current.status === "DISABLED" ? "DISABLED" : "NOT_REACHABLE", usedBytes: null, quotaBytes: null, availableBytes: null };
+      }
+      try {
+        const adapter = databaseRuntime.getAdapter(definition.id);
+        if (typeof adapter.getStorageMetrics !== "function") {
+          return { ...definition, provider: definition.id, configured: true, status: "METRIC_UNSUPPORTED", usedBytes: null, quotaBytes: null, availableBytes: null };
+        }
+        const metrics = await adapter.getStorageMetrics();
+        return { ...definition, provider: definition.id, configured: true, ...metrics };
+      } catch (error) {
+        return { ...definition, provider: definition.id, configured: true, status: "METRIC_ERROR", errorCode: error?.code || "DATABASE_STORAGE_METRIC_FAILED", usedBytes: null, quotaBytes: null, availableBytes: null, checkedAt: new Date().toISOString() };
+      }
+    }));
+    return res.status(200).json({
+      success: true,
+      data: { storage, summary: { providers: storage.length, measured: storage.filter((item) => Number.isFinite(item.usedBytes)).length }, checkedAt: new Date().toISOString() },
+    });
+  });
+
   router.post("/:databaseId/check", async (req, res, next) => {
     try {
       const definition = EXPECTED_DATABASES.find((item) => item.id === req.params.databaseId);
