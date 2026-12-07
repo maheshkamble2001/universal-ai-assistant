@@ -1,6 +1,7 @@
 import {createMigrationPlan} from "../migrations/migrationPlanner.js";
 import {executeMigrationPlan} from "../migrations/migrationExecutor.js";
 import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
+import {createMigrationHistoryRepository} from "../migrations/migrationHistoryRepository.js";
 const ALLOWED_DATABASES=new Set(["neon","prisma","supabase"]);
 function fail(res,status,message,code,details){return res.status(status).json({success:false,message,code,...(details?{details}:{})});}
 function writeSse(res,event,payload){if(res.destroyed||res.writableEnded)return;res.write("event: "+event+"\ndata: "+JSON.stringify(payload)+"\n\n");}
@@ -15,8 +16,9 @@ async function inspect(sequelize){
  }
  return tables;
 }
-export function createMigrationController({databaseRuntime}={}){
+export function createMigrationController({databaseRuntime,historyDatabase=null}={}){
  if(!databaseRuntime)throw new TypeError("Database runtime is required.");
+ const historyRepository=historyDatabase?createMigrationHistoryRepository({sequelize:historyDatabase}):null;
  async function buildPlan(body){
   const {sourceId,targetId,selectedTables,columnMappings={},relationships=[],dependencies=[],conflictPolicy="FAIL_IF_EXISTS"}=body||{};
   if(!ALLOWED_DATABASES.has(sourceId)||!ALLOWED_DATABASES.has(targetId))throw Object.assign(new Error("Only configured application databases can be selected."),{code:"MIGRATION_DATABASE_INVALID"});
@@ -29,6 +31,26 @@ export function createMigrationController({databaseRuntime}={}){
   return fail(res,status,status===500?"Database migration operation failed.":error.message,error.code||defaultCode,(error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details));
  }
  return Object.freeze({
+  async history(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   if(!historyRepository)return fail(res,503,"Migration history storage is unavailable. Supabase must be connected.","MIGRATION_HISTORY_UNAVAILABLE");
+   try{
+    const page=Math.max(1,Math.min(100000,Number.parseInt(req.query.page,10)||1));
+    const limit=Math.max(1,Math.min(100,Number.parseInt(req.query.limit,10)||20));
+    const filters={status:req.query.status,sourceId:req.query.sourceId,targetId:req.query.targetId,search:req.query.search};
+    const result=await historyRepository.list({page,limit,filters});
+    return res.status(200).json({success:true,data:result});
+   }catch(error){return fail(res,500,"Unable to load migration history.",error.code||"MIGRATION_HISTORY_READ_FAILED");}
+  },
+  async historyDetail(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   if(!historyRepository)return fail(res,503,"Migration history storage is unavailable. Supabase must be connected.","MIGRATION_HISTORY_UNAVAILABLE");
+   try{
+    const item=await historyRepository.get(req.params.migrationId);
+    if(!item)return fail(res,404,"Migration history record was not found.","MIGRATION_HISTORY_NOT_FOUND");
+    return res.status(200).json({success:true,data:item});
+   }catch(error){return fail(res,500,"Unable to load migration history record.",error.code||"MIGRATION_HISTORY_READ_FAILED");}
+  },
   async preview(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
    try{const {plan}=await buildPlan(req.body);return res.status(200).json({success:true,message:"Migration preview generated. No database schema or data was changed.",data:plan});}
@@ -41,6 +63,10 @@ export function createMigrationController({databaseRuntime}={}){
     if(typeof planHash!=="string"||!/^[a-f0-9]{64}$/.test(planHash))return fail(res,400,"A valid preview planHash is required.","MIGRATION_PLAN_HASH_REQUIRED");
     const {sourceDb,targetDb,plan}=await buildPlan(req.body);
     if(plan.planHash!==planHash)return fail(res,409,"Database schema or migration selection changed after preview. Generate a new preview.","MIGRATION_PLAN_STALE",{currentPlanHash:plan.planHash});
+    if(historyRepository){
+     const entry=await historyRepository.create({plan,actorId:req.auth?.userId??req.auth?.id??null});
+     historyId=entry.id;
+    }
     const streamProgress=String(req.headers.accept||"").includes("text/event-stream");
     if(streamProgress){startSse(res);writeSse(res,"started",{planId:plan.planId,totalTables:plan.orderedTables.length,batchSize:batchSize||500});}
     const tableProgress=new Map();
@@ -52,9 +78,11 @@ export function createMigrationController({databaseRuntime}={}){
      report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,signal:abortController.signal,onProgress:update=>{tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted});if(streamProgress)writeSse(res,update.type==="table_completed"?"table_completed":"progress",{...update,totalTables:plan.orderedTables.length});}});
     }finally{res.off("close",handleResponseClose);}
     report.progressSummary={totalTables:plan.orderedTables.length,completedTables:report.tables.length,totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted,tables:plan.orderedTables.map(table=>({table,...(tableProgress.get(table)||{rowsRead:0,rowsInserted:0})}))};
+    if(historyRepository&&historyId)await historyRepository.complete(historyId,{status:report.status,report});
+
     if(streamProgress){writeSse(res,"completed",{success:true,data:report});return res.end();}
     return res.status(200).json({success:true,message:"Database migration completed.",data:report});
-   }catch(error){if(res.headersSent){writeSse(res,"error",{success:false,message:error.message,code:error.code||"MIGRATION_EXECUTION_FAILED",details:error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details});return res.end();}return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
+   }catch(error){if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:error.code==="MIGRATION_CANCELLED"?"CANCELLED":"FAILED",report:error.migrationReport||null,errorCode:error.code||"MIGRATION_EXECUTION_FAILED",errorMessage:error.message});}catch(historyError){/* Preserve the original migration failure. */}}if(res.headersSent){writeSse(res,"error",{success:false,message:error.message,code:error.code||"MIGRATION_EXECUTION_FAILED",details:error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details});return res.end();}return respondError(res,error,"MIGRATION_EXECUTION_FAILED");}
   }
  });
 }
