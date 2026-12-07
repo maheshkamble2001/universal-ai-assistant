@@ -4,7 +4,7 @@ import {
   createGeminiEmbedding001Setup,
   GEMINI_EMBEDDING_001_MODEL_ID,
   GEMINI_EMBEDDING_001_DEFAULT_DIMENSIONS,
-} from "../../../../../src/modules/ai/providers/gemini-embedding-001/setup.js";
+} from "../../../../../../src/modules/ai/providers/gemini-embedding-001/setup.js";
 
 test("Gemini Embedding 001 has its own model-specific setup defaults", () => {
   assert.equal(GEMINI_EMBEDDING_001_MODEL_ID, "gemini-embedding-001");
