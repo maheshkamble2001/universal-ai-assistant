@@ -31,7 +31,7 @@ export default function RolesPermissionsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [roleForm, setRoleForm] = useState({ name: "", description: "" });
-  const [editingRole, setEditingRole] = useState(false);
+  const [roleFormMode, setRoleFormMode] = useState("closed");
   const [permissionForm, setPermissionForm] = useState({ name: "", description: "" });
   const [editingPermissionId, setEditingPermissionId] = useState("");
   const [userAssignment, setUserAssignment] = useState({ userId: "", roleId: "" });
@@ -73,7 +73,7 @@ export default function RolesPermissionsPage() {
     }
   }, [selectedRoleId]);
 
-  useEffect(() => { loadData(""); }, []); // Load once when the page opens.
+  useEffect(() => { loadData(""); }, [loadData]);
 
   const selectedRole = useMemo(
     () => roles.find((role) => String(role.id) === String(selectedRoleId)),
@@ -138,7 +138,7 @@ export default function RolesPermissionsPage() {
 
   async function submitRole(event) {
     event.preventDefault();
-    const editing = editingRole && selectedRole;
+    const editing = roleFormMode === "edit" && selectedRole;
     const endpoint = editing ? `${API}/roles/${selectedRole.id}` : `${API}/roles`;
     const method = editing ? "PATCH" : "POST";
     const body = editing
@@ -150,7 +150,7 @@ export default function RolesPermissionsPage() {
     );
     if (ok) {
       setRoleForm({ name: "", description: "" });
-      setEditingRole(false);
+      setRoleFormMode("closed");
     }
   }
 
@@ -165,7 +165,7 @@ export default function RolesPermissionsPage() {
 
   function startEditRole() {
     if (!selectedRole || protectedRole(selectedRole)) return;
-    setEditingRole(true);
+    setRoleFormMode("edit");
     setRoleForm({ name: selectedRole.name, description: selectedRole.description || "" });
   }
 
@@ -220,14 +220,14 @@ export default function RolesPermissionsPage() {
       <PageHeader
         title="Roles & Permissions"
         description="Manage system roles, permission access, and user role assignments."
-        actions={<button type="button" onClick={() => loadData()} disabled={loading || saving} className={buttonClass}>Refresh</button>}
+        actions={<button type="button" onClick={() => loadData(selectedRoleId)} disabled={loading || saving} className={buttonClass}>Refresh</button>}
       />
 
       <section className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300">
         MASTER_ADMIN and USER are reserved system roles. MASTER_ADMIN access is immutable. The backend independently enforces Master Admin authorization for every management API.
       </section>
 
-      {error && <ErrorState message={error} onRetry={() => loadData()} />}
+      {error && <ErrorState message={error} onRetry={() => loadData(selectedRoleId)} />}
       {notice && <p role="status" className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">{notice}</p>}
 
       {loading ? <LoadingState message="Loading roles, permissions and access matrix..." /> : (
@@ -236,7 +236,7 @@ export default function RolesPermissionsPage() {
             <section className="rounded-2xl border border-border bg-card/90 p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-semibold text-foreground">Roles ({roles.length})</h2>
-                <button type="button" className={buttonClass} onClick={() => { setEditingRole(false); setRoleForm({ name: "", description: "" }); }}>New role</button>
+                <button type="button" className={buttonClass} onClick={() => { setRoleFormMode("create"); setRoleForm({ name: "", description: "" }); }}>New role</button>
               </div>
               <div className="mt-3 space-y-2">
                 {roles.map((role) => (
@@ -267,7 +267,7 @@ export default function RolesPermissionsPage() {
                 </div>
               </div>
 
-              {editingRole && (
+              {roleFormMode !== "closed" && (
                 <form onSubmit={submitRole} className="mt-4 grid gap-3 rounded-xl border border-border bg-background p-4 sm:grid-cols-2">
                   <label className="text-sm text-foreground">Role name
                     <input className={inputClass} value={roleForm.name} disabled={Boolean(selectedRole)} onChange={(event) => setRoleForm((value) => ({ ...value, name: event.target.value }))} required />
@@ -277,12 +277,12 @@ export default function RolesPermissionsPage() {
                   </label>
                   <div className="flex gap-2 sm:col-span-2">
                     <button className={primaryButtonClass} disabled={saving} type="submit">{saving ? "Saving..." : "Save role"}</button>
-                    <button className={buttonClass} type="button" onClick={() => setEditingRole(false)}>Cancel</button>
+                    <button className={buttonClass} type="button" onClick={() => setRoleFormMode("closed")}>Cancel</button>
                   </div>
                 </form>
               )}
 
-              {!editingRole && (
+              {roleFormMode === "closed" && (
                 <>
                   <div className="mt-5 flex items-center justify-between gap-3">
                     <div><h3 className="text-sm font-semibold text-foreground">Permission assignment</h3><p className="mt-1 text-xs text-muted-foreground">Select permissions for this role. Changes are saved through the role-permissions API.</p></div>
