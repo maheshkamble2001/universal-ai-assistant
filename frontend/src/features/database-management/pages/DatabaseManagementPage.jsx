@@ -35,7 +35,7 @@ const sections = {
   },
   "/admin/databases/migration-history": {
     title: "Migration History",
-    description: "Review migration runs, validation outcomes and audit history. No migration runs are recorded by this phase.",
+    description: "Review migration runs, validation outcomes and audit history stored in Supabase.",
   },
 };
 
@@ -296,7 +296,7 @@ function MigrationExplorer() {
     setLoadingDestinationTables(true);
     setTableActionMessage("");
     try {
-      const response = await apiRequest(`/database-migration/${destination}/tables`);
+      const response = await apiRequest(`/migrations/${destination}/tables`);
       const payload = response?.data;
       const rawTables = Array.isArray(payload)
         ? payload
@@ -346,7 +346,7 @@ function MigrationExplorer() {
     setLoading(true);
     setError("");
     try {
-      const response = await apiRequest("/database-migration/sqlite/schema");
+      const response = await apiRequest("/migrations/sqlite/schema");
       const rawTables = Array.isArray(response?.data?.tables) ? response.data.tables : [];
       // Normalize provider schema responses: SQLite introspection may only return columns.
       const sourceTables = rawTables
@@ -400,16 +400,22 @@ function MigrationExplorer() {
       return;
     }
     const selectedNames = selectedRows.map((table) => table.name);
-    const message = `Migrate ${selectedNames.length} selected tables and ${selectedRowsCount.toLocaleString()} records to ${destination}? The destination public schema must be empty. Existing source SQLite data will not be changed.`;
-    if (!window.confirm(message)) return;
-
     setMigrating(true);
     setError("");
     setResult(null);
     try {
-      const response = await apiRequest(`/database-migration/${destination}/migrate/sqlite`, {
+      const previewResponse = await apiRequest("/migrations/preview", {
         method: "POST",
-        body: { selectedTables: selectedNames },
+        body: { sourceId: "sqlite", targetId: destination, selectedTables: selectedNames, conflictPolicy: "FAIL_IF_EXISTS" },
+      });
+      const preview = previewResponse?.data;
+      if (!preview?.planHash) throw new Error("Migration preview did not return a valid plan hash.");
+      const warningCount = Number(preview.summary?.migrationWarnings || 0) + Number(preview.summary?.schemaErrors || 0);
+      const message = `Preview ready: ${preview.summary?.totalTables || selectedNames.length} tables, ${selectedRowsCount.toLocaleString()} estimated source rows, ${warningCount} schema/migration warnings. Execute migration to ${destination}? Existing source SQLite data will remain unchanged; destination tables must be empty.`;
+      if (!window.confirm(message)) return;
+      const response = await apiRequest("/migrations/execute", {
+        method: "POST",
+        body: { sourceId: "sqlite", targetId: destination, selectedTables: selectedNames, planHash: preview.planHash, batchSize: 500 },
       });
       setResult(response?.data || null);
     } catch (err) {
@@ -460,9 +466,8 @@ function MigrationExplorer() {
           <label className="text-sm font-medium text-foreground">Destination
             <select value={destination} onChange={(event) => setDestination(event.target.value)} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2 text-sm">
               <option value="neon">Neon PostgreSQL</option>
-              <option value="prisma-postgres">Prisma PostgreSQL</option>
-              <option value="aiven-postgres">Aiven PostgreSQL</option>
-              <option value="supabase-postgres">Supabase PostgreSQL</option>
+              <option value="prisma">Prisma PostgreSQL</option>
+              <option value="supabase">Supabase PostgreSQL</option>
             </select>
           </label>
           <div className="flex items-end">
@@ -471,11 +476,11 @@ function MigrationExplorer() {
             </button>
           </div>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Destination public schema must be empty. Selected tables are migrated together in one transaction; any failure rolls back the migration.</p>
+        <p className="mt-2 text-xs text-muted-foreground">A fresh preview is generated before execution. Destination tables must be empty; any failure rolls back the migration transaction.</p>
       </section>
 
       {error && <p role="alert" className="rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{error}</p>}
-      {result && <div role="status" className="rounded-xl bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-300">Verified: {result.tableCount} selected tables and {Number(result.totalRows || 0).toLocaleString()} records migrated to {destination}.</div>}
+      {result && <div role="status" className="rounded-xl bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-300">Verified: {result.tables?.length || selectedTables.length} selected tables and {Number(result.totalRowsInserted || 0).toLocaleString()} records migrated to {destination}.</div>}
 
       <section className="overflow-hidden rounded-2xl border border-border bg-card/90 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
