@@ -43,3 +43,13 @@ test("menu permissions are loaded for the authenticated role", async () => {
   const service = createAuthorizationService({ permissionRepository: makeRepository() });
   assert.deepEqual(await service.getPermissionNames({ roleId: 2, isMasterAdmin: false }), ["users.read"]);
 });
+test("role lookup returns a role by a valid positive identifier", async () => {
+  const service = createAuthorizationService({ permissionRepository: makeRepository() });
+  assert.deepEqual(await service.getRoleById("3"), { id: 3, name: "SUPPORT" });
+});
+test("role lookup rejects invalid identifiers and missing roles", async () => {
+  const service = createAuthorizationService({ permissionRepository: makeRepository() });
+  await assert.rejects(() => service.getRoleById("0"), { code: "VALIDATION_ERROR", statusCode: 400 });
+  await assert.rejects(() => service.getRoleById("not-a-number"), { code: "VALIDATION_ERROR", statusCode: 400 });
+  await assert.rejects(() => service.getRoleById(99), { code: "NOT_FOUND", statusCode: 404 });
+});
