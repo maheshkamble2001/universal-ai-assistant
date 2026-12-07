@@ -51,7 +51,7 @@ function inspectSqliteDetailed(adapter){
   const primary=columns.filter(column=>column.primaryKeyPosition>0);
   const autoIncrement=/AUTOINCREMENT/i.test(String(sql||""))||(primary.length===1&&/^INTEGER$/i.test(primary[0].sourceType));
   const rowCount=Number(adapter.query(`SELECT COUNT(*) AS count FROM ${quoted}`,{method:"get"})?.count||0);
-  return {name,schema:"main",columns,foreignKeys,indexes,autoIncrement,unsupportedFeatures:[...new Set(unsupportedFeatures)],sourceSql:sql||null,rowCount};
+  return {name,schema:"main",columns,primaryKey:primary.sort((a,b)=>a.primaryKeyPosition-b.primaryKeyPosition).map(column=>column.name),foreignKeys,indexes,autoIncrement,unsupportedFeatures:[...new Set(unsupportedFeatures)],sourceSql:sql||null,rowCount};
  });
  return {source:"sqlite",engine:"SQLITE",tableCount:tables.length,totalRows:tables.reduce((sum,table)=>sum+table.rowCount,0),compatibility:{supported:tables.every(table=>table.unsupportedFeatures.length===0),unsupportedFeatureCount:tables.reduce((sum,table)=>sum+table.unsupportedFeatures.length,0)},tables};
 }
@@ -94,7 +94,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   let sourceDb,sourceTables,sourceType;
   if(sourceId==="sqlite"){
    const adapter=databaseRuntime.getAdapter("sqlite");
-   sourceTables=await inspectSqlite(adapter);
+   sourceTables=inspectSqliteDetailed(adapter).tables;
    sourceDb=createSqliteMigrationSource(adapter);
    sourceType="sqlite";
   }else{
@@ -167,7 +167,8 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
    if(!["CREATE_TABLE","DELETE_TABLE","TRUNCATE_TABLE"].includes(operation)||!identifier(schema)||!identifier(table)||["pg_catalog","information_schema"].includes(schema))return fail(res,400,"Invalid table operation or identifier.","DATABASE_OPERATION_INVALID");
    try{
     const sequelize=databaseRuntime.getSequelize(databaseId),queryInterface=sequelize.getQueryInterface();
-    const exists=await queryInterface.tableExists({tableName:table,schema});
+    const [existingRows]=await sequelize.query("SELECT 1 FROM information_schema.tables WHERE table_schema=$1 AND table_name=$2 AND table_type='BASE TABLE'",{bind:[schema,table]});
+    const exists=existingRows.length>0;
     if(operation==="CREATE_TABLE"){
      if(exists)return fail(res,409,"Destination table already exists.","TABLE_ALREADY_EXISTS");
      const allowed={TEXT:DataTypes.TEXT,VARCHAR:DataTypes.STRING,INTEGER:DataTypes.INTEGER,BIGINT:DataTypes.BIGINT,NUMERIC:DataTypes.DECIMAL,BOOLEAN:DataTypes.BOOLEAN,DATE:DataTypes.DATE,UUID:DataTypes.UUID,JSONB:DataTypes.JSONB};
@@ -180,11 +181,11 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
       if(column.primaryKey!==undefined&&typeof column.primaryKey!=="boolean")return fail(res,400,"Column primaryKey must be boolean.","TABLE_COLUMN_INVALID");
       seen.add(name);definition[name]={type:allowed[type],allowNull:column.nullable!==false,primaryKey:column.primaryKey===true};
      }
-     await queryInterface.createTable({tableName:table,schema},definition);
+     await queryInterface.createTable(table,definition,{schema});
     }else{
      if(!exists)return fail(res,404,"Destination table not found.","MIGRATION_TABLE_NOT_FOUND");
-     if(operation==="DELETE_TABLE")await queryInterface.dropTable({tableName:table,schema},{cascade:false});
-     else await queryInterface.truncate({tableName:table,schema},{cascade:false,restartIdentity:false});
+     if(operation==="DELETE_TABLE")await queryInterface.dropTable(table,{schema,cascade:false});
+     else await queryInterface.bulkDelete(table,{}, {where:{},truncate:true, cascade:false, restartIdentity:false, schema});
     }
     return res.status(200).json({success:true,message:operation.replaceAll("_"," ")+" completed.",data:{databaseId,schema,table,operation}});
    }catch(error){return fail(res,500,"Database table operation failed.",error.code||"DATABASE_OPERATION_FAILED");}
