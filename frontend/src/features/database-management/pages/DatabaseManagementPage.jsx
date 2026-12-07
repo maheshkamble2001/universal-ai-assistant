@@ -125,7 +125,7 @@ export default function DatabaseManagementPage() {
           </section>
           <div className="grid gap-4 xl:grid-cols-2">
             <InfoPanel title="Database inventory">View the primary SQLite database and configured cloud database providers, including their current connection status.</InfoPanel>
-            <InfoPanel title="Migration safety">Data-copy migration is not enabled in this phase. Source/destination selection, schema mapping, dry-run validation and data-transfer verification must be implemented before records can be moved.</InfoPanel>
+            <InfoPanel title="Migration safety">Migration preview and execution are available from the Data Migration page. Review the selected source tables, destination schema warnings and execution report before proceeding.</InfoPanel>
           </div>
           <DatabaseTable rows={allDatabases} />
         </>
@@ -230,7 +230,7 @@ function TableOperations() {
     if (!confirmation) return;
     setBusy(true); setOperationError(""); setStatusMessage("");
     try {
-      const result = await apiRequest(`/database-migration/${providerId}/operations/execute`, {
+      const result = await apiRequest(`/migrations/${providerId}/operations/execute`, {
         method: "POST", body: requestBody(),
       });
       setStatusMessage(result?.message || "Database operation completed successfully.");
@@ -245,7 +245,7 @@ function TableOperations() {
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <label className="text-sm font-medium text-foreground">Destination database
           <select value={providerId} onChange={(event) => setProviderId(event.target.value)} className="mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2">
-            <option value="neon">Neon PostgreSQL</option><option value="prisma-postgres">Prisma Postgres</option><option value="aiven-postgres">Aiven PostgreSQL</option><option value="supabase-postgres">Supabase PostgreSQL</option>
+            <option value="neon">Neon PostgreSQL</option><option value="prisma">Prisma PostgreSQL</option><option value="supabase">Supabase PostgreSQL</option>
           </select>
         </label>
         <label className="text-sm font-medium text-foreground">Operation
@@ -329,7 +329,7 @@ function MigrationExplorer() {
     setTableAction(`${operation}:${qualifiedName}`);
     setTableActionMessage("");
     try {
-      const response = await apiRequest(`/database-migration/${destination}/operations/execute`, {
+      const response = await apiRequest(`/migrations/${destination}/operations/execute`, {
         method: "POST",
         body: { operation, schema: item.schema, table: item.name },
       });
