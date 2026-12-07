@@ -331,7 +331,18 @@ function MigrationExplorer() {
     setError("");
     try {
       const response = await apiRequest("/database-migration/sqlite/schema");
-      const sourceTables = response?.data?.tables || [];
+      const rawTables = Array.isArray(response?.data?.tables) ? response.data.tables : [];
+      // Normalize provider schema responses: SQLite introspection may only return columns.
+      const sourceTables = rawTables
+        .filter((table) => table && typeof table.name === "string")
+        .map((table) => ({
+          ...table,
+          columns: Array.isArray(table.columns) ? table.columns : [],
+          foreignKeys: Array.isArray(table.foreignKeys) ? table.foreignKeys : [],
+          unsupportedFeatures: Array.isArray(table.unsupportedFeatures) ? table.unsupportedFeatures : [],
+          rowCount: Number.isFinite(Number(table.rowCount)) ? Number(table.rowCount) : 0,
+          schema: table.schema || "main",
+        }));
       setTables(sourceTables);
       setSelectedTables((current) => current.filter((name) => sourceTables.some((table) => table.name === name)));
     } catch (err) {
@@ -348,7 +359,7 @@ function MigrationExplorer() {
     `${table.schema}.${table.name}`.toLocaleLowerCase().includes(destinationSearch.trim().toLocaleLowerCase())
   );
 
-  const filteredTables = tables.filter((table) => table.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const filteredTables = tables.filter((table) => String(table.name || "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const selectedRows = tables.filter((table) => selectedTables.includes(table.name));
   const selectedRowsCount = selectedRows.reduce((sum, table) => sum + Number(table.rowCount || 0), 0);
   const allVisibleSelected = filteredTables.length > 0 && filteredTables.every((table) => selectedTables.includes(table.name));
@@ -501,7 +512,7 @@ function MigrationExplorer() {
               <input type="checkbox" checked={selectedTables.includes(table.name)} onChange={() => toggleTable(table.name)} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-foreground">{table.name}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">{table.columns.length} columns · {table.foreignKeys.length} foreign keys · {Number(table.rowCount || 0).toLocaleString()} rows</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{(table.columns || []).length} columns · {(table.foreignKeys || []).length} foreign keys · {Number(table.rowCount || 0).toLocaleString()} rows</span>
               </span>
               {table.unsupportedFeatures?.length > 0 && <span className="rounded-full bg-amber-500/10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300">Needs review</span>}
             </label>
