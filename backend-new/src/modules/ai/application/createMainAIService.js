@@ -1,9 +1,8 @@
-import { GoogleGenAI } from "@google/genai";
+import { createGoogleGeminiClient, resolveGoogleGeminiApiKey } from "../../../../../external-setups/ai-providers/google-gemini/client/createGoogleGeminiClient.js";
 
 const DEFAULT_MODEL = "gemini-3.8-flash";
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_TOKENS = 2048;
-const API_KEY_NAMES = ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"];
 
 const LANGUAGE_INSTRUCTIONS = Object.freeze({
   auto: "Reply in the same language as the user's latest message. If multiple languages are used, respond naturally in the dominant language.",
@@ -20,9 +19,7 @@ function createMainAIError(message, code, statusCode, cause) {
 }
 
 export function resolveMainAIConfig({ env = process.env } = {}) {
-  const apiKey = API_KEY_NAMES
-    .map((name) => String(env[name] ?? "").trim())
-    .find(Boolean) ?? null;
+  const apiKey = resolveGoogleGeminiApiKey({ env });
   const model = String(env.GEMINI_MODEL ?? "").trim() || DEFAULT_MODEL;
 
   return Object.freeze({
@@ -73,7 +70,7 @@ function normalizeProviderError(error) {
  */
 export function createMainAIService({
   env = process.env,
-  GeminiClient = GoogleGenAI,
+  GeminiClient = undefined,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 } = {}) {
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
@@ -113,7 +110,7 @@ export function createMainAIService({
         ...normalizeConversation(conversationMessages),
         { role: "user", parts: [{ text: prompt }] },
       ];
-      const client = new GeminiClient({ apiKey: config.apiKey });
+      const client = createGoogleGeminiClient({ apiKey: config.apiKey, ...(GeminiClient ? { GeminiClient } : {}) });
       let timeoutHandle;
 
       try {
