@@ -1,5 +1,3 @@
-import { GoogleGenAI } from "@google/genai";
-
 export const GOOGLE_GEMINI_API_KEY_ENV_NAMES = Object.freeze([
   "GEMINI_API_KEY",
   "GOOGLE_API_KEY",
@@ -12,11 +10,21 @@ export function resolveGoogleGeminiApiKey({ env = process.env } = {}) {
     .find(Boolean) ?? null;
 }
 
-export function createGoogleGeminiClient({ apiKey, GeminiClient = GoogleGenAI } = {}) {
+/**
+ * SDK-neutral factory: the backend injects its installed GoogleGenAI client.
+ * This keeps the shared external-setups package independent of backend
+ * node_modules and lets it be reused by other runtimes.
+ */
+export function createGoogleGeminiClient({ apiKey, GeminiClient } = {}) {
   const resolvedKey = String(apiKey ?? "").trim();
   if (!resolvedKey) {
     const error = new Error("Google Gemini API key is not configured.");
     error.code = "GEMINI_API_KEY_MISSING";
+    throw error;
+  }
+  if (typeof GeminiClient !== "function") {
+    const error = new Error("A Google GenAI SDK client constructor must be injected by the consuming application.");
+    error.code = "GEMINI_CLIENT_CONSTRUCTOR_REQUIRED";
     throw error;
   }
   return new GeminiClient({ apiKey: resolvedKey });
