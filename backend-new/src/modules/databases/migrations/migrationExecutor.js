@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {buildSequelizeTableDefinition} from "./migrationSchemaBuilder.js";
 const DEFAULT_BATCH_SIZE=500,MAX_BATCH_SIZE=2000;
 function fail(message,code,details){throw Object.assign(new Error(message),{code,details});}
@@ -45,6 +46,16 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
     const destinationRowsAfter=await countRows(target,tableName,transaction);
     Object.assign(tableReport,{destinationRowsAfter,verified:destinationRowsAfter===inserted});
     if(destinationRowsAfter!==inserted)fail("Destination row count does not match the rows copied; the migration transaction was rolled back.","MIGRATION_ROW_COUNT_MISMATCH",{table:tableName,expectedRows:inserted,actualRows:destinationRowsAfter});
+    if(!table.destinationExists){
+     for(const index of table.recreatableIndexes||[]){
+      const mappedFields=index.columns.map(sourceColumn=>table.columns.find(column=>column.source===sourceColumn)?.target);
+      if(mappedFields.some(field=>!field))continue;
+      const digest=createHash("sha1").update(`${tableName}:${index.name||mappedFields.join(",")}`).digest("hex").slice(0,8);
+      const indexName=(`idx_${tableName}_${index.name||"source"}_${digest}`).replace(/[^a-zA-Z0-9_]/g,"_").slice(0,63);
+      await target.getQueryInterface().addIndex(tableName,mappedFields,{name:indexName,unique:index.unique===true,transaction});
+      tableReport.indexesCreated=(tableReport.indexesCreated||[]).concat({name:indexName,columns:mappedFields,unique:index.unique===true});
+     }
+    }
     const identityColumns=table.columns.filter(column=>column.sourceIsIdentity===true||column.sourceIsIdentity==="YES"||/^nextval\(/i.test(String(column.sourceDefaultValue||""))).map(column=>column.target);
     for(const columnName of identityColumns){
      const quotedTable=quote(target,tableName),quotedColumn=quote(target,columnName);
