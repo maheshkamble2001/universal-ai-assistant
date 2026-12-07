@@ -49,14 +49,13 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/migrations",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime,historyDatabase:migrationHistoryDatabase}));
   api.use("/database-migration",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime,historyDatabase:migrationHistoryDatabase}));
   api.use("/databases",createDatabaseManagementRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
- }else{
-  api.use("/database-migration",(_req,res)=>res.status(503).json({success:false,message:"Database migration API is unavailable because authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new.",code:"MIGRATION_RUNTIME_UNAVAILABLE"}));
- }
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
   if(identityRuntime.adminWorkspacesRouter)api.use("/admin/workspaces",identityRuntime.adminWorkspacesRouter);
+ }else{
+  api.use("/database-migration",(_req,res)=>res.status(503).json({success:false,message:"Database migration API is unavailable because authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new.",code:"MIGRATION_RUNTIME_UNAVAILABLE"}));
  }
  app.use(API_PREFIX,api);
  logger?.debug?.("routes.registered",{prefix:API_PREFIX,encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime)});
