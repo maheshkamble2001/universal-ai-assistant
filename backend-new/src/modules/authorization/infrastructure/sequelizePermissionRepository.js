@@ -1,7 +1,11 @@
 export function createSequelizePermissionRepository({ Role, Permission, RolePermission, User } = {}) {
-  for (const [name, model] of Object.entries({ Role, Permission, RolePermission, User })) {
+  for (const [name, model] of Object.entries({ Role, Permission, RolePermission })) {
     if (!model) throw new TypeError(`A registered Sequelize ${name} model is required.`);
   }
+  const requireUserModel = () => {
+    if (!User) throw new TypeError("A registered Sequelize User model is required for user-role operations.");
+    return User;
+  };
   return Object.freeze({
     async hasPermission(roleId, permissionName) {
       const role = await Role.findOne({
@@ -29,7 +33,7 @@ export function createSequelizePermissionRepository({ Role, Permission, RolePerm
     async deleteRole(id) {
       const transaction = await Role.sequelize.transaction();
       try {
-        const assignedUsers = await User.count({ where: { role_id: Number(id) }, transaction, lock: transaction.LOCK?.UPDATE });
+        const assignedUsers = await requireUserModel().count({ where: { role_id: Number(id) }, transaction, lock: transaction.LOCK?.UPDATE });
         if (assignedUsers > 0) {
           await transaction.rollback();
           return false;
@@ -44,7 +48,7 @@ export function createSequelizePermissionRepository({ Role, Permission, RolePerm
       }
     },
     async countUsersForRole(roleId) {
-      return User.count({ where: { role_id: Number(roleId) } });
+      return requireUserModel().count({ where: { role_id: Number(roleId) } });
     },
     async createPermission({ name, description }) {
       const permission = await Permission.create({ name, description: description || null, created_at: new Date().toISOString() });
@@ -67,10 +71,10 @@ export function createSequelizePermissionRepository({ Role, Permission, RolePerm
       return true;
     },
     async findUserById(id) {
-      return User.findByPk(Number(id), { attributes: ["id", "role_id", "is_master_admin"], raw: true });
+      return requireUserModel().findByPk(Number(id), { attributes: ["id", "role_id", "is_master_admin"], raw: true });
     },
     async updateUserRole(userId, roleId) {
-      const [count] = await User.update({ role_id: Number(roleId) }, { where: { id: Number(userId), is_master_admin: 0 } });
+      const [count] = await requireUserModel().update({ role_id: Number(roleId) }, { where: { id: Number(userId), is_master_admin: 0 } });
       return count > 0;
     },
     async listPermissions() {
