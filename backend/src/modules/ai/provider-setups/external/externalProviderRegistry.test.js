@@ -18,9 +18,11 @@ async function fixture() {
     "ZAI_API_KEY=test-zai-value",
     "COHERE_API_KEY=test-cohere-value",
   ].join("\n"));
-  await mkdir(path.join(root, "src", "utils"), { recursive: true });
-  await writeFile(path.join(root, "src", "utils", "configuredProviderRequest.js"), "// fixture");
-  await writeFile(path.join(root, "src", "utils", "testAiProvider.js"), "// fixture");
+  for (const directory of ["src/utils", "utils"]) {
+    await mkdir(path.join(root, directory), { recursive: true });
+    await writeFile(path.join(root, directory, "configuredProviderRequest.js"), "// fixture");
+    await writeFile(path.join(root, directory, "testAiProvider.js"), "// fixture");
+  }
   return root;
 }
 
