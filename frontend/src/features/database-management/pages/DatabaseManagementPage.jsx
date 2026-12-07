@@ -50,6 +50,8 @@ function StatusPill({ status }) {
     CONFIGURATION_ERROR: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
     ACCESS_DENIED: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
     ERROR: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
+    METRIC_UNSUPPORTED: "bg-muted text-muted-foreground",
+    METRIC_ERROR: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
   };
   return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[status] || styles.ERROR}`}>{status.replaceAll("_", " ")}</span>;
 }
@@ -84,6 +86,12 @@ export default function DatabaseManagementPage() {
         ...(healthById.get(provider.id) || {}),
         status: healthById.get(provider.id)?.status || "NOT_CONFIGURED",
       })));
+      try {
+        const storageResult = await apiRequest("/databases/storage");
+        setStorage(storageResult?.success && Array.isArray(storageResult?.data?.storage) ? storageResult.data.storage : []);
+      } catch {
+        setStorage([]);
+      }
     } catch (err) {
       setError(err?.message || "Unable to check database connections.");
       setHealth(providers.map((provider) => ({ ...provider, status: "ERROR", message: err?.message || "Health check failed." })));
