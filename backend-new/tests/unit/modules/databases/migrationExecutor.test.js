@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";import {executeMigrationPlan} from "../../../../src/modules/databases/migrations/migrationExecutor.js";
-function setup({existingRows=0,failOnInsert=false,failSourceCommit=false}={}){const state={inserted:[],createdTables:[],createdIndexes:[],transactions:0,sourceTransactions:0,sourceTransactionOptions:null,sourceReadsWithSnapshot:0,sourceRolledBack:false,rolledBack:false};const source={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name.replaceAll('"','""')+'"' } };},async transaction(options,fn){state.sourceTransactions++;state.sourceTransactionOptions=options;try{const result=await fn({id:"source-tx"});if(failSourceCommit)throw Object.assign(new Error("source snapshot commit failed"),{code:"SOURCE_COMMIT_FAILED"});return result;}catch(error){state.sourceRolledBack=true;throw error;}},async query(sql,{replacements,transaction}){if(transaction?.id==="source-tx")state.sourceReadsWithSnapshot++;const rows=[{id:1,name:"A"},{id:2,name:"B"}].slice(replacements.offset,replacements.offset+replacements.limit);return [rows,{}];}};const target={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name+'"'},async bulkInsert(table,rows){if(failOnInsert&&table==="users")throw Object.assign(new Error("write failed"),{code:"WRITE_FAILED"});state.inserted.push({table,rows});},async createTable(table,definition){state.createdTables.push({table,definition});},async addIndex(table,fields,options){state.createdIndexes.push({table,fields,options});}};},async query(){return [[{row_count:existingRows+state.inserted.filter(item=>item.table==="users").reduce((sum,item)=>sum+item.rows.length,0)}],{}];},async transaction(fn){state.transactions++;const previous=state.inserted.length;try{return await fn({id:"tx"});}catch(error){state.rolledBack=true;state.inserted.length=previous;throw error;}}};return {source,target,state};}
+function setup({existingRows=0,failOnInsert=false,failSourceCommit=false}={}){const state={inserted:[],createdTables:[],createdIndexes:[],addedColumns:[],transactions:0,sourceTransactions:0,sourceTransactionOptions:null,sourceReadsWithSnapshot:0,sourceRolledBack:false,rolledBack:false};const source={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name.replaceAll('"','""')+'"' } };},async transaction(options,fn){state.sourceTransactions++;state.sourceTransactionOptions=options;try{const result=await fn({id:"source-tx"});if(failSourceCommit)throw Object.assign(new Error("source snapshot commit failed"),{code:"SOURCE_COMMIT_FAILED"});return result;}catch(error){state.sourceRolledBack=true;throw error;}},async query(sql,{replacements,transaction}){if(transaction?.id==="source-tx")state.sourceReadsWithSnapshot++;const rows=[{id:1,name:"A"},{id:2,name:"B"}].slice(replacements.offset,replacements.offset+replacements.limit);return [rows,{}];}};const target={getQueryInterface(){return {queryGenerator:{quoteIdentifier:name=>'"'+name+'"'},async bulkInsert(table,rows){if(failOnInsert&&table==="users")throw Object.assign(new Error("write failed"),{code:"WRITE_FAILED"});state.inserted.push({table,rows});},async createTable(table,definition){state.createdTables.push({table,definition});},async addIndex(table,fields,options){state.createdIndexes.push({table,fields,options});},async addColumn(table,name,definition){state.addedColumns.push({table,name,definition});}};},async query(){return [[{row_count:existingRows+state.inserted.filter(item=>item.table==="users").reduce((sum,item)=>sum+item.rows.length,0)}],{}];},async transaction(fn){state.transactions++;const previous=state.inserted.length;try{return await fn({id:"tx"});}catch(error){state.rolledBack=true;state.inserted.length=previous;throw error;}}};return {source,target,state};}
 const plan={source:{id:"neon"},target:{id:"supabase"},planId:"plan-1",planHash:"a".repeat(64),conflictPolicy:"FAIL_IF_EXISTS",orderedTables:["users"],tables:[{name:"users",destinationExists:true,missingTargetColumns:[],columns:[{source:"id",target:"id",nullable:false},{source:"name",target:"name",nullable:true}],sourcePrimaryKey:["id"]}]};
 test("copies rows in batches within one destination transaction",async()=>{const {source,target,state}=setup();const report=await executeMigrationPlan({source,target,plan,batchSize:1});assert.equal(report.status,"SUCCEEDED");assert.equal(report.totalRowsRead,2);assert.equal(state.transactions,1);assert.equal(state.sourceTransactions,1);assert.equal(state.sourceTransactionOptions.isolationLevel,"REPEATABLE READ");assert.equal(state.sourceTransactionOptions.readOnly,true);assert.equal(state.sourceReadsWithSnapshot,3);assert.equal(state.inserted.length,2);});
 test("does not write into a populated destination with FAIL_IF_EXISTS",async()=>{const {source,target,state}=setup({existingRows:3});await assert.rejects(executeMigrationPlan({source,target,plan}),{code:"MIGRATION_DESTINATION_NOT_EMPTY"});assert.equal(state.inserted.length,0);});
@@ -79,4 +79,28 @@ test("recreates supported source indexes only when creating a new destination ta
  const existing=setup();
  await executeMigrationPlan({source:existing.source,target:existing.target,plan:existingPlan,batchSize:2});
  assert.equal(existing.state.createdIndexes.length,0);
+});
+
+test("adds supported missing columns only to an empty existing destination table",async()=>{
+ const {source,target,state}=setup();
+ const existingPlan={...plan,tables:[{...plan.tables[0],destinationExists:true,missingTargetColumns:["email"],columns:[
+  {source:"id",target:"id",sourceType:"integer",sourceNullable:false,nullable:false},
+  {source:"name",target:"name",sourceType:"text",sourceNullable:true,nullable:true},
+  {source:"email",target:"email",sourceType:"text",sourceNullable:true,nullable:true}
+ ]}]};
+ const report=await executeMigrationPlan({source,target,plan:existingPlan,batchSize:2});
+ assert.equal(state.addedColumns.length,1);
+ assert.equal(state.addedColumns[0].table,"users");
+ assert.equal(state.addedColumns[0].name,"email");
+ assert.equal(report.tables[0].columnsAdded[0],"email");
+});
+test("does not add missing columns when the destination table contains data",async()=>{
+ const {source,target,state}=setup({existingRows:2});
+ const existingPlan={...plan,tables:[{...plan.tables[0],destinationExists:true,missingTargetColumns:["email"],columns:[
+  {source:"id",target:"id",sourceType:"integer",sourceNullable:false},
+  {source:"name",target:"name",sourceType:"text",sourceNullable:true},
+  {source:"email",target:"email",sourceType:"text",sourceNullable:true}
+ ]}]};
+ await assert.rejects(executeMigrationPlan({source,target,plan:existingPlan}),{code:"MIGRATION_DESTINATION_NOT_EMPTY"});
+ assert.equal(state.addedColumns.length,0);
 });
