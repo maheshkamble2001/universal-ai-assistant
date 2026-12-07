@@ -1,3 +1,4 @@
+import { GoogleGenAI } from "@google/genai";
 import { resolveGoogleGeminiApiKey } from "../../../../../external-setups/ai-providers/google-gemini/client/createGoogleGeminiClient.js";
 import { generateGoogleGeminiInteraction } from "../../../../../external-setups/ai-providers/google-gemini/client/generateGoogleGeminiInteraction.js";
 
