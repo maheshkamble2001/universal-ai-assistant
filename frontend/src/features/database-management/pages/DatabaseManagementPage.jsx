@@ -45,6 +45,9 @@ function StatusPill({ status }) {
     PRIMARY: "bg-sky-500/10 text-sky-600 dark:text-sky-300",
     NOT_CONFIGURED: "bg-muted text-muted-foreground",
     NOT_REACHABLE: "bg-rose-500/10 text-rose-600 dark:text-rose-300",
+    DISCONNECTED: "bg-rose-500/10 text-rose-600 dark:text-rose-300",
+    DISABLED: "bg-muted text-muted-foreground",
+    CONFIGURATION_ERROR: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
     ACCESS_DENIED: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
     ERROR: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
   };
