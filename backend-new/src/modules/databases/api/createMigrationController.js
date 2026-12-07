@@ -236,7 +236,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   },
   async preview(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
-   try{const {plan}=await buildPlan(req.body);return res.status(200).json({success:true,message:"Migration preview generated. No database schema or data was changed.",data:plan});}
+   try{const {plan}=await buildPlan(req.body,{allowSqliteSource:true});return res.status(200).json({success:true,message:"Migration preview generated. No database schema or data was changed.",data:plan});}
    catch(error){return respondError(res,error,"MIGRATION_PREVIEW_FAILED");}
   },
   async execute(req,res){
@@ -245,7 +245,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
    try{
     const {planHash,batchSize}=req.body||{};
     if(typeof planHash!=="string"||!/^[a-f0-9]{64}$/.test(planHash))return fail(res,400,"A valid preview planHash is required.","MIGRATION_PLAN_HASH_REQUIRED");
-    const {sourceDb,targetDb,plan}=await buildPlan(req.body);
+    const {sourceDb,targetDb,plan}=await buildPlan(req.body,{allowSqliteSource:true});
     if(plan.planHash!==planHash)return fail(res,409,"Database schema or migration selection changed after preview. Generate a new preview.","MIGRATION_PLAN_STALE",{currentPlanHash:plan.planHash});
     if(historyRepository){
      const entry=await historyRepository.create({plan,actorId:req.auth?.userId??req.auth?.id??null});
