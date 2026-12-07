@@ -17,15 +17,54 @@ async function inspect(sequelize){
  }
  return tables;
 }
+
+async function inspectSqlite(adapter){
+ const tableRows=adapter.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+ return tableRows.map(({name})=>{
+  const escaped=String(name).replace(/"/g,'""');
+  const columns=adapter.query(`PRAGMA table_info("${escaped}")`);
+  return {name,columns:columns.map(column=>({name:column.name,dataType:column.type||"TEXT",nullable:!column.notnull,defaultValue:column.dflt_value,isIdentity:false})),primaryKey:columns.filter(column=>Number(column.pk)>0).sort((a,b)=>a.pk-b.pk).map(column=>column.name)};
+ });
+}
+function createSqliteMigrationSource(adapter){
+ const quoteIdentifier=name=>'"'+String(name).replace(/"/g,'""')+'"';
+ return {
+  getQueryInterface(){return {queryGenerator:{quoteIdentifier}};},
+  async transaction(_options,callback){return callback({readOnly:true,dialect:"sqlite"});},
+  async query(sql,{replacements={},transaction:_transaction}={}){
+   const match=sql.match(/^SELECT \\* FROM "((?:""|[^"])*)" ORDER BY (.+) LIMIT :limit OFFSET :offset$/s);
+   if(!match)throw Object.assign(new Error("Unsupported SQLite migration read query."),{code:"SQLITE_MIGRATION_QUERY_UNSUPPORTED"});
+   const table=match[1].replace(/""/g,'"');
+   const orderBy=match[2].split(",").map(value=>value.trim()).map(value=>{
+    if(!/^"(?:[^"]|"")*"$/.test(value))throw Object.assign(new Error("Unsafe SQLite sort column."),{code:"MIGRATION_IDENTIFIER_INVALID"});
+    return value;
+   }).join(", ");
+   const rows=adapter.query(`SELECT * FROM ${quoteIdentifier(table)} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,{method:"all",params:[Number(replacements.limit),Number(replacements.offset)]});
+   return [rows,{}];
+  },
+ };
+}
 export function createMigrationController({databaseRuntime,historyDatabase=null}={}){
  if(!databaseRuntime)throw new TypeError("Database runtime is required.");
  const historyRepository=historyDatabase?createMigrationHistoryRepository({sequelize:historyDatabase}):null;
  async function buildPlan(body){
   const {sourceId,targetId,selectedTables,columnMappings={},relationships=[],dependencies=[],conflictPolicy="FAIL_IF_EXISTS"}=body||{};
-  if(!ALLOWED_DATABASES.has(sourceId)||!ALLOWED_DATABASES.has(targetId))throw Object.assign(new Error("Only configured application databases can be selected."),{code:"MIGRATION_DATABASE_INVALID"});
-  const sourceDb=databaseRuntime.getSequelize(sourceId),targetDb=databaseRuntime.getSequelize(targetId);
-  const [sourceTables,targetTables]=await Promise.all([inspect(sourceDb),inspect(targetDb)]);
-  return {sourceDb,targetDb,plan:createMigrationPlan({source:{id:sourceId,type:"postgres"},target:{id:targetId,type:"postgres"},sourceTables,targetTables,selectedTables,columnMappings,relationships,dependencies,conflictPolicy})};
+  const validSource=sourceId==="sqlite"||ALLOWED_DATABASES.has(sourceId);
+  if(!validSource||!ALLOWED_DATABASES.has(targetId))throw Object.assign(new Error("SQLite, Neon, Prisma and Supabase are supported migration sources; only Neon, Prisma and Supabase are valid destinations."),{code:"MIGRATION_DATABASE_INVALID"});
+  const targetDb=databaseRuntime.getSequelize(targetId);
+  let sourceDb,sourceTables,sourceType;
+  if(sourceId==="sqlite"){
+   const adapter=databaseRuntime.getAdapter("sqlite");
+   sourceTables=await inspectSqlite(adapter);
+   sourceDb=createSqliteMigrationSource(adapter);
+   sourceType="sqlite";
+  }else{
+   sourceDb=databaseRuntime.getSequelize(sourceId);
+   sourceTables=await inspect(sourceDb);
+   sourceType="postgres";
+  }
+  const targetTables=await inspect(targetDb);
+  return {sourceDb,targetDb,plan:createMigrationPlan({source:{id:sourceId,type:sourceType,role:sourceId==="sqlite"?"backup":undefined},target:{id:targetId,type:"postgres"},sourceTables,targetTables,selectedTables,columnMappings,relationships,dependencies,conflictPolicy})};
  }
  function respondError(res,error,defaultCode){
   const status=error.code==="MIGRATION_CANCELLED"?409:error.code?.startsWith("MIGRATION_")||error.code==="MIGRATION_DATABASE_INVALID"?400:error.code==="DATABASE_UNAVAILABLE"?503:500;
@@ -81,6 +120,23 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
     const sequelize=databaseRuntime.getSequelize(databaseId);
     return res.status(200).json({success:true,data:{databaseId,tables:await inspect(sequelize)}});
    }catch(error){return fail(res,error.code==="DATABASE_UNAVAILABLE"||error.code==="SQLITE_CONNECTION_REQUIRED"?503:500,"Unable to inspect database schema.",error.code||"MIGRATION_SCHEMA_READ_FAILED");}
+  },
+  async legacyMigrate(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   const targetId=String(req.params.targetId||"").toLowerCase();
+   const sourceId=String(req.params.sourceId||"").toLowerCase();
+   if(sourceId!=="sqlite"||!ALLOWED_DATABASES.has(targetId))return fail(res,400,"This compatibility endpoint supports SQLite as source and Neon, Prisma or Supabase as destination.","MIGRATION_DATABASE_INVALID");
+   let historyId=null;
+   try{
+    const {sourceDb,targetDb,plan}=await buildPlan({sourceId,targetId,selectedTables:req.body?.selectedTables,columnMappings:req.body?.columnMappings||{},relationships:req.body?.relationships||[],dependencies:req.body?.dependencies||[],conflictPolicy:"FAIL_IF_EXISTS"});
+    if(historyRepository){const entry=await historyRepository.create({plan,actorId:req.auth?.userId??req.auth?.id??null});historyId=entry.id;}
+    const report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize:Number(req.body?.batchSize)||500});
+    if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:report.status,report});}catch(error){report.historyPersistenceWarning=error?.code||"MIGRATION_HISTORY_UPDATE_FAILED";}}
+    return res.status(200).json({success:true,message:"SQLite data migration completed.",data:report});
+   }catch(error){
+    if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:error.code==="MIGRATION_CANCELLED"?"CANCELLED":"FAILED",report:error.migrationReport||null,errorCode:error.code||"MIGRATION_EXECUTION_FAILED",errorMessage:error.message});}catch{/* Preserve migration error. */}}
+    return respondError(res,error,"MIGRATION_EXECUTION_FAILED");
+   }
   },
   async preview(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
