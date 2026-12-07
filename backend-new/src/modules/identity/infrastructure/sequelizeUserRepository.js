@@ -5,7 +5,6 @@ export function createSequelizeUserRepository({ User } = {}) {
   if (!User || typeof User.findOne !== "function" || typeof User.create !== "function" || typeof User.findByPk !== "function") {
     throw new TypeError("A registered Sequelize User model is required.");
   }
-
   return Object.freeze({
     async findByEmail(email, { includePassword = false } = {}) {
       const attributes = ["id", "full_name", "email", "role_id", "is_master_admin", "is_active", "created_at", "updated_at"];
@@ -18,6 +17,14 @@ export function createSequelizeUserRepository({ User } = {}) {
     async createPublicUser({ name, email, password_hash }) {
       const now = new Date().toISOString();
       return User.create({ full_name: name.trim(), email: normalizeEmail(email), password_hash, role_id: USER_ROLES.USER, is_master_admin: 0, is_active: 1, created_at: now, updated_at: now });
+    },
+    async updateProfile(id, { name }) {
+      const [updated] = await User.update({ full_name: name, updated_at: new Date().toISOString() }, { where: { id, role_id: { [Op.ne]: USER_ROLES.MASTER_ADMIN }, is_master_admin: 0 } });
+      return updated > 0;
+    },
+    async setActiveStatus(id, isActive) {
+      const [updated] = await User.update({ is_active: isActive ? 1 : 0, updated_at: new Date().toISOString() }, { where: { id, role_id: { [Op.ne]: USER_ROLES.MASTER_ADMIN }, is_master_admin: 0 } });
+      return updated > 0;
     },
     async list({ limit = 25, offset = 0, search = "", role = "all", status = "all" } = {}) {
       const where = {};
