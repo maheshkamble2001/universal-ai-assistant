@@ -12,6 +12,7 @@ export function createPromptProviderSetupRouter({ authenticate } = {}) {
   const controller = createPromptProviderSetupController();
 
   router.get("/setups", authenticate, masterAdmin, controller.list);
+  router.get("/models", authenticate, masterAdmin, controller.listModels);
   router.post("/setups/scan", authenticate, masterAdmin, controller.scan);
 
   return router;
