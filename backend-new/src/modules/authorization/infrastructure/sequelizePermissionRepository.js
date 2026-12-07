@@ -1,5 +1,5 @@
-export function createSequelizePermissionRepository({ Role, Permission, RolePermission } = {}) {
-  for (const [name, model] of Object.entries({ Role, Permission, RolePermission })) {
+export function createSequelizePermissionRepository({ Role, Permission, RolePermission, User } = {}) {
+  for (const [name, model] of Object.entries({ Role, Permission, RolePermission, User })) {
     if (!model) throw new TypeError(`A registered Sequelize ${name} model is required.`);
   }
   return Object.freeze({
@@ -26,9 +26,44 @@ export function createSequelizePermissionRepository({ Role, Permission, RolePerm
       const [count] = await Role.update({ description: description || null }, { where: { id: Number(id) } });
       return count > 0;
     },
+    async deleteRole(id) {
+      const transaction = await Role.sequelize.transaction();
+      try {
+        await RolePermission.destroy({ where: { role_id: Number(id) }, transaction });
+        await Role.destroy({ where: { id: Number(id) }, transaction });
+        await transaction.commit();
+      } catch (error) { await transaction.rollback(); throw error; }
+      return true;
+    },
+    async countUsersForRole(roleId) {
+      return User.count({ where: { role_id: Number(roleId) } });
+    },
     async createPermission({ name, description }) {
       const permission = await Permission.create({ name, description: description || null, created_at: new Date().toISOString() });
       return permission.get ? permission.get({ plain: true }) : permission;
+    },
+    async findPermissionById(id) {
+      return Permission.findByPk(Number(id), { attributes: ["id", "name", "description", "created_at"], raw: true });
+    },
+    async updatePermissionDescription(id, description) {
+      const [count] = await Permission.update({ description: description || null }, { where: { id: Number(id) } });
+      return count > 0;
+    },
+    async deletePermission(id) {
+      const transaction = await Permission.sequelize.transaction();
+      try {
+        await RolePermission.destroy({ where: { permission_id: Number(id) }, transaction });
+        await Permission.destroy({ where: { id: Number(id) }, transaction });
+        await transaction.commit();
+      } catch (error) { await transaction.rollback(); throw error; }
+      return true;
+    },
+    async findUserById(id) {
+      return User.findByPk(Number(id), { attributes: ["id", "role_id", "is_master_admin"], raw: true });
+    },
+    async updateUserRole(userId, roleId) {
+      const [count] = await User.update({ role_id: Number(roleId) }, { where: { id: Number(userId), is_master_admin: 0 } });
+      return count > 0;
     },
     async listPermissions() {
       return Permission.findAll({ attributes: ["id", "name", "description", "created_at"], order: [["name", "ASC"]], raw: true });
