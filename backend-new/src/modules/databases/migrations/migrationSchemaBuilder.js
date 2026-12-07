@@ -1,6 +1,46 @@
 import {DataTypes,literal} from "sequelize";
 
 function fail(message,code,details){throw Object.assign(new Error(message),{code,details});}
+
+/** Map SQLite declared affinities to explicit PostgreSQL-compatible Sequelize types. */
+export function mapSqliteType(declared=""){
+ const type=String(declared).trim().toUpperCase();
+ if(/BOOL/.test(type))return "BOOLEAN";
+ if(/INT/.test(type))return "BIGINT";
+ if(/CHAR|CLOB|TEXT/.test(type))return "TEXT";
+ if(/BLOB/.test(type)||!type)return "BYTEA";
+ if(/REAL|FLOA|DOUB/.test(type))return "DOUBLE PRECISION";
+ if(/DEC|NUM/.test(type))return "NUMERIC";
+ // SQLite date/time declarations have no enforced storage class; preserve their
+ // stored representation instead of guessing a PostgreSQL temporal format.
+ if(/DATE|TIME/.test(type))return "TEXT";
+ return "TEXT";
+}
+function stripSqliteDefaultParens(value){
+ let result=String(value??"").trim();
+ while(result.startsWith("(")&&result.endsWith(")")){
+  let depth=0,quoted=false,balanced=true;
+  for(let index=0;index<result.length;index++){
+   const char=result[index];
+   if(char==="'"&&(result[index+1]==="'")){index++;continue;}
+   if(char==="'")quoted=!quoted;
+   if(!quoted&&char==="(")depth++;
+   if(!quoted&&char===")")depth--;
+   if(depth<0){balanced=false;break;}
+   if(depth===0&&index<result.length-1){balanced=false;break;}
+  }
+  if(!balanced||depth!==0||quoted)break;
+  result=result.slice(1,-1).trim();
+ }
+ return result;
+}
+export function normalizeSqliteDefault(declaredType,defaultValue){
+ if(defaultValue==null)return null;
+ const value=stripSqliteDefaultParens(defaultValue);
+ if(/BOOL/i.test(String(declaredType||""))&&/^[01]$/.test(value))return value==="1"?"true":"false";
+ return value;
+}
+
 const INTEGER_TYPES=new Set(["smallint","integer","bigint"]);
 const TYPE_BUILDERS=Object.freeze({
  "smallint":()=>DataTypes.SMALLINT,
