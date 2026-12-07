@@ -55,7 +55,7 @@ export function createAuthorizationService({ permissionRepository } = {}) {
       const id = positiveId(roleId, "role");
       const role = await permissionRepository.findRoleById(id);
       if (!role) fail("Role not found.", "NOT_FOUND", 404);
-      if (["MASTER_ADMIN", "USER"].includes(role.name)) fail("System roles cannot be modified.", "PROTECTED_ROLE", 403);
+      if ([1, 2].includes(id) || ["MASTER_ADMIN", "USER"].includes(role.name)) fail("System roles cannot be modified.", "PROTECTED_ROLE", 403);
       if (typeof input.name !== "undefined") fail("Role names are immutable after creation.", "VALIDATION_ERROR", 400);
       const description = cleanDescription(input.description);
       await permissionRepository.updateRoleDescription(id, description);
@@ -65,7 +65,7 @@ export function createAuthorizationService({ permissionRepository } = {}) {
       const id = positiveId(roleId, "role");
       const role = await permissionRepository.findRoleById(id);
       if (!role) fail("Role not found.", "NOT_FOUND", 404);
-      if (["MASTER_ADMIN", "USER"].includes(role.name)) fail("System roles cannot be deleted.", "PROTECTED_ROLE", 403);
+      if ([1, 2].includes(id) || ["MASTER_ADMIN", "USER"].includes(role.name)) fail("System roles cannot be deleted.", "PROTECTED_ROLE", 403);
       const assignedUsers = await permissionRepository.countUsersForRole(id);
       if (assignedUsers > 0) fail("Role is assigned to users and cannot be deleted.", "ROLE_IN_USE", 409);
       await permissionRepository.deleteRole(id);
@@ -116,7 +116,7 @@ export function createAuthorizationService({ permissionRepository } = {}) {
       const id = positiveId(roleId, "role");
       const role = await permissionRepository.findRoleById(id);
       if (!role) fail("Role not found.", "NOT_FOUND", 404);
-      if (role.name === "MASTER_ADMIN") fail("Master Admin permissions are always unrestricted and cannot be changed.", "PROTECTED_ROLE", 403);
+      if (id === 1 || role.name === "MASTER_ADMIN") fail("Master Admin permissions are always unrestricted and cannot be changed.", "PROTECTED_ROLE", 403);
       const ids = normalizePermissionIds(permissionIds);
       const found = ids.length ? await permissionRepository.findPermissionIds(ids) : [];
       if (found.length !== ids.length) fail("One or more permission IDs do not exist.", "VALIDATION_ERROR", 400);
@@ -127,10 +127,10 @@ export function createAuthorizationService({ permissionRepository } = {}) {
       const targetRoleId = positiveId(roleId, "role");
       const role = await permissionRepository.findRoleById(targetRoleId);
       if (!role) fail("Role not found.", "NOT_FOUND", 404);
-      if (role.name === "MASTER_ADMIN") fail("Master Admin role cannot be assigned through this endpoint.", "PROTECTED_ROLE", 403);
+      if (targetRoleId === 1 || role.name === "MASTER_ADMIN") fail("Master Admin role cannot be assigned through this endpoint.", "PROTECTED_ROLE", 403);
       const user = await permissionRepository.findUserById(targetUserId);
       if (!user) fail("User not found.", "NOT_FOUND", 404);
-      if (Number(user.role_id) === 1 || user.is_master_admin === true || user.is_master_admin === 1) fail("The Master Admin account cannot be reassigned.", "PROTECTED_USER", 403);
+      if (targetUserId === 1 || Number(user.role_id) === 1 || user.is_master_admin === true || user.is_master_admin === 1) fail("The Master Admin account cannot be reassigned.", "PROTECTED_USER", 403);
       await permissionRepository.updateUserRole(targetUserId, targetRoleId);
       return { userId: targetUserId, roleId: targetRoleId, roleName: role.name };
     },
