@@ -1,42 +1,11 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { createRequire } from "node:module";
 import { PROMPT_PROVIDER_SETUP_REGISTRY } from "./promptProviderSetupRegistry.js";
 
-const execFileAsync = promisify(execFile);
-const PYTHON_CANDIDATES = Object.freeze([
-  process.env.PROMPT_AI_PYTHON,
-  process.platform === "win32" ? "py" : "python3",
-  "python",
-].filter(Boolean));
+const require = createRequire(import.meta.url);
 
-async function findPythonRuntime() {
-  for (const executable of [...new Set(PYTHON_CANDIDATES)]) {
-    try {
-      const { stdout } = await execFileAsync(executable, ["--version"], {
-        timeout: 3000,
-        windowsHide: true,
-        maxBuffer: 1024 * 16,
-      });
-      return { available: true, executable, version: String(stdout || "").trim() || "available" };
-    } catch (error) {
-      // On Windows, the Python launcher can print its version to stderr.
-      const version = String(error?.stderr || "").trim();
-      if (version.startsWith("Python ")) {
-        return { available: true, executable, version };
-      }
-    }
-  }
-  return { available: false, executable: null, version: null };
-}
-
-async function detectPythonModule(executable, moduleName) {
+function isSdkAvailable(packageName) {
   try {
-    const script = "import importlib.util,sys; sys.exit(0 if importlib.util.find_spec(sys.argv[1]) else 1)";
-    await execFileAsync(executable, ["-c", script, moduleName], {
-      timeout: 5000,
-      windowsHide: true,
-      maxBuffer: 1024 * 16,
-    });
+    require.resolve(packageName);
     return true;
   } catch {
     return false;
@@ -44,71 +13,57 @@ async function detectPythonModule(executable, moduleName) {
 }
 
 /**
- * Read-only setup scan. Does not install packages, download models, call remote
- * services, change environment files, or return secret values.
+ * Read-only Gemini Prompt AI setup scan.
+ * Does not call Gemini, install packages, modify configuration, or return secrets.
  */
-export async function scanPromptProviderSetups() {
-  const python = await findPythonRuntime();
-  const setups = await Promise.all(PROMPT_PROVIDER_SETUP_REGISTRY.map(async (entry) => {
-    let installed = false;
-    let runtimeAvailable = true;
-    let scanStatus = "SCANNED";
-
-    if (entry.setupKind === "BUILT_IN") {
-      installed = true;
-    } else if (entry.runtime === "python") {
-      runtimeAvailable = python.available;
-      if (python.available) {
-        installed = await detectPythonModule(python.executable, entry.pythonModule);
-      } else {
-        scanStatus = "RUNTIME_NOT_FOUND";
-      }
-    }
+export async function scanPromptProviderSetups({ env = process.env } = {}) {
+  const setups = PROMPT_PROVIDER_SETUP_REGISTRY.map((entry) => {
+    const sdkInstalled = isSdkAvailable(entry.sdkPackage);
+    const apiKeyName = entry.apiKeyEnv.find((name) => String(env[name] ?? "").trim());
+    const modelName = entry.modelEnv
+      .map((name) => String(env[name] ?? "").trim())
+      .find(Boolean) || null;
 
     return {
       id: entry.id,
+      providerId: entry.providerId,
       name: entry.name,
       category: entry.category,
       setupKind: entry.setupKind,
       purpose: [...entry.purpose],
       runtime: entry.runtime,
-      dependencies: [...entry.dependencies],
-      pythonDistribution: entry.pythonDistribution ?? null,
-      pythonModule: entry.pythonModule ?? null,
-      model: entry.model ?? null,
+      sdkPackage: entry.sdkPackage,
       tokenCost: entry.tokenCost,
-      officialUrl: entry.officialUrl ?? null,
+      officialUrl: entry.officialUrl,
       status: {
-        runtimeAvailable,
-        installed,
-        configured: false,
+        runtimeAvailable: true,
+        sdkInstalled,
+        apiKeyConfigured: Boolean(apiKeyName),
+        configured: sdkInstalled && Boolean(apiKeyName),
+        modelConfigured: Boolean(modelName),
+        model: modelName,
         connectionTested: false,
         enabled: false,
       },
-      scanStatus,
+      credentialSource: apiKeyName ? "environment" : null,
       notes: entry.notes,
     };
-  }));
+  });
 
   return {
     scanMode: "read-only",
     setups,
     summary: {
       total: setups.length,
-      installed: setups.filter((item) => item.status.installed).length,
-      notInstalled: setups.filter((item) => item.scanStatus === "SCANNED" && !item.status.installed).length,
-      runtimeUnavailable: setups.filter((item) => item.scanStatus === "RUNTIME_NOT_FOUND").length,
-    },
-    runtime: {
-      pythonAvailable: python.available,
-      pythonVersion: python.version,
-      // Executable path is intentionally not returned.
+      sdkInstalled: setups.filter((item) => item.status.sdkInstalled).length,
+      configured: setups.filter((item) => item.status.configured).length,
+      missingSdk: setups.filter((item) => !item.status.sdkInstalled).length,
+      missingApiKey: setups.filter((item) => !item.status.apiKeyConfigured).length,
     },
     scannedAt: new Date().toISOString(),
     safety: {
-      installedPackages: false,
-      downloadedModels: false,
       madeNetworkRequests: false,
+      testedApiConnection: false,
       changedConfiguration: false,
       secretValuesReturned: false,
     },
