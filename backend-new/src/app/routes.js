@@ -47,7 +47,11 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   try{migrationHistoryDatabase=databaseRuntime?.getSequelize?.("supabase")||null;}
   catch(error){logger?.warn?.("migration.history.disabled",{code:error?.code||"SUPABASE_UNAVAILABLE"});}
   api.use("/migrations",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime,historyDatabase:migrationHistoryDatabase}));
+  api.use("/database-migration",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime,historyDatabase:migrationHistoryDatabase}));
   api.use("/databases",createDatabaseManagementRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
+ }else{
+  api.use("/database-migration",(_req,res)=>res.status(503).json({success:false,message:"Database migration API is unavailable because authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new.",code:"MIGRATION_RUNTIME_UNAVAILABLE"}));
+ }
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
