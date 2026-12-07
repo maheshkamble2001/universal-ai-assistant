@@ -29,11 +29,19 @@ export function createSequelizePermissionRepository({ Role, Permission, RolePerm
     async deleteRole(id) {
       const transaction = await Role.sequelize.transaction();
       try {
+        const assignedUsers = await User.count({ where: { role_id: Number(id) }, transaction, lock: transaction.LOCK?.UPDATE });
+        if (assignedUsers > 0) {
+          await transaction.rollback();
+          return false;
+        }
         await RolePermission.destroy({ where: { role_id: Number(id) }, transaction });
-        await Role.destroy({ where: { id: Number(id) }, transaction });
+        const deleted = await Role.destroy({ where: { id: Number(id) }, transaction });
         await transaction.commit();
-      } catch (error) { await transaction.rollback(); throw error; }
-      return true;
+        return deleted > 0;
+      } catch (error) {
+        if (!transaction.finished) await transaction.rollback();
+        throw error;
+      }
     },
     async countUsersForRole(roleId) {
       return User.count({ where: { role_id: Number(roleId) } });
