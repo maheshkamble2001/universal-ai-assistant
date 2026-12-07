@@ -21,7 +21,7 @@ async function inspect(sequelize){
 
 const SQLITE_FK_ACTIONS=new Set(["NO ACTION","RESTRICT","SET NULL","SET DEFAULT","CASCADE"]);
 function sqliteQuote(name){return '"'+String(name).replace(/"/g,'""')+'"';}
-function inspectSqliteDetailed(adapter){
+export function inspectSqliteDetailed(adapter){
  const tableRows=adapter.query("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
  const tables=tableRows.map(({name,sql})=>{
   const quoted=sqliteQuote(name);
