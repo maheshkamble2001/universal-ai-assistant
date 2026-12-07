@@ -1,4 +1,5 @@
-import { createGoogleGeminiClient, resolveGoogleGeminiApiKey } from "../../../../../external-setups/ai-providers/google-gemini/client/createGoogleGeminiClient.js";
+import { resolveGoogleGeminiApiKey } from "../../../../../external-setups/ai-providers/google-gemini/client/createGoogleGeminiClient.js";
+import { generateGoogleGeminiInteraction } from "../../../../../external-setups/ai-providers/google-gemini/client/generateGoogleGeminiInteraction.js";
 
 const DEFAULT_MODEL = "gemini-3.8-flash";
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -70,7 +71,7 @@ function normalizeProviderError(error) {
  */
 export function createMainAIService({
   env = process.env,
-  GeminiClient = undefined,
+  generateInteraction = generateGoogleGeminiInteraction,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 } = {}) {
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
@@ -106,31 +107,29 @@ export function createMainAIService({
       const language = Object.hasOwn(LANGUAGE_INSTRUCTIONS, responseLanguage)
         ? responseLanguage
         : "auto";
-      const contents = [
-        ...normalizeConversation(conversationMessages),
-        { role: "user", parts: [{ text: prompt }] },
-      ];
-      const client = createGoogleGeminiClient({ apiKey: config.apiKey, ...(GeminiClient ? { GeminiClient } : {}) });
+      const history = normalizeConversation(conversationMessages)
+        .map((item) => `${item.role === "model" ? "Assistant" : "User"}: ${item.parts[0].text}`)
+        .join("\\n");
+      const input = [LANGUAGE_INSTRUCTIONS[language], history, `User: ${prompt}`].filter(Boolean).join("\\n\\n");
       let timeoutHandle;
+      const controller = new AbortController();
 
       try {
-        const request = client.models.generateContent({
-          model: config.model,
-          contents,
-          config: {
-            maxOutputTokens: MAX_OUTPUT_TOKENS,
-            systemInstruction: LANGUAGE_INSTRUCTIONS[language],
-          },
-        });
         const timeout = new Promise((_, reject) => {
           timeoutHandle = setTimeout(() => {
+            controller.abort();
             const error = new Error("Gemini request timed out.");
             error.name = "TimeoutError";
             reject(error);
           }, timeoutMs);
           timeoutHandle.unref?.();
         });
-        const response = await Promise.race([request, timeout]);
+        const response = await Promise.race([generateInteraction({
+          apiKey: config.apiKey,
+          model: config.model,
+          input,
+          signal: controller.signal,
+        }), timeout]);
         const reply = typeof response?.text === "string" ? response.text.trim() : "";
         if (!reply) {
           throw createMainAIError("Google Gemini returned an empty response.", "AI_EMPTY_RESPONSE", 502);
@@ -141,11 +140,8 @@ export function createMainAIService({
           providerId: config.providerId,
           model: config.model,
           reply,
-          usage: response.usageMetadata ? {
-            promptTokenCount: response.usageMetadata.promptTokenCount ?? null,
-            candidatesTokenCount: response.usageMetadata.candidatesTokenCount ?? null,
-            totalTokenCount: response.usageMetadata.totalTokenCount ?? null,
-          } : null,
+          interactionId: response.interactionId ?? null,
+          usage: response.usage ?? null,
         });
       } catch (error) {
         if (error?.statusCode && error?.code) throw error;
