@@ -1,102 +1,77 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  createMainAIService,
-  resolveMainAIConfig,
-} from "../../../../../src/modules/ai/application/createMainAIService.js";
+import { createMainAIService, resolveMainAIConfig } from "../../../../../src/modules/ai/application/createMainAIService.js";
 
-test("Main AI resolves the shared Gemini key and default model without exposing credentials in status", () => {
+test("resolves shared Gemini key and default model without exposing secrets", () => {
   const env = { GEMINI_API_KEY: "unit-test-secret" };
   const config = resolveMainAIConfig({ env });
   assert.equal(config.model, "gemini-3.8-flash");
   assert.equal(config.apiKeyConfigured, true);
-
-  const service = createMainAIService({ env, GeminiClient: class {} });
-  const status = service.getStatus();
+  const status = createMainAIService({ env }).getStatus();
   assert.equal(status.configured, true);
-  assert.equal(status.model, "gemini-3.8-flash");
   assert.equal(JSON.stringify(status).includes("unit-test-secret"), false);
 });
 
-test("Main AI uses GEMINI_MODEL override and shared GOOGLE_API_KEY alias", () => {
-  const config = resolveMainAIConfig({
-    env: { GOOGLE_API_KEY: "shared-key", GEMINI_MODEL: "gemini-2.5-flash" },
-  });
+test("supports shared Google key alias and central model setting", () => {
+  const config = resolveMainAIConfig({ env: { GOOGLE_API_KEY: "shared-key", GEMINI_MODEL: "gemini-2.5-flash" } });
   assert.equal(config.model, "gemini-2.5-flash");
   assert.equal(config.apiKeyConfigured, true);
 });
 
-test("Main AI returns generated response using injected Gemini SDK", async () => {
+test("generates a chat response through the external Gemini Interactions adapter", async () => {
   let request;
-  class MockGeminiClient {
-    constructor({ apiKey }) {
-      assert.equal(apiKey, "test-key");
-      this.models = {
-        generateContent: async (args) => {
-          request = args;
-          return {
-            text: "नमस्कार! मी तुमचा Main AI आहे.",
-            usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 8, totalTokenCount: 18 },
-          };
-        },
-      };
-    }
-  }
-
   const service = createMainAIService({
     env: { GEMINI_API_KEY: "test-key" },
-    GeminiClient: MockGeminiClient,
+    generateInteraction: async (args) => {
+      request = args;
+      return { text: "नमस्कार! मी तुमचा Main AI आहे.", interactionId: "interaction-1", usage: { totalTokens: 18 } };
+    },
   });
   const result = await service.generate({
     message: "नमस्कार",
     conversationMessages: [{ role: "user", content: "Hi" }, { role: "assistant", content: "Hello" }],
     responseLanguage: "mr",
   });
-
   assert.equal(request.model, "gemini-3.8-flash");
-  assert.equal(request.contents.length, 3);
-  assert.equal(request.contents[1].role, "model");
-  assert.match(request.config.systemInstruction, /Marathi/);
+  assert.equal(request.apiKey, "test-key");
+  assert.match(request.input, /Marathi/);
+  assert.match(request.input, /Assistant: Hello/);
+  assert.match(request.input, /User: नमस्कार/);
   assert.equal(result.provider, "Google Gemini");
   assert.equal(result.reply, "नमस्कार! मी तुमचा Main AI आहे.");
-  assert.equal(result.usage.totalTokenCount, 18);
+  assert.equal(result.interactionId, "interaction-1");
+  assert.equal(result.usage.totalTokens, 18);
 });
 
-test("Main AI rejects missing key and invalid messages safely", async () => {
-  const missingKeyService = createMainAIService({ env: {}, GeminiClient: class {} });
-  await assert.rejects(
-    missingKeyService.generate({ message: "Hello" }),
-    (error) => error.code === "AI_PROVIDER_NOT_CONFIGURED" && error.statusCode === 503,
-  );
-
-  const configuredService = createMainAIService({
-    env: { GEMINI_API_KEY: "test-key" },
-    GeminiClient: class {},
-  });
-  await assert.rejects(
-    configuredService.generate({ message: " " }),
-    (error) => error.code === "AI_MESSAGE_REQUIRED" && error.statusCode === 400,
-  );
+test("rejects missing API key and invalid message", async () => {
+  const noKey = createMainAIService({ env: {} });
+  await assert.rejects(noKey.generate({ message: "Hello" }), (error) => error.code === "AI_PROVIDER_NOT_CONFIGURED" && error.statusCode === 503);
+  const configured = createMainAIService({ env: { GEMINI_API_KEY: "test-key" } });
+  await assert.rejects(configured.generate({ message: " " }), (error) => error.code === "AI_MESSAGE_REQUIRED" && error.statusCode === 400);
 });
 
-test("Main AI normalizes provider quota, access, model and timeout errors", async (t) => {
-  for (const [status, expectedCode] of [
-    [401, "AI_PROVIDER_ACCESS_DENIED"],
-    [404, "AI_MODEL_UNAVAILABLE"],
-    [429, "AI_PROVIDER_RATE_LIMITED"],
-    [503, "AI_PROVIDER_UNAVAILABLE"],
-  ]) {
+test("normalizes provider quota, access, model and outage errors", async (t) => {
+  for (const [status, expectedCode] of [[401,"AI_PROVIDER_ACCESS_DENIED"],[404,"AI_MODEL_UNAVAILABLE"],[429,"AI_PROVIDER_RATE_LIMITED"],[503,"AI_PROVIDER_UNAVAILABLE"]]) {
     await t.test(`HTTP ${status}`, async () => {
-      class FailingGeminiClient {
-        constructor() {
-          this.models = { generateContent: async () => { throw Object.assign(new Error("provider failure"), { status }); } };
-        }
-      }
       const service = createMainAIService({
         env: { GEMINI_API_KEY: "test-key" },
-        GeminiClient: FailingGeminiClient,
+        generateInteraction: async () => { throw Object.assign(new Error("provider failure"), { status }); },
       });
       await assert.rejects(service.generate({ message: "Hello" }), (error) => error.code === expectedCode);
     });
   }
+});
+
+test("aborts timed-out Gemini requests and reports a stable timeout code", async () => {
+  let receivedSignal;
+  const service = createMainAIService({
+    env: { GEMINI_API_KEY: "test-key" },
+    timeoutMs: 10,
+    generateInteraction: ({ signal }) => {
+      receivedSignal = signal;
+      return new Promise(() => {});
+    },
+  });
+  await assert.rejects(service.generate({ message: "Hello" }), (error) => error.code === "AI_PROVIDER_TIMEOUT" && error.statusCode === 504);
+  assert.equal(receivedSignal.aborted, true);
 });
