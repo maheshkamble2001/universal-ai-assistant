@@ -96,6 +96,14 @@ export function createAuthorizationService({ permissionRepository } = {}) {
       await permissionRepository.deletePermission(id);
       return { id, deleted: true };
     },
+    async getPermissionMatrix() {
+      const [roles, permissions] = await Promise.all([permissionRepository.listRoles(), permissionRepository.listPermissions()]);
+      const assignments = await Promise.all(roles.map(async role => {
+        const result = await permissionRepository.listRolePermissions(role.id);
+        return { roleId: role.id, permissionIds: (result?.permissions || []).map(permission => permission.id) };
+      }));
+      return { roles, permissions, assignments };
+    },
     async listPermissions() { return permissionRepository.listPermissions(); },
     async listRolePermissions(actor, roleId) {
       if (!master(actor)) fail("Master Admin privileges are required.", "FORBIDDEN", 403);
