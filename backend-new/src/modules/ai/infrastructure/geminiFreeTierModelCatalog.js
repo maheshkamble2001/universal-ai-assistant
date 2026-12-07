@@ -7,6 +7,17 @@
  */
 export const GEMINI_FREE_TIER_MODELS = Object.freeze([
   {
+    id: "gemini-3.8-flash",
+    name: "Gemini 3.8 Flash",
+    family: "Gemini 3",
+    type: "GENERATIVE",
+    lifecycle: "STABLE",
+    capabilities: ["text", "image-input", "video-input", "reasoning", "tool-use"],
+    recommendedFor: ["main-ai", "prompt-ai", "coding", "general-purpose"],
+    freeTier: true,
+    accessNote: "Free Tier availability and quota must be verified for the individual Google AI Studio project.",
+  },
+  {
     id: "gemini-3.6-flash",
     name: "Gemini 3.6 Flash",
     family: "Gemini 3",
