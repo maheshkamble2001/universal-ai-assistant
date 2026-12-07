@@ -24,7 +24,8 @@
     "test:approvals": "node --test tests/unit/modules/approvals/approvalLifecycle.test.js tests/unit/modules/approvals/approvalValidators.test.js tests/unit/modules/approvals/approvalService.test.js tests/unit/modules/approvals/approvalModels.test.js tests/unit/modules/approvals/approvalRepository.test.js tests/integration/approvals/approvalRoutes.test.js",
     "test:database-migrations": "node --test tests/unit/modules/databases/migrationPlanner.test.js tests/unit/modules/databases/migrationValueMapper.test.js tests/unit/modules/databases/migrationController.test.js tests/unit/modules/databases/migrationExecutor.test.js tests/unit/modules/databases/migrationSchemaBuilder.test.js",
     "test:encryption:e2e": "node scripts/encryption-smoke.mjs",
-    "test:auth:e2e": "node scripts/auth-login-smoke.mjs"
+    "test:auth:e2e": "node scripts/auth-login-smoke.mjs",
+    "test:main-ai": "node --test tests/unit/modules/ai/application/createMainAIService.test.js tests/unit/modules/ai/api/createMainAIController.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
