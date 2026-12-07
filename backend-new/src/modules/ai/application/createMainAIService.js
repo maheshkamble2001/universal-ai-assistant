@@ -1,0 +1,161 @@
+import { GoogleGenAI } from "@google/genai";
+
+const DEFAULT_MODEL = "gemini-3.8-flash";
+const DEFAULT_TIMEOUT_MS = 60_000;
+const MAX_OUTPUT_TOKENS = 2048;
+const API_KEY_NAMES = ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"];
+
+const LANGUAGE_INSTRUCTIONS = Object.freeze({
+  auto: "Reply in the same language as the user's latest message. If multiple languages are used, respond naturally in the dominant language.",
+  en: "Always respond in English.",
+  mr: "Always respond in Marathi (मराठी).",
+  hi: "Always respond in Hindi (हिन्दी).",
+});
+
+function createMainAIError(message, code, statusCode, cause) {
+  const error = new Error(message, cause ? { cause } : undefined);
+  error.code = code;
+  error.statusCode = statusCode;
+  return error;
+}
+
+export function resolveMainAIConfig({ env = process.env } = {}) {
+  const apiKey = API_KEY_NAMES
+    .map((name) => String(env[name] ?? "").trim())
+    .find(Boolean) ?? null;
+  const model = String(env.GEMINI_MODEL ?? "").trim() || DEFAULT_MODEL;
+
+  return Object.freeze({
+    providerId: "google-gemini",
+    provider: "Google Gemini",
+    model,
+    apiKey,
+    apiKeyConfigured: Boolean(apiKey),
+    configured: Boolean(apiKey),
+    credentialSource: apiKey ? "environment" : null,
+  });
+}
+
+function normalizeConversation(history = []) {
+  if (!Array.isArray(history)) {
+    throw createMainAIError("conversationMessages must be an array.", "AI_INVALID_CONVERSATION", 400);
+  }
+  if (history.length > 20) {
+    throw createMainAIError("A maximum of 20 previous messages is supported.", "AI_CONVERSATION_TOO_LONG", 400);
+  }
+
+  return history.map((item, index) => {
+    const role = item?.role === "assistant" ? "model" : item?.role === "user" ? "user" : null;
+    const content = typeof item?.content === "string" ? item.content.trim() : "";
+    if (!role || !content || content.length > 8000) {
+      throw createMainAIError(`conversationMessages[${index}] is invalid.`, "AI_INVALID_CONVERSATION", 400);
+    }
+    return { role, parts: [{ text: content }] };
+  });
+}
+
+function normalizeProviderError(error) {
+  const status = Number(error?.status ?? error?.statusCode);
+  if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+    return createMainAIError("Google Gemini request timed out. Please try again.", "AI_PROVIDER_TIMEOUT", 504, error);
+  }
+  if (status === 400) return createMainAIError("Google Gemini rejected the request. Check the message and model configuration.", "AI_PROVIDER_BAD_REQUEST", 502, error);
+  if (status === 401 || status === 403) return createMainAIError("Google Gemini access was denied. Check the configured API key and model access.", "AI_PROVIDER_ACCESS_DENIED", 502, error);
+  if (status === 404) return createMainAIError("The configured Gemini model is unavailable for this API project.", "AI_MODEL_UNAVAILABLE", 502, error);
+  if (status === 429) return createMainAIError("Google Gemini quota or rate limit was reached. Please retry later.", "AI_PROVIDER_RATE_LIMITED", 503, error);
+  if (status === 500 || status === 502 || status === 503 || status === 504) return createMainAIError("Google Gemini is temporarily unavailable. Please retry later.", "AI_PROVIDER_UNAVAILABLE", 503, error);
+  return createMainAIError("Main AI could not complete the request.", "AI_REQUEST_FAILED", 502, error);
+}
+
+/**
+ * Main AI is the user-facing general chat capability. It deliberately has
+ * its own application service and does not share Prompt AI request behavior.
+ */
+export function createMainAIService({
+  env = process.env,
+  GeminiClient = GoogleGenAI,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+} = {}) {
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
+    throw new TypeError("timeoutMs must be a positive number.");
+  }
+
+  return Object.freeze({
+    getStatus() {
+      const config = resolveMainAIConfig({ env });
+      return {
+        providerId: config.providerId,
+        provider: config.provider,
+        model: config.model,
+        configured: config.configured,
+        credentialSource: config.credentialSource,
+      };
+    },
+
+    async generate({ message, conversationMessages = [], responseLanguage = "auto" } = {}) {
+      if (typeof message !== "string" || !message.trim()) {
+        throw createMainAIError("message is required.", "AI_MESSAGE_REQUIRED", 400);
+      }
+      const prompt = message.trim();
+      if (prompt.length > 12_000) {
+        throw createMainAIError("message must be 12,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
+      }
+
+      const config = resolveMainAIConfig({ env });
+      if (!config.apiKey) {
+        throw createMainAIError("Main AI is not configured. Add GEMINI_API_KEY to backend-new environment.", "AI_PROVIDER_NOT_CONFIGURED", 503);
+      }
+
+      const language = Object.hasOwn(LANGUAGE_INSTRUCTIONS, responseLanguage)
+        ? responseLanguage
+        : "auto";
+      const contents = [
+        ...normalizeConversation(conversationMessages),
+        { role: "user", parts: [{ text: prompt }] },
+      ];
+      const client = new GeminiClient({ apiKey: config.apiKey });
+      let timeoutHandle;
+
+      try {
+        const request = client.models.generateContent({
+          model: config.model,
+          contents,
+          config: {
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            systemInstruction: LANGUAGE_INSTRUCTIONS[language],
+          },
+        });
+        const timeout = new Promise((_, reject) => {
+          timeoutHandle = setTimeout(() => {
+            const error = new Error("Gemini request timed out.");
+            error.name = "TimeoutError";
+            reject(error);
+          }, timeoutMs);
+          timeoutHandle.unref?.();
+        });
+        const response = await Promise.race([request, timeout]);
+        const reply = typeof response?.text === "string" ? response.text.trim() : "";
+        if (!reply) {
+          throw createMainAIError("Google Gemini returned an empty response.", "AI_EMPTY_RESPONSE", 502);
+        }
+
+        return Object.freeze({
+          provider: config.provider,
+          providerId: config.providerId,
+          model: config.model,
+          reply,
+          usage: response.usageMetadata ? {
+            promptTokenCount: response.usageMetadata.promptTokenCount ?? null,
+            candidatesTokenCount: response.usageMetadata.candidatesTokenCount ?? null,
+            totalTokenCount: response.usageMetadata.totalTokenCount ?? null,
+          } : null,
+        });
+      } catch (error) {
+        if (error?.statusCode && error?.code) throw error;
+        throw normalizeProviderError(error);
+      } finally {
+        if (timeoutHandle) clearTimeout(timeoutHandle);
+      }
+    },
+  });
+}
