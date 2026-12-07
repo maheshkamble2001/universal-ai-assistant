@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {buildSequelizeTableDefinition} from "./migrationSchemaBuilder.js";
+import {buildSequelizeTableDefinition,buildSequelizeColumnDefinition} from "./migrationSchemaBuilder.js";
 const DEFAULT_BATCH_SIZE=500,MAX_BATCH_SIZE=2000;
 function fail(message,code,details){throw Object.assign(new Error(message),{code,details});}
 function quote(sequelize,name){if(typeof name!=="string"||!name||name.length>128||name.includes("\0"))fail("Unsafe SQL identifier.","MIGRATION_IDENTIFIER_INVALID");return sequelize.getQueryInterface().queryGenerator.quoteIdentifier(name);}
@@ -25,14 +25,23 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
      const definition=buildSequelizeTableDefinition({table});
      await target.getQueryInterface().createTable(tableName,definition,{transaction});
      
-    }else if(table.missingTargetColumns.length){
-     fail("Existing destination table is missing mapped columns; automatic ALTER is disabled.","MIGRATION_DESTINATION_SCHEMA_MISMATCH",{table:tableName,missingSourceColumns:table.missingTargetColumns});
     }
     const existing=await countRows(target,tableName,transaction);if(existing>0)fail("Destination table already contains data; no rows were overwritten.","MIGRATION_DESTINATION_NOT_EMPTY",{table:tableName,rowCount:existing});
+    const addedColumns=[];
+    if(table.destinationExists&&table.missingTargetColumns.length){
+     for(const targetColumnName of table.missingTargetColumns){
+      const column=table.columns.find(item=>item.target===targetColumnName);
+      if(!column)fail("A missing destination column has no source mapping.","MIGRATION_SCHEMA_COLUMN_INVALID",{table:tableName,column:targetColumnName});
+      if((table.sourcePrimaryKey||[]).includes(column.source))fail("A missing primary-key column cannot be added to an existing table automatically.","MIGRATION_PRIMARY_KEY_MAPPING_MISSING",{table:tableName,column:column.source});
+      const definition=buildSequelizeColumnDefinition({column});
+      await target.getQueryInterface().addColumn(tableName,targetColumnName,definition,{transaction});
+      addedColumns.push(targetColumnName);
+     }
+    }
     const targetColumns=table.columns.map(column=>({name:column.target,nullable:table.destinationExists?column.nullable:column.sourceNullable,defaultValue:table.destinationExists?column.defaultValue:column.sourceDefaultValue}));
     const mappings=table.columns.map(column=>({source:column.source,target:column.target,transform:column.transform||"IDENTITY",...(Object.hasOwn(column,"defaultValue")?{defaultValue:column.defaultValue}:{})}));
     let offset=0,read=0,inserted=0;
-    const tableReport={table:tableName,schemaCreated:!table.destinationExists,rowsRead:0,rowsInserted:0,destinationRowsBefore:existing,completed:false};
+    const tableReport={table:tableName,schemaCreated:!table.destinationExists,columnsAdded:addedColumns,rowsRead:0,rowsInserted:0,destinationRowsBefore:existing,completed:false};
     report.tables.push(tableReport);
     while(true){
      throwIfAborted(signal,report,tableName);
