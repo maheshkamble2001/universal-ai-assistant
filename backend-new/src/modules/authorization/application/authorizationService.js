@@ -2,7 +2,7 @@ import { hasRole } from "../domain/rolePolicy.js";
 function fail(message, code, statusCode) { throw Object.assign(new Error(message), { code, statusCode }); }
 function normalizeRoleName(value) {
   if (typeof value !== "string") fail("Role name is required.", "VALIDATION_ERROR", 400);
-  const name = value.trim().toUpperCase().replace(/[\s-]+/g, "_");
+  const name = value.trim().toUpperCase().replace(/[\\s-]+/g, "_");
   if (!/^[A-Z][A-Z0-9_]{1,49}$/.test(name)) fail("Role name must contain 2-50 letters, numbers or underscores.", "VALIDATION_ERROR", 400);
   return name;
 }
@@ -23,6 +23,13 @@ export function createAuthorizationService({ permissionRepository } = {}) {
       return Boolean(await permissionRepository.hasPermission(user.roleId, permissionName.trim()));
     },
     async listRoles() { return permissionRepository.listRoles(); },
+    async getRoleById(roleId) {
+      const id = Number(roleId);
+      if (!Number.isSafeInteger(id) || id <= 0) fail("Invalid role ID.", "VALIDATION_ERROR", 400);
+      const role = await permissionRepository.findRoleById(id);
+      if (!role) fail("Role not found.", "NOT_FOUND", 404);
+      return role;
+    },
     async createRole(input = {}) {
       const name = normalizeRoleName(input.name);
       if (["MASTER_ADMIN", "USER"].includes(name)) fail("System role names are reserved.", "VALIDATION_ERROR", 400);
