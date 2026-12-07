@@ -13,20 +13,8 @@ export function createIdentityController({authService,userService}={}){
    try{
     const user=await userService.getById(req.auth.userId);
     if(!user)return res.status(404).json({success:false,message:"Administrator account was not found.",code:"ADMIN_ACCOUNT_NOT_FOUND"});
-    if(user.roleId!==1||user.isMasterAdmin!==true||user.isActive!==true){
-     return res.status(403).json({success:false,message:"An active Master Admin account is required.",code:"MASTER_ADMIN_REQUIRED"});
-    }
-    return res.status(200).json({
-     success:true,
-     message:"Admin dashboard data retrieved successfully.",
-     data:{
-      adminId:user.id,
-      roleId:user.roleId,
-      isMasterAdmin:true,
-      admin:{id:user.id,name:user.name,email:user.email},
-      checkedAt:new Date().toISOString()
-     }
-    });
+    if(user.roleId!==1||user.isMasterAdmin!==true||user.isActive!==true)return res.status(403).json({success:false,message:"An active Master Admin account is required.",code:"MASTER_ADMIN_REQUIRED"});
+    return res.status(200).json({success:true,message:"Admin dashboard data retrieved successfully.",data:{adminId:user.id,roleId:user.roleId,isMasterAdmin:true,admin:{id:user.id,name:user.name,email:user.email},checkedAt:new Date().toISOString()}});
    }catch(error){return next(error);}
   },
   async listAdminUsers(req,res,next){
@@ -39,6 +27,20 @@ export function createIdentityController({authService,userService}={}){
     const totalPages=Math.ceil(result.count/limit),currentPage=totalPages===0?1:Math.min(page,totalPages);
     const rows=currentPage===page?result.rows:(await userService.list({limit,offset:(currentPage-1)*limit,search,role,status})).rows;
     return res.status(200).json({success:true,message:"Users retrieved successfully.",data:rows,pagination:{page:currentPage,limit,totalRecords:result.count,totalPages,hasNextPage:currentPage<totalPages,hasPreviousPage:currentPage>1&&totalPages>0}});
+   }catch(error){return next(error);}
+  },
+  async updateAdminUser(req,res,next){
+   try{
+    if(typeof userService.updateProfile!=="function")throw new Error("User profile management is unavailable.");
+    const user=await userService.updateProfile(req.params.userId,req.body||{});
+    return res.status(200).json({success:true,message:"User profile updated successfully.",data:user});
+   }catch(error){return next(error);}
+  },
+  async setAdminUserStatus(req,res,next){
+   try{
+    if(typeof userService.setActiveStatus!=="function")throw new Error("User status management is unavailable.");
+    const user=await userService.setActiveStatus(req.params.userId,req.body?.isActive);
+    return res.status(200).json({success:true,message:"User status updated successfully.",data:user});
    }catch(error){return next(error);}
   }
  });
