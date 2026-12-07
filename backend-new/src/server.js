@@ -1,4 +1,8 @@
 import { config as loadDotEnv } from "dotenv";
+import Database from "better-sqlite3";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Load the shared .env first, then let the active environment file override it.
 loadDotEnv({ path: ".env" });
@@ -27,7 +31,39 @@ async function start() {
   let cacheService = null;
   let workerManager = null;
 
-  const databaseRuntime = createDatabaseRuntime({ definitions: config.databaseConnections, logger });
+  const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
+  const sqliteDatabasePath = process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH
+    ? path.resolve(process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH)
+    : path.resolve(serverDirectory, "../../backend/data/universal-ai-assistant.sqlite");
+  let sqliteConnection = null;
+  if (existsSync(sqliteDatabasePath)) {
+    try {
+      sqliteConnection = new Database(sqliteDatabasePath, { readonly: true, fileMustExist: true });
+      logger.info("database.sqlite.backup.ready", { mode: "read-only-schema-inspection" });
+    } catch (error) {
+      logger.warn("database.sqlite.backup.unavailable", { code: error?.code || "SQLITE_OPEN_FAILED" });
+    }
+  } else {
+    logger.warn("database.sqlite.backup.not_found", { configuredPath: process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH ? "environment" : "default" });
+  }
+
+  const databaseDefinitions = [
+    ...config.databaseConnections,
+    ...(sqliteConnection ? [{
+      id: "sqlite",
+      name: "SQLite Backup",
+      type: "sqlite",
+      role: "backup",
+      enabled: true,
+      config: {},
+    }] : []),
+  ];
+  const databaseRuntime = createDatabaseRuntime({
+    definitions: databaseDefinitions,
+    logger,
+    sqliteConnection,
+    closeOwnedSqliteConnection: true,
+  });
   const databaseResults = await databaseRuntime.initialize();
   for (const result of databaseResults) logger.info("database.startup.result", { id: result.id, status: result.status, errorCode: result.lastErrorCode || null });
 
