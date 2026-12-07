@@ -7,6 +7,7 @@ import {createNotificationRuntime} from "../modules/notifications/infrastructure
 import {createMigrationRouter} from "../modules/databases/api/createMigrationRouter.js";
 import {createDatabaseManagementRouter} from "../modules/databases/api/createDatabaseManagementRouter.js";
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
+import { createPromptProviderSetupRouter } from "../modules/ai/api/createPromptProviderSetupRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
