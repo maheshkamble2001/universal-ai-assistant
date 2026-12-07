@@ -3,6 +3,10 @@ import {
   scanExternalProviderById,
   scanExternalProviders,
 } from "./externalProviderRegistry.js";
+import {
+  PROVIDER_SETUP_LIVE_TEST_IDS,
+  testProviderSetupConnection,
+} from "../providerSetupLiveTest.js";
 
 /**
  * Application service for external provider setup discovery.
@@ -17,7 +21,7 @@ export function getExternalProviderCatalog() {
     capabilities: {
       codeDetection: true,
       configurationDetection: true,
-      liveConnectionTest: false,
+      liveConnectionTest: PROVIDER_SETUP_LIVE_TEST_IDS.includes(id),
     },
   }));
 }
@@ -54,4 +58,33 @@ export async function getExternalProviderSetupInventory(options = {}) {
 export async function getExternalProviderSetupById(id, options = {}) {
   const provider = await scanExternalProviderById(id, options);
   return addLifecycleStatuses(provider);
+}
+
+/**
+ * Explicit live connectivity test. This is deliberately separate from scans
+ * and only delegates to the existing allowlisted provider test implementation.
+ */
+export async function testExternalProviderConnection({ providerId, apiKey, model } = {}) {
+  const normalizedId = String(providerId || "").trim().toLowerCase();
+  if (!EXTERNAL_PROVIDER_SCANNERS.some((provider) => provider.id === normalizedId)) {
+    return {
+      success: false,
+      status: 404,
+      message: "External provider was not found.",
+      data: null,
+    };
+  }
+  if (!PROVIDER_SETUP_LIVE_TEST_IDS.includes(normalizedId)) {
+    return {
+      success: false,
+      status: 501,
+      message: "Live connection testing is not enabled for this provider yet.",
+      data: { runningStatus: "NOT_SUPPORTED", providerId: normalizedId },
+    };
+  }
+  return testProviderSetupConnection({
+    providerId: normalizedId,
+    apiKey,
+    model,
+  });
 }
