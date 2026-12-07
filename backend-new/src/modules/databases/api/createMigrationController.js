@@ -46,7 +46,7 @@ export function inspectSqliteDetailed(adapter){
    const indexColumns=adapter.query(`PRAGMA index_info(${sqliteQuote(index.name)})`);
    if(indexColumns.some(column=>!column.name))unsupportedFeatures.push("EXPRESSION_INDEX");
    const indexSql=adapter.query("SELECT sql FROM sqlite_master WHERE type='index' AND name=?",{method:"get",params:[index.name]})?.sql||"";
-   const whereMatch=Number(index.partial||0)===1?String(indexSql).match(/\bWHERE\b([\s\\S]+)$/i):null;
+   const whereMatch=Number(index.partial||0)===1?String(indexSql).match(/\bWHERE\b([\s\S]+)$/i):null;
    if(Number(index.partial||0)===1&&!whereMatch)unsupportedFeatures.push("PARTIAL_INDEX_PREDICATE");
    return {name:index.name,unique:Boolean(index.unique),columns:indexColumns.map(column=>column.name).filter(Boolean),where:whereMatch?whereMatch[1].trim().replace(/;\s*$/,""):null};
   }).filter(index=>index.columns.length>0);
