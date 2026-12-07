@@ -5,6 +5,7 @@ import {createDecryptPayloadHandler} from "../modules/transport-encryption/api/c
 import {createApprovalRuntime} from "../modules/approvals/infrastructure/createApprovalRuntime.js";
 import {createNotificationRuntime} from "../modules/notifications/infrastructure/createNotificationRuntime.js";
 import {createMigrationRouter} from "../modules/databases/api/createMigrationRouter.js";
+import {createDatabaseManagementRouter} from "../modules/databases/api/createDatabaseManagementRouter.js";
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
@@ -43,6 +44,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    api.use("/admin/notifications",(_req,res)=>res.status(503).json({success:false,message:"Notifications service is temporarily unavailable because Supabase is not connected."}));
   }
   api.use("/migrations",createMigrationRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
+  api.use("/databases",createDatabaseManagementRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
