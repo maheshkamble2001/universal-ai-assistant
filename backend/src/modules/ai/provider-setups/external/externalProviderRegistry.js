@@ -101,7 +101,7 @@ export async function scanExternalProviders({ backendRoot = process.cwd() } = {}
         sourceFiles: [],
         environment: {},
         scanStatus: "SCAN_FAILED",
-        error: error?.message || "Provider scanner failed",
+        error: "Provider scanner failed. Check server diagnostics for details.",
       };
     }
   }));
@@ -126,9 +126,46 @@ export async function scanExternalProviders({ backendRoot = process.cwd() } = {}
   };
 }
 
-export async function scanExternalProviderById(id, options = {}) {
-  const result = await scanExternalProviders(options);
-  const provider = result.providers.find((item) => item.id === id);
-  if (!provider) throw new Error("External provider scanner was not found.");
-  return provider;
+export async function scanExternalProviderById(id, { backendRoot = process.cwd() } = {}) {
+  const entry = EXTERNAL_PROVIDER_SCANNERS.find((item) => item.id === id);
+  if (!entry) throw new Error("External provider scanner was not found.");
+
+  const packages = await readInstalledPackages(backendRoot);
+  const sdk = {
+    package: entry.sdkPackage,
+    detected: entry.sdkPackage ? Object.hasOwn(packages, entry.sdkPackage) : null,
+  };
+
+  try {
+    const report = await entry.scanner({ backendRoot });
+    return {
+      id: entry.id,
+      provider: entry.name,
+      sdk,
+      status: {
+        codeDetected: report?.status?.codeDetected === true ||
+          report?.integration?.sourceDetected === true,
+        configured: isConfigured(report),
+        connectionTested: report?.status?.connectionTested === true,
+      },
+      sourceFiles: (report?.integration?.sourceFiles || []).map(({ file, detected }) => ({
+        file,
+        detected: detected === true,
+      })),
+      environment: safeEnvironmentSummary(report?.environment),
+      scanStatus: "SCANNED",
+      error: null,
+    };
+  } catch {
+    return {
+      id: entry.id,
+      provider: entry.name,
+      sdk,
+      status: { codeDetected: false, configured: false, connectionTested: false },
+      sourceFiles: [],
+      environment: {},
+      scanStatus: "SCAN_FAILED",
+      error: "Provider scanner failed. Check server diagnostics for details.",
+    };
+  }
 }
