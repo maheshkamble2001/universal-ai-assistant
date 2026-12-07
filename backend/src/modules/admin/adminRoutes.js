@@ -35,6 +35,7 @@ import { retrieveSemanticPublishedKnowledge } from "../ai/services/knowledgeEmbe
 import rateLimit from "express-rate-limit";
 import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiSetup.js";
 import { scanAllProviderSetups, scanProviderSetupById } from "../ai/provider-setups/providerSetupScannerRegistry.js";
+import { scanExternalProviders, scanExternalProviderById } from "../ai/provider-setups/external/externalProviderRegistry.js";
 import { testProviderSetupConnection, PROVIDER_SETUP_LIVE_TEST_IDS } from "../ai/provider-setups/providerSetupLiveTest.js";
 import { getStorageOverview } from "../storage/storageDashboardService.js";
 import { getRedisHealthSnapshot } from "../../services/redisHealthService.js";
@@ -681,6 +682,72 @@ router.post(
         data: report,
       });
     } catch (error) {
+      return next(error);
+    }
+  }
+);
+
+// Dedicated external-provider inventory. Reuses existing scanners; never performs live network tests.
+router.post(
+  "/provider-setups/external/scan-all",
+  requirePermission("ai.providers.manage"),
+  async (req, res, next) => {
+    try {
+      const report = await scanExternalProviders();
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "EXTERNAL_AI_PROVIDER_SETUP_SCANNED",
+        entityType: "EXTERNAL_AI_PROVIDER_SETUP",
+        entityId: "all",
+        metadata: {
+          total: report.summary.total,
+          scanned: report.summary.scanned,
+          failed: report.summary.failed,
+          codeDetected: report.summary.codeDetected,
+          configured: report.summary.configured,
+          connectionTested: report.summary.connectionTested,
+          scanMode: report.scanMode,
+        },
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Read-only external provider scan completed. No provider network requests were made.",
+        data: report,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }
+);
+
+router.post(
+  "/provider-setups/external/:providerId/scan",
+  requirePermission("ai.providers.manage"),
+  async (req, res, next) => {
+    try {
+      const providerId = String(req.params.providerId || "").trim().toLowerCase();
+      const report = await scanExternalProviderById(providerId);
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "EXTERNAL_AI_PROVIDER_SETUP_SCANNED",
+        entityType: "EXTERNAL_AI_PROVIDER_SETUP",
+        entityId: providerId,
+        metadata: {
+          codeDetected: report.status.codeDetected,
+          configured: report.status.configured,
+          connectionTested: report.status.connectionTested,
+          scanStatus: report.scanStatus,
+        },
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Read-only external provider scan completed. No provider network request was made.",
+        data: report,
+      });
+    } catch (error) {
+      if (/not found/i.test(error?.message || "")) {
+        return res.status(404).json({ success: false, message: "External provider scanner was not found." });
+      }
       return next(error);
     }
   }
