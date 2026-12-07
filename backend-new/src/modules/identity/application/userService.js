@@ -28,7 +28,8 @@ export function createUserService({repository,passwordHasher}={}){
    if(userId===1||isMasterAdmin(user))fail("The Master Admin account is protected.","PROTECTED_USER",403);
    if(Object.hasOwn(input,"email")||Object.hasOwn(input,"roleId")||Object.hasOwn(input,"password"))fail("Email, role and password must be managed through their dedicated flows.","VALIDATION_ERROR",400);
    const name=normalizeName(input.name);
-   await repository.updateProfile(userId,{name});
+   const updated=await repository.updateProfile(userId,{name});
+   if(!updated)fail("User profile changed or is protected. Refresh and try again.","USER_UPDATE_CONFLICT",409);
    return toPublicUser(await repository.findById(userId));
   },
   async setActiveStatus(id,isActive){
@@ -36,7 +37,8 @@ export function createUserService({repository,passwordHasher}={}){
    if(!user)fail("User not found.","NOT_FOUND",404);
    if(userId===1||isMasterAdmin(user))fail("The Master Admin account status cannot be changed.","PROTECTED_USER",403);
    if(typeof isActive!=="boolean")fail("isActive must be a boolean.","VALIDATION_ERROR",400);
-   await repository.setActiveStatus(userId,isActive);
+   const updated=await repository.setActiveStatus(userId,isActive);
+   if(!updated)fail("User status changed or is protected. Refresh and try again.","USER_UPDATE_CONFLICT",409);
    return toPublicUser(await repository.findById(userId));
   }
  });
