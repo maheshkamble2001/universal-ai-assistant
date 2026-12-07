@@ -78,7 +78,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
      report=await executeMigrationPlan({source:sourceDb,target:targetDb,plan,batchSize,signal:abortController.signal,onProgress:update=>{tableProgress.set(update.table,{rowsRead:update.rowsRead,rowsInserted:update.rowsInserted});if(streamProgress)writeSse(res,update.type==="table_completed"?"table_completed":"progress",{...update,totalTables:plan.orderedTables.length});}});
     }finally{res.off("close",handleResponseClose);}
     report.progressSummary={totalTables:plan.orderedTables.length,completedTables:report.tables.length,totalRowsRead:report.totalRowsRead,totalRowsInserted:report.totalRowsInserted,tables:plan.orderedTables.map(table=>({table,...(tableProgress.get(table)||{rowsRead:0,rowsInserted:0})}))};
-    if(historyRepository&&historyId)await historyRepository.complete(historyId,{status:report.status,report});
+    if(historyRepository&&historyId){try{await historyRepository.complete(historyId,{status:report.status,report});}catch(historyError){report.historyPersistenceWarning=historyError?.code||"MIGRATION_HISTORY_UPDATE_FAILED";}}
 
     if(streamProgress){writeSse(res,"completed",{success:true,data:report});return res.end();}
     return res.status(200).json({success:true,message:"Database migration completed.",data:report});
