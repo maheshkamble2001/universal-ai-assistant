@@ -39,7 +39,7 @@ export function createMigrationPlan({source,target,sourceTables,targetTables=[],
   const missing=columns.filter(column=>!column.existsInDestination).map(column=>column.target);
   const mappedTargetNames=new Set(columns.map(column=>column.target));
   const targetOnlyRequiredColumns=targetColumns.filter(column=>!mappedTargetNames.has(column.name)&&column.nullable===false&&column.defaultValue==null).map(column=>column.name);
-  const schemaWarnings=targetTable?[]:columns.flatMap(column=>inspectColumnSchemaSupport(column).map(warning=>({...warning,table:name})));
+  const schemaWarnings=columns.filter(column=>!targetTable||!column.existsInDestination).flatMap(column=>inspectColumnSchemaSupport(column).map(warning=>({...warning,table:name})));
   const sourceIndexes=Array.isArray(sourceTable.indexes)?sourceTable.indexes.map(index=>({name:index.name||null,unique:index.unique===true,columns:Array.isArray(index.columns)?index.columns:[],where:index.where||null})): [];
   const sourceForeignKeys=Array.isArray(sourceTable.foreignKeys)?sourceTable.foreignKeys.map(foreignKey=>({id:foreignKey.id,sequence:foreignKey.sequence,from:foreignKey.from,table:foreignKey.table,to:foreignKey.to,onUpdate:foreignKey.onUpdate||"NO ACTION",onDelete:foreignKey.onDelete||"NO ACTION"})): [];
   const recreatableIndexes=sourceIndexes.filter(index=>!index.where&&index.columns.length>0&&index.columns.every(column=>sourceColumns.some(sourceColumn=>sourceColumn.name===column)));
