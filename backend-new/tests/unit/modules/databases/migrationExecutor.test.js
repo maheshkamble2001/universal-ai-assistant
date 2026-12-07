@@ -104,3 +104,15 @@ test("does not add missing columns when the destination table contains data",asy
  await assert.rejects(executeMigrationPlan({source,target,plan:existingPlan}),{code:"MIGRATION_DESTINATION_NOT_EMPTY"});
  assert.equal(state.addedColumns.length,0);
 });
+
+test("rejects unmapped required destination columns before changing destination schema",async()=>{
+ const {source,target,state}=setup();
+ const blockedPlan={...plan,tables:[{...plan.tables[0],targetOnlyRequiredColumns:["tenant_id"],missingTargetColumns:["email"],columns:[
+  {source:"id",target:"id",sourceType:"integer",sourceNullable:false},
+  {source:"name",target:"name",sourceType:"text",sourceNullable:true},
+  {source:"email",target:"email",sourceType:"text",sourceNullable:true}
+ ]}]};
+ await assert.rejects(executeMigrationPlan({source,target,plan:blockedPlan}),error=>error.code==="MIGRATION_DESTINATION_SCHEMA_MISMATCH"&&error.details.unmappedRequiredColumns[0]==="tenant_id");
+ assert.equal(state.addedColumns.length,0);
+ assert.equal(state.inserted.length,0);
+});
