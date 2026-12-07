@@ -32,7 +32,7 @@ function createSqliteMigrationSource(adapter){
   getQueryInterface(){return {queryGenerator:{quoteIdentifier}};},
   async transaction(_options,callback){return callback({readOnly:true,dialect:"sqlite"});},
   async query(sql,{replacements={},transaction:_transaction}={}){
-   const match=sql.match(/^SELECT \\* FROM "((?:""|[^"])*)" ORDER BY (.+) LIMIT :limit OFFSET :offset$/s);
+   const match=sql.match(/^SELECT \* FROM "((?:""|[^"])*)" ORDER BY (.+) LIMIT :limit OFFSET :offset$/s);
    if(!match)throw Object.assign(new Error("Unsupported SQLite migration read query."),{code:"SQLITE_MIGRATION_QUERY_UNSUPPORTED"});
    const table=match[1].replace(/""/g,'"');
    const orderBy=match[2].split(",").map(value=>value.trim()).map(value=>{
