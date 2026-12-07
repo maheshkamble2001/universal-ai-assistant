@@ -1,4 +1,5 @@
-import {DataTypes} from "sequelize";\nimport {createMigrationPlan} from "../migrations/migrationPlanner.js";
+import {DataTypes} from "sequelize";
+import {createMigrationPlan} from "../migrations/migrationPlanner.js";
 import {executeMigrationPlan} from "../migrations/migrationExecutor.js";
 import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
 import {createMigrationHistoryRepository} from "../migrations/migrationHistoryRepository.js";
@@ -28,7 +29,7 @@ export function inspectSqliteDetailed(adapter){
   const rawColumns=adapter.query(`PRAGMA table_xinfo(${quoted})`);
   const rawIndexes=adapter.query(`PRAGMA index_list(${quoted})`);
   const unsupportedFeatures=[];
-  if(/^\\s*CREATE\\s+VIRTUAL\\s+TABLE/i.test(String(sql||"")))unsupportedFeatures.push("VIRTUAL_TABLE");
+  if(/^\s*CREATE\s+VIRTUAL\s+TABLE/i.test(String(sql||"")))unsupportedFeatures.push("VIRTUAL_TABLE");
   if(rawColumns.some(column=>Number(column.hidden||0)!==0))unsupportedFeatures.push("GENERATED_OR_HIDDEN_COLUMNS");
   const columns=rawColumns.filter(column=>Number(column.hidden||0)===0).map(column=>({
    name:column.name,sourceType:column.type||"",targetType:mapSqliteTypeForInspection(column.type),
@@ -45,9 +46,9 @@ export function inspectSqliteDetailed(adapter){
    const indexColumns=adapter.query(`PRAGMA index_info(${sqliteQuote(index.name)})`);
    if(indexColumns.some(column=>!column.name))unsupportedFeatures.push("EXPRESSION_INDEX");
    const indexSql=adapter.query("SELECT sql FROM sqlite_master WHERE type='index' AND name=?",{method:"get",params:[index.name]})?.sql||"";
-   const whereMatch=Number(index.partial||0)===1?String(indexSql).match(/\\bWHERE\\b([\\s\\S]+)$/i):null;
+   const whereMatch=Number(index.partial||0)===1?String(indexSql).match(/\bWHERE\b([\s\\S]+)$/i):null;
    if(Number(index.partial||0)===1&&!whereMatch)unsupportedFeatures.push("PARTIAL_INDEX_PREDICATE");
-   return {name:index.name,unique:Boolean(index.unique),columns:indexColumns.map(column=>column.name).filter(Boolean),where:whereMatch?whereMatch[1].trim().replace(/;\\s*$/,""):null};
+   return {name:index.name,unique:Boolean(index.unique),columns:indexColumns.map(column=>column.name).filter(Boolean),where:whereMatch?whereMatch[1].trim().replace(/;\s*$/,""):null};
   }).filter(index=>index.columns.length>0);
   const primary=columns.filter(column=>column.primaryKeyPosition>0);
   const autoIncrement=/AUTOINCREMENT/i.test(String(sql||""))||(primary.length===1&&/^INTEGER$/i.test(primary[0].sourceType));
