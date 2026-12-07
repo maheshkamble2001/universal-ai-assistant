@@ -8,6 +8,7 @@ export function createMigrationRouter({authenticate,databaseRuntime,historyDatab
  router.get("/:databaseId/tables",controller.legacyTables);
  router.get("/:databaseId/schema",controller.legacySchema);
  router.get("/history/:migrationId",controller.historyDetail);
+ router.post("/:targetId/migrate/:sourceId",controller.legacyMigrate);
  router.post("/preview",controller.preview);
  router.post("/execute",controller.execute);
  return router;
