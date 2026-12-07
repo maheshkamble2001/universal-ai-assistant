@@ -10,6 +10,7 @@ export function createAuthorizationRouter({ authorizationService, authenticate }
 
   router.get("/menus", authenticate, controller.menus);
   router.get("/roles", authenticate, requireMasterAdmin, controller.listRoles);
+  router.get("/roles/:roleId", authenticate, requireMasterAdmin, controller.getRole);
   router.post("/roles", authenticate, requireMasterAdmin, controller.createRole);
   router.patch("/roles/:roleId", authenticate, requireMasterAdmin, controller.updateRole);
   router.get("/permissions", authenticate, requireMasterAdmin, controller.listPermissions);
