@@ -3,7 +3,8 @@ import {executeMigrationPlan} from "../migrations/migrationExecutor.js";
 import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
 import {createMigrationHistoryRepository} from "../migrations/migrationHistoryRepository.js";
 const ALLOWED_DATABASES=new Set(["neon","prisma","supabase"]);
-const LEGACY_DATABASES=new Set(["sqlite","neon","prisma","supabase"]);
+const LEGACY_DATABASES=new Set(["sqlite","neon","prisma","supabase","prisma-postgres","supabase-postgres"]);
+function canonicalDatabaseId(value){const id=String(value||"").toLowerCase();return id==="prisma-postgres"?"prisma":id==="supabase-postgres"?"supabase":id;}
 function fail(res,status,message,code,details){return res.status(status).json({success:false,message,code,...(details?{details}:{})});}
 function writeSse(res,event,payload){if(res.destroyed||res.writableEnded)return;res.write("event: "+event+"\ndata: "+JSON.stringify(payload)+"\n\n");}
 function startSse(res){res.status(200);res.set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});res.flushHeaders?.();}
@@ -138,7 +139,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   },
   async legacyColumns(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
-   const databaseId=String(req.params.databaseId||"").toLowerCase(),schema=String(req.params.schema||""),table=String(req.params.table||"");
+   const databaseId=canonicalDatabaseId(req.params.databaseId),schema=String(req.params.schema||""),table=String(req.params.table||"");
    if(!LEGACY_DATABASES.has(databaseId))return fail(res,400,"Unknown database provider.","MIGRATION_DATABASE_INVALID");
    if(!schema||schema.length>63||!table||table.length>63||schema.includes("\\0")||table.includes("\\0"))return fail(res,400,"Invalid schema or table name.","MIGRATION_IDENTIFIER_INVALID");
    try{
@@ -159,7 +160,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   },
   async legacyOperation(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
-   const databaseId=String(req.params.databaseId||"").toLowerCase(),input=req.body||{};
+   const databaseId=canonicalDatabaseId(req.params.databaseId),input=req.body||{};
    if(databaseId==="sqlite")return fail(res,403,"SQLite Backup is a read-only migration source.","SQLITE_READ_ONLY");
    if(!ALLOWED_DATABASES.has(databaseId))return fail(res,400,"Unknown database provider.","MIGRATION_DATABASE_INVALID");
    const operation=String(input.operation||""),schema=String(input.schema||""),table=String(input.table||"");
@@ -192,7 +193,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   },
   async legacyTables(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
-   const databaseId=String(req.params.databaseId||"").toLowerCase();
+   const databaseId=canonicalDatabaseId(req.params.databaseId);
    if(!LEGACY_DATABASES.has(databaseId))return fail(res,400,"Unknown database provider.","MIGRATION_DATABASE_INVALID");
    try{
     if(databaseId==="sqlite"){
@@ -221,7 +222,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   },
   async legacyMigrate(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
-   const targetId=String(req.params.targetId||"").toLowerCase();
+   const targetId=canonicalDatabaseId(req.params.targetId);
    const sourceId=String(req.params.sourceId||"").toLowerCase();
    if(sourceId!=="sqlite"||!ALLOWED_DATABASES.has(targetId))return fail(res,400,"This compatibility endpoint supports SQLite as source and Neon, Prisma or Supabase as destination.","MIGRATION_DATABASE_INVALID");
    let historyId=null;
