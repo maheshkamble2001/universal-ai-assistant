@@ -56,3 +56,36 @@ test("getRole hides unexpected internal service errors", async () => {
   assert.equal(response.statusCode, 500);
   assert.deepEqual(response.body, { success: false, message: "Internal server error." });
 });
+
+test("deleteRole delegates to the service and returns the deletion result", async () => {
+  const controller = createAuthorizationController({ authorizationService: { deleteRole: async id => ({ id: Number(id), deleted: true }) } });
+  const response = makeResponse();
+  await controller.deleteRole(makeRequest(), response);
+  assert.deepEqual(response.body, { success: true, data: { id: 3, deleted: true } });
+});
+test("permission matrix is restricted to Master Admin", async () => {
+  let called = false;
+  const controller = createAuthorizationController({ authorizationService: { getPermissionMatrix: async () => { called = true; return {}; } } });
+  const response = makeResponse();
+  await controller.permissionMatrix(makeRequest(2, false), response);
+  assert.equal(response.statusCode, 403);
+  assert.equal(called, false);
+});
+test("permission update and delete endpoints delegate validated identifiers", async () => {
+  const controller = createAuthorizationController({ authorizationService: {
+    updatePermission: async (id, body) => ({ id: Number(id), ...body }),
+    deletePermission: async id => ({ id: Number(id), deleted: true }),
+  } });
+  const updateResponse = makeResponse();
+  await controller.updatePermission({ ...makeRequest(), params: { permissionId: "4" }, body: { description: "Read users" } }, updateResponse);
+  assert.deepEqual(updateResponse.body, { success: true, data: { id: 4, description: "Read users" } });
+  const deleteResponse = makeResponse();
+  await controller.deletePermission({ ...makeRequest(), params: { permissionId: "4" } }, deleteResponse);
+  assert.deepEqual(deleteResponse.body, { success: true, data: { id: 4, deleted: true } });
+});
+test("assignUserRole delegates the target user and role identifiers", async () => {
+  const controller = createAuthorizationController({ authorizationService: { assignUserRole: async (userId, roleId) => ({ userId: Number(userId), roleId: Number(roleId) }) } });
+  const response = makeResponse();
+  await controller.assignUserRole({ ...makeRequest(), params: { userId: "12" }, body: { roleId: 3 } }, response);
+  assert.deepEqual(response.body, { success: true, data: { userId: 12, roleId: 3 } });
+});
