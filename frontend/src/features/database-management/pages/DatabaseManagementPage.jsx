@@ -410,7 +410,9 @@ function MigrationExplorer() {
       });
       const preview = previewResponse?.data;
       if (!preview?.planHash) throw new Error("Migration preview did not return a valid plan hash.");
-      const warningCount = Number(preview.summary?.migrationWarnings || 0) + Number(preview.summary?.schemaErrors || 0);
+      const schemaErrors = Number(preview.summary?.schemaErrors || 0);
+      if (schemaErrors > 0) throw new Error("Migration blocked: preview found " + schemaErrors + " unsupported or incompatible column definitions. Review the schema warnings before execution.");
+      const warningCount = Number(preview.summary?.migrationWarnings || 0);
       const message = `Preview ready: ${preview.summary?.totalTables || selectedNames.length} tables, ${selectedRowsCount.toLocaleString()} estimated source rows, ${warningCount} schema/migration warnings. Execute migration to ${destination}? Existing source SQLite data will remain unchanged; destination tables must be empty.`;
       if (!window.confirm(message)) return;
       const response = await apiRequest("/migrations/execute", {
