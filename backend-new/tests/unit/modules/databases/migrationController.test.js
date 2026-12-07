@@ -51,3 +51,15 @@ test("SQLite backup cannot be selected as a migration destination",async()=>{
  assert.equal(response.status,400);
  assert.equal(response.body.code,"MIGRATION_DATABASE_INVALID");
 });
+
+test("destination table endpoint returns schema and name records for the UI",async()=>{
+ const {app}=appFor({roleId:1,isMasterAdmin:true});
+ const response=await request(app).get("/api/migrations/supabase/tables");
+ assert.equal(response.status,200);
+ assert.deepEqual(response.body.data.tables,[{schema:"public",name:"users"}]);
+});
+test("destination table endpoint rejects regular users",async()=>{
+ const {app}=appFor({roleId:2,isMasterAdmin:false});
+ const response=await request(app).get("/api/migrations/supabase/tables");
+ assert.equal(response.status,403);
+});
