@@ -28,5 +28,26 @@ test("preview exposes table actions, key metadata, schema warnings and a summary
  assert.equal(users.columns[0].isIdentity,true);
  assert.equal(users.schemaWarnings[0].code,"MIGRATION_COLUMN_TYPE_UNSUPPORTED");
  assert.equal(sessions.action,"EXISTS");
- assert.deepEqual(plan.summary,{totalTables:2,tablesToCreate:1,existingTables:1,totalColumns:3,columnsToCreate:2,missingDestinationColumns:0,schemaErrors:1});
+ assert.deepEqual(plan.summary,{totalTables:2,tablesToCreate:1,existingTables:1,totalColumns:3,columnsToCreate:2,missingDestinationColumns:0,schemaErrors:1,migrationWarnings:0,indexesInspected:0,foreignKeysInspected:0,unsupportedFeatures:0});
+});
+
+
+test("summarizes SQLite indexes, foreign keys and unsupported schema features as warnings",()=>{
+ const plan=createMigrationPlan({source:{id:"sqlite",type:"sqlite",role:"backup"},target,sourceTables:[{
+  name:"accounts",primaryKey:["id"],columns:[{name:"id",dataType:"bigint",nullable:false}],
+  indexes:[
+   {name:"idx_accounts_email",unique:true,columns:["email"],where:"email IS NOT NULL"},
+   {name:"idx_accounts_lower_email",unique:false,columns:[],where:null}
+  ],
+  foreignKeys:[{id:0,sequence:0,from:"role_id",table:"roles",to:"id",onUpdate:"CASCADE",onDelete:"RESTRICT"}],
+  unsupportedFeatures:["GENERATED_OR_HIDDEN_COLUMNS"]
+ }],selectedTables:["accounts"]});
+ const table=plan.tables[0];
+ assert.equal(table.sourceIndexes.length,2);
+ assert.equal(table.indexWarnings.length,2);
+ assert.equal(table.foreignKeyWarnings[0].onDelete,"RESTRICT");
+ assert.equal(table.unsupportedFeatureWarnings[0].feature,"GENERATED_OR_HIDDEN_COLUMNS");
+ assert.equal(table.migrationWarnings.length,4);
+ assert.deepEqual(plan.summary,{totalTables:1,tablesToCreate:1,existingTables:0,totalColumns:1,columnsToCreate:1,missingDestinationColumns:0,schemaErrors:0,migrationWarnings:4,indexesInspected:2,foreignKeysInspected:1,unsupportedFeatures:1});
+ assert.equal(plan.requiresDestinationSchemaChanges,true);
 });
