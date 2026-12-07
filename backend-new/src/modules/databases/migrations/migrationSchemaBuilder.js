@@ -96,21 +96,25 @@ export function inspectColumnSchemaSupport(column={}){
  return warnings;
 }
 
-/** Converts inspected PostgreSQL metadata into a safe Sequelize createTable definition. */
+/** Builds one inspected source column as a Sequelize attribute. */
+export function buildSequelizeColumnDefinition({column,isPrimaryKey=false}={}){
+ if(!column||typeof column.target!=="string"||!column.target)fail("A valid destination column mapping is required.","MIGRATION_SCHEMA_COLUMN_INVALID",{column:column?.target});
+ const typeName=String(column.sourceType||"").toLowerCase();
+ const buildType=TYPE_BUILDERS[typeName];
+ if(!buildType)fail("The source column type is not supported for automatic schema creation.","MIGRATION_COLUMN_TYPE_UNSUPPORTED",{column:column.source,type:typeName});
+ const defaults=parseDefault(column);
+ if(defaults.autoIncrement&&(!INTEGER_TYPES.has(typeName)||!isPrimaryKey))fail("Serial or identity columns must be integer primary keys.","MIGRATION_IDENTITY_UNSUPPORTED",{column:column.source,type:typeName});
+ return {type:buildType({...column}),allowNull:column.sourceNullable!==false,primaryKey:isPrimaryKey,...(defaults.autoIncrement?{autoIncrement:true}:{}),...(Object.hasOwn(defaults,"defaultValue")?{defaultValue:defaults.defaultValue}:{})};
+}
+
+/** Converts inspected source metadata into a Sequelize createTable definition. */
 export function buildSequelizeTableDefinition({table,DataTypes:types=DataTypes}={}){
  if(!table||typeof table.name!=="string"||!Array.isArray(table.columns)||table.columns.length===0)fail("A table with inspected source columns is required.","MIGRATION_SCHEMA_METADATA_REQUIRED");
  if(!Array.isArray(table.sourcePrimaryKey)||table.sourcePrimaryKey.length===0)fail("A primary key is required before a destination table can be created.","MIGRATION_PRIMARY_KEY_REQUIRED",{table:table.name});
  const definition={};
  for(const column of table.columns){
   if(!column||typeof column.target!=="string"||!column.target||Object.hasOwn(definition,column.target))fail("Invalid or duplicate destination column mapping.","MIGRATION_SCHEMA_COLUMN_INVALID",{table:table.name,column:column?.target});
-  const typeName=String(column.sourceType||"").toLowerCase();
-  const buildType=TYPE_BUILDERS[typeName];
-  if(!buildType)fail("The source column type is not supported for automatic schema creation.","MIGRATION_COLUMN_TYPE_UNSUPPORTED",{table:table.name,column:column.source,type:typeName});
-  const isPrimaryKey=table.sourcePrimaryKey.includes(column.source);
-  const defaults=parseDefault(column);
-  if(defaults.autoIncrement&&(!INTEGER_TYPES.has(typeName)||!isPrimaryKey))fail("Serial or identity columns must be integer primary keys.","MIGRATION_IDENTITY_UNSUPPORTED",{table:table.name,column:column.source,type:typeName});
-  const attribute={type:buildType({...column},types),allowNull:column.sourceNullable!==false,primaryKey:isPrimaryKey,...(defaults.autoIncrement?{autoIncrement:true}:{}),...(Object.hasOwn(defaults,"defaultValue")?{defaultValue:defaults.defaultValue}:{})};
-  definition[column.target]=attribute;
+  definition[column.target]=buildSequelizeColumnDefinition({column,isPrimaryKey:table.sourcePrimaryKey.includes(column.source)});
  }
  for(const key of table.sourcePrimaryKey)if(!table.columns.some(column=>column.source===key))fail("A primary-key column is missing from the selected column mappings.","MIGRATION_PRIMARY_KEY_MAPPING_MISSING",{table:table.name,column:key});
  return definition;
