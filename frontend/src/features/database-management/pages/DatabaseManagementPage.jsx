@@ -290,11 +290,13 @@ function MigrationExplorer() {
   const [destinationTables, setDestinationTables] = useState([]);
   const [destinationSearch, setDestinationSearch] = useState("");
   const [loadingDestinationTables, setLoadingDestinationTables] = useState(false);
+  const [destinationTablesError, setDestinationTablesError] = useState("");
   const [tableAction, setTableAction] = useState("");
   const [tableActionMessage, setTableActionMessage] = useState("");
 
   const loadDestinationTables = useCallback(async () => {
     setLoadingDestinationTables(true);
+    setDestinationTablesError("");
     setTableActionMessage("");
     try {
       const response = await apiRequest(`/migrations/${destination}/tables`);
@@ -307,6 +309,7 @@ function MigrationExplorer() {
             ? response.tables
             : [];
       const normalizedTables = rawTables
+        .map((table) => typeof table === "string" ? { name: table } : table)
         .filter((table) => table && typeof table.name === "string")
         .map((table) => ({
           ...table,
@@ -317,7 +320,7 @@ function MigrationExplorer() {
       setDestinationTables(normalizedTables);
     } catch (err) {
       setDestinationTables([]);
-      setTableActionMessage(err?.message || "Unable to load destination tables. Check the provider connection.");
+      setDestinationTablesError(err?.message || "Unable to load destination tables. Check the provider connection.");
     } finally {
       setLoadingDestinationTables(false);
     }
@@ -502,6 +505,7 @@ function MigrationExplorer() {
             <button type="button" onClick={loadDestinationTables} disabled={loadingDestinationTables || Boolean(tableAction)} className="rounded-xl border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50">{loadingDestinationTables ? "Loading..." : "Refresh"}</button>
           </div>
         </div>
+        {destinationTablesError && <p role="alert" className="border-b border-border px-4 py-3 text-sm text-rose-600 dark:text-rose-300">{destinationTablesError}</p>}
         {tableActionMessage && <p role="status" className="border-b border-border px-4 py-3 text-sm text-muted-foreground">{tableActionMessage}</p>}
         <div className="divide-y divide-border">
           {loadingDestinationTables && <p className="p-4 text-sm text-muted-foreground">Loading destination tables...</p>}
@@ -519,7 +523,7 @@ function MigrationExplorer() {
               </div>
             );
           })}
-          {!loadingDestinationTables && !filteredDestinationTables.length && <p className="p-4 text-sm text-muted-foreground">{destinationTables.length ? "No destination tables match this search." : "No destination tables found, or the selected provider is not configured."}</p>}
+          {!loadingDestinationTables && !filteredDestinationTables.length && <p className="p-4 text-sm text-muted-foreground">{destinationTables.length ? "No destination tables match this search." : "No tables exist in the selected destination database."}</p>}
         </div>
       </section>
 
