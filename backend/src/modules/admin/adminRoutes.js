@@ -36,6 +36,7 @@ import rateLimit from "express-rate-limit";
 import { scanGeminiSetup } from "../ai/provider-setups/google-gemini/scanGeminiSetup.js";
 import { scanAllProviderSetups, scanProviderSetupById } from "../ai/provider-setups/providerSetupScannerRegistry.js";
 import { getExternalProviderSetupInventory, getExternalProviderSetupById } from "../ai/provider-setups/external/externalProviderSetupService.js";
+import { testExternalProviderConnection } from "../ai/provider-setups/external/externalProviderSetupService.js";
 import { testProviderSetupConnection, PROVIDER_SETUP_LIVE_TEST_IDS } from "../ai/provider-setups/providerSetupLiveTest.js";
 import { getStorageOverview } from "../storage/storageDashboardService.js";
 import { getRedisHealthSnapshot } from "../../services/redisHealthService.js";
@@ -748,6 +749,45 @@ router.post(
       if (/not found/i.test(error?.message || "")) {
         return res.status(404).json({ success: false, message: "External provider scanner was not found." });
       }
+      return next(error);
+    }
+  }
+);
+
+// Explicit external-provider connectivity test. Unlike scans, this action makes a live provider request.
+router.post(
+  "/provider-setups/external/:providerId/connection-test",
+  requirePermission("ai.providers.manage"),
+  async (req, res, next) => {
+    try {
+      const providerId = String(req.params.providerId || "").trim().toLowerCase();
+      const result = await testExternalProviderConnection({
+        providerId,
+        apiKey: req.body?.apiKey,
+        model: req.body?.model,
+      });
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: result.success
+          ? "EXTERNAL_AI_PROVIDER_CONNECTION_TESTED"
+          : "EXTERNAL_AI_PROVIDER_CONNECTION_TEST_FAILED",
+        entityType: "EXTERNAL_AI_PROVIDER_SETUP",
+        entityId: providerId,
+        metadata: {
+          runningStatus: result.data?.runningStatus || "NOT_REACHABLE",
+          model: result.data?.model || null,
+          keySource: result.data?.keySource ||
+            (typeof req.body?.apiKey === "string" && req.body.apiKey.trim()
+              ? "temporary_request"
+              : "backend_environment"),
+        },
+      });
+      return res.status(result.status || 200).json({
+        success: result.success,
+        message: result.message,
+        data: result.data || null,
+      });
+    } catch (error) {
       return next(error);
     }
   }
