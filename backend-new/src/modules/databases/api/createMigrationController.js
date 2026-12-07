@@ -52,7 +52,7 @@ export function inspectSqliteDetailed(adapter){
    const whereMatch=Number(index.partial||0)===1?String(indexSql).match(/\bWHERE\b([\s\S]+)$/i):null;
    if(Number(index.partial||0)===1&&!whereMatch)unsupportedFeatures.push("PARTIAL_INDEX_PREDICATE");
    return {name:index.name,unique:Boolean(index.unique),columns:indexColumns.map(column=>column.name).filter(Boolean),where:whereMatch?whereMatch[1].trim().replace(/;\s*$/,""):null};
-  }).filter(index=>index.columns.length>0);
+  });
   const primary=columns.filter(column=>column.primaryKeyPosition>0);
   const autoIncrement=/AUTOINCREMENT/i.test(String(sql||""))||(primary.length===1&&/^INTEGER$/i.test(primary[0].sourceType));
   const rowCount=Number(adapter.query(`SELECT COUNT(*) AS count FROM ${quoted}`,{method:"get"})?.count||0);
