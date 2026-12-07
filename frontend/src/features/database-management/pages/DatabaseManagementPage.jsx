@@ -284,6 +284,7 @@ function MigrationExplorer() {
   const [destination, setDestination] = useState("neon");
   const [loading, setLoading] = useState(true);
   const [migrating, setMigrating] = useState(false);
+  const [migrationStage, setMigrationStage] = useState("");
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [destinationTables, setDestinationTables] = useState([]);
@@ -401,6 +402,7 @@ function MigrationExplorer() {
     }
     const selectedNames = selectedRows.map((table) => table.name);
     setMigrating(true);
+    setMigrationStage("Generating a fresh migration preview...");
     setError("");
     setResult(null);
     try {
@@ -410,16 +412,19 @@ function MigrationExplorer() {
       });
       const preview = previewResponse?.data;
       if (!preview?.planHash) throw new Error("Migration preview did not return a valid plan hash.");
+      setMigrationStage("Preview validated. Preparing destination execution...");
       const schemaErrors = Number(preview.summary?.schemaErrors || 0);
       if (schemaErrors > 0) throw new Error("Migration blocked: preview found " + schemaErrors + " unsupported or incompatible column definitions. Review the schema warnings before execution.");
       const warningCount = Number(preview.summary?.migrationWarnings || 0);
       const message = `Preview ready: ${preview.summary?.totalTables || selectedNames.length} tables, ${selectedRowsCount.toLocaleString()} estimated source rows, ${warningCount} schema/migration warnings. Execute migration to ${destination}? Existing source SQLite data will remain unchanged; destination tables must be empty.`;
       if (!window.confirm(message)) return;
+      setMigrationStage("Copying data in batches and verifying destination row counts...");
       const response = await apiRequest("/migrations/execute", {
         method: "POST",
         body: { sourceId: "sqlite", targetId: destination, selectedTables: selectedNames, planHash: preview.planHash, batchSize: 500 },
       });
       setResult(response?.data || null);
+      setMigrationStage("Migration completed and verification report received.");
     } catch (err) {
       const payload = err?.data || {};
       const diagnostic = payload?.data || {};
@@ -437,6 +442,7 @@ function MigrationExplorer() {
         diagnostic.hint ? `Hint: ${diagnostic.hint}` : "",
       ].filter(Boolean).join(" · ");
       setError([err?.message || "Migration failed.", contextText, detailText].filter(Boolean).join(" "));
+      setMigrationStage("Migration stopped. Review the error and migration history.");
     } finally {
       setMigrating(false);
     }
@@ -474,13 +480,14 @@ function MigrationExplorer() {
           </label>
           <div className="flex items-end">
             <button type="button" onClick={runMigration} disabled={loading || migrating || selectedTables.length === 0} className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50 sm:w-auto">
-              {migrating ? "Migrating..." : `Migrate ${selectedTables.length} tables`}
+              {migrating ? "Working..." : `Migrate ${selectedTables.length} tables`}
             </button>
           </div>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">A fresh preview is generated before execution. Destination tables must be empty; any failure rolls back the migration transaction.</p>
       </section>
 
+      {migrationStage && <p role="status" aria-live="polite" className="rounded-xl border border-border bg-muted/40 p-3 text-sm text-muted-foreground">{migrationStage}</p>}
       {error && <p role="alert" className="rounded-xl bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300">{error}</p>}
       {result && <div role="status" className="rounded-xl bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-300">Verified: {result.tables?.length || selectedTables.length} selected tables and {Number(result.totalRowsInserted || 0).toLocaleString()} records migrated to {destination}.</div>}
 
