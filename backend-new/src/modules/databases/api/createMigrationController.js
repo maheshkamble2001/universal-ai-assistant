@@ -3,6 +3,7 @@ import {executeMigrationPlan} from "../migrations/migrationExecutor.js";
 import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
 import {createMigrationHistoryRepository} from "../migrations/migrationHistoryRepository.js";
 const ALLOWED_DATABASES=new Set(["neon","prisma","supabase"]);
+const LEGACY_DATABASES=new Set(["sqlite","neon","prisma","supabase"]);
 function fail(res,status,message,code,details){return res.status(status).json({success:false,message,code,...(details?{details}:{})});}
 function writeSse(res,event,payload){if(res.destroyed||res.writableEnded)return;res.write("event: "+event+"\ndata: "+JSON.stringify(payload)+"\n\n");}
 function startSse(res){res.status(200);res.set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});res.flushHeaders?.();}
@@ -50,6 +51,36 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
     if(!item)return fail(res,404,"Migration history record was not found.","MIGRATION_HISTORY_NOT_FOUND");
     return res.status(200).json({success:true,data:item});
    }catch(error){return fail(res,500,"Unable to load migration history record.",error.code||"MIGRATION_HISTORY_READ_FAILED");}
+  },
+  async legacyTables(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   const databaseId=String(req.params.databaseId||"").toLowerCase();
+   if(!LEGACY_DATABASES.has(databaseId))return fail(res,400,"Unknown database provider.","MIGRATION_DATABASE_INVALID");
+   try{
+    if(databaseId==="sqlite"){
+     const adapter=databaseRuntime.getAdapter("sqlite");
+     const rows=adapter.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+     return res.status(200).json({success:true,data:{databaseId,tables:rows.map(row=>row.name)}});
+    }
+    const sequelize=databaseRuntime.getSequelize(databaseId);
+    const [rows]=await sequelize.query("SELECT table_name AS name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name <> 'SequelizeMeta' ORDER BY table_name");
+    return res.status(200).json({success:true,data:{databaseId,tables:rows.map(row=>row.name)}});
+   }catch(error){return fail(res,error.code==="DATABASE_UNAVAILABLE"||error.code==="SQLITE_CONNECTION_REQUIRED"?503:500,"Unable to inspect database tables.",error.code||"MIGRATION_SCHEMA_READ_FAILED");}
+  },
+  async legacySchema(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   const databaseId=String(req.params.databaseId||"").toLowerCase();
+   if(!LEGACY_DATABASES.has(databaseId))return fail(res,400,"Unknown database provider.","MIGRATION_DATABASE_INVALID");
+   try{
+    if(databaseId==="sqlite"){
+     const adapter=databaseRuntime.getAdapter("sqlite");
+     const tables=adapter.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+     const schema=tables.map(({name})=>({name,columns:adapter.query(`PRAGMA table_info("${String(name).replace(/"/g,'""')}")`).map(column=>({name:column.name,dataType:column.type,nullable:!column.notnull,defaultValue:column.dflt_value,primaryKey:Boolean(column.pk)}))}));
+     return res.status(200).json({success:true,data:{databaseId,tables:schema}});
+    }
+    const sequelize=databaseRuntime.getSequelize(databaseId);
+    return res.status(200).json({success:true,data:{databaseId,tables:await inspect(sequelize)}});
+   }catch(error){return fail(res,error.code==="DATABASE_UNAVAILABLE"||error.code==="SQLITE_CONNECTION_REQUIRED"?503:500,"Unable to inspect database schema.",error.code||"MIGRATION_SCHEMA_READ_FAILED");}
   },
   async preview(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
