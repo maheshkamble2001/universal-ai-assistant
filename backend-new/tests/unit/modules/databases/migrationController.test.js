@@ -23,3 +23,31 @@ test("streams live migration progress events when requested",async()=>{
  assert.match(result.text,/"completedTables":1/);
  assert.match(result.text,/event: completed\ndata:/);
 });
+
+
+test("SQLite backup is accepted as a read-only preview source",async()=>{
+ const source=mockDb(),target=mockDb();
+ const sqliteAdapter={query(sql){
+  if(sql.includes("FROM sqlite_master WHERE type='table'"))return [{name:"users",sql:"CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)"}];
+  if(sql.startsWith("PRAGMA table_xinfo"))return [{name:"id",type:"INTEGER",notnull:0,pk:1,hidden:0,dflt_value:null},{name:"name",type:"TEXT",notnull:0,pk:0,hidden:0,dflt_value:null}];
+  if(sql.startsWith("PRAGMA index_list"))return [];
+  if(sql.startsWith("PRAGMA foreign_key_list"))return [];
+  if(sql.includes("COUNT(*)"))return {count:2};
+  throw new Error("Unexpected SQLite inspection query: "+sql);
+ }};
+ const runtime={getSequelize(id){if(id==="supabase")return target;throw Object.assign(new Error("Unexpected database"),{code:"DATABASE_UNAVAILABLE"});},getAdapter(id){assert.equal(id,"sqlite");return sqliteAdapter;}};
+ const app=express();app.use(express.json());app.use("/api/migrations",createMigrationRouter({authenticate:(req,res,next)=>{req.auth={roleId:1,isMasterAdmin:true};next();},databaseRuntime:runtime}));
+ const response=await request(app).post("/api/migrations/preview").send({sourceId:"sqlite",targetId:"supabase",selectedTables:["users"]});
+ assert.equal(response.status,200);
+ assert.equal(response.body.data.source.id,"sqlite");
+ assert.equal(response.body.data.source.type,"sqlite");
+ assert.equal(response.body.data.target.id,"supabase");
+ assert.equal(response.body.data.tables[0].name,"users");
+ assert.equal(response.body.data.tables[0].sourcePrimaryKey[0],"id");
+});
+test("SQLite backup cannot be selected as a migration destination",async()=>{
+ const {app}=appFor({roleId:1,isMasterAdmin:true});
+ const response=await request(app).post("/api/migrations/preview").send({sourceId:"neon",targetId:"sqlite",selectedTables:["users"]});
+ assert.equal(response.status,400);
+ assert.equal(response.body.code,"MIGRATION_DATABASE_INVALID");
+});
