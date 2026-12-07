@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildSequelizeTableDefinition} from "../../../../src/modules/databases/migrations/migrationSchemaBuilder.js";
+import {buildSequelizeTableDefinition,mapSqliteType,normalizeSqliteDefault} from "../../../../src/modules/databases/migrations/migrationSchemaBuilder.js";
 
 const table={name:"users",sourcePrimaryKey:["id"],columns:[
  {source:"id",target:"id",sourceType:"integer",sourceNullable:false,sourceDefaultValue:"nextval('users_id_seq'::regclass)"},
@@ -34,4 +34,23 @@ test("rejects unsafe default expressions",()=>{
 
 test("requires a mapped primary key",()=>{
  assert.throws(()=>buildSequelizeTableDefinition({table:{name:"records",sourcePrimaryKey:["id"],columns:[{source:"name",target:"name",sourceType:"text",sourceNullable:false}]}}),{code:"MIGRATION_PRIMARY_KEY_MAPPING_MISSING"});
+});
+
+test("maps SQLite declared affinities to explicit PostgreSQL-compatible types",()=>{
+ assert.equal(mapSqliteType("INTEGER"),"BIGINT");
+ assert.equal(mapSqliteType("VARCHAR(120)"),"TEXT");
+ assert.equal(mapSqliteType("BOOLEAN"),"BOOLEAN");
+ assert.equal(mapSqliteType("DATETIME"),"TEXT");
+ assert.equal(mapSqliteType("BLOB"),"BYTEA");
+ assert.equal(mapSqliteType("REAL"),"DOUBLE PRECISION");
+ assert.equal(mapSqliteType("NUMERIC(10,2)"),"NUMERIC");
+});
+
+test("normalizes safe SQLite defaults without guessing date representations",()=>{
+ assert.equal(normalizeSqliteDefault("BOOLEAN","(1)"),"true");
+ assert.equal(normalizeSqliteDefault("BOOLEAN","(0)"),"false");
+ assert.equal(normalizeSqliteDefault("INTEGER","((42))"),"42");
+ assert.equal(normalizeSqliteDefault("TEXT","('hello')"),"'hello'");
+ assert.equal(normalizeSqliteDefault("DATETIME","CURRENT_TIMESTAMP"),"CURRENT_TIMESTAMP");
+ assert.equal(normalizeSqliteDefault("TEXT",null),null);
 });
