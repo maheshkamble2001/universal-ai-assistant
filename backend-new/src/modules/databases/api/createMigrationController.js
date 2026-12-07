@@ -200,7 +200,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
     }
     const sequelize=databaseRuntime.getSequelize(databaseId);
     const [rows]=await sequelize.query("SELECT table_name AS name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name <> 'SequelizeMeta' ORDER BY table_name");
-    return res.status(200).json({success:true,data:{databaseId,tables:rows.map(row=>row.name)}});
+    return res.status(200).json({success:true,data:{databaseId,tables:rows.map(row=>({schema:"public",name:row.name}))}});
    }catch(error){return fail(res,error.code==="DATABASE_UNAVAILABLE"||error.code==="SQLITE_CONNECTION_REQUIRED"?503:500,"Unable to inspect database tables.",error.code||"MIGRATION_SCHEMA_READ_FAILED");}
   },
   async legacySchema(req,res){
