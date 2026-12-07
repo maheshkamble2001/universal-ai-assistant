@@ -1,4 +1,4 @@
-import {createMigrationPlan} from "../migrations/migrationPlanner.js";
+import {DataTypes} from "sequelize";\nimport {createMigrationPlan} from "../migrations/migrationPlanner.js";
 import {executeMigrationPlan} from "../migrations/migrationExecutor.js";
 import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
 import {createMigrationHistoryRepository} from "../migrations/migrationHistoryRepository.js";
@@ -18,14 +18,53 @@ async function inspect(sequelize){
  return tables;
 }
 
-async function inspectSqlite(adapter){
- const tableRows=adapter.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
- return tableRows.map(({name})=>{
-  const escaped=String(name).replace(/"/g,'""');
-  const columns=adapter.query(`PRAGMA table_info("${escaped}")`);
-  return {name,columns:columns.map(column=>({name:column.name,dataType:column.type||"TEXT",nullable:!column.notnull,defaultValue:column.dflt_value,isIdentity:false})),primaryKey:columns.filter(column=>Number(column.pk)>0).sort((a,b)=>a.pk-b.pk).map(column=>column.name)};
+const SQLITE_FK_ACTIONS=new Set(["NO ACTION","RESTRICT","SET NULL","SET DEFAULT","CASCADE"]);
+function sqliteQuote(name){return '"'+String(name).replace(/"/g,'""')+'"';}
+function inspectSqliteDetailed(adapter){
+ const tableRows=adapter.query("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+ const tables=tableRows.map(({name,sql})=>{
+  const quoted=sqliteQuote(name);
+  const rawColumns=adapter.query(`PRAGMA table_xinfo(${quoted})`);
+  const rawIndexes=adapter.query(`PRAGMA index_list(${quoted})`);
+  const unsupportedFeatures=[];
+  if(/^\\s*CREATE\\s+VIRTUAL\\s+TABLE/i.test(String(sql||"")))unsupportedFeatures.push("VIRTUAL_TABLE");
+  if(rawColumns.some(column=>Number(column.hidden||0)!==0))unsupportedFeatures.push("GENERATED_OR_HIDDEN_COLUMNS");
+  const columns=rawColumns.filter(column=>Number(column.hidden||0)===0).map(column=>({
+   name:column.name,sourceType:column.type||"",targetType:mapSqliteTypeForInspection(column.type),
+   dataType:column.type||"TEXT",nullable:column.notnull!==1&&column.pk===0,
+   primaryKeyPosition:Number(column.pk||0),primaryKey:Number(column.pk||0)>0,
+   defaultValue:column.dflt_value,
+  }));
+  const foreignKeys=adapter.query(`PRAGMA foreign_key_list(${quoted})`).map(fk=>{
+   const targetColumns=adapter.query(`PRAGMA table_info(${sqliteQuote(fk.table)})`).filter(column=>Number(column.pk||0)>0).sort((a,b)=>Number(a.pk)-Number(b.pk));
+   const onUpdate=String(fk.on_update||"NO ACTION").toUpperCase(),onDelete=String(fk.on_delete||"NO ACTION").toUpperCase();
+   return {id:fk.id,sequence:fk.seq,from:fk.from,table:fk.table,to:fk.to||targetColumns[Number(fk.seq)]?.name||fk.from,onUpdate:SQLITE_FK_ACTIONS.has(onUpdate)?onUpdate:"NO ACTION",onDelete:SQLITE_FK_ACTIONS.has(onDelete)?onDelete:"NO ACTION"};
+  });
+  const indexes=rawIndexes.filter(index=>index.origin!=="pk").map(index=>{
+   const indexColumns=adapter.query(`PRAGMA index_info(${sqliteQuote(index.name)})`);
+   if(indexColumns.some(column=>!column.name))unsupportedFeatures.push("EXPRESSION_INDEX");
+   const indexSql=adapter.query("SELECT sql FROM sqlite_master WHERE type='index' AND name=?",{method:"get",params:[index.name]})?.sql||"";
+   const whereMatch=Number(index.partial||0)===1?String(indexSql).match(/\\bWHERE\\b([\\s\\S]+)$/i):null;
+   if(Number(index.partial||0)===1&&!whereMatch)unsupportedFeatures.push("PARTIAL_INDEX_PREDICATE");
+   return {name:index.name,unique:Boolean(index.unique),columns:indexColumns.map(column=>column.name).filter(Boolean),where:whereMatch?whereMatch[1].trim().replace(/;\\s*$/,""):null};
+  }).filter(index=>index.columns.length>0);
+  const primary=columns.filter(column=>column.primaryKeyPosition>0);
+  const autoIncrement=/AUTOINCREMENT/i.test(String(sql||""))||(primary.length===1&&/^INTEGER$/i.test(primary[0].sourceType));
+  const rowCount=Number(adapter.query(`SELECT COUNT(*) AS count FROM ${quoted}`,{method:"get"})?.count||0);
+  return {name,schema:"main",columns,foreignKeys,indexes,autoIncrement,unsupportedFeatures:[...new Set(unsupportedFeatures)],sourceSql:sql||null,rowCount};
  });
+ return {source:"sqlite",engine:"SQLITE",tableCount:tables.length,totalRows:tables.reduce((sum,table)=>sum+table.rowCount,0),compatibility:{supported:tables.every(table=>table.unsupportedFeatures.length===0),unsupportedFeatureCount:tables.reduce((sum,table)=>sum+table.unsupportedFeatures.length,0)},tables};
 }
+function mapSqliteTypeForInspection(type){
+ const value=String(type||"").toUpperCase();
+ if(value.includes("INT"))return "BIGINT";
+ if(value.includes("CHAR")||value.includes("CLOB")||value.includes("TEXT"))return "TEXT";
+ if(value.includes("BLOB")||!value)return "BYTEA";
+ if(value.includes("REAL")||value.includes("FLOA")||value.includes("DOUB"))return "DOUBLE PRECISION";
+ if(value.includes("NUM")||value.includes("DEC"))return "NUMERIC";
+ return "TEXT";
+}
+
 function createSqliteMigrationSource(adapter){
  const quoteIdentifier=name=>'"'+String(name).replace(/"/g,'""')+'"';
  return {
@@ -71,6 +110,12 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   return fail(res,status,status===500?"Database migration operation failed.":error.message,error.code||defaultCode,(error.migrationReport?{...(error.details||{}),migrationReport:error.migrationReport}:error.details));
  }
  return Object.freeze({
+  async legacyConnections(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   const statuses=new Map(databaseRuntime.statuses().map(item=>[item.id,item]));
+   const cloud=["neon","prisma","supabase"].map(id=>({id,name:id==="neon"?"Neon PostgreSQL":id==="prisma"?"Prisma PostgreSQL":"Supabase PostgreSQL",engine:"POSTGRESQL",configured:Boolean(statuses.get(id)),status:statuses.get(id)?.status||"NOT_CONFIGURED",canRead:true,canWrite:true}));
+   return res.status(200).json({success:true,data:[{id:"sqlite",name:"SQLite Backup",engine:"SQLITE",configured:Boolean(statuses.get("sqlite")),status:statuses.get("sqlite")?.status||"NOT_CONFIGURED",role:"BACKUP_SOURCE_ONLY",canRead:true,canWrite:false},...cloud]});
+  },
   async history(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
    if(!historyRepository)return fail(res,503,"Migration history storage is unavailable. Supabase must be connected.","MIGRATION_HISTORY_UNAVAILABLE");
@@ -91,6 +136,59 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
     return res.status(200).json({success:true,data:item});
    }catch(error){return fail(res,500,"Unable to load migration history record.",error.code||"MIGRATION_HISTORY_READ_FAILED");}
   },
+  async legacyColumns(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   const databaseId=String(req.params.databaseId||"").toLowerCase(),schema=String(req.params.schema||""),table=String(req.params.table||"");
+   if(!LEGACY_DATABASES.has(databaseId))return fail(res,400,"Unknown database provider.","MIGRATION_DATABASE_INVALID");
+   if(!schema||schema.length>63||!table||table.length>63||schema.includes("\\0")||table.includes("\\0"))return fail(res,400,"Invalid schema or table name.","MIGRATION_IDENTIFIER_INVALID");
+   try{
+    if(databaseId==="sqlite"){
+     if(schema!=="main")return fail(res,400,"Only the SQLite main schema is supported.","MIGRATION_SCHEMA_INVALID");
+     const adapter=databaseRuntime.getAdapter("sqlite");
+     const exists=adapter.query("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?",{method:"get",params:[table]});
+     if(!exists)return fail(res,404,"Table not found.","MIGRATION_TABLE_NOT_FOUND");
+     const columns=adapter.query(`PRAGMA table_info("${table.replace(/"/g,'""')}")`);
+     return res.status(200).json({success:true,data:columns.map(column=>({name:column.name,dataType:column.type||"BLOB",nullable:column.notnull!==1,primaryKey:Number(column.pk)>0,defaultValue:column.dflt_value}))});
+    }
+    if(!ALLOWED_DATABASES.has(databaseId))return fail(res,400,"Unknown database provider.","MIGRATION_DATABASE_INVALID");
+    const sequelize=databaseRuntime.getSequelize(databaseId);
+    const [rows]=await sequelize.query("SELECT c.column_name AS name,c.data_type AS \"dataType\",c.is_nullable='YES' AS nullable,c.column_default AS \"defaultValue\",CASE WHEN pk.column_name IS NULL THEN false ELSE true END AS \"primaryKey\" FROM information_schema.columns c LEFT JOIN (SELECT ku.column_name FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage ku ON tc.constraint_name=ku.constraint_name AND tc.table_schema=ku.table_schema AND tc.table_name=ku.table_name WHERE tc.constraint_type='PRIMARY KEY' AND tc.table_schema=$1 AND tc.table_name=$2) pk ON pk.column_name=c.column_name WHERE c.table_schema=$1 AND c.table_name=$2 ORDER BY c.ordinal_position",{bind:[schema,table]});
+    if(!rows.length)return fail(res,404,"Table not found.","MIGRATION_TABLE_NOT_FOUND");
+    return res.status(200).json({success:true,data:rows});
+   }catch(error){return fail(res,error.code==="DATABASE_UNAVAILABLE"||error.code==="SQLITE_CONNECTION_REQUIRED"?503:500,"Unable to inspect table columns.",error.code||"MIGRATION_COLUMN_INSPECTION_FAILED");}
+  },
+  async legacyOperation(req,res){
+   if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
+   const databaseId=String(req.params.databaseId||"").toLowerCase(),input=req.body||{};
+   if(databaseId==="sqlite")return fail(res,403,"SQLite Backup is a read-only migration source.","SQLITE_READ_ONLY");
+   if(!ALLOWED_DATABASES.has(databaseId))return fail(res,400,"Unknown database provider.","MIGRATION_DATABASE_INVALID");
+   const operation=String(input.operation||""),schema=String(input.schema||""),table=String(input.table||"");
+   const identifier=value=>typeof value==="string"&&value.length>0&&value.length<=63&&!value.includes("\\0");
+   if(!["CREATE_TABLE","DELETE_TABLE","TRUNCATE_TABLE"].includes(operation)||!identifier(schema)||!identifier(table)||["pg_catalog","information_schema"].includes(schema))return fail(res,400,"Invalid table operation or identifier.","DATABASE_OPERATION_INVALID");
+   try{
+    const sequelize=databaseRuntime.getSequelize(databaseId),queryInterface=sequelize.getQueryInterface();
+    const exists=await queryInterface.tableExists({tableName:table,schema});
+    if(operation==="CREATE_TABLE"){
+     if(exists)return fail(res,409,"Destination table already exists.","TABLE_ALREADY_EXISTS");
+     const allowed={TEXT:DataTypes.TEXT,VARCHAR:DataTypes.STRING,INTEGER:DataTypes.INTEGER,BIGINT:DataTypes.BIGINT,NUMERIC:DataTypes.DECIMAL,BOOLEAN:DataTypes.BOOLEAN,DATE:DataTypes.DATE,UUID:DataTypes.UUID,JSONB:DataTypes.JSONB};
+     if(!Array.isArray(input.columns)||input.columns.length<1||input.columns.length>50)return fail(res,400,"Create Table requires between 1 and 50 columns.","TABLE_COLUMNS_INVALID");
+     const definition={};const seen=new Set();
+     for(const column of input.columns){
+      const name=column?.name,type=String(column?.dataType||"").toUpperCase();
+      if(!identifier(name)||seen.has(name)||!allowed[type])return fail(res,400,"Column names and data types must be valid and unique.","TABLE_COLUMN_INVALID");
+      if(column.nullable!==undefined&&typeof column.nullable!=="boolean")return fail(res,400,"Column nullable must be boolean.","TABLE_COLUMN_INVALID");
+      if(column.primaryKey!==undefined&&typeof column.primaryKey!=="boolean")return fail(res,400,"Column primaryKey must be boolean.","TABLE_COLUMN_INVALID");
+      seen.add(name);definition[name]={type:allowed[type],allowNull:column.nullable!==false,primaryKey:column.primaryKey===true};
+     }
+     await queryInterface.createTable({tableName:table,schema},definition);
+    }else{
+     if(!exists)return fail(res,404,"Destination table not found.","MIGRATION_TABLE_NOT_FOUND");
+     if(operation==="DELETE_TABLE")await queryInterface.dropTable({tableName:table,schema},{cascade:false});
+     else await queryInterface.truncate({tableName:table,schema},{cascade:false,restartIdentity:false});
+    }
+    return res.status(200).json({success:true,message:operation.replaceAll("_"," ")+" completed.",data:{databaseId,schema,table,operation}});
+   }catch(error){return fail(res,500,"Database table operation failed.",error.code||"DATABASE_OPERATION_FAILED");}
+  },
   async legacyTables(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
    const databaseId=String(req.params.databaseId||"").toLowerCase();
@@ -99,7 +197,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
     if(databaseId==="sqlite"){
      const adapter=databaseRuntime.getAdapter("sqlite");
      const rows=adapter.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
-     return res.status(200).json({success:true,data:{databaseId,tables:rows.map(row=>row.name)}});
+     return res.status(200).json({success:true,data:rows.map(row=>({schema:"main",name:row.name,sourceOnly:true}))});
     }
     const sequelize=databaseRuntime.getSequelize(databaseId);
     const [rows]=await sequelize.query("SELECT table_name AS name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name <> 'SequelizeMeta' ORDER BY table_name");
@@ -113,9 +211,8 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
    try{
     if(databaseId==="sqlite"){
      const adapter=databaseRuntime.getAdapter("sqlite");
-     const tables=adapter.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
-     const schema=tables.map(({name})=>({name,columns:adapter.query(`PRAGMA table_info("${String(name).replace(/"/g,'""')}")`).map(column=>({name:column.name,dataType:column.type,nullable:!column.notnull,defaultValue:column.dflt_value,primaryKey:Boolean(column.pk)}))}));
-     return res.status(200).json({success:true,data:{databaseId,tables:schema}});
+     const schema=inspectSqliteDetailed(adapter);
+     return res.status(200).json({success:true,data:{databaseId,...schema}});
     }
     const sequelize=databaseRuntime.getSequelize(databaseId);
     return res.status(200).json({success:true,data:{databaseId,tables:await inspect(sequelize)}});
