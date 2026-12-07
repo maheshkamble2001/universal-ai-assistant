@@ -15,11 +15,11 @@ import { scanCohereSetup } from "../cohere/scanCohereSetup.js";
  */
 export const EXTERNAL_PROVIDER_SCANNERS = Object.freeze([
   { id: "groq", name: "Groq", sdkPackage: "groq-sdk", scanner: scanGroqSetup },
-  { id: "openrouter", name: "OpenRouter", sdkPackage: null, scanner: scanOpenRouterSetup },
-  { id: "cloudflare-workers-ai", name: "Cloudflare Workers AI", sdkPackage: null, scanner: scanCloudflareWorkersAiSetup },
-  { id: "nvidia-nim", name: "NVIDIA NIM", sdkPackage: null, scanner: scanNvidiaNimSetup },
-  { id: "zai", name: "Z.ai (GLM)", sdkPackage: null, scanner: scanZaiSetup },
-  { id: "cohere", name: "Cohere", sdkPackage: null, scanner: scanCohereSetup },
+  { id: "openrouter", name: "OpenRouter", sdkPackage: "openai", scanner: scanOpenRouterSetup },
+  { id: "cloudflare-workers-ai", name: "Cloudflare Workers AI", sdkPackage: "openai", scanner: scanCloudflareWorkersAiSetup },
+  { id: "nvidia-nim", name: "NVIDIA NIM", sdkPackage: "openai", scanner: scanNvidiaNimSetup },
+  { id: "zai", name: "Z.ai (GLM)", sdkPackage: "openai", scanner: scanZaiSetup },
+  { id: "cohere", name: "Cohere", sdkPackage: "openai", scanner: scanCohereSetup },
 ]);
 
 async function readInstalledPackages(backendRoot) {
