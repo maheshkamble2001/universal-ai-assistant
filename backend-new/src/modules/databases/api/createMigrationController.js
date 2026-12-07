@@ -237,7 +237,7 @@ export function createMigrationController({databaseRuntime,historyDatabase=null}
   async preview(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
    try{const {plan}=await buildPlan(req.body,{allowSqliteSource:true});return res.status(200).json({success:true,message:"Migration preview generated. No database schema or data was changed.",data:plan});}
-   catch(error){return respondError(res,error,"MIGRATION_PREVIEW_FAILED");}
+   catch(error){console.error("[MIGRATION_PREVIEW_FAILED]",{code:error?.code||null,message:error?.message||"Unknown error",stack:error?.stack||null});return respondError(res,error,"MIGRATION_PREVIEW_FAILED");}
   },
   async execute(req,res){
    if(!requireMasterAdmin(req.auth))return fail(res,403,"Master Admin privileges are required.","FORBIDDEN");
