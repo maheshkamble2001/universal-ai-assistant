@@ -5,7 +5,7 @@ import { createMainAIService, resolveMainAIConfig } from "../../../../../src/mod
 test("resolves shared Gemini key and default model without exposing secrets", () => {
   const env = { GEMINI_API_KEY: "unit-test-secret" };
   const config = resolveMainAIConfig({ env });
-  assert.equal(config.model, "gemini-3.8-flash");
+  assert.equal(config.model, "gemini-3.5-flash-lite");
   assert.equal(config.apiKeyConfigured, true);
   const status = createMainAIService({ env }).getStatus();
   assert.equal(status.configured, true);
@@ -32,7 +32,7 @@ test("generates a chat response through the external Gemini Interactions adapter
     conversationMessages: [{ role: "user", content: "Hi" }, { role: "assistant", content: "Hello" }],
     responseLanguage: "mr",
   });
-  assert.equal(request.model, "gemini-3.8-flash");
+  assert.equal(request.model, "gemini-3.5-flash-lite");
   assert.equal(request.apiKey, "test-key");
   assert.match(request.input, /Marathi/);
   assert.match(request.input, /Assistant: Hello/);
