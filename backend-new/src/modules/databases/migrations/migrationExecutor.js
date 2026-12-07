@@ -51,7 +51,8 @@ export async function executeMigrationPlan({source,target,plan,batchSize=DEFAULT
       const mappedFields=index.columns.map(sourceColumn=>table.columns.find(column=>column.source===sourceColumn)?.target);
       if(mappedFields.some(field=>!field))continue;
       const digest=createHash("sha1").update(`${tableName}:${index.name||mappedFields.join(",")}`).digest("hex").slice(0,8);
-      const indexName=(`idx_${tableName}_${index.name||"source"}_${digest}`).replace(/[^a-zA-Z0-9_]/g,"_").slice(0,63);
+      const indexPrefix=(`idx_${tableName}_${index.name||"source"}`).replace(/[^a-zA-Z0-9_]/g,"_").slice(0,54);
+      const indexName=`${indexPrefix}_${digest}`;
       await target.getQueryInterface().addIndex(tableName,mappedFields,{name:indexName,unique:index.unique===true,transaction});
       tableReport.indexesCreated=(tableReport.indexesCreated||[]).concat({name:indexName,columns:mappedFields,unique:index.unique===true});
      }
