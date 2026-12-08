@@ -56,6 +56,21 @@ async function probeGenerate(modelId, contents, config) {
   return payload;
 }
 
+async function withTransientRetry(operation, attempts = 3) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      const status = Number(error?.status ?? error?.code ?? 0);
+      if (![429, 500, 502, 503, 504].includes(status) || attempt === attempts) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+    }
+  }
+  throw lastError;
+}
+
 async function probeEmbedding(modelId) {
   const response = await fetch(`${API_BASE}/models/${encodeURIComponent(modelId)}:embedContent`, {
     method: "POST",
@@ -132,17 +147,17 @@ if (!apiKey) {
 
       try {
         if (model.capability === "embeddings") {
-          const result = await probeEmbedding(model.apiModelId);
+          const result = await withTransientRetry(() => probeEmbedding(model.apiModelId));
           if (!result?.embedding?.values?.length) throw new Error("No embedding vector returned.");
         } else if (model.capability === "text-to-speech") {
-          const result = await probeGenerate(model.apiModelId, "Say hello.", {
+          const result = await withTransientRetry(() => probeGenerate(model.apiModelId, "Generate speech audio only. Read aloud exactly: Hello from Google AI.", {
             responseModalities: ["AUDIO"],
             speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
             maxOutputTokens: 64,
           });
           if (!result?.candidates?.length) throw new Error("No TTS candidate returned.");
         } else {
-          const result = await probeGenerate(model.apiModelId, "Reply with exactly OK.", { maxOutputTokens: 8 });
+          const result = await withTransientRetry(() => probeGenerate(model.apiModelId, "Reply with exactly OK.", { maxOutputTokens: 8 }));
           if (!result?.candidates?.length) throw new Error("No generation candidate returned.");
         }
         passed += 1;
