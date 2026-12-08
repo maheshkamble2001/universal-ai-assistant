@@ -79,10 +79,11 @@ export function createGemini38FlashTtsSetup({
 
     try {
       return clientFactory({
-        enterprise: true,
+        vertexai: true,
         project: projectId,
         location,
         apiVersion: "v1",
+        httpOptions: { timeout: timeoutMs },
         httpOptions: { timeout: timeoutMs },
       });
     } catch (cause) {
