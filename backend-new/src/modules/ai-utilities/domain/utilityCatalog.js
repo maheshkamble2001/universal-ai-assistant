@@ -55,6 +55,13 @@ const definitions = [
   },
   {
     scope: AI_UTILITY_SCOPES.CHAT,
+    key: "prompt-optimizer",
+    name: "Prompt Optimizer",
+    description: "Generate compact, structured prompts with explicit constraints and output criteria without spending model tokens.",
+    instruction: "Compile the user task into a concise prompt while preserving all requirements, constraints, and acceptance criteria. Remove repetition, not meaning.",
+  },
+  {
+    scope: AI_UTILITY_SCOPES.CHAT,
     key: "intent-understanding",
     name: "Intent Understanding",
     description: "Understand the user's goal, constraints, and expected outcome.",
