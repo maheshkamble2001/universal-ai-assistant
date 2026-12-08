@@ -13,7 +13,7 @@ test("external Google AI Studio catalogue contains all requested model entries",
 });
 
 test("external setup resolves credentials without exposing the API key", () => {
-  const config = resolveGoogleAIModelConfig("gemini-2-5-flash-lite", {
+  const config = resolveGoogleAIModelConfig("gemini-3-6-flash", {
     env: { GEMINI_API_KEY: "external-test-secret" },
   });
   assert.equal(config.configured, true);
@@ -30,14 +30,14 @@ test("external setup injects the consuming application's SDK client", async () =
       };
     }
   }
-  const setup = createGoogleAIModelSetup("gemini-2-5-flash-lite", {
+  const setup = createGoogleAIModelSetup("gemini-3-6-flash", {
     env: { GEMINI_API_KEY: "external-test-secret" },
     GeminiClient: MockGoogleGenAI,
   });
   const response = await setup.generateContent({ contents: "hello external setup" });
   assert.deepEqual(received, { apiKey: "external-test-secret" });
   assert.equal(response.text, "external-ok");
-  assert.equal(response.request.model, "gemini-2.5-flash-lite");
+  assert.equal(response.request.model, "gemini-3.6-flash");
 });
 
 test("external setup blocks unverified model endpoints", async () => {
@@ -59,7 +59,7 @@ test("each non-Lyria requested model has an independent setup entry point", asyn
     "gemma-4-26b",
     "gemma-4-31b",
     "gemini-3-flash",
-    "gemini-2-5-flash-lite",
+    "gemini-3-6-flash",
     "gemini-2-5-flash-tts",
     "gemini-embedding-2",
     "gemini-4-live",
@@ -92,7 +92,7 @@ test("Lyria Realtime has a separate optional music-generation setup", async () =
 });
 
 test("restricted Gemini 2.5 Flash Lite remains catalogued but cannot be called", async () => {
-  const setup = createGoogleAIModelSetup("gemini-2-5-flash-lite", {
+  const setup = createGoogleAIModelSetup("gemini-3-6-flash", {
     env: { GEMINI_API_KEY: "external-test-secret" },
     GeminiClient: class { constructor() { throw new Error("restricted model must not construct client"); } },
   });
