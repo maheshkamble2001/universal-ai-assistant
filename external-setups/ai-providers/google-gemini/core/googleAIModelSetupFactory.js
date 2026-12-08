@@ -96,7 +96,7 @@ export function createGoogleAIModelSetup(modelKey, {
     if (typeof text !== "string" || !text.trim()) throw new TypeError("text must be a non-empty string.");
     return getClient().models.generateContent({
       model: overrideModel || config.apiModelId,
-      contents: [{ parts: [{ text }] }],
+      contents: [{ role: "user", parts: [{ text: `Generate speech audio only. Read aloud exactly: ${text}` }] }],
       config: {
         responseModalities: ["AUDIO"],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
