@@ -25,7 +25,7 @@ test("exposes separate Admin and Chat utility catalogs", () => {
   assert.ok(chat.some((item) => item.key === "answer-review"));
   assert.equal(admin.some((item) => chat.some((chatItem) => chatItem.key === item.key)), false);
   assert.equal(getAIUtilityCatalog(AI_UTILITY_SCOPES.ADMIN).length, 7);
-  assert.equal(getAIUtilityCatalog(AI_UTILITY_SCOPES.CHAT).length, 5);
+  assert.equal(getAIUtilityCatalog(AI_UTILITY_SCOPES.CHAT).length, 6);
 });
 
 test("requires Master Admin for Admin utility execution", async () => {
