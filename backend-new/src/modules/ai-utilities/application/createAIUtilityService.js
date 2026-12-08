@@ -46,6 +46,9 @@ export function createAIUtilityService({ taskExecutor } = {}) {
       const definition = getAIUtilityDefinition(scope, utilityKey);
       if (!definition) throw utilityError("Unknown utility for the requested scope.", "AI_UTILITY_NOT_FOUND", 404);
       assertActor(scope, actor);
+      if (definition.key === "prompt-optimizer") {
+        throw utilityError("Use POST /ai/utilities/optimize-prompt for local prompt compilation.", "PROMPT_OPTIMIZER_USE_DEDICATED_ENDPOINT", 400);
+      }
       if (typeof input !== "string" || !input.trim() || input.trim().length > AI_UTILITY_LIMITS.maxInputLength) {
         throw utilityError(`Input must contain between 1 and ${AI_UTILITY_LIMITS.maxInputLength} characters.`, "AI_UTILITY_INVALID_INPUT", 400);
       }
