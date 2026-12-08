@@ -2,9 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPromptOptimizerService } from "../../../../src/modules/ai-utilities/application/createPromptOptimizerService.js";
 
-test("creates a compact structured prompt without invoking an AI provider", () => {
-  const service = createPromptOptimizerService();
-  const result = service.optimize({
+test("uses Main AI to produce an exact compact prompt and applies a small output budget", async () => {
+  let received;
+  const service = createPromptOptimizerService({
+    taskExecutor: { execute: async (args) => {
+      received = args;
+      return { reply: "Build a Sequelize provider registry. Preserve existing APIs; add unit tests.", provider: "Google Gemini", model: "gemini-3.8-flash", usage: { totalTokens: 42 } };
+    } },
+  });
+  const result = await service.optimize({
     task: "  Build a provider registry  ",
     context: "  Existing backend uses Sequelize.  ",
     constraints: ["Use Sequelize", "Use Sequelize", "Keep SQLite as fallback"],
@@ -13,25 +19,41 @@ test("creates a compact structured prompt without invoking an AI provider", () =
     language: "English",
     maxOutputTokens: 600,
   });
-  assert.match(result.prompt, /TASK\nBuild a provider registry/);
-  assert.match(result.prompt, /Keep SQLite as fallback/);
+  assert.match(received.prompt, /Keep SQLite as fallback/);
+  assert.equal(received.thinkingLevel, "low");
+  assert.ok(received.maxOutputTokens <= 800);
+  assert.match(result.prompt, /Build a Sequelize provider registry/);
+  assert.equal(result.optimization.mode, "ai");
+  assert.equal(result.optimization.provider, "Google Gemini");
+  assert.equal(result.optimization.usage.totalTokens, 42);
   assert.equal(result.optimization.duplicateConstraintsRemoved, 1);
   assert.equal(result.optimization.duplicateAcceptanceCriteriaRemoved, 1);
   assert.equal(result.metrics.maxOutputTokens, 600);
-  assert.equal(result.metrics.compressionApplied, true);
 });
 
-test("omits empty optional sections and uses concise response rules", () => {
-  const result = createPromptOptimizerService().optimize({ task: "Summarize this file" });
+test("falls back to local compiler when Main AI is unavailable", async () => {
+  const service = createPromptOptimizerService({
+    taskExecutor: { execute: async () => { throw Object.assign(new Error("offline"), { code: "AI_PROVIDER_UNAVAILABLE" }); } },
+  });
+  const result = await service.optimize({ task: "Summarize this file" });
+  assert.match(result.prompt, /TASK\nSummarize this file/);
+  assert.equal(result.optimization.mode, "local-fallback");
+  assert.equal(result.optimization.fallbackReason, "AI_PROVIDER_UNAVAILABLE");
+});
+
+test("supports explicitly local optimization and omits empty sections", async () => {
+  const result = await createPromptOptimizerService().optimize({ task: "Summarize this file", useAI: false });
   assert.doesNotMatch(result.prompt, /CONTEXT/);
   assert.doesNotMatch(result.prompt, /CONSTRAINTS/);
-  assert.match(result.prompt, /Be direct and concise/);
+  assert.match(result.prompt, /Be concise/);
+  assert.equal(result.optimization.mode, "local-fallback");
 });
 
-test("rejects missing task, oversized content, and invalid token budgets", () => {
+test("rejects missing task, oversized content, invalid token budgets and invalid useAI", async () => {
   const service = createPromptOptimizerService();
-  assert.throws(() => service.optimize({ task: " " }), { code: "PROMPT_OPTIMIZER_INVALID_INPUT" });
-  assert.throws(() => service.optimize({ task: "x".repeat(6001) }), { code: "PROMPT_OPTIMIZER_INPUT_TOO_LARGE" });
-  assert.throws(() => service.optimize({ task: "test", maxOutputTokens: 20 }), { code: "PROMPT_OPTIMIZER_INVALID_TOKEN_BUDGET" });
-  assert.throws(() => service.optimize({ task: "test", constraints: "not-an-array" }), { code: "PROMPT_OPTIMIZER_INVALID_INPUT" });
+  await assert.rejects(service.optimize({ task: " " }), { code: "PROMPT_OPTIMIZER_INVALID_INPUT" });
+  await assert.rejects(service.optimize({ task: "x".repeat(6001) }), { code: "PROMPT_OPTIMIZER_INPUT_TOO_LARGE" });
+  await assert.rejects(service.optimize({ task: "test", maxOutputTokens: 20 }), { code: "PROMPT_OPTIMIZER_INVALID_TOKEN_BUDGET" });
+  await assert.rejects(service.optimize({ task: "test", constraints: "not-an-array" }), { code: "PROMPT_OPTIMIZER_INVALID_INPUT" });
+  await assert.rejects(service.optimize({ task: "test", useAI: "yes" }), { code: "PROMPT_OPTIMIZER_INVALID_INPUT" });
 });
