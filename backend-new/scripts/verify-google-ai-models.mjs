@@ -117,6 +117,11 @@ if (!apiKey) {
     let metadataOnly = 0;
 
     for (const model of GOOGLE_AI_MODEL_CATALOG) {
+      if (model.status === "RESTRICTED_FOR_NEW_PROJECTS") {
+        failed += 1;
+        print({ key: model.key, apiModelId: model.apiModelId, status: "RESTRICTED_FOR_NEW_PROJECTS", methods: [], detail: `Google returned 404 for this project; replacement: ${model.replacementModelKey ?? "check catalogue"}` });
+        continue;
+      }
       const remote = byId.get(model.apiModelId);
       if (!remote) {
         failed += 1;
@@ -154,7 +159,7 @@ if (!apiKey) {
             responseModalities: ["AUDIO"],
             speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
             maxOutputTokens: 64,
-          });
+          }));
           if (!result?.candidates?.length) throw new Error("No TTS candidate returned.");
         } else {
           const result = await withTransientRetry(() => probeGenerate(model.apiModelId, "Reply with exactly OK.", { maxOutputTokens: 8 }));
