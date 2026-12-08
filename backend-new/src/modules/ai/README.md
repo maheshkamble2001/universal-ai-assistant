@@ -52,7 +52,7 @@ npm run test:google-ai
 The backend exposes two separately scoped utility systems:
 
 - `/admin/ai-utilities` — Master Admin only. Project analysis, development planning, code review, architecture/security review, provider/model planning, and technical research.
-- `/chat/ai-utilities` — authenticated Chat AI utility surface. Intent understanding, task planning, research assistance, answer review, and knowledge assistance.
+- `/ai/utilities` — authenticated Chat AI utility surface attached to the Main AI API. Intent understanding, task planning, research assistance, answer review, and knowledge assistance.
 
 Both systems share the Main AI task-executor adapter today, but have separate catalogs, prompts, API scopes, and authorization boundaries. The Admin utility requires the Master Admin claim; Chat utilities require a valid authenticated session. Admin execution emits structured operational log events without logging prompts or secrets.
 
