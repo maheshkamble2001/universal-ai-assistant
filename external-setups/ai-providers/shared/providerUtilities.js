@@ -84,7 +84,7 @@ export function createProviderModelRegistry({ providerId, catalog, createSetup }
         providerId,
         key: model.key,
         name: model.name ?? model.key,
-        modelId: model.apiModelId ?? model.apiModelId,
+        modelId: model.apiModelId ?? null,
         capability: model.capability,
         modality: Object.freeze([...(model.modality ?? [])]),
         tier: model.tier ?? null,
