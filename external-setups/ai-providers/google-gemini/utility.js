@@ -15,7 +15,6 @@ export function resolveGoogleGeminiCredentials({ env = process.env } = {}) {
   return Object.freeze({
     configured: Boolean(resolved.value),
     credentialSource: resolved.source,
-    apiKey: resolved.value,
   });
 }
 
