@@ -60,6 +60,60 @@ test("passes an explicit output token budget and low thinking level to the provi
   assert.equal(request.thinkingLevel, "low");
 });
 
+test("runs prompt optimization before resolving and invoking the task model", async () => {
+  const order = [];
+  let providerRequest;
+  const service = createMainAIService({
+    env: { GEMINI_API_KEY: "test-key", GEMINI_MODEL: "task-model" },
+    promptOptimizerService: {
+      optimize: async (input) => {
+        order.push("prompt-optimizer");
+        assert.equal(input.task, "A long task that needs optimization");
+        assert.equal(input.useAI, false);
+        assert.equal(input.compactOnly, true);
+        return {
+          prompt: "Compact task",
+          optimization: { mode: "local-fallback" },
+          metrics: { sourceEstimatedInputTokens: 20, estimatedInputTokens: 3 },
+        };
+      },
+    },
+    generateInteraction: async (args) => {
+      order.push("task-model");
+      providerRequest = args;
+      return { text: "Completed" };
+    },
+  });
+  const result = await service.generate({ message: "A long task that needs optimization" });
+  assert.deepEqual(order, ["prompt-optimizer", "task-model"]);
+  assert.match(providerRequest.input, /User: Compact task/);
+  assert.equal(result.promptOptimization.optimizedEstimatedInputTokens, 3);
+});
+
+test("uses AI prompt optimization for longer tasks before task-model execution", async () => {
+  const order = [];
+  const service = createMainAIService({
+    env: { GEMINI_API_KEY: "test-key" },
+    promptOptimizerService: {
+      optimize: async (input) => {
+        order.push("optimizer");
+        assert.equal(input.useAI, true);
+        assert.equal(input.compactOnly, false);
+        return { prompt: "Shortened long task", optimization: { mode: "ai", provider: "Google Gemini", model: "gemini-3.8-flash", usage: { totalTokens: 30 } }, metrics: {} };
+      },
+    },
+    generateInteraction: async ({ input }) => {
+      order.push("task");
+      assert.match(input, /Shortened long task/);
+      return { text: "Done" };
+    },
+  });
+  const result = await service.generate({ message: "x".repeat(500) });
+  assert.deepEqual(order, ["optimizer", "task"]);
+  assert.equal(result.promptOptimization.mode, "ai");
+  assert.equal(result.promptOptimization.usage.totalTokens, 30);
+});
+
 test("rejects missing API key and invalid message", async () => {
   const noKey = createMainAIService({ env: {} });
   await assert.rejects(noKey.generate({ message: "Hello" }), (error) => error.code === "AI_PROVIDER_NOT_CONFIGURED" && error.statusCode === 503);
