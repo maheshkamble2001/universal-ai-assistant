@@ -49,6 +49,17 @@ test("supports explicitly local optimization and omits empty sections", async ()
   assert.equal(result.optimization.mode, "local-fallback");
 });
 
+test("compactOnly mode normalizes a short task without adding boilerplate", async () => {
+  const result = await createPromptOptimizerService().optimize({
+    task: "  Say   hello  ",
+    useAI: false,
+    compactOnly: true,
+  });
+  assert.equal(result.prompt, "Say hello");
+  assert.equal(result.optimization.mode, "local-fallback");
+  assert.equal(result.metrics.estimatedInputTokens, 3);
+});
+
 test("rejects missing task, oversized content, invalid token budgets and invalid useAI", async () => {
   const service = createPromptOptimizerService();
   await assert.rejects(service.optimize({ task: " " }), { code: "PROMPT_OPTIMIZER_INVALID_INPUT" });
