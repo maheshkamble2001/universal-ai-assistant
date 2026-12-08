@@ -9,7 +9,8 @@ import {createDatabaseManagementRouter} from "../modules/databases/api/createDat
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
 import {createPromptProviderSetupRouter} from "../modules/ai/api/createPromptProviderSetupRouter.js";
 import {createMainAIRouter} from "../modules/ai/api/createMainAIRouter.js";
-import {createMainAIService} from "../modules/ai/application/createMainAIService.js";\nimport {createGeminiPromptOptimizerExecutor} from "../modules/ai/application/createGeminiPromptOptimizerExecutor.js";
+import {createMainAIService} from "../modules/ai/application/createMainAIService.js";
+import {createGeminiPromptOptimizerExecutor} from "../modules/ai/application/createGeminiPromptOptimizerExecutor.js";
 import {createGeminiTtsRouter} from "../modules/ai/api/createGeminiTtsRouter.js";
 import {createGoogleAIModelRouter} from "../modules/ai/api/createGoogleAIModelRouter.js";
 import {createAIUtilityService} from "../modules/ai-utilities/application/createAIUtilityService.js";
