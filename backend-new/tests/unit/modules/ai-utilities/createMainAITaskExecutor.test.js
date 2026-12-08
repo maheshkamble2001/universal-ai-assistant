@@ -14,7 +14,9 @@ test("adapts utility tasks to Main AI and returns normalized provider metadata",
   });
   const result = await executor.execute({ prompt: "Analyze this", responseLanguage: "mr", maxOutputTokens: 300, thinkingLevel: "low" });
   assert.equal(received.message, "Analyze this");
-  assert.equal(received.responseLanguage, "mr");\n  assert.equal(received.maxOutputTokens, 300);\n  assert.equal(received.thinkingLevel, "low");
+  assert.equal(received.responseLanguage, "mr");
+  assert.equal(received.maxOutputTokens, 300);
+  assert.equal(received.thinkingLevel, "low");
   assert.deepEqual(result, {
     reply: "Done",
     provider: "Provider A",
