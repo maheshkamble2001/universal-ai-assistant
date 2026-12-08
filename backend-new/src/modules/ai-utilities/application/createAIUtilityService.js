@@ -1,6 +1,7 @@
 import {
   AI_UTILITY_LIMITS,
   AI_UTILITY_SCOPES,
+  getAIUtilityCatalog,
   getAIUtilityDefinition,
 } from "../domain/utilityCatalog.js";
 
@@ -38,7 +39,6 @@ export function createAIUtilityService({ taskExecutor } = {}) {
 
   return Object.freeze({
     getCatalog(scope) {
-      const { getAIUtilityCatalog } = awaitlessCatalog;
       return getAIUtilityCatalog(scope);
     },
 
@@ -94,6 +94,3 @@ export function createAIUtilityService({ taskExecutor } = {}) {
     },
   });
 }
-
-import { getAIUtilityCatalog } from "../domain/utilityCatalog.js";
-const awaitlessCatalog = { getAIUtilityCatalog };
