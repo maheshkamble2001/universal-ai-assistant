@@ -73,7 +73,7 @@ test("requires non-empty text and enforces the input limit", async () => {
     (error) => error.code === "GEMINI_TTS_TEXT_REQUIRED",
   );
   await assert.rejects(
-    setup.generateSpeech({ text: "x".repeat(20_001) }),
+    setup.generateSpeech({ text: "x".repeat(8_001) }),
     (error) => error.code === "GEMINI_TTS_TEXT_TOO_LONG",
   );
 });
@@ -99,10 +99,11 @@ test("uses Gemini Enterprise GenerateContent and normalizes WAV audio", async ()
   });
 
   assert.deepEqual(clientOptions, {
-    enterprise: true,
+    vertexai: true,
     project: "test-project",
     location: "global",
     apiVersion: "v1",
+    httpOptions: { timeout: 90_000 },
   });
   assert.equal(request.model, "gemini-3.8-flash-tts");
   assert.equal(request.contents[0].parts[0].text, "Hello from Universal AI Assistant.");
@@ -163,7 +164,7 @@ test("rejects successful responses that contain no audio", async () => {
   );
 });
 
-test("testConnection makes a real SDK generation call and reports audio metadata", async () => {
+test("testConnection calls the SDK generation method and reports audio metadata", async () => {
   let called = false;
   const setup = createGemini38FlashTtsSetup({
     env: { GOOGLE_CLOUD_PROJECT: "test-project" },
