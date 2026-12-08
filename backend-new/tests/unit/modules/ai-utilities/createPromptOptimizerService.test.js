@@ -63,7 +63,7 @@ test("compactOnly mode normalizes a short task without adding boilerplate", asyn
 test("rejects missing task, oversized content, invalid token budgets and invalid useAI", async () => {
   const service = createPromptOptimizerService();
   await assert.rejects(service.optimize({ task: " " }), { code: "PROMPT_OPTIMIZER_INVALID_INPUT" });
-  await assert.rejects(service.optimize({ task: "x".repeat(6001) }), { code: "PROMPT_OPTIMIZER_INPUT_TOO_LARGE" });
+  await assert.rejects(service.optimize({ task: "x".repeat(20001) }), { code: "PROMPT_OPTIMIZER_INPUT_TOO_LARGE" });
   await assert.rejects(service.optimize({ task: "test", maxOutputTokens: 20 }), { code: "PROMPT_OPTIMIZER_INVALID_TOKEN_BUDGET" });
   await assert.rejects(service.optimize({ task: "test", constraints: "not-an-array" }), { code: "PROMPT_OPTIMIZER_INVALID_INPUT" });
   await assert.rejects(service.optimize({ task: "test", useAI: "yes" }), { code: "PROMPT_OPTIMIZER_INVALID_INPUT" });
