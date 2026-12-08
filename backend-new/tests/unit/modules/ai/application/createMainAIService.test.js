@@ -37,6 +37,8 @@ test("generates a chat response through the external Gemini Interactions adapter
   assert.equal(request.apiKey, "test-key");
   assert.match(request.input, /Marathi/);
   assert.match(request.input, /Assistant: Hello/);
+  assert.equal(request.input.includes("\\n"), false);
+  assert.ok(request.input.includes("\n"));
   assert.match(request.input, /User: नमस्कार/);
   assert.equal(result.provider, "Google Gemini");
   assert.equal(result.model, "gemini-3.8-flash");
