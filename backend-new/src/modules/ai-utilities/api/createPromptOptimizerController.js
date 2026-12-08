@@ -1,15 +1,13 @@
 export function createPromptOptimizerController({ promptOptimizerService } = {}) {
-  if (!promptOptimizerService || typeof promptOptimizerService.optimize !== "function") {
-    throw new TypeError("Prompt optimizer service is required.");
-  }
+  if (!promptOptimizerService || typeof promptOptimizerService.optimize !== "function") throw new TypeError("Prompt optimizer service is required.");
 
   return Object.freeze({
-    optimize(req, res, next) {
+    async optimize(req, res, next) {
       try {
-        const data = promptOptimizerService.optimize(req.body ?? {});
+        const data = await promptOptimizerService.optimize(req.body ?? {});
         return res.status(200).json({
           success: true,
-          message: "Compact prompt generated without an AI model call.",
+          message: data.optimization.mode === "ai" ? "Prompt optimized with Main AI and compacted." : "Local compact prompt generated; Main AI fallback was used.",
           data,
         });
       } catch (error) {
