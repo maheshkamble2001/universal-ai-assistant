@@ -118,7 +118,8 @@ export function createMainAIService({
           task: prompt,
           language: responseLanguage,
           maxOutputTokens,
-          useAI: prompt.length >= 300,\n          compactOnly: prompt.length < 300,
+          useAI: prompt.length >= 300,
+          compactOnly: prompt.length < 300,
         });
         taskPrompt = optimized.prompt;
         promptOptimization = {
@@ -176,7 +177,8 @@ export function createMainAIService({
           model: config.model,
           reply,
           interactionId: response.interactionId ?? null,
-          usage: response.usage ?? null,\n          promptOptimization,
+          usage: response.usage ?? null,
+          promptOptimization,
         });
       } catch (error) {
         if (error?.statusCode && error?.code) throw error;
