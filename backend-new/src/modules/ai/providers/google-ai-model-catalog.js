@@ -37,6 +37,6 @@ export function getGoogleAIModelsByCapability(capability) {
 
 export function getCallableGoogleAIModels() {
   return GOOGLE_AI_MODEL_CATALOG.filter((model) =>
-    model.apiModelId && model.status === "ID_VERIFIED_ENDPOINT_TEST_REQUIRED"
+    model.apiModelId && ["ID_VERIFIED_ENDPOINT_TEST_REQUIRED", "ID_VERIFIED_ENDPOINT_ADAPTER_REQUIRED"].includes(model.status)
   );
 }
