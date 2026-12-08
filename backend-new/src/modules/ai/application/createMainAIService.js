@@ -81,7 +81,7 @@ export function createMainAIService({
 
   return Object.freeze({
     getStatus() {
-      const config = resolveMainAIConfig({ env });
+      if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 4000) {\n        throw createMainAIError("maxOutputTokens must be an integer between 64 and 4000.", "AI_INVALID_TOKEN_BUDGET", 400);\n      }\n      const safeThinkingLevel = ["minimal", "low", "medium", "high"].includes(thinkingLevel) ? thinkingLevel : "low";\n\n      const config = resolveMainAIConfig({ env });
       return {
         providerId: config.providerId,
         provider: config.provider,
@@ -91,13 +91,13 @@ export function createMainAIService({
       };
     },
 
-    async generate({ message, conversationMessages = [], responseLanguage = "auto" } = {}) {
+    async generate({ message, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = MAX_OUTPUT_TOKENS, thinkingLevel = "low" } = {}) {
       if (typeof message !== "string" || !message.trim()) {
         throw createMainAIError("message is required.", "AI_MESSAGE_REQUIRED", 400);
       }
       const prompt = message.trim();
-      if (prompt.length > 12_000) {
-        throw createMainAIError("message must be 12,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
+      if (prompt.length > 20_000) {
+        throw createMainAIError("message must be 20,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
       }
 
       const config = resolveMainAIConfig({ env });
