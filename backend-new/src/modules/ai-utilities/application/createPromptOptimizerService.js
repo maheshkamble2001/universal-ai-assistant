@@ -46,7 +46,7 @@ export function createPromptOptimizerService({ taskExecutor = null, logger = nul
   if (taskExecutor && typeof taskExecutor.execute !== "function") throw new TypeError("A valid Main AI task executor is required.");
 
   return Object.freeze({
-    async optimize({ task, context, constraints, acceptanceCriteria, outputFormat, language = "auto", maxOutputTokens = 600, useAI = true } = {}) {
+    async optimize({ task, context, constraints, acceptanceCriteria, outputFormat, language = "auto", maxOutputTokens = 600, useAI = true, compactOnly = false } = {}) {
       const normalizedTask = cleanText(task, "task", LIMITS.task, { required: true });
       const normalizedContext = cleanText(context, "context", LIMITS.context);
       const normalizedConstraints = cleanList(constraints, "constraints");
@@ -56,9 +56,9 @@ export function createPromptOptimizerService({ taskExecutor = null, logger = nul
       if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > LIMITS.maxOutputTokens) {
         throw promptError(`maxOutputTokens must be an integer between 64 and ${LIMITS.maxOutputTokens}.`, "PROMPT_OPTIMIZER_INVALID_TOKEN_BUDGET");
       }
-      if (useAI !== true && useAI !== false) throw promptError("useAI must be a boolean.", "PROMPT_OPTIMIZER_INVALID_INPUT");
+      if (useAI !== true && useAI !== false) throw promptError("useAI must be a boolean.", "PROMPT_OPTIMIZER_INVALID_INPUT");\n      if (compactOnly !== true && compactOnly !== false) throw promptError("compactOnly must be a boolean.", "PROMPT_OPTIMIZER_INVALID_INPUT");
 
-      const localPrompt = compileLocalPrompt({
+      const localPrompt = compactOnly\n        ? normalizedTask\n        : compileLocalPrompt({
         task: normalizedTask, context: normalizedContext, constraints: normalizedConstraints,
         acceptanceCriteria: normalizedCriteria, outputFormat: normalizedFormat,
         language: normalizedLanguage, maxOutputTokens,
