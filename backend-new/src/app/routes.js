@@ -69,7 +69,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   });
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
-  api.use("/chat/ai-utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService}));
+  api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
   api.use("/ai/tts",createGeminiTtsRouter({authenticate:identityRuntime.authenticate}));
   api.use("/auth",identityRuntime.router);
