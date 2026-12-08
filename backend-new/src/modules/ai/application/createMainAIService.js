@@ -1,7 +1,7 @@
 import { resolveGoogleGeminiApiKey } from "../../../../../external-setups/ai-providers/google-gemini/client/createGoogleGeminiClient.js";
 import { generateGoogleGeminiInteraction } from "../../../../../external-setups/ai-providers/google-gemini/client/generateGoogleGeminiInteraction.js";
 
-const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_MODEL = "gemini-3.8-flash";
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_TOKENS = 2048;
 
@@ -66,8 +66,9 @@ function normalizeProviderError(error) {
 }
 
 /**
- * Main AI is the user-facing general chat capability. It deliberately has
- * its own application service and does not share Prompt AI request behavior.
+ * Main AI owns lightweight reasoning, decision-making and task routing.
+ * Database mutations are executed only through its authorized backend tools;
+ * the model itself never receives direct database credentials.
  */
 export function createMainAIService({
   env = process.env,
