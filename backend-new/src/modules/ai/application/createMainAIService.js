@@ -110,8 +110,8 @@ export function createMainAIService({
         : "auto";
       const history = normalizeConversation(conversationMessages)
         .map((item) => `${item.role === "model" ? "Assistant" : "User"}: ${item.parts[0].text}`)
-        .join("\\n");
-      const input = [LANGUAGE_INSTRUCTIONS[language], history, `User: ${prompt}`].filter(Boolean).join("\\n\\n");
+        .join("\n");
+      const input = [LANGUAGE_INSTRUCTIONS[language], history, `User: ${prompt}`].filter(Boolean).join("\n\n");
       let timeoutHandle;
       const controller = new AbortController();
 
