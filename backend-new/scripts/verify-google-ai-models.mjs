@@ -160,7 +160,10 @@ if (!apiKey) {
             speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
             maxOutputTokens: 64,
           }));
-          if (!result?.candidates?.length) throw new Error("No TTS candidate returned.");
+          const audioPart = (result?.candidates ?? [])
+            .flatMap((candidate) => candidate?.content?.parts ?? [])
+            .find((part) => part?.inlineData?.data && String(part.inlineData.mimeType ?? "").startsWith("audio/"));
+          if (!audioPart) throw new Error("No audio payload returned by the TTS model.");
         } else {
           const result = await withTransientRetry(() => probeGenerate(model.apiModelId, "Reply with exactly OK.", { maxOutputTokens: 8 }));
           if (!result?.candidates?.length) throw new Error("No generation candidate returned.");
