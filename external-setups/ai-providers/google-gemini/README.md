@@ -46,3 +46,27 @@ entitlement or live availability. Unverified entries must remain blocked.
 The model-specific folders under `models/` remain independent. The shared catalogue
 currently includes the requested 19 model entries while preserving the existing
 Gemini Embedding 001 setup.
+
+## Account-scoped verification
+
+From `backend-new/`, after setting `GEMINI_API_KEY` in its local `.env` file:
+
+```bash
+npm run verify:google-ai-models
+```
+
+This performs a read-only `v1beta/models` inventory and compares the returned
+model IDs and supported generation methods with the catalogue. It does not
+generate content or consume model-generation quota.
+
+For minimal generation, TTS, and embedding calls:
+
+```bash
+npm run verify:google-ai-models:probe
+```
+
+The probe can consume API quota and may incur charges according to the Google
+AI Studio project's plan. It does not attempt Live or Lyria sessions; those
+require dedicated realtime/music tests. A model appearing in the model list
+does not guarantee that generation is enabled for the project, so only a
+successful probe is considered runtime-verified.
