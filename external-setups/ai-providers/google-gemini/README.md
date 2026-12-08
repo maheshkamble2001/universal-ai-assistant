@@ -1,0 +1,48 @@
+# Google AI Studio External Setup
+
+This directory owns the reusable Google AI Studio / Gemini Developer API integration.
+It is intentionally outside `backend-new/src`; backend applications consume it through
+a small adapter and inject their installed Google GenAI SDK constructor.
+
+## Structure
+
+- `catalog/model-catalog.js` — model metadata and API capability declarations
+- `core/googleAIModelSetupFactory.js` — model setup lifecycle and capability-specific operations
+- `client/createGoogleGeminiClient.js` — SDK-neutral client construction and credential resolution
+- `models/` — existing model-specific setups (including Gemini Embedding 001)
+- `index.js` — public exports
+
+## Configuration
+
+Set one server-side environment variable:
+
+```env
+GEMINI_API_KEY=your_google_ai_studio_api_key
+```
+
+The setup also recognizes legacy aliases `GOOGLE_API_KEY` and
+`GOOGLE_GENAI_API_KEY`. Never expose these values to the browser or commit them.
+
+## Capabilities
+
+The shared setup exposes:
+- `generateContent` for supported text/multimodal generation and robotics models
+- `generateSpeech` for text-to-speech models
+- `embedContent` for embedding models
+- `connectLive` for Gemini Live session setup
+- `connectMusic` for Lyria Realtime session setup
+- `testConnection` for capability-specific provider checks
+
+Live and Lyria setup methods establish provider sessions only. Persistent audio/video
+streaming must be handled by a separately authenticated WebSocket gateway in the
+consuming backend; the HTTP handshake endpoints are not a streaming proxy.
+
+Model IDs in the catalogue are candidates that still require a real credential-backed
+test against the user's Google AI Studio account. A catalogue entry is not proof of
+entitlement or live availability. Unverified entries must remain blocked.
+
+## Existing model setups
+
+The model-specific folders under `models/` remain independent. The shared catalogue
+currently includes the requested 19 model entries while preserving the existing
+Gemini Embedding 001 setup.
