@@ -46,6 +46,23 @@ async function connectWithTimeout(connectOperation, model) {
   }
 }
 
+function getLiveHandshakeConfig(model) {
+  // Transcribe Live is text-output ASR; audio output is not its response modality.
+  if (model.capability === "transcription") {
+    return { responseModalities: ["TEXT"] };
+  }
+
+  // Extended Thinking requires an explicit thinking level in its setup message.
+  if (model.capability === "live-reasoning") {
+    return {
+      responseModalities: ["AUDIO"],
+      thinkingConfig: { thinkingLevel: "LOW" },
+    };
+  }
+
+  return { responseModalities: ["AUDIO"] };
+}
+
 async function verifyLiveModel(client, model) {
   let session;
   try {
@@ -59,7 +76,7 @@ async function verifyLiveModel(client, model) {
       if (typeof client.live?.connect !== "function") throw new Error("Installed @google/genai SDK does not expose live.connect().");
       session = await connectWithTimeout(() => client.live.connect({
         model: model.apiModelId,
-        config: { responseModalities: ["AUDIO"] },
+        config: getLiveHandshakeConfig(model),
         callbacks: { onmessage() {}, onerror() {}, onclose() {} },
       }), model);
     }
