@@ -1,5 +1,5 @@
-import { createGemini38FlashLiteTtsSetup } from "../../../../../external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-lite-tts/setup.js";
-import { createGemini38FlashTtsSetup } from "../../../../../external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/setup.js";
+import { createGemini38FlashLiteTtsSetup } from "../../../../external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-lite-tts/setup.js";
+import { createGemini38FlashTtsSetup } from "../../../../external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/setup.js";
 
 export const GEMINI_TTS_MODELS = Object.freeze([
   Object.freeze({ id: "gemini-3.8-flash-lite-tts", label: "Gemini 3.8 Flash Lite TTS", setup: createGemini38FlashLiteTtsSetup }),
