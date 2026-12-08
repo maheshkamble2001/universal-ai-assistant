@@ -7,10 +7,15 @@ import {createNotificationRuntime} from "../modules/notifications/infrastructure
 import {createMigrationRouter} from "../modules/databases/api/createMigrationRouter.js";
 import {createDatabaseManagementRouter} from "../modules/databases/api/createDatabaseManagementRouter.js";
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
-import { createPromptProviderSetupRouter } from "../modules/ai/api/createPromptProviderSetupRouter.js";
-import { createMainAIRouter } from "../modules/ai/api/createMainAIRouter.js";
-import { createGeminiTtsRouter } from "../modules/ai/api/createGeminiTtsRouter.js";
-import { createGoogleAIModelRouter } from "../modules/ai/api/createGoogleAIModelRouter.js";
+import {createPromptProviderSetupRouter} from "../modules/ai/api/createPromptProviderSetupRouter.js";
+import {createMainAIRouter} from "../modules/ai/api/createMainAIRouter.js";
+import {createMainAIService} from "../modules/ai/application/createMainAIService.js";
+import {createGeminiTtsRouter} from "../modules/ai/api/createGeminiTtsRouter.js";
+import {createGoogleAIModelRouter} from "../modules/ai/api/createGoogleAIModelRouter.js";
+import {createAIUtilityService} from "../modules/ai-utilities/application/createAIUtilityService.js";
+import {createMainAITaskExecutor} from "../modules/ai-utilities/application/createMainAITaskExecutor.js";
+import {createAdminAIUtilityRouter} from "../modules/ai-utilities/api/createAdminAIUtilityRouter.js";
+import {createChatAIUtilityRouter} from "../modules/ai-utilities/api/createChatAIUtilityRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -55,7 +60,16 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/databases",createDatabaseManagementRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/admin/prompt-ai",createPromptProviderSetupRouter({authenticate:identityRuntime.authenticate}));
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate}));
+
+  // One shared Main AI instance serves both specialized utility systems.
+  // Utilities depend on the task-executor contract, not on a provider SDK.
+  const mainAIService=createMainAIService();
+  const aiUtilityService=createAIUtilityService({
+   taskExecutor:createMainAITaskExecutor({mainAIService}),
+  });
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService}));
+  api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService}));
+  api.use("/chat/ai-utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
   api.use("/ai/tts",createGeminiTtsRouter({authenticate:identityRuntime.authenticate}));
   api.use("/auth",identityRuntime.router);
