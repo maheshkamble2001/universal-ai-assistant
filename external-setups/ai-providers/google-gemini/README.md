@@ -70,3 +70,13 @@ AI Studio project's plan. It does not attempt Live or Lyria sessions; those
 require dedicated realtime/music tests. A model appearing in the model list
 does not guarantee that generation is enabled for the project, so only a
 successful probe is considered runtime-verified.
+
+For Live API and Lyria Realtime session-establishment checks:
+
+```bash
+npm run verify:google-ai-live
+```
+
+This opens and immediately closes each configured realtime session. A successful
+handshake is not a sustained media-streaming, translation-quality, transcription-
+accuracy, or music-output test.
