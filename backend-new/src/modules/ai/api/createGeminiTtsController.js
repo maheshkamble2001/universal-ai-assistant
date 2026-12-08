@@ -17,13 +17,19 @@ export function createGeminiTtsController({ ttsService } = {}) {
           style: req.body?.style,
           signal: req.signal,
         });
-        res.set("Content-Type", result.mimeType || "audio/wav");
-        res.set("Content-Length", String(result.audioBuffer.length));
-        res.set("Content-Disposition", "inline; filename=gemini-tts-audio.wav");
-        res.set("X-AI-Provider", result.providerId);
-        res.set("X-AI-Model", result.model);
-        res.set("X-AI-Voice", result.voiceName);
-        return res.status(200).send(result.audioBuffer);
+        return res.status(200).json({
+          success: true,
+          data: {
+            provider: result.provider,
+            providerId: result.providerId,
+            model: result.model,
+            voiceName: result.voiceName,
+            mimeType: result.mimeType || "audio/wav",
+            audioBase64: result.audioBase64 || result.audioBuffer.toString("base64"),
+            audioBytes: result.audioBuffer.length,
+            usage: result.usage ?? null,
+          },
+        });
       } catch (error) {
         const status = Number(error?.statusCode);
         const safeStatus = status >= 400 && status <= 599 ? status : 502;
