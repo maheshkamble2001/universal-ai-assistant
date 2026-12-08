@@ -7,7 +7,7 @@ export function createPromptOptimizerController({ promptOptimizerService } = {})
         const data = await promptOptimizerService.optimize(req.body ?? {});
         return res.status(200).json({
           success: true,
-          message: data.optimization.mode === "ai" ? "Prompt optimized with Main AI and compacted." : "Local compact prompt generated; Main AI fallback was used.",
+          message: data.optimization.mode === "ai" ? "Prompt optimized with Main AI and compacted." : data.optimization.fallbackReason ? "Main AI was unavailable; local compact prompt fallback was generated." : "Local compact prompt generated.",
           data,
         });
       } catch (error) {
