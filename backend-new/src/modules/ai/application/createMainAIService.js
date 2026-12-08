@@ -75,7 +75,7 @@ export function createMainAIService({
   generateInteraction = generateGoogleGeminiInteraction,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 } = {}) {
-  if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
+  if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {\n    throw new TypeError("promptOptimizerService must expose optimize().");\n  }\n  if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
     throw new TypeError("timeoutMs must be a positive number.");
   }
 
@@ -104,6 +104,31 @@ export function createMainAIService({
       }
       const safeThinkingLevel = ["minimal", "low", "medium", "high"].includes(thinkingLevel) ? thinkingLevel : "low";
 
+      // Every Main AI task passes through prompt compaction before task-model resolution.
+      // Small requests use the local deterministic pass only to avoid spending more
+      // tokens on an optimization call than the task itself would consume.
+      let taskPrompt = prompt;
+      let promptOptimization = null;
+      if (promptOptimizerService) {
+        const optimized = await promptOptimizerService.optimize({
+          task: prompt,
+          language: responseLanguage,
+          maxOutputTokens,
+          useAI: prompt.length >= 300,
+        });
+        taskPrompt = optimized.prompt;
+        promptOptimization = {
+          mode: optimized.optimization?.mode ?? "local-fallback",
+          provider: optimized.optimization?.provider ?? null,
+          model: optimized.optimization?.model ?? null,
+          usage: optimized.optimization?.usage ?? null,
+          fallbackReason: optimized.optimization?.fallbackReason ?? null,
+          sourceEstimatedInputTokens: optimized.metrics?.sourceEstimatedInputTokens ?? null,
+          optimizedEstimatedInputTokens: optimized.metrics?.estimatedInputTokens ?? null,
+        };
+      }
+
+      // Task provider/model resolution deliberately happens after optimization.
       const config = resolveMainAIConfig({ env });
       if (!config.apiKey) {
         throw createMainAIError("Main AI is not configured. Add GEMINI_API_KEY to backend-new environment.", "AI_PROVIDER_NOT_CONFIGURED", 503);
@@ -115,7 +140,7 @@ export function createMainAIService({
       const history = normalizeConversation(conversationMessages)
         .map((item) => `${item.role === "model" ? "Assistant" : "User"}: ${item.parts[0].text}`)
         .join("\n");
-      const input = [LANGUAGE_INSTRUCTIONS[language], history, `User: ${prompt}`].filter(Boolean).join("\n\n");
+      const input = [LANGUAGE_INSTRUCTIONS[language], history, `User: ${taskPrompt}`].filter(Boolean).join("\n\n");
       let timeoutHandle;
       const controller = new AbortController();
 
@@ -147,7 +172,7 @@ export function createMainAIService({
           model: config.model,
           reply,
           interactionId: response.interactionId ?? null,
-          usage: response.usage ?? null,
+          usage: response.usage ?? null,\n          promptOptimization,
         });
       } catch (error) {
         if (error?.statusCode && error?.code) throw error;
