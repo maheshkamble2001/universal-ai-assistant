@@ -4,7 +4,12 @@ Google AI Studio is the single Google model provider for this integration. Confi
 
 ```env
 GEMINI_API_KEY=your_google_ai_studio_api_key
+GEMINI_MODEL=gemini-3.8-flash
 ```
+
+The Main AI uses Gemini 3.8 Flash for lightweight decision-making, planning and task routing. Its model is configurable through `GEMINI_MODEL`; if unset, the application defaults to `gemini-3.8-flash`. The account's current AI Studio quota applies (the supplied project dashboard showed 5 RPM and 20 RPD for Gemini 3.8 Flash), so monitor usage and use a lower-quota-pressure Gemini model only when intentionally configured.
+
+Database INSERT, UPDATE and DELETE operations must be exposed to Main AI only through authenticated, permission-checked backend tools. The model must never receive database credentials or execute raw SQL directly. Sequelize remains the execution layer; use transactions, input validation, scoped permissions and audit logging for mutations. Large jobs should be delegated to backend workers, not another AI provider.
 
 The key is never returned by status endpoints. Do not put it in frontend environment variables or commit it to source control.
 
@@ -12,7 +17,7 @@ The key is never returned by status endpoints. Do not put it in frontend environ
 
 The routes are mounted under the backend API prefix:
 
-- `GET /ai/google-models` — list the 19 requested model entries and their setup status
+- `GET /ai/google-models` — list the requested model entries and their setup status
 - `GET /ai/google-models/:modelKey/status` — one model's safe configuration status
 - `POST /ai/google-models/:modelKey/test` — perform a live provider check for a supported capability
 - `POST /ai/google-models/:modelKey/generate` — text/multimodal generation and robotics requests
@@ -37,5 +42,6 @@ Lyria Realtime has a dedicated music-session adapter (`live.music.connect`) and 
 ## Local tests
 
 ```bash
+npm run test:main-ai
 npm run test:google-ai
 ```
