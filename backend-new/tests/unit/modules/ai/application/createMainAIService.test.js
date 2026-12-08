@@ -34,7 +34,7 @@ test("generates a chat response through the external Gemini Interactions adapter
     responseLanguage: "mr",
   });
   assert.equal(request.model, "gemini-3.8-flash");
-  assert.equal(request.apiKey, "test-key");
+  assert.equal(request.apiKey, "test-key");\n  assert.equal(request.maxOutputTokens, 2048);\n  assert.equal(request.thinkingLevel, "low");
   assert.match(request.input, /Marathi/);
   assert.match(request.input, /Assistant: Hello/);
   assert.equal(request.input.includes("\\n"), false);
@@ -45,6 +45,17 @@ test("generates a chat response through the external Gemini Interactions adapter
   assert.equal(result.reply, "नमस्कार! मी तुमचा Main AI आहे.");
   assert.equal(result.interactionId, "interaction-1");
   assert.equal(result.usage.totalTokens, 18);
+});
+
+test("passes an explicit output token budget and low thinking level to the provider", async () => {
+  let request;
+  const service = createMainAIService({
+    env: { GEMINI_API_KEY: "test-key" },
+    generateInteraction: async (args) => { request = args; return { text: "Short prompt" }; },
+  });
+  await service.generate({ message: "Optimize this prompt", maxOutputTokens: 180, thinkingLevel: "low" });
+  assert.equal(request.maxOutputTokens, 180);
+  assert.equal(request.thinkingLevel, "low");
 });
 
 test("rejects missing API key and invalid message", async () => {
