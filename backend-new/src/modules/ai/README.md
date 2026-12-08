@@ -66,8 +66,10 @@ npm run test:main-ai
 ```
 
 
-## Zero-token Prompt Optimizer
+## AI-powered Prompt Optimizer
 
-The Chat AI utility API also exposes `POST /ai/utilities/optimize-prompt`. It uses a deterministic local prompt compiler and does not call an AI provider, so prompt generation itself consumes no provider tokens. It normalizes whitespace, removes duplicate constraints and acceptance criteria, omits empty sections, preserves the supplied task/context/requirements, and adds concise output rules plus a configurable output-token budget.
+The authenticated Chat AI utility API exposes `POST /ai/utilities/optimize-prompt`. It first compacts and normalizes the supplied task locally (deduplicates repeated constraints, removes blank sections), then asks the shared Main AI task executor to rewrite it as the shortest unambiguous prompt while preserving every requirement. The current Main AI transport uses the configured Gemini model; provider selection remains behind the task-executor boundary so a future model router can replace it without changing this utility.
 
-Request fields: `task` (required), `context`, `constraints` (string array), `acceptanceCriteria` (string array), `outputFormat`, `language`, and `maxOutputTokens` (64–4000). The returned input-token count is a rough characters-divided-by-four estimate, not an exact provider tokenizer count. The optimizer does not guarantee that the downstream model will obey the output budget; provider-side max-output-token settings should also be applied by the model router.
+The optimizer requests a low thinking level and a small provider-side output budget (derived from the compact prompt, capped at 800 tokens). The downstream task's `maxOutputTokens` is also retained in the returned prompt metadata/instructions. If Main AI is unavailable or fails, the service returns the deterministic local compact prompt and records a safe fallback reason. Set `useAI: false` to request local-only optimization.
+
+Request fields: `task` (required), `context`, `constraints` (string array), `acceptanceCriteria` (string array), `outputFormat`, `language`, `maxOutputTokens` (64–4000; downstream response target), and `useAI` (default true). The AI optimization call itself is metered by the configured provider. Returned token counts are provider-reported usage when available; local character/4 estimates are approximate only.
