@@ -5,7 +5,7 @@ import {
 } from "./google-ai-model-catalog.js";
 
 const API_KEY_NAMES = ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"];
-const LIVE_CAPABILITIES = new Set(["live", "live-reasoning", "live-translation", "transcription", "native-audio-dialog"]);
+const LIVE_CAPABILITIES = new Set(["live", "live-reasoning", "live-translation", "transcription", "native-audio-dialog"]);\nconst MUSIC_CAPABILITIES = new Set(["music-generation"]);
 
 function resolveApiKey(env) {
   return API_KEY_NAMES.map((name) => String(env[name] ?? "").trim()).find(Boolean) ?? null;
