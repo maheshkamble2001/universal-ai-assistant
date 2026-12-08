@@ -40,7 +40,7 @@
     "verify:google-ai-live": "node --env-file=.env scripts/verify-google-ai-live.mjs",
     "test:groq-external": "node --test ../external-setups/ai-providers/groq/tests/groqModelSetupFactory.test.js",
     "verify:groq-models": "node --env-file=.env scripts/verify-groq-models.mjs",
-    "test:ai-utilities": "node --test tests/unit/modules/ai-utilities/createAIUtilityService.test.js tests/unit/modules/ai-utilities/createMainAITaskExecutor.test.js"
+    "test:ai-utilities": "node --test tests/unit/modules/ai-utilities/createAIUtilityService.test.js tests/unit/modules/ai-utilities/createMainAITaskExecutor.test.js tests/unit/modules/ai-utilities/createPromptOptimizerService.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
