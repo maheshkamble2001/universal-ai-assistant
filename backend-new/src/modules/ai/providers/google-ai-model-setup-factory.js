@@ -248,7 +248,7 @@ export function createGoogleAIModelSetup(modelKey, {
   }
 
   return Object.freeze({
-    getStatus() { return Object.freeze({ ...config, ready: config.available && config.configured }); },
+    getStatus() { return Object.freeze({ ...config, ready: config.status === "ID_VERIFIED_ENDPOINT_TEST_REQUIRED" && config.configured }); },
     generateContent,
     generateSpeech,
     embedContent,
