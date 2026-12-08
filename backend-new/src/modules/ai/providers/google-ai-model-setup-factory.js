@@ -5,7 +5,14 @@ import {
 } from "./google-ai-model-catalog.js";
 
 const API_KEY_NAMES = ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"];
-const LIVE_CAPABILITIES = new Set(["live", "live-reasoning", "live-translation", "transcription", "native-audio-dialog"]);\nconst MUSIC_CAPABILITIES = new Set(["music-generation"]);
+const LIVE_CAPABILITIES = new Set([
+  "live", "live-reasoning", "live-translation", "transcription", "native-audio-dialog",
+]);
+const MUSIC_CAPABILITIES = new Set(["music-generation"]);
+const CALLABLE_STATUSES = new Set([
+  "ID_VERIFIED_ENDPOINT_TEST_REQUIRED",
+  "ID_VERIFIED_ENDPOINT_ADAPTER_REQUIRED",
+]);
 
 function resolveApiKey(env) {
   return API_KEY_NAMES.map((name) => String(env[name] ?? "").trim()).find(Boolean) ?? null;
@@ -17,6 +24,12 @@ function capabilityError(capability, method) {
   return error;
 }
 
+function createClosedError() {
+  const error = new Error("Provider session is already closed.");
+  error.code = "GOOGLE_AI_LIVE_SESSION_CLOSED";
+  return error;
+}
+
 export function resolveGoogleAIModelConfig(modelKey, { env = process.env } = {}) {
   const model = getGoogleAIModelByKey(modelKey);
   if (!model) {
@@ -24,11 +37,8 @@ export function resolveGoogleAIModelConfig(modelKey, { env = process.env } = {})
     error.code = "GOOGLE_AI_MODEL_UNKNOWN";
     throw error;
   }
-
   const apiKey = resolveApiKey(env);
-  const apiIdVerified = Boolean(model.apiModelId)
-    && model.status === "ID_VERIFIED_ENDPOINT_TEST_REQUIRED";
-
+  const available = Boolean(model.apiModelId) && CALLABLE_STATUSES.has(model.status);
   return Object.freeze({
     providerId: "google-gemini",
     setupId: model.key,
@@ -40,15 +50,11 @@ export function resolveGoogleAIModelConfig(modelKey, { env = process.env } = {})
     configured: Boolean(apiKey),
     apiKeyConfigured: Boolean(apiKey),
     credentialSource: apiKey ? "environment" : null,
-    available: apiIdVerified,
+    available,
     status: model.status,
   });
 }
 
-/**
- * Capability-aware Google AI Studio setup.
- * Secrets are passed to the SDK only and are never returned by getStatus().
- */
 export function createGoogleAIModelSetup(modelKey, {
   env = process.env,
   clientFactory = (apiKey) => new GoogleGenAI({ apiKey }),
@@ -58,9 +64,7 @@ export function createGoogleAIModelSetup(modelKey, {
 
   function getClient() {
     if (!config.available) {
-      const error = new Error(
-        `The API model ID/endpoint for ${config.modelName} is not verified for Google AI Studio; setup is metadata-only.`,
-      );
+      const error = new Error(`The API model ID/endpoint for ${config.modelName} is not verified for Google AI Studio; calls are blocked.`);
       error.code = "GOOGLE_AI_MODEL_NOT_CALLABLE";
       throw error;
     }
@@ -74,16 +78,12 @@ export function createGoogleAIModelSetup(modelKey, {
   }
 
   function assertCapability(allowed, method) {
-    if (!allowed.includes(config.capability)) {
-      throw capabilityError(config.capability, method);
-    }
+    if (!allowed.includes(config.capability)) throw capabilityError(config.capability, method);
   }
 
   async function generateContent({ contents, generationConfig, model: overrideModel } = {}) {
     assertCapability(["generation", "robotics"], "generateContent");
-    if (contents === undefined || contents === null || contents === "") {
-      throw new TypeError("contents must not be empty.");
-    }
+    if (contents === undefined || contents === null || contents === "") throw new TypeError("contents must not be empty.");
     return getClient().models.generateContent({
       model: overrideModel || config.apiModelId,
       contents,
@@ -93,9 +93,7 @@ export function createGoogleAIModelSetup(modelKey, {
 
   async function generateSpeech({ text, voiceName = "Kore", model: overrideModel } = {}) {
     assertCapability(["text-to-speech"], "generateSpeech");
-    if (typeof text !== "string" || !text.trim()) {
-      throw new TypeError("text must be a non-empty string.");
-    }
+    if (typeof text !== "string" || !text.trim()) throw new TypeError("text must be a non-empty string.");
     return getClient().models.generateContent({
       model: overrideModel || config.apiModelId,
       contents: [{ parts: [{ text }] }],
@@ -108,28 +106,106 @@ export function createGoogleAIModelSetup(modelKey, {
 
   async function embedContent({ contents, taskType, outputDimensionality } = {}) {
     assertCapability(["embeddings"], "embedContent");
-    if (contents === undefined || contents === null || contents === "") {
-      throw new TypeError("contents must not be empty.");
-    }
+    if (contents === undefined || contents === null || contents === "") throw new TypeError("contents must not be empty.");
+    const embedConfig = {};
+    if (taskType) embedConfig.taskType = taskType;
+    if (outputDimensionality) embedConfig.outputDimensionality = outputDimensionality;
     return getClient().models.embedContent({
       model: config.apiModelId,
       contents,
-      ...(taskType ? { config: { taskType } } : {}),
-      ...(outputDimensionality ? { config: { taskType, outputDimensionality } } : {}),
+      ...(Object.keys(embedConfig).length ? { config: embedConfig } : {}),
+    });
+  }
+
+  function wrapLiveSession(session) {
+    if (!session || typeof session.close !== "function") throw new TypeError("Google Live API returned an invalid session.");
+    let closed = false;
+    const ensureOpen = () => { if (closed) throw createClosedError(); };
+    return Object.freeze({
+      sendRealtimeInput(input) {
+        ensureOpen();
+        if (typeof session.sendRealtimeInput !== "function") throw new Error("Live session does not support realtime input.");
+        return session.sendRealtimeInput(input);
+      },
+      sendClientContent(input) {
+        ensureOpen();
+        if (typeof session.sendClientContent !== "function") throw new Error("Live session does not support client content.");
+        return session.sendClientContent(input);
+      },
+      sendToolResponse(input) {
+        ensureOpen();
+        if (typeof session.sendToolResponse !== "function") throw new Error("Live session does not support tool responses.");
+        return session.sendToolResponse(input);
+      },
+      async close() {
+        if (closed) return;
+        closed = true;
+        await session.close();
+      },
+      get closed() { return closed; },
     });
   }
 
   async function connectLive({ callbacks = {}, config: liveConfig = {} } = {}) {
     assertCapability([...LIVE_CAPABILITIES], "connectLive");
-    return getClient().live.connect({
+    const live = getClient().live;
+    if (typeof live?.connect !== "function") {
+      const error = new Error("Installed @google/genai SDK does not expose live.connect().");
+      error.code = "GOOGLE_AI_LIVE_SDK_UNSUPPORTED";
+      throw error;
+    }
+    const session = await live.connect({
       model: config.apiModelId,
       config: liveConfig,
       callbacks: {
-        onopen: callbacks.onopen ?? (() => {}),
-        onmessage: callbacks.onmessage ?? (() => {}),
-        onerror: callbacks.onerror ?? (() => {}),
-        onclose: callbacks.onclose ?? (() => {}),
+        onopen: (...args) => callbacks.onopen?.(...args),
+        onmessage: (...args) => callbacks.onmessage?.(...args),
+        onerror: (...args) => callbacks.onerror?.(...args),
+        onclose: (...args) => callbacks.onclose?.(...args),
       },
+    });
+    return wrapLiveSession(session);
+  }
+
+  async function connectMusic({ callbacks = {} } = {}) {
+    assertCapability([...MUSIC_CAPABILITIES], "connectMusic");
+    const music = getClient().live?.music;
+    if (typeof music?.connect !== "function") {
+      const error = new Error("Installed @google/genai SDK does not expose live.music.connect().");
+      error.code = "GOOGLE_AI_MUSIC_SDK_UNSUPPORTED";
+      throw error;
+    }
+    const session = await music.connect({
+      model: config.apiModelId,
+      callbacks: {
+        onopen: (...args) => callbacks.onopen?.(...args),
+        onmessage: (...args) => callbacks.onmessage?.(...args),
+        onerror: (...args) => callbacks.onerror?.(...args),
+        onclose: (...args) => callbacks.onclose?.(...args),
+      },
+    });
+    if (!session) throw new TypeError("Lyria Realtime returned an invalid session.");
+    let closed = false;
+    const ensureOpen = () => { if (closed) throw createClosedError(); };
+    const invoke = (method, value) => {
+      ensureOpen();
+      if (typeof session[method] !== "function") throw new Error(`Lyria Realtime session does not support ${method}().`);
+      return value === undefined ? session[method]() : session[method](value);
+    };
+    return Object.freeze({
+      setWeightedPrompts(value) { return invoke("setWeightedPrompts", value); },
+      setMusicGenerationConfig(value) { return invoke("setMusicGenerationConfig", value); },
+      play() { return invoke("play"); },
+      pause() { return invoke("pause"); },
+      stop() { return invoke("stop"); },
+      resetContext() { return invoke("resetContext"); },
+      async close() {
+        if (closed) return;
+        closed = true;
+        if (typeof session.close === "function") await session.close();
+        else if (typeof session.stop === "function") await session.stop();
+      },
+      get closed() { return closed; },
     });
   }
 
@@ -144,12 +220,8 @@ export function createGoogleAIModelSetup(modelKey, {
       error.code = "GEMINI_API_KEY_MISSING";
       throw error;
     }
-
     if (["generation", "robotics"].includes(config.capability)) {
-      const response = await generateContent({
-        contents: "Reply with exactly GOOGLE_AI_SETUP_OK.",
-        generationConfig: { maxOutputTokens: 24 },
-      });
+      const response = await generateContent({ contents: "Reply with exactly GOOGLE_AI_SETUP_OK.", generationConfig: { maxOutputTokens: 24 } });
       return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, responseReceived: Boolean(response?.text) });
     }
     if (config.capability === "embeddings") {
@@ -163,7 +235,12 @@ export function createGoogleAIModelSetup(modelKey, {
     if (LIVE_CAPABILITIES.has(config.capability)) {
       const session = await connectLive();
       await session.close();
-      return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, responseReceived: true, note: "Live session handshake succeeded; media streaming must be tested by the client." });
+      return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, responseReceived: true, note: "Live session handshake succeeded; media streaming still requires a client." });
+    }
+    if (MUSIC_CAPABILITIES.has(config.capability)) {
+      const session = await connectMusic();
+      await session.close();
+      return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, responseReceived: true, note: "Lyria session handshake succeeded; audio streaming still requires a client." });
     }
     const error = new Error(`No connection test is implemented for capability '${config.capability}'.`);
     error.code = "GOOGLE_AI_CAPABILITY_UNSUPPORTED";
@@ -171,13 +248,12 @@ export function createGoogleAIModelSetup(modelKey, {
   }
 
   return Object.freeze({
-    getStatus() {
-      return Object.freeze({ ...config, ready: config.available && config.configured });
-    },
+    getStatus() { return Object.freeze({ ...config, ready: config.available && config.configured }); },
     generateContent,
     generateSpeech,
     embedContent,
     connectLive,
+    connectMusic,
     testConnection,
   });
 }
