@@ -4,7 +4,7 @@ const MODEL_ID = "gemini-3.8-flash-tts";
 const DEFAULT_VOICE = "Kore";
 const DEFAULT_LOCATION = "global";
 const DEFAULT_TIMEOUT_MS = 90_000;
-const MAX_TEXT_LENGTH = 20_000;
+const MAX_TEXT_LENGTH = 8_000;
 
 function createTtsError(message, code, statusCode, cause) {
   const error = new Error(message, cause ? { cause } : undefined);
