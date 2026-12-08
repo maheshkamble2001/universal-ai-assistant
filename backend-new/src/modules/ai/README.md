@@ -64,3 +64,10 @@ The utility application layer depends on a provider-neutral `taskExecutor.execut
 npm run test:ai-utilities
 npm run test:main-ai
 ```
+
+
+## Zero-token Prompt Optimizer
+
+The Chat AI utility API also exposes `POST /ai/utilities/optimize-prompt`. It uses a deterministic local prompt compiler and does not call an AI provider, so prompt generation itself consumes no provider tokens. It normalizes whitespace, removes duplicate constraints and acceptance criteria, omits empty sections, preserves the supplied task/context/requirements, and adds concise output rules plus a configurable output-token budget.
+
+Request fields: `task` (required), `context`, `constraints` (string array), `acceptanceCriteria` (string array), `outputFormat`, `language`, and `maxOutputTokens` (64–4000). The returned input-token count is a rough characters-divided-by-four estimate, not an exact provider tokenizer count. The optimizer does not guarantee that the downstream model will obey the output budget; provider-side max-output-token settings should also be applied by the model router.
