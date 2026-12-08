@@ -16,6 +16,7 @@ import {createAIUtilityService} from "../modules/ai-utilities/application/create
 import {createMainAITaskExecutor} from "../modules/ai-utilities/application/createMainAITaskExecutor.js";
 import {createAdminAIUtilityRouter} from "../modules/ai-utilities/api/createAdminAIUtilityRouter.js";
 import {createChatAIUtilityRouter} from "../modules/ai-utilities/api/createChatAIUtilityRouter.js";
+import {createPromptOptimizerService} from "../modules/ai-utilities/application/createPromptOptimizerService.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -67,9 +68,10 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const aiUtilityService=createAIUtilityService({
    taskExecutor:createMainAITaskExecutor({mainAIService}),
   });
+  const promptOptimizerService=createPromptOptimizerService();
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
-  api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService}));
+  api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
   api.use("/ai/tts",createGeminiTtsRouter({authenticate:identityRuntime.authenticate}));
   api.use("/auth",identityRuntime.router);
