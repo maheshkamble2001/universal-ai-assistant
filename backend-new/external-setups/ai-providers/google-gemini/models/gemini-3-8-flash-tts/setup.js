@@ -83,6 +83,7 @@ export function createGemini38FlashTtsSetup({
         project: projectId,
         location,
         apiVersion: "v1",
+        httpOptions: { timeout: timeoutMs },
       });
     } catch (cause) {
       throw createTtsError(
