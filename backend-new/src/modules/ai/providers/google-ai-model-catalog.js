@@ -3,4 +3,4 @@ export {
   getGoogleAIModelByKey,
   getGoogleAIModelsByCapability,
   getCallableGoogleAIModels,
-} from "../../../../../../external-setups/ai-providers/google-gemini/catalog/model-catalog.js";
+} from "../../../../../external-setups/ai-providers/google-gemini/catalog/model-catalog.js";
