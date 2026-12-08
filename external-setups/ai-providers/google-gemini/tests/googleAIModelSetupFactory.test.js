@@ -59,7 +59,7 @@ test("each non-Lyria requested model has an independent setup entry point", asyn
     "gemma-4-26b",
     "gemma-4-31b",
     "gemini-3-flash",
-    "gemini-3-6-flash",
+    "gemini-2-5-flash-lite",
     "gemini-2-5-flash-tts",
     "gemini-embedding-2",
     "gemini-4-live",
@@ -92,7 +92,7 @@ test("Lyria Realtime has a separate optional music-generation setup", async () =
 });
 
 test("restricted Gemini 2.5 Flash Lite remains catalogued but cannot be called", async () => {
-  const setup = createGoogleAIModelSetup("gemini-3-6-flash", {
+  const setup = createGoogleAIModelSetup("gemini-2-5-flash-lite", {
     env: { GEMINI_API_KEY: "external-test-secret" },
     GeminiClient: class { constructor() { throw new Error("restricted model must not construct client"); } },
   });
