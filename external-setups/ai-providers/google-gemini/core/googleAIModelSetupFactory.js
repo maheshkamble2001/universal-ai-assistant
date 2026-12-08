@@ -59,6 +59,7 @@ export function createGoogleAIModelSetup(modelKey, {
 } = {}) {
   const config = resolveGoogleAIModelConfig(modelKey, { env });
   let client;
+  let connectionVerified = false;
 
   function getClient() {
     if (!config.available) {
@@ -209,6 +210,11 @@ export function createGoogleAIModelSetup(modelKey, {
     });
   }
 
+  function markConnectionVerified(details) {
+    connectionVerified = true;
+    return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, ...details });
+  }
+
   async function testConnection() {
     if (!config.available) {
       const error = new Error("This model is not enabled for calls until its Google AI Studio API ID and endpoint are verified.");
@@ -222,25 +228,33 @@ export function createGoogleAIModelSetup(modelKey, {
     }
     if (["generation", "robotics"].includes(config.capability)) {
       const response = await generateContent({ contents: "Reply with exactly GOOGLE_AI_SETUP_OK.", generationConfig: { maxOutputTokens: 24 } });
-      return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, responseReceived: Boolean(response?.text) });
+      const responseReceived = Boolean(response?.text || response?.candidates?.length);
+      if (!responseReceived) throw new Error("Google AI generation test returned no response content.");
+      return markConnectionVerified({ responseReceived });
     }
     if (config.capability === "embeddings") {
       const response = await embedContent({ contents: "GOOGLE_AI_SETUP_OK" });
-      return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, responseReceived: Boolean(response?.embeddings?.length) });
+      const responseReceived = Boolean(response?.embeddings?.length || response?.embedding?.values?.length);
+      if (!responseReceived) throw new Error("Google AI embedding test returned no vector.");
+      return markConnectionVerified({ responseReceived });
     }
     if (config.capability === "text-to-speech") {
       const response = await generateSpeech({ text: "Google AI setup test." });
-      return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, responseReceived: Boolean(response?.candidates?.length) });
+      const audioReceived = (response?.candidates ?? [])
+        .flatMap((candidate) => candidate?.content?.parts ?? [])
+        .some((part) => part?.inlineData?.data && String(part.inlineData.mimeType ?? "").startsWith("audio/"));
+      if (!audioReceived) throw new Error("Google AI TTS test returned no audio payload.");
+      return markConnectionVerified({ responseReceived: true, audioReceived: true });
     }
     if (LIVE_CAPABILITIES.has(config.capability)) {
       const session = await connectLive();
       await session.close();
-      return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, responseReceived: true, note: "Live session handshake succeeded; media streaming still requires a client." });
+      return markConnectionVerified({ responseReceived: true, note: "Live session handshake succeeded; media streaming still requires a client." });
     }
     if (MUSIC_CAPABILITIES.has(config.capability)) {
       const session = await connectMusic();
       await session.close();
-      return Object.freeze({ connected: true, providerId: config.providerId, modelKey: config.modelKey, apiModelId: config.apiModelId, responseReceived: true, note: "Lyria session handshake succeeded; audio streaming still requires a client." });
+      return markConnectionVerified({ responseReceived: true, note: "Lyria session handshake succeeded; audio streaming still requires a client." });
     }
     const error = new Error(`No connection test is implemented for capability '${config.capability}'.`);
     error.code = "GOOGLE_AI_CAPABILITY_UNSUPPORTED";
@@ -248,7 +262,16 @@ export function createGoogleAIModelSetup(modelKey, {
   }
 
   return Object.freeze({
-    getStatus() { return Object.freeze({ ...config, ready: false, connectionVerified: false, readinessNote: "Run testConnection() with the configured API key before treating this model as runtime-ready." }); },
+    getStatus() {
+      return Object.freeze({
+        ...config,
+        ready: Boolean(config.available && config.apiKeyConfigured && connectionVerified),
+        connectionVerified,
+        readinessNote: connectionVerified
+          ? "Connection test succeeded for this setup instance."
+          : "Run testConnection() with the configured API key before treating this model as runtime-ready.",
+      });
+    },
     generateContent,
     generateSpeech,
     embedContent,
