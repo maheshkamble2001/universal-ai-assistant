@@ -114,3 +114,59 @@ test("configured credentials do not mark a model runtime-ready before a connecti
   assert.equal(setup.getStatus().ready, false);
   assert.equal(setup.getStatus().connectionVerified, false);
 });
+
+
+test("successful generation connection test marks only that setup instance ready", async () => {
+  class MockGoogleGenAI {
+    constructor() {
+      this.models = {
+        generateContent: async () => ({ text: "GOOGLE_AI_SETUP_OK" }),
+      };
+    }
+  }
+  const setup = createGoogleAIModelSetup("gemini-3-6-flash", {
+    env: { GEMINI_API_KEY: "external-test-secret" },
+    GeminiClient: MockGoogleGenAI,
+  });
+  assert.equal(setup.getStatus().ready, false);
+  const result = await setup.testConnection();
+  assert.equal(result.connected, true);
+  assert.equal(setup.getStatus().connectionVerified, true);
+  assert.equal(setup.getStatus().ready, true);
+});
+
+test("failed connection test never marks a model runtime-ready", async () => {
+  class MockGoogleGenAI {
+    constructor() {
+      this.models = {
+        generateContent: async () => ({ candidates: [] }),
+      };
+    }
+  }
+  const setup = createGoogleAIModelSetup("gemini-3-6-flash", {
+    env: { GEMINI_API_KEY: "external-test-secret" },
+    GeminiClient: MockGoogleGenAI,
+  });
+  await assert.rejects(setup.testConnection(), /no response content/i);
+  assert.equal(setup.getStatus().connectionVerified, false);
+  assert.equal(setup.getStatus().ready, false);
+});
+
+test("TTS connection verification requires an actual audio payload", async () => {
+  class MockGoogleGenAI {
+    constructor() {
+      this.models = {
+        generateContent: async () => ({
+          candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/wav", data: "AQID" } }] } }],
+        }),
+      };
+    }
+  }
+  const setup = createGoogleAIModelSetup("gemini-3-1-flash-tts", {
+    env: { GEMINI_API_KEY: "external-test-secret" },
+    GeminiClient: MockGoogleGenAI,
+  });
+  const result = await setup.testConnection();
+  assert.equal(result.audioReceived, true);
+  assert.equal(setup.getStatus().ready, true);
+});
