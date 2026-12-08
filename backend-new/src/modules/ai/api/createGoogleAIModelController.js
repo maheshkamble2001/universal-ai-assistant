@@ -80,5 +80,42 @@ export function createGoogleAIModelController({ registry } = {}) {
         return sendError(res, error, req);
       }
     },
+
+    async liveHandshake(req, res) {
+      let session;
+      try {
+        const setup = registry.get(req.params.modelKey);
+        if (!setup) return res.status(404).json({ success: false, code: "GOOGLE_AI_MODEL_UNKNOWN", message: "Google AI model was not found." });
+        session = await setup.connectLive({
+          config: req.body?.config ?? {},
+          callbacks: {},
+        });
+        await session.close();
+        return res.status(200).json({
+          success: true,
+          data: { connected: true, sessionClosed: true, note: "Handshake verified. Real-time media streaming requires a persistent client session." },
+        });
+      } catch (error) {
+        try { await session?.close?.(); } catch {}
+        return sendError(res, error, req);
+      }
+    },
+
+    async musicHandshake(req, res) {
+      let session;
+      try {
+        const setup = registry.get(req.params.modelKey);
+        if (!setup) return res.status(404).json({ success: false, code: "GOOGLE_AI_MODEL_UNKNOWN", message: "Google AI model was not found." });
+        session = await setup.connectMusic();
+        await session.close();
+        return res.status(200).json({
+          success: true,
+          data: { connected: true, sessionClosed: true, note: "Lyria Realtime handshake verified. Audio streaming requires a persistent WebSocket session." },
+        });
+      } catch (error) {
+        try { await session?.close?.(); } catch {}
+        return sendError(res, error, req);
+      }
+    },
   });
 }
