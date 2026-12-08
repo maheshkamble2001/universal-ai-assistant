@@ -12,13 +12,13 @@ test("model setup resolves credentials without exposing API keys in status", () 
   assert.equal(JSON.stringify(status).includes("test-secret"), false);
 });
 
-test("unknown/unverified model identifiers are safely metadata-only", async () => {
+test("Lyria Realtime reports unsupported SDK surface without falsely succeeding", async () => {
   const setup = createGoogleAIModelSetup("lyria-realtime", {
     env: { GEMINI_API_KEY: "test-secret" },
-    clientFactory: () => { throw new Error("must not create client"); },
+    clientFactory: () => ({ live: {} }),
   });
-  assert.equal(setup.getStatus().ready, false);
-  await assert.rejects(setup.testConnection(), { code: "GOOGLE_AI_MODEL_NOT_CALLABLE" });
+  assert.equal(setup.getStatus().available, true);
+  await assert.rejects(setup.testConnection(), { code: "GOOGLE_AI_MUSIC_SDK_UNSUPPORTED" });
 });
 
 test("generation setup calls the configured model ID", async () => {
