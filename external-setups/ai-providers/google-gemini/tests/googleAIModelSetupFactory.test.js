@@ -49,3 +49,35 @@ test("external setup blocks unverified model endpoints", async () => {
   // depends on its explicit callable status and endpoint verification.
   assert.equal(typeof setup.getStatus().available, "boolean");
 });
+
+test("each non-Lyria requested model has an independent setup entry point", async () => {
+  const modelKeys = [
+    "gemini-robotics-er-2-preview",
+    "gemini-3-6-flash",
+    "gemini-3-1-flash-lite",
+    "gemini-3-1-flash-tts",
+    "gemma-4-26b",
+    "gemma-4-31b",
+    "gemini-3-flash",
+    "gemini-2-5-flash-lite",
+    "gemini-2-5-flash-tts",
+    "gemini-embedding-2",
+    "gemini-4-live",
+    "gemini-4-live-translate",
+    "gemini-3-8-live",
+    "gemini-3-8-live-extended-thinking",
+    "gemini-3-5-transcribe-live",
+    "gemini-3-5-live-translate",
+    "gemini-3-flash-live",
+    "gemini-2-5-flash-native-audio-dialog",
+  ];
+
+  for (const key of modelKeys) {
+    const module = await import(`../models/${key}/setup.js`);
+    assert.equal(module.GOOGLE_AI_MODEL_KEY, key);
+    assert.equal(typeof module.createSetup, "function");
+    const setup = module.createSetup({ env: {} });
+    assert.equal(setup.getStatus().modelKey, key);
+    assert.equal(setup.getStatus().configured, false);
+  }
+});
