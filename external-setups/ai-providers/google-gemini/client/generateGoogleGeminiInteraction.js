@@ -5,6 +5,8 @@ export async function generateGoogleGeminiInteraction({
   model,
   input,
   signal,
+  maxOutputTokens,
+  thinkingLevel = "low",
   fetchImpl = fetch,
 } = {}) {
   if (!String(apiKey ?? "").trim()) {
@@ -19,13 +21,16 @@ export async function generateGoogleGeminiInteraction({
     throw error;
   }
 
+  const generationConfig = {};
+  if (Number.isInteger(maxOutputTokens)) generationConfig.max_output_tokens = maxOutputTokens;
+  if (["minimal", "low", "medium", "high"].includes(thinkingLevel)) generationConfig.thinking_level = thinkingLevel;
+  const body = { model, input };
+  if (Object.keys(generationConfig).length) body.generation_config = generationConfig;
+
   const response = await fetchImpl(INTERACTIONS_ENDPOINT, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-    },
-    body: JSON.stringify({ model, input }),
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify(body),
     signal,
   });
   const payload = await response.json().catch(() => ({}));
@@ -47,15 +52,10 @@ export async function generateGoogleGeminiInteraction({
 
   if (payload?.status !== "completed" || !text) {
     const error = new Error("Google Gemini interaction did not return a completed text response.");
-    error.code = "GEMINI_EMPTY_INTERACTION";
+    error.code = payload?.status === "incomplete" ? "GEMINI_OUTPUT_TOKEN_LIMIT_REACHED" : "GEMINI_EMPTY_INTERACTION";
     error.status = 502;
     throw error;
   }
 
-  return Object.freeze({
-    text,
-    interactionId: payload.id ?? null,
-    status: payload.status,
-    usage: payload.usage ?? null,
-  });
+  return Object.freeze({ text, interactionId: payload.id ?? null, status: payload.status, usage: payload.usage ?? null });
 }
