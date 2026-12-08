@@ -97,8 +97,8 @@ export function createGemini38FlashLiteTtsSetup({
       });
 
       const request = (async () => {
-        const textPart = { text: text.trim() };
-        if (style?.trim()) textPart.speechMetadata = { style: style.trim() };
+        const spokenPrompt = style?.trim() ? `${style.trim()}\n\n${text.trim()}` : text.trim();
+        const textPart = { text: spokenPrompt };
 
         const response = await fetchImpl(
           `${API_BASE_URL}/models/${MODEL_ID}:generateContent`,
