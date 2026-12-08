@@ -12,7 +12,6 @@ export function resolveGroqCredentials({ env = process.env } = {}) {
   return Object.freeze({
     configured: Boolean(apiKey),
     credentialSource: apiKey ? "GROQ_API_KEY" : null,
-    apiKey,
   });
 }
 
