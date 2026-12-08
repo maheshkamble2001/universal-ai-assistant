@@ -6,7 +6,7 @@ export async function generateGoogleGeminiInteraction({
   input,
   signal,
   maxOutputTokens,
-  thinkingLevel = "low",
+  thinkingLevel,
   fetchImpl = fetch,
 } = {}) {
   if (!String(apiKey ?? "").trim()) {
