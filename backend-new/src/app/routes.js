@@ -65,10 +65,9 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   // One shared Main AI instance serves both specialized utility systems.
   // Utilities depend on the task-executor contract, not on a provider SDK.
   const mainAIService=createMainAIService();
-  const aiUtilityService=createAIUtilityService({
-   taskExecutor:createMainAITaskExecutor({mainAIService}),
-  });
-  const promptOptimizerService=createPromptOptimizerService();
+  const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
+  const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
+  const promptOptimizerService=createPromptOptimizerService({taskExecutor:mainAITaskExecutor,logger});
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,promptOptimizerService}));
