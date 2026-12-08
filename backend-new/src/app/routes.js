@@ -10,6 +10,7 @@ import {createInfrastructureRouter} from "../modules/infrastructure/api/createIn
 import { createPromptProviderSetupRouter } from "../modules/ai/api/createPromptProviderSetupRouter.js";
 import { createMainAIRouter } from "../modules/ai/api/createMainAIRouter.js";
 import { createGeminiTtsRouter } from "../modules/ai/api/createGeminiTtsRouter.js";
+import { createGoogleAIModelRouter } from "../modules/ai/api/createGoogleAIModelRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -55,6 +56,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/admin/prompt-ai",createPromptProviderSetupRouter({authenticate:identityRuntime.authenticate}));
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate}));
+  api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
   api.use("/ai/tts",createGeminiTtsRouter({authenticate:identityRuntime.authenticate}));
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
