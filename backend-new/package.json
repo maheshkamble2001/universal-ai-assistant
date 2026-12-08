@@ -29,7 +29,8 @@
     "test:gemini-embedding-001": "node --test ../external-setups/ai-providers/google-gemini/models/gemini-embedding-001/setup.test.js",
     "test:gemini-4-hydrogen": "node --test external-setups/ai-providers/google-gemini/models/gemini-4-hydrogen/setup.test.js",
     "test:gemini-decision-1": "node --test external-setups/ai-providers/google-gemini/models/gemini-decision-1/setup.test.js",
-    "test:gemini-3-8-flash-tts": "node --test external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/setup.test.js"
+    "test:gemini-3-8-flash-tts": "node --test external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/setup.test.js",
+    "test:gemini-3-8-flash-tts:live": "node external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/live-test.mjs"
   },
   "engines": {
     "node": ">=20.9.0"
