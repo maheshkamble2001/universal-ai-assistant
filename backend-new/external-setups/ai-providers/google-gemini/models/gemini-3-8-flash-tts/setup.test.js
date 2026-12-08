@@ -99,7 +99,7 @@ test("uses Gemini Enterprise GenerateContent and normalizes WAV audio", async ()
   });
 
   assert.deepEqual(clientOptions, {
-    vertexai: true,
+    enterprise: true,
     project: "test-project",
     location: "global",
     apiVersion: "v1",
