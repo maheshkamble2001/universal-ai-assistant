@@ -81,3 +81,12 @@ test("each non-Lyria requested model has an independent setup entry point", asyn
     assert.equal(setup.getStatus().configured, false);
   }
 });
+
+test("Lyria Realtime has a separate optional music-generation setup", async () => {
+  const module = await import("../models/lyria-realtime/setup.js");
+  assert.equal(module.GOOGLE_AI_MODEL_KEY, "lyria-realtime");
+  assert.equal(module.GOOGLE_AI_MODEL_CAPABILITY, "music-generation");
+  const setup = module.createSetup({ env: {} });
+  assert.equal(setup.getStatus().configured, false);
+  assert.equal(setup.getStatus().capability, "music-generation");
+});
