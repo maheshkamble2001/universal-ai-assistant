@@ -22,7 +22,8 @@ export function createGeminiTtsService({
     model.id,
     setups?.[model.id] ?? model.setup({ env }),
   ]));
-  const selectedModel = String(env.GEMINI_TTS_MODEL ?? "").trim() || DEFAULT_GEMINI_TTS_MODEL;
+  const requestedModel = String(env.GEMINI_TTS_MODEL ?? "").trim();
+  const selectedModel = setupMap.has(requestedModel) ? requestedModel : DEFAULT_GEMINI_TTS_MODEL;
 
   function resolveModel(modelId = selectedModel) {
     const model = String(modelId ?? selectedModel).trim();
