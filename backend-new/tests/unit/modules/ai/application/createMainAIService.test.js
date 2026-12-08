@@ -108,7 +108,7 @@ test("uses AI prompt optimization for longer tasks before task-model execution",
       return { text: "Done" };
     },
   });
-  const result = await service.generate({ message: "x".repeat(500) });
+  const result = await service.generate({ message: "x".repeat(1500) });
   assert.deepEqual(order, ["optimizer", "task"]);
   assert.equal(result.promptOptimization.mode, "ai");
   assert.equal(result.promptOptimization.usage.totalTokens, 30);
