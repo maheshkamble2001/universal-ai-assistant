@@ -57,8 +57,8 @@ const definitions = [
     scope: AI_UTILITY_SCOPES.CHAT,
     key: "prompt-optimizer",
     name: "Prompt Optimizer",
-    description: "Generate compact, structured prompts with explicit constraints and output criteria without spending model tokens.",
-    instruction: "Compile the user task into a concise prompt while preserving all requirements, constraints, and acceptance criteria. Remove repetition, not meaning.",
+    description: "Use Main AI to generate precise compact prompts while minimizing token usage and preserving requirements.",
+    instruction: "Use the dedicated Main AI prompt optimizer endpoint to rewrite the task into a concise prompt. Preserve all requirements, constraints, and acceptance criteria; remove repetition, not meaning.",
   },
   {
     scope: AI_UTILITY_SCOPES.CHAT,
