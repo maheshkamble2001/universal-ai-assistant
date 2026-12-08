@@ -62,7 +62,9 @@ export function createGoogleAIModelSetup(modelKey, {
 
   function getClient() {
     if (!config.available) {
-      const error = new Error(`The API model ID/endpoint for ${config.modelName} is not verified for Google AI Studio; calls are blocked.`);
+      const error = new Error(config.status === "RESTRICTED_FOR_NEW_PROJECTS"
+        ? `${config.modelName} is restricted for new Google AI Studio projects. Use the configured replacement model instead.`
+        : `The API model ID/endpoint for ${config.modelName} is not verified for Google AI Studio; calls are blocked.`);
       error.code = "GOOGLE_AI_MODEL_NOT_CALLABLE";
       throw error;
     }
@@ -246,7 +248,7 @@ export function createGoogleAIModelSetup(modelKey, {
   }
 
   return Object.freeze({
-    getStatus() { return Object.freeze({ ...config, ready: config.status === "ID_VERIFIED_ENDPOINT_TEST_REQUIRED" && config.configured }); },
+    getStatus() { return Object.freeze({ ...config, ready: false, connectionVerified: false, readinessNote: "Run testConnection() with the configured API key before treating this model as runtime-ready." }); },
     generateContent,
     generateSpeech,
     embedContent,
