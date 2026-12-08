@@ -33,7 +33,8 @@
     "test:gemini-3-8-flash-tts:live": "node --env-file=.env external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/live-test.mjs",
     "test:gemini-3-8-flash-lite-tts": "node --test external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-lite-tts/setup.test.js",
     "test:gemini-tts": "node --test tests/unit/modules/ai/application/createGeminiTtsService.test.js tests/unit/modules/ai/api/createGeminiTtsController.test.js external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-lite-tts/setup.test.js external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/setup.test.js",
-    "test:google-ai": "node --test src/modules/ai/providers/google-ai-model-setup-factory.test.js src/modules/ai/application/googleAIModelRegistry.test.js src/modules/ai/api/createGoogleAIModelController.test.js"
+    "test:google-ai": "node --test src/modules/ai/providers/google-ai-model-setup-factory.test.js src/modules/ai/application/googleAIModelRegistry.test.js src/modules/ai/api/createGoogleAIModelController.test.js ../external-setups/ai-providers/google-gemini/tests/googleAIModelSetupFactory.test.js",
+    "test:google-ai-external": "node --test ../external-setups/ai-providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
