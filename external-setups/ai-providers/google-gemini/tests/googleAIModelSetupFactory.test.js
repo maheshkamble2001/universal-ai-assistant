@@ -90,3 +90,27 @@ test("Lyria Realtime has a separate optional music-generation setup", async () =
   assert.equal(setup.getStatus().configured, false);
   assert.equal(setup.getStatus().capability, "music-generation");
 });
+
+test("restricted Gemini 2.5 Flash Lite remains catalogued but cannot be called", async () => {
+  const setup = createGoogleAIModelSetup("gemini-2-5-flash-lite", {
+    env: { GEMINI_API_KEY: "external-test-secret" },
+    GeminiClient: class { constructor() { throw new Error("restricted model must not construct client"); } },
+  });
+  assert.equal(setup.getStatus().available, false);
+  assert.equal(setup.getStatus().ready, false);
+  assert.equal(setup.getStatus().status, "RESTRICTED_FOR_NEW_PROJECTS");
+  await assert.rejects(
+    setup.generateContent({ contents: "hello" }),
+    (error) => error.code === "GOOGLE_AI_MODEL_NOT_CALLABLE",
+  );
+});
+
+test("configured credentials do not mark a model runtime-ready before a connection test", () => {
+  const setup = createGoogleAIModelSetup("gemini-3-6-flash", {
+    env: { GEMINI_API_KEY: "external-test-secret" },
+    GeminiClient: class {},
+  });
+  assert.equal(setup.getStatus().configured, true);
+  assert.equal(setup.getStatus().ready, false);
+  assert.equal(setup.getStatus().connectionVerified, false);
+});
