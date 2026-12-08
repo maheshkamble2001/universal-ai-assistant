@@ -114,7 +114,7 @@ export function createMainAIService({
           task: prompt,
           language: responseLanguage,
           maxOutputTokens,
-          useAI: prompt.length >= 300,
+          useAI: prompt.length >= 300,\n          compactOnly: prompt.length < 300,
         });
         taskPrompt = optimized.prompt;
         promptOptimization = {
