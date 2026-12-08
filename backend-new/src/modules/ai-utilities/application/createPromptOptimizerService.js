@@ -88,7 +88,7 @@ export function createPromptOptimizerService({ taskExecutor = null, logger = nul
           const result = await taskExecutor.execute({
             prompt: aiInstruction,
             responseLanguage: normalizedLanguage,
-            maxOutputTokens: Math.min(800, Math.max(64, Math.ceil(beforeTokens * 0.5))),
+            maxOutputTokens: Math.min(256, Math.max(64, Math.ceil(beforeTokens * 0.35))),
             thinkingLevel: "low",
           });
           const candidate = typeof result?.reply === "string" ? result.reply.trim() : "";
