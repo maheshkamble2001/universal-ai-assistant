@@ -74,8 +74,12 @@ export function createMainAIService({
   env = process.env,
   generateInteraction = generateGoogleGeminiInteraction,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  promptOptimizerService = null,
 } = {}) {
-  if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {\n    throw new TypeError("promptOptimizerService must expose optimize().");\n  }\n  if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
+  if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {
+    throw new TypeError("promptOptimizerService must expose optimize().");
+  }
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
     throw new TypeError("timeoutMs must be a positive number.");
   }
 
