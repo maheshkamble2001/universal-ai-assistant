@@ -2,23 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMainAIService, resolveMainAIConfig } from "../../../../../src/modules/ai/application/createMainAIService.js";
 
-test("resolves shared Gemini key and default model without exposing secrets", () => {
+test("resolves shared Gemini key and defaults Main AI to Gemini 3.8 Flash without exposing secrets", () => {
   const env = { GEMINI_API_KEY: "unit-test-secret" };
   const config = resolveMainAIConfig({ env });
-  assert.equal(config.model, "gemini-3.5-flash-lite");
+  assert.equal(config.model, "gemini-3.8-flash");
   assert.equal(config.apiKeyConfigured, true);
   const status = createMainAIService({ env }).getStatus();
+  assert.equal(status.model, "gemini-3.8-flash");
   assert.equal(status.configured, true);
   assert.equal(JSON.stringify(status).includes("unit-test-secret"), false);
 });
 
-test("supports shared Google key alias and central model setting", () => {
-  const config = resolveMainAIConfig({ env: { GOOGLE_API_KEY: "shared-key", GEMINI_MODEL: "gemini-2.5-flash" } });
-  assert.equal(config.model, "gemini-2.5-flash");
+test("supports shared Google key alias and explicit model override", () => {
+  const config = resolveMainAIConfig({ env: { GOOGLE_API_KEY: "shared-key", GEMINI_MODEL: "gemini-3.5-flash-lite" } });
+  assert.equal(config.model, "gemini-3.5-flash-lite");
   assert.equal(config.apiKeyConfigured, true);
 });
 
-test("generates a chat response through the external Gemini Interactions adapter", async () => {
+test("generates a chat response through the external Gemini Interactions adapter using the upgraded model", async () => {
   let request;
   const service = createMainAIService({
     env: { GEMINI_API_KEY: "test-key" },
@@ -32,12 +33,13 @@ test("generates a chat response through the external Gemini Interactions adapter
     conversationMessages: [{ role: "user", content: "Hi" }, { role: "assistant", content: "Hello" }],
     responseLanguage: "mr",
   });
-  assert.equal(request.model, "gemini-3.5-flash-lite");
+  assert.equal(request.model, "gemini-3.8-flash");
   assert.equal(request.apiKey, "test-key");
   assert.match(request.input, /Marathi/);
   assert.match(request.input, /Assistant: Hello/);
   assert.match(request.input, /User: नमस्कार/);
   assert.equal(result.provider, "Google Gemini");
+  assert.equal(result.model, "gemini-3.8-flash");
   assert.equal(result.reply, "नमस्कार! मी तुमचा Main AI आहे.");
   assert.equal(result.interactionId, "interaction-1");
   assert.equal(result.usage.totalTokens, 18);
