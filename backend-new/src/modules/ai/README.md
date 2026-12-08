@@ -18,6 +18,8 @@ The routes are mounted under the backend API prefix:
 - `POST /ai/google-models/:modelKey/generate` — text/multimodal generation and robotics requests
 - `POST /ai/google-models/:modelKey/speech` — text-to-speech requests
 - `POST /ai/google-models/:modelKey/embeddings` — embedding requests
+- `POST /ai/google-models/:modelKey/live/handshake` — validate and close a Live API session
+- `POST /ai/google-models/:modelKey/music/handshake` — validate and close a Lyria Realtime session
 
 All routes require the existing authentication middleware. Request/response transport encryption remains controlled by the existing central encryption configuration.
 
@@ -30,7 +32,7 @@ Catalogue states are deliberately distinct:
 - `VERIFY_API_ID`: exact API model ID is not confirmed; calls are blocked.
 - `NOT_AVAILABLE_IN_GEMINI_DEVELOPER_API`: the requested product is not currently exposed as this Gemini Developer API capability.
 
-The requested Lyria Realtime and Gemini 4 Live names remain unavailable/unverified in this catalogue and are not falsely reported as ready. A display entry is not proof of API access.
+Lyria Realtime has a dedicated music-session adapter (`live.music.connect`) and Gemini Live models use the Live session adapter (`live.connect`). These are session-handshake endpoints only; they do not proxy persistent media streaming. A display entry is not proof of account access, so each provider still needs a real credential-backed test.
 
 ## Local tests
 
