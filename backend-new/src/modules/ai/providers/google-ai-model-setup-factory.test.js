@@ -97,3 +97,79 @@ test("missing key is reported without constructing the SDK client", async () => 
     code: "GEMINI_API_KEY_MISSING",
   });
 });
+
+
+test("Live session wrapper forwards realtime input and closes idempotently", async () => {
+  const calls = [];
+  const setup = createGoogleAIModelSetup("gemini-3-8-live", {
+    env: { GEMINI_API_KEY: "test-secret" },
+    clientFactory: () => ({
+      live: {
+        connect: async (options) => {
+          assert.equal(options.model, "gemini-3.8-live");
+          return {
+            sendRealtimeInput: (input) => calls.push(["input", input]),
+            sendClientContent: (input) => calls.push(["content", input]),
+            sendToolResponse: (input) => calls.push(["tool", input]),
+            close: async () => calls.push(["close"]),
+          };
+        },
+      },
+    }),
+  });
+  const session = await setup.connectLive();
+  session.sendRealtimeInput({ audio: "frame" });
+  session.sendClientContent({ turns: [] });
+  await session.close();
+  await session.close();
+  assert.deepEqual(calls, [["input", { audio: "frame" }], ["content", { turns: [] }], ["close"]]);
+  assert.equal(session.closed, true);
+  assert.throws(() => session.sendRealtimeInput({}), { code: "GOOGLE_AI_LIVE_SESSION_CLOSED" });
+});
+
+test("Lyria music session exposes music controls and closes idempotently", async () => {
+  const calls = [];
+  const setup = createGoogleAIModelSetup("lyria-realtime", {
+    env: { GEMINI_API_KEY: "test-secret" },
+    clientFactory: () => ({
+      live: {
+        music: {
+          connect: async (options) => {
+            assert.equal(options.model, "lyria-realtime-exp");
+            return {
+              setWeightedPrompts: (value) => calls.push(["prompts", value]),
+              setMusicGenerationConfig: (value) => calls.push(["config", value]),
+              play: () => calls.push(["play"]),
+              pause: () => calls.push(["pause"]),
+              stop: () => calls.push(["stop"]),
+              resetContext: () => calls.push(["reset"]),
+              close: async () => calls.push(["close"]),
+            };
+          },
+        },
+      },
+    }),
+  });
+  const session = await setup.connectMusic();
+  session.setWeightedPrompts([{ text: "ambient", weight: 1 }]);
+  session.setMusicGenerationConfig({ bpm: 100 });
+  session.play();
+  session.pause();
+  session.stop();
+  session.resetContext();
+  await session.close();
+  await session.close();
+  assert.deepEqual(calls.map(([name]) => name), ["prompts", "config", "play", "pause", "stop", "reset", "close"]);
+  assert.equal(session.closed, true);
+  assert.throws(() => session.play(), { code: "GOOGLE_AI_LIVE_SESSION_CLOSED" });
+});
+
+test("Live and music capabilities cannot be used through ordinary generation", async () => {
+  const setup = createGoogleAIModelSetup("gemini-3-8-live", {
+    env: { GEMINI_API_KEY: "test-secret" },
+    clientFactory: () => { throw new Error("must not create client"); },
+  });
+  await assert.rejects(setup.generateContent({ contents: "hello" }), {
+    code: "GOOGLE_AI_CAPABILITY_MISMATCH",
+  });
+});
