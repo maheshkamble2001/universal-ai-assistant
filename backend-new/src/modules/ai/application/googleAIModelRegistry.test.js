@@ -20,5 +20,5 @@ test("registry status distinguishes configured from callable", () => {
   const item = registry.list().find((entry) => entry.key === "lyria-realtime");
   assert.equal(item.configured, true);
   assert.equal(item.ready, false);
-  assert.equal(item.status, "NOT_AVAILABLE_IN_GEMINI_DEVELOPER_API");
+  assert.equal(item.status, "ID_VERIFIED_ENDPOINT_ADAPTER_REQUIRED");
 });
