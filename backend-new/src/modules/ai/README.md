@@ -1,6 +1,6 @@
-# Google AI Studio model integration
+# AI provider integration and Main AI utilities
 
-Google AI Studio is the single Google model provider for this integration. Configure one server-side key:
+Google Gemini is one provider adapter in the project, not the project's only supported provider. The current first Main AI transport adapter uses Gemini while the Admin AI Utility and Chat AI Utility call a provider-independent task-executor contract. Dynamic multi-provider registration, capability-based model selection, provider routing, and evaluator workflows are the next orchestration phase and are not yet complete. Configure the current Gemini adapter with a server-side key:
 
 ```env
 GEMINI_API_KEY=your_google_ai_studio_api_key
@@ -44,4 +44,23 @@ Lyria Realtime has a dedicated music-session adapter (`live.music.connect`) and 
 ```bash
 npm run test:main-ai
 npm run test:google-ai
+```
+
+
+## Separate AI utility systems
+
+The backend exposes two separately scoped utility systems:
+
+- `/admin/ai-utilities` — Master Admin only. Project analysis, development planning, code review, architecture/security review, provider/model planning, and technical research.
+- `/chat/ai-utilities` — authenticated Chat AI utility surface. Intent understanding, task planning, research assistance, answer review, and knowledge assistance.
+
+Both systems share the Main AI task-executor adapter today, but have separate catalogs, prompts, API scopes, and authorization boundaries. The Admin utility requires the Master Admin claim; Chat utilities require a valid authenticated session. Admin execution emits structured operational log events without logging prompts or secrets.
+
+The utility application layer depends on a provider-neutral `taskExecutor.execute(...)` contract. When the dynamic provider/model router is implemented, it can replace the current Main AI adapter without changing either utility catalog or its authorization rules.
+
+## Utility tests
+
+```bash
+npm run test:ai-utilities
+npm run test:main-ai
 ```
