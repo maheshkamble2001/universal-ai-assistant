@@ -75,8 +75,8 @@ test("sends GenerateContent TTS request and normalizes audio output", async () =
   assert.equal(requestUrl, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent");
   assert.equal(requestOptions.method, "POST");
   assert.equal(requestOptions.headers["x-goog-api-key"], "test-key");
-  assert.equal(body.contents[0].parts[0].text, "Hello from Universal AI Assistant.");
-  assert.deepEqual(body.contents[0].parts[0].speechMetadata, { style: "calm and friendly" });
+  assert.equal(body.contents[0].parts[0].text, "calm and friendly\\n\\nHello from Universal AI Assistant.");
+  assert.equal("speechMetadata" in body.contents[0].parts[0], false);
   assert.deepEqual(body.generationConfig.responseModalities, ["AUDIO"]);
   assert.deepEqual(body.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig, { voiceName: "Kore" });
   assert.equal(result.model, GEMINI_3_8_FLASH_LITE_TTS_MODEL_ID);
