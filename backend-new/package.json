@@ -30,7 +30,9 @@
     "test:gemini-4-hydrogen": "node --test external-setups/ai-providers/google-gemini/models/gemini-4-hydrogen/setup.test.js",
     "test:gemini-decision-1": "node --test external-setups/ai-providers/google-gemini/models/gemini-decision-1/setup.test.js",
     "test:gemini-3-8-flash-tts": "node --test external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/setup.test.js",
-    "test:gemini-3-8-flash-tts:live": "node --env-file=.env external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/live-test.mjs"
+    "test:gemini-3-8-flash-tts:live": "node --env-file=.env external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/live-test.mjs",
+    "test:gemini-3-8-flash-lite-tts": "node --test external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-lite-tts/setup.test.js",
+    "test:gemini-tts": "node --test tests/unit/modules/ai/application/createGeminiTtsService.test.js tests/unit/modules/ai/api/createGeminiTtsController.test.js external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-lite-tts/setup.test.js external-setups/ai-providers/google-gemini/models/gemini-3-8-flash-tts/setup.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
