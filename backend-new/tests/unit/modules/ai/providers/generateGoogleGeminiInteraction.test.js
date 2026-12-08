@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateGoogleGeminiInteraction } from "../../../../../external-setups/ai-providers/google-gemini/client/generateGoogleGeminiInteraction.js";
+import { generateGoogleGeminiInteraction } from "../../../../../../external-setups/ai-providers/google-gemini/client/generateGoogleGeminiInteraction.js";
 
 test("sends provider-side output token and low-thinking limits", async () => {
   let request;
