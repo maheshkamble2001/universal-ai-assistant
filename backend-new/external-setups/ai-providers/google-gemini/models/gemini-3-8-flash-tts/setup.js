@@ -40,23 +40,23 @@ function extractAudio(payload) {
   };
 }
 
-function mapProviderError(statusCode, providerStatus) {
+function mapProviderError(statusCode) {
   if (statusCode === 401) {
-    return ["Gemini API authentication failed. Check the configured AI Studio API key.", providerStatus || "GEMINI_API_UNAUTHENTICATED"];
+    return ["Gemini API authentication failed. Check the configured AI Studio API key.", "GEMINI_API_UNAUTHENTICATED"];
   }
   if (statusCode === 403) {
-    return ["Gemini API rejected this key or its access to the requested model.", providerStatus || "GEMINI_API_PERMISSION_DENIED"];
+    return ["Gemini API rejected this key or its access to the requested model.", "GEMINI_API_PERMISSION_DENIED"];
   }
   if (statusCode === 404) {
-    return ["Gemini TTS model or API endpoint was not found for this API key.", providerStatus || "GEMINI_TTS_MODEL_NOT_FOUND"];
+    return ["Gemini TTS model or API endpoint was not found for this API key.", "GEMINI_TTS_MODEL_NOT_FOUND"];
   }
   if (statusCode === 429) {
-    return ["Gemini TTS quota or rate limit was exceeded.", providerStatus || "GEMINI_TTS_RATE_LIMITED"];
+    return ["Gemini TTS quota or rate limit was exceeded.", "GEMINI_TTS_RATE_LIMITED"];
   }
   if (statusCode >= 500) {
-    return ["Google Gemini TTS service returned a server error.", providerStatus || "GEMINI_TTS_SERVER_ERROR"];
+    return ["Google Gemini TTS service returned a server error.", "GEMINI_TTS_SERVER_ERROR"];
   }
-  return ["Gemini TTS request was rejected. Check the request configuration and model access.", providerStatus || "GEMINI_TTS_REQUEST_FAILED"];
+  return ["Gemini TTS request was rejected. Check the request configuration and model access.", "GEMINI_TTS_REQUEST_FAILED"];
 }
 
 export const GEMINI_3_8_FLASH_TTS_MODEL_ID = MODEL_ID;
@@ -155,10 +155,7 @@ export function createGemini38FlashTtsSetup({
 
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
-          const [message, code] = mapProviderError(
-            response.status,
-            payload?.error?.status,
-          );
+          const [message, code] = mapProviderError(response.status);
           throw createTtsError(message, code, response.status);
         }
 
