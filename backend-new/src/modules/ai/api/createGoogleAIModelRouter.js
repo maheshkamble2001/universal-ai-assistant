@@ -11,6 +11,6 @@ export function createGoogleAIModelRouter({ authenticate, registry = createGoogl
   router.post("/:modelKey/test", authenticate, controller.test);
   router.post("/:modelKey/generate", authenticate, controller.generate);
   router.post("/:modelKey/speech", authenticate, controller.speech);
-  router.post("/:modelKey/embeddings", authenticate, controller.embeddings);
+  router.post("/:modelKey/embeddings", authenticate, controller.embeddings);\n  router.post("/:modelKey/live/handshake", authenticate, controller.liveHandshake);\n  router.post("/:modelKey/music/handshake", authenticate, controller.musicHandshake);
   return router;
 }
