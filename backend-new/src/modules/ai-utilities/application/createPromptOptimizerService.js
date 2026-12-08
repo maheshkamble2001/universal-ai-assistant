@@ -1,4 +1,4 @@
-const LIMITS = Object.freeze({ task: 6000, context: 10000, listItem: 1000, listCount: 12, maxOutputTokens: 4000 });
+const LIMITS = Object.freeze({ task: 20000, context: 10000, listItem: 1000, listCount: 12, maxOutputTokens: 4000 });
 
 function promptError(message, code, statusCode = 400) {
   return Object.assign(new Error(message), { code, statusCode });
@@ -90,11 +90,15 @@ export function createPromptOptimizerService({ taskExecutor = null, logger = nul
           });
           const candidate = typeof result?.reply === "string" ? result.reply.trim() : "";
           if (!candidate) throw promptError("Main AI returned an empty optimized prompt.", "PROMPT_OPTIMIZER_AI_EMPTY", 502);
-          optimizedPrompt = candidate;
-          mode = "ai";
-          provider = result.provider ?? null;
-          model = result.model ?? null;
-          usage = result.usage ?? null;
+          if (candidate.length < localPrompt.length) {
+            optimizedPrompt = candidate;
+            mode = "ai";
+            provider = result.provider ?? null;
+            model = result.model ?? null;
+            usage = result.usage ?? null;
+          } else {
+            fallbackReason = "AI_DID_NOT_COMPRESS_PROMPT";
+          }
         } catch (error) {
           fallbackReason = error?.code || "AI_OPTIMIZATION_FAILED";
           logger?.warn?.("prompt_optimizer.ai_fallback", { code: fallbackReason });
