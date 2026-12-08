@@ -9,7 +9,7 @@ import {createDatabaseManagementRouter} from "../modules/databases/api/createDat
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
 import {createPromptProviderSetupRouter} from "../modules/ai/api/createPromptProviderSetupRouter.js";
 import {createMainAIRouter} from "../modules/ai/api/createMainAIRouter.js";
-import {createMainAIService} from "../modules/ai/application/createMainAIService.js";
+import {createMainAIService} from "../modules/ai/application/createMainAIService.js";\nimport {createGeminiPromptOptimizerExecutor} from "../modules/ai/application/createGeminiPromptOptimizerExecutor.js";
 import {createGeminiTtsRouter} from "../modules/ai/api/createGeminiTtsRouter.js";
 import {createGoogleAIModelRouter} from "../modules/ai/api/createGoogleAIModelRouter.js";
 import {createAIUtilityService} from "../modules/ai-utilities/application/createAIUtilityService.js";
@@ -64,10 +64,13 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
 
   // One shared Main AI instance serves both specialized utility systems.
   // Utilities depend on the task-executor contract, not on a provider SDK.
-  const mainAIService=createMainAIService();
+  // Prompt optimization uses a dedicated lightweight executor, never Main AI itself,
+  // so it cannot recurse and always runs before the task model is resolved.
+  const promptOptimizerExecutor=createGeminiPromptOptimizerExecutor({logger});
+  const promptOptimizerService=createPromptOptimizerService({taskExecutor:promptOptimizerExecutor,logger});
+  const mainAIService=createMainAIService({promptOptimizerService});
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
-  const promptOptimizerService=createPromptOptimizerService({taskExecutor:mainAITaskExecutor,logger});
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,promptOptimizerService}));
