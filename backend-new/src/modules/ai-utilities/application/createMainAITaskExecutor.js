@@ -1,8 +1,5 @@
 /**
- * Adapter boundary between the utility systems and Main AI.
- * Utility services depend on this contract, not on a specific provider SDK.
- * The underlying Main AI provider can later be replaced by the dynamic model router
- * without changing Admin or Chat utility behavior.
+ * Provider-independent adapter between utility services and Main AI.
  */
 export function createMainAITaskExecutor({ mainAIService } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
@@ -10,11 +7,13 @@ export function createMainAITaskExecutor({ mainAIService } = {}) {
   }
 
   return Object.freeze({
-    async execute({ prompt, conversationMessages = [], responseLanguage = "auto" } = {}) {
+    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low" } = {}) {
       const result = await mainAIService.generate({
         message: prompt,
         conversationMessages,
         responseLanguage,
+        maxOutputTokens,
+        thinkingLevel,
       });
       return {
         reply: result.reply,
