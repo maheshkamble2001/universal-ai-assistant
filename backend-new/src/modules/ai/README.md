@@ -66,6 +66,12 @@ npm run test:main-ai
 ```
 
 
+## Main AI pre-routing Prompt Optimizer
+
+Every production Main AI task passes through the Prompt Optimizer before the task provider/model configuration is resolved. The optimizer first normalizes/compacts the task locally. Very short tasks stay local-only to avoid spending more tokens on an optimization call than the task itself; longer tasks use a dedicated low-thinking Gemini optimizer executor. Configure its model independently with `GEMINI_PROMPT_OPTIMIZER_MODEL` (defaults to `gemini-3.8-flash`). The optimized task is then passed to Main AI's task execution path. The optimizer executor calls the provider adapter directly and never calls Main AI, preventing recursion.
+
+The optimizer's provider usage is returned under `data.promptOptimization.usage` alongside the normal task model usage. If AI optimization fails or cannot shorten the structured prompt, the deterministic local prompt is retained. The current task provider resolver is still Gemini-backed; this ordering creates the pre-routing boundary for a future multi-provider/model selector but does not itself implement dynamic model selection.
+
 ## AI-powered Prompt Optimizer
 
 The authenticated Chat AI utility API exposes `POST /ai/utilities/optimize-prompt`. It first compacts and normalizes the supplied task locally (deduplicates repeated constraints, removes blank sections), then asks the shared Main AI task executor to rewrite it as the shortest unambiguous prompt while preserving every requirement. The current Main AI transport uses the configured Gemini model; provider selection remains behind the task-executor boundary so a future model router can replace it without changing this utility.
