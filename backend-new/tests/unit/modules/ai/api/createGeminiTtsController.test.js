@@ -6,18 +6,19 @@ function responseRecorder() {
   return { statusCode: null, body: null, headers: {}, status(code) { this.statusCode = code; return this; }, set(name, value) { this.headers[name] = value; return this; }, send(body) { this.body = body; return this; }, json(body) { this.body = body; return this; } };
 }
 
-test("returns generated audio with model metadata headers", async () => {
+test("returns generated audio as JSON for encrypted API transport", async () => {
   const controller = createGeminiTtsController({ ttsService: {
     getStatus: () => ({}),
-    generateSpeech: async ({ model }) => ({ providerId: "google-gemini", model: model || "gemini-3.8-flash-lite-tts", voiceName: "Kore", mimeType: "audio/wav", audioBuffer: Buffer.from("wav") }),
+    generateSpeech: async ({ model }) => ({ provider: "Google Gemini", providerId: "google-gemini", model: model || "gemini-3.8-flash-lite-tts", voiceName: "Kore", mimeType: "audio/wav", audioBuffer: Buffer.from("wav"), audioBase64: Buffer.from("wav").toString("base64") }),
     testConnection: async () => ({ connected: true }),
   }});
   const res = responseRecorder();
   await controller.synthesize({ body: { text: "Hello", model: "gemini-3.8-flash-lite-tts" } }, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.headers["Content-Type"], "audio/wav");
-  assert.equal(res.headers["X-AI-Model"], "gemini-3.8-flash-lite-tts");
-  assert.equal(res.body.toString(), "wav");
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.data.mimeType, "audio/wav");
+  assert.equal(res.body.data.model, "gemini-3.8-flash-lite-tts");
+  assert.equal(Buffer.from(res.body.data.audioBase64, "base64").toString(), "wav");
 });
 
 test("returns structured safe errors", async () => {
