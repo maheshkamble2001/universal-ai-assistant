@@ -119,7 +119,21 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       const key = String(modelKey ?? "").trim();
       const provider = providerMap.get(id);
       if (!provider || !key) return null;
-      const setup = provider.modelRegistry.get(key);
+      let setup;
+      try {
+        setup = provider.modelRegistry.get(key);
+      } catch (error) {
+        return Object.freeze({
+          success: false,
+          providerId: id,
+          modelKey: key,
+          code: String(error?.code || "PROVIDER_SETUP_FAILED").slice(0, 100),
+          statusCode: Number(error?.status ?? error?.statusCode) || null,
+          latencyMs: 0,
+          testedAt: new Date().toISOString(),
+          message: String(error?.message ?? "Provider setup could not be initialized.").slice(0, 300),
+        });
+      }
       if (!setup) return null;
       if (typeof setup.testConnection !== "function") {
         return Object.freeze({
