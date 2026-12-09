@@ -20,6 +20,8 @@ export default function ProviderHealthPanel() {
   const [healthSummary, setHealthSummary] = useState(null);
   const [healthSummaryLoading, setHealthSummaryLoading] = useState(true);
   const [healthSummaryError, setHealthSummaryError] = useState("");
+  const [usageSummary, setUsageSummary] = useState(null);
+  const [usageSummaryLoading, setUsageSummaryLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -65,6 +67,25 @@ export default function ProviderHealthPanel() {
       setHealthSummaryError(err.message || "Health summary is unavailable.");
     } finally {
       setHealthSummaryLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/admin/provider-management/models/usage-summary?days=30")
+      .then((response) => { if (active && response?.success) setUsageSummary(response.data || null); })
+      .catch(() => {})
+      .finally(() => { if (active) setUsageSummaryLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function refreshUsageSummary() {
+    setUsageSummaryLoading(true);
+    try {
+      const response = await apiRequest("/admin/provider-management/models/usage-summary?days=30");
+      if (response?.success) setUsageSummary(response.data || null);
+    } finally {
+      setUsageSummaryLoading(false);
     }
   }
 
@@ -193,6 +214,19 @@ export default function ProviderHealthPanel() {
           {healthSummary.execution?.lastRun && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[["Models checked", healthSummary.execution.lastRun.tested], ["Succeeded", healthSummary.execution.lastRun.succeeded], ["Failed", healthSummary.execution.lastRun.failed], ["Skipped", healthSummary.execution.lastRun.skipped]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/40 p-2"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-semibold tabular-nums">{value}</p></div>)}
           </div>}
+        </div>
+        <div className="rounded-lg border border-border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><p className="text-sm font-semibold">Provider usage telemetry</p><p className="text-xs text-muted-foreground">Last 30 days · usage reported by provider responses</p></div>
+            <button type="button" onClick={refreshUsageSummary} disabled={usageSummaryLoading} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium disabled:opacity-50">{usageSummaryLoading ? "Refreshing…" : "Refresh usage"}</button>
+          </div>
+          {!usageSummary?.available ? <p className="mt-3 text-xs text-amber-700">Usage telemetry is unavailable until Redis is connected. Provider API requests will continue normally.</p> : <>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[["Requests", usageSummary.totals?.requests ?? 0], ["Succeeded", usageSummary.totals?.succeeded ?? 0], ["Failed", usageSummary.totals?.failed ?? 0], ["Rate limited", usageSummary.totals?.rateLimited ?? 0], ["Input tokens", usageSummary.totals?.inputTokens ?? 0], ["Output tokens", usageSummary.totals?.outputTokens ?? 0], ["Avg latency", usageSummary.totals?.averageLatencyMs == null ? "—" : usageSummary.totals.averageLatencyMs + " ms"]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/40 p-2"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-semibold tabular-nums">{Number.isFinite(value) ? Number(value).toLocaleString() : value}</p></div>)}
+            </div>
+            {usageSummary.providers?.length > 0 && <div className="mt-3 space-y-2">{usageSummary.providers.map((provider) => <div key={provider.providerId} className="rounded-lg bg-muted/30 p-2"><p className="text-sm font-medium">{provider.providerId}</p><p className="text-xs text-muted-foreground">{provider.requests} requests · {provider.succeeded} succeeded · {provider.failed} failed · {provider.rateLimited} rate limited</p>{provider.models?.map((model) => <p key={model.modelKey} className="mt-1 text-xs text-muted-foreground">{model.modelKey}: {model.inputTokens.toLocaleString()} input / {model.outputTokens.toLocaleString()} output tokens · avg {model.averageLatencyMs == null ? "—" : model.averageLatencyMs + " ms"}</p>)}</div>)}</div>}
+            <p className="mt-2 text-xs text-muted-foreground">Token counts are shown only when the provider returns usage metadata. This is not a billing estimate or remaining quota.</p>
+          </>}
         </div>
         {healthSummary.providers?.length > 0 ? <div className="divide-y divide-border">{healthSummary.providers.map((provider) => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><div><p className="font-medium">{provider.name}</p><p className="text-xs text-muted-foreground">{provider.models} enabled models · {provider.healthy} healthy · {provider.unhealthy} unhealthy · {provider.untested} untested</p></div><span className={provider.status === "HEALTHY" ? "text-emerald-700" : provider.status === "UNHEALTHY" ? "text-red-700" : "text-amber-700"}>{provider.status.replaceAll("_", " ")}</span></div>)}</div> : <p className="text-sm text-muted-foreground">No active providers are configured.</p>}
       </div>}
