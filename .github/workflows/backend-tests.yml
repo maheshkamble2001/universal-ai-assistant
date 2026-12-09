@@ -48,9 +48,10 @@ jobs:
         working-directory: backend-new
         run: npm ci
 
-      - name: Run Main AI and utility unit tests
+      - name: Run Main AI, provider registry and utility unit tests
         working-directory: backend-new
         run: |
           npm run test:main-ai
           npm run test:ai-utilities
           npm run test:ai-provider-utilities
+          npm run test:ai-provider-registry
