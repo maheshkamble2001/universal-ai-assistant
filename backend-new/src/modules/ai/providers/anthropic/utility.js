@@ -1,6 +1,5 @@
 import { ANTHROPIC_MODEL_CATALOG } from "./catalog/model-catalog.js";
-import { createProviderModelRegistry, resolveFirstConfiguredEnv, normalizeProviderError } from "../shared/providerUtilities.js";
-import { withProviderTimeout } from "../shared/providerUtilities.js";
+import { createProviderModelRegistry, resolveFirstConfiguredEnv, normalizeProviderError, withProviderTimeout } from "../shared/providerUtilities.js";
 
 export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic.com/v1/" } = {}) {
   async function request(path, payload, { signal } = {}) {
@@ -18,7 +17,7 @@ export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic
   return Object.freeze({
     listModels: () => request("models"),
     generate: ({ model, messages, maxTokens = 1024, thinking, effort, signal }) => {
-      const system = messages.filter((item) => item.role === "system").map((item) => item.content).join("\\n");
+      const system = messages.filter((item) => item.role === "system").map((item) => item.content).join("\n");
       const conversation = messages.filter((item) => item.role !== "system");
       return request("messages", { model, max_tokens: maxTokens, ...(system ? { system } : {}), messages: conversation, ...(thinking ? { thinking } : {}), ...(effort ? { output_config: { effort } } : {}) }, { signal });
     },
