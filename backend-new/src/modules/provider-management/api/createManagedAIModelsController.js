@@ -70,7 +70,7 @@ function validText(value, max, field) {
   return result;
 }
 
-export function createManagedAIModelsController({ models, auditLogger = null, auditModel = null, getHealthExecutionStatus = null, usageTelemetry = null, runtimeMapping = null } = {}) {
+export function createManagedAIModelsController({ models, auditLogger = null, auditModel = null, getHealthExecutionStatus = null, usageTelemetry = null, runtimeMapping = null, quotaService = null } = {}) {
   if (!models?.AIProvider || !models?.AIModel || !models?.AIModelTestLog) {
     throw new TypeError("Managed AI model database models are required.");
   }
@@ -215,6 +215,14 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
         });
       }
       const data = await runtimeMapping.getSummary();
+      return res.status(200).json({ success: true, data });
+    },
+
+    async getQuotaSummary(_req, res) {
+      if (!quotaService || typeof quotaService.getSummary !== "function") {
+        return res.status(503).json({ success: false, code: "PROVIDER_QUOTA_UNAVAILABLE", message: "Provider quota monitoring is temporarily unavailable." });
+      }
+      const data = await quotaService.getSummary();
       return res.status(200).json({ success: true, data });
     },
 
