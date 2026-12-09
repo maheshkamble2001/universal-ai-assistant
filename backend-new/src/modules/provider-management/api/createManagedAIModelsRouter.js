@@ -8,6 +8,8 @@ export function createManagedAIModelsRouter({ authenticate, models } = {}) {
   const controller = createManagedAIModelsController({ models });
   router.use(authenticate, createMasterAdminMiddleware());
   router.get("/providers", controller.listProviders);
+  router.post("/providers", controller.createProvider);
+  router.patch("/providers/:providerId", controller.updateProvider);
   router.get("/", controller.listModels);
   router.post("/", controller.createModel);
   router.patch("/:modelId", controller.updateModel);
