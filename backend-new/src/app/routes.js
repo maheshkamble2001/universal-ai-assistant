@@ -33,6 +33,7 @@ import {createPromptOptimizerService} from "../modules/ai-utilities/application/
 import {createProviderHealthMonitor} from "../modules/provider-management/application/createProviderHealthMonitor.js";
 import {createProviderUsageTelemetry} from "../modules/provider-management/application/createProviderUsageTelemetry.js";
 import {createProviderUsageTrackedRegistry} from "../modules/ai/application/createProviderUsageTrackedRegistry.js";
+import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/application/createChatAIDynamicTaskExecutor.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -195,9 +196,11 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator});
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
+  const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,enabled:config.chatAIDynamicModelSelection});
+  const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor});
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
-  api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,promptOptimizerService}));
+  api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
   api.use("/ai/tts",createGeminiTtsRouter({authenticate:identityRuntime.authenticate}));
   api.use("/auth",identityRuntime.router);
