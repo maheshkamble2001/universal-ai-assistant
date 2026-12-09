@@ -33,7 +33,9 @@ function parseGeneratedJson(reply) {
   const raw = String(reply ?? "").trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/i, "");
   const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
   if (start < 0 || end <= start) throw Object.assign(new Error("AI returned an invalid provider proposal. No records were saved."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" });
-  let value;\n  try { value = JSON.parse(raw.slice(start, end + 1)); }\n  catch { throw Object.assign(new Error("AI returned malformed JSON. No records were saved."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" }); }
+  let value;
+  try { value = JSON.parse(raw.slice(start, end + 1)); }
+  catch { throw Object.assign(new Error("AI returned malformed JSON. No records were saved."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" }); }
   if (!Array.isArray(value.providers)) throw Object.assign(new Error("AI response must contain a providers array."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" });
   return value.providers.slice(0, MAX_GENERATED).map((item) => normalizeProvider(item));
 }
