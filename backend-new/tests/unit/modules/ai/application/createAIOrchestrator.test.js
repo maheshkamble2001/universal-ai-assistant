@@ -52,6 +52,8 @@ test("auto mode classifies coding tasks and falls back to the next provider", as
   assert.deepEqual(calls, ["deepseek", "anthropic"]);
   assert.equal(result.routing.selectedProvider, "anthropic");
   assert.equal(result.routing.fallbackUsed, true);
+  assert.equal(result.routing.failures[0].providerId, "deepseek");
+  assert.equal(result.routing.failures[0].code, "RATE_LIMITED");
 });
 
 test("all mode executes one eligible model per provider and synthesizes successful responses", async () => {
