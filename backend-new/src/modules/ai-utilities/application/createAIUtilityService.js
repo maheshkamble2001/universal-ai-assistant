@@ -92,6 +92,7 @@ export function createAIUtilityService({ taskExecutor } = {}) {
           provider: result.provider ?? null,
           model: result.model ?? null,
           usage: result.usage ?? null,
+          ...(result.routing ? { routing: result.routing } : {}),
         },
       };
     },
