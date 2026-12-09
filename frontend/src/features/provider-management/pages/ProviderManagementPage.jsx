@@ -5,6 +5,7 @@ import PageHeader from "../../../components/common/PageHeader";
 import { apiRequest } from "../../../lib/apiClient";
 import ProviderModelsPanel from "../components/ProviderModelsPanel";
 import ProviderIntegrationPanel from "../components/ProviderIntegrationPanel";
+import ProviderHealthPanel from "../components/ProviderHealthPanel";
 
 const sections = [
   { id: "providers", label: "Providers", description: "Browse and manually add provider records." },
@@ -200,7 +201,7 @@ export default function ProviderManagementPage() {
 
       {active === "integration" && <ProviderIntegrationPanel />}
 
-      {active === "operations" && <section className="space-y-4 rounded-2xl border border-border bg-card p-5"><div><h2 className="font-semibold">Testing & Health</h2><p className="text-sm text-muted-foreground">Connection, authentication and model response tests must pass before activation.</p></div><div className="grid gap-3 sm:grid-cols-3">{[["Connection Test","Verify provider API reachability."],["Model Test","Verify a model can return a valid response."],["Health Monitor","Track latency, availability, errors and quota."]].map(([title,desc]) => <div key={title} className="rounded-xl border border-border p-4"><h3 className="font-medium">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{desc}</p><span className="mt-3 inline-flex text-xs text-muted-foreground">Implementation pending</span></div>)}</div><p className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">Activation is a separate protected action. Discovery or adding a provider does not make it available to runtime users.</p></section>}
+      {active === "operations" && <ProviderHealthPanel />}
     </AdminPageContainer>
   );
 }
