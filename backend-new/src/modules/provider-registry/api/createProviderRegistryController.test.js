@@ -69,3 +69,33 @@ test("manual provider creation stores a review-only registry record", async () =
   assert.equal(savedProviders[0].created_by, 7);
   assert.equal(savedProviders[0].lifecycle_status, "REVIEW");
 });
+
+test("provider list supports search, provider type filters and bounded pagination", async () => {
+  const { controller, savedProviders } = setup();
+  for (const [name, slug, provider_type] of [
+    ["Alpha AI", "alpha-ai", "cloud"],
+    ["Beta Local", "beta-local", "local"],
+    ["Gamma AI", "gamma-ai", "cloud"],
+  ]) {
+    savedProviders.push(row({ id: slug, owner_user_id: null, name, slug, provider_type, lifecycle_status: "REVIEW" }));
+  }
+  const res = response();
+  await controller.list({ query: { search: "ai", providerType: "cloud", page: "2", limit: "1" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.meta.total, 2);
+  assert.equal(res.body.meta.page, 2);
+  assert.equal(res.body.meta.limit, 1);
+  assert.equal(res.body.meta.pages, 2);
+  assert.equal(res.body.data.length, 1);
+  assert.equal(res.body.data[0].slug, "gamma-ai");
+});
+
+test("manual provider creation rejects duplicate slugs with conflict", async () => {
+  const { controller, savedProviders } = setup();
+  savedProviders.push(row({ id: "existing", owner_user_id: null, slug: "taken", name: "Existing", lifecycle_status: "REVIEW" }));
+  const res = response();
+  await controller.create({ auth: { userId: 7 }, body: { name: "Taken Provider", slug: "taken" } }, res);
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.code, "PROVIDER_SLUG_ALREADY_EXISTS");
+  assert.equal(savedProviders.length, 1);
+});
