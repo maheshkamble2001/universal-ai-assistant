@@ -9,20 +9,23 @@ export function createAIProviderRegistryController({ registry, managedModels = n
   }
 
   return Object.freeze({
-    listProviders(_req, res) {
-      return res.status(200).json({
-        success: true,
-        data: registry.listProviders(),
-      });
+    async listProviders(_req, res) {
+      const data = typeof registry.listProvidersWithCredentialStatus === "function"
+        ? await registry.listProvidersWithCredentialStatus()
+        : registry.listProviders();
+      return res.status(200).json({ success: true, data });
     },
 
-    listModels(req, res) {
-      const data = registry.listModels({
+    async listModels(req, res) {
+      const filters = {
         providerId: req.query?.providerId,
         capability: req.query?.capability,
         modality: req.query?.modality,
         configuredOnly: parseBoolean(req.query?.configuredOnly),
-      });
+      };
+      const data = typeof registry.listModelsWithCredentialStatus === "function"
+        ? await registry.listModelsWithCredentialStatus(filters)
+        : registry.listModels(filters);
       return res.status(200).json({ success: true, data });
     },
 
