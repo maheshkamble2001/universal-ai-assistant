@@ -188,6 +188,70 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       }
     },
 
+    async executeModel(providerId, modelKey, input = {}) {
+      const id = String(providerId ?? "").trim().toLowerCase();
+      const key = String(modelKey ?? "").trim();
+      const provider = providerMap.get(id);
+      if (!provider || !key) throw registryError("The requested AI provider/model is not registered.", "AI_MODEL_NOT_FOUND");
+      const setup = provider.modelRegistry.get(key);
+      if (!setup) throw registryError("The requested AI provider/model is not registered.", "AI_MODEL_NOT_FOUND");
+      const model = readModels(provider).find((entry) => entry.key === key);
+      if (!model || !["chat-completion", "reasoning", "generation"].includes(model.capability)) {
+        throw registryError("The selected model does not support text generation.", "AI_MODEL_CAPABILITY_UNSUPPORTED");
+      }
+      const messages = Array.isArray(input.messages) ? input.messages : [];
+      if (!messages.length) throw registryError("At least one conversation message is required.", "AI_MESSAGES_REQUIRED");
+      const maxTokens = Number.isInteger(input.maxOutputTokens) ? input.maxOutputTokens : 2048;
+      let response;
+      if (typeof setup.generate === "function") {
+        response = await setup.generate({
+          messages,
+          maxTokens,
+          maxOutputTokens: maxTokens,
+          thinking: id === "anthropic" ? { type: "adaptive" } : undefined,
+          effort: input.thinkingLevel || "medium",
+          signal: input.signal,
+        });
+      } else if (id === "google-gemini" && typeof setup.generateContent === "function") {
+        const systemInstruction = messages.filter((item) => item.role === "system").map((item) => item.content).join("\n");
+        const contents = messages.filter((item) => item.role !== "system").map((item) => ({
+          role: item.role === "assistant" ? "model" : "user",
+          parts: [{ text: String(item.content ?? "") }],
+        }));
+        response = await setup.generateContent({
+          contents,
+          generationConfig: {
+            maxOutputTokens: maxTokens,
+            ...(systemInstruction ? { systemInstruction } : {}),
+          },
+        });
+      } else if (typeof setup.generateContent === "function") {
+        response = await setup.generateContent({ messages, max_completion_tokens: maxTokens, max_tokens: maxTokens });
+      } else {
+        throw registryError("The selected provider adapter does not expose text generation.", "AI_MODEL_EXECUTION_UNSUPPORTED");
+      }
+
+      const reply = typeof response?.text === "string" ? response.text.trim()
+        : typeof response?.output_text === "string" ? response.output_text.trim()
+          : typeof response?.choices?.[0]?.message?.content === "string" ? response.choices[0].message.content.trim()
+            : Array.isArray(response?.content) ? response.content.filter((block) => block?.type === "text").map((block) => block.text).join("\n").trim()
+              : "";
+      if (!reply) throw registryError("The provider returned an empty text response.", "AI_EMPTY_RESPONSE");
+      const sourceUsage = response?.usage ?? response?.usageMetadata ?? null;
+      return Object.freeze({
+        providerId: id,
+        provider: provider.name,
+        modelKey: key,
+        model: model.modelId,
+        reply,
+        usage: sourceUsage ? Object.freeze({
+          inputTokens: sourceUsage.input_tokens ?? sourceUsage.prompt_tokens ?? sourceUsage.promptTokenCount ?? null,
+          outputTokens: sourceUsage.output_tokens ?? sourceUsage.completion_tokens ?? sourceUsage.candidatesTokenCount ?? null,
+          totalTokens: sourceUsage.total_tokens ?? sourceUsage.totalTokenCount ?? null,
+        }) : null,
+      });
+    },
+
     getModel(providerId, modelKey) {
       const id = String(providerId ?? "").trim().toLowerCase();
       const key = String(modelKey ?? "").trim();
