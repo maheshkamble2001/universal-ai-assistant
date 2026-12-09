@@ -11,7 +11,12 @@ function setup() {
   const records = [modelRecord()];
   const providers = [{ id: 2, name: "Anthropic", slug: "anthropic", toJSON() { return { id: this.id, name: this.name, slug: this.slug }; } }];
   const models = {
-    AIProvider: { findByPk: async (id) => providers.find((p) => p.id === id) || null, findAll: async () => providers },
+    AIProvider: {
+      findByPk: async (id) => providers.find((p) => p.id === id) || null,
+      findAll: async () => providers,
+      findOne: async ({ where }) => providers.find((p) => p.slug === where.slug) || null,
+      create: async (data) => { const item = { id: 3, ...data, encrypted_api_key: "ciphertext", encryption_iv: "iv", encryption_auth_tag: "tag", toJSON() { return { ...this }; } }; providers.push(item); return item; },
+    },
     AIModel: {
       findByPk: async (id) => records.find((m) => m.id === id) || null,
       findOne: async ({ where }) => records.find((m) => m.provider_id === where.provider_id && m.model_key === where.model_key) || null,
@@ -54,4 +59,21 @@ test("enables/disables a model without deleting it", async () => {
   await controller.setModelEnabled({ params: { modelId: "4" }, body: { enabled: true } }, response);
   assert.equal(records[0].is_enabled, 1);
   assert.equal(response.body.data.enabled, true);
+});
+
+test("creates provider records disabled and never returns encrypted credential columns", async () => {
+  const { controller } = setup(); const response = res();
+  await controller.createProvider({ body: { name: "Anthropic", slug: "anthropic", baseUrl: "https://api.anthropic.com/v1/" }, user: { id: 1 } }, response);
+  assert.equal(response.statusCode, 201);
+  assert.equal(response.body.data.is_enabled, 0);
+  assert.equal("encrypted_api_key" in response.body.data, false);
+  assert.equal("encryption_iv" in response.body.data, false);
+});
+
+test("redacts sensitive nested keys from persisted model configuration responses", async () => {
+  const { controller, records } = setup();
+  records[0].configuration_json = JSON.stringify({ temperature: 0.2, nested: { apiKey: "secret-value" } });
+  const response = res();
+  await controller.listModels({ query: {} }, response);
+  assert.equal(response.body.data[0].configuration.nested.apiKey, "[REDACTED]");
 });
