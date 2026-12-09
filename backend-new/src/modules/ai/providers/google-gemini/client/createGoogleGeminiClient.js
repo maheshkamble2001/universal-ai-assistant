@@ -12,8 +12,8 @@ export function resolveGoogleGeminiApiKey({ env = process.env } = {}) {
 
 /**
  * SDK-neutral factory: the backend injects its installed GoogleGenAI client.
- * This keeps the shared external-setups package independent of backend
- * node_modules and lets it be reused by other runtimes.
+ * This keeps provider setup logic decoupled from SDK construction and allows
+ * the AI application layer to control client lifecycle and configuration.
  */
 export function createGoogleGeminiClient({ apiKey, GeminiClient } = {}) {
   const resolvedKey = String(apiKey ?? "").trim();
