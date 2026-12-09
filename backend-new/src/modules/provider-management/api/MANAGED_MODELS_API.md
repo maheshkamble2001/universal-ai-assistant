@@ -17,6 +17,8 @@ The Sequelize registration in `infrastructure/registerAIModelManagementModels.js
 | GET | `/providers` | List persisted providers without credential columns |
 | POST | `/providers` | Create a disabled provider record |
 | PATCH | `/providers/:providerId` | Update provider metadata |
+| PATCH | `/providers/:providerId/enabled` | Activate/deactivate a provider (requires an enabled model with a successful latest test) |
+| GET | `/providers/:providerId/activation-history` | Read the latest provider activation/deactivation audit events from Supabase `audit_logs` |
 | GET | `/` | List persisted models with pagination and filters |
 | POST | `/` | Create a model (disabled by default) |
 | PATCH | `/:modelId` | Update model metadata/configuration |
@@ -37,6 +39,6 @@ List query parameters: `providerId`, `enabled=true|false`, `search`, `page` and 
 - Provider connection tests persist a safe summary to `ai_model_test_logs` when a matching managed provider/model record exists. Provider testing remains available if optional history persistence is unavailable.
 - Runtime adapter catalogue entries are separate from persisted managed model records.
 
-## Known boundary
+## Activation audit behavior\n\nActivation changes are written to the existing Supabase `audit_logs` table with `entity_type=AI_PROVIDER`. The event stores actor ID, provider ID, action, previous/new enabled state and timestamp; credentials are never included. Activation fails closed if Supabase audit storage is unavailable, and the provider enabled flag is rolled back if the audit insert fails. The Sequelize model registration does not run `sync` or alter the existing table.\n\n## Known boundary
 
 The `search` filter currently reads the provider/status-matched rows and filters them in application memory before pagination. If the catalogue grows substantially, move this filter and count to SQL while retaining the same response contract.
