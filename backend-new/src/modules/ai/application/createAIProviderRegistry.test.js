@@ -114,3 +114,21 @@ test("provider registry returns a normalized test failure without throwing", asy
   assert.equal(result.code, "API_KEY_MISSING");
   assert.equal(result.message, "API key missing");
 });
+
+
+test("provider registry reports missing credentials when adapter setup cannot initialize", async () => {
+  const registry = createAIProviderRegistry({
+    providers: [{
+      id: "groq",
+      name: "Groq",
+      modelRegistry: {
+        list: () => [{ key: "llama", capability: "chat" }],
+        get: () => { const error = new Error("GROQ_API_KEY is not configured."); error.code = "GROQ_API_KEY_MISSING"; throw error; },
+      },
+    }],
+  });
+  const result = await registry.testModel("groq", "llama");
+  assert.equal(result.success, false);
+  assert.equal(result.code, "GROQ_API_KEY_MISSING");
+  assert.match(result.message, /not configured/);
+});
