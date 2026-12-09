@@ -1,11 +1,11 @@
 import {
   createGoogleGeminiModelRegistry,
   resolveGoogleGeminiCredentials,
-} from "../../../../../external-setups/ai-providers/google-gemini/utility.js";
+} from "../providers/google-gemini/utility.js";
 import {
   createGroqModelRegistry,
   resolveGroqCredentials,
-} from "../../../../../external-setups/ai-providers/groq/utility.js";
+} from "../providers/groq/utility.js";
 import { createAIProviderRegistry } from "../application/createAIProviderRegistry.js";
 
 /**
