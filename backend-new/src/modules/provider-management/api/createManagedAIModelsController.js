@@ -140,6 +140,18 @@ export function createManagedAIModelsController({ models } = {}) {
       return res.status(200).json({ success: true, data: serializeProvider(provider) });
     },
 
+    async setProviderEnabled(req, res) {
+      const provider = await findProvider(req.params.providerId);
+      if (typeof req.body?.enabled !== "boolean") {
+        throw Object.assign(new Error("enabled must be a boolean."), { status: 400, code: "INVALID_ENABLED_VALUE" });
+      }
+      await provider.update({
+        is_enabled: req.body.enabled ? 1 : 0,
+        updated_at: new Date().toISOString(),
+      });
+      return res.status(200).json({ success: true, data: serializeProvider(provider) });
+    },
+
     async listModels(req, res) {
       const page = Math.max(1, Number.parseInt(req.query?.page, 10) || 1);
       const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 20));
