@@ -8,7 +8,7 @@ import {
   encryptJsonPayload,
 } from "./cryptoPrimitives.js";
 
-globalThis.crypto = webcrypto;
+Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
 
 async function createKey() {
   return crypto.subtle.generateKey(
