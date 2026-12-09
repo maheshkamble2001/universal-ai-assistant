@@ -41,6 +41,8 @@ export function createGroqModelRegistry({ env = process.env, client, GroqClient,
   return createProviderModelRegistry({
     providerId: "groq",
     catalog: GROQ_MODEL_CATALOG,
-    createSetup: (modelKey) => createGroqModelSetup(modelKey, { client, getClient }),
+    createSetup: (modelKey) => credentialResolver
+      ? createGroqModelSetup(modelKey, { client, getClient })
+      : createGroqModelSetup(modelKey, { client: getClient() }),
   });
 }
