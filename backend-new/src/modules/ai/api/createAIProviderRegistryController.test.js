@@ -21,15 +21,15 @@ function createRegistry() {
   };
 }
 
-test("provider controller lists providers and forwards model filters", () => {
+test("provider controller lists providers and forwards model filters", async () => {
   const controller = createAIProviderRegistryController({ registry: createRegistry() });
   const providersResponse = response();
-  controller.listProviders({}, providersResponse);
+  await controller.listProviders({}, providersResponse);
   assert.equal(providersResponse.statusCode, 200);
   assert.equal(providersResponse.body.data[0].id, "google-gemini");
 
   const modelsResponse = response();
-  controller.listModels({ query: { providerId: "google-gemini", capability: "generation", modality: "text", configuredOnly: "true" } }, modelsResponse);
+  await controller.listModels({ query: { providerId: "google-gemini", capability: "generation", modality: "text", configuredOnly: "true" } }, modelsResponse);
   assert.equal(modelsResponse.statusCode, 200);
   assert.deepEqual(modelsResponse.body.data[0].filters, {
     providerId: "google-gemini",
