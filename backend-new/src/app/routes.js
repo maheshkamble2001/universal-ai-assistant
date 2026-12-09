@@ -100,7 +100,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    const providerRegistryRouter=createProviderRegistryRouter({
     authenticate:identityRuntime.authenticate,
     models:providerModels,
-    mainAIService:createMainAIService()
+    mainAIService:createMainAIService({credentialResolver})
    });
    api.use("/provider-registry",providerRegistryRouter);
   } catch(error) {
@@ -118,7 +118,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   // so it cannot recurse and always runs before the task model is resolved.
   const promptOptimizerExecutor=createGeminiPromptOptimizerExecutor({logger});
   const promptOptimizerService=createPromptOptimizerService({taskExecutor:promptOptimizerExecutor,logger});
-  const mainAIService=createMainAIService({promptOptimizerService});
+  const mainAIService=createMainAIService({promptOptimizerService,credentialResolver});
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService}));
