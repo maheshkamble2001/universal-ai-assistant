@@ -77,3 +77,25 @@ test("redacts sensitive nested keys from persisted model configuration responses
   await controller.listModels({ query: {} }, response);
   assert.equal(response.body.data[0].configuration.nested.apiKey, "[REDACTED]");
 });
+
+
+test("Master Admin provider activation updates only the enabled flag", async () => {
+  const updates = [];
+  const provider = {
+    id: 17, name: "DeepSeek", slug: "deepseek", is_enabled: 0,
+    update: async (changes) => { updates.push(changes); Object.assign(provider, changes); },
+    toJSON() { return { id: this.id, name: this.name, slug: this.slug, is_enabled: this.is_enabled }; },
+  };
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { findByPk: async (id) => id === 17 ? provider : null },
+      AIModel: {},
+      AIModelTestLog: {},
+    },
+  });
+  const res = response();
+  await controller.setProviderEnabled({ params: { providerId: "17" }, body: { enabled: true } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.is_enabled, 1);
+  assert.deepEqual(updates, [{ is_enabled: 1, updated_at: updates[0].updated_at }]);
+});
