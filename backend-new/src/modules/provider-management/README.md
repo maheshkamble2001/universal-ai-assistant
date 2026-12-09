@@ -54,3 +54,13 @@ Credential encryption uses the server-only 32-byte `ENCRYPTION_KEY` (64 hex char
 The provider registry now resolves encrypted managed credentials at first use for Google Gemini, Groq, OpenAI, DeepSeek, Anthropic, and NVIDIA NIM. A stored database credential takes precedence over the corresponding environment variable; environment variables remain a compatibility fallback when no database credential is stored. Decryption failures are surfaced rather than silently falling back to a different key. Most provider adapters cache keys only in their in-process client instance after successful resolution; those adapters require a backend restart after rotation. Anthropic's adapter re-resolves its credential and refreshes its client when the key changes, so Main AI Claude Haiku 5.5 picks up rotations on the next request without a restart.
 
 Main AI Claude Haiku 5.5 now uses the same managed credential resolver. The encrypted `anthropic` provider credential takes precedence; `ANTHROPIC_API_KEY` remains the compatibility fallback. The Main AI status endpoint resolves and reports only the credential source (`database` or the environment variable name), never the key. If a stored credential cannot be decrypted, Main AI fails closed and does not fall back to an environment key. Credential presence shown by the generic provider catalogue may still reflect environment metadata; the dedicated credential status endpoint is authoritative for managed credentials.
+
+
+### Provider and model activation for AI routing
+
+Provider activation is controlled by the Master Admin-only endpoint:
+
+- `PATCH /api/v1/admin/provider-management/models/providers/:providerId/enabled`
+- Body: `{ "enabled": true }` or `{ "enabled": false }`
+
+A model must also be enabled through `PATCH /api/v1/admin/provider-management/models/:modelId/enabled`. Automatic AI routing accepts a provider/model only when the provider is enabled, the model is enabled, and its latest connection test status is `passed`. Newly created provider/model records remain disabled by default. The Main AI's pinned Claude route remains independent of supporting-provider activation.
