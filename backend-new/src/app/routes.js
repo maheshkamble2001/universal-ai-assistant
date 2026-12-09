@@ -86,7 +86,28 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   }
   const credentialResolver=managedModels ? createProviderCredentialResolver({AIProvider:managedModels.AIProvider,encryptionKey:config.encryptionKey}) : null;
   const aiProviderRegistry=createDefaultAIProviderRegistry({credentialResolver});
-  const aiOrchestrator=createAIOrchestrator({registry:aiProviderRegistry});
+  const resolveEligibleAIModels=async()=>{
+   if(!managedModels)return [];
+   try{
+    const providers=await managedModels.AIProvider.findAll({where:{is_enabled:1},attributes:["id","slug"]});
+    if(!providers.length)return [];
+    const providerIds=providers.map(item=>item.id);
+    const slugById=new Map(providers.map(item=>[Number(item.id),String(item.slug).toLowerCase()]));
+    const models=await managedModels.AIModel.findAll({
+     where:{provider_id:providerIds,is_enabled:1,last_test_status:"passed"},
+     attributes:["provider_id","model_key"]
+    });
+    return models.flatMap(item=>{
+     const providerId=slugById.get(Number(item.provider_id));
+     return providerId?[{providerId,modelKey:String(item.model_key)}]:[];
+    });
+   }catch{
+    throw Object.assign(new Error("AI provider activation status is temporarily unavailable."),{
+     code:"AI_PROVIDER_ACTIVATION_STATUS_UNAVAILABLE",statusCode:503
+    });
+   }
+  };
+  const aiOrchestrator=createAIOrchestrator({registry:aiProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,registry:aiProviderRegistry,managedModels,credentialResolver}));
   if(managedModels) {
    api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey}));
