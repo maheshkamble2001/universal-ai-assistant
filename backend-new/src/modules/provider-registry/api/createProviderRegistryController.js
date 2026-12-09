@@ -187,7 +187,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
               "Use exactly this schema: {\\"providers\\":[{\\"name\\":\\"string\\",\\"slug\\":\\"lowercase-kebab-case\\",\\"company\\":\\"string\\",\\"providerType\\":\\"cloud|local|inference|aggregator|other\\",\\"description\\":\\"string\\",\\"websiteUrl\\":\\"HTTPS URL or empty string\\",\\"documentationUrl\\":\\"HTTPS URL or empty string\\"}]}",
               "Return at most 15 concise, real providers. Do not invent URLs. Use empty strings when uncertain.",
               prompt,
-            ].join("\\n\\n"),
+            ].join("\n\n"),
             responseLanguage: "auto",
             maxOutputTokens: 4000,
             thinkingLevel: "medium",
