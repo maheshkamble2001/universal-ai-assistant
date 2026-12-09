@@ -1,3 +1,4 @@
+import { GoogleGenAI } from "@google/genai";
 import { GOOGLE_AI_MODEL_CATALOG } from "./catalog/model-catalog.js";
 import { createGoogleAIModelSetup } from "./core/googleAIModelSetupFactory.js";
 import {
@@ -30,6 +31,9 @@ export function createGoogleGeminiModelRegistry(options = {}) {
   return createProviderModelRegistry({
     providerId: "google-gemini",
     catalog: GOOGLE_AI_MODEL_CATALOG,
-    createSetup: (modelKey) => createGoogleAIModelSetup(modelKey, options),
+    createSetup: (modelKey) => createGoogleAIModelSetup(modelKey, {
+      ...options,
+      GeminiClient: options.GeminiClient ?? GoogleGenAI,
+    }),
   });
 }
