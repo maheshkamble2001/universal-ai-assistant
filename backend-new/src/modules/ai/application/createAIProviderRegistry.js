@@ -4,6 +4,13 @@ function registryError(message, code = "AI_PROVIDER_REGISTRY_INVALID") {
   return Object.assign(new Error(message), { code });
 }
 
+function sanitizeProviderErrorMessage(value) {
+  return String(value ?? "Provider connection test failed.")
+    .replace(/(api[_ -]?key|authorization|bearer|access[_ -]?token|refresh[_ -]?token)(\\s*[:=]\\s*)([^\\s,;]+)/gi, "$1$2[REDACTED]")
+    .replace(/Bearer\\s+[^\\s,;]+/gi, "Bearer [REDACTED]")
+    .slice(0, 300);
+}
+
 function normalizeProvider(provider) {
   if (!provider || typeof provider !== "object") {
     throw new TypeError("Each AI provider registration must be an object.");
@@ -131,7 +138,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
           statusCode: Number(error?.status ?? error?.statusCode) || null,
           latencyMs: 0,
           testedAt: new Date().toISOString(),
-          message: String(error?.message ?? "Provider setup could not be initialized.").slice(0, 300),
+          message: sanitizeProviderErrorMessage(error?.message ?? "Provider setup could not be initialized."),
         });
       }
       if (!setup) return null;
@@ -175,7 +182,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
           statusCode,
           latencyMs: Math.max(0, Date.now() - startedAt),
           testedAt: new Date().toISOString(),
-          message: String(error?.message ?? "Provider connection test failed.").slice(0, 300),
+          message: sanitizeProviderErrorMessage(error?.message ?? "Provider connection test failed."),
         });
       }
     },
