@@ -16,6 +16,8 @@ import {createGoogleAIModelRouter} from "../modules/ai/api/createGoogleAIModelRo
 import {createAIProviderRegistryRouter} from "../modules/ai/api/createAIProviderRegistryRouter.js";
 import {createProviderManagementRouter} from "../modules/provider-management/api/createProviderManagementRouter.js";
 import {createProviderIntelligenceRouter} from "../modules/ai/api/createProviderIntelligenceRouter.js";
+import {createProviderRegistryRouter} from "../modules/provider-registry/api/createProviderRegistryRouter.js";
+import {registerApplicationModels} from "../database/models/registerApplicationModels.js";
 import {createDefaultProviderIntelligenceService} from "../modules/ai/infrastructure/createDefaultProviderIntelligenceService.js";
 import {createAIUtilityService} from "../modules/ai-utilities/application/createAIUtilityService.js";
 import {createMainAITaskExecutor} from "../modules/ai-utilities/application/createMainAITaskExecutor.js";
@@ -68,6 +70,27 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/admin/prompt-ai",createPromptProviderSetupRouter({authenticate:identityRuntime.authenticate}));
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate}));
   api.use("/admin/provider-management",createProviderManagementRouter({authenticate:identityRuntime.authenticate}));
+  // Provider Registry uses the Prisma PostgreSQL ownership boundary. It is mounted
+  // only when all application model connections are available; other APIs keep running.
+  try {
+   const providerModels=registerApplicationModels({
+    neon:databaseRuntime.getSequelize("neon"),
+    prisma:databaseRuntime.getSequelize("prisma"),
+    supabase:databaseRuntime.getSequelize("supabase")
+   });
+   const providerRegistryRouter=createProviderRegistryRouter({
+    authenticate:identityRuntime.authenticate,
+    models:providerModels.prisma,
+    mainAIService:createMainAIService()
+   });
+   api.use("/provider-registry",providerRegistryRouter);
+  } catch(error) {
+   logger?.warn?.("provider_registry.runtime.disabled",{code:error?.code||"PROVIDER_REGISTRY_DATABASE_UNAVAILABLE"});
+   api.use("/provider-registry",(_req,res)=>res.status(503).json({
+    success:false,code:"PROVIDER_REGISTRY_UNAVAILABLE",
+    message:"Provider Registry is temporarily unavailable because its Prisma PostgreSQL model database or required application database connection is not connected."
+   }));
+  }
   api.use("/admin/ai-providers/intelligence",createProviderIntelligenceRouter({authenticate:identityRuntime.authenticate,intelligenceService:createDefaultProviderIntelligenceService()}));
 
   // One shared Main AI instance serves both specialized utility systems.
