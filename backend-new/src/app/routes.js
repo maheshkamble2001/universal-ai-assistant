@@ -17,6 +17,7 @@ import {createAIProviderRegistryRouter} from "../modules/ai/api/createAIProvider
 import {createProviderManagementRouter} from "../modules/provider-management/api/createProviderManagementRouter.js";
 import {createManagedAIModelsRouter} from "../modules/provider-management/api/createManagedAIModelsRouter.js";
 import {registerAIModelManagementModels} from "../modules/provider-management/infrastructure/registerAIModelManagementModels.js";
+import {createProviderCredentialResolver} from "../modules/provider-management/infrastructure/createProviderCredentialResolver.js";
 import {createProviderIntelligenceRouter} from "../modules/ai/api/createProviderIntelligenceRouter.js";
 import {createProviderRegistryRouter} from "../modules/provider-registry/api/createProviderRegistryRouter.js";
 import {registerProviderRegistryModels} from "../modules/provider-registry/infrastructure/registerProviderRegistryModels.js";
@@ -81,7 +82,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   } catch(error) {
    logger?.warn?.("provider_management.models.disabled",{code:error?.code||"PRISMA_UNAVAILABLE"});
   }
-  api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,managedModels}));
+  const credentialResolver=managedModels ? createProviderCredentialResolver({AIProvider:managedModels.AIProvider,encryptionKey:config.encryptionKey}) : null;
+  api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,managedModels,credentialResolver}));
   if(managedModels) {
    api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey}));
   } else {
