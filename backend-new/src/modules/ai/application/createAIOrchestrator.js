@@ -94,8 +94,11 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
       const safeMode = ["main", "auto", "all"].includes(mode) ? mode : "main";
       const taskType = classifyTask(messages);
       const priorities = safeMode === "main" ? [mainProviderId] : PROVIDER_PRIORITY[taskType];
-      const eligible = safeMode !== "main" && resolveEligibleModels
+      const eligibilityResult = safeMode !== "main" && resolveEligibleModels
         ? await resolveEligibleModels()
+        : null;
+      const eligible = safeMode !== "main" && resolveEligibleModels
+        ? (Array.isArray(eligibilityResult) ? eligibilityResult : [])
         : null;
       const candidates = candidateModels(registry, priorities, taskType, safeMode !== "main", eligible);
       if (!candidates.length) {
@@ -162,6 +165,7 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
             routing: Object.freeze({
               mode: safeMode, taskType,
               selectedProvider: candidate.providerId,
+              selectedModelCapability: candidate.capability,
               attemptedProviders: [...attempts, candidate.providerId],
               fallbackUsed: attempts.length > 0,
               failures,
