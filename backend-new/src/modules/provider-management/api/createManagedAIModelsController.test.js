@@ -214,7 +214,7 @@ test("returns a safe provider health summary with healthy, unhealthy and unteste
   assert.equal(response.body.data.status, "DEGRADED");
   assert.deepEqual(response.body.data.totals, { providers: 2, models: 3, healthy: 1, unhealthy: 1, untested: 1 });
   assert.equal(response.body.data.lastCheckedAt, "2026-12-09T11:00:00.000Z");
-  assert.equal(response.body.data.providers[0].models[0].status, "HEALTHY");
+  assert.equal(response.body.data.providers[0].modelDetails[0].status, "HEALTHY");
   assert.equal("encrypted_api_key" in response.body.data.providers[0], false);
 });
 
