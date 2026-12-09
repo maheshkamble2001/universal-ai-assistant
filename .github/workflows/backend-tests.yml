@@ -57,6 +57,7 @@ jobs:
           npm run test:ai-provider-registry
           npm run test:provider-intelligence
           npm run test:provider-registry
+          npm run test:provider-management
           npm run test:provider-setups
 
   frontend-build:
