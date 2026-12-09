@@ -31,11 +31,17 @@ export function resolveAnthropicCredentials({ env = process.env } = {}) {
 }
 export function createAnthropicModelRegistry({ env = process.env, client, credentialResolver = null } = {}) {
   let instance = client ?? null;
+  let activeCredential = null;
   const getClient = async () => {
-    if (instance) return instance;
+    if (client) return client;
     const credentials = credentialResolver ? await credentialResolver.resolve("anthropic", ENV_NAMES) : resolveFirstConfiguredEnv(ENV_NAMES, env);
     if (!credentials.value) { const error = new Error("Anthropic Claude API key is not configured."); error.code = "ANTHROPIC_API_KEY_MISSING"; throw error; }
-    instance = createAnthropicClient({ apiKey: credentials.value, baseUrl: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1/" });
+    // Refresh the in-memory client immediately when a managed or environment
+    // credential is rotated; callers do not need to restart the backend.
+    if (!instance || activeCredential !== credentials.value) {
+      instance = createAnthropicClient({ apiKey: credentials.value, baseUrl: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1/" });
+      activeCredential = credentials.value;
+    }
     return instance;
   };
   return createProviderModelRegistry({ providerId: "anthropic", catalog: ANTHROPIC_MODEL_CATALOG, createSetup: (key) => {
