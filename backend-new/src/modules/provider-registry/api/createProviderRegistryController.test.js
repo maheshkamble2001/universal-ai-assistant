@@ -111,7 +111,7 @@ test("AI discovery accepts JSON wrapped in prose or a Markdown code fence", asyn
   };
   const { controller, getRun } = setup({
     async generate() {
-      return { provider: "Anthropic Claude", model: "claude-haiku-5-5", reply: "Here is the result:\\n```json\\n" + JSON.stringify(payload) + "\\n```\\n" };
+      return { provider: "Anthropic Claude", model: "claude-haiku-5-5", reply: "Here is the result:\n```json\n" + JSON.stringify(payload) + "\n```\n" };
     },
   });
   const res = response();
