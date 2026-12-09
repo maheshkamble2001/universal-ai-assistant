@@ -15,7 +15,7 @@ test("resolves Claude Haiku 5.5 as Main AI without exposing its API key", () => 
   assert.equal(JSON.stringify(status).includes("unit-test-secret"), false);
 });
 
-test("supports an explicit Haiku Main AI model override", () => {
+test("pins Main AI to the official Haiku 5.5 API model ID", () => {
   const config = resolveMainAIConfig({ env: { ANTHROPIC_API_KEY: "key", ANTHROPIC_MAIN_AI_MODEL: "claude-haiku-5-5" } });
   assert.equal(config.model, "claude-haiku-5-5");
 });
