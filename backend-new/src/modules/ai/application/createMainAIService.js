@@ -20,11 +20,10 @@ function createMainAIError(message, code, statusCode, cause) {
 
 export function resolveMainAIConfig({ env = process.env } = {}) {
   const apiKey = String(env.ANTHROPIC_API_KEY ?? "").trim();
-  const model = DEFAULT_MODEL;
   return Object.freeze({
     providerId: "anthropic",
     provider: "Anthropic Claude",
-    model,
+    model: DEFAULT_MODEL,
     apiKey,
     apiKeyConfigured: Boolean(apiKey),
     configured: Boolean(apiKey),
@@ -77,8 +76,8 @@ function normalizeProviderError(error) {
 }
 
 /**
- * Main AI uses Claude Haiku 5.5 for reasoning and task routing.
- * Provider credentials are read only by the backend adapter.
+ * Main AI uses Claude Haiku 5.5 by default. An optional provider-neutral
+ * orchestrator enables main, auto-fallback and all-provider execution modes.
  */
 export function createMainAIService({
   env = process.env,
@@ -91,15 +90,82 @@ export function createMainAIService({
   if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {
     throw new TypeError("promptOptimizerService must expose optimize().");
   }
+  if (orchestrator && typeof orchestrator.execute !== "function") {
+    throw new TypeError("orchestrator must expose execute().");
+  }
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
     throw new TypeError("timeoutMs must be a positive number.");
   }
 
   const anthropicRegistry = createAnthropicModelRegistry({ env, credentialResolver });
-  const modelSetup = anthropicRegistry.get("claude-haiku-5-5");
+  const modelSetup = anthropicRegistry.get(DEFAULT_MODEL);
 
   return Object.freeze({
     async getStatus() {
+      const config = resolveMainAIConfig({ env });
+      let configured = config.configured;
+      let credentialSource = config.credentialSource;
+      if (credentialResolver) {
+        try {
+          const credential = await credentialResolver.resolve("anthropic", ["ANTHROPIC_API_KEY"]);
+          configured = Boolean(credential?.value);
+          credentialSource = credential?.source ?? null;
+        } catch {
+          configured = false;
+          credentialSource = null;
+        }
+      }
+      return {
+        providerId: config.providerId,
+        provider: config.provider,
+        model: config.model,
+        configured,
+        credentialSource,
+      };
+    },
+
+    async generate({
+      message,
+      conversationMessages = [],
+      responseLanguage = "auto",
+      maxOutputTokens = MAX_OUTPUT_TOKENS,
+      thinkingLevel = "medium",
+      mode = "main",
+    } = {}) {
+      if (typeof message !== "string" || !message.trim()) {
+        throw createMainAIError("message is required.", "AI_MESSAGE_REQUIRED", 400);
+      }
+      const prompt = message.trim();
+      if (prompt.length > 20_000) {
+        throw createMainAIError("message must be 20,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
+      }
+      if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 4000) {
+        throw createMainAIError("maxOutputTokens must be an integer between 64 and 4000.", "AI_INVALID_TOKEN_BUDGET", 400);
+      }
+      const safeThinkingLevel = ["minimal", "low", "medium", "high"].includes(thinkingLevel) ? thinkingLevel : "medium";
+
+      let taskPrompt = prompt;
+      let promptOptimization = null;
+      if (promptOptimizerService) {
+        const optimized = await promptOptimizerService.optimize({
+          task: prompt,
+          language: responseLanguage,
+          maxOutputTokens,
+          useAI: prompt.length >= 1200,
+          compactOnly: prompt.length < 1200,
+        });
+        taskPrompt = optimized.prompt;
+        promptOptimization = {
+          mode: optimized.optimization?.mode ?? "local-fallback",
+          provider: optimized.optimization?.provider ?? null,
+          model: optimized.optimization?.model ?? null,
+          usage: optimized.optimization?.usage ?? null,
+          fallbackReason: optimized.optimization?.fallbackReason ?? null,
+          sourceEstimatedInputTokens: optimized.metrics?.sourceEstimatedInputTokens ?? null,
+          optimizedEstimatedInputTokens: optimized.metrics?.estimatedInputTokens ?? null,
+        };
+      }
+
       const language = Object.hasOwn(LANGUAGE_INSTRUCTIONS, responseLanguage) ? responseLanguage : "auto";
       const history = normalizeConversation(conversationMessages);
       const messages = [
@@ -116,13 +182,15 @@ export function createMainAIService({
             maxOutputTokens,
             thinkingLevel: safeThinkingLevel,
           });
-          return Object.freeze({
-            ...routed,
-            promptOptimization,
-          });
+          return Object.freeze({ ...routed, promptOptimization });
         } catch (error) {
           if (error?.statusCode && error?.code) throw error;
-          throw createMainAIError(error?.message || "AI orchestration could not complete the request.", error?.code || "AI_ORCHESTRATION_FAILED", 503, error);
+          throw createMainAIError(
+            error?.message || "AI orchestration could not complete the request.",
+            error?.code || "AI_ORCHESTRATION_FAILED",
+            503,
+            error,
+          );
         }
       }
 
@@ -142,7 +210,6 @@ export function createMainAIService({
 
       const controller = new AbortController();
       let timeoutHandle;
-
       try {
         const timeout = new Promise((_, reject) => {
           timeoutHandle = setTimeout(() => {
@@ -171,7 +238,11 @@ export function createMainAIService({
           });
         const rawResponse = await Promise.race([invoke, timeout]);
         const response = generateInteraction
-          ? { text: typeof rawResponse?.text === "string" ? rawResponse.text.trim() : "", interactionId: rawResponse?.interactionId ?? null, usage: rawResponse?.usage ?? null }
+          ? {
+            text: typeof rawResponse?.text === "string" ? rawResponse.text.trim() : "",
+            interactionId: rawResponse?.interactionId ?? null,
+            usage: rawResponse?.usage ?? null,
+          }
           : extractAnthropicResponse(rawResponse);
         if (!response.text) {
           throw createMainAIError("Claude Haiku 5.5 returned an empty response.", "AI_EMPTY_RESPONSE", 502);
