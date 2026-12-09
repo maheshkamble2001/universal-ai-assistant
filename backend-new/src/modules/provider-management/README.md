@@ -64,3 +64,8 @@ Provider activation is controlled by the Master Admin-only endpoint:
 - Body: `{ "enabled": true }` or `{ "enabled": false }`
 
 A model must also be enabled through `PATCH /api/v1/admin/provider-management/models/:modelId/enabled`. Automatic AI routing accepts a provider/model only when the provider is enabled, the model is enabled, and its latest connection test status is `passed`. Newly created provider/model records remain disabled by default. The Main AI's pinned Claude route remains independent of supporting-provider activation.
+
+
+### Provider activation audit history
+
+Provider activation/deactivation writes an immutable event to the existing Supabase `audit_logs` table (`entity_type=AI_PROVIDER`). Events include the acting user ID, provider ID/slug, action, previous state, new state and timestamp. No credential values are included. If Supabase audit storage is unavailable or the audit insert fails, the provider state change is rejected/rolled back; the API returns a 503 rather than silently changing activation without an audit trail. This integration only registers a Sequelize model and does not create or alter database schema.
