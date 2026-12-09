@@ -25,6 +25,7 @@ export function createMainAIController({ mainAIService } = {}) {
           message: req.body?.message,
           conversationMessages: req.body?.conversationMessages ?? [],
           responseLanguage: req.body?.responseLanguage ?? "auto",
+          mode: req.body?.mode ?? "main",
         });
         return res.status(200).json({
           success: true,
