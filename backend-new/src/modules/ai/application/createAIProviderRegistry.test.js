@@ -132,3 +132,21 @@ test("provider registry reports missing credentials when adapter setup cannot in
   assert.equal(result.code, "GROQ_API_KEY_MISSING");
   assert.match(result.message, /not configured/);
 });
+
+
+test("provider registry redacts credential-like values from adapter error messages", async () => {
+  const registry = createAIProviderRegistry({
+    providers: [{
+      id: "test-provider",
+      name: "Test Provider",
+      modelRegistry: {
+        list: () => [{ key: "test-model", capability: "chat" }],
+        get: () => ({ testConnection: async () => { throw new Error("Authorization: Bearer secret-value"); } }),
+      },
+    }],
+  });
+  const result = await registry.testModel("test-provider", "test-model");
+  assert.equal(result.success, false);
+  assert.doesNotMatch(result.message, /secret-value/);
+  assert.match(result.message, /REDACTED/);
+});
