@@ -115,6 +115,26 @@ export default function ProviderModelsPanel() {
     } catch (err) { setError(err.message || "Could not update model state."); }
   }
 
+  async function toggleProvider(provider) {
+    const currentlyEnabled = Number(provider.is_enabled) === 1;
+    const hasTestedEnabledModel = models.some((model) =>
+      Number(model.providerId) === Number(provider.id) && model.enabled && String(model.lastTestStatus).toLowerCase() === "passed"
+    );
+    if (!currentlyEnabled && !hasTestedEnabledModel) {
+      setError("Before activating this provider, enable one of its models and run a successful connection test.");
+      return;
+    }
+    setError(""); setNotice("");
+    try {
+      const response = await apiRequest("/admin/provider-management/models/providers/" + provider.id + "/enabled", {
+        method: "PATCH", body: { enabled: !currentlyEnabled },
+      });
+      if (!response?.success) throw new Error(response?.message || "Could not update provider activation.");
+      setNotice(!currentlyEnabled ? "Provider activated for automatic AI routing." : "Provider deactivated; automatic routing will stop using it.");
+      await load();
+    } catch (err) { setError(err.message || "Could not update provider activation."); }
+  }
+
   async function loadLogs(modelId) {
     try {
       const response = await apiRequest("/admin/provider-management/models/" + modelId + "/test-logs");
@@ -156,6 +176,21 @@ export default function ProviderModelsPanel() {
       <div className="flex gap-2 md:col-span-2"><button disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? "Saving…" : "Save model"}</button><button type="button" onClick={() => { setShowModelForm(false); setEditingId(null); }} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div>
     </form>}
 
+    <section className="rounded-xl border border-border p-4">
+      <div className="mb-3"><h3 className="font-semibold">Provider activation</h3><p className="text-xs text-muted-foreground">Only activated providers with enabled, successfully tested models can be selected by Auto / All AI modes. Main AI remains independent.</p></div>
+      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+        {providers.map((provider) => {
+          const enabled = Number(provider.is_enabled) === 1;
+          const ready = models.some((model) => Number(model.providerId) === Number(provider.id) && model.enabled && String(model.lastTestStatus).toLowerCase() === "passed");
+          return <div key={provider.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background p-3">
+            <div className="min-w-0"><p className="truncate text-sm font-medium">{provider.name}</p><p className="text-xs text-muted-foreground">{provider.slug} · {enabled ? "Active" : ready ? "Ready to activate" : "Needs enabled + tested model"}</p></div>
+            <button type="button" onClick={() => toggleProvider(provider)} disabled={!enabled && !ready} className="shrink-0 rounded-md border border-border px-2.5 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40">{enabled ? "Deactivate" : "Activate"}</button>
+          </div>;
+        })}
+        {providers.length === 0 && <p className="text-sm text-muted-foreground">Add a provider record to configure activation.</p>}
+      </div>
+    </section>
+
     <div className="grid gap-3 md:grid-cols-[1fr_240px]">
       <input aria-label="Search managed models" type="search" value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} placeholder="Search managed models…" className={fieldClass} />
       <select aria-label="Filter managed model provider" value={providerFilter} onChange={(e) => { setPage(1); setProviderFilter(e.target.value); }} className={fieldClass}><option value="">All providers</option>{providers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
@@ -188,6 +223,6 @@ export default function ProviderModelsPanel() {
       <div className="mt-3 flex flex-wrap gap-2">{catalogue.slice(0, 30).map((item) => <span key={item.providerId + ":" + item.key} className="rounded-lg bg-muted px-2.5 py-1.5 text-xs">{item.providerId} / {item.name}</span>)}</div>
       {catalogue.length > 30 && <p className="mt-2 text-xs text-muted-foreground">Showing first 30 entries.</p>}
     </div>
-    <p className="text-xs text-muted-foreground">Provider/model records are stored in Prisma PostgreSQL. Model test history is read from the existing ai_model_test_logs table; test execution and persistent log writing are the next integration step. Enabling a model does not activate or publish its provider.</p>
+    <p className="text-xs text-muted-foreground">Provider/model records and test history are stored in Prisma PostgreSQL. Provider activation is Master Admin-only and requires at least one enabled model with a successful connection test. Auto / All routing uses only activated providers and enabled, successfully tested models.</p>
   </section>;
 }
