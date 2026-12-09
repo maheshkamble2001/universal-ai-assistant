@@ -8,7 +8,7 @@ test("resolves Claude Haiku 5.5 as Main AI without exposing its API key", () => 
   assert.equal(config.providerId, "anthropic");
   assert.equal(config.model, "claude-haiku-5-5");
   assert.equal(config.apiKeyConfigured, true);
-  const status = createMainAIService({ env }).getStatus();
+  const status = await createMainAIService({ env }).getStatus();
   assert.equal(status.provider, "Anthropic Claude");
   assert.equal(status.model, "claude-haiku-5-5");
   assert.equal(status.configured, true);
@@ -163,4 +163,63 @@ test("uses the real Anthropic adapter for Main AI generation and extracts respon
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("Main AI status reports managed database credential source without exposing the credential", async () => {
+  const credentialResolver = {
+    resolve: async (slug, fallbacks) => {
+      assert.equal(slug, "anthropic");
+      assert.deepEqual(fallbacks, ["ANTHROPIC_API_KEY"]);
+      return { value: "managed-secret-value", source: "database" };
+    },
+  };
+  const status = await createMainAIService({ env: {}, credentialResolver }).getStatus();
+  assert.equal(status.configured, true);
+  assert.equal(status.credentialSource, "database");
+  assert.equal(JSON.stringify(status).includes("managed-secret-value"), false);
+});
+
+test("Main AI generation prefers managed credentials over environment fallback", async () => {
+  let captured;
+  const credentialResolver = {
+    resolve: async () => ({ value: "managed-key", source: "database" }),
+  };
+  const service = createMainAIService({
+    env: { ANTHROPIC_API_KEY: "environment-key" },
+    credentialResolver,
+    generateInteraction: async (args) => { captured = args; return { text: "Managed credential used" }; },
+  });
+  const result = await service.generate({ message: "Hello" });
+  assert.equal(captured.apiKey, "managed-key");
+  assert.equal(result.reply, "Managed credential used");
+});
+
+test("Main AI uses environment credential when managed provider has no saved key", async () => {
+  let captured;
+  const credentialResolver = {
+    resolve: async (_slug, names) => ({ value: "environment-fallback", source: names[0] }),
+  };
+  const service = createMainAIService({
+    env: { ANTHROPIC_API_KEY: "environment-fallback" },
+    credentialResolver,
+    generateInteraction: async (args) => { captured = args; return { text: "Fallback used" }; },
+  });
+  await service.generate({ message: "Hello" });
+  assert.equal(captured.apiKey, "environment-fallback");
+});
+
+test("Main AI fails safely when managed credential decryption fails", async () => {
+  const credentialResolver = {
+    resolve: async () => { throw new Error("ciphertext details must not leak"); },
+  };
+  const service = createMainAIService({
+    env: { ANTHROPIC_API_KEY: "environment-key" },
+    credentialResolver,
+    generateInteraction: async () => ({ text: "should not run" }),
+  });
+  await assert.rejects(service.generate({ message: "Hello" }), (error) =>
+    error.code === "AI_CREDENTIAL_DECRYPTION_FAILED" &&
+    error.statusCode === 503 &&
+    !error.message.includes("ciphertext details"));
 });
