@@ -100,77 +100,6 @@ export function createMainAIService({
 
   return Object.freeze({
     async getStatus() {
-      const config = resolveMainAIConfig({ env });
-      let configured = config.configured;
-      let credentialSource = config.credentialSource;
-      if (credentialResolver) {
-        try {
-          const credential = await credentialResolver.resolve("anthropic", ["ANTHROPIC_API_KEY"]);
-          configured = Boolean(credential?.value);
-          credentialSource = credential?.source ?? null;
-        } catch {
-          configured = false;
-          credentialSource = null;
-        }
-      }
-      return {
-        providerId: config.providerId,
-        provider: config.provider,
-        model: config.model,
-        configured,
-        credentialSource,
-      };
-    },
-
-    async generate({ message, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = MAX_OUTPUT_TOKENS, thinkingLevel = "medium", mode = "main" } = {}) {
-      if (typeof message !== "string" || !message.trim()) {
-        throw createMainAIError("message is required.", "AI_MESSAGE_REQUIRED", 400);
-      }
-      const prompt = message.trim();
-      if (prompt.length > 20_000) {
-        throw createMainAIError("message must be 20,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
-      }
-      if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 4000) {
-        throw createMainAIError("maxOutputTokens must be an integer between 64 and 4000.", "AI_INVALID_TOKEN_BUDGET", 400);
-      }
-      const safeThinkingLevel = ["minimal", "low", "medium", "high"].includes(thinkingLevel) ? thinkingLevel : "medium";
-
-      let taskPrompt = prompt;
-      let promptOptimization = null;
-      if (promptOptimizerService) {
-        const optimized = await promptOptimizerService.optimize({
-          task: prompt,
-          language: responseLanguage,
-          maxOutputTokens,
-          useAI: prompt.length >= 1200,
-          compactOnly: prompt.length < 1200,
-        });
-        taskPrompt = optimized.prompt;
-        promptOptimization = {
-          mode: optimized.optimization?.mode ?? "local-fallback",
-          provider: optimized.optimization?.provider ?? null,
-          model: optimized.optimization?.model ?? null,
-          usage: optimized.optimization?.usage ?? null,
-          fallbackReason: optimized.optimization?.fallbackReason ?? null,
-          sourceEstimatedInputTokens: optimized.metrics?.sourceEstimatedInputTokens ?? null,
-          optimizedEstimatedInputTokens: optimized.metrics?.estimatedInputTokens ?? null,
-        };
-      }
-
-      const config = resolveMainAIConfig({ env });
-      let apiKey = config.apiKey;
-      if (credentialResolver) {
-        try {
-          const credential = await credentialResolver.resolve("anthropic", ["ANTHROPIC_API_KEY"]);
-          apiKey = credential?.value ?? "";
-        } catch {
-          throw createMainAIError("Main AI credentials could not be decrypted. Check the managed provider credential and ENCRYPTION_KEY configuration.", "AI_CREDENTIAL_DECRYPTION_FAILED", 503);
-        }
-      }
-      if (!apiKey) {
-        throw createMainAIError("Main AI is not configured. Add an Anthropic credential in Provider Management or set ANTHROPIC_API_KEY in backend-new environment.", "AI_PROVIDER_NOT_CONFIGURED", 503);
-      }
-
       const language = Object.hasOwn(LANGUAGE_INSTRUCTIONS, responseLanguage) ? responseLanguage : "auto";
       const history = normalizeConversation(conversationMessages);
       const messages = [
@@ -178,6 +107,7 @@ export function createMainAIService({
         ...history,
         { role: "user", content: taskPrompt },
       ];
+
       if (orchestrator) {
         try {
           const routed = await orchestrator.execute({
@@ -194,6 +124,20 @@ export function createMainAIService({
           if (error?.statusCode && error?.code) throw error;
           throw createMainAIError(error?.message || "AI orchestration could not complete the request.", error?.code || "AI_ORCHESTRATION_FAILED", 503, error);
         }
+      }
+
+      const config = resolveMainAIConfig({ env });
+      let apiKey = config.apiKey;
+      if (credentialResolver) {
+        try {
+          const credential = await credentialResolver.resolve("anthropic", ["ANTHROPIC_API_KEY"]);
+          apiKey = credential?.value ?? "";
+        } catch {
+          throw createMainAIError("Main AI credentials could not be decrypted. Check the managed provider credential and ENCRYPTION_KEY configuration.", "AI_CREDENTIAL_DECRYPTION_FAILED", 503);
+        }
+      }
+      if (!apiKey) {
+        throw createMainAIError("Main AI is not configured. Add an Anthropic credential in Provider Management or set ANTHROPIC_API_KEY in backend-new environment.", "AI_PROVIDER_NOT_CONFIGURED", 503);
       }
 
       const controller = new AbortController();
