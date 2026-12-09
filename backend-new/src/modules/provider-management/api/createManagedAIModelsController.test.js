@@ -218,6 +218,34 @@ test("returns a safe provider health summary with healthy, unhealthy and unteste
   assert.equal("encrypted_api_key" in response.body.data.providers[0], false);
 });
 
+test("includes scheduler execution history without mixing it with per-model status", async () => {
+  const execution = {
+    enabled: true,
+    nextRunAt: "2026-12-09T12:15:00.000Z",
+    activeRun: null,
+    lastRun: {
+      status: "completed",
+      startedAt: "2026-12-09T12:00:00.000Z",
+      finishedAt: "2026-12-09T12:00:08.000Z",
+      tested: 4, succeeded: 3, failed: 1, skipped: 0,
+    },
+  };
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { findAll: async () => [] },
+      AIModel: {},
+      AIModelTestLog: {},
+    },
+    getHealthExecutionStatus: async () => execution,
+  });
+  const response = res();
+  await controller.getHealthSummary({}, response);
+  assert.equal(response.body.data.execution.enabled, true);
+  assert.equal(response.body.data.execution.lastRun.tested, 4);
+  assert.equal(response.body.data.execution.lastRun.failed, 1);
+  assert.equal(response.body.data.execution.nextRunAt, execution.nextRunAt);
+});
+
 test("returns an explicit empty state when no providers are active", async () => {
   const controller = createManagedAIModelsController({
     models: {
