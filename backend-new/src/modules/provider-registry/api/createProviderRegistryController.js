@@ -184,7 +184,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
             message: [
               "Regenerate the provider discovery result. Your previous response could not be parsed as JSON.",
               "Return ONLY one valid JSON object, with no Markdown, no comments and no text before or after it.",
-              "Use exactly this schema: {\\"providers\\":[{\\"name\\":\\"string\\",\\"slug\\":\\"lowercase-kebab-case\\",\\"company\\":\\"string\\",\\"providerType\\":\\"cloud|local|inference|aggregator|other\\",\\"description\\":\\"string\\",\\"websiteUrl\\":\\"HTTPS URL or empty string\\",\\"documentationUrl\\":\\"HTTPS URL or empty string\\"}]}",
+              'Use exactly this schema: {"providers":[{"name":"string","slug":"lowercase-kebab-case","company":"string","providerType":"cloud|local|inference|aggregator|other","description":"string","websiteUrl":"HTTPS URL or empty string","documentationUrl":"HTTPS URL or empty string"}]}',
               "Return at most 15 concise, real providers. Do not invent URLs. Use empty strings when uncertain.",
               prompt,
             ].join("\n\n"),
