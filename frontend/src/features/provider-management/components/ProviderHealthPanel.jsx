@@ -13,6 +13,8 @@ export default function ProviderHealthPanel() {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
+  const [managedModels, setManagedModels] = useState([]);
+  const [persistentHistory, setPersistentHistory] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -23,6 +25,9 @@ export default function ProviderHealthPanel() {
         if (active) {
           setProviders(providerResult.data);
           setModels(modelResult.data);
+          apiRequest("/admin/provider-management/models?limit=100").then((managedResult) => {
+            if (managedResult?.success && Array.isArray(managedResult.data)) setManagedModels(managedResult.data);
+          }).catch(() => {});
           const first = modelResult.data[0];
           if (first) { setProviderId(first.providerId); setModelKey(first.key); }
         }
@@ -35,12 +40,22 @@ export default function ProviderHealthPanel() {
   const providerModels = useMemo(() => models.filter((model) => model.providerId === providerId), [models, providerId]);
   const selectedModel = providerModels.find((model) => model.key === modelKey) || providerModels[0] || null;
   const selectedProvider = providers.find((provider) => provider.id === providerId);
+  const managedModel = managedModels.find((model) => model.providerSlug === providerId && model.modelKey === selectedModel?.key) || null;
 
   function changeProvider(nextId) {
     setProviderId(nextId);
     const nextModel = models.find((model) => model.providerId === nextId);
     setModelKey(nextModel?.key || "");
     setResult(null);
+    setPersistentHistory([]);
+  }
+
+  async function loadPersistentHistory(modelId) {
+    if (!modelId) return;
+    try {
+      const response = await apiRequest("/admin/provider-management/models/" + modelId + "/test-logs?limit=10");
+      if (response?.success && Array.isArray(response.data)) setPersistentHistory(response.data);
+    } catch { /* Session history remains available when the managed record is not accessible. */ }
   }
 
   async function runTest() {
@@ -53,6 +68,7 @@ export default function ProviderHealthPanel() {
       const data = response?.data || null;
       setResult(data);
       if (data) setHistory((items) => [{ ...data, historyId: Date.now() + Math.random() }, ...items].slice(0, 10));
+      if (managedModel?.id && data?.historySaved) await loadPersistentHistory(managedModel.id);
       if (!response?.success || !data?.success) setError(data?.message || response?.message || "Provider test failed.");
     } catch (err) {
       setError(err.message || "Provider test request failed.");
@@ -80,9 +96,10 @@ export default function ProviderHealthPanel() {
       <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground"><span>Code: {result.code || "OK"}</span><span>HTTP: {result.statusCode ?? "—"}</span><span>Tested: {result.testedAt ? new Date(result.testedAt).toLocaleString() : "—"}</span><span>{result.historySaved === true ? "History saved to database" : result.historySaved === false ? "History storage unavailable" : "No matching managed model record"}</span></div>
       {result.details && <pre className="mt-3 overflow-x-auto rounded-lg bg-background p-3 text-xs">{JSON.stringify(result.details, null, 2)}</pre>}
     </div>}
-    <div className="space-y-2"><div className="flex items-center justify-between"><h3 className="font-medium">Recent test history</h3><span className="text-xs text-muted-foreground">This browser session · latest 10</span></div>
-      {history.length === 0 ? <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">No tests have been run in this session yet.</p> : <div className="divide-y divide-border rounded-xl border border-border">{history.map((item) => <div key={item.historyId} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"><div><p className="font-medium">{item.providerId} / {item.modelKey}</p><p className="text-xs text-muted-foreground">{item.testedAt ? new Date(item.testedAt).toLocaleString() : "Just now"} · {item.latencyMs ?? "—"} ms</p></div><span className={item.success ? "text-emerald-700" : "text-red-700"}>{item.success ? "Passed" : item.code || "Failed"}</span></div>)}</div>}
+    <div className="space-y-2"><div className="flex items-center justify-between"><h3 className="font-medium">Recent test history</h3><span className="text-xs text-muted-foreground">{managedModel ? "Database history · latest 10" : "This browser session · latest 10"}</span></div>
+      {managedModel && persistentHistory.length > 0 ? <div className="divide-y divide-border rounded-xl border border-border">{persistentHistory.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"><div><p className="font-medium">{managedModel.providerName} / {managedModel.modelKey}</p><p className="text-xs text-muted-foreground">{item.tested_at ? new Date(item.tested_at).toLocaleString() : "Unknown time"} · {item.response_ms ?? "—"} ms</p></div><span className={Number(item.success) === 1 ? "text-emerald-700" : "text-red-700"}>{Number(item.success) === 1 ? "Passed" : item.message || "Failed"}</span></div>)}</div>
+      : history.length === 0 ? <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">{managedModel ? "No database test history yet. Run a connection test." : "No tests have been run in this session yet."}</p> : <div className="divide-y divide-border rounded-xl border border-border">{history.map((item) => <div key={item.historyId} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"><div><p className="font-medium">{item.providerId} / {item.modelKey}</p><p className="text-xs text-muted-foreground">{item.testedAt ? new Date(item.testedAt).toLocaleString() : "Just now"} · {item.latencyMs ?? "—"} ms</p></div><span className={item.success ? "text-emerald-700" : "text-red-700"}>{item.success ? "Passed" : item.code || "Failed"}</span></div>)}</div>}
     </div>
-    <p className="text-xs text-muted-foreground">Tests call the provider API and may consume a small amount of quota or incur provider charges. Persistent monitoring, historical storage and quota telemetry are separate follow-up work. A successful test does not activate the provider.</p>
+    <p className="text-xs text-muted-foreground">Tests call the provider API and may consume quota or incur provider charges. Managed model tests persist history in Prisma PostgreSQL; scheduled health monitoring and quota telemetry are separate follow-up work. A successful test does not activate the provider.</p>
   </section>;
 }
