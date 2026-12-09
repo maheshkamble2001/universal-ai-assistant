@@ -242,7 +242,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       const setup = provider.modelRegistry.get(key);
       if (!setup) throw registryError("The requested AI provider/model is not registered.", "AI_MODEL_NOT_FOUND");
       const model = readModels(provider).find((entry) => entry.key === key);
-      if (!model || !["chat-completion", "reasoning", "generation"].includes(model.capability)) {
+      if (!model || !["chat-completion", "chat", "reasoning", "generation", "coding", "code-generation", "analysis"].includes(model.capability)) {
         throw registryError("The selected model does not support text generation.", "AI_MODEL_CAPABILITY_UNSUPPORTED");
       }
       const messages = Array.isArray(input.messages) ? input.messages : [];
