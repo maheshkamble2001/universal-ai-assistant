@@ -1,6 +1,29 @@
 import { ANTHROPIC_MODEL_CATALOG } from "./catalog/model-catalog.js";
 import { createProviderModelRegistry, resolveFirstConfiguredEnv, normalizeProviderError } from "../shared/providerUtilities.js";
-import { createHttpProviderClient } from "../shared/httpProviderClient.js";
+import { withProviderTimeout } from "../shared/providerUtilities.js";
+
+function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic.com/v1/" } = {}) {
+  async function request(path, payload) {
+    return withProviderTimeout(async ({ signal }) => {
+      const response = await fetch(new URL(path, baseUrl.endsWith("/") ? baseUrl : baseUrl + "/"), {
+        method: payload ? "POST" : "GET", signal,
+        headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json", accept: "application/json" },
+        ...(payload ? { body: JSON.stringify(payload) } : {}),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) { const error = new Error(body?.error?.message ?? "Anthropic request failed."); error.status = response.status; throw error; }
+      return body;
+    }, { timeoutMs: 30000 });
+  }
+  return Object.freeze({
+    listModels: () => request("models"),
+    generate: ({ model, messages, maxTokens = 1024 }) => {
+      const system = messages.filter((item) => item.role === "system").map((item) => item.content).join("\\n");
+      const conversation = messages.filter((item) => item.role !== "system");
+      return request("messages", { model, max_tokens: maxTokens, ...(system ? { system } : {}), messages: conversation });
+    },
+  });
+}
 
 const ENV_NAMES = Object.freeze(["ANTHROPIC_API_KEY"]);
 export function resolveAnthropicCredentials({ env = process.env } = {}) {
@@ -13,7 +36,7 @@ export function createAnthropicModelRegistry({ env = process.env, client } = {})
     if (instance) return instance;
     const credentials = resolveFirstConfiguredEnv(ENV_NAMES, env);
     if (!credentials.value) { const error = new Error("Anthropic Claude API key is not configured."); error.code = "ANTHROPIC_API_KEY_MISSING"; throw error; }
-    instance = createHttpProviderClient({ providerId: "anthropic", apiKey: credentials.value, baseUrl: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1/", headers: { "x-api-key": credentials.value, "anthropic-version": "2023-06-01" } });
+    instance = createAnthropicClient({ apiKey: credentials.value, baseUrl: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1/" });
     return instance;
   };
   return createProviderModelRegistry({ providerId: "anthropic", catalog: ANTHROPIC_MODEL_CATALOG, createSetup: (key) => {
