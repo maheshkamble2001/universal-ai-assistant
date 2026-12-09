@@ -3,8 +3,12 @@
 Google Gemini is one provider adapter, not the project's only supported provider. Main AI is currently Claude Haiku 5.5 (`claude-haiku-5-5`). The shared provider registry supports Anthropic, Google Gemini, Groq, OpenAI, DeepSeek and NVIDIA NIM. Main AI requests now pass through a provider-neutral orchestrator with `main`, `auto` and `all` modes. Configure provider credentials server-side:
 
 ```env
-GEMINI_API_KEY=your_google_ai_studio_api_key
-GEMINI_MODEL=gemini-3.8-flash
+ANTHROPIC_API_KEY=your_anthropic_api_key
+GEMINI_API_KEY=your_google_ai_studio_api_key # supporting provider / prompt optimizer
+GROQ_API_KEY=your_groq_api_key
+OPENAI_API_KEY=your_openai_api_key
+DEEPSEEK_API_KEY=your_deepseek_api_key
+NVIDIA_API_KEY=your_nvidia_api_key
 ```
 
 Claude Haiku 5.5 is the pinned Main AI model. Gemini is retained as a supporting provider and as the dedicated prompt optimizer. The prompt optimizer runs before task-provider selection; it never calls Main AI recursively. `main` mode calls Claude only, `auto` mode classifies the task and tries providers in priority order with fallback, and `all` mode runs one eligible chat model per provider in parallel then asks Claude to synthesize the successful responses when Claude is available. `all` mode can incur multiple provider calls and corresponding usage charges.
@@ -88,6 +92,6 @@ Authenticated Main AI requests are served by `POST /ai/chat`. Optional request f
 - `auto`: classify the task (general, coding, reasoning), select one preferred model per provider, and fall back sequentially if a provider fails.
 - `all`: call one eligible chat/generation model per registered provider in parallel, retain successful results, and ask Claude to synthesize them when Claude is among the successful providers. If synthesis is unavailable, return a labelled deterministic combination.
 
-The response includes safe `routing` metadata: mode, task type, selected provider or providers, fallback/aggregation information and sanitized provider failures. Credentials are resolved only inside provider adapters. Provider status endpoints resolve managed encrypted credential presence without returning credential values.
+The request body accepts `{ "message": "...", "mode": "main|auto|all", "responseLanguage": "auto|en|mr|hi" }`. The response includes safe `routing` metadata: mode, task type, selected provider or providers, fallback/aggregation information and sanitized provider failures. Credentials are resolved only inside provider adapters. Provider status endpoints resolve managed encrypted credential presence without returning credential values.
 
 The orchestrator currently uses a fixed default model per supported provider and a deterministic task classifier. It does not yet implement cost/latency learning, dynamic model catalogue discovery, or automatic activation of disabled managed provider/model records. Keep protected provider activation behind the Master Admin approval lifecycle.
