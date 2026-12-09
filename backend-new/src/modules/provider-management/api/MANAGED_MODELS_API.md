@@ -39,4 +39,4 @@ List query parameters: `providerId`, `enabled=true|false`, `search`, `page` and 
 
 ## Known boundary
 
-The `search` filter currently applies to the bounded in-memory result set after reading matching model rows. If the catalogue grows substantially, move this filter and count to SQL while retaining the same response contract.
+The `search` filter currently reads the provider/status-matched rows and filters them in application memory before pagination. If the catalogue grows substantially, move this filter and count to SQL while retaining the same response contract.
