@@ -30,9 +30,7 @@ const RequestsPage = lazy(() => import("../features/requests"));
 const AuditLogsPage = lazy(() => import("../features/audit-logs"));
 const UserSettingsPage = lazy(() => import("../features/user-settings/pages/UserSettingsPage"));
 const ManagementUtilitiesPage = lazy(() => import("../features/management-utilities/pages/ManagementUtilitiesPage"));
-const ProviderRegistryPage = lazy(() => import("../features/provider-registry/pages/ProviderRegistryPage"));
 const ProviderManagementPage = lazy(() => import("../features/provider-management/pages/ProviderManagementPage"));
-const ProviderVersionDetailsPage = lazy(() => import("../features/provider-registry/pages/ProviderVersionDetailsPage"));
 const DatabaseManagementPage = lazy(() => import("../features/database-management/pages/DatabaseManagementPage"));
 
 function AdminAccessRoute() {
@@ -51,8 +49,7 @@ export default function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/chat" element={<ChatPage />} />
       <Route path="/settings" element={<ProtectedRoute><UserSettingsPage /></ProtectedRoute>} />
-      <Route path="/providers" element={<ProtectedRoute><ProviderRegistryPage /></ProtectedRoute>} />
-      <Route path="/providers/:providerId/versions/:versionId" element={<ProtectedRoute><ProviderVersionDetailsPage /></ProtectedRoute>} />
+      <Route path="/providers" element={<Navigate to="/admin/provider-management/providers" replace />} />
 
       <Route path="/admin" element={<AdminAccessRoute />}>
         <Route element={<SettingsLayout />}>
@@ -64,8 +61,7 @@ export default function AppRoutes() {
           <Route path="workspaces" element={<WorkspacesPage />} />
           <Route path="provider-management" element={<ProviderManagementPage />} />
           <Route path="provider-management/:moduleId" element={<ProviderManagementPage />} />
-          <Route path="ai-providers" element={<ProviderRegistryPage />} />
-          <Route path="ai-providers/:providerId/versions/:versionId" element={<ProviderVersionDetailsPage />} />
+          <Route path="ai-providers" element={<Navigate to="/admin/provider-management/providers" replace />} />
           <Route path="provider-setups" element={<ProviderSetupsPage />} />
           <Route path="databases" element={<DatabaseManagementPage />} />
           <Route path="databases/inventory" element={<DatabaseManagementPage />} />
