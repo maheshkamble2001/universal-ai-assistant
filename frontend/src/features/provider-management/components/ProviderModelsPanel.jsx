@@ -11,6 +11,8 @@ export default function ProviderModelsPanel() {
   const [catalogue, setCatalogue] = useState([]);
   const [search, setSearch] = useState("");
   const [providerFilter, setProviderFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageMeta, setPageMeta] = useState({ total: 0, page: 1, limit: 20, pages: 1, hasNextPage: false, hasPreviousPage: false });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -26,33 +28,28 @@ export default function ProviderModelsPanel() {
     setLoading(true);
     setError("");
     try {
+      const params = new URLSearchParams({ page: String(page), limit: "20", search, providerId: providerFilter });
       const [providerResult, modelResult, catalogueResult] = await Promise.all([
         apiRequest("/admin/provider-management/models/providers"),
-        apiRequest("/admin/provider-management/models"),
+        apiRequest("/admin/provider-management/models?" + params.toString()),
         apiRequest("/admin/ai-providers/models"),
       ]);
       if (!providerResult?.success || !Array.isArray(providerResult.data)) throw new Error(providerResult?.message || "Could not load managed providers.");
       if (!modelResult?.success || !Array.isArray(modelResult.data)) throw new Error(modelResult?.message || "Could not load managed models.");
       setProviders(providerResult.data);
       setModels(modelResult.data);
+      setPageMeta(modelResult.meta || { total: modelResult.data.length, page, limit: 20, pages: 1, hasNextPage: false, hasPreviousPage: false });
       setCatalogue(catalogueResult?.success && Array.isArray(catalogueResult.data) ? catalogueResult.data : []);
     } catch (err) {
       setError(err.message || "Could not load model management data.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, search, providerFilter]);
 
   useEffect(() => { load(); }, [load]);
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return models.filter((model) => {
-      if (providerFilter && String(model.providerId) !== providerFilter) return false;
-      return !query || [model.displayName, model.modelKey, model.providerName, model.versionLabel]
-        .some((value) => String(value || "").toLowerCase().includes(query));
-    });
-  }, [models, search, providerFilter]);
+  const filtered = useMemo(() => models, [models]);
 
   async function saveProvider(event) {
     event.preventDefault();
@@ -160,8 +157,8 @@ export default function ProviderModelsPanel() {
     </form>}
 
     <div className="grid gap-3 md:grid-cols-[1fr_240px]">
-      <input aria-label="Search managed models" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search managed models…" className={fieldClass} />
-      <select aria-label="Filter managed model provider" value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className={fieldClass}><option value="">All providers</option>{providers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+      <input aria-label="Search managed models" type="search" value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} placeholder="Search managed models…" className={fieldClass} />
+      <select aria-label="Filter managed model provider" value={providerFilter} onChange={(e) => { setPage(1); setProviderFilter(e.target.value); }} className={fieldClass}><option value="">All providers</option>{providers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
     </div>
     <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[850px] text-left text-sm">
@@ -178,6 +175,14 @@ export default function ProviderModelsPanel() {
       </table>
     </div>
 
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+      <span>Showing {pageMeta.total === 0 ? 0 : (page - 1) * pageMeta.limit + 1}–{Math.min(page * pageMeta.limit, pageMeta.total)} of {pageMeta.total} managed models</span>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={!pageMeta.hasPreviousPage || loading} className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">Previous</button>
+        <span>Page {pageMeta.page || page} / {pageMeta.pages || 1}</span>
+        <button type="button" onClick={() => setPage((value) => value + 1)} disabled={!pageMeta.hasNextPage || loading} className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">Next</button>
+      </div>
+    </div>
     <div className="rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Adapter Runtime Catalogue</h3><p className="text-xs text-muted-foreground">Read-only models discovered from installed provider adapters; these are not database records.</p></div><span className="text-xs text-muted-foreground">{catalogue.length} catalogue entries</span></div>
       <div className="mt-3 flex flex-wrap gap-2">{catalogue.slice(0, 30).map((item) => <span key={item.providerId + ":" + item.key} className="rounded-lg bg-muted px-2.5 py-1.5 text-xs">{item.providerId} / {item.name}</span>)}</div>
