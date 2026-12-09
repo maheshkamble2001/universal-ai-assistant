@@ -96,6 +96,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    logger?.warn?.("provider_management.activation_audit.disabled",{code:error?.code||"SUPABASE_UNAVAILABLE"});
   }
   const aiProviderRegistry=createDefaultAIProviderRegistry({credentialResolver});
+  const getHealthExecutionStatus=typeof queueManager?.getProviderHealthExecutionStatus==="function" ? ()=>queueManager.getProviderHealthExecutionStatus() : null;
   // Recurring provider checks are isolated on their own BullMQ queue. If Redis is
   // unavailable, the rest of the API remains operational and scheduled checks stay disabled.
   if(managedModels && queueManager && workerManager) {
@@ -154,7 +155,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const aiOrchestrator=createAIOrchestrator({registry:aiProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,registry:aiProviderRegistry,managedModels,credentialResolver}));
   if(managedModels) {
-   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null}));
+   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,getHealthExecutionStatus}));
   } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
