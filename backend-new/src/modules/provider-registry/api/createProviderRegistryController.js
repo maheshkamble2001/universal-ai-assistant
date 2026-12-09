@@ -65,8 +65,27 @@ export function createProviderRegistryController({ models, mainAIService } = {})
     async list(req, res) {
       try {
         const rows = await Provider.findAll({ where: { owner_user_id: null }, order: [["name", "ASC"]] });
-        const visible = rows.filter((row) => row.lifecycle_status !== "DELETED");
-        return res.status(200).json({ success: true, data: visible.map(safeProvider), meta: { total: visible.length } });
+        const query = String(req.query?.search ?? "").trim().toLowerCase();
+        const providerType = String(req.query?.providerType ?? "").trim().toLowerCase();
+        const lifecycleStatus = String(req.query?.lifecycleStatus ?? "").trim().toUpperCase();
+        const page = Math.max(1, Number.parseInt(req.query?.page, 10) || 1);
+        const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 20));
+        const visible = rows.filter((row) => {
+          if (row.lifecycle_status === "DELETED") return false;
+          if (providerType && String(row.provider_type || "").toLowerCase() !== providerType) return false;
+          if (lifecycleStatus && String(row.lifecycle_status || "").toUpperCase() !== lifecycleStatus) return false;
+          if (!query) return true;
+          return [row.name, row.slug, row.company, row.provider_type, row.description]
+            .some((value) => String(value || "").toLowerCase().includes(query));
+        });
+        const total = visible.length;
+        const pages = Math.max(1, Math.ceil(total / limit));
+        const start = (page - 1) * limit;
+        return res.status(200).json({
+          success: true,
+          data: visible.slice(start, start + limit).map(safeProvider),
+          meta: { total, page, limit, pages, hasNextPage: page < pages, hasPreviousPage: page > 1 },
+        });
       } catch (error) { return fail(res, error); }
     },
     async get(req, res) {
@@ -79,6 +98,10 @@ export function createProviderRegistryController({ models, mainAIService } = {})
     async create(req, res) {
       try {
         const values = normalizeProvider(req.body);
+        const duplicate = await Provider.findOne({ where: { slug: values.slug, owner_user_id: null } });
+        if (duplicate && duplicate.lifecycle_status !== "DELETED") {
+          return res.status(409).json({ success: false, code: "PROVIDER_SLUG_ALREADY_EXISTS", message: "A provider with this slug already exists." });
+        }
         const now = new Date().toISOString();
         const row = await Provider.create({ id: randomUUID(), owner_user_id: null, ...values, lifecycle_status: "REVIEW", source_verification_status: "UNVERIFIED", created_by: actorId(req), created_at: now, updated_at: now });
         return res.status(201).json({ success: true, message: "Provider saved to registry. It is not activated.", data: safeProvider(row) });
@@ -89,6 +112,10 @@ export function createProviderRegistryController({ models, mainAIService } = {})
         const row = await Provider.findOne({ where: { id: req.params.providerId, owner_user_id: null } });
         if (!row || row.lifecycle_status === "DELETED") return res.status(404).json({ success: false, code: "PROVIDER_NOT_FOUND", message: "Provider was not found." });
         const values = normalizeProvider({ ...row.toJSON(), ...req.body });
+        const duplicate = await Provider.findOne({ where: { slug: values.slug, owner_user_id: null } });
+        if (duplicate && duplicate.id !== row.id && duplicate.lifecycle_status !== "DELETED") {
+          return res.status(409).json({ success: false, code: "PROVIDER_SLUG_ALREADY_EXISTS", message: "A provider with this slug already exists." });
+        }
         await row.update({ ...values, updated_at: new Date().toISOString() });
         return res.status(200).json({ success: true, message: "Provider updated.", data: safeProvider(row) });
       } catch (error) { return fail(res, error); }
