@@ -20,6 +20,7 @@ import {createProviderManagementRouter} from "../modules/provider-management/api
 import {createManagedAIModelsRouter} from "../modules/provider-management/api/createManagedAIModelsRouter.js";
 import {registerAIModelManagementModels} from "../modules/provider-management/infrastructure/registerAIModelManagementModels.js";
 import {createProviderCredentialResolver} from "../modules/provider-management/infrastructure/createProviderCredentialResolver.js";
+import {registerProviderActivationAuditModel} from "../modules/provider-management/infrastructure/registerProviderActivationAuditModel.js";
 import {createProviderIntelligenceRouter} from "../modules/ai/api/createProviderIntelligenceRouter.js";
 import {createProviderRegistryRouter} from "../modules/provider-registry/api/createProviderRegistryRouter.js";
 import {registerProviderRegistryModels} from "../modules/provider-registry/infrastructure/registerProviderRegistryModels.js";
@@ -85,6 +86,14 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    logger?.warn?.("provider_management.models.disabled",{code:error?.code||"PRISMA_UNAVAILABLE"});
   }
   const credentialResolver=managedModels ? createProviderCredentialResolver({AIProvider:managedModels.AIProvider,encryptionKey:config.encryptionKey}) : null;
+  let providerActivationAuditLogger=null;
+  try {
+   const supabase=databaseRuntime?.getSequelize?.("supabase");
+   if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
+   providerActivationAuditLogger=registerProviderActivationAuditModel(supabase);
+  } catch(error) {
+   logger?.warn?.("provider_management.activation_audit.disabled",{code:error?.code||"SUPABASE_UNAVAILABLE"});
+  }
   const aiProviderRegistry=createDefaultAIProviderRegistry({credentialResolver});
   const resolveEligibleAIModels=async()=>{
    if(!managedModels)return [];
@@ -110,7 +119,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const aiOrchestrator=createAIOrchestrator({registry:aiProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,registry:aiProviderRegistry,managedModels,credentialResolver}));
   if(managedModels) {
-   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey}));
+   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAuditLogger}));
   } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
