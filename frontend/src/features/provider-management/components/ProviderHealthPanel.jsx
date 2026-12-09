@@ -22,6 +22,9 @@ export default function ProviderHealthPanel() {
   const [healthSummaryError, setHealthSummaryError] = useState("");
   const [usageSummary, setUsageSummary] = useState(null);
   const [usageSummaryLoading, setUsageSummaryLoading] = useState(true);
+  const [quotaSummary, setQuotaSummary] = useState(null);
+  const [quotaSummaryLoading, setQuotaSummaryLoading] = useState(true);
+  const [quotaSummaryError, setQuotaSummaryError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -86,6 +89,32 @@ export default function ProviderHealthPanel() {
       if (response?.success) setUsageSummary(response.data || null);
     } finally {
       setUsageSummaryLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/admin/provider-management/models/quota-summary")
+      .then((response) => {
+        if (!response?.success) throw new Error(response?.message || "Provider quota summary is unavailable.");
+        if (active) { setQuotaSummary(response.data || null); setQuotaSummaryError(""); }
+      })
+      .catch((err) => { if (active) setQuotaSummaryError(err.message || "Provider quota summary is unavailable."); })
+      .finally(() => { if (active) setQuotaSummaryLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function refreshQuotaSummary() {
+    setQuotaSummaryLoading(true);
+    setQuotaSummaryError("");
+    try {
+      const response = await apiRequest("/admin/provider-management/models/quota-summary");
+      if (!response?.success) throw new Error(response?.message || "Provider quota summary is unavailable.");
+      setQuotaSummary(response.data || null);
+    } catch (err) {
+      setQuotaSummaryError(err.message || "Provider quota summary is unavailable.");
+    } finally {
+      setQuotaSummaryLoading(false);
     }
   }
 
@@ -226,6 +255,22 @@ export default function ProviderHealthPanel() {
             </div>
             {usageSummary.providers?.length > 0 && <div className="mt-3 space-y-2">{usageSummary.providers.map((provider) => <div key={provider.providerId} className="rounded-lg bg-muted/30 p-2"><p className="text-sm font-medium">{provider.providerId}</p><p className="text-xs text-muted-foreground">{provider.requests} requests · {provider.succeeded} succeeded · {provider.failed} failed · {provider.rateLimited} rate limited</p>{provider.models?.map((model) => <p key={model.modelKey} className="mt-1 text-xs text-muted-foreground">{model.modelKey}: {model.inputTokens.toLocaleString()} input / {model.outputTokens.toLocaleString()} output tokens · avg {model.averageLatencyMs == null ? "—" : model.averageLatencyMs + " ms"}</p>)}</div>)}</div>}
             <p className="mt-2 text-xs text-muted-foreground">Token counts are shown only when the provider returns usage metadata. This is not a billing estimate or remaining quota.</p>
+          </>}
+        </div>
+        <div className="rounded-lg border border-border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><p className="text-sm font-semibold">Provider account balance & quota</p><p className="text-xs text-muted-foreground">Live account data where the provider exposes a supported endpoint; no estimated balances.</p></div>
+            <button type="button" onClick={refreshQuotaSummary} disabled={quotaSummaryLoading} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium disabled:opacity-50">{quotaSummaryLoading ? "Checking…" : "Refresh quota"}</button>
+          </div>
+          {quotaSummaryError && <p role="alert" className="mt-2 text-xs text-red-700">{quotaSummaryError}</p>}
+          {!quotaSummary ? <p className="mt-3 text-xs text-muted-foreground">Provider account information has not been loaded.</p> : <>
+            <p className="mt-2 text-xs text-muted-foreground">Checked: {quotaSummary.checkedAt ? new Date(quotaSummary.checkedAt).toLocaleString() : "—"}</p>
+            <div className="mt-2 divide-y divide-border">
+              {quotaSummary.providers?.map((provider) => <div key={provider.providerId} className="py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{provider.providerName}</p><span className={provider.status === "AVAILABLE" ? "text-xs font-semibold text-emerald-700" : "text-xs font-semibold text-amber-700"}>{String(provider.status || "UNKNOWN").replaceAll("_", " ")}</span></div>
+                {provider.balances?.length > 0 ? <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{provider.balances.map((balance, index) => <span key={provider.providerId + "-" + index}>{balance.currency}: total {balance.totalBalance ?? "—"} · granted {balance.grantedBalance ?? "—"} · topped up {balance.toppedUpBalance ?? "—"}</span>)}</div> : <p className="mt-1 text-xs text-muted-foreground">{provider.message || "No account balance details returned."}</p>}
+              </div>)}
+            </div>
           </>}
         </div>
         {healthSummary.providers?.length > 0 ? <div className="divide-y divide-border">{healthSummary.providers.map((provider) => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><div><p className="font-medium">{provider.name}</p><p className="text-xs text-muted-foreground">{provider.models} enabled models · {provider.healthy} healthy · {provider.unhealthy} unhealthy · {provider.untested} untested</p></div><span className={provider.status === "HEALTHY" ? "text-emerald-700" : provider.status === "UNHEALTHY" ? "text-red-700" : "text-amber-700"}>{provider.status.replaceAll("_", " ")}</span></div>)}</div> : <p className="text-sm text-muted-foreground">No active providers are configured.</p>}
