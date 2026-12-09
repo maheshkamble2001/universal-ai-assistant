@@ -70,7 +70,7 @@ function validText(value, max, field) {
   return result;
 }
 
-export function createManagedAIModelsController({ models } = {}) {
+export function createManagedAIModelsController({ models, auditLogger = null } = {}) {
   if (!models?.AIProvider || !models?.AIModel || !models?.AIModelTestLog) {
     throw new TypeError("Managed AI model database models are required.");
   }
@@ -145,6 +145,12 @@ export function createManagedAIModelsController({ models } = {}) {
       if (typeof req.body?.enabled !== "boolean") {
         throw Object.assign(new Error("enabled must be a boolean."), { status: 400, code: "INVALID_ENABLED_VALUE" });
       }
+      if (typeof auditLogger !== "function") {
+        throw Object.assign(new Error("Provider activation audit storage is unavailable. No activation change was made."), {
+          status: 503,
+          code: "PROVIDER_ACTIVATION_AUDIT_UNAVAILABLE",
+        });
+      }
       if (req.body.enabled) {
         const enabledModels = await AIModel.findAll({
           where: { provider_id: provider.id, is_enabled: 1 },
@@ -157,11 +163,47 @@ export function createManagedAIModelsController({ models } = {}) {
           });
         }
       }
+      const previousEnabled = Number(provider.is_enabled) === 1;
+      const nextEnabled = req.body.enabled;
+      if (previousEnabled === nextEnabled) {
+        return res.status(200).json({ success: true, data: serializeProvider(provider), auditRecorded: true, changed: false });
+      }
       await provider.update({
-        is_enabled: req.body.enabled ? 1 : 0,
+        is_enabled: nextEnabled ? 1 : 0,
         updated_at: new Date().toISOString(),
       });
-      return res.status(200).json({ success: true, data: serializeProvider(provider) });
+      try {
+        await auditLogger({
+          actorUserId: actorId(req),
+          action: nextEnabled ? "PROVIDER_ACTIVATED" : "PROVIDER_DEACTIVATED",
+          entityId: provider.id,
+          outcome: "SUCCESS",
+          metadata: {
+            providerSlug: provider.slug,
+            providerName: provider.name,
+            previousEnabled,
+            enabled: nextEnabled,
+          },
+        });
+      } catch (auditError) {
+        try {
+          await provider.update({
+            is_enabled: previousEnabled ? 1 : 0,
+            updated_at: new Date().toISOString(),
+          });
+        } catch {
+          throw Object.assign(new Error("Audit recording failed and provider state rollback also failed. Verify provider activation state before retrying."), {
+            status: 503,
+            code: "PROVIDER_ACTIVATION_AUDIT_ROLLBACK_FAILED",
+          });
+        }
+        throw Object.assign(new Error("Provider activation audit could not be saved. The activation change was rolled back."), {
+          status: 503,
+          code: "PROVIDER_ACTIVATION_AUDIT_FAILED",
+          cause: auditError,
+        });
+      }
+      return res.status(200).json({ success: true, data: serializeProvider(provider), auditRecorded: true, changed: true });
     },
 
     async listModels(req, res) {
