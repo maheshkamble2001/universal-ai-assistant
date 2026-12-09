@@ -3,11 +3,11 @@ import { createProviderModelRegistry, resolveFirstConfiguredEnv, normalizeProvid
 import { createHttpProviderClient } from "../shared/httpProviderClient.js";
 
 const ENV_NAMES = Object.freeze(["DEEPSEEK_API_KEY"]);
-export function resolveDeepseekCredentials({ env = process.env } = {}) {
+export function resolveDeepSeekCredentials({ env = process.env } = {}) {
   const result = resolveFirstConfiguredEnv(ENV_NAMES, env);
   return Object.freeze({ configured: Boolean(result.value), credentialSource: result.source });
 }
-export function createDeepseekModelRegistry({ env = process.env, client } = {}) {
+export function createDeepSeekModelRegistry({ env = process.env, client } = {}) {
   let instance = client ?? null;
   const getClient = () => {
     if (instance) return instance;

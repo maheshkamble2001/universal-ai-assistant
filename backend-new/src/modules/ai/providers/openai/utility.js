@@ -3,11 +3,11 @@ import { createProviderModelRegistry, resolveFirstConfiguredEnv, normalizeProvid
 import { createHttpProviderClient } from "../shared/httpProviderClient.js";
 
 const ENV_NAMES = Object.freeze(["OPENAI_API_KEY"]);
-export function resolveOpenaiCredentials({ env = process.env } = {}) {
+export function resolveOpenAICredentials({ env = process.env } = {}) {
   const result = resolveFirstConfiguredEnv(ENV_NAMES, env);
   return Object.freeze({ configured: Boolean(result.value), credentialSource: result.source });
 }
-export function createOpenaiModelRegistry({ env = process.env, client } = {}) {
+export function createOpenAIModelRegistry({ env = process.env, client } = {}) {
   let instance = client ?? null;
   const getClient = () => {
     if (instance) return instance;
