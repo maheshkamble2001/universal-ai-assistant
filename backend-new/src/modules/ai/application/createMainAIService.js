@@ -86,6 +86,7 @@ export function createMainAIService({
   timeoutMs = DEFAULT_TIMEOUT_MS,
   promptOptimizerService = null,
   credentialResolver = null,
+  orchestrator = null,
 } = {}) {
   if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {
     throw new TypeError("promptOptimizerService must expose optimize().");
@@ -121,7 +122,7 @@ export function createMainAIService({
       };
     },
 
-    async generate({ message, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = MAX_OUTPUT_TOKENS, thinkingLevel = "medium" } = {}) {
+    async generate({ message, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = MAX_OUTPUT_TOKENS, thinkingLevel = "medium", mode = "main" } = {}) {
       if (typeof message !== "string" || !message.trim()) {
         throw createMainAIError("message is required.", "AI_MESSAGE_REQUIRED", 400);
       }
@@ -177,6 +178,24 @@ export function createMainAIService({
         ...history,
         { role: "user", content: taskPrompt },
       ];
+      if (orchestrator) {
+        try {
+          const routed = await orchestrator.execute({
+            mode,
+            messages,
+            maxOutputTokens,
+            thinkingLevel: safeThinkingLevel,
+          });
+          return Object.freeze({
+            ...routed,
+            promptOptimization,
+          });
+        } catch (error) {
+          if (error?.statusCode && error?.code) throw error;
+          throw createMainAIError(error?.message || "AI orchestration could not complete the request.", error?.code || "AI_ORCHESTRATION_FAILED", 503, error);
+        }
+      }
+
       const controller = new AbortController();
       let timeoutHandle;
 
