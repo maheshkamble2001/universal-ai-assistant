@@ -1,0 +1,163 @@
+const SECRET_FIELD = /(api.?key|secret|token|password|credential|authorization|private.?key)/i;
+
+function parseConfiguration(value) {
+  if (value === undefined) return "{}";
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw Object.assign(new Error("configuration must be a JSON object."), { status: 400, code: "INVALID_MODEL_CONFIGURATION" });
+  }
+  const serialized = JSON.stringify(value);
+  if (serialized.length > 12000) {
+    throw Object.assign(new Error("configuration exceeds the 12 KB limit."), { status: 400, code: "MODEL_CONFIGURATION_TOO_LARGE" });
+  }
+  const inspect = (item) => {
+    if (!item || typeof item !== "object") return;
+    for (const [key, nested] of Object.entries(item)) {
+      if (SECRET_FIELD.test(key)) {
+        throw Object.assign(new Error("Credentials cannot be stored in model configuration. Use the encrypted provider credential flow."), { status: 400, code: "MODEL_CONFIGURATION_CONTAINS_SECRET" });
+      }
+      inspect(nested);
+    }
+  };
+  inspect(value);
+  return serialized;
+}
+
+function serializeModel(model, provider) {
+  let configuration = {};
+  try { configuration = JSON.parse(model.configuration_json || "{}"); } catch { configuration = {}; }
+  return {
+    id: model.id,
+    providerId: model.provider_id,
+    providerName: provider?.name || null,
+    providerSlug: provider?.slug || null,
+    modelKey: model.model_key,
+    displayName: model.display_name,
+    versionLabel: model.version_label,
+    configuration,
+    enabled: Number(model.is_enabled) === 1,
+    lastTestStatus: model.last_test_status,
+    lastTestedAt: model.last_tested_at,
+    lastResponseMs: model.last_response_ms,
+    createdAt: model.created_at,
+    updatedAt: model.updated_at,
+  };
+}
+
+function validText(value, max, field) {
+  const result = String(value ?? "").trim();
+  if (!result || result.length > max) {
+    throw Object.assign(new Error(field + " is required and must be at most " + max + " characters."), { status: 400, code: "INVALID_" + field.toUpperCase().replace(/[^A-Z0-9]+/g, "_") });
+  }
+  return result;
+}
+
+export function createManagedAIModelsController({ models } = {}) {
+  if (!models?.AIProvider || !models?.AIModel || !models?.AIModelTestLog) {
+    throw new TypeError("Managed AI model database models are required.");
+  }
+  const { AIProvider, AIModel, AIModelTestLog } = models;
+  const actorId = (req) => Number(req.user?.id ?? req.auth?.userId ?? req.userId) || null;
+
+  async function findProvider(providerId) {
+    const provider = await AIProvider.findByPk(Number(providerId));
+    if (!provider) throw Object.assign(new Error("The selected AI provider was not found."), { status: 404, code: "AI_PROVIDER_NOT_FOUND" });
+    return provider;
+  }
+
+  return Object.freeze({
+    async listProviders(_req, res) {
+      const providers = await AIProvider.findAll({
+        attributes: ["id", "name", "slug", "provider_type", "base_url", "default_model", "is_enabled", "created_at", "updated_at"],
+        order: [["name", "ASC"]],
+      });
+      return res.status(200).json({ success: true, data: providers.map((item) => item.toJSON ? item.toJSON() : item) });
+    },
+
+    async listModels(req, res) {
+      const page = Math.max(1, Number.parseInt(req.query?.page, 10) || 1);
+      const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 20));
+      const where = {};
+      if (req.query?.providerId) where.provider_id = Number(req.query.providerId);
+      if (req.query?.enabled === "true") where.is_enabled = 1;
+      if (req.query?.enabled === "false") where.is_enabled = 0;
+      if (req.query?.search) {
+        const needle = String(req.query.search).trim().toLowerCase();
+        if (needle) {
+          const all = await AIModel.findAll({ where, order: [["id", "DESC"]] });
+          const filtered = all.filter((item) => [item.model_key, item.display_name, item.version_label].some((v) => String(v || "").toLowerCase().includes(needle)));
+          const total = filtered.length;
+          const selected = filtered.slice((page - 1) * limit, page * limit);
+          const providerIds = [...new Set(selected.map((item) => item.provider_id))];
+          const providerRows = await AIProvider.findAll({ where: { id: providerIds } });
+          const providerMap = new Map(providerRows.map((item) => [item.id, item]));
+          return res.status(200).json({ success: true, data: selected.map((item) => serializeModel(item, providerMap.get(item.provider_id))), meta: { total, page, limit, pages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPreviousPage: page > 1 } });
+        }
+      }
+      const result = await AIModel.findAndCountAll({ where, order: [["id", "DESC"]], limit, offset: (page - 1) * limit });
+      const providerIds = [...new Set(result.rows.map((item) => item.provider_id))];
+      const providerRows = providerIds.length ? await AIProvider.findAll({ where: { id: providerIds } }) : [];
+      const providerMap = new Map(providerRows.map((item) => [item.id, item]));
+      return res.status(200).json({
+        success: true,
+        data: result.rows.map((item) => serializeModel(item, providerMap.get(item.provider_id))),
+        meta: { total: result.count, page, limit, pages: Math.ceil(result.count / limit), hasNextPage: page * limit < result.count, hasPreviousPage: page > 1 },
+      });
+    },
+
+    async createModel(req, res) {
+      const providerId = Number(req.body?.providerId);
+      if (!Number.isSafeInteger(providerId) || providerId < 1) throw Object.assign(new Error("A valid providerId is required."), { status: 400, code: "INVALID_PROVIDER_ID" });
+      const provider = await findProvider(providerId);
+      const modelKey = validText(req.body?.modelKey, 200, "modelKey");
+      const displayName = validText(req.body?.displayName, 200, "displayName");
+      const duplicate = await AIModel.findOne({ where: { provider_id: providerId, model_key: modelKey } });
+      if (duplicate) throw Object.assign(new Error("This model is already registered for the selected provider."), { status: 409, code: "AI_MODEL_ALREADY_EXISTS" });
+      const now = new Date().toISOString();
+      const created = await AIModel.create({
+        provider_id: providerId, model_key: modelKey, display_name: displayName,
+        version_label: req.body?.versionLabel ? String(req.body.versionLabel).trim().slice(0, 100) : null,
+        configuration_json: parseConfiguration(req.body?.configuration),
+        is_enabled: 0, last_test_status: "unknown", created_by: actorId(req),
+        created_at: now, updated_at: now,
+      });
+      return res.status(201).json({ success: true, data: serializeModel(created, provider) });
+    },
+
+    async updateModel(req, res) {
+      const model = await AIModel.findByPk(Number(req.params.modelId));
+      if (!model) return res.status(404).json({ success: false, code: "AI_MODEL_NOT_FOUND", message: "The requested managed model was not found." });
+      const changes = {};
+      if (req.body?.displayName !== undefined) changes.display_name = validText(req.body.displayName, 200, "displayName");
+      if (req.body?.versionLabel !== undefined) changes.version_label = req.body.versionLabel === null ? null : String(req.body.versionLabel).trim().slice(0, 100);
+      if (req.body?.configuration !== undefined) changes.configuration_json = parseConfiguration(req.body.configuration);
+      if (req.body?.modelKey !== undefined) {
+        const key = validText(req.body.modelKey, 200, "modelKey");
+        const duplicate = await AIModel.findOne({ where: { provider_id: model.provider_id, model_key: key } });
+        if (duplicate && Number(duplicate.id) !== Number(model.id)) throw Object.assign(new Error("This model is already registered for the selected provider."), { status: 409, code: "AI_MODEL_ALREADY_EXISTS" });
+        changes.model_key = key;
+      }
+      changes.updated_at = new Date().toISOString();
+      await model.update(changes);
+      const provider = await findProvider(model.provider_id);
+      return res.status(200).json({ success: true, data: serializeModel(model, provider) });
+    },
+
+    async setModelEnabled(req, res) {
+      const model = await AIModel.findByPk(Number(req.params.modelId));
+      if (!model) return res.status(404).json({ success: false, code: "AI_MODEL_NOT_FOUND", message: "The requested managed model was not found." });
+      if (typeof req.body?.enabled !== "boolean") throw Object.assign(new Error("enabled must be a boolean."), { status: 400, code: "INVALID_ENABLED_VALUE" });
+      await model.update({ is_enabled: req.body.enabled ? 1 : 0, updated_at: new Date().toISOString() });
+      const provider = await findProvider(model.provider_id);
+      return res.status(200).json({ success: true, data: serializeModel(model, provider) });
+    },
+
+    async listTestLogs(req, res) {
+      const modelId = Number(req.params.modelId);
+      const model = await AIModel.findByPk(modelId);
+      if (!model) return res.status(404).json({ success: false, code: "AI_MODEL_NOT_FOUND", message: "The requested managed model was not found." });
+      const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 20));
+      const logs = await AIModelTestLog.findAll({ where: { model_id: modelId }, order: [["id", "DESC"]], limit });
+      return res.status(200).json({ success: true, data: logs.map((item) => item.toJSON ? item.toJSON() : item) });
+    },
+  });
+}
