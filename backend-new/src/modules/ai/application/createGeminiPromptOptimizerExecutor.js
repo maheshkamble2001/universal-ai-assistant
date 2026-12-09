@@ -1,5 +1,5 @@
-import { resolveGoogleGeminiApiKey } from "../../../../../external-setups/ai-providers/google-gemini/client/createGoogleGeminiClient.js";
-import { generateGoogleGeminiInteraction } from "../../../../../external-setups/ai-providers/google-gemini/client/generateGoogleGeminiInteraction.js";
+import { resolveGoogleGeminiApiKey } from "../providers/google-gemini/client/createGoogleGeminiClient.js";
+import { generateGoogleGeminiInteraction } from "../providers/google-gemini/client/generateGoogleGeminiInteraction.js";
 
 const DEFAULT_OPTIMIZER_MODEL = "gemini-3.8-flash";
 const DEFAULT_TIMEOUT_MS = 20_000;
