@@ -41,6 +41,6 @@ export function createAnthropicModelRegistry({ env = process.env, client } = {})
   };
   return createProviderModelRegistry({ providerId: "anthropic", catalog: ANTHROPIC_MODEL_CATALOG, createSetup: (key) => {
     const model = ANTHROPIC_MODEL_CATALOG.find((item) => item.key === key);
-    return Object.freeze({ providerId: "anthropic", ...model, async testConnection() { try { const response = await getClient().listModels(); return Object.freeze({ success: true, providerId: "anthropic", modelId: model.apiModelId, available: Array.isArray(response.data) ? response.data.some((item) => item.id === model.apiModelId) : null }); } catch (error) { return Object.freeze({ success: false, error: normalizeProviderError(error, { providerId: "anthropic" }) }); } }, async generate(input) { return getClient().generate({ ...input, model: model.apiModelId }); } });
+    return Object.freeze({ providerId: "anthropic", ...model, modelId: model.apiModelId, async testConnection() { try { const response = await getClient().listModels(); return Object.freeze({ success: true, providerId: "anthropic", modelId: model.apiModelId, available: Array.isArray(response.data) ? response.data.some((item) => item.id === model.apiModelId) : null }); } catch (error) { return Object.freeze({ success: false, error: normalizeProviderError(error, { providerId: "anthropic" }) }); } }, async generate(input) { return getClient().generate({ ...input, model: model.apiModelId }); } });
   }});
 }
