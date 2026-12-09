@@ -134,6 +134,7 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
       }
 
       const attempts = [];
+      const failures = [];
       for (const candidate of candidates) {
         try {
           const result = await invoke(candidate, input);
@@ -144,11 +145,12 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
               selectedProvider: candidate.providerId,
               attemptedProviders: [...attempts, candidate.providerId],
               fallbackUsed: attempts.length > 0,
-              failures: [],
+              failures,
             }),
           });
         } catch (error) {
           attempts.push(candidate.providerId);
+          failures.push(safeFailure(error, candidate.providerId));
           if (safeMode === "main") {
             throw Object.assign(new Error(safeFailure(error, candidate.providerId).message), {
               code: error?.code || "AI_MAIN_PROVIDER_FAILED",
@@ -161,6 +163,7 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
       throw Object.assign(new Error("No available AI provider could complete the request."), {
         code: "AI_PROVIDER_FALLBACK_EXHAUSTED", statusCode: 503,
         attemptedProviders: attempts,
+        failures,
       });
     },
   });
