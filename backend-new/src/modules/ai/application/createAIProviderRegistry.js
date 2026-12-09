@@ -27,6 +27,9 @@ function normalizeProvider(provider) {
   if (provider.getCredentials !== undefined && typeof provider.getCredentials !== "function") {
     throw new TypeError(`Provider '${id}' getCredentials must be a function.`);
   }
+  if (provider.resolveCredentials !== undefined && typeof provider.resolveCredentials !== "function") {
+    throw new TypeError(`Provider '${id}' resolveCredentials must be a function.`);
+  }
 
   return Object.freeze({
     id,
@@ -36,6 +39,7 @@ function normalizeProvider(provider) {
     documentationUrl: provider.documentationUrl ? String(provider.documentationUrl) : null,
     modelRegistry: provider.modelRegistry,
     getCredentials: provider.getCredentials ?? (() => ({ configured: false, credentialSource: null })),
+    resolveCredentials: provider.resolveCredentials ?? null,
   });
 }
 
@@ -105,6 +109,48 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
   return Object.freeze({
     listProviders() {
       return normalized.map(readProvider);
+    },
+
+    async listProvidersWithCredentialStatus() {
+      return Promise.all(normalized.map(async (provider) => {
+        let credentials;
+        try {
+          credentials = provider.resolveCredentials
+            ? await provider.resolveCredentials()
+            : provider.getCredentials();
+        } catch {
+          credentials = { configured: false, credentialSource: null };
+        }
+        return Object.freeze({
+          id: provider.id,
+          name: provider.name,
+          category: provider.category,
+          websiteUrl: provider.websiteUrl,
+          documentationUrl: provider.documentationUrl,
+          configured: credentials?.configured === true,
+          credentialSource: credentials?.credentialSource ?? credentials?.source ?? null,
+          status: credentials?.configured === true ? "CONFIGURED" : "NOT_CONFIGURED",
+        });
+      }));
+    },
+
+    async listModelsWithCredentialStatus({ providerId, capability, modality, configuredOnly = false } = {}) {
+      const providerStatuses = await this.listProvidersWithCredentialStatus();
+      const configuredById = new Map(providerStatuses.map((provider) => [provider.id, provider.configured]));
+      const providersToRead = providerId
+        ? normalized.filter((provider) => provider.id === String(providerId).trim().toLowerCase())
+        : normalized;
+      const requiredCapability = capability ? String(capability).trim().toLowerCase() : null;
+      const requiredModality = modality ? String(modality).trim().toLowerCase() : null;
+      return providersToRead.flatMap((provider) => readModels(provider).map((model) => Object.freeze({
+        ...model,
+        configured: configuredById.get(provider.id) === true,
+      }))).filter((model) => {
+        if (requiredCapability && model.capability !== requiredCapability) return false;
+        if (requiredModality && !model.modality.includes(requiredModality)) return false;
+        if (configuredOnly && !model.configured) return false;
+        return true;
+      });
     },
 
     listModels({ providerId, capability, modality, configuredOnly = false } = {}) {
