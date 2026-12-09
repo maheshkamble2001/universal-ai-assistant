@@ -1,6 +1,6 @@
-# Groq External Setup
+# Groq Provider Setup
 
-Provider-independent GroqCloud integration, kept outside backend application modules.
+GroqCloud integration isolated inside the backend AI provider module, with provider-specific catalogue, client, setup factory and model entry points.
 
 ## Budget-selected catalogue
 
