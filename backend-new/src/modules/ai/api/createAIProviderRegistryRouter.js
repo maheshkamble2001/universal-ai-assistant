@@ -5,13 +5,15 @@ import { createDefaultAIProviderRegistry } from "../infrastructure/createDefault
 
 export function createAIProviderRegistryRouter({
   authenticate,
-  registry = createDefaultAIProviderRegistry(),
+  registry = null,
   managedModels = null,
+  credentialResolver = null,
 } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router();
   const masterAdmin = createMasterAdminMiddleware();
-  const controller = createAIProviderRegistryController({ registry, managedModels });
+  const activeRegistry = registry || createDefaultAIProviderRegistry({ credentialResolver });
+  const controller = createAIProviderRegistryController({ registry: activeRegistry, managedModels });
 
   router.use(authenticate, masterAdmin);
   router.get("/", controller.listProviders);
