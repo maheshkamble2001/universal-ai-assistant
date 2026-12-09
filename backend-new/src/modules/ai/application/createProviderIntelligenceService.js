@@ -74,6 +74,8 @@ export function createProviderIntelligenceService({
   });
 
   return Object.freeze({
+    listSources() { return normalizedSources.map((source) => ({ id: source.id, configured: true })); },
+
     async collectAndVerify({ providerId = null } = {}) {
       const startedAt = clock().toISOString();
       const sourceResults = await Promise.all(normalizedSources.map(async (source) => {
