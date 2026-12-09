@@ -180,6 +180,20 @@ export default function ProviderHealthPanel() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {[["Active providers", healthSummary.totals?.providers ?? 0], ["Enabled models", healthSummary.totals?.models ?? 0], ["Healthy", healthSummary.totals?.healthy ?? 0], ["Unhealthy", healthSummary.totals?.unhealthy ?? 0], ["Untested", healthSummary.totals?.untested ?? 0]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/40 p-2"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums">{value}</p></div>)}
         </div>
+        <div className="rounded-lg border border-border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold">Scheduled execution history</p>
+            <span className={healthSummary.execution?.enabled ? "text-xs font-medium text-emerald-700" : "text-xs font-medium text-amber-700"}>{healthSummary.execution?.enabled ? "Scheduler enabled" : "Scheduler unavailable"}</span>
+          </div>
+          {healthSummary.execution?.activeRun && <p className="mt-2 text-xs text-amber-700">A health check is currently running · Started {healthSummary.execution.activeRun.startedAt ? new Date(healthSummary.execution.activeRun.startedAt).toLocaleString() : "—"}</p>}
+          <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+            <p className="text-muted-foreground">Last scheduled run: <span className="font-medium text-foreground">{healthSummary.execution?.lastRun?.finishedAt ? new Date(healthSummary.execution.lastRun.finishedAt).toLocaleString() : "Not run yet"}</span></p>
+            <p className="text-muted-foreground">Next scheduled run: <span className="font-medium text-foreground">{healthSummary.execution?.nextRunAt ? new Date(healthSummary.execution.nextRunAt).toLocaleString() : "Not scheduled"}</span></p>
+          </div>
+          {healthSummary.execution?.lastRun && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[["Models checked", healthSummary.execution.lastRun.tested], ["Succeeded", healthSummary.execution.lastRun.succeeded], ["Failed", healthSummary.execution.lastRun.failed], ["Skipped", healthSummary.execution.lastRun.skipped]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/40 p-2"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-semibold tabular-nums">{value}</p></div>)}
+          </div>}
+        </div>
         {healthSummary.providers?.length > 0 ? <div className="divide-y divide-border">{healthSummary.providers.map((provider) => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><div><p className="font-medium">{provider.name}</p><p className="text-xs text-muted-foreground">{provider.models} enabled models · {provider.healthy} healthy · {provider.unhealthy} unhealthy · {provider.untested} untested</p></div><span className={provider.status === "HEALTHY" ? "text-emerald-700" : provider.status === "UNHEALTHY" ? "text-red-700" : "text-amber-700"}>{provider.status.replaceAll("_", " ")}</span></div>)}</div> : <p className="text-sm text-muted-foreground">No active providers are configured.</p>}
       </div>}
     </div>
