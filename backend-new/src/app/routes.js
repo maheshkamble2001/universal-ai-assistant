@@ -31,6 +31,7 @@ import {createAdminAIUtilityRouter} from "../modules/ai-utilities/api/createAdmi
 import {createChatAIUtilityRouter} from "../modules/ai-utilities/api/createChatAIUtilityRouter.js";
 import {createPromptOptimizerService} from "../modules/ai-utilities/application/createPromptOptimizerService.js";
 import {createProviderHealthMonitor} from "../modules/provider-management/application/createProviderHealthMonitor.js";
+import {createManagedRuntimeModelMapping} from "../modules/provider-management/application/createManagedRuntimeModelMapping.js";
 import {createProviderUsageTelemetry} from "../modules/provider-management/application/createProviderUsageTelemetry.js";
 import {createProviderUsageTrackedRegistry} from "../modules/ai/application/createProviderUsageTrackedRegistry.js";
 import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/application/createChatAIDynamicTaskExecutor.js";
@@ -136,31 +137,16 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     reason:!managedModels?"MANAGED_MODELS_UNAVAILABLE":!queueManager?"REDIS_QUEUE_UNAVAILABLE":"QUEUE_WORKER_UNAVAILABLE"
    });
   }
-  const resolveEligibleAIModels=async()=>{
-   if(!managedModels)return [];
-   try{
-    const providers=await managedModels.AIProvider.findAll({where:{is_enabled:1},attributes:["id","slug"]});
-    if(!providers.length)return [];
-    const providerIds=providers.map(item=>item.id);
-    const slugById=new Map(providers.map(item=>[Number(item.id),String(item.slug).toLowerCase()]));
-    const models=await managedModels.AIModel.findAll({
-     where:{provider_id:providerIds,is_enabled:1,last_test_status:"passed"},
-     attributes:["provider_id","model_key"]
-    });
-    return models.flatMap(item=>{
-     const providerId=slugById.get(Number(item.provider_id));
-     return providerId?[{providerId,modelKey:String(item.model_key)}]:[];
-    });
-   }catch{
-    throw Object.assign(new Error("AI provider activation status is temporarily unavailable."),{
-     code:"AI_PROVIDER_ACTIVATION_STATUS_UNAVAILABLE",statusCode:503
-    });
-   }
-  };
+  const runtimeModelMapping=managedModels
+   ? createManagedRuntimeModelMapping({models:managedModels,runtimeRegistry:aiProviderRegistry})
+   : null;
+  const resolveEligibleAIModels=()=>runtimeModelMapping
+   ? runtimeModelMapping.resolveEligibleModels()
+   : Promise.resolve([]);
   const aiOrchestrator=createAIOrchestrator({registry:usageTrackedAIProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,registry:aiProviderRegistry,managedModels,credentialResolver}));
   if(managedModels) {
-   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,getHealthExecutionStatus,usageTelemetry:providerUsageTelemetry}));
+   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,getHealthExecutionStatus,usageTelemetry:providerUsageTelemetry,runtimeMapping:runtimeModelMapping}));
   } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
