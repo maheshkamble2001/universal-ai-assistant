@@ -94,3 +94,15 @@ test("Anthropic client reports provider HTTP errors with their status code", asy
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("Claude Haiku 5.5 connection probe confirms model availability from the Models API response", async () => {
+  const registry = createAnthropicModelRegistry({
+    env: {},
+    client: { listModels: async () => ({ data: [{ id: "claude-haiku-5-5" }] }) },
+  });
+  const result = await registry.get("claude-haiku-5-5").testConnection();
+  assert.equal(result.success, true);
+  assert.equal(result.modelId, "claude-haiku-5-5");
+  assert.equal(result.available, true);
+});
