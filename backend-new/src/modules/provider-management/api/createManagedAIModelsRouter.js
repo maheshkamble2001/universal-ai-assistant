@@ -3,13 +3,14 @@ import { createMasterAdminMiddleware } from "../../authorization/api/createMaste
 import { createManagedAIModelsController } from "./createManagedAIModelsController.js";
 import { createProviderCredentialController } from "./createProviderCredentialController.js";
 
-export function createManagedAIModelsRouter({ authenticate, models, encryptionKey = null, auditLogger = null, auditModel = null, getHealthExecutionStatus = null } = {}) {
+export function createManagedAIModelsRouter({ authenticate, models, encryptionKey = null, auditLogger = null, auditModel = null, getHealthExecutionStatus = null, usageTelemetry = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router();
-  const controller = createManagedAIModelsController({ models, auditLogger, auditModel, getHealthExecutionStatus });
+  const controller = createManagedAIModelsController({ models, auditLogger, auditModel, getHealthExecutionStatus, usageTelemetry });
   const credentials = createProviderCredentialController({ models, encryptionKey });
   router.use(authenticate, createMasterAdminMiddleware());
   router.get("/health-summary", controller.getHealthSummary);
+  router.get("/usage-summary", controller.getUsageSummary);
   router.get("/providers", controller.listProviders);
   router.post("/providers", controller.createProvider);
   router.patch("/providers/:providerId", controller.updateProvider);
