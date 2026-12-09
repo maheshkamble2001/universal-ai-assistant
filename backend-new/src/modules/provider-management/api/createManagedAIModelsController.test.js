@@ -246,6 +246,23 @@ test("includes scheduler execution history without mixing it with per-model stat
   assert.equal(response.body.data.execution.nextRunAt, execution.nextRunAt);
 });
 
+test("returns provider usage telemetry for the requested bounded window", async () => {
+  let requestedDays = null;
+  const controller = createManagedAIModelsController({
+    models: { AIProvider: {}, AIModel: {}, AIModelTestLog: {} },
+    usageTelemetry: { getSummary: async ({ days }) => {
+      requestedDays = days;
+      return { available: true, days, totals: { requests: 12, succeeded: 10, failed: 2, rateLimited: 1, inputTokens: 300, outputTokens: 500, averageLatencyMs: 240 }, providers: [] };
+    } },
+  });
+  const response = res();
+  await controller.getUsageSummary({ query: { days: "14" } }, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(requestedDays, 14);
+  assert.equal(response.body.data.totals.requests, 12);
+  assert.equal(response.body.data.totals.rateLimited, 1);
+});
+
 test("returns an explicit empty state when no providers are active", async () => {
   const controller = createManagedAIModelsController({
     models: {
