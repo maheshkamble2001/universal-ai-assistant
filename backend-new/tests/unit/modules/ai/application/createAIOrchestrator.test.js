@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAIOrchestrator } from "../../../../../src/modules/ai/application/createAIOrchestrator.js";
+
+const models = [
+  { providerId: "anthropic", key: "claude-haiku-5-5", modelId: "claude-haiku-5-5", capability: "chat-completion", status: "CONNECTION_TEST_REQUIRED" },
+  { providerId: "google-gemini", key: "gemini-3-6-flash", modelId: "gemini-3.6-flash", capability: "generation", status: "ID_VERIFIED_ENDPOINT_TEST_REQUIRED" },
+  { providerId: "groq", key: "gpt-oss-20b", modelId: "openai/gpt-oss-20b", capability: "chat-completion", status: "CATALOGUED" },
+  { providerId: "deepseek", key: "deepseek-chat", modelId: "deepseek-chat", capability: "chat-completion", status: "CATALOGUED" },
+  { providerId: "openai", key: "gpt-4.1-mini", modelId: "gpt-4.1-mini", capability: "chat-completion", status: "CATALOGUED" },
+  { providerId: "nvidia-nim", key: "meta-llama-3.1-8b-instruct", modelId: "meta/llama-3.1-8b-instruct", capability: "chat-completion", status: "CATALOGUED" },
+];
+
+function createRegistry(handler) {
+  return {
+    listModels: () => models,
+    executeModel: handler,
+  };
+}
+
+const messages = [{ role: "user", content: "Please explain the project architecture." }];
+
+test("main mode is pinned to Claude Haiku 5.5", async () => {
+  const calls = [];
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async (providerId, modelKey) => {
+      calls.push({ providerId, modelKey });
+      return { providerId, provider: "Anthropic Claude", model: modelKey, reply: "Main response", usage: null };
+    }),
+  });
+  const result = await orchestrator.execute({ messages, mode: "main" });
+  assert.deepEqual(calls, [{ providerId: "anthropic", modelKey: "claude-haiku-5-5" }]);
+  assert.equal(result.reply, "Main response");
+  assert.equal(result.routing.selectedProvider, "anthropic");
+  assert.equal(result.routing.fallbackUsed, false);
+});
+
+test("auto mode classifies coding tasks and falls back to the next provider", async () => {
+  const calls = [];
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async (providerId, modelKey) => {
+      calls.push(providerId);
+      if (providerId === "deepseek") throw Object.assign(new Error("quota"), { status: 429 });
+      return { providerId, provider: "Anthropic Claude", model: modelKey, reply: "Fallback response", usage: null };
+    }),
+  });
+  const result = await orchestrator.execute({
+    messages: [{ role: "user", content: "Debug this JavaScript function and fix the bug." }],
+    mode: "auto",
+  });
+  assert.equal(result.routing.taskType, "coding");
+  assert.deepEqual(calls, ["deepseek", "anthropic"]);
+  assert.equal(result.routing.selectedProvider, "anthropic");
+  assert.equal(result.routing.fallbackUsed, true);
+});
+
+test("all mode executes one eligible model per provider and synthesizes successful responses", async () => {
+  const calls = [];
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async (providerId, modelKey, input) => {
+      calls.push({ providerId, count: input.messages.length });
+      if (providerId === "openai") throw Object.assign(new Error("unavailable"), { status: 503 });
+      return {
+        providerId,
+        provider: providerId,
+        model: modelKey,
+        reply: providerId === "anthropic" && input.messages.length > 1 ? "Combined answer" : `Answer from ${providerId}`,
+        usage: null,
+      };
+    }),
+  });
+  const result = await orchestrator.execute({ messages, mode: "all" });
+  assert.equal(calls.length, 7); // Six provider calls plus Claude synthesis.
+  assert.equal(result.providerId, "all");
+  assert.equal(result.reply, "Combined answer");
+  assert.equal(result.routing.aggregation, "main-ai-synthesis");
+  assert.equal(result.routing.providersUsed.length, 5);
+  assert.equal(result.routing.failures[0].providerId, "openai");
+});
+
+test("all mode returns a controlled failure when every provider fails", async () => {
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async () => { throw Object.assign(new Error("offline"), { status: 503 }); }),
+  });
+  await assert.rejects(orchestrator.execute({ messages, mode: "all" }), (error) =>
+    error.code === "AI_ALL_PROVIDERS_FAILED" && error.statusCode === 503 && error.failures.length === 6);
+});
+
+test("unsupported modes safely default to main mode", async () => {
+  const calls = [];
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async (providerId, modelKey) => {
+      calls.push(providerId);
+      return { providerId, model: modelKey, reply: "ok" };
+    }),
+  });
+  const result = await orchestrator.execute({ messages, mode: "untrusted-mode" });
+  assert.equal(result.routing.mode, "main");
+  assert.deepEqual(calls, ["anthropic"]);
+});
