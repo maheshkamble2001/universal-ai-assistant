@@ -127,3 +127,45 @@ test("auto mode fails closed when no provider/model has been activated and teste
   await assert.rejects(orchestrator.execute({ messages, mode: "auto" }), (error) =>
     error.code === "AI_NO_ELIGIBLE_PROVIDER" && error.statusCode === 503);
 });
+
+
+test("auto mode selects a task-capable model and discovers providers added to the registry", async () => {
+  const calls = [];
+  const registry = {
+    listProviders: () => [{ id: "new-provider" }],
+    listModels: () => [
+      { providerId: "new-provider", key: "general-model", modelId: "general-v1", capability: "chat-completion", status: "CATALOGUED" },
+      { providerId: "new-provider", key: "reasoning-model", modelId: "reasoning-v1", capability: "reasoning", status: "CATALOGUED" },
+    ],
+    executeModel: async (providerId, modelKey) => {
+      calls.push({ providerId, modelKey });
+      return { providerId, model: modelKey, reply: "Reasoned answer" };
+    },
+  };
+  const orchestrator = createAIOrchestrator({ registry });
+  const result = await orchestrator.execute({
+    messages: [{ role: "user", content: "Analyze the architecture and explain why this design is preferable." }],
+    mode: "auto",
+  });
+  assert.deepEqual(calls, [{ providerId: "new-provider", modelKey: "reasoning-model" }]);
+  assert.equal(result.routing.selectedProvider, "new-provider");
+  assert.equal(result.routing.selectedModelCapability, "reasoning");
+});
+
+test("main mode stays pinned to the configured main provider when other providers are registered", async () => {
+  const calls = [];
+  const registry = {
+    listProviders: () => [{ id: "anthropic" }, { id: "new-provider" }],
+    listModels: () => [
+      { providerId: "anthropic", key: "main-chat", capability: "chat-completion", status: "CATALOGUED" },
+      { providerId: "new-provider", key: "new-chat", capability: "chat-completion", status: "CATALOGUED" },
+    ],
+    executeModel: async (providerId, modelKey) => {
+      calls.push({ providerId, modelKey });
+      return { providerId, model: modelKey, reply: "Main answer" };
+    },
+  };
+  const orchestrator = createAIOrchestrator({ registry });
+  await orchestrator.execute({ messages, mode: "main" });
+  assert.deepEqual(calls, [{ providerId: "anthropic", modelKey: "main-chat" }]);
+});
