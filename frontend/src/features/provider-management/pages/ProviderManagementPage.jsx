@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import { apiRequest } from "../../../lib/apiClient";
+import ProviderModelsPanel from "../components/ProviderModelsPanel";
 
 const sections = [
   { id: "providers", label: "Providers", description: "Browse and manually add provider records." },
@@ -194,7 +195,7 @@ export default function ProviderManagementPage() {
         </div>}
       </section>}
 
-      {active === "models" && <section className="rounded-2xl border border-border bg-card p-5"><h2 className="font-semibold">Model Management</h2><p className="mt-1 text-sm text-muted-foreground">Models will be managed independently from provider identity. This keeps model discovery, capability metadata and model status out of the provider form.</p><div className="mt-4 rounded-xl bg-muted/50 p-4 text-sm">Next workflow: select a provider → discover models → review model capabilities → save model records.</div></section>}
+      {active === "models" && <ProviderModelsPanel />}
 
       {active === "integration" && <section className="space-y-4 rounded-2xl border border-border bg-card p-5"><div><h2 className="font-semibold">Setup & Integration</h2><p className="text-sm text-muted-foreground">Keep SDK packages, API configuration, encrypted credentials and runtime adapters as separate concerns.</p></div><div className="grid gap-3 sm:grid-cols-2">{[["SDK Management","Package name, version and install status."],["API Configuration","Base URL, endpoints and authentication scheme."],["Credentials","Encrypted API keys and credential rotation."],["Runtime Adapters","Provider-specific implementation and capabilities."]].map(([title,desc]) => <div key={title} className="rounded-xl border border-border p-4"><h3 className="font-medium">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{desc}</p><span className="mt-3 inline-flex text-xs text-muted-foreground">Separate module · implementation pending</span></div>)}</div><Link to="/admin/provider-setups" className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Open existing Provider Setup scanner</Link></section>}
 
