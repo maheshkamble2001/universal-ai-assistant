@@ -150,3 +150,45 @@ test("provider registry redacts credential-like values from adapter error messag
   assert.doesNotMatch(result.message, /secret-value/);
   assert.match(result.message, /REDACTED/);
 });
+
+
+test("registry executes a chat model and normalizes its response and usage", async () => {
+  const registry = createAIProviderRegistry({
+    providers: [{
+      id: "sample-ai",
+      name: "Sample AI",
+      modelRegistry: {
+        list: () => [{ key: "chat-model", name: "Chat Model", modelId: "chat-v1", capability: "chat-completion", modality: ["text"] }],
+        get: () => ({
+          generate: async ({ messages, maxTokens }) => {
+            assert.equal(messages.at(-1).content, "Hello");
+            assert.equal(maxTokens, 128);
+            return { choices: [{ message: { content: "Hello from provider" } }], usage: { prompt_tokens: 12, completion_tokens: 4, total_tokens: 16 } };
+          },
+        }),
+      },
+    }],
+  });
+  const result = await registry.executeModel("sample-ai", "chat-model", {
+    messages: [{ role: "user", content: "Hello" }],
+    maxOutputTokens: 128,
+  });
+  assert.equal(result.reply, "Hello from provider");
+  assert.equal(result.model, "chat-v1");
+  assert.deepEqual(result.usage, { inputTokens: 12, outputTokens: 4, totalTokens: 16 });
+});
+
+test("registry resolves managed database credentials for safe provider and model status", async () => {
+  const registry = createAIProviderRegistry({
+    providers: [provider({
+      getCredentials: () => ({ configured: false }),
+      resolveCredentials: async () => ({ configured: true, source: "database", value: "must-not-leak" }),
+    })],
+  });
+  const [providerStatus] = await registry.listProvidersWithCredentialStatus();
+  const [modelStatus] = await registry.listModelsWithCredentialStatus({ configuredOnly: true });
+  assert.equal(providerStatus.configured, true);
+  assert.equal(providerStatus.credentialSource, "database");
+  assert.equal(modelStatus.configured, true);
+  assert.equal(JSON.stringify({ providerStatus, modelStatus }).includes("must-not-leak"), false);
+});
