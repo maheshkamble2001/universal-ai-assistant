@@ -19,7 +19,7 @@ export default function ManagementUtilitiesPage() {
     let active = true;
     async function loadCatalog() {
       try {
-        const response = await apiRequest("/management-utilities/catalog");
+        const response = await apiRequest("/admin/ai-utilities/catalog");
         if (!response?.success || !Array.isArray(response.data)) {
           throw new Error(response?.message || "Unable to load management utilities.");
         }
@@ -43,7 +43,7 @@ export default function ManagementUtilitiesPage() {
     setResult(null);
     setExecuting(true);
     try {
-      const response = await apiRequest("/management-utilities/execute", {
+      const response = await apiRequest("/admin/ai-utilities/execute", {
         method: "POST",
         body: { utilityKey, input, responseLanguage },
       });
@@ -91,10 +91,10 @@ export default function ManagementUtilitiesPage() {
             <div>
               <label htmlFor="management-context" className="mb-2 block text-sm font-semibold text-foreground">Your task and context</label>
               <textarea id="management-context" value={input}
-                onChange={(event) => setInput(event.target.value)} maxLength={4000} rows={9} required
+                onChange={(event) => setInput(event.target.value)} maxLength={12000} rows={9} required
                 placeholder="Describe the project, code snippet, architecture, issue, or development goal..."
                 className="w-full resize-y rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" />
-              <p className="mt-1 text-right text-xs text-muted-foreground">{input.length}/4000</p>
+              <p className="mt-1 text-right text-xs text-muted-foreground">{input.length}/12000</p>
             </div>
             <button type="submit" disabled={executing || !utilityKey || !input.trim()}
               className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
@@ -110,8 +110,24 @@ export default function ManagementUtilitiesPage() {
             {executing ? <LoadingState message="The selected utility is processing your request..." /> : result ? (
               <>
                 <div className="mb-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  <span className="rounded-lg bg-muted px-2.5 py-1">Model: {result.result.model}</span>
+                  <span className="rounded-lg bg-muted px-2.5 py-1">Provider: {result.result.provider || "Unknown"}</span>
+                  <span className="rounded-lg bg-muted px-2.5 py-1">Model: {result.result.model || "Unknown"}</span>
+                  {result.result.routing?.mode && <span className="rounded-lg bg-muted px-2.5 py-1">Mode: {result.result.routing.mode}</span>}
+                  {result.result.routing?.selectedProvider && <span className="rounded-lg bg-muted px-2.5 py-1">Selected: {result.result.routing.selectedProvider}</span>}
+                  {result.result.routing?.fallbackUsed && <span className="rounded-lg bg-amber-500/10 px-2.5 py-1 text-amber-700">Fallback used</span>}
                 </div>
+                {result.result.routing?.attemptedProviders?.length > 0 && (
+                  <p className="mb-3 text-xs text-muted-foreground">
+                    Provider attempts: {result.result.routing.attemptedProviders.join(" → ")}
+                  </p>
+                )}
+                {result.result.routing?.failures?.length > 0 && (
+                  <div className="mb-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-muted-foreground">
+                    {result.result.routing.failures.map((failure, index) => (
+                      <p key={failure.providerId + index}>{failure.providerId}: {failure.code} — {failure.message}</p>
+                    ))}
+                  </div>
+                )}
                 <div className="whitespace-pre-wrap break-words text-sm leading-7 text-foreground">{result.result.reply}</div>
               </>
             ) : <div className="flex min-h-[270px] flex-col items-center justify-center text-center">
