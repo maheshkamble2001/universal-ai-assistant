@@ -7,7 +7,7 @@ export function resolveOpenAICredentials({ env = process.env } = {}) {
   const result = resolveFirstConfiguredEnv(ENV_NAMES, env);
   return Object.freeze({ configured: Boolean(result.value), credentialSource: result.source });
 }
-export function createOpenAIModelRegistry({ env = process.env, client } = {}) {
+export function createOpenAIModelRegistry({ env = process.env, client, credentialResolver = null } = {}) {
   let instance = client ?? null;
   const getClient = async () => {
     if (instance) return instance;
