@@ -8,7 +8,7 @@ function response() {
 function row(values) {
   return { ...values, toJSON() { return { ...values }; }, async update(changes) { Object.assign(values, changes); Object.assign(this, changes); } };
 }
-function setup() {
+function setup(mainAIServiceOverride = null) {
   let storedRun;
   const savedProviders = [];
   const tx = { finished: false, async commit() { this.finished = "commit"; }, async rollback() { this.finished = "rollback"; } };
@@ -22,7 +22,7 @@ function setup() {
     async create(values) { storedRun = row(values); return storedRun; },
     async findByPk() { return storedRun; },
   };
-  const mainAIService = { async generate() { return { provider: "Google Gemini", model: "test-model", reply: JSON.stringify({ providers: [{
+  const mainAIService = mainAIServiceOverride || { async generate() { return { provider: "Google Gemini", model: "test-model", reply: JSON.stringify({ providers: [{
     name: "Example AI", slug: "example-ai", company: "Example Inc", providerType: "cloud",
     description: "AI platform", websiteUrl: "https://example.com", documentationUrl: "https://docs.example.com",
   }] }) }; } };
@@ -98,4 +98,61 @@ test("manual provider creation rejects duplicate slugs with conflict", async () 
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.code, "PROVIDER_SLUG_ALREADY_EXISTS");
   assert.equal(savedProviders.length, 1);
+});
+
+
+test("AI discovery accepts JSON wrapped in prose or a Markdown code fence", async () => {
+  const payload = {
+    providers: [{
+      name: "Wrapped AI", slug: "wrapped-ai", company: "Wrapped Inc",
+      providerType: "cloud", description: "A wrapped response",
+      websiteUrl: "", documentationUrl: "",
+    }],
+  };
+  const { controller, getRun } = setup({
+    async generate() {
+      return { provider: "Anthropic Claude", model: "claude-haiku-5-5", reply: "Here is the result:\\n```json\\n" + JSON.stringify(payload) + "\\n```\\n" };
+    },
+  });
+  const res = response();
+  await controller.generatePreview({ auth: { userId: 7 }, body: { scope: "Find cloud AI providers" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.add[0].slug, "wrapped-ai");
+  assert.equal(getRun().status, "PREVIEW");
+});
+
+test("AI discovery retries once when the first response is malformed", async () => {
+  let calls = 0;
+  const { controller, getRun, savedProviders } = setup({
+    async generate() {
+      calls += 1;
+      if (calls === 1) return { reply: '{"providers":[{"name":"unfinished"' };
+      return { provider: "Anthropic Claude", model: "claude-haiku-5-5", reply: JSON.stringify({ providers: [{
+        name: "Retry AI", slug: "retry-ai", providerType: "cloud",
+        description: "Recovered after retry", websiteUrl: "", documentationUrl: "",
+      }] }) };
+    },
+  });
+  const res = response();
+  await controller.generatePreview({ auth: { userId: 7 }, body: { scope: "Find cloud AI providers" } }, res);
+  assert.equal(calls, 2);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.add[0].slug, "retry-ai");
+  assert.equal(savedProviders.length, 0);
+  assert.equal(getRun().status, "PREVIEW");
+});
+
+test("AI discovery saves nothing when both JSON attempts are malformed", async () => {
+  let calls = 0;
+  const { controller, getRun, savedProviders } = setup({
+    async generate() { calls += 1; return { reply: '{"providers": [' }; },
+  });
+  const res = response();
+  await controller.generatePreview({ auth: { userId: 7 }, body: { scope: "Find cloud AI providers" } }, res);
+  assert.equal(calls, 2);
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.body.code, "AI_PROVIDER_PROPOSAL_INVALID");
+  assert.match(res.body.message, /malformed JSON twice/i);
+  assert.equal(getRun(), undefined);
+  assert.equal(savedProviders.length, 0);
 });
