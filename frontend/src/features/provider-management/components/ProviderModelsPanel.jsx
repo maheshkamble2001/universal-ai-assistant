@@ -9,6 +9,8 @@ export default function ProviderModelsPanel() {
   const [providers, setProviders] = useState([]);
   const [models, setModels] = useState([]);
   const [catalogue, setCatalogue] = useState([]);
+  const [runtimeMapping, setRuntimeMapping] = useState(null);
+  const [runtimeMappingLoading, setRuntimeMappingLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [providerFilter, setProviderFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -41,6 +43,9 @@ export default function ProviderModelsPanel() {
       setModels(modelResult.data);
       setPageMeta(modelResult.meta || { total: modelResult.data.length, page, limit: 20, pages: 1, hasNextPage: false, hasPreviousPage: false });
       setCatalogue(catalogueResult?.success && Array.isArray(catalogueResult.data) ? catalogueResult.data : []);
+      apiRequest("/admin/provider-management/models/runtime-mapping")
+        .then((mappingResult) => setRuntimeMapping(mappingResult?.success ? mappingResult.data : null))
+        .catch(() => setRuntimeMapping(null));
     } catch (err) {
       setError(err.message || "Could not load model management data.");
     } finally {
@@ -237,7 +242,25 @@ export default function ProviderModelsPanel() {
       </div>
     </div>
     <div className="rounded-xl border border-border p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Adapter Runtime Catalogue</h3><p className="text-xs text-muted-foreground">Read-only models discovered from installed provider adapters; these are not database records.</p></div><span className="text-xs text-muted-foreground">{catalogue.length} catalogue entries</span></div>
+      <section className="rounded-xl border border-border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h3 className="font-semibold">Database ↔ Runtime model mapping</h3><p className="text-xs text-muted-foreground">Shows whether each managed model key is backed by an installed runtime adapter and eligible for Main AI Auto / All routing.</p></div>
+        <button type="button" onClick={async () => { setRuntimeMappingLoading(true); try { const response = await apiRequest("/admin/provider-management/models/runtime-mapping"); setRuntimeMapping(response?.success ? response.data : null); } catch { setRuntimeMapping(null); } finally { setRuntimeMappingLoading(false); } }} disabled={runtimeMappingLoading} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-50">{runtimeMappingLoading ? "Checking…" : "Refresh mapping"}</button>
+      </div>
+      {runtimeMapping ? <>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[["Managed models", runtimeMapping.totals?.total ?? 0], ["Eligible", runtimeMapping.totals?.eligible ?? 0], ["Runtime adapter missing", runtimeMapping.totals?.RUNTIME_ADAPTER_MISSING ?? 0], ["Runtime model missing", runtimeMapping.totals?.RUNTIME_MODEL_MISSING ?? 0]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/40 p-2"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums">{value}</p></div>)}
+        </div>
+        <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+          {runtimeMapping.mappings?.map((item) => <div key={item.modelId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2">
+            <div className="min-w-0"><p className="truncate text-sm font-medium">{item.providerName || item.providerId || "Unknown provider"} · {item.displayName || item.modelKey}</p><p className="break-all font-mono text-xs text-muted-foreground">{item.modelKey}{item.runtimeModelId ? " → " + item.runtimeModelId : ""}</p>{item.reason && <p className="mt-1 text-xs text-muted-foreground">{item.reason}</p>}</div>
+            <span className={item.eligible ? "shrink-0 text-xs font-semibold text-emerald-700" : "shrink-0 text-xs font-semibold text-amber-700"}>{String(item.status || "UNKNOWN").replaceAll("_", " ")}</span>
+          </div>)}
+          {!runtimeMapping.mappings?.length && <p className="text-sm text-muted-foreground">No managed models have been registered yet.</p>}
+        </div>
+      </> : <p className="mt-3 text-xs text-amber-700">Runtime mapping diagnostics are unavailable. Check that Prisma PostgreSQL and the runtime provider registry are connected.</p>}
+    </section>
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Adapter Runtime Catalogue</h3><p className="text-xs text-muted-foreground">Read-only models discovered from installed provider adapters; these are not database records.</p></div><span className="text-xs text-muted-foreground">{catalogue.length} catalogue entries</span></div>
       <div className="mt-3 flex flex-wrap gap-2">{catalogue.slice(0, 30).map((item) => <span key={item.providerId + ":" + item.key} className="rounded-lg bg-muted px-2.5 py-1.5 text-xs">{item.providerId} / {item.name}</span>)}</div>
       {catalogue.length > 30 && <p className="mt-2 text-xs text-muted-foreground">Showing first 30 entries.</p>}
     </div>
