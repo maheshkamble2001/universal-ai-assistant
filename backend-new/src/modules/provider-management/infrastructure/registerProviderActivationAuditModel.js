@@ -23,12 +23,12 @@ export function registerProviderActivationAuditModel(supabase) {
     { tableName: "audit_logs", timestamps: false, freezeTableName: true },
   );
 
-  return async function recordProviderActivationAudit(event) {
+  const record = async function recordProviderActivationAudit(event) {
     const metadata = event?.metadata && typeof event.metadata === "object" && !Array.isArray(event.metadata)
       ? event.metadata
       : {};
     await AuditLog.create({
-      actor_user_id: Number.isSafeInteger(Number(event?.actorUserId)) ? Number(event.actorUserId) : null,
+      actor_user_id: event?.actorUserId == null || event.actorUserId === "" ? null : (Number.isSafeInteger(Number(event.actorUserId)) ? Number(event.actorUserId) : null),
       action: String(event?.action || "PROVIDER_ACTIVATION_CHANGED").slice(0, 100),
       entity_type: "AI_PROVIDER",
       entity_id: event?.entityId == null ? null : String(event.entityId).slice(0, 100),
@@ -37,4 +37,5 @@ export function registerProviderActivationAuditModel(supabase) {
       created_at: new Date().toISOString(),
     });
   };
+  return Object.freeze({ AuditLog, record });
 }
