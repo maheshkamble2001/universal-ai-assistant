@@ -106,3 +106,31 @@ test("Claude Haiku 5.5 connection probe confirms model availability from the Mod
   assert.equal(result.modelId, "claude-haiku-5-5");
   assert.equal(result.available, true);
 });
+
+
+test("Anthropic adapter picks up a rotated managed credential without restarting", async () => {
+  const originalFetch = globalThis.fetch;
+  const observedKeys = [];
+  let currentKey = "managed-key-v1";
+  globalThis.fetch = async (_url, options) => {
+    observedKeys.push(options.headers["x-api-key"]);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ id: "msg-rotation", content: [{ type: "text", text: "ok" }] }),
+    };
+  };
+  const credentialResolver = {
+    resolve: async () => ({ value: currentKey, source: "database" }),
+  };
+  try {
+    const model = createAnthropicModelRegistry({ env: {}, credentialResolver }).get("claude-haiku-5-5");
+    const input = { messages: [{ role: "user", content: "ping" }] };
+    await model.generate(input);
+    currentKey = "managed-key-v2";
+    await model.generate(input);
+    assert.deepEqual(observedKeys, ["managed-key-v1", "managed-key-v2"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
