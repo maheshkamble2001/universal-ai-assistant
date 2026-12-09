@@ -19,7 +19,7 @@ import { createAIProviderRegistry } from "../application/createAIProviderRegistr
  */
 export function createDefaultAIProviderRegistry({ env = process.env, groqClient, GroqClient, GeminiClient, openAIClient, deepSeekClient, anthropicClient, nvidiaNimClient, credentialResolver = null } = {}) {
   const googleGeminiModels = createGoogleGeminiModelRegistry({ env, GeminiClient, credentialResolver });
-  const groqModels = createGroqModelRegistry({ env, client: groqClient, GroqClient });
+  const groqModels = createGroqModelRegistry({ env, client: groqClient, GroqClient, credentialResolver });
   const openAIModels = createOpenAIModelRegistry({ env, client: openAIClient, credentialResolver });
   const deepSeekModels = createDeepSeekModelRegistry({ env, client: deepSeekClient, credentialResolver });
   const anthropicModels = createAnthropicModelRegistry({ env, client: anthropicClient, credentialResolver });
