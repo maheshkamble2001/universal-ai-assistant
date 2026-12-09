@@ -100,3 +100,30 @@ test("unsupported modes safely default to main mode", async () => {
   assert.equal(result.routing.mode, "main");
   assert.deepEqual(calls, ["anthropic"]);
 });
+
+
+test("auto and all modes only consider models returned by the activation policy", async () => {
+  const calls = [];
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async (providerId, modelKey) => {
+      calls.push(providerId);
+      return { providerId, model: modelKey, reply: "Activated provider response" };
+    }),
+    resolveEligibleModels: async () => [{ providerId: "deepseek", modelKey: "deepseek-chat" }],
+  });
+  const result = await orchestrator.execute({
+    messages: [{ role: "user", content: "Debug this JavaScript function." }],
+    mode: "auto",
+  });
+  assert.deepEqual(calls, ["deepseek"]);
+  assert.equal(result.routing.selectedProvider, "deepseek");
+});
+
+test("auto mode fails closed when no provider/model has been activated and tested", async () => {
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async () => ({ reply: "should not execute" })),
+    resolveEligibleModels: async () => [],
+  });
+  await assert.rejects(orchestrator.execute({ messages, mode: "auto" }), (error) =>
+    error.code === "AI_NO_ELIGIBLE_PROVIDER" && error.statusCode === 503);
+});
