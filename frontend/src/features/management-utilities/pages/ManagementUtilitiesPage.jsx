@@ -133,6 +133,15 @@ export default function ManagementUtilitiesPage() {
                     Provider attempts: {result.result.routing.attemptedProviders.join(" → ")}
                   </p>
                 )}
+                {result.result.routing?.providersUsed?.length > 0 && (
+                  <div className="mb-3 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                    <p className="mb-1 font-semibold text-foreground">Providers compared</p>
+                    {result.result.routing.providersUsed.map((provider) => (
+                      <p key={provider.providerId}>{provider.providerId} · {provider.modelKey}</p>
+                    ))}
+                    {result.result.routing.aggregation && <p className="mt-1">Result synthesis: {result.result.routing.aggregation}</p>}
+                  </div>
+                )}
                 {result.result.routing?.failures?.length > 0 && (
                   <div className="mb-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-muted-foreground">
                     {result.result.routing.failures.map((failure, index) => (
