@@ -23,7 +23,7 @@ function toPlain(row) {
  * endpoints. Unsupported account-level quotas are explicitly labelled rather
  * than inferred from local token telemetry.
  */
-export function createProviderQuotaService({ models, credentialResolver, rateLimitTelemetry = null, fetchImpl = globalThis.fetch, now = () => new Date(), timeoutMs = 10000 } = {}) {
+export function createProviderQuotaService({ models, credentialResolver, rateLimitTelemetry = null, env = process.env, fetchImpl = globalThis.fetch, now = () => new Date(), timeoutMs = 10000 } = {}) {
   if (!models?.AIProvider || typeof models.AIProvider.findAll !== "function") {
     throw new TypeError("AIProvider model is required.");
   }
@@ -82,6 +82,89 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
     }
   }
 
+  async function fetchProviderReport(url, options, provider, checkedAt) {
+    try {
+      const response = await fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+      const body = await response.json().catch(() => ({}));
+      if (response.status === 401 || response.status === 403) {
+        return { providerId: provider.slug, providerName: provider.name, status: "PERMISSION_OR_AUTH_ERROR", message: "The provider rejected the reporting credential or it lacks analytics permissions.", checkedAt };
+      }
+      if (!response.ok) {
+        return { providerId: provider.slug, providerName: provider.name, status: response.status === 429 ? "RATE_LIMITED" : "PROVIDER_ERROR", message: `${provider.name} reporting endpoint returned HTTP ${response.status}.`, checkedAt, retryable: response.status === 429 || response.status >= 500 };
+      }
+      return { body, checkedAt };
+    } catch (error) {
+      return { providerId: provider.slug, providerName: provider.name, status: error?.name === "TimeoutError" ? "TIMEOUT" : "UNAVAILABLE", message: `${provider.name} usage report could not be retrieved. Check connectivity and retry.`, checkedAt };
+    }
+  }
+
+  async function inspectOpenAI(provider, checkedAt) {
+    const apiKey = String(env?.OPENAI_ADMIN_API_KEY || "").trim();
+    if (!apiKey) return { providerId: "openai", providerName: provider.name, status: "ADMIN_CREDENTIAL_NOT_CONFIGURED", message: "Set OPENAI_ADMIN_API_KEY separately from the normal inference API key to retrieve organization cost reports.", checkedAt };
+    const end = now();
+    const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const params = new URLSearchParams({ start_time: String(Math.floor(start.getTime() / 1000)), bucket_width: "1d", limit: "7" });
+    const result = await fetchProviderReport("https://api.openai.com/v1/organization/costs?" + params, {
+      method: "GET", headers: { authorization: `Bearer ${apiKey}`, accept: "application/json" },
+    }, provider, checkedAt);
+    if (result.body === undefined) return result;
+    const totals = new Map();
+    for (const bucket of Array.isArray(result.body.data) ? result.body.data : []) {
+      for (const item of Array.isArray(bucket.results) ? bucket.results : []) {
+        const currency = String(item?.amount?.currency || "unknown").toUpperCase().slice(0, 8);
+        const amount = Number(item?.amount?.value);
+        if (Number.isFinite(amount) && amount >= 0) totals.set(currency, (totals.get(currency) || 0) + amount);
+      }
+    }
+    return {
+      providerId: "openai", providerName: provider.name, status: "USAGE_REPORT_AVAILABLE",
+      source: "openai-organization-costs-api", periodDays: 7,
+      costs: [...totals.entries()].map(([currency, amount]) => ({ currency, amount: Math.round(amount * 1e6) / 1e6 })),
+      checkedAt,
+    };
+  }
+
+  async function inspectAnthropic(provider, checkedAt) {
+    const apiKey = String(env?.ANTHROPIC_ADMIN_API_KEY || "").trim();
+    if (!apiKey) return { providerId: "anthropic", providerName: provider.name, status: "ADMIN_CREDENTIAL_NOT_CONFIGURED", message: "Set ANTHROPIC_ADMIN_API_KEY separately from the normal inference API key to retrieve organization usage reports.", checkedAt };
+    const end = now();
+    const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const params = new URLSearchParams({
+      starting_at: start.toISOString(),
+      ending_at: end.toISOString(),
+      bucket_width: "1d",
+    });
+    params.append("group_by[]", "model");
+    const result = await fetchProviderReport("https://api.anthropic.com/v1/organizations/usage_report/messages?" + params, {
+      method: "GET",
+      headers: { "x-api-key": apiKey, "anthropic-version": "2026-10-21", accept: "application/json" },
+    }, provider, checkedAt);
+    if (result.body === undefined) return result;
+    const totals = { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 };
+    const modelsByName = new Map();
+    for (const bucket of Array.isArray(result.body.data) ? result.body.data : []) {
+      for (const item of Array.isArray(bucket.results) ? bucket.results : []) {
+        const input = Number(item?.uncached_input_tokens ?? item?.input_tokens ?? 0);
+        const output = Number(item?.output_tokens ?? 0);
+        const cacheRead = Number(item?.cache_read_input_tokens ?? 0);
+        const cacheCreation = Number(item?.cache_creation_input_tokens ?? 0);
+        for (const [key, value] of [["inputTokens", input], ["outputTokens", output], ["cacheReadInputTokens", cacheRead], ["cacheCreationInputTokens", cacheCreation]]) {
+          if (Number.isFinite(value) && value > 0) totals[key] += value;
+        }
+        const model = String(item?.model || "all-models").slice(0, 120);
+        const current = modelsByName.get(model) || { model, inputTokens: 0, outputTokens: 0 };
+        if (Number.isFinite(input) && input > 0) current.inputTokens += input;
+        if (Number.isFinite(output) && output > 0) current.outputTokens += output;
+        modelsByName.set(model, current);
+      }
+    }
+    return {
+      providerId: "anthropic", providerName: provider.name, status: "USAGE_REPORT_AVAILABLE",
+      source: "anthropic-organization-usage-report-api", periodDays: 7,
+      usage: totals, models: [...modelsByName.values()], checkedAt,
+    };
+  }
+
   async function getSummary() {
     const rows = await models.AIProvider.findAll({ order: [["name", "ASC"]] });
     const checkedAt = now().toISOString();
@@ -90,6 +173,8 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
       const id = String(provider.slug || "").trim().toLowerCase();
       const capability = PROVIDER_CAPABILITIES[id] || PROVIDER_CAPABILITIES.custom;
       if (capability.mode === "account-balance") return inspectDeepSeek(provider, checkedAt);
+      if (id === "openai") return inspectOpenAI(provider, checkedAt);
+      if (id === "anthropic") return inspectAnthropic(provider, checkedAt);
       if (id === "groq" && rateLimitTelemetry?.getLatest) {
         const snapshot = await rateLimitTelemetry.getLatest();
         return {
