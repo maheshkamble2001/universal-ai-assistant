@@ -86,11 +86,11 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    logger?.warn?.("provider_management.models.disabled",{code:error?.code||"PRISMA_UNAVAILABLE"});
   }
   const credentialResolver=managedModels ? createProviderCredentialResolver({AIProvider:managedModels.AIProvider,encryptionKey:config.encryptionKey}) : null;
-  let providerActivationAuditLogger=null;
+  let providerActivationAudit=null;
   try {
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
-   providerActivationAuditLogger=registerProviderActivationAuditModel(supabase);
+   providerActivationAudit=registerProviderActivationAuditModel(supabase);
   } catch(error) {
    logger?.warn?.("provider_management.activation_audit.disabled",{code:error?.code||"SUPABASE_UNAVAILABLE"});
   }
@@ -119,7 +119,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const aiOrchestrator=createAIOrchestrator({registry:aiProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,registry:aiProviderRegistry,managedModels,credentialResolver}));
   if(managedModels) {
-   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAuditLogger}));
+   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null}));
   } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
