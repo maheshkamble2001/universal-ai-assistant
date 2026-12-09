@@ -17,6 +17,9 @@ export default function ProviderHealthPanel() {
   const [persistentHistory, setPersistentHistory] = useState([]);
   const [batchTesting, setBatchTesting] = useState(false);
   const [batchResults, setBatchResults] = useState([]);
+  const [healthSummary, setHealthSummary] = useState(null);
+  const [healthSummaryLoading, setHealthSummaryLoading] = useState(true);
+  const [healthSummaryError, setHealthSummaryError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -38,6 +41,32 @@ export default function ProviderHealthPanel() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/admin/provider-management/models/health-summary")
+      .then((response) => {
+        if (!response?.success) throw new Error(response?.message || "Could not load provider health summary.");
+        if (active) { setHealthSummary(response.data || null); setHealthSummaryError(""); }
+      })
+      .catch((err) => { if (active) setHealthSummaryError(err.message || "Health summary is unavailable."); })
+      .finally(() => { if (active) setHealthSummaryLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function refreshHealthSummary() {
+    setHealthSummaryLoading(true);
+    setHealthSummaryError("");
+    try {
+      const response = await apiRequest("/admin/provider-management/models/health-summary");
+      if (!response?.success) throw new Error(response?.message || "Could not refresh provider health summary.");
+      setHealthSummary(response.data || null);
+    } catch (err) {
+      setHealthSummaryError(err.message || "Health summary is unavailable.");
+    } finally {
+      setHealthSummaryLoading(false);
+    }
+  }
 
   const providerModels = useMemo(() => models.filter((model) => model.providerId === providerId), [models, providerId]);
   const selectedModel = providerModels.find((model) => model.key === modelKey) || providerModels[0] || null;
@@ -141,6 +170,19 @@ export default function ProviderHealthPanel() {
   }
 
   return <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h3 className="font-semibold">Scheduled health status</h3><p className="mt-1 text-xs text-muted-foreground">{healthSummary?.lastCheckedAt ? "Latest model test: " + new Date(healthSummary.lastCheckedAt).toLocaleString() : "No scheduled test result has been recorded yet."}</p></div>
+        <button type="button" onClick={refreshHealthSummary} disabled={healthSummaryLoading} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">{healthSummaryLoading ? "Refreshing…" : "Refresh status"}</button>
+      </div>
+      {healthSummaryError && <p role="alert" className="mt-3 text-xs text-red-700">{healthSummaryError}</p>}
+      {healthSummary && <div className="mt-3 space-y-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {[["Active providers", healthSummary.totals?.providers ?? 0], ["Enabled models", healthSummary.totals?.models ?? 0], ["Healthy", healthSummary.totals?.healthy ?? 0], ["Unhealthy", healthSummary.totals?.unhealthy ?? 0], ["Untested", healthSummary.totals?.untested ?? 0]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/40 p-2"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums">{value}</p></div>)}
+        </div>
+        {healthSummary.providers?.length > 0 ? <div className="divide-y divide-border">{healthSummary.providers.map((provider) => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><div><p className="font-medium">{provider.name}</p><p className="text-xs text-muted-foreground">{provider.models} enabled models · {provider.healthy} healthy · {provider.unhealthy} unhealthy · {provider.untested} untested</p></div><span className={provider.status === "HEALTHY" ? "text-emerald-700" : provider.status === "UNHEALTHY" ? "text-red-700" : "text-amber-700"}>{provider.status.replaceAll("_", " ")}</span></div>)}</div> : <p className="text-sm text-muted-foreground">No active providers are configured.</p>}
+      </div>}
+    </div>
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Provider Testing & Health</h2><p className="mt-1 text-sm text-muted-foreground">Run real provider requests using backend-held credentials. Only safe test metadata is returned; API keys never leave the backend.</p></div><button type="button" onClick={runAllConfiguredProviderTests} disabled={loading || testing || batchTesting || providers.length === 0} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{batchTesting ? "Testing providers…" : "Test all configured providers"}</button></div>
     {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700">{error}</div>}
     <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
