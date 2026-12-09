@@ -99,7 +99,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
       try {
         const values = normalizeProvider(req.body);
         const duplicate = await Provider.findOne({ where: { slug: values.slug, owner_user_id: null } });
-        if (duplicate && duplicate.lifecycle_status !== "DELETED") {
+        if (duplicate) {
           return res.status(409).json({ success: false, code: "PROVIDER_SLUG_ALREADY_EXISTS", message: "A provider with this slug already exists." });
         }
         const now = new Date().toISOString();
@@ -113,7 +113,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
         if (!row || row.lifecycle_status === "DELETED") return res.status(404).json({ success: false, code: "PROVIDER_NOT_FOUND", message: "Provider was not found." });
         const values = normalizeProvider({ ...row.toJSON(), ...req.body });
         const duplicate = await Provider.findOne({ where: { slug: values.slug, owner_user_id: null } });
-        if (duplicate && duplicate.id !== row.id && duplicate.lifecycle_status !== "DELETED") {
+        if (duplicate && duplicate.id !== row.id) {
           return res.status(409).json({ success: false, code: "PROVIDER_SLUG_ALREADY_EXISTS", message: "A provider with this slug already exists." });
         }
         await row.update({ ...values, updated_at: new Date().toISOString() });
