@@ -4,11 +4,19 @@ export function createMainAIController({ mainAIService } = {}) {
   }
 
   return Object.freeze({
-    status(_req, res) {
-      return res.status(200).json({
-        success: true,
-        data: mainAIService.getStatus(),
-      });
+    async status(_req, res) {
+      try {
+        return res.status(200).json({
+          success: true,
+          data: await mainAIService.getStatus(),
+        });
+      } catch {
+        return res.status(503).json({
+          success: false,
+          message: "Main AI status is temporarily unavailable.",
+          code: "AI_STATUS_UNAVAILABLE",
+        });
+      }
     },
 
     async chat(req, res) {
