@@ -26,6 +26,7 @@ export function extractGroqText(response) {
 export function createGroqModelRegistry({ env = process.env, client, GroqClient, credentialResolver = null } = {}) {
   let sharedClient = client ?? null;
   const createClient = (apiKey) => {
+    if (sharedClient) return sharedClient;
     if (!apiKey) {
       const error = new Error("GROQ_API_KEY is not configured.");
       error.code = "GROQ_API_KEY_MISSING";
