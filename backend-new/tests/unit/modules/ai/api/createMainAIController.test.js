@@ -7,7 +7,7 @@ function responseRecorder() {
 }
 
 test("returns Main AI status without secret fields", () => {
-  const controller = createMainAIController({ mainAIService: { getStatus: () => ({ provider: "Google Gemini", model: "gemini-3.8-flash", configured: true }), generate: async () => ({}) } });
+  const controller = createMainAIController({ mainAIService: { getStatus: () => ({ provider: "Anthropic Claude", model: "claude-haiku-5-5", configured: true }), generate: async () => ({}) } });
   const res = responseRecorder();
   controller.status({}, res);
   assert.equal(res.statusCode, 200);
@@ -15,7 +15,7 @@ test("returns Main AI status without secret fields", () => {
 });
 
 test("returns generated chat response", async () => {
-  const controller = createMainAIController({ mainAIService: { getStatus: () => ({}), generate: async (input) => ({ provider: "Google Gemini", reply: `Echo: ${input.message}` }) } });
+  const controller = createMainAIController({ mainAIService: { getStatus: () => ({}), generate: async (input) => ({ provider: "Anthropic Claude", reply: `Echo: ${input.message}` }) } });
   const res = responseRecorder();
   await controller.chat({ body: { message: "Hello", responseLanguage: "en" }, requestId: "req-1" }, res);
   assert.equal(res.statusCode, 200);
