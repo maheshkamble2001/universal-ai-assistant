@@ -32,6 +32,7 @@ import {createChatAIUtilityRouter} from "../modules/ai-utilities/api/createChatA
 import {createPromptOptimizerService} from "../modules/ai-utilities/application/createPromptOptimizerService.js";
 import {createProviderHealthMonitor} from "../modules/provider-management/application/createProviderHealthMonitor.js";
 import {createManagedRuntimeModelMapping} from "../modules/provider-management/application/createManagedRuntimeModelMapping.js";
+import {createProviderQuotaService} from "../modules/provider-management/application/createProviderQuotaService.js";
 import {createProviderUsageTelemetry} from "../modules/provider-management/application/createProviderUsageTelemetry.js";
 import {createProviderUsageTrackedRegistry} from "../modules/ai/application/createProviderUsageTrackedRegistry.js";
 import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/application/createChatAIDynamicTaskExecutor.js";
@@ -101,6 +102,9 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   }
   const aiProviderRegistry=createDefaultAIProviderRegistry({credentialResolver});
   const providerUsageTelemetry=createProviderUsageTelemetry({redis,logger});
+  const providerQuotaService=managedModels && credentialResolver
+   ? createProviderQuotaService({models:managedModels,credentialResolver})
+   : null;
   const usageTrackedAIProviderRegistry=createProviderUsageTrackedRegistry({registry:aiProviderRegistry,telemetry:providerUsageTelemetry});
   const getHealthExecutionStatus=typeof queueManager?.getProviderHealthExecutionStatus==="function" ? ()=>queueManager.getProviderHealthExecutionStatus() : null;
   // Recurring provider checks are isolated on their own BullMQ queue. If Redis is
@@ -146,7 +150,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const aiOrchestrator=createAIOrchestrator({registry:usageTrackedAIProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,registry:aiProviderRegistry,managedModels,credentialResolver}));
   if(managedModels) {
-   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,getHealthExecutionStatus,usageTelemetry:providerUsageTelemetry,runtimeMapping:runtimeModelMapping}));
+   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,getHealthExecutionStatus,usageTelemetry:providerUsageTelemetry,runtimeMapping:runtimeModelMapping,quotaService:providerQuotaService}));
   } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
