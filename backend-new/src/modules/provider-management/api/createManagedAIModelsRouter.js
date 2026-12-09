@@ -12,6 +12,7 @@ export function createManagedAIModelsRouter({ authenticate, models, encryptionKe
   router.get("/providers", controller.listProviders);
   router.post("/providers", controller.createProvider);
   router.patch("/providers/:providerId", controller.updateProvider);
+  router.patch("/providers/:providerId/enabled", controller.setProviderEnabled);
   router.get("/providers/:providerId/credentials", credentials.getStatus);
   router.put("/providers/:providerId/credentials", credentials.save);
   router.delete("/providers/:providerId/credentials", credentials.clear);
