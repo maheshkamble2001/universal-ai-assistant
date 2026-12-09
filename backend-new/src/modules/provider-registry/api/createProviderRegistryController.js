@@ -29,15 +29,55 @@ function normalizeProvider(input = {}) {
     website_url: websiteUrl, documentation_url: documentationUrl,
   };
 }
+function proposalParseError(message) {
+  return Object.assign(new Error(message), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" });
+}
+
+function extractJsonObject(reply) {
+  let raw = String(reply ?? "").replace(/^\\uFEFF/, "").trim();
+  const fenced = raw.match(/^```(?:json)?\\s*([\\s\\S]*?)\\s*```$/i);
+  if (fenced) raw = fenced[1].trim();
+
+  try { return JSON.parse(raw); } catch { /* Continue with an embedded JSON object. */ }
+
+  // Find the first complete top-level object without being confused by braces in strings.
+  for (let start = raw.indexOf("{"); start >= 0; start = raw.indexOf("{", start + 1)) {
+    let depth = 0, inString = false, escaped = false;
+    for (let index = start; index < raw.length; index += 1) {
+      const char = raw[index];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === "\\\\") escaped = true;
+        else if (char === '"') inString = false;
+        continue;
+      }
+      if (char === '"') inString = true;
+      else if (char === "{") depth += 1;
+      else if (char === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          const candidate = raw.slice(start, index + 1);
+          try { return JSON.parse(candidate); } catch {
+            // Recover the common model-output issue: trailing commas before } or ].
+            try { return JSON.parse(candidate.replace(/,\\s*([}\\]])/g, "$1")); } catch { break; }
+          }
+        }
+      }
+    }
+  }
+  throw proposalParseError("AI returned malformed JSON. No provider records were saved.");
+}
+
 function parseGeneratedJson(reply) {
-  const raw = String(reply ?? "").trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/i, "");
-  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) throw Object.assign(new Error("AI returned an invalid provider proposal. No records were saved."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" });
-  let value;
-  try { value = JSON.parse(raw.slice(start, end + 1)); }
-  catch { throw Object.assign(new Error("AI returned malformed JSON. No records were saved."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" }); }
-  if (!Array.isArray(value.providers)) throw Object.assign(new Error("AI response must contain a providers array."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" });
-  return value.providers.slice(0, MAX_GENERATED).map((item) => normalizeProvider(item));
+  const value = extractJsonObject(reply);
+  if (!value || !Array.isArray(value.providers)) {
+    throw proposalParseError("AI response must contain a providers array. No provider records were saved.");
+  }
+  try {
+    return value.providers.slice(0, MAX_GENERATED).map((item) => normalizeProvider(item));
+  } catch (error) {
+    throw proposalParseError(error.message || "AI returned invalid provider records. No provider records were saved.");
+  }
 }
 function safeProvider(row) {
   const value = row?.toJSON ? row.toJSON() : row;
@@ -133,8 +173,34 @@ export function createProviderRegistryController({ models, mainAIService } = {})
           "User discovery request: " + scope,
           "Existing registry entries to avoid duplicating: " + JSON.stringify(existing.map((item) => ({ slug: item.slug, name: item.name }))),
         ].join("\n\n");
-        const generated = await mainAIService.generate({ message: prompt, responseLanguage: "auto", maxOutputTokens: 3000, thinkingLevel: "medium" });
-        const suggestions = parseGeneratedJson(generated.reply);
+        let generated = await mainAIService.generate({ message: prompt, responseLanguage: "auto", maxOutputTokens: 3000, thinkingLevel: "medium" });
+        let suggestions;
+        try {
+          suggestions = parseGeneratedJson(generated.reply);
+        } catch (firstError) {
+          if (firstError.code !== "AI_PROVIDER_PROPOSAL_INVALID") throw firstError;
+          // A single bounded retry handles occasional prose, code fences or truncated JSON.
+          generated = await mainAIService.generate({
+            message: [
+              "Regenerate the provider discovery result. Your previous response could not be parsed as JSON.",
+              "Return ONLY one valid JSON object, with no Markdown, no comments and no text before or after it.",
+              "Use exactly this schema: {\\"providers\\":[{\\"name\\":\\"string\\",\\"slug\\":\\"lowercase-kebab-case\\",\\"company\\":\\"string\\",\\"providerType\\":\\"cloud|local|inference|aggregator|other\\",\\"description\\":\\"string\\",\\"websiteUrl\\":\\"HTTPS URL or empty string\\",\\"documentationUrl\\":\\"HTTPS URL or empty string\\"}]}",
+              "Return at most 15 concise, real providers. Do not invent URLs. Use empty strings when uncertain.",
+              prompt,
+            ].join("\\n\\n"),
+            responseLanguage: "auto",
+            maxOutputTokens: 4000,
+            thinkingLevel: "medium",
+          });
+          try {
+            suggestions = parseGeneratedJson(generated.reply);
+          } catch (retryError) {
+            if (retryError.code === "AI_PROVIDER_PROPOSAL_INVALID") {
+              throw proposalParseError("Main AI returned malformed JSON twice. No provider records were saved; please retry discovery.");
+            }
+            throw retryError;
+          }
+        }
         const currentBySlug = new Map(existing.map((item) => [item.slug, item]));
         const add = [], update = [], keep = [];
         for (const item of suggestions) {
