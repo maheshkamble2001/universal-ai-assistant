@@ -42,7 +42,7 @@ export function createAIUtilityService({ taskExecutor } = {}) {
       return getAIUtilityCatalog(scope);
     },
 
-    async execute({ scope, utilityKey, actor, input, conversationMessages = [], responseLanguage = "auto" } = {}) {
+    async execute({ scope, utilityKey, actor, input, conversationMessages = [], responseLanguage = "auto", mode = "main" } = {}) {
       const definition = getAIUtilityDefinition(scope, utilityKey);
       if (!definition) throw utilityError("Unknown utility for the requested scope.", "AI_UTILITY_NOT_FOUND", 404);
       assertActor(scope, actor);
@@ -54,6 +54,11 @@ export function createAIUtilityService({ taskExecutor } = {}) {
       }
       if (!AI_UTILITY_LIMITS.responseLanguages.includes(responseLanguage)) {
         throw utilityError("Unsupported response language.", "AI_UTILITY_INVALID_LANGUAGE", 400);
+      }
+
+      const selectedMode = scope === AI_UTILITY_SCOPES.ADMIN ? mode : "main";
+      if (!["main", "auto", "all"].includes(selectedMode)) {
+        throw utilityError("Unsupported Main AI execution mode.", "AI_UTILITY_INVALID_MODE", 400);
       }
 
       const history = normalizeConversation(conversationMessages);
@@ -79,6 +84,7 @@ export function createAIUtilityService({ taskExecutor } = {}) {
         prompt,
         conversationMessages: history,
         responseLanguage,
+        mode: selectedMode,
         actor: { userId: Number(actor.userId), roleId: Number(actor.roleId) },
       });
       if (!result || typeof result.reply !== "string" || !result.reply.trim()) {
