@@ -17,9 +17,9 @@ import { createAIProviderRegistry } from "../application/createAIProviderRegistr
  * are available in backend-new. New providers can be registered without changing
  * the provider-independent registry implementation.
  */
-export function createDefaultAIProviderRegistry({ env = process.env, groqClient, GroqClient, GeminiClient, openAIClient, deepSeekClient, anthropicClient, nvidiaNimClient, credentialResolver = null } = {}) {
+export function createDefaultAIProviderRegistry({ env = process.env, groqClient, GroqClient, GeminiClient, openAIClient, deepSeekClient, anthropicClient, nvidiaNimClient, credentialResolver = null, rateLimitTelemetry = null } = {}) {
   const googleGeminiModels = createGoogleGeminiModelRegistry({ env, GeminiClient, credentialResolver });
-  const groqModels = createGroqModelRegistry({ env, client: groqClient, GroqClient, credentialResolver });
+  const groqModels = createGroqModelRegistry({ env, client: groqClient, GroqClient, credentialResolver, onRateLimitHeaders: rateLimitTelemetry?.record });
   const openAIModels = createOpenAIModelRegistry({ env, client: openAIClient, credentialResolver });
   const deepSeekModels = createDeepSeekModelRegistry({ env, client: deepSeekClient, credentialResolver });
   const anthropicModels = createAnthropicModelRegistry({ env, client: anthropicClient, credentialResolver });
