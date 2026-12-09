@@ -35,15 +35,19 @@ function capabilityScore(model, taskType) {
   return preference.indexOf(capability) < 0 ? preference.length : preference.indexOf(capability);
 }
 
-function candidateModels(registry, providerIds, taskType, includeRegisteredProviders = false) {
+function candidateModels(registry, providerIds, taskType, includeRegisteredProviders = false, eligibleModels = null) {
   const models = registry.listModels();
   const registeredIds = includeRegisteredProviders && typeof registry.listProviders === "function"
     ? registry.listProviders().map((provider) => String(provider.id ?? "").trim().toLowerCase()).filter(Boolean)
     : [];
   const orderedProviderIds = [...new Set([...providerIds, ...registeredIds])];
+  const eligibleKeys = Array.isArray(eligibleModels)
+    ? new Set(eligibleModels.map((item) => `${String(item.providerId).toLowerCase()}:${String(item.modelKey)}`))
+    : null;
   return orderedProviderIds.map((providerId) => {
     const model = models
-      .filter((item) => item.providerId === providerId
+      .filter((item) => (!eligibleKeys || eligibleKeys.has(`${providerId}:${String(item.key)}`))
+        && item.providerId === providerId
         && TEXT_CAPABILITIES.has(String(item.capability ?? "").trim().toLowerCase())
         && !UNAVAILABLE_MODEL_STATUSES.has(item.status))
       .sort((left, right) => capabilityScore(left, taskType) - capabilityScore(right, taskType))[0];
@@ -90,13 +94,10 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
       const safeMode = ["main", "auto", "all"].includes(mode) ? mode : "main";
       const taskType = classifyTask(messages);
       const priorities = safeMode === "main" ? [mainProviderId] : PROVIDER_PRIORITY[taskType];
-      let candidates = candidateModels(registry, priorities, taskType, safeMode !== "main");
-      if (safeMode !== "main" && resolveEligibleModels) {
-        const eligible = await resolveEligibleModels();
-        const eligibleKeys = new Set((Array.isArray(eligible) ? eligible : []).map((item) =>
-          `${String(item.providerId).toLowerCase()}:${String(item.modelKey)}`));
-        candidates = candidates.filter((candidate) => eligibleKeys.has(`${candidate.providerId}:${candidate.modelKey}`));
-      }
+      const eligible = safeMode !== "main" && resolveEligibleModels
+        ? await resolveEligibleModels()
+        : null;
+      const candidates = candidateModels(registry, priorities, taskType, safeMode !== "main", eligible);
       if (!candidates.length) {
         throw Object.assign(new Error("No supported AI provider models are registered for this task."), { code: "AI_NO_ELIGIBLE_PROVIDER", statusCode: 503 });
       }
