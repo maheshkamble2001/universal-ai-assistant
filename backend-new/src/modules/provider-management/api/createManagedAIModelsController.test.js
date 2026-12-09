@@ -93,9 +93,9 @@ test("Master Admin provider activation updates only the enabled flag", async () 
       AIModelTestLog: {},
     },
   });
-  const res = response();
-  await controller.setProviderEnabled({ params: { providerId: "17" }, body: { enabled: true } }, res);
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.body.data.is_enabled, 1);
+  const response = res();
+  await controller.setProviderEnabled({ params: { providerId: "17" }, body: { enabled: true } }, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data.is_enabled, 1);
   assert.deepEqual(updates, [{ is_enabled: 1, updated_at: updates[0].updated_at }]);
 });
