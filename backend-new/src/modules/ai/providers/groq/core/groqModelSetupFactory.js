@@ -14,7 +14,6 @@ export function createGroqModelSetup(modelKey, { client, getClient } = {}) {
     if (!allowed.includes(model.capability)) {
       throw new Error(`Model ${model.key} does not support this operation.`);
     }
-    requireClient(client);
   };
 
   return Object.freeze({
@@ -25,7 +24,7 @@ export function createGroqModelSetup(modelKey, { client, getClient } = {}) {
         modelKey: model.key,
         modelId: model.apiModelId,
         capability: model.capability,
-        configured: Boolean(client),
+        configured: Boolean(client || getClient),
         ready: false,
         connectionVerified: false,
       };
@@ -33,30 +32,35 @@ export function createGroqModelSetup(modelKey, { client, getClient } = {}) {
     async generateContent({ messages, ...options }) {
       ensureCapability("chat-completion");
       if (!Array.isArray(messages) || messages.length === 0) throw new Error("messages must be a non-empty array.");
-      const activeClient = await resolveClient(client, getClient);\n      return activeClient.chat.completions.create({ model: model.apiModelId, messages, ...options });
+      const activeClient = await resolveClient(client, getClient);
+      return activeClient.chat.completions.create({ model: model.apiModelId, messages, ...options });
     },
     async moderateContent({ messages, ...options }) {
       ensureCapability("moderation");
       if (!Array.isArray(messages) || messages.length === 0) throw new Error("messages must be a non-empty array.");
-      const activeClient = await resolveClient(client, getClient);\n      return activeClient.chat.completions.create({ model: model.apiModelId, messages, ...options });
+      const activeClient = await resolveClient(client, getClient);
+      return activeClient.chat.completions.create({ model: model.apiModelId, messages, ...options });
     },
     async transcribeAudio({ file, ...options }) {
       ensureCapability("transcription", "transcription-and-translation");
       if (!file) throw new Error("An audio file is required for transcription.");
-      const activeClient = await resolveClient(client, getClient);\n      return activeClient.audio.transcriptions.create({ file, model: model.apiModelId, ...options });
+      const activeClient = await resolveClient(client, getClient);
+      return activeClient.audio.transcriptions.create({ file, model: model.apiModelId, ...options });
     },
     async translateAudio({ file, ...options }) {
       ensureCapability("transcription-and-translation");
       if (!file) throw new Error("An audio file is required for translation.");
-      const activeClient = await resolveClient(client, getClient);\n      return activeClient.audio.translations.create({ file, model: model.apiModelId, ...options });
+      const activeClient = await resolveClient(client, getClient);
+      return activeClient.audio.translations.create({ file, model: model.apiModelId, ...options });
     },
     async generateSpeech({ input, voice, ...options }) {
       ensureCapability("text-to-speech");
       if (!input || !voice) throw new Error("input and voice are required for speech generation.");
-      const activeClient = await resolveClient(client, getClient);\n      return activeClient.audio.speech.create({ model: model.apiModelId, input, voice, response_format: "wav", ...options });
+      const activeClient = await resolveClient(client, getClient);
+      return activeClient.audio.speech.create({ model: model.apiModelId, input, voice, response_format: "wav", ...options });
     },
     async testConnection() {
-      if (!client && typeof getClient !== "function") throw new Error("A configured Groq SDK client is required.");
+      const activeClient = await resolveClient(client, getClient);
       if (model.capability === "transcription" || model.capability === "transcription-and-translation") {
         const inventory = await activeClient.models.retrieve(model.apiModelId);
         return { success: true, model: inventory.id, verification: "model-access" };
