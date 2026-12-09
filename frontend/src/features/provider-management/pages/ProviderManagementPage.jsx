@@ -4,6 +4,7 @@ import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import { apiRequest } from "../../../lib/apiClient";
 import ProviderModelsPanel from "../components/ProviderModelsPanel";
+import ProviderIntegrationPanel from "../components/ProviderIntegrationPanel";
 
 const sections = [
   { id: "providers", label: "Providers", description: "Browse and manually add provider records." },
@@ -197,7 +198,7 @@ export default function ProviderManagementPage() {
 
       {active === "models" && <ProviderModelsPanel />}
 
-      {active === "integration" && <section className="space-y-4 rounded-2xl border border-border bg-card p-5"><div><h2 className="font-semibold">Setup & Integration</h2><p className="text-sm text-muted-foreground">Keep SDK packages, API configuration, encrypted credentials and runtime adapters as separate concerns.</p></div><div className="grid gap-3 sm:grid-cols-2">{[["SDK Management","Package name, version and install status."],["API Configuration","Base URL, endpoints and authentication scheme."],["Credentials","Encrypted API keys and credential rotation."],["Runtime Adapters","Provider-specific implementation and capabilities."]].map(([title,desc]) => <div key={title} className="rounded-xl border border-border p-4"><h3 className="font-medium">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{desc}</p><span className="mt-3 inline-flex text-xs text-muted-foreground">Separate module · implementation pending</span></div>)}</div><Link to="/admin/provider-setups" className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Open existing Provider Setup scanner</Link></section>}
+      {active === "integration" && <ProviderIntegrationPanel />}
 
       {active === "operations" && <section className="space-y-4 rounded-2xl border border-border bg-card p-5"><div><h2 className="font-semibold">Testing & Health</h2><p className="text-sm text-muted-foreground">Connection, authentication and model response tests must pass before activation.</p></div><div className="grid gap-3 sm:grid-cols-3">{[["Connection Test","Verify provider API reachability."],["Model Test","Verify a model can return a valid response."],["Health Monitor","Track latency, availability, errors and quota."]].map(([title,desc]) => <div key={title} className="rounded-xl border border-border p-4"><h3 className="font-medium">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{desc}</p><span className="mt-3 inline-flex text-xs text-muted-foreground">Implementation pending</span></div>)}</div><p className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">Activation is a separate protected action. Discovery or adding a provider does not make it available to runtime users.</p></section>}
     </AdminPageContainer>
