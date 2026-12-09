@@ -4,6 +4,7 @@ import { Queue } from "bullmq";
 const QUEUE_NAMES = Object.freeze({
   exports: "uaa:exports",
   heavyTasks: "uaa:heavy-tasks",
+  providerHealth: "uaa:provider-health",
 });
 
 export function createQueueManager({ redisUrl, logger = console } = {}) {
@@ -34,6 +35,18 @@ export function createQueueManager({ redisUrl, logger = console } = {}) {
       if (!Array.isArray(records) || records.length > 50000) throw new RangeError("Aggregation requires at most 50000 records.");
       if (typeof field !== "string" || !field.trim() || field.length > 100) throw new TypeError("A valid aggregation field is required.");
       return queues.heavyTasks.add(operation, { records, field, requestedBy }, { attempts: 2, backoff: { type: "exponential", delay: 1500 } });
+    },
+    async scheduleProviderHealthChecks({ intervalMs = 15 * 60 * 1000 } = {}) {
+      const interval = Number(intervalMs);
+      if (!Number.isSafeInteger(interval) || interval < 60 * 1000 || interval > 24 * 60 * 60 * 1000) {
+        throw new RangeError("Provider health check interval must be between 1 minute and 24 hours.");
+      }
+      return queues.providerHealth.add("provider-health-check", {}, {
+        jobId: "provider-health-monitor",
+        repeat: { every: interval },
+        removeOnComplete: 100,
+        removeOnFail: 250,
+      });
     },
     async getRecentJobs(limit = 20) {
       const safeLimit = Math.max(1, Math.min(Number(limit) || 20, 50));
