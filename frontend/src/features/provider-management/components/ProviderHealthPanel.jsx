@@ -1,0 +1,88 @@
+import { useEffect, useMemo, useState } from "react";
+import { apiRequest } from "../../../lib/apiClient";
+
+const fieldClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
+
+export default function ProviderHealthPanel() {
+  const [providers, setProviders] = useState([]);
+  const [models, setModels] = useState([]);
+  const [providerId, setProviderId] = useState("");
+  const [modelKey, setModelKey] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [testing, setTesting] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState(null);
+  const [history, setHistory] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([apiRequest("/admin/ai-providers"), apiRequest("/admin/ai-providers/models")])
+      .then(([providerResult, modelResult]) => {
+        if (!providerResult?.success || !Array.isArray(providerResult.data)) throw new Error(providerResult?.message || "Could not load providers.");
+        if (!modelResult?.success || !Array.isArray(modelResult.data)) throw new Error(modelResult?.message || "Could not load provider models.");
+        if (active) {
+          setProviders(providerResult.data);
+          setModels(modelResult.data);
+          const first = modelResult.data[0];
+          if (first) { setProviderId(first.providerId); setModelKey(first.key); }
+        }
+      })
+      .catch((err) => { if (active) setError(err.message || "Could not load test catalogue."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const providerModels = useMemo(() => models.filter((model) => model.providerId === providerId), [models, providerId]);
+  const selectedModel = providerModels.find((model) => model.key === modelKey) || providerModels[0] || null;
+  const selectedProvider = providers.find((provider) => provider.id === providerId);
+
+  function changeProvider(nextId) {
+    setProviderId(nextId);
+    const nextModel = models.find((model) => model.providerId === nextId);
+    setModelKey(nextModel?.key || "");
+    setResult(null);
+  }
+
+  async function runTest() {
+    if (!selectedModel) return;
+    setTesting(true);
+    setError("");
+    setResult(null);
+    try {
+      const response = await apiRequest("/admin/ai-providers/" + encodeURIComponent(providerId) + "/models/" + encodeURIComponent(selectedModel.key) + "/test", { method: "POST", body: {} });
+      const data = response?.data || null;
+      setResult(data);
+      if (data) setHistory((items) => [{ ...data, historyId: Date.now() + Math.random() }, ...items].slice(0, 10));
+      if (!response?.success || !data?.success) setError(data?.message || response?.message || "Provider test failed.");
+    } catch (err) {
+      setError(err.message || "Provider test request failed.");
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  return <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
+    <div><h2 className="font-semibold">Provider Testing & Health</h2><p className="mt-1 text-sm text-muted-foreground">Run a real provider request using backend-held credentials. Only safe test metadata is returned; API keys never leave the backend.</p></div>
+    {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700">{error}</div>}
+    <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+      <label className="space-y-1 text-sm">Provider<select value={providerId} onChange={(event) => changeProvider(event.target.value)} disabled={loading || testing} className={fieldClass}><option value="">Select provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select></label>
+      <label className="space-y-1 text-sm">Model<select value={selectedModel?.key || ""} onChange={(event) => { setModelKey(event.target.value); setResult(null); }} disabled={loading || testing || providerModels.length === 0} className={fieldClass}>{providerModels.map((model) => <option key={model.key} value={model.key}>{model.name} · {model.capability}</option>)}</select></label>
+      <div className="flex items-end"><button type="button" onClick={runTest} disabled={loading || testing || !selectedModel} className="w-full rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{testing ? "Testing…" : "Run connection test"}</button></div>
+    </div>
+    {selectedModel && <div className="grid gap-3 sm:grid-cols-3">
+      <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Credential status</p><p className="mt-1 font-semibold">{selectedModel.configured ? "Configured" : "Missing"}</p></div>
+      <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Model ID</p><p className="mt-1 break-all font-mono text-xs">{selectedModel.modelId || selectedModel.key}</p></div>
+      <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Provider</p><p className="mt-1 font-semibold">{selectedProvider?.name || providerId}</p></div>
+    </div>}
+    {result && <div className={result.success ? "rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4" : "rounded-xl border border-red-500/30 bg-red-500/5 p-4"}>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{result.success ? "Connection successful" : "Connection failed"}</h3><span className="text-sm font-semibold tabular-nums">{result.latencyMs ?? "—"} ms</span></div>
+      <p className="mt-1 text-sm text-muted-foreground">{result.success ? "The selected model returned a successful live test response." : result.message || result.code}</p>
+      <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground"><span>Code: {result.code || "OK"}</span><span>HTTP: {result.statusCode ?? "—"}</span><span>Tested: {result.testedAt ? new Date(result.testedAt).toLocaleString() : "—"}</span></div>
+      {result.details && <pre className="mt-3 overflow-x-auto rounded-lg bg-background p-3 text-xs">{JSON.stringify(result.details, null, 2)}</pre>}
+    </div>}
+    <div className="space-y-2"><div className="flex items-center justify-between"><h3 className="font-medium">Recent test history</h3><span className="text-xs text-muted-foreground">This browser session · latest 10</span></div>
+      {history.length === 0 ? <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">No tests have been run in this session yet.</p> : <div className="divide-y divide-border rounded-xl border border-border">{history.map((item) => <div key={item.historyId} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"><div><p className="font-medium">{item.providerId} / {item.modelKey}</p><p className="text-xs text-muted-foreground">{item.testedAt ? new Date(item.testedAt).toLocaleString() : "Just now"} · {item.latencyMs ?? "—"} ms</p></div><span className={item.success ? "text-emerald-700" : "text-red-700"}>{item.success ? "Passed" : item.code || "Failed"}</span></div>)}</div>}
+    </div>
+    <p className="text-xs text-muted-foreground">Tests call the provider API and may consume a small amount of quota or incur provider charges. Persistent monitoring, historical storage and quota telemetry are separate follow-up work. A successful test does not activate the provider.</p>
+  </section>;
+}
