@@ -16,5 +16,6 @@ export function createAIProviderRegistryRouter({
   router.get("/", controller.listProviders);
   router.get("/models", controller.listModels);
   router.get("/:providerId/models/:modelKey", controller.getModel);
+  router.post("/:providerId/models/:modelKey/test", controller.testModel);
   return router;
 }
