@@ -23,6 +23,7 @@ export default function ProviderModelsPanel() {
   const [showProviderForm, setShowProviderForm] = useState(false);
   const [showModelForm, setShowModelForm] = useState(false);
   const [testLogs, setTestLogs] = useState({});
+  const [activationLogs, setActivationLogs] = useState({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -135,6 +136,14 @@ export default function ProviderModelsPanel() {
     } catch (err) { setError(err.message || "Could not update provider activation."); }
   }
 
+  async function loadProviderActivationHistory(providerId) {
+    try {
+      const response = await apiRequest("/admin/provider-management/models/providers/" + providerId + "/activation-history?limit=10");
+      if (!response?.success) throw new Error(response?.message || "Could not load provider activation history.");
+      setActivationLogs((current) => ({ ...current, [providerId]: response.data || [] }));
+    } catch (err) { setError(err.message || "Could not load provider activation history."); }
+  }
+
   async function loadLogs(modelId) {
     try {
       const response = await apiRequest("/admin/provider-management/models/" + modelId + "/test-logs");
@@ -182,9 +191,18 @@ export default function ProviderModelsPanel() {
         {providers.map((provider) => {
           const enabled = Number(provider.is_enabled) === 1;
           const ready = models.some((model) => Number(model.providerId) === Number(provider.id) && model.enabled && String(model.lastTestStatus).toLowerCase() === "passed");
-          return <div key={provider.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background p-3">
-            <div className="min-w-0"><p className="truncate text-sm font-medium">{provider.name}</p><p className="text-xs text-muted-foreground">{provider.slug} · {enabled ? "Active" : ready ? "Ready to activate" : "Needs enabled + tested model"}</p></div>
-            <button type="button" onClick={() => toggleProvider(provider)} disabled={!enabled && !ready} className="shrink-0 rounded-md border border-border px-2.5 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40">{enabled ? "Deactivate" : "Activate"}</button>
+          return <div key={provider.id} className="space-y-2 rounded-lg border border-border bg-background p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0"><p className="truncate text-sm font-medium">{provider.name}</p><p className="text-xs text-muted-foreground">{provider.slug} · {enabled ? "Active" : ready ? "Ready to activate" : "Needs enabled + tested model"}</p></div>
+              <div className="flex shrink-0 flex-col gap-1">
+                <button type="button" onClick={() => toggleProvider(provider)} disabled={!enabled && !ready} className="rounded-md border border-border px-2.5 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40">{enabled ? "Deactivate" : "Activate"}</button>
+                <button type="button" onClick={() => loadProviderActivationHistory(provider.id)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Audit history</button>
+              </div>
+            </div>
+            {activationLogs[provider.id] && <div className="border-t border-border pt-2 text-xs">
+              <p className="mb-1 font-medium">Recent activation events</p>
+              {activationLogs[provider.id].length ? activationLogs[provider.id].map((event) => <p key={event.id} className="py-1 text-muted-foreground">{event.action.replaceAll("_", " ")} · {event.outcome} · {event.createdAt ? new Date(event.createdAt).toLocaleString() : "Unknown time"} · User {event.actorUserId ?? "system"}</p>) : <p className="text-muted-foreground">No activation history recorded.</p>}
+            </div>}
           </div>;
         })}
         {providers.length === 0 && <p className="text-sm text-muted-foreground">Add a provider record to configure activation.</p>}
@@ -223,6 +241,6 @@ export default function ProviderModelsPanel() {
       <div className="mt-3 flex flex-wrap gap-2">{catalogue.slice(0, 30).map((item) => <span key={item.providerId + ":" + item.key} className="rounded-lg bg-muted px-2.5 py-1.5 text-xs">{item.providerId} / {item.name}</span>)}</div>
       {catalogue.length > 30 && <p className="mt-2 text-xs text-muted-foreground">Showing first 30 entries.</p>}
     </div>
-    <p className="text-xs text-muted-foreground">Provider/model records and test history are stored in Prisma PostgreSQL. Provider activation is Master Admin-only and requires at least one enabled model with a successful connection test. Auto / All routing uses only activated providers and enabled, successfully tested models.</p>
+    <p className="text-xs text-muted-foreground">Provider/model records and test history are stored in Prisma PostgreSQL. Provider activation is Master Admin-only and requires at least one enabled model with a successful connection test. Activation/deactivation history is stored in the existing Supabase audit_logs table. Auto / All routing uses only activated providers and enabled, successfully tested models.</p>
   </section>;
 }
