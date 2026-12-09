@@ -206,6 +206,64 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
       return res.status(200).json({ success: true, data: serializeProvider(provider), auditRecorded: true, changed: true });
     },
 
+    async getHealthSummary(_req, res) {
+      const providers = await AIProvider.findAll({
+        where: { is_enabled: 1 },
+        attributes: ["id", "name", "slug"],
+        order: [["name", "ASC"]],
+      });
+      if (!providers.length) {
+        return res.status(200).json({
+          success: true,
+          data: { status: "NO_ACTIVE_PROVIDERS", totals: { providers: 0, models: 0, healthy: 0, unhealthy: 0, untested: 0 }, lastCheckedAt: null, providers: [] },
+        });
+      }
+      const providerIds = providers.map((provider) => provider.id);
+      const models = await AIModel.findAll({
+        where: { provider_id: providerIds, is_enabled: 1 },
+        attributes: ["id", "provider_id", "model_key", "display_name", "last_test_status", "last_tested_at", "last_response_ms"],
+        order: [["id", "ASC"]],
+      });
+      const providerMap = new Map(providers.map((provider) => [Number(provider.id), {
+        id: provider.id, name: provider.name, slug: provider.slug,
+        models: 0, healthy: 0, unhealthy: 0, untested: 0, lastCheckedAt: null,
+      }]));
+      let healthy = 0, unhealthy = 0, untested = 0, lastCheckedAt = null;
+      const modelResults = models.map((model) => {
+        const provider = providerMap.get(Number(model.provider_id));
+        if (!provider) return null;
+        const status = model.last_test_status === "passed" ? "HEALTHY" : model.last_test_status === "failed" ? "UNHEALTHY" : "UNTESTED";
+        provider.models += 1;
+        if (status === "HEALTHY") { healthy += 1; provider.healthy += 1; }
+        else if (status === "UNHEALTHY") { unhealthy += 1; provider.unhealthy += 1; }
+        else { untested += 1; provider.untested += 1; }
+        const testedAt = model.last_tested_at || null;
+        if (testedAt && (!lastCheckedAt || String(testedAt) > String(lastCheckedAt))) lastCheckedAt = testedAt;
+        if (testedAt && (!provider.lastCheckedAt || String(testedAt) > String(provider.lastCheckedAt))) provider.lastCheckedAt = testedAt;
+        return {
+          id: model.id, modelKey: model.model_key, displayName: model.display_name,
+          status, lastTestedAt: testedAt, responseMs: model.last_response_ms ?? null,
+        };
+      }).filter(Boolean);
+      const providerData = [...providerMap.values()].map((provider) => ({
+        ...provider,
+        status: provider.models === 0 ? "NO_ENABLED_MODELS" : provider.unhealthy > 0 ? "UNHEALTHY" : provider.untested > 0 ? "PENDING" : "HEALTHY",
+        models: modelResults.filter((model) => {
+          const source = models.find((item) => Number(item.id) === Number(model.id));
+          return Number(source?.provider_id) === Number(provider.id);
+        }),
+      }));
+      return res.status(200).json({
+        success: true,
+        data: {
+          status: models.length === 0 ? "NO_ENABLED_MODELS" : unhealthy > 0 ? "DEGRADED" : untested > 0 ? "PENDING" : "HEALTHY",
+          totals: { providers: providers.length, models: models.length, healthy, unhealthy, untested },
+          lastCheckedAt,
+          providers: providerData,
+        },
+      });
+    },
+
     async listModels(req, res) {
       const page = Math.max(1, Number.parseInt(req.query?.page, 10) || 1);
       const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 20));
