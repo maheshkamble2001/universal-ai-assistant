@@ -4,7 +4,7 @@ const ALLOWED_TYPES = new Set(["cloud", "local", "inference", "aggregator", "oth
 const MAX_GENERATED = 30;
 
 function actorId(req) {
-  return Number(req.user?.id ?? req.user?.userId ?? 0) || null;
+  return Number(req.auth?.userId ?? req.auth?.id ?? 0) || null;
 }
 function normalizeProvider(input = {}) {
   const name = String(input.name ?? "").trim().slice(0, 100);
@@ -33,7 +33,7 @@ function parseGeneratedJson(reply) {
   const raw = String(reply ?? "").trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/i, "");
   const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
   if (start < 0 || end <= start) throw Object.assign(new Error("AI returned an invalid provider proposal. No records were saved."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" });
-  const value = JSON.parse(raw.slice(start, end + 1));
+  let value;\n  try { value = JSON.parse(raw.slice(start, end + 1)); }\n  catch { throw Object.assign(new Error("AI returned malformed JSON. No records were saved."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" }); }
   if (!Array.isArray(value.providers)) throw Object.assign(new Error("AI response must contain a providers array."), { statusCode: 502, code: "AI_PROVIDER_PROPOSAL_INVALID" });
   return value.providers.slice(0, MAX_GENERATED).map((item) => normalizeProvider(item));
 }
@@ -96,7 +96,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
         const scope = String(req.body?.scope ?? "").trim().slice(0, 500);
         if (!actorId(req)) return res.status(401).json({ success: false, code: "AUTH_REQUIRED", message: "Authenticated user context is required." });
         if (!scope) return res.status(400).json({ success: false, code: "DISCOVERY_SCOPE_REQUIRED", message: "Describe which providers AI should discover." });
-        const existing = await Provider.findAll({ where: { owner_user_id: null }, attributes: ["slug", "name", "company", "provider_type", "website_url", "documentation_url"] });
+        const existing = await Provider.findAll({ where: { owner_user_id: null }, attributes: ["id", "slug", "name", "company", "provider_type", "description", "website_url", "documentation_url"] });
         const prompt = [
           "You are an AI provider catalogue researcher. Suggest real AI model/API providers only; do not invent providers, websites or documentation URLs.",
           "Return ONLY JSON in this shape: {\"providers\":[{\"name\":\"Provider name\",\"slug\":\"lowercase-kebab-case\",\"company\":\"Company\",\"providerType\":\"cloud|local|inference|aggregator|other\",\"description\":\"Short factual description\",\"websiteUrl\":\"https://... or empty\",\"documentationUrl\":\"https://... or empty\"}]}",
