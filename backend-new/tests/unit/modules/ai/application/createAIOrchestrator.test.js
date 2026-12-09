@@ -169,3 +169,29 @@ test("main mode stays pinned to the configured main provider when other provider
   await orchestrator.execute({ messages, mode: "main" });
   assert.deepEqual(calls, [{ providerId: "anthropic", modelKey: "main-chat" }]);
 });
+
+
+test("auto mode chooses an activated model before ranking task capabilities", async () => {
+  const calls = [];
+  const registry = {
+    listProviders: () => [{ id: "anthropic" }],
+    listModels: () => [
+      { providerId: "anthropic", key: "preferred-reasoning", capability: "reasoning", status: "CATALOGUED" },
+      { providerId: "anthropic", key: "tested-chat", capability: "chat-completion", status: "CATALOGUED" },
+    ],
+    executeModel: async (providerId, modelKey) => {
+      calls.push({ providerId, modelKey });
+      return { providerId, model: modelKey, reply: "Eligible response" };
+    },
+  };
+  const orchestrator = createAIOrchestrator({
+    registry,
+    resolveEligibleModels: async () => [{ providerId: "anthropic", modelKey: "tested-chat" }],
+  });
+  const result = await orchestrator.execute({
+    messages: [{ role: "user", content: "Analyze the architecture and explain why." }],
+    mode: "auto",
+  });
+  assert.deepEqual(calls, [{ providerId: "anthropic", modelKey: "tested-chat" }]);
+  assert.equal(result.routing.selectedModelCapability, "chat-completion");
+});
