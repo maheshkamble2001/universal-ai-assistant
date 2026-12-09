@@ -31,6 +31,8 @@ import {createAdminAIUtilityRouter} from "../modules/ai-utilities/api/createAdmi
 import {createChatAIUtilityRouter} from "../modules/ai-utilities/api/createChatAIUtilityRouter.js";
 import {createPromptOptimizerService} from "../modules/ai-utilities/application/createPromptOptimizerService.js";
 import {createProviderHealthMonitor} from "../modules/provider-management/application/createProviderHealthMonitor.js";
+import {createProviderUsageTelemetry} from "../modules/provider-management/application/createProviderUsageTelemetry.js";
+import {createProviderUsageTrackedRegistry} from "../modules/ai/application/createProviderUsageTrackedRegistry.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -96,6 +98,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    logger?.warn?.("provider_management.activation_audit.disabled",{code:error?.code||"SUPABASE_UNAVAILABLE"});
   }
   const aiProviderRegistry=createDefaultAIProviderRegistry({credentialResolver});
+  const providerUsageTelemetry=createProviderUsageTelemetry({redis,logger});
+  const usageTrackedAIProviderRegistry=createProviderUsageTrackedRegistry({registry:aiProviderRegistry,telemetry:providerUsageTelemetry});
   const getHealthExecutionStatus=typeof queueManager?.getProviderHealthExecutionStatus==="function" ? ()=>queueManager.getProviderHealthExecutionStatus() : null;
   // Recurring provider checks are isolated on their own BullMQ queue. If Redis is
   // unavailable, the rest of the API remains operational and scheduled checks stay disabled.
@@ -152,10 +156,10 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     });
    }
   };
-  const aiOrchestrator=createAIOrchestrator({registry:aiProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
+  const aiOrchestrator=createAIOrchestrator({registry:usageTrackedAIProviderRegistry,resolveEligibleModels:resolveEligibleAIModels});
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,registry:aiProviderRegistry,managedModels,credentialResolver}));
   if(managedModels) {
-   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,getHealthExecutionStatus}));
+   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey,auditLogger:providerActivationAudit?.record||null,auditModel:providerActivationAudit?.AuditLog||null,getHealthExecutionStatus,usageTelemetry:providerUsageTelemetry}));
   } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
