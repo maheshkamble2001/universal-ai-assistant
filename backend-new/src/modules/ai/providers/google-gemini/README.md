@@ -1,8 +1,6 @@
-# Google AI Studio External Setup
+# Google AI Studio Provider Setup
 
-This directory owns the reusable Google AI Studio / Gemini Developer API integration.
-It is intentionally outside `backend-new/src`; backend applications consume it through
-a small adapter and inject their installed Google GenAI SDK constructor.
+This directory owns the Google AI Studio / Gemini Developer API integration inside the backend modular monolith. The setup uses the SDK dependency declared by `backend-new/package.json` and exposes provider-specific adapters to the AI application layer.
 
 ## Structure
 
