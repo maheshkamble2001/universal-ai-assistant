@@ -15,6 +15,8 @@ export default function ProviderHealthPanel() {
   const [history, setHistory] = useState([]);
   const [managedModels, setManagedModels] = useState([]);
   const [persistentHistory, setPersistentHistory] = useState([]);
+  const [batchTesting, setBatchTesting] = useState(false);
+  const [batchResults, setBatchResults] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -68,6 +70,57 @@ export default function ProviderHealthPanel() {
     } catch { /* Session history remains available when the managed record is not accessible. */ }
   }
 
+  async function runAllConfiguredProviderTests() {
+    const candidates = providers.map((provider) => ({
+      provider,
+      model: models.find((model) => model.providerId === provider.id
+        && model.configured
+        && ["chat-completion", "reasoning", "generation"].includes(model.capability)),
+    })).filter((item) => item.model);
+    if (!candidates.length) {
+      setError("No configured provider models are available for live testing.");
+      return;
+    }
+    setBatchTesting(true);
+    setError("");
+    setBatchResults([]);
+    const completed = [];
+    for (const item of candidates) {
+      try {
+        const response = await apiRequest(
+          "/admin/ai-providers/" + encodeURIComponent(item.provider.id) + "/models/" + encodeURIComponent(item.model.key) + "/test",
+          { method: "POST", body: {} },
+        );
+        const data = response?.data || {};
+        const result = {
+          providerId: item.provider.id,
+          providerName: item.provider.name,
+          modelKey: item.model.key,
+          success: response?.success === true && data.success === true,
+          latencyMs: data.latencyMs ?? null,
+          code: data.code || (data.success ? "OK" : "TEST_FAILED"),
+          historySaved: data.historySaved === true,
+          testedAt: data.testedAt || new Date().toISOString(),
+        };
+        completed.push(result);
+        setBatchResults([...completed]);
+      } catch (err) {
+        completed.push({
+          providerId: item.provider.id,
+          providerName: item.provider.name,
+          modelKey: item.model.key,
+          success: false,
+          latencyMs: null,
+          code: err.code || "REQUEST_FAILED",
+          historySaved: false,
+          testedAt: new Date().toISOString(),
+        });
+        setBatchResults([...completed]);
+      }
+    }
+    setBatchTesting(false);
+  }
+
   async function runTest() {
     if (!selectedModel) return;
     setTesting(true);
@@ -88,7 +141,7 @@ export default function ProviderHealthPanel() {
   }
 
   return <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
-    <div><h2 className="font-semibold">Provider Testing & Health</h2><p className="mt-1 text-sm text-muted-foreground">Run a real provider request using backend-held credentials. Only safe test metadata is returned; API keys never leave the backend.</p></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Provider Testing & Health</h2><p className="mt-1 text-sm text-muted-foreground">Run real provider requests using backend-held credentials. Only safe test metadata is returned; API keys never leave the backend.</p></div><button type="button" onClick={runAllConfiguredProviderTests} disabled={loading || testing || batchTesting || providers.length === 0} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{batchTesting ? "Testing providers…" : "Test all configured providers"}</button></div>
     {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700">{error}</div>}
     <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
       <label className="space-y-1 text-sm">Provider<select value={providerId} onChange={(event) => changeProvider(event.target.value)} disabled={loading || testing} className={fieldClass}><option value="">Select provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select></label>
@@ -99,6 +152,10 @@ export default function ProviderHealthPanel() {
       <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Credential status</p><p className="mt-1 font-semibold">{selectedModel.configured ? "Configured" : "Missing"}</p></div>
       <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Model ID</p><p className="mt-1 break-all font-mono text-xs">{selectedModel.modelId || selectedModel.key}</p></div>
       <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Provider</p><p className="mt-1 font-semibold">{selectedProvider?.name || providerId}</p></div>
+    </div>}
+    {batchResults.length > 0 && <div className="space-y-2 rounded-xl border border-border p-4">
+      <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Multi-provider live test</h3><span className="text-xs text-muted-foreground">{batchResults.filter((item) => item.success).length} / {batchResults.length} passed</span></div>
+      <div className="divide-y divide-border">{batchResults.map((item) => <div key={item.providerId} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"><div><p className="font-medium">{item.providerName} · {item.modelKey}</p><p className="text-xs text-muted-foreground">{item.testedAt ? new Date(item.testedAt).toLocaleString() : "—"} · {item.latencyMs ?? "—"} ms · {item.historySaved ? "History saved" : "History not saved"}</p></div><span className={item.success ? "text-emerald-700" : "text-red-700"}>{item.success ? "Passed" : item.code}</span></div>)}</div>
     </div>}
     {result && <div className={result.success ? "rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4" : "rounded-xl border border-red-500/30 bg-red-500/5 p-4"}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{result.success ? "Connection successful" : "Connection failed"}</h3><span className="text-sm font-semibold tabular-nums">{result.latencyMs ?? "—"} ms</span></div>
