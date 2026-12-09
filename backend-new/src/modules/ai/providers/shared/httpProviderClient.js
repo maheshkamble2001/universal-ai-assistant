@@ -19,9 +19,10 @@ export function createHttpProviderClient({ providerId, apiKey, baseUrl, headers 
   }
   return Object.freeze({
     listModels: () => request("models"),
-    generate: ({ model, messages, maxTokens = 1024 }) => request("chat/completions", {
+    generate: ({ model, messages, maxTokens = 1024, signal }) => request("chat/completions", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ model, messages, max_tokens: maxTokens }),
+      signal,
     }),
   });
 }
