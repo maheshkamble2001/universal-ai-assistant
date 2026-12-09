@@ -60,9 +60,11 @@ test("routes Admin tasks through the provider-independent task executor contract
     utilityKey: "provider-model-planning",
     actor: { userId: 1, roleId: 1, isMasterAdmin: true },
     input: "Plan a provider registry",
+    mode: "auto",
   });
   assert.equal(result.utility.scope, AI_UTILITY_SCOPES.ADMIN);
   assert.equal(executor.calls[0].taskType, "provider-model-planning");
+  assert.equal(executor.calls[0].mode, "auto");
   assert.match(executor.calls[0].prompt, /Do not assume Gemini is the only provider/);
 });
 
@@ -73,6 +75,26 @@ test("rejects invalid input, language, history, and empty executor results", asy
   await assert.rejects(service.execute({ scope: AI_UTILITY_SCOPES.ADMIN, utilityKey: "project-analysis", actor, input: "x", responseLanguage: "fr" }), { code: "AI_UTILITY_INVALID_LANGUAGE" });
   await assert.rejects(service.execute({ scope: AI_UTILITY_SCOPES.ADMIN, utilityKey: "project-analysis", actor, input: "x", conversationMessages: [{ role: "system", content: "x" }] }), { code: "AI_UTILITY_INVALID_HISTORY" });
   await assert.rejects(service.execute({ scope: AI_UTILITY_SCOPES.ADMIN, utilityKey: "project-analysis", actor, input: "x" }), { code: "AI_UTILITY_EMPTY_RESULT" });
+});
+
+test("keeps Chat utility execution on the default Main AI mode and rejects invalid Admin modes", async () => {
+  const executor = createExecutor();
+  const service = createAIUtilityService({ taskExecutor: executor });
+  await service.execute({
+    scope: AI_UTILITY_SCOPES.CHAT,
+    utilityKey: "intent-understanding",
+    actor: { userId: 2, roleId: 2 },
+    input: "Understand this request",
+    mode: "all",
+  });
+  assert.equal(executor.calls[0].mode, "main");
+  await assert.rejects(service.execute({
+    scope: AI_UTILITY_SCOPES.ADMIN,
+    utilityKey: "project-analysis",
+    actor: { userId: 1, roleId: 1, isMasterAdmin: true },
+    input: "Analyze project",
+    mode: "invalid",
+  }), { code: "AI_UTILITY_INVALID_MODE", statusCode: 400 });
 });
 
 test("preserves dynamic routing metadata returned by a Chat-only executor", async () => {
