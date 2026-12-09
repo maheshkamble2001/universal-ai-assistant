@@ -46,3 +46,19 @@ test("provider controller returns 404 for an unknown model", () => {
   assert.equal(res.statusCode, 404);
   assert.equal(res.body.code, "AI_MODEL_NOT_FOUND");
 });
+
+
+test("provider controller returns connection test result", async () => {
+  const controller = createAIProviderRegistryController({
+    registry: {
+      listProviders: () => [],
+      listModels: () => [],
+      getModel: () => null,
+      testModel: async () => ({ success: true, providerId: "groq", modelKey: "llama", latencyMs: 18 }),
+    },
+  });
+  const res = response();
+  await controller.testModel({ params: { providerId: "groq", modelKey: "llama" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.latencyMs, 18);
+});
