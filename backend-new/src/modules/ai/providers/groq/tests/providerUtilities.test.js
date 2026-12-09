@@ -33,3 +33,27 @@ test("Groq registry reuses one injected client for every model setup", async () 
   assert.equal((await first.generateContent({ messages: [{ role: "user", content: "hi" }] })).choices[0].message.content, "ok");
   assert.equal((await second.generateContent({ messages: [{ role: "user", content: "hi" }] })).choices[0].message.content, "ok");
 });
+
+
+test("Groq registry resolves encrypted database credentials at first use", async () => {
+  let receivedKey;
+  class MockGroqClient {
+    constructor({ apiKey }) {
+      receivedKey = apiKey;
+      this.chat = { completions: { create: async () => ({ choices: [{ message: { content: "db credential ok" } }] }) } };
+    }
+  }
+  const registry = createGroqModelRegistry({
+    env: {},
+    GroqClient: MockGroqClient,
+    credentialResolver: { resolve: async (slug, names) => {
+      assert.equal(slug, "groq");
+      assert.deepEqual(names, ["GROQ_API_KEY"]);
+      return { value: "decrypted-db-key", source: "database" };
+    } },
+  });
+  const setup = registry.get("gpt-oss-20b");
+  const result = await setup.generateContent({ messages: [{ role: "user", content: "hello" }] });
+  assert.equal(receivedKey, "decrypted-db-key");
+  assert.equal(result.choices[0].message.content, "db credential ok");
+});
