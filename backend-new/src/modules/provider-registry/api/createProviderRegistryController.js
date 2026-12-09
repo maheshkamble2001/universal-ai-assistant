@@ -34,8 +34,8 @@ function proposalParseError(message) {
 }
 
 function extractJsonObject(reply) {
-  let raw = String(reply ?? "").replace(/^\\uFEFF/, "").trim();
-  const fenced = raw.match(/^```(?:json)?\\s*([\\s\\S]*?)\\s*```$/i);
+  let raw = String(reply ?? "").replace(/^\uFEFF/, "").trim();
+  const fenced = raw.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   if (fenced) raw = fenced[1].trim();
 
   try { return JSON.parse(raw); } catch { /* Continue with an embedded JSON object. */ }
@@ -47,7 +47,7 @@ function extractJsonObject(reply) {
       const char = raw[index];
       if (inString) {
         if (escaped) escaped = false;
-        else if (char === "\\\\") escaped = true;
+        else if (char === "\\") escaped = true;
         else if (char === '"') inString = false;
         continue;
       }
@@ -59,7 +59,7 @@ function extractJsonObject(reply) {
           const candidate = raw.slice(start, index + 1);
           try { return JSON.parse(candidate); } catch {
             // Recover the common model-output issue: trailing commas before } or ].
-            try { return JSON.parse(candidate.replace(/,\\s*([}\\]])/g, "$1")); } catch { break; }
+            try { return JSON.parse(candidate.replace(/,\s*([}\\]])/g, "$1")); } catch { break; }
           }
         }
       }
