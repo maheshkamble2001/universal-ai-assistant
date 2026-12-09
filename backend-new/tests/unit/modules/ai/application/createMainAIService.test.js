@@ -15,8 +15,8 @@ test("resolves Claude Haiku 5.5 as Main AI without exposing its API key", () => 
   assert.equal(JSON.stringify(status).includes("unit-test-secret"), false);
 });
 
-test("pins Main AI to the official Haiku 5.5 API model ID", () => {
-  const config = resolveMainAIConfig({ env: { ANTHROPIC_API_KEY: "key", ANTHROPIC_MAIN_AI_MODEL: "claude-haiku-5-5" } });
+test("pins Main AI to the official Haiku 5.5 API model ID and ignores unsupported overrides", () => {
+  const config = resolveMainAIConfig({ env: { ANTHROPIC_API_KEY: "key", ANTHROPIC_MAIN_AI_MODEL: "some-other-model" } });
   assert.equal(config.model, "claude-haiku-5-5");
 });
 
@@ -129,4 +129,38 @@ test("aborts timed-out Claude requests and reports a stable timeout code", async
   });
   await assert.rejects(service.generate({ message: "Hello" }), (error) => error.code === "AI_PROVIDER_TIMEOUT" && error.statusCode === 504);
   assert.equal(receivedSignal.aborted, true);
+});
+
+
+test("uses the real Anthropic adapter for Main AI generation and extracts response usage", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options, body: JSON.parse(options.body) };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: "msg-live-adapter-test",
+        content: [{ type: "thinking", thinking: "internal" }, { type: "text", text: "ANTHROPIC_MAIN_AI_OK" }],
+        usage: { input_tokens: 23, output_tokens: 7 },
+      }),
+    };
+  };
+  try {
+    const service = createMainAIService({ env: { ANTHROPIC_API_KEY: "test-adapter-key" } });
+    const result = await service.generate({ message: "Test main AI", responseLanguage: "en", maxOutputTokens: 128, thinkingLevel: "low" });
+    assert.equal(captured.url, "https://api.anthropic.com/v1/messages");
+    assert.equal(captured.options.headers["x-api-key"], "test-adapter-key");
+    assert.equal(captured.body.model, "claude-haiku-5-5");
+    assert.equal(captured.body.max_tokens, 128);
+    assert.deepEqual(captured.body.thinking, { type: "adaptive" });
+    assert.deepEqual(captured.body.output_config, { effort: "low" });
+    assert.equal(captured.body.messages.at(-1).content, "Test main AI");
+    assert.equal(result.reply, "ANTHROPIC_MAIN_AI_OK");
+    assert.equal(result.interactionId, "msg-live-adapter-test");
+    assert.deepEqual(result.usage, { inputTokens: 23, outputTokens: 7 });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
