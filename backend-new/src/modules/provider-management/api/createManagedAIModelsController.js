@@ -70,7 +70,7 @@ function validText(value, max, field) {
   return result;
 }
 
-export function createManagedAIModelsController({ models, auditLogger = null } = {}) {
+export function createManagedAIModelsController({ models, auditLogger = null, auditModel = null } = {}) {
   if (!models?.AIProvider || !models?.AIModel || !models?.AIModelTestLog) {
     throw new TypeError("Managed AI model database models are required.");
   }
@@ -282,6 +282,38 @@ export function createManagedAIModelsController({ models, auditLogger = null } =
       await model.update({ is_enabled: req.body.enabled ? 1 : 0, updated_at: new Date().toISOString() });
       const provider = await findProvider(model.provider_id);
       return res.status(200).json({ success: true, data: serializeModel(model, provider) });
+    },
+
+    async listProviderActivationHistory(req, res) {
+      if (!auditModel) {
+        throw Object.assign(new Error("Provider activation audit history is unavailable."), {
+          status: 503,
+          code: "PROVIDER_ACTIVATION_AUDIT_UNAVAILABLE",
+        });
+      }
+      const provider = await findProvider(req.params.providerId);
+      const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 20));
+      const logs = await auditModel.findAll({
+        where: { entity_type: "AI_PROVIDER", entity_id: String(provider.id) },
+        order: [["id", "DESC"]],
+        limit,
+      });
+      return res.status(200).json({
+        success: true,
+        data: logs.map((item) => {
+          const row = item.toJSON ? item.toJSON() : item;
+          let metadata = {};
+          try { metadata = sanitizeConfiguration(JSON.parse(row.metadata_json || "{}")); } catch { metadata = {}; }
+          return {
+            id: row.id,
+            actorUserId: row.actor_user_id,
+            action: row.action,
+            outcome: row.outcome,
+            metadata,
+            createdAt: row.created_at,
+          };
+        }),
+      });
     },
 
     async listTestLogs(req, res) {
