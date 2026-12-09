@@ -32,6 +32,16 @@ Both endpoints require authentication and Master Admin access. The catalogue mar
 
 Provider records/models remain in the existing Prisma PostgreSQL model registry. Do not create duplicate provider tables or alter schemas as part of this UI/module scaffold. Runtime adapters and existing Gemini/Groq integrations remain separate from provider metadata.
 
+### Encrypted provider credentials
+
+The managed provider API now exposes Master Admin-only credential operations under `/api/v1/admin/provider-management/models/providers/:providerId/credentials`:
+
+- `GET` returns configured status and metadata only.
+- `PUT` accepts `{ "apiKey": "..." }`, encrypts it with AES-256-GCM, and stores ciphertext, IV, and authentication tag in the existing `ai_providers` columns.
+- `DELETE` clears the encrypted credential columns.
+
+Credential encryption uses the server-only 32-byte `ENCRYPTION_KEY` (64 hex characters or canonical 43-character base64url). This key is required for credential writes even when transport encryption is disabled. The key must remain stable and backed up securely; losing it makes stored credentials unrecoverable. Credentials are never returned by these endpoints. Current scope is secure persistence and status; runtime adapters still resolve credentials from their configured environment variables until the DB credential resolver is connected.
+
 ## Safety
 
 - AI discovery creates reviewable proposals; it must not activate providers.
