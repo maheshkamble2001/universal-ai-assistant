@@ -34,6 +34,7 @@ export function createGoogleGeminiModelRegistry(options = {}) {
     createSetup: (modelKey) => createGoogleAIModelSetup(modelKey, {
       ...options,
       GeminiClient: options.GeminiClient ?? GoogleGenAI,
+      credentialResolver: options.credentialResolver ?? null,
     }),
   });
 }
