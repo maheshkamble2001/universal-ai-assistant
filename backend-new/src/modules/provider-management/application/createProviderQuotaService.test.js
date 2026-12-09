@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createProviderQuotaService } from "./createProviderQuotaService.js";
+
+function makeService({ providers = [{ id: 1, name: "DeepSeek", slug: "deepseek" }], credential = "test-secret", fetchImpl } = {}) {
+  return createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => providers } },
+    credentialResolver: { resolve: async () => ({ value: credential, source: "database" }) },
+    fetchImpl: fetchImpl || (async () => ({ ok: true, status: 200, json: async () => ({
+      is_available: true,
+      balance_infos: [{ currency: "USD", total_balance: "12.50", granted_balance: "2.50", topped_up_balance: "10.00" }],
+    }) })),
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+}
+
+test("retrieves and normalizes actual DeepSeek account balance without exposing credentials", async () => {
+  let request;
+  const service = makeService({ fetchImpl: async (url, options) => {
+    request = { url, options };
+    return { ok: true, status: 200, json: async () => ({
+      is_available: true,
+      balance_infos: [{ currency: "USD", total_balance: "12.50", granted_balance: "2.50", topped_up_balance: "10.00" }],
+    }) };
+  } });
+  const result = await service.getSummary();
+  assert.equal(request.url, "https://api.deepseek.com/user/balance");
+  assert.equal(request.options.headers.authorization, "Bearer test-secret");
+  assert.equal(result.providers[0].status, "AVAILABLE");
+  assert.deepEqual(result.providers[0].balances[0], { currency: "USD", totalBalance: 12.5, grantedBalance: 2.5, toppedUpBalance: 10 });
+  assert.equal(JSON.stringify(result).includes("test-secret"), false);
+});
+
+test("reports missing credentials without making an outbound request", async () => {
+  let called = false;
+  const service = makeService({ credential: null, fetchImpl: async () => { called = true; } });
+  const result = await service.getSummary();
+  assert.equal(called, false);
+  assert.equal(result.providers[0].status, "CREDENTIAL_NOT_CONFIGURED");
+});
+
+test("distinguishes unsupported and permission-scoped providers", async () => {
+  const service = makeService({ providers: [
+    { id: 1, name: "OpenAI", slug: "openai" },
+    { id: 2, name: "Anthropic", slug: "anthropic" },
+    { id: 3, name: "Groq", slug: "groq" },
+    { id: 4, name: "NVIDIA NIM", slug: "nvidia-nim" },
+    { id: 5, name: "Other", slug: "other" },
+  ] });
+  const result = await service.getSummary();
+  assert.deepEqual(result.providers.map((item) => item.status), [
+    "ADMIN_CREDENTIAL_REQUIRED", "ADMIN_CREDENTIAL_REQUIRED", "RATE_LIMIT_HEADERS_ONLY", "NOT_SUPPORTED", "NOT_SUPPORTED",
+  ]);
+});
+
+test("handles provider auth errors and malformed balance payloads safely", async () => {
+  const denied = makeService({ fetchImpl: async () => ({ ok: false, status: 403, json: async () => ({ message: "no" }) }) });
+  assert.equal((await denied.getSummary()).providers[0].status, "PERMISSION_OR_AUTH_ERROR");
+  const malformed = makeService({ fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ is_available: true, balance_infos: [{ currency: "USD", total_balance: "NaN" }] }) }) });
+  assert.equal((await malformed.getSummary()).providers[0].balances[0].totalBalance, null);
+});
+
+test("returns a controlled unavailable status when the provider times out", async () => {
+  const service = makeService({ fetchImpl: async () => { const error = new Error("timeout"); error.name = "TimeoutError"; throw error; } });
+  assert.equal((await service.getSummary()).providers[0].status, "TIMEOUT");
+});
