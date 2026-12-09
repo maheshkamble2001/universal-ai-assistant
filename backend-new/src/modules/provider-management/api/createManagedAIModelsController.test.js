@@ -63,7 +63,7 @@ test("enables/disables a model without deleting it", async () => {
 
 test("creates provider records disabled and never returns encrypted credential columns", async () => {
   const { controller } = setup(); const response = res();
-  await controller.createProvider({ body: { name: "Anthropic", slug: "anthropic", baseUrl: "https://api.anthropic.com/v1/" }, user: { id: 1 } }, response);
+  await controller.createProvider({ body: { name: "New Provider", slug: "new-provider", baseUrl: "https://api.example.com/v1/" }, user: { id: 1 } }, response);
   assert.equal(response.statusCode, 201);
   assert.equal(response.body.data.is_enabled, 0);
   assert.equal("encrypted_api_key" in response.body.data, false);
