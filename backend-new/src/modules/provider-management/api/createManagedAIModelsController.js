@@ -73,6 +73,54 @@ export function createManagedAIModelsController({ models } = {}) {
       return res.status(200).json({ success: true, data: providers.map((item) => item.toJSON ? item.toJSON() : item) });
     },
 
+    async createProvider(req, res) {
+      const name = validText(req.body?.name, 160, "name");
+      const slug = validText(req.body?.slug, 100, "slug").toLowerCase();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw Object.assign(new Error("slug must contain lowercase letters, numbers and hyphens only."), { status: 400, code: "INVALID_PROVIDER_SLUG" });
+      const duplicate = await AIProvider.findOne({ where: { slug } });
+      if (duplicate) throw Object.assign(new Error("A provider with this slug already exists."), { status: 409, code: "AI_PROVIDER_ALREADY_EXISTS" });
+      const baseUrl = req.body?.baseUrl ? String(req.body.baseUrl).trim() : null;
+      if (baseUrl) {
+        let parsed;
+        try { parsed = new URL(baseUrl); } catch { throw Object.assign(new Error("baseUrl must be a valid HTTPS URL."), { status: 400, code: "INVALID_PROVIDER_BASE_URL" }); }
+        if (parsed.protocol !== "https:") throw Object.assign(new Error("baseUrl must use HTTPS."), { status: 400, code: "INVALID_PROVIDER_BASE_URL" });
+      }
+      const now = new Date().toISOString();
+      const provider = await AIProvider.create({
+        name, slug, provider_type: String(req.body?.providerType || "external").trim().toLowerCase().slice(0, 40),
+        base_url: baseUrl, default_model: req.body?.defaultModel ? String(req.body.defaultModel).trim().slice(0, 200) : null,
+        is_enabled: 0, created_by: actorId(req), created_at: now, updated_at: now,
+      });
+      return res.status(201).json({ success: true, data: provider.toJSON ? provider.toJSON() : provider });
+    },
+
+    async updateProvider(req, res) {
+      const provider = await findProvider(req.params.providerId);
+      const changes = {};
+      if (req.body?.name !== undefined) changes.name = validText(req.body.name, 160, "name");
+      if (req.body?.slug !== undefined) {
+        const slug = validText(req.body.slug, 100, "slug").toLowerCase();
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw Object.assign(new Error("slug must contain lowercase letters, numbers and hyphens only."), { status: 400, code: "INVALID_PROVIDER_SLUG" });
+        const duplicate = await AIProvider.findOne({ where: { slug } });
+        if (duplicate && Number(duplicate.id) !== Number(provider.id)) throw Object.assign(new Error("A provider with this slug already exists."), { status: 409, code: "AI_PROVIDER_ALREADY_EXISTS" });
+        changes.slug = slug;
+      }
+      if (req.body?.baseUrl !== undefined) {
+        const value = req.body.baseUrl ? String(req.body.baseUrl).trim() : null;
+        if (value) {
+          let parsed;
+          try { parsed = new URL(value); } catch { throw Object.assign(new Error("baseUrl must be a valid HTTPS URL."), { status: 400, code: "INVALID_PROVIDER_BASE_URL" }); }
+          if (parsed.protocol !== "https:") throw Object.assign(new Error("baseUrl must use HTTPS."), { status: 400, code: "INVALID_PROVIDER_BASE_URL" });
+        }
+        changes.base_url = value;
+      }
+      if (req.body?.defaultModel !== undefined) changes.default_model = req.body.defaultModel ? String(req.body.defaultModel).trim().slice(0, 200) : null;
+      if (req.body?.providerType !== undefined) changes.provider_type = String(req.body.providerType).trim().toLowerCase().slice(0, 40);
+      changes.updated_at = new Date().toISOString();
+      await provider.update(changes);
+      return res.status(200).json({ success: true, data: provider.toJSON ? provider.toJSON() : provider });
+    },
+
     async listModels(req, res) {
       const page = Math.max(1, Number.parseInt(req.query?.page, 10) || 1);
       const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 20));
