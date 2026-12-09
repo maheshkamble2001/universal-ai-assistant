@@ -205,7 +205,7 @@ export default function ProviderModelsPanel() {
               </div>
             </div>
             {activationLogs[provider.id] && <div className="border-t border-border pt-2 text-xs">
-              <p className="mb-1 font-medium">Recent activation events</p>
+              <p className="mb-1 font-medium">Recent provider audit events</p>
               {activationLogs[provider.id].length ? activationLogs[provider.id].map((event) => <p key={event.id} className="py-1 text-muted-foreground">{event.action.replaceAll("_", " ")} · {event.outcome} · {event.createdAt ? new Date(event.createdAt).toLocaleString() : "Unknown time"} · User {event.actorUserId ?? "system"}</p>) : <p className="text-muted-foreground">No activation history recorded.</p>}
             </div>}
           </div>;
@@ -264,6 +264,6 @@ export default function ProviderModelsPanel() {
       <div className="mt-3 flex flex-wrap gap-2">{catalogue.slice(0, 30).map((item) => <span key={item.providerId + ":" + item.key} className="rounded-lg bg-muted px-2.5 py-1.5 text-xs">{item.providerId} / {item.name}</span>)}</div>
       {catalogue.length > 30 && <p className="mt-2 text-xs text-muted-foreground">Showing first 30 entries.</p>}
     </div>
-    <p className="text-xs text-muted-foreground">Provider/model records and test history are stored in Prisma PostgreSQL. Provider activation is Master Admin-only and requires at least one enabled model with a successful connection test. Activation/deactivation history is stored in the existing Supabase audit_logs table. Auto / All routing uses only activated providers and enabled, successfully tested models.</p>
+    <p className="text-xs text-muted-foreground">Provider/model records and test history are stored in Prisma PostgreSQL. Provider activation is Master Admin-only and requires at least one enabled model with a successful connection test. Provider activation and credential save/rotation/clear events are stored in the existing Supabase audit_logs table. Auto / All routing uses only activated providers and enabled, successfully tested models.</p>
   </section>;
 }
