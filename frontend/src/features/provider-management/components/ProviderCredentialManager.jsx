@@ -98,6 +98,6 @@ export default function ProviderCredentialManager() {
         </article>;
       })}
     </div>}
-    <p className="text-xs text-muted-foreground">Credential changes require the server-side ENCRYPTION_KEY. Keep that key backed up securely; changing or losing it makes previously stored credentials undecryptable. This panel never reads back an API key. Restart backend-new after saving or rotating a key so already-created provider clients pick up the new credential.</p>
+    <p className="text-xs text-muted-foreground">Credential changes require the server-side ENCRYPTION_KEY. Keep that key backed up securely; changing or losing it makes previously stored credentials undecryptable. This panel never reads back an API key. Main AI (Anthropic) picks up a rotated credential on the next request without a restart. Restart backend-new after rotating credentials for other providers so their cached clients pick up the new key.</p>
   </section>;
 }
