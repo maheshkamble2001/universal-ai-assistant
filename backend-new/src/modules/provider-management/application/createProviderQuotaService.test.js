@@ -91,3 +91,63 @@ test("reports Groq as waiting until an inference response supplies rate-limit he
   });
   assert.equal((await service.getSummary()).providers[0].status, "WAITING_FOR_INFERENCE");
 });
+
+test("retrieves OpenAI organization costs only with the separate admin credential", async () => {
+  let request;
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "OpenAI", slug: "openai" }] } },
+    credentialResolver: { resolve: async () => ({ value: "normal-runtime-key" }) },
+    env: { OPENAI_ADMIN_API_KEY: "org-admin-key" },
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return { ok: true, status: 200, json: async () => ({ data: [{ results: [
+        { amount: { value: 1.25, currency: "usd" } },
+        { amount: { value: 0.75, currency: "usd" } },
+      ] }] }) };
+    },
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+  const result = await service.getSummary();
+  assert.match(request.url, /\/v1\/organization\/costs\?/);
+  assert.equal(request.options.headers.authorization, "Bearer org-admin-key");
+  assert.equal(result.providers[0].status, "USAGE_REPORT_AVAILABLE");
+  assert.deepEqual(result.providers[0].costs, [{ currency: "USD", amount: 2 }]);
+  assert.equal(JSON.stringify(result).includes("org-admin-key"), false);
+});
+
+test("reports OpenAI admin credential as missing instead of using the runtime API key", async () => {
+  let called = false;
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "OpenAI", slug: "openai" }] } },
+    credentialResolver: { resolve: async () => ({ value: "normal-runtime-key" }) },
+    env: {},
+    fetchImpl: async () => { called = true; },
+  });
+  assert.equal((await service.getSummary()).providers[0].status, "ADMIN_CREDENTIAL_NOT_CONFIGURED");
+  assert.equal(called, false);
+});
+
+test("retrieves Anthropic organization token usage with the separate admin credential", async () => {
+  let request;
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "Anthropic", slug: "anthropic" }] } },
+    credentialResolver: { resolve: async () => ({ value: "normal-runtime-key" }) },
+    env: { ANTHROPIC_ADMIN_API_KEY: "anthropic-admin-key" },
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return { ok: true, status: 200, json: async () => ({ data: [{ results: [
+        { model: "claude-test", uncached_input_tokens: 100, output_tokens: 40, cache_read_input_tokens: 5, cache_creation_input_tokens: 10 },
+      ] }] }) };
+    },
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+  const result = await service.getSummary();
+  assert.match(request.url, /\/v1\/organizations\/usage_report\/messages\?/);
+  assert.equal(request.options.headers["x-api-key"], "anthropic-admin-key");
+  assert.equal(request.options.headers["anthropic-version"], "2026-10-21");
+  assert.equal(result.providers[0].status, "USAGE_REPORT_AVAILABLE");
+  assert.equal(result.providers[0].usage.inputTokens, 100);
+  assert.equal(result.providers[0].usage.outputTokens, 40);
+  assert.equal(result.providers[0].models[0].model, "claude-test");
+  assert.equal(JSON.stringify(result).includes("anthropic-admin-key"), false);
+});
