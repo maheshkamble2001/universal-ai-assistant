@@ -62,8 +62,9 @@ export function createProviderRegistryController({ models, mainAIService } = {})
   return Object.freeze({
     async list(req, res) {
       try {
-        const rows = await Provider.findAll({ where: { owner_user_id: null, lifecycle_status: { [Provider.sequelize.Sequelize?.Op?.ne || Symbol.for("ne")]: "DELETED" } }, order: [["name", "ASC"]] });
-        return res.status(200).json({ success: true, data: rows.map(safeProvider), meta: { total: rows.length } });
+        const rows = await Provider.findAll({ where: { owner_user_id: null }, order: [["name", "ASC"]] });
+        const visible = rows.filter((row) => row.lifecycle_status !== "DELETED");
+        return res.status(200).json({ success: true, data: visible.map(safeProvider), meta: { total: visible.length } });
       } catch (error) { return fail(res, error); }
     },
     async get(req, res) {
@@ -93,6 +94,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
     async generatePreview(req, res) {
       try {
         const scope = String(req.body?.scope ?? "").trim().slice(0, 500);
+        if (!actorId(req)) return res.status(401).json({ success: false, code: "AUTH_REQUIRED", message: "Authenticated user context is required." });
         if (!scope) return res.status(400).json({ success: false, code: "DISCOVERY_SCOPE_REQUIRED", message: "Describe which providers AI should discover." });
         const existing = await Provider.findAll({ where: { owner_user_id: null }, attributes: ["slug", "name", "company", "provider_type", "website_url", "documentation_url"] });
         const prompt = [
