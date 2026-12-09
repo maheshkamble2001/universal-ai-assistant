@@ -70,7 +70,7 @@ function validText(value, max, field) {
   return result;
 }
 
-export function createManagedAIModelsController({ models, auditLogger = null, auditModel = null } = {}) {
+export function createManagedAIModelsController({ models, auditLogger = null, auditModel = null, getHealthExecutionStatus = null } = {}) {
   if (!models?.AIProvider || !models?.AIModel || !models?.AIModelTestLog) {
     throw new TypeError("Managed AI model database models are required.");
   }
@@ -207,6 +207,7 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
     },
 
     async getHealthSummary(_req, res) {
+      const execution = typeof getHealthExecutionStatus === "function" ? await getHealthExecutionStatus().catch(() => ({ enabled: false, unavailable: true, nextRunAt: null, activeRun: null, lastRun: null })) : { enabled: false, unavailable: true, nextRunAt: null, activeRun: null, lastRun: null };
       const providers = await AIProvider.findAll({
         where: { is_enabled: 1 },
         attributes: ["id", "name", "slug"],
@@ -215,7 +216,7 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
       if (!providers.length) {
         return res.status(200).json({
           success: true,
-          data: { status: "NO_ACTIVE_PROVIDERS", totals: { providers: 0, models: 0, healthy: 0, unhealthy: 0, untested: 0 }, lastCheckedAt: null, providers: [] },
+          data: { status: "NO_ACTIVE_PROVIDERS", totals: { providers: 0, models: 0, healthy: 0, unhealthy: 0, untested: 0 }, lastCheckedAt: null, execution, providers: [] },
         });
       }
       const providerIds = providers.map((provider) => provider.id);
@@ -259,6 +260,7 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
           status: models.length === 0 ? "NO_ENABLED_MODELS" : unhealthy > 0 ? "DEGRADED" : untested > 0 ? "PENDING" : "HEALTHY",
           totals: { providers: providers.length, models: models.length, healthy, unhealthy, untested },
           lastCheckedAt,
+          execution,
           providers: providerData,
         },
       });
