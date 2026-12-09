@@ -85,6 +85,7 @@ export function createMainAIService({
   generateInteraction = null,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   promptOptimizerService = null,
+  credentialResolver = null,
 } = {}) {
   if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {
     throw new TypeError("promptOptimizerService must expose optimize().");
@@ -93,18 +94,30 @@ export function createMainAIService({
     throw new TypeError("timeoutMs must be a positive number.");
   }
 
-  const anthropicRegistry = createAnthropicModelRegistry({ env });
+  const anthropicRegistry = createAnthropicModelRegistry({ env, credentialResolver });
   const modelSetup = anthropicRegistry.get("claude-haiku-5-5");
 
   return Object.freeze({
-    getStatus() {
+    async getStatus() {
       const config = resolveMainAIConfig({ env });
+      let configured = config.configured;
+      let credentialSource = config.credentialSource;
+      if (credentialResolver) {
+        try {
+          const credential = await credentialResolver.resolve("anthropic", ["ANTHROPIC_API_KEY"]);
+          configured = Boolean(credential?.value);
+          credentialSource = credential?.source ?? null;
+        } catch {
+          configured = false;
+          credentialSource = null;
+        }
+      }
       return {
         providerId: config.providerId,
         provider: config.provider,
         model: config.model,
-        configured: config.configured,
-        credentialSource: config.credentialSource,
+        configured,
+        credentialSource,
       };
     },
 
@@ -144,8 +157,17 @@ export function createMainAIService({
       }
 
       const config = resolveMainAIConfig({ env });
-      if (!config.apiKey) {
-        throw createMainAIError("Main AI is not configured. Add ANTHROPIC_API_KEY to backend-new environment.", "AI_PROVIDER_NOT_CONFIGURED", 503);
+      let apiKey = config.apiKey;
+      if (credentialResolver) {
+        try {
+          const credential = await credentialResolver.resolve("anthropic", ["ANTHROPIC_API_KEY"]);
+          apiKey = credential?.value ?? "";
+        } catch {
+          throw createMainAIError("Main AI credentials could not be decrypted. Check the managed provider credential and ENCRYPTION_KEY configuration.", "AI_CREDENTIAL_DECRYPTION_FAILED", 503);
+        }
+      }
+      if (!apiKey) {
+        throw createMainAIError("Main AI is not configured. Add an Anthropic credential in Provider Management or set ANTHROPIC_API_KEY in backend-new environment.", "AI_PROVIDER_NOT_CONFIGURED", 503);
       }
 
       const language = Object.hasOwn(LANGUAGE_INSTRUCTIONS, responseLanguage) ? responseLanguage : "auto";
@@ -169,7 +191,7 @@ export function createMainAIService({
         });
         const invoke = generateInteraction
           ? generateInteraction({
-            apiKey: config.apiKey,
+            apiKey,
             model: config.model,
             input: messages.map((item) => `${item.role}: ${item.content}`).join("\n\n"),
             messages,
@@ -202,6 +224,9 @@ export function createMainAIService({
         });
       } catch (error) {
         if (error?.statusCode && error?.code) throw error;
+        if (error?.code === "ANTHROPIC_API_KEY_MISSING") {
+          throw createMainAIError("Main AI is not configured. Add an Anthropic credential in Provider Management or set ANTHROPIC_API_KEY in backend-new environment.", "AI_PROVIDER_NOT_CONFIGURED", 503, error);
+        }
         throw normalizeProviderError(error);
       } finally {
         if (timeoutHandle) clearTimeout(timeoutHandle);
