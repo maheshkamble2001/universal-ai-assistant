@@ -277,3 +277,35 @@ test("returns an explicit empty state when no providers are active", async () =>
   assert.equal(response.body.data.status, "NO_ACTIVE_PROVIDERS");
   assert.equal(response.body.data.totals.models, 0);
 });
+
+test("returns runtime provider/model mapping diagnostics", async () => {
+  const runtimeMapping = {
+    getSummary: async () => ({
+      providers: [{ id: 1, slug: "openai", name: "OpenAI", enabled: true, runtimeAdapterRegistered: true }],
+      totals: { total: 2, eligible: 1, RUNTIME_MODEL_MISSING: 1 },
+      mappings: [
+        { modelId: 11, providerId: "openai", modelKey: "gpt-4.1-mini", status: "ELIGIBLE", eligible: true },
+        { modelId: 12, providerId: "openai", modelKey: "unknown", status: "RUNTIME_MODEL_MISSING", eligible: false, reason: "Exact key missing" },
+      ],
+    }),
+  };
+  const controller = createManagedAIModelsController({
+    models: { AIProvider: {}, AIModel: {}, AIModelTestLog: {} },
+    runtimeMapping,
+  });
+  const response = res();
+  await controller.getRuntimeMappingSummary({}, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data.totals.eligible, 1);
+  assert.equal(response.body.data.mappings[1].status, "RUNTIME_MODEL_MISSING");
+});
+
+test("returns a controlled unavailable response when runtime mapping is not initialized", async () => {
+  const controller = createManagedAIModelsController({
+    models: { AIProvider: {}, AIModel: {}, AIModelTestLog: {} },
+  });
+  const response = res();
+  await controller.getRuntimeMappingSummary({}, response);
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.body.code, "RUNTIME_MODEL_MAPPING_UNAVAILABLE");
+});
