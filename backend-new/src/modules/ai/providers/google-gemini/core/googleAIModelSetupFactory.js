@@ -55,13 +55,14 @@ export function resolveGoogleAIModelConfig(modelKey, { env = process.env } = {})
 export function createGoogleAIModelSetup(modelKey, {
   env = process.env,
   GeminiClient,
+  credentialResolver = null,
   clientFactory = (apiKey) => createGoogleGeminiClient({ apiKey, GeminiClient }),
 } = {}) {
   const config = resolveGoogleAIModelConfig(modelKey, { env });
   let client;
   let connectionVerified = false;
 
-  function getClient() {
+  async function getClient() {
     if (!config.available) {
       const error = new Error(config.status === "RESTRICTED_FOR_NEW_PROJECTS"
         ? `${config.modelName} is restricted for new Google AI Studio projects. Use the configured replacement model instead.`
@@ -69,12 +70,15 @@ export function createGoogleAIModelSetup(modelKey, {
       error.code = "GOOGLE_AI_MODEL_NOT_CALLABLE";
       throw error;
     }
-    if (!config.apiKeyConfigured) {
+    const credentials = credentialResolver
+      ? await credentialResolver.resolve("google-gemini", API_KEY_NAMES)
+      : { value: resolveApiKey(env) };
+    if (!credentials.value) {
       const error = new Error("Google Gemini API key is not configured.");
       error.code = "GEMINI_API_KEY_MISSING";
       throw error;
     }
-    client ??= clientFactory(resolveApiKey(env));
+    client ??= clientFactory(credentials.value);
     return client;
   }
 
@@ -85,7 +89,7 @@ export function createGoogleAIModelSetup(modelKey, {
   async function generateContent({ contents, generationConfig, model: overrideModel } = {}) {
     assertCapability(["generation", "robotics"], "generateContent");
     if (contents === undefined || contents === null || contents === "") throw new TypeError("contents must not be empty.");
-    return getClient().models.generateContent({
+    return (await getClient()).models.generateContent({
       model: overrideModel || config.apiModelId,
       contents,
       ...(generationConfig ? { config: generationConfig } : {}),
@@ -111,7 +115,7 @@ export function createGoogleAIModelSetup(modelKey, {
     const embedConfig = {};
     if (taskType) embedConfig.taskType = taskType;
     if (outputDimensionality) embedConfig.outputDimensionality = outputDimensionality;
-    return getClient().models.embedContent({
+    return (await getClient()).models.embedContent({
       model: config.apiModelId,
       contents,
       ...(Object.keys(embedConfig).length ? { config: embedConfig } : {}),
@@ -149,7 +153,7 @@ export function createGoogleAIModelSetup(modelKey, {
 
   async function connectLive({ callbacks = {}, config: liveConfig = {} } = {}) {
     assertCapability([...LIVE_CAPABILITIES], "connectLive");
-    const live = getClient().live;
+    const live = (await getClient()).live;
     if (typeof live?.connect !== "function") {
       const error = new Error("Installed @google/genai SDK does not expose live.connect().");
       error.code = "GOOGLE_AI_LIVE_SDK_UNSUPPORTED";
@@ -170,7 +174,7 @@ export function createGoogleAIModelSetup(modelKey, {
 
   async function connectMusic({ callbacks = {} } = {}) {
     assertCapability([...MUSIC_CAPABILITIES], "connectMusic");
-    const music = getClient().live?.music;
+    const music = (await getClient()).live?.music;
     if (typeof music?.connect !== "function") {
       const error = new Error("Installed @google/genai SDK does not expose live.music.connect().");
       error.code = "GOOGLE_AI_MUSIC_SDK_UNSUPPORTED";
@@ -221,11 +225,7 @@ export function createGoogleAIModelSetup(modelKey, {
       error.code = "GOOGLE_AI_MODEL_NOT_CALLABLE";
       throw error;
     }
-    if (!config.apiKeyConfigured) {
-      const error = new Error("Google Gemini API key is not configured.");
-      error.code = "GEMINI_API_KEY_MISSING";
-      throw error;
-    }
+    await getClient();
     if (["generation", "robotics"].includes(config.capability)) {
       const response = await generateContent({ contents: "Reply with exactly GOOGLE_AI_SETUP_OK.", generationConfig: { maxOutputTokens: 24 } });
       const responseReceived = Boolean(response?.text || response?.candidates?.length);
