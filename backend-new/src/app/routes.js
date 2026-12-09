@@ -71,12 +71,12 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate}));
   api.use("/admin/provider-management",createProviderManagementRouter({authenticate:identityRuntime.authenticate}));
   // Provider Registry uses the Prisma PostgreSQL ownership boundary. It is mounted
-  // only when all application model connections are available; other APIs keep running.
+  // only when the Prisma model connection is available; other APIs keep running.
   try {
    const providerModels=registerProviderRegistryModels(databaseRuntime.getSequelize("prisma"));
    const providerRegistryRouter=createProviderRegistryRouter({
     authenticate:identityRuntime.authenticate,
-    models:providerModels.prisma,
+    models:providerModels,
     mainAIService:createMainAIService()
    });
    api.use("/provider-registry",providerRegistryRouter);
