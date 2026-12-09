@@ -226,7 +226,7 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
       });
       const providerMap = new Map(providers.map((provider) => [Number(provider.id), {
         id: provider.id, name: provider.name, slug: provider.slug,
-        models: 0, healthy: 0, unhealthy: 0, untested: 0, lastCheckedAt: null,
+        models: 0, healthy: 0, unhealthy: 0, untested: 0, lastCheckedAt: null, modelDetails: [],
       }]));
       let healthy = 0, unhealthy = 0, untested = 0, lastCheckedAt = null;
       const modelResults = models.map((model) => {
@@ -240,18 +240,19 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
         const testedAt = model.last_tested_at || null;
         if (testedAt && (!lastCheckedAt || String(testedAt) > String(lastCheckedAt))) lastCheckedAt = testedAt;
         if (testedAt && (!provider.lastCheckedAt || String(testedAt) > String(provider.lastCheckedAt))) provider.lastCheckedAt = testedAt;
-        return {
+        const detail = {
           id: model.id, modelKey: model.model_key, displayName: model.display_name,
           status, lastTestedAt: testedAt, responseMs: model.last_response_ms ?? null,
         };
+        provider.modelDetails.push(detail);
+        return detail;
       }).filter(Boolean);
       const providerData = [...providerMap.values()].map((provider) => ({
-        ...provider,
+        id: provider.id, name: provider.name, slug: provider.slug,
+        models: provider.models, healthy: provider.healthy, unhealthy: provider.unhealthy,
+        untested: provider.untested, lastCheckedAt: provider.lastCheckedAt,
         status: provider.models === 0 ? "NO_ENABLED_MODELS" : provider.unhealthy > 0 ? "UNHEALTHY" : provider.untested > 0 ? "PENDING" : "HEALTHY",
-        models: modelResults.filter((model) => {
-          const source = models.find((item) => Number(item.id) === Number(model.id));
-          return Number(source?.provider_id) === Number(provider.id);
-        }),
+        modelDetails: provider.modelDetails,
       }));
       return res.status(200).json({
         success: true,
