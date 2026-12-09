@@ -34,16 +34,17 @@
     "test:gemini-3-8-flash-lite-tts": "node --test src/modules/ai/providers/google-gemini/models/gemini-3-8-flash-lite-tts/setup.test.js",
     "test:gemini-tts": "node --test tests/unit/modules/ai/application/createGeminiTtsService.test.js tests/unit/modules/ai/api/createGeminiTtsController.test.js src/modules/ai/providers/google-gemini/models/gemini-3-8-flash-lite-tts/setup.test.js src/modules/ai/providers/google-gemini/models/gemini-3-8-flash-tts/setup.test.js",
     "test:google-ai": "node --test src/modules/ai/providers/google-ai-model-setup-factory.test.js src/modules/ai/application/googleAIModelRegistry.test.js src/modules/ai/api/createGoogleAIModelController.test.js src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js",
-    "test:google-ai-external": "node --test src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js",
     "verify:google-ai-models": "node --env-file=.env scripts/verify-google-ai-models.mjs",
     "verify:google-ai-models:probe": "node --env-file=.env scripts/verify-google-ai-models.mjs --probe",
     "verify:google-ai-live": "node --env-file=.env scripts/verify-google-ai-live.mjs",
-    "test:groq-external": "node --test src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js",
     "verify:groq-models": "node --env-file=.env scripts/verify-groq-models.mjs",
     "test:ai-utilities": "node --test tests/unit/modules/ai-utilities/createAIUtilityService.test.js tests/unit/modules/ai-utilities/createMainAITaskExecutor.test.js tests/unit/modules/ai-utilities/createPromptOptimizerService.test.js",
     "test:ai-provider-registry": "node --test src/modules/ai/application/createAIProviderRegistry.test.js src/modules/ai/api/createAIProviderRegistryController.test.js",
     "test:ai-provider-utilities": "node --test src/modules/ai/providers/shared/providerUtilities.test.js src/modules/ai/providers/google-gemini/tests/providerUtilities.test.js src/modules/ai/providers/groq/tests/providerUtilities.test.js src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js",
-    "test:provider-intelligence": "node --test src/modules/ai/application/createProviderIntelligenceService.test.js src/modules/ai/infrastructure/createProviderRegistryIntelligenceSource.test.js src/modules/ai/api/createProviderIntelligenceController.test.js"
+    "test:provider-intelligence": "node --test src/modules/ai/application/createProviderIntelligenceService.test.js src/modules/ai/infrastructure/createProviderRegistryIntelligenceSource.test.js src/modules/ai/api/createProviderIntelligenceController.test.js",
+    "test:google-ai-provider-setup": "node --test src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js",
+    "test:groq-provider-setup": "node --test src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js",
+    "test:provider-setups": "node --test src/modules/ai/providers/shared/providerUtilities.test.js src/modules/ai/providers/google-gemini/tests/providerUtilities.test.js src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js src/modules/ai/providers/groq/tests/providerUtilities.test.js src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
