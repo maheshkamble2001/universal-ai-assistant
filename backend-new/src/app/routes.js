@@ -70,23 +70,27 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/databases",createDatabaseManagementRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/admin/prompt-ai",createPromptProviderSetupRouter({authenticate:identityRuntime.authenticate}));
-  api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate}));
-  api.use("/admin/provider-management",createProviderManagementRouter({authenticate:identityRuntime.authenticate}));
-  // Managed model records belong to Prisma PostgreSQL. This registration defines
-  // Sequelize models only; it never syncs or alters existing database tables.
+  // Managed model records and test history belong to Prisma PostgreSQL.
+  // Sequelize definitions do not create or alter existing database tables.
+  let managedModels=null;
   try {
    const prisma=databaseRuntime?.getSequelize?.("prisma");
    if(!prisma)throw Object.assign(new Error("Prisma is unavailable."),{code:"PRISMA_UNAVAILABLE"});
-   const managedModels=registerAIModelManagementModels(prisma);
-   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels}));
+   managedModels=registerAIModelManagementModels(prisma);
    logger?.info?.("provider_management.models.ready");
   } catch(error) {
    logger?.warn?.("provider_management.models.disabled",{code:error?.code||"PRISMA_UNAVAILABLE"});
+  }
+  api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,managedModels}));
+  if(managedModels) {
+   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels}));
+  } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
     message:"Managed AI Models are temporarily unavailable because Prisma PostgreSQL is not connected."
    }));
   }
+  api.use("/admin/provider-management",createProviderManagementRouter({authenticate:identityRuntime.authenticate}));
   // Provider Registry uses the Prisma PostgreSQL ownership boundary. It is mounted
   // only when the Prisma model connection is available; other APIs keep running.
   try {
