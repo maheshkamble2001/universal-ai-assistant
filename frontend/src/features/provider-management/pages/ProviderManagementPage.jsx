@@ -39,6 +39,8 @@ export default function ProviderManagementPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageMeta, setPageMeta] = useState({ total: 0, page: 1, limit: 20, pages: 1, hasNextPage: false, hasPreviousPage: false });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState("");
   const [form, setForm] = useState(emptyForm);
@@ -49,24 +51,22 @@ export default function ProviderManagementPage() {
     setLoading(true);
     setError("");
     try {
-      const result = await apiRequest("/provider-registry");
+      const params = new URLSearchParams({ page: String(page), limit: "20", search });
+      const result = await apiRequest("/provider-registry?" + params.toString());
       if (!result?.success || !Array.isArray(result.data)) throw new Error(result?.message || "Could not load provider records.");
       setProviders(result.data);
+      setPageMeta(result.meta || { total: result.data.length, page, limit: 20, pages: 1 });
     } catch (err) {
       setError(err.message || "Could not load provider records.");
       setProviders([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, search]);
 
   useEffect(() => { loadProviders(); }, [loadProviders]);
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return providers;
-    return providers.filter((item) => [item.name, item.slug, item.company, item.provider_type].some((value) => String(value || "").toLowerCase().includes(query)));
-  }, [providers, search]);
+  const filtered = providers;
 
   function startAdd() {
     setEditingId("");
@@ -159,8 +159,8 @@ export default function ProviderManagementPage() {
           </div>
         </section>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Stat label="Registered providers" value={loading ? "—" : providers.length} />
-          <Stat label="Filtered results" value={loading ? "—" : filtered.length} />
+          <Stat label="Registered providers" value={loading ? "—" : pageMeta.total} />
+          <Stat label="Current page results" value={loading ? "—" : filtered.length} />
           <Stat label="Management sections" value={sections.length + 1} />
         </div>
         <section className="rounded-2xl border border-border bg-card p-5">
@@ -171,7 +171,7 @@ export default function ProviderManagementPage() {
 
       {active === "providers" && <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Providers</h2><p className="text-sm text-muted-foreground">Add and maintain provider identity and documentation details.</p></div><button type="button" onClick={startAdd} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Add Provider</button></div>
-        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search provider name, slug or category..." className={inputClass} />
+        <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search provider name, slug or category..." className={inputClass} />
         {showForm && <form onSubmit={saveProvider} className="grid gap-3 rounded-xl border border-border bg-background p-4 sm:grid-cols-2">
           <h3 className="font-semibold sm:col-span-2">{editingId ? "Edit provider" : "Add provider manually"}</h3>
           <label className="space-y-1 text-sm">Provider name<input required minLength={2} maxLength={100} value={form.name} onChange={(e) => setForm((old) => ({...old,name:e.target.value}))} className={inputClass} placeholder="e.g. Gemini" /></label>
@@ -185,6 +185,14 @@ export default function ProviderManagementPage() {
         </form>}
         <div className="divide-y divide-border rounded-xl border border-border">
           {loading ? <p className="p-4 text-sm text-muted-foreground">Loading providers...</p> : filtered.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No providers found.</p> : filtered.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-semibold">{item.name}</p><p className="text-xs text-muted-foreground">{item.slug} · {item.provider_type || "Unclassified"}{item.company ? " · " + item.company : ""}</p></div><button type="button" onClick={() => startEdit(item)} className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted">Edit</button></div>)}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p className="text-muted-foreground">Showing {pageMeta.total === 0 ? 0 : (page - 1) * pageMeta.limit + 1}–{Math.min(page * pageMeta.limit, pageMeta.total)} of {pageMeta.total} providers</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={!pageMeta.hasPreviousPage || loading} className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">Previous</button>
+            <span className="px-2 py-2 text-muted-foreground">Page {pageMeta.page || page} / {pageMeta.pages || 1}</span>
+            <button type="button" onClick={() => setPage((value) => value + 1)} disabled={!pageMeta.hasNextPage || loading} className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">Next</button>
+          </div>
         </div>
       </section>}
 
