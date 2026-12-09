@@ -41,7 +41,7 @@
     "test:groq-external": "node --test ../external-setups/ai-providers/groq/tests/groqModelSetupFactory.test.js",
     "verify:groq-models": "node --env-file=.env scripts/verify-groq-models.mjs",
     "test:ai-utilities": "node --test tests/unit/modules/ai-utilities/createAIUtilityService.test.js tests/unit/modules/ai-utilities/createMainAITaskExecutor.test.js tests/unit/modules/ai-utilities/createPromptOptimizerService.test.js",
-    "test:ai-provider-registry": "node --test src/modules/ai/application/createAIProviderRegistry.test.js",
+    "test:ai-provider-registry": "node --test src/modules/ai/application/createAIProviderRegistry.test.js src/modules/ai/api/createAIProviderRegistryController.test.js",
     "test:ai-provider-utilities": "node --test ../external-setups/ai-providers/shared/providerUtilities.test.js ../external-setups/ai-providers/google-gemini/tests/providerUtilities.test.js ../external-setups/ai-providers/groq/tests/providerUtilities.test.js ../external-setups/ai-providers/google-gemini/tests/googleAIModelSetupFactory.test.js ../external-setups/ai-providers/groq/tests/groqModelSetupFactory.test.js"
   },
   "engines": {
