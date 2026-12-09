@@ -6,8 +6,8 @@ function registryError(message, code = "AI_PROVIDER_REGISTRY_INVALID") {
 
 function sanitizeProviderErrorMessage(value) {
   return String(value ?? "Provider connection test failed.")
-    .replace(/(api[_ -]?key|authorization|bearer|access[_ -]?token|refresh[_ -]?token)(\\s*[:=]\\s*)([^\\s,;]+)/gi, "$1$2[REDACTED]")
-    .replace(/Bearer\\s+[^\\s,;]+/gi, "Bearer [REDACTED]")
+    .replace(/(api[_ -]?key|authorization|bearer|access[_ -]?token|refresh[_ -]?token)(\s*[:=]\s*)([^\s,;]+)/gi, "$1$2[REDACTED]")
+    .replace(/Bearer\s+[^\s,;]+/gi, "Bearer [REDACTED]")
     .slice(0, 300);
 }
 
