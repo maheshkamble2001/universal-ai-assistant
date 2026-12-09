@@ -6,10 +6,10 @@ function responseRecorder() {
   return { statusCode: null, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
 }
 
-test("returns Main AI status without secret fields", () => {
+test("returns Main AI status without secret fields", async () => {
   const controller = createMainAIController({ mainAIService: { getStatus: () => ({ provider: "Anthropic Claude", model: "claude-haiku-5-5", configured: true }), generate: async () => ({}) } });
   const res = responseRecorder();
-  controller.status({}, res);
+  await controller.status({}, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.data.configured, true);
 });
