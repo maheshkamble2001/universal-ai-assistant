@@ -34,7 +34,7 @@ function rankCandidates(candidates, usageSummary, taskType) {
   }).sort((a, b) => a.score - b.score).map((entry) => entry.model);
 }
 
-export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, telemetry, enabled = false } = {}) {
+export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, telemetry, promptOptimizerService = null, enabled = false } = {}) {
   if (!fallbackExecutor || typeof fallbackExecutor.execute !== "function") throw new TypeError("Chat AI fallback task executor is required.");
   if (enabled && (!registry || typeof registry.listModels !== "function" || typeof registry.executeModel !== "function")) {
     throw new TypeError("Dynamic Chat AI selection requires an AI provider registry.");
@@ -61,7 +61,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
       const messages = [
         { role: "system", content: language },
         ...history,
-        { role: "user", content: String(prompt ?? "") },
+        { role: "user", content: taskPrompt },
       ];
       const failures = [];
       for (const candidate of ranked) {
