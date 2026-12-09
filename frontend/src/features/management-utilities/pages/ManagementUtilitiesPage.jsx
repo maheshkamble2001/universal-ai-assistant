@@ -10,6 +10,7 @@ export default function ManagementUtilitiesPage() {
   const [utilityKey, setUtilityKey] = useState("");
   const [input, setInput] = useState("");
   const [responseLanguage, setResponseLanguage] = useState("auto");
+  const [mode, setMode] = useState("main");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [executing, setExecuting] = useState(false);
@@ -45,7 +46,7 @@ export default function ManagementUtilitiesPage() {
     try {
       const response = await apiRequest("/admin/ai-utilities/execute", {
         method: "POST",
-        body: { utilityKey, input, responseLanguage },
+        body: { utilityKey, input, responseLanguage, mode },
       });
       if (!response?.success || !response.data?.result?.reply) {
         throw new Error(response?.message || "The utility could not complete the request.");
@@ -87,6 +88,17 @@ export default function ManagementUtilitiesPage() {
                 <option value="auto">Same as input</option><option value="mr">Marathi</option>
                 <option value="en">English</option><option value="hi">Hindi</option>
               </select>
+            </div>
+            <div>
+              <label htmlFor="management-mode" className="mb-2 block text-sm font-semibold text-foreground">Main AI execution mode</label>
+              <select id="management-mode" value={mode}
+                onChange={(event) => { setMode(event.target.value); setResult(null); }}
+                className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground">
+                <option value="main">Main — use primary AI provider</option>
+                <option value="auto">Auto — fallback across eligible providers</option>
+                <option value="all">All — compare eligible providers and synthesize</option>
+              </select>
+              {mode === "all" && <p className="mt-2 text-xs text-amber-700">All mode sends requests to multiple eligible providers and may consume more provider quota.</p>}
             </div>
             <div>
               <label htmlFor="management-context" className="mb-2 block text-sm font-semibold text-foreground">Your task and context</label>
