@@ -1,7 +1,11 @@
 import Redis from "ioredis";
 import { Worker } from "bullmq";
 
-const QUEUE_NAMES = Object.freeze({ exports: "uaa:exports", heavyTasks: "uaa:heavy-tasks" });
+const QUEUE_NAMES = Object.freeze({
+  exports: "uaa:exports",
+  heavyTasks: "uaa:heavy-tasks",
+  providerHealth: "uaa:provider-health",
+});
 
 function csvCell(value) {
   const text = value == null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
@@ -42,9 +46,14 @@ function heavyTaskProcessor(job) {
 export function createQueueWorkerManager({ redisUrl, logger = console, concurrency = 3 } = {}) {
   if (!redisUrl) return null;
   const connection = new Redis(redisUrl, { maxRetriesPerRequest: null, enableReadyCheck: false, retryStrategy: (attempt) => Math.min(attempt * 250, 3000) });
-  const processors = { exports: exportProcessor, heavyTasks: heavyTaskProcessor };
+  const processors = { exports: exportProcessor, heavyTasks: heavyTaskProcessor, providerHealth: null };
+  const safeConcurrency = Math.max(1, Math.min(Number(concurrency) || 3, 10));
   const workers = Object.fromEntries(Object.entries(QUEUE_NAMES).map(([key, name]) => {
-    const worker = new Worker(name, processors[key], { connection, concurrency: Math.max(1, Math.min(Number(concurrency) || 3, 10)) });
+    const worker = new Worker(name, (job) => {
+      const processor = processors[key];
+      if (typeof processor !== "function") throw new Error(`Queue processor is not registered: ${key}`);
+      return processor(job);
+    }, { connection, concurrency: key === "providerHealth" ? 1 : safeConcurrency });
     worker.on("completed", (job) => logger.info?.("queue.job.completed", { queue: key, jobId: job.id, name: job.name }));
     worker.on("failed", (job, error) => logger.warn?.("queue.job.failed", { queue: key, jobId: job?.id, name: job?.name, message: error.message }));
     worker.on("error", (error) => logger.error?.("queue.worker.error", { queue: key, message: error.message }));
@@ -52,10 +61,18 @@ export function createQueueWorkerManager({ redisUrl, logger = console, concurren
   }));
   let closed = false;
   return Object.freeze({
+    registerProcessor(key, processor) {
+      if (closed) throw new Error("Queue worker manager is closed.");
+      if (!Object.hasOwn(QUEUE_NAMES, key)) throw new TypeError(`Unknown queue: ${key}`);
+      if (typeof processor !== "function") throw new TypeError("A queue processor function is required.");
+      processors[key] = processor;
+      return true;
+    },
     async getHealth() {
       const entries = await Promise.all(Object.entries(workers).map(async ([key, worker]) => [key, {
         name: QUEUE_NAMES[key], running: worker.isRunning(), closing: worker.closing,
         concurrency: worker.opts.concurrency, paused: await worker.isPaused(),
+        processorRegistered: typeof processors[key] === "function",
       }]));
       return { status: Object.values(workers).every((worker) => worker.isRunning()) ? "CONNECTED" : "DEGRADED", workers: Object.fromEntries(entries), checkedAt: new Date().toISOString() };
     },
