@@ -196,7 +196,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator});
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
-  const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,enabled:config.chatAIDynamicModelSelection});
+  const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,promptOptimizerService,enabled:config.chatAIDynamicModelSelection});
   const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor});
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
