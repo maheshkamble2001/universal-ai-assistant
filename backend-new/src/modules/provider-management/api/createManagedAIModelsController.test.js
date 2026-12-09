@@ -163,3 +163,31 @@ test("provider activation fails closed when Supabase audit storage is unavailabl
   );
   assert.equal(provider.is_enabled, 0);
 });
+
+
+test("lists provider activation audit history with parsed safe metadata", async () => {
+  const provider = { id: 21, name: "Anthropic", slug: "anthropic" };
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { findByPk: async () => provider },
+      AIModel: {},
+      AIModelTestLog: {},
+    },
+    auditModel: {
+      findAll: async (options) => {
+        assert.deepEqual(options.where, { entity_type: "AI_PROVIDER", entity_id: "21" });
+        assert.equal(options.limit, 10);
+        return [{
+          id: 31, actor_user_id: 1, action: "PROVIDER_ACTIVATED", outcome: "SUCCESS",
+          metadata_json: JSON.stringify({ providerSlug: "anthropic", enabled: true, apiKey: "do-not-show" }),
+          created_at: "2026-12-09T10:00:00.000Z",
+        }];
+      },
+    },
+  });
+  const response = res();
+  await controller.listProviderActivationHistory({ params: { providerId: "21" }, query: { limit: "10" } }, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data[0].action, "PROVIDER_ACTIVATED");
+  assert.equal(response.body.data[0].metadata.apiKey, "[REDACTED]");
+});
