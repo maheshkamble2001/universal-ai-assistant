@@ -77,7 +77,7 @@ export default function ProviderHealthPanel() {
     {result && <div className={result.success ? "rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4" : "rounded-xl border border-red-500/30 bg-red-500/5 p-4"}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{result.success ? "Connection successful" : "Connection failed"}</h3><span className="text-sm font-semibold tabular-nums">{result.latencyMs ?? "—"} ms</span></div>
       <p className="mt-1 text-sm text-muted-foreground">{result.success ? "The selected model returned a successful live test response." : result.message || result.code}</p>
-      <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground"><span>Code: {result.code || "OK"}</span><span>HTTP: {result.statusCode ?? "—"}</span><span>Tested: {result.testedAt ? new Date(result.testedAt).toLocaleString() : "—"}</span></div>
+      <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground"><span>Code: {result.code || "OK"}</span><span>HTTP: {result.statusCode ?? "—"}</span><span>Tested: {result.testedAt ? new Date(result.testedAt).toLocaleString() : "—"}</span><span>{result.historySaved === true ? "History saved to database" : result.historySaved === false ? "History storage unavailable" : "No matching managed model record"}</span></div>
       {result.details && <pre className="mt-3 overflow-x-auto rounded-lg bg-background p-3 text-xs">{JSON.stringify(result.details, null, 2)}</pre>}
     </div>}
     <div className="space-y-2"><div className="flex items-center justify-between"><h3 className="font-medium">Recent test history</h3><span className="text-xs text-muted-foreground">This browser session · latest 10</span></div>
