@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../../../lib/apiClient";
+import ProviderCredentialManager from "./ProviderCredentialManager";
 
 const providersConfig = {
   "google-gemini": { packageName: "@google/genai", version: "^2.32.0", envKey: "GEMINI_API_KEY", baseUrl: "https://generativelanguage.googleapis.com/", baseUrlEnv: "GEMINI_BASE_URL", auth: "Google GenAI SDK · API key" },
@@ -50,6 +51,7 @@ export default function ProviderIntegrationPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-medium">Credential setup</h3><p className="mt-1 text-sm text-muted-foreground">Add keys to <code>backend-new/.env</code> on your machine, then restart backend-new. Secret values are never fetched into this page.</p></div><button type="button" onClick={copyTemplate} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">{copied ? "Copied variable names" : "Copy .env variable names"}</button></div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{Object.entries(providersConfig).map(([id, item]) => <div key={id} className="rounded-lg border border-border bg-background p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{id}</p><code className="mt-1 block break-all text-xs">{item.envKey}</code><p className="mt-1 text-xs text-muted-foreground">Status: {providers.find((provider) => provider.id === id)?.configured ? "Configured" : "Not configured"}</p></div>)}</div>
     </div>
+    <ProviderCredentialManager />
     <div className="space-y-3">
       <h3 className="font-medium">Provider SDK & API inventory</h3>
       {loading ? <p className="text-sm text-muted-foreground">Loading providers…</p> : providers.map((provider) => {
