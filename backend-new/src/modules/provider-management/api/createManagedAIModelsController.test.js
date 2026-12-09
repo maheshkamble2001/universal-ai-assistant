@@ -191,3 +191,44 @@ test("lists provider activation audit history with parsed safe metadata", async 
   assert.equal(response.body.data[0].action, "PROVIDER_ACTIVATED");
   assert.equal(response.body.data[0].metadata.apiKey, "[REDACTED]");
 });
+
+
+test("returns a safe provider health summary with healthy, unhealthy and untested model counts", async () => {
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { findAll: async () => [
+        { id: 1, name: "Gemini", slug: "gemini" },
+        { id: 2, name: "Groq", slug: "groq" },
+      ] },
+      AIModel: { findAll: async () => [
+        { id: 11, provider_id: 1, model_key: "gemini-flash", display_name: "Gemini Flash", last_test_status: "passed", last_tested_at: "2026-12-09T10:00:00.000Z", last_response_ms: 420 },
+        { id: 12, provider_id: 1, model_key: "gemini-pro", display_name: "Gemini Pro", last_test_status: "failed", last_tested_at: "2026-12-09T11:00:00.000Z", last_response_ms: null },
+        { id: 13, provider_id: 2, model_key: "llama", display_name: "Llama", last_test_status: "unknown", last_tested_at: null, last_response_ms: null },
+      ] },
+      AIModelTestLog: {},
+    },
+  });
+  const response = res();
+  await controller.getHealthSummary({}, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data.status, "DEGRADED");
+  assert.deepEqual(response.body.data.totals, { providers: 2, models: 3, healthy: 1, unhealthy: 1, untested: 1 });
+  assert.equal(response.body.data.lastCheckedAt, "2026-12-09T11:00:00.000Z");
+  assert.equal(response.body.data.providers[0].models[0].status, "HEALTHY");
+  assert.equal("encrypted_api_key" in response.body.data.providers[0], false);
+});
+
+test("returns an explicit empty state when no providers are active", async () => {
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { findAll: async () => [] },
+      AIModel: {},
+      AIModelTestLog: {},
+    },
+  });
+  const response = res();
+  await controller.getHealthSummary({}, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data.status, "NO_ACTIVE_PROVIDERS");
+  assert.equal(response.body.data.totals.models, 0);
+});
