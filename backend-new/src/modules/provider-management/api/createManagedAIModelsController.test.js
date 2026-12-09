@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createManagedAIModelsController } from "./createManagedAIModelsController.js";
+
+function res() { return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } }; }
+function modelRecord(values = {}) {
+  return { id: 4, provider_id: 2, model_key: "claude-haiku-5-5", display_name: "Claude Haiku 5.5", version_label: null, configuration_json: "{}", is_enabled: 0, last_test_status: "unknown", last_tested_at: null, last_response_ms: null, created_at: "now", updated_at: "now", ...values,
+    async update(changes) { Object.assign(this, changes); }, toJSON() { return { ...this }; } };
+}
+function setup() {
+  const records = [modelRecord()];
+  const providers = [{ id: 2, name: "Anthropic", slug: "anthropic", toJSON() { return { id: this.id, name: this.name, slug: this.slug }; } }];
+  const models = {
+    AIProvider: { findByPk: async (id) => providers.find((p) => p.id === id) || null, findAll: async () => providers },
+    AIModel: {
+      findByPk: async (id) => records.find((m) => m.id === id) || null,
+      findOne: async ({ where }) => records.find((m) => m.provider_id === where.provider_id && m.model_key === where.model_key) || null,
+      findAll: async () => records,
+      findAndCountAll: async () => ({ rows: records, count: records.length }),
+      create: async (data) => { const item = modelRecord({ ...data, id: 5 }); records.push(item); return item; },
+    },
+    AIModelTestLog: { findAll: async () => [] },
+  };
+  return { controller: createManagedAIModelsController({ models }), records };
+}
+
+test("lists persisted models with provider metadata and pagination", async () => {
+  const { controller } = setup(); const response = res();
+  await controller.listModels({ query: {} }, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data[0].providerName, "Anthropic");
+  assert.equal(response.body.meta.total, 1);
+});
+
+test("creates a managed model disabled by default", async () => {
+  const { controller } = setup(); const response = res();
+  await controller.createModel({ body: { providerId: 2, modelKey: "new-model", displayName: "New Model", configuration: { temperature: 0.2 } }, user: { id: 1 } }, response);
+  assert.equal(response.statusCode, 201);
+  assert.equal(response.body.data.enabled, false);
+});
+
+test("rejects duplicate provider/model keys", async () => {
+  const { controller } = setup(); const response = res();
+  await assert.rejects(controller.createModel({ body: { providerId: 2, modelKey: "claude-haiku-5-5", displayName: "Duplicate" } }, response), { code: "AI_MODEL_ALREADY_EXISTS", status: 409 });
+});
+
+test("rejects credentials inside model configuration", async () => {
+  const { controller } = setup(); const response = res();
+  await assert.rejects(controller.createModel({ body: { providerId: 2, modelKey: "safe", displayName: "Safe", configuration: { apiKey: "must-not-store" } } }, response), { code: "MODEL_CONFIGURATION_CONTAINS_SECRET", status: 400 });
+});
+
+test("enables/disables a model without deleting it", async () => {
+  const { controller, records } = setup(); const response = res();
+  await controller.setModelEnabled({ params: { modelId: "4" }, body: { enabled: true } }, response);
+  assert.equal(records[0].is_enabled, 1);
+  assert.equal(response.body.data.enabled, true);
+});
