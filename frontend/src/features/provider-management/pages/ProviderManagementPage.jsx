@@ -6,6 +6,7 @@ import { apiRequest } from "../../../lib/apiClient";
 import ProviderModelsPanel from "../components/ProviderModelsPanel";
 import ProviderIntegrationPanel from "../components/ProviderIntegrationPanel";
 import ProviderHealthPanel from "../components/ProviderHealthPanel";
+import MainAIStatusPanel from "../components/MainAIStatusPanel";
 
 const sections = [
   { id: "providers", label: "Providers", description: "Browse and manually add provider records." },
@@ -199,7 +200,7 @@ export default function ProviderManagementPage() {
 
       {active === "models" && <ProviderModelsPanel />}
 
-      {active === "integration" && <ProviderIntegrationPanel />}
+      {active === "integration" && <div className="space-y-5"><MainAIStatusPanel /><ProviderIntegrationPanel /></div>}
 
       {active === "operations" && <ProviderHealthPanel />}
     </AdminPageContainer>
