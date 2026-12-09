@@ -145,6 +145,18 @@ export function createManagedAIModelsController({ models } = {}) {
       if (typeof req.body?.enabled !== "boolean") {
         throw Object.assign(new Error("enabled must be a boolean."), { status: 400, code: "INVALID_ENABLED_VALUE" });
       }
+      if (req.body.enabled) {
+        const enabledModels = await AIModel.findAll({
+          where: { provider_id: provider.id, is_enabled: 1 },
+          attributes: ["id", "last_test_status"],
+        });
+        if (!enabledModels.some((model) => String(model.last_test_status).toLowerCase() === "passed")) {
+          throw Object.assign(new Error("Enable and successfully test at least one model before activating this provider."), {
+            status: 409,
+            code: "AI_PROVIDER_REQUIRES_TESTED_ENABLED_MODEL",
+          });
+        }
+      }
       await provider.update({
         is_enabled: req.body.enabled ? 1 : 0,
         updated_at: new Date().toISOString(),
