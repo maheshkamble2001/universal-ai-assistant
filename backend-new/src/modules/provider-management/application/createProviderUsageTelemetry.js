@@ -13,7 +13,7 @@ export function createProviderUsageTelemetry({ redis = null, logger = console, r
   const retention = Math.max(1, Math.min(365, Number(retentionDays) || 90));
 
   async function record({ providerId, modelKey, success, latencyMs = null, usage = null, statusCode = null } = {}) {
-    if (!client || typeof client.hIncrBy !== "function") return false;
+    if (!client || typeof client.multi !== "function") return false;
     const date = now();
     const key = `ai-usage:${dayKey(date)}`;
     const provider = safeId(providerId);
