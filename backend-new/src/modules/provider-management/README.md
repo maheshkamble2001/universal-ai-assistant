@@ -40,7 +40,7 @@ The managed provider API now exposes Master Admin-only credential operations und
 - `PUT` accepts `{ "apiKey": "..." }`, encrypts it with AES-256-GCM, and stores ciphertext, IV, and authentication tag in the existing `ai_providers` columns.
 - `DELETE` clears the encrypted credential columns.
 
-Credential encryption uses the server-only 32-byte `ENCRYPTION_KEY` (64 hex characters or canonical 43-character base64url). This key is required for credential writes even when transport encryption is disabled. The key must remain stable and backed up securely; losing it makes stored credentials unrecoverable. Credentials are never returned by these endpoints. Current scope is secure persistence and status; runtime adapters still resolve credentials from their configured environment variables until the DB credential resolver is connected.
+Credential encryption uses the server-only 32-byte `ENCRYPTION_KEY` (64 hex characters or canonical 43-character base64url). This key is required for credential writes even when transport encryption is disabled. The key must remain stable and backed up securely; losing it makes stored credentials unrecoverable. Credentials are never returned by these endpoints.
 
 ## Safety
 
@@ -53,4 +53,4 @@ Credential encryption uses the server-only 32-byte `ENCRYPTION_KEY` (64 hex char
 
 The provider registry now resolves encrypted managed credentials at first use for Google Gemini, Groq, OpenAI, DeepSeek, Anthropic, and NVIDIA NIM. A stored database credential takes precedence over the corresponding environment variable; environment variables remain a compatibility fallback when no database credential is stored. Decryption failures are surfaced rather than silently falling back to a different key. Provider keys are cached only in the adapter's in-process client instance after successful resolution.
 
-The Main AI Claude Haiku service remains separately configured through `ANTHROPIC_API_KEY`; its dedicated service wiring is not yet switched to the managed credential resolver. Credential presence shown by the generic provider catalogue is still based on environment metadata; the credential status endpoint is the authoritative status for managed credentials.
+Main AI Claude Haiku 5.5 now uses the same managed credential resolver. The encrypted `anthropic` provider credential takes precedence; `ANTHROPIC_API_KEY` remains the compatibility fallback. The Main AI status endpoint resolves and reports only the credential source (`database` or the environment variable name), never the key. If a stored credential cannot be decrypted, Main AI fails closed and does not fall back to an environment key. Credential presence shown by the generic provider catalogue may still reflect environment metadata; the dedicated credential status endpoint is authoritative for managed credentials.
