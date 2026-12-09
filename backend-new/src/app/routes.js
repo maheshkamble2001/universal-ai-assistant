@@ -30,6 +30,7 @@ import {createMainAITaskExecutor} from "../modules/ai-utilities/application/crea
 import {createAdminAIUtilityRouter} from "../modules/ai-utilities/api/createAdminAIUtilityRouter.js";
 import {createChatAIUtilityRouter} from "../modules/ai-utilities/api/createChatAIUtilityRouter.js";
 import {createPromptOptimizerService} from "../modules/ai-utilities/application/createPromptOptimizerService.js";
+import {createProviderHealthMonitor} from "../modules/provider-management/application/createProviderHealthMonitor.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -95,6 +96,40 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    logger?.warn?.("provider_management.activation_audit.disabled",{code:error?.code||"SUPABASE_UNAVAILABLE"});
   }
   const aiProviderRegistry=createDefaultAIProviderRegistry({credentialResolver});
+  // Recurring provider checks are isolated on their own BullMQ queue. If Redis is
+  // unavailable, the rest of the API remains operational and scheduled checks stay disabled.
+  if(managedModels && queueManager && workerManager) {
+   try {
+    const providerHealthMonitor=createProviderHealthMonitor({
+     registry:aiProviderRegistry,
+     models:managedModels,
+     logger
+    });
+    workerManager.registerProcessor("providerHealth",async(job)=>{
+     if(job.name!=="provider-health-check")throw new Error(`Unsupported provider health job: ${job.name}`);
+     const summary=await providerHealthMonitor.runOnce();
+     logger?.info?.("provider.health.check.completed",{
+      tested:summary.tested,succeeded:summary.succeeded,failed:summary.failed,skipped:summary.skipped||0
+     });
+     return summary;
+    });
+    void queueManager.scheduleProviderHealthChecks({
+     intervalMs:config.providerHealthCheckIntervalMs
+    }).then(()=>logger?.info?.("provider.health.scheduler.ready",{
+     intervalMs:config.providerHealthCheckIntervalMs
+    })).catch((error)=>logger?.warn?.("provider.health.scheduler.disabled",{
+     code:error?.code||"PROVIDER_HEALTH_SCHEDULER_FAILED",message:error?.message
+    }));
+   } catch(error) {
+    logger?.warn?.("provider.health.monitor.disabled",{
+     code:error?.code||"PROVIDER_HEALTH_MONITOR_INIT_FAILED",message:error?.message
+    });
+   }
+  } else {
+   logger?.info?.("provider.health.scheduler.unavailable",{
+    reason:!managedModels?"MANAGED_MODELS_UNAVAILABLE":!queueManager?"REDIS_QUEUE_UNAVAILABLE":"QUEUE_WORKER_UNAVAILABLE"
+   });
+  }
   const resolveEligibleAIModels=async()=>{
    if(!managedModels)return [];
    try{
