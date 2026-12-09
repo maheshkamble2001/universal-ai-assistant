@@ -20,7 +20,7 @@ function createMainAIError(message, code, statusCode, cause) {
 
 export function resolveMainAIConfig({ env = process.env } = {}) {
   const apiKey = String(env.ANTHROPIC_API_KEY ?? "").trim();
-  const model = String(env.ANTHROPIC_MAIN_AI_MODEL ?? "").trim() || DEFAULT_MODEL;
+  const model = DEFAULT_MODEL;
   return Object.freeze({
     providerId: "anthropic",
     provider: "Anthropic Claude",
