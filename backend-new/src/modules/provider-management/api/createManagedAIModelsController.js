@@ -22,9 +22,28 @@ function parseConfiguration(value) {
   return serialized;
 }
 
+function sanitizeConfiguration(value) {
+  if (Array.isArray(value)) return value.map(sanitizeConfiguration);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, nested]) => [
+    key,
+    SECRET_FIELD.test(key) ? "[REDACTED]" : sanitizeConfiguration(nested),
+  ]));
+}
+
+function serializeProvider(provider) {
+  const source = provider?.toJSON ? provider.toJSON() : provider || {};
+  return {
+    id: source.id, name: source.name, slug: source.slug,
+    provider_type: source.provider_type, base_url: source.base_url,
+    default_model: source.default_model, is_enabled: source.is_enabled,
+    created_at: source.created_at, updated_at: source.updated_at,
+  };
+}
+
 function serializeModel(model, provider) {
   let configuration = {};
-  try { configuration = JSON.parse(model.configuration_json || "{}"); } catch { configuration = {}; }
+  try { configuration = sanitizeConfiguration(JSON.parse(model.configuration_json || "{}")); } catch { configuration = {}; }
   return {
     id: model.id,
     providerId: model.provider_id,
@@ -91,7 +110,7 @@ export function createManagedAIModelsController({ models } = {}) {
         base_url: baseUrl, default_model: req.body?.defaultModel ? String(req.body.defaultModel).trim().slice(0, 200) : null,
         is_enabled: 0, created_by: actorId(req), created_at: now, updated_at: now,
       });
-      return res.status(201).json({ success: true, data: provider.toJSON ? provider.toJSON() : provider });
+      return res.status(201).json({ success: true, data: serializeProvider(provider) });
     },
 
     async updateProvider(req, res) {
@@ -118,7 +137,7 @@ export function createManagedAIModelsController({ models } = {}) {
       if (req.body?.providerType !== undefined) changes.provider_type = String(req.body.providerType).trim().toLowerCase().slice(0, 40);
       changes.updated_at = new Date().toISOString();
       await provider.update(changes);
-      return res.status(200).json({ success: true, data: provider.toJSON ? provider.toJSON() : provider });
+      return res.status(200).json({ success: true, data: serializeProvider(provider) });
     },
 
     async listModels(req, res) {
@@ -205,7 +224,10 @@ export function createManagedAIModelsController({ models } = {}) {
       if (!model) return res.status(404).json({ success: false, code: "AI_MODEL_NOT_FOUND", message: "The requested managed model was not found." });
       const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 20));
       const logs = await AIModelTestLog.findAll({ where: { model_id: modelId }, order: [["id", "DESC"]], limit });
-      return res.status(200).json({ success: true, data: logs.map((item) => item.toJSON ? item.toJSON() : item) });
+      return res.status(200).json({ success: true, data: logs.map((item) => {
+        const row = item.toJSON ? item.toJSON() : item;
+        return { ...row, message: String(row.message || "").replace(/(api.?key|secret|token|password|authorization)(\\s*[:=]\\s*)[^\\s,;]+/gi, "$1$2[REDACTED]").slice(0, 300) };
+      }) });
     },
   });
 }
