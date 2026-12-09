@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import { apiRequest } from "../../../lib/apiClient";
+import ProviderIntelligencePanel from "../components/ProviderIntelligencePanel.jsx";
 
 const emptyProvider = { name: "", slug: "", company: "", providerType: "cloud", description: "", websiteUrl: "", documentationUrl: "" };
 const emptyVersion = { versionType: "API", versionKey: "", displayName: "", documentationUrl: "", sourceUrl: "", setup: "{}", configuration: "{}", compatibility: "{}" };
@@ -255,6 +256,7 @@ export default function ProviderRegistryPage() {
         </div>
       } />
       <Notice notice={notice} />
+      <ProviderIntelligencePanel />
 
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex flex-wrap items-end gap-3">
