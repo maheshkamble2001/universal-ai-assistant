@@ -25,7 +25,7 @@ test("Groq registry lists models and lazily requires credentials when creating s
   assert.throws(() => registry.get("gpt-oss-20b"), { code: "GROQ_API_KEY_MISSING" });
 });
 
-test("Groq registry reuses one injected client for every model setup", () => {
+test("Groq registry reuses one injected client for every model setup", async () => {
   const client = { chat: { completions: { create: async () => ({ choices: [{ message: { content: "ok" } }] }) } } };
   const registry = createGroqModelRegistry({ client });
   const first = registry.get("gpt-oss-20b");
