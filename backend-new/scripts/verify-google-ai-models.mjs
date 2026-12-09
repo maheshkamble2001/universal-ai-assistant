@@ -1,4 +1,4 @@
-import { GOOGLE_AI_MODEL_CATALOG } from "../../external-setups/ai-providers/google-gemini/catalog/model-catalog.js";
+import { GOOGLE_AI_MODEL_CATALOG } from "../src/modules/ai/providers/google-gemini/catalog/model-catalog.js";
 
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const apiKey = String(process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? process.env.GOOGLE_GENAI_API_KEY ?? "").trim();

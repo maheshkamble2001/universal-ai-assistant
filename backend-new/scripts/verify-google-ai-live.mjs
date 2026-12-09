@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { GOOGLE_AI_MODEL_CATALOG } from "../../external-setups/ai-providers/google-gemini/catalog/model-catalog.js";
+import { GOOGLE_AI_MODEL_CATALOG } from "../src/modules/ai/providers/google-gemini/catalog/model-catalog.js";
 
 const apiKey = String(process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? process.env.GOOGLE_GENAI_API_KEY ?? "").trim();
 const liveModels = GOOGLE_AI_MODEL_CATALOG.filter((model) =>

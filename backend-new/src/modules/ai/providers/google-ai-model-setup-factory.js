@@ -3,7 +3,7 @@ import {
   createGoogleAIModelSetup as createExternalGoogleAIModelSetup,
   createGoogleAIModelSetupRegistry as createExternalGoogleAIModelSetupRegistry,
   resolveGoogleAIModelConfig,
-} from "../../../../../external-setups/ai-providers/google-gemini/core/googleAIModelSetupFactory.js";
+} from "./google-gemini/core/googleAIModelSetupFactory.js";
 
 export { resolveGoogleAIModelConfig };
 
