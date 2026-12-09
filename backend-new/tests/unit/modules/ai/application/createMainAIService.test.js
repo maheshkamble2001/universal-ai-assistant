@@ -223,3 +223,30 @@ test("Main AI fails safely when managed credential decryption fails", async () =
     error.statusCode === 503 &&
     !error.message.includes("ciphertext details"));
 });
+
+
+test("Main AI forwards auto routing without requiring the Main AI credential locally", async () => {
+  let routedRequest;
+  const orchestrator = {
+    execute: async (input) => {
+      routedRequest = input;
+      return {
+        provider: "DeepSeek",
+        providerId: "deepseek",
+        model: "deepseek-chat",
+        reply: "Routed response",
+        routing: { mode: input.mode, selectedProvider: "deepseek", fallbackUsed: true },
+      };
+    },
+  };
+  const service = createMainAIService({
+    env: {},
+    credentialResolver: { resolve: async () => { throw new Error("No Anthropic key"); } },
+    orchestrator,
+  });
+  const result = await service.generate({ message: "Debug this JavaScript code", mode: "auto" });
+  assert.equal(routedRequest.mode, "auto");
+  assert.equal(routedRequest.messages.at(-1).content, "Debug this JavaScript code");
+  assert.equal(result.providerId, "deepseek");
+  assert.equal(result.routing.fallbackUsed, true);
+});
