@@ -76,3 +76,41 @@ test("registry does not expose credential values or SDK clients", () => {
   assert.equal(output.includes("must-not-leak"), false);
   assert.equal(output.includes("client"), false);
 });
+
+
+test("provider registry tests a model and returns safe timing metadata", async () => {
+  const registry = createAIProviderRegistry({
+    providers: [{
+      id: "test-provider",
+      name: "Test Provider",
+      modelRegistry: {
+        list: () => [{ key: "test-model", name: "Test Model", capability: "chat" }],
+        get: () => ({ apiModelId: "test-api-model", testConnection: async () => ({ success: true, requestId: "req-1", apiKey: "must-not-leak" }) }),
+      },
+    }],
+  });
+  const result = await registry.testModel("test-provider", "test-model");
+  assert.equal(result.success, true);
+  assert.equal(result.providerId, "test-provider");
+  assert.equal(result.modelId, "test-api-model");
+  assert.equal(typeof result.latencyMs, "number");
+  assert.equal(result.details.apiKey, undefined);
+  assert.equal(await registry.testModel("missing", "missing"), null);
+});
+
+test("provider registry returns a normalized test failure without throwing", async () => {
+  const registry = createAIProviderRegistry({
+    providers: [{
+      id: "test-provider",
+      name: "Test Provider",
+      modelRegistry: {
+        list: () => [{ key: "test-model", capability: "chat" }],
+        get: () => ({ testConnection: async () => { const error = new Error("API key missing"); error.code = "API_KEY_MISSING"; throw error; } }),
+      },
+    }],
+  });
+  const result = await registry.testModel("test-provider", "test-model");
+  assert.equal(result.success, false);
+  assert.equal(result.code, "API_KEY_MISSING");
+  assert.equal(result.message, "API key missing");
+});
