@@ -26,6 +26,18 @@ export function createAIProviderRegistryController({ registry } = {}) {
       return res.status(200).json({ success: true, data });
     },
 
+    async testModel(req, res) {
+      const data = await registry.testModel(req.params.providerId, req.params.modelKey);
+      if (!data) {
+        return res.status(404).json({
+          success: false,
+          code: "AI_MODEL_NOT_FOUND",
+          message: "The requested provider model was not found.",
+        });
+      }
+      return res.status(data.success ? 200 : 502).json({ success: data.success, data });
+    },
+
     getModel(req, res) {
       const data = registry.getModel(req.params.providerId, req.params.modelKey);
       if (!data) {
