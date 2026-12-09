@@ -9,6 +9,7 @@ export function createManagedAIModelsRouter({ authenticate, models, encryptionKe
   const controller = createManagedAIModelsController({ models, auditLogger, auditModel });
   const credentials = createProviderCredentialController({ models, encryptionKey });
   router.use(authenticate, createMasterAdminMiddleware());
+  router.get("/health-summary", controller.getHealthSummary);
   router.get("/providers", controller.listProviders);
   router.post("/providers", controller.createProvider);
   router.patch("/providers/:providerId", controller.updateProvider);
