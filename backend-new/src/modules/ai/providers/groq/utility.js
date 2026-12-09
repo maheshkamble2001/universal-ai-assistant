@@ -23,7 +23,7 @@ export function extractGroqText(response) {
   return extractProviderText(response);
 }
 
-export function createGroqModelRegistry({ env = process.env, client, GroqClient, credentialResolver = null } = {}) {
+export function createGroqModelRegistry({ env = process.env, client, GroqClient, credentialResolver = null, onRateLimitHeaders = null } = {}) {
   let sharedClient = client ?? null;
   const createClient = (apiKey) => {
     if (sharedClient) return sharedClient;
@@ -46,7 +46,7 @@ export function createGroqModelRegistry({ env = process.env, client, GroqClient,
     providerId: "groq",
     catalog: GROQ_MODEL_CATALOG,
     createSetup: (modelKey) => credentialResolver
-      ? createGroqModelSetup(modelKey, { client, getClient })
-      : createGroqModelSetup(modelKey, { client: getEnvironmentClient() }),
+      ? createGroqModelSetup(modelKey, { client, getClient, onRateLimitHeaders })
+      : createGroqModelSetup(modelKey, { client: getEnvironmentClient(), onRateLimitHeaders }),
   });
 }
