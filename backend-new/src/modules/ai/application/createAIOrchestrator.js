@@ -49,7 +49,8 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
   if (!registry || typeof registry.listModels !== "function" || typeof registry.executeModel !== "function") {
     throw new TypeError("AI provider registry with listModels() and executeModel() is required.");
   }
-  if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new TypeError("timeoutMs must be positive.");\n  if (resolveEligibleModels !== null && typeof resolveEligibleModels !== "function") throw new TypeError("resolveEligibleModels must be a function.");
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new TypeError("timeoutMs must be positive.");
+  if (resolveEligibleModels !== null && typeof resolveEligibleModels !== "function") throw new TypeError("resolveEligibleModels must be a function.");
 
   async function invoke(candidate, input) {
     const controller = new AbortController();
