@@ -83,7 +83,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   }
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate,managedModels}));
   if(managedModels) {
-   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels}));
+   api.use("/admin/provider-management/models",createManagedAIModelsRouter({authenticate:identityRuntime.authenticate,models:managedModels,encryptionKey:config.encryptionKey}));
   } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
