@@ -23,7 +23,7 @@ function toPlain(row) {
  * endpoints. Unsupported account-level quotas are explicitly labelled rather
  * than inferred from local token telemetry.
  */
-export function createProviderQuotaService({ models, credentialResolver, fetchImpl = globalThis.fetch, now = () => new Date(), timeoutMs = 10000 } = {}) {
+export function createProviderQuotaService({ models, credentialResolver, rateLimitTelemetry = null, fetchImpl = globalThis.fetch, now = () => new Date(), timeoutMs = 10000 } = {}) {
   if (!models?.AIProvider || typeof models.AIProvider.findAll !== "function") {
     throw new TypeError("AIProvider model is required.");
   }
@@ -90,6 +90,27 @@ export function createProviderQuotaService({ models, credentialResolver, fetchIm
       const id = String(provider.slug || "").trim().toLowerCase();
       const capability = PROVIDER_CAPABILITIES[id] || PROVIDER_CAPABILITIES.custom;
       if (capability.mode === "account-balance") return inspectDeepSeek(provider, checkedAt);
+      if (id === "groq" && rateLimitTelemetry?.getLatest) {
+        const snapshot = await rateLimitTelemetry.getLatest();
+        return {
+          providerId: id,
+          providerName: provider.name || "Groq",
+          status: snapshot ? "RATE_LIMIT_HEADERS_AVAILABLE" : "WAITING_FOR_INFERENCE",
+          message: snapshot ? "Latest counters observed from a real Groq inference response." : "Groq rate-limit counters appear after the first successful inference request.",
+          source: snapshot?.source || "inference-response-headers",
+          checkedAt,
+          rateLimits: snapshot ? {
+            modelKey: snapshot.modelKey || null,
+            requestLimit: snapshot.requestLimit || null,
+            requestsRemaining: snapshot.requestsRemaining || null,
+            requestsReset: snapshot.requestsReset || null,
+            tokenLimit: snapshot.tokenLimit || null,
+            tokensRemaining: snapshot.tokensRemaining || null,
+            tokensReset: snapshot.tokensReset || null,
+            observedAt: snapshot.checkedAt || null,
+          } : null,
+        };
+      }
       const status = capability.mode === "permission-required" ? "ADMIN_CREDENTIAL_REQUIRED"
         : capability.mode === "cloud-monitoring-required" ? "CLOUD_MONITORING_REQUIRED"
           : capability.mode === "rate-limit-headers" ? "RATE_LIMIT_HEADERS_ONLY"
