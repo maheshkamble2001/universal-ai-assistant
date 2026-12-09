@@ -33,6 +33,7 @@ import {createPromptOptimizerService} from "../modules/ai-utilities/application/
 import {createProviderHealthMonitor} from "../modules/provider-management/application/createProviderHealthMonitor.js";
 import {createManagedRuntimeModelMapping} from "../modules/provider-management/application/createManagedRuntimeModelMapping.js";
 import {createProviderQuotaService} from "../modules/provider-management/application/createProviderQuotaService.js";
+import {createProviderRateLimitTelemetry} from "../modules/provider-management/application/createProviderRateLimitTelemetry.js";
 import {createProviderUsageTelemetry} from "../modules/provider-management/application/createProviderUsageTelemetry.js";
 import {createProviderUsageTrackedRegistry} from "../modules/ai/application/createProviderUsageTrackedRegistry.js";
 import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/application/createChatAIDynamicTaskExecutor.js";
@@ -100,10 +101,11 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   } catch(error) {
    logger?.warn?.("provider_management.activation_audit.disabled",{code:error?.code||"SUPABASE_UNAVAILABLE"});
   }
-  const aiProviderRegistry=createDefaultAIProviderRegistry({credentialResolver});
   const providerUsageTelemetry=createProviderUsageTelemetry({redis,logger});
+  const providerRateLimitTelemetry=createProviderRateLimitTelemetry({redis,logger});
+  const aiProviderRegistry=createDefaultAIProviderRegistry({credentialResolver,rateLimitTelemetry:providerRateLimitTelemetry});
   const providerQuotaService=managedModels && credentialResolver
-   ? createProviderQuotaService({models:managedModels,credentialResolver})
+   ? createProviderQuotaService({models:managedModels,credentialResolver,rateLimitTelemetry:providerRateLimitTelemetry})
    : null;
   const usageTrackedAIProviderRegistry=createProviderUsageTrackedRegistry({registry:aiProviderRegistry,telemetry:providerUsageTelemetry});
   const getHealthExecutionStatus=typeof queueManager?.getProviderHealthExecutionStatus==="function" ? ()=>queueManager.getProviderHealthExecutionStatus() : null;
