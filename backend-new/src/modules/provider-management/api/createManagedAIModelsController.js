@@ -70,7 +70,7 @@ function validText(value, max, field) {
   return result;
 }
 
-export function createManagedAIModelsController({ models, auditLogger = null, auditModel = null, getHealthExecutionStatus = null } = {}) {
+export function createManagedAIModelsController({ models, auditLogger = null, auditModel = null, getHealthExecutionStatus = null, usageTelemetry = null } = {}) {
   if (!models?.AIProvider || !models?.AIModel || !models?.AIModelTestLog) {
     throw new TypeError("Managed AI model database models are required.");
   }
@@ -204,6 +204,14 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
         });
       }
       return res.status(200).json({ success: true, data: serializeProvider(provider), auditRecorded: true, changed: true });
+    },
+
+    async getUsageSummary(req, res) {
+      const days = Math.max(1, Math.min(90, Number.parseInt(req.query?.days, 10) || 30));
+      const data = typeof usageTelemetry?.getSummary === "function"
+        ? await usageTelemetry.getSummary({ days })
+        : { available: false, days, totals: { requests: 0, succeeded: 0, failed: 0, rateLimited: 0, inputTokens: 0, outputTokens: 0, averageLatencyMs: null }, providers: [] };
+      return res.status(200).json({ success: true, data });
     },
 
     async getHealthSummary(_req, res) {
