@@ -309,3 +309,32 @@ test("returns a controlled unavailable response when runtime mapping is not init
   assert.equal(response.statusCode, 503);
   assert.equal(response.body.code, "RUNTIME_MODEL_MAPPING_UNAVAILABLE");
 });
+
+test("returns provider quota summary from the configured quota service", async () => {
+  const { controller } = setup();
+  const quotaService = { getSummary: async () => ({
+    checkedAt: "2026-12-09T10:00:00.000Z",
+    totals: { total: 1, AVAILABLE: 1 },
+    providers: [{ providerId: "deepseek", status: "AVAILABLE", balances: [{ currency: "USD", totalBalance: 12.5 }] }],
+  }) };
+  const quotaController = createManagedAIModelsController({
+    models: {
+      AIProvider: { findByPk: async () => null, findAll: async () => [] },
+      AIModel: { findByPk: async () => null, findAll: async () => [] },
+      AIModelTestLog: {},
+    },
+    quotaService,
+  });
+  const response = res();
+  await quotaController.getQuotaSummary({}, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data.providers[0].balances[0].totalBalance, 12.5);
+});
+
+test("returns a controlled unavailable response when quota monitoring is not configured", async () => {
+  const { controller } = setup();
+  const response = res();
+  await controller.getQuotaSummary({}, response);
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.body.code, "PROVIDER_QUOTA_UNAVAILABLE");
+});
