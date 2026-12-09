@@ -7,7 +7,7 @@ export function createManagedAIModelsRouter({ authenticate, models, encryptionKe
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router();
   const controller = createManagedAIModelsController({ models, auditLogger, auditModel, getHealthExecutionStatus, usageTelemetry, runtimeMapping });
-  const credentials = createProviderCredentialController({ models, encryptionKey });
+  const credentials = createProviderCredentialController({ models, encryptionKey, auditLogger });
   router.use(authenticate, createMasterAdminMiddleware());
   router.get("/health-summary", controller.getHealthSummary);
   router.get("/runtime-mapping", controller.getRuntimeMappingSummary);
