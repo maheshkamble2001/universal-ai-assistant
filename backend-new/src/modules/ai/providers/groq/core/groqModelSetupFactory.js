@@ -6,7 +6,23 @@ async function resolveClient(client, getClient) {
   return activeClient;
 }
 
-export function createGroqModelSetup(modelKey, { client, getClient } = {}) {
+async function captureRateLimitHeaders(request, onRateLimitHeaders, modelKey) {
+  if (!request || typeof request.withResponse !== "function") return request;
+  try {
+    const result = await request.withResponse();
+    if (typeof onRateLimitHeaders === "function") {
+      try { await onRateLimitHeaders(result?.response?.headers, { modelKey }); } catch { /* telemetry must never break inference */ }
+    }
+    return result?.data;
+  } catch (error) {
+    if (typeof onRateLimitHeaders === "function" && error?.response?.headers) {
+      try { await onRateLimitHeaders(error.response.headers, { modelKey }); } catch { /* telemetry must never break inference */ }
+    }
+    throw error;
+  }
+}
+
+export function createGroqModelSetup(modelKey, { client, getClient, onRateLimitHeaders = null } = {}) {
   const model = getGroqModelByKey(modelKey);
   if (!model) throw new Error(`Unknown Groq model key: ${modelKey}`);
 
@@ -33,25 +49,25 @@ export function createGroqModelSetup(modelKey, { client, getClient } = {}) {
       ensureCapability("chat-completion");
       if (!Array.isArray(messages) || messages.length === 0) throw new Error("messages must be a non-empty array.");
       const activeClient = await resolveClient(client, getClient);
-      return activeClient.chat.completions.create({ model: model.apiModelId, messages, ...options });
+      return captureRateLimitHeaders(activeClient.chat.completions.create({ model: model.apiModelId, messages, ...options }), onRateLimitHeaders, model.key);
     },
     async moderateContent({ messages, ...options }) {
       ensureCapability("moderation");
       if (!Array.isArray(messages) || messages.length === 0) throw new Error("messages must be a non-empty array.");
       const activeClient = await resolveClient(client, getClient);
-      return activeClient.chat.completions.create({ model: model.apiModelId, messages, ...options });
+      return captureRateLimitHeaders(activeClient.chat.completions.create({ model: model.apiModelId, messages, ...options }), onRateLimitHeaders, model.key);
     },
     async transcribeAudio({ file, ...options }) {
       ensureCapability("transcription", "transcription-and-translation");
       if (!file) throw new Error("An audio file is required for transcription.");
       const activeClient = await resolveClient(client, getClient);
-      return activeClient.audio.transcriptions.create({ file, model: model.apiModelId, ...options });
+      return captureRateLimitHeaders(activeClient.audio.transcriptions.create({ file, model: model.apiModelId, ...options }), onRateLimitHeaders, model.key);
     },
     async translateAudio({ file, ...options }) {
       ensureCapability("transcription-and-translation");
       if (!file) throw new Error("An audio file is required for translation.");
       const activeClient = await resolveClient(client, getClient);
-      return activeClient.audio.translations.create({ file, model: model.apiModelId, ...options });
+      return captureRateLimitHeaders(activeClient.audio.translations.create({ file, model: model.apiModelId, ...options }), onRateLimitHeaders, model.key);
     },
     async generateSpeech({ input, voice, ...options }) {
       ensureCapability("text-to-speech");
