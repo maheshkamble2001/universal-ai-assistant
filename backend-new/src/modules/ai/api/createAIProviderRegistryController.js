@@ -27,7 +27,8 @@ export function createAIProviderRegistryController({ registry, managedModels = n
     },
 
     async testModel(req, res) {
-      const data = await registry.testModel(req.params.providerId, req.params.modelKey);
+      const result = await registry.testModel(req.params.providerId, req.params.modelKey);
+      const data = result ? { ...result } : null;
       if (!data) {
         return res.status(404).json({
           success: false,
