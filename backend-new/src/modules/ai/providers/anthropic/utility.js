@@ -2,8 +2,8 @@ import { ANTHROPIC_MODEL_CATALOG } from "./catalog/model-catalog.js";
 import { createProviderModelRegistry, resolveFirstConfiguredEnv, normalizeProviderError } from "../shared/providerUtilities.js";
 import { withProviderTimeout } from "../shared/providerUtilities.js";
 
-function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic.com/v1/" } = {}) {
-  async function request(path, payload) {
+export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic.com/v1/" } = {}) {
+  async function request(path, payload, { signal } = {}) {
     return withProviderTimeout(async ({ signal }) => {
       const response = await fetch(new URL(path, baseUrl.endsWith("/") ? baseUrl : baseUrl + "/"), {
         method: payload ? "POST" : "GET", signal,
@@ -13,14 +13,14 @@ function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic.com/v1
       const body = await response.json().catch(() => ({}));
       if (!response.ok) { const error = new Error(body?.error?.message ?? "Anthropic request failed."); error.status = response.status; throw error; }
       return body;
-    }, { timeoutMs: 30000 });
+    }, { timeoutMs: 30000, signal });
   }
   return Object.freeze({
     listModels: () => request("models"),
-    generate: ({ model, messages, maxTokens = 1024 }) => {
+    generate: ({ model, messages, maxTokens = 1024, thinking, effort, signal }) => {
       const system = messages.filter((item) => item.role === "system").map((item) => item.content).join("\\n");
       const conversation = messages.filter((item) => item.role !== "system");
-      return request("messages", { model, max_tokens: maxTokens, ...(system ? { system } : {}), messages: conversation });
+      return request("messages", { model, max_tokens: maxTokens, ...(system ? { system } : {}), messages: conversation, ...(thinking ? { thinking } : {}), ...(effort ? { output_config: { effort } } : {}) }, { signal });
     },
   });
 }
