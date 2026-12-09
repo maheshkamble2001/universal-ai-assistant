@@ -23,11 +23,11 @@ export function extractGroqText(response) {
   return extractProviderText(response);
 }
 
-export function createGroqModelRegistry({ env = process.env, client, GroqClient } = {}) {
+export function createGroqModelRegistry({ env = process.env, client, GroqClient, credentialResolver = null } = {}) {
   let sharedClient = client ?? null;
-  const getClient = () => {
+  const getClient = async () => {
     if (!sharedClient) {
-      const apiKey = resolveGroqApiKey(env);
+      const credentials = credentialResolver ? await credentialResolver.resolve("groq", ["GROQ_API_KEY"]) : { value: resolveGroqApiKey(env) };\n      const apiKey = credentials.value;
       if (!apiKey) {
         const error = new Error("GROQ_API_KEY is not configured.");
         error.code = "GROQ_API_KEY_MISSING";
@@ -41,6 +41,6 @@ export function createGroqModelRegistry({ env = process.env, client, GroqClient 
   return createProviderModelRegistry({
     providerId: "groq",
     catalog: GROQ_MODEL_CATALOG,
-    createSetup: (modelKey) => createGroqModelSetup(modelKey, { client: getClient() }),
+    createSetup: (modelKey) => createGroqModelSetup(modelKey, { client, getClient }),
   });
 }
