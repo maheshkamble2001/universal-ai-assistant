@@ -1,86 +1,188 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../../../lib/apiClient";
 
 const fieldClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
+const emptyProvider = { name: "", slug: "", providerType: "external", baseUrl: "", defaultModel: "" };
+const emptyModel = { providerId: "", modelKey: "", displayName: "", versionLabel: "", configuration: "{\n  \n}" };
 
 export default function ProviderModelsPanel() {
   const [providers, setProviders] = useState([]);
   const [models, setModels] = useState([]);
-  const [providerId, setProviderId] = useState("");
-  const [capability, setCapability] = useState("");
-  const [modality, setModality] = useState("");
+  const [catalogue, setCatalogue] = useState([]);
   const [search, setSearch] = useState("");
+  const [providerFilter, setProviderFilter] = useState("");
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [providerForm, setProviderForm] = useState(emptyProvider);
+  const [modelForm, setModelForm] = useState(emptyModel);
+  const [editingId, setEditingId] = useState(null);
+  const [showProviderForm, setShowProviderForm] = useState(false);
+  const [showModelForm, setShowModelForm] = useState(false);
+  const [testLogs, setTestLogs] = useState({});
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      setError("");
-      try {
-        const [providerResult, modelResult] = await Promise.all([
-          apiRequest("/admin/ai-providers"),
-          apiRequest("/admin/ai-providers/models"),
-        ]);
-        if (!providerResult?.success || !Array.isArray(providerResult.data)) throw new Error(providerResult?.message || "Could not load AI providers.");
-        if (!modelResult?.success || !Array.isArray(modelResult.data)) throw new Error(modelResult?.message || "Could not load provider models.");
-        if (active) {
-          setProviders(providerResult.data);
-          setModels(modelResult.data);
-        }
-      } catch (err) {
-        if (active) setError(err.message || "Could not load model catalogue.");
-      } finally {
-        if (active) setLoading(false);
-      }
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [providerResult, modelResult, catalogueResult] = await Promise.all([
+        apiRequest("/admin/provider-management/models/providers"),
+        apiRequest("/admin/provider-management/models"),
+        apiRequest("/admin/ai-providers/models"),
+      ]);
+      if (!providerResult?.success || !Array.isArray(providerResult.data)) throw new Error(providerResult?.message || "Could not load managed providers.");
+      if (!modelResult?.success || !Array.isArray(modelResult.data)) throw new Error(modelResult?.message || "Could not load managed models.");
+      setProviders(providerResult.data);
+      setModels(modelResult.data);
+      setCatalogue(catalogueResult?.success && Array.isArray(catalogueResult.data) ? catalogueResult.data : []);
+    } catch (err) {
+      setError(err.message || "Could not load model management data.");
+    } finally {
+      setLoading(false);
     }
-    load();
-    return () => { active = false; };
   }, []);
 
-  const capabilities = useMemo(() => [...new Set(models.map((item) => item.capability).filter(Boolean))].sort(), [models]);
-  const modalities = useMemo(() => [...new Set(models.flatMap((item) => item.modality || []))].sort(), [models]);
+  useEffect(() => { load(); }, [load]);
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return models.filter((item) => {
-      if (providerId && item.providerId !== providerId) return false;
-      if (capability && item.capability !== capability) return false;
-      if (modality && !(item.modality || []).includes(modality)) return false;
-      return !query || [item.name, item.key, item.modelId, item.providerId, item.capability].some((value) => String(value || "").toLowerCase().includes(query));
+    return models.filter((model) => {
+      if (providerFilter && String(model.providerId) !== providerFilter) return false;
+      return !query || [model.displayName, model.modelKey, model.providerName, model.versionLabel]
+        .some((value) => String(value || "").toLowerCase().includes(query));
     });
-  }, [models, providerId, capability, modality, search]);
+  }, [models, search, providerFilter]);
 
-  return <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+  async function saveProvider(event) {
+    event.preventDefault();
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const response = await apiRequest("/admin/provider-management/models/providers", {
+        method: "POST", body: providerForm,
+      });
+      if (!response?.success) throw new Error(response?.message || "Could not save provider.");
+      setProviderForm(emptyProvider); setShowProviderForm(false);
+      setNotice("Provider record saved. It remains disabled until separately configured and approved for activation.");
+      await load();
+    } catch (err) { setError(err.message || "Could not save provider."); }
+    finally { setSaving(false); }
+  }
+
+  async function saveModel(event) {
+    event.preventDefault();
+    setSaving(true); setError(""); setNotice("");
+    try {
+      let configuration;
+      try { configuration = JSON.parse(modelForm.configuration || "{}"); }
+      catch { throw new Error("Configuration must contain valid JSON."); }
+      const body = {
+        providerId: Number(modelForm.providerId),
+        modelKey: modelForm.modelKey,
+        displayName: modelForm.displayName,
+        versionLabel: modelForm.versionLabel || null,
+        configuration,
+      };
+      const response = editingId
+        ? await apiRequest("/admin/provider-management/models/" + editingId, { method: "PATCH", body })
+        : await apiRequest("/admin/provider-management/models", { method: "POST", body });
+      if (!response?.success) throw new Error(response?.message || "Could not save model.");
+      setModelForm(emptyModel); setEditingId(null); setShowModelForm(false);
+      setNotice(editingId ? "Model updated." : "Model created in disabled state.");
+      await load();
+    } catch (err) { setError(err.message || "Could not save model."); }
+    finally { setSaving(false); }
+  }
+
+  function editModel(model) {
+    setEditingId(model.id);
+    setModelForm({
+      providerId: String(model.providerId),
+      modelKey: model.modelKey,
+      displayName: model.displayName,
+      versionLabel: model.versionLabel || "",
+      configuration: JSON.stringify(model.configuration || {}, null, 2),
+    });
+    setShowModelForm(true);
+  }
+
+  async function toggleModel(model) {
+    setError(""); setNotice("");
+    try {
+      const response = await apiRequest("/admin/provider-management/models/" + model.id + "/enabled", {
+        method: "PATCH", body: { enabled: !model.enabled },
+      });
+      if (!response?.success) throw new Error(response?.message || "Could not update model state.");
+      setNotice(!model.enabled ? "Model enabled." : "Model disabled.");
+      await load();
+    } catch (err) { setError(err.message || "Could not update model state."); }
+  }
+
+  async function loadLogs(modelId) {
+    try {
+      const response = await apiRequest("/admin/provider-management/models/" + modelId + "/test-logs");
+      if (!response?.success) throw new Error(response?.message || "Could not load test history.");
+      setTestLogs((current) => ({ ...current, [modelId]: response.data || [] }));
+    } catch (err) { setError(err.message || "Could not load test history."); }
+  }
+
+  return <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="font-semibold">AI Model Catalogue</h2><p className="mt-1 text-sm text-muted-foreground">Live catalogue from the registered provider adapters. Credential status is shown separately from endpoint verification.</p></div>
-      <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">{loading ? "Loading…" : filtered.length + " models"}</span>
+      <div><h2 className="font-semibold">Managed AI Models</h2><p className="mt-1 text-sm text-muted-foreground">Persist provider and model records in the assigned Prisma PostgreSQL database. New models are created disabled by default.</p></div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => { setShowProviderForm((value) => !value); setShowModelForm(false); }} className="rounded-lg border border-border px-3 py-2 text-sm">Add provider</button>
+        <button type="button" onClick={() => { setEditingId(null); setModelForm({ ...emptyModel, providerId: providers[0] ? String(providers[0].id) : "" }); setShowModelForm((value) => !value); setShowProviderForm(false); }} disabled={providers.length === 0} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">Add model</button>
+      </div>
     </div>
     {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700">{error}</div>}
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <input aria-label="Search models" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search model, provider or capability…" className={fieldClass} />
-      <select aria-label="Filter provider" value={providerId} onChange={(event) => setProviderId(event.target.value)} className={fieldClass}><option value="">All providers</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select>
-      <select aria-label="Filter capability" value={capability} onChange={(event) => setCapability(event.target.value)} className={fieldClass}><option value="">All capabilities</option>{capabilities.map((item) => <option key={item} value={item}>{item}</option>)}</select>
-      <select aria-label="Filter modality" value={modality} onChange={(event) => setModality(event.target.value)} className={fieldClass}><option value="">All modalities</option>{modalities.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+    {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-800">{notice}</div>}
+
+    {showProviderForm && <form onSubmit={saveProvider} className="grid gap-3 rounded-xl border border-border p-4 md:grid-cols-2">
+      <h3 className="font-semibold md:col-span-2">New provider record</h3>
+      <label className="space-y-1 text-sm">Provider name<input required maxLength={160} value={providerForm.name} onChange={(e) => setProviderForm({ ...providerForm, name: e.target.value })} className={fieldClass} /></label>
+      <label className="space-y-1 text-sm">Unique slug<input required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="anthropic" value={providerForm.slug} onChange={(e) => setProviderForm({ ...providerForm, slug: e.target.value.toLowerCase() })} className={fieldClass} /></label>
+      <label className="space-y-1 text-sm">Provider type<input maxLength={40} value={providerForm.providerType} onChange={(e) => setProviderForm({ ...providerForm, providerType: e.target.value })} className={fieldClass} /></label>
+      <label className="space-y-1 text-sm">HTTPS base URL<input type="url" placeholder="https://api.example.com/v1" value={providerForm.baseUrl} onChange={(e) => setProviderForm({ ...providerForm, baseUrl: e.target.value })} className={fieldClass} /></label>
+      <label className="space-y-1 text-sm md:col-span-2">Default model<input maxLength={200} value={providerForm.defaultModel} onChange={(e) => setProviderForm({ ...providerForm, defaultModel: e.target.value })} className={fieldClass} /></label>
+      <p className="text-xs text-muted-foreground md:col-span-2">API keys are not accepted or stored here. Use the encrypted provider credential workflow when it is available.</p>
+      <div className="flex gap-2 md:col-span-2"><button disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? "Saving…" : "Save provider"}</button><button type="button" onClick={() => setShowProviderForm(false)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div>
+    </form>}
+
+    {showModelForm && <form onSubmit={saveModel} className="grid gap-3 rounded-xl border border-border p-4 md:grid-cols-2">
+      <h3 className="font-semibold md:col-span-2">{editingId ? "Edit managed model" : "New managed model"}</h3>
+      <label className="space-y-1 text-sm">Provider<select required value={modelForm.providerId} disabled={Boolean(editingId)} onChange={(e) => setModelForm({ ...modelForm, providerId: e.target.value })} className={fieldClass}><option value="">Select provider</option>{providers.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.slug})</option>)}</select></label>
+      <label className="space-y-1 text-sm">Model key<input required maxLength={200} value={modelForm.modelKey} onChange={(e) => setModelForm({ ...modelForm, modelKey: e.target.value })} className={fieldClass} /></label>
+      <label className="space-y-1 text-sm">Display name<input required maxLength={200} value={modelForm.displayName} onChange={(e) => setModelForm({ ...modelForm, displayName: e.target.value })} className={fieldClass} /></label>
+      <label className="space-y-1 text-sm">Version label<input maxLength={100} value={modelForm.versionLabel} onChange={(e) => setModelForm({ ...modelForm, versionLabel: e.target.value })} className={fieldClass} /></label>
+      <label className="space-y-1 text-sm md:col-span-2">Model configuration (JSON)<textarea rows={5} value={modelForm.configuration} onChange={(e) => setModelForm({ ...modelForm, configuration: e.target.value })} className={fieldClass} /></label>
+      <p className="text-xs text-muted-foreground md:col-span-2">Do not put API keys, tokens or other credentials in model configuration. A newly created model remains disabled.</p>
+      <div className="flex gap-2 md:col-span-2"><button disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? "Saving…" : "Save model"}</button><button type="button" onClick={() => { setShowModelForm(false); setEditingId(null); }} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div>
+    </form>}
+
+    <div className="grid gap-3 md:grid-cols-[1fr_240px]">
+      <input aria-label="Search managed models" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search managed models…" className={fieldClass} />
+      <select aria-label="Filter managed model provider" value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className={fieldClass}><option value="">All providers</option>{providers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
     </div>
     <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full min-w-[760px] text-left text-sm">
-        <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">Model</th><th className="px-4 py-3">Provider</th><th className="px-4 py-3">Capability</th><th className="px-4 py-3">Modality</th><th className="px-4 py-3">Credential</th><th className="px-4 py-3">Endpoint status</th></tr></thead>
+      <table className="w-full min-w-[850px] text-left text-sm">
+        <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">Model</th><th className="px-4 py-3">Provider</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Last test</th><th className="px-4 py-3">Actions</th></tr></thead>
         <tbody className="divide-y divide-border">
-          {loading ? <tr><td colSpan="6" className="px-4 py-8 text-center text-muted-foreground">Loading provider models…</td></tr> : filtered.length === 0 ? <tr><td colSpan="6" className="px-4 py-8 text-center text-muted-foreground">No models match these filters.</td></tr> : filtered.map((model) => {
-            const provider = providers.find((item) => item.id === model.providerId);
-            return <tr key={model.providerId + ":" + model.key} className="hover:bg-muted/30">
-              <td className="px-4 py-3"><p className="font-medium text-foreground">{model.name}</p><p className="mt-0.5 font-mono text-xs text-muted-foreground">{model.modelId || model.key}</p></td>
-              <td className="px-4 py-3">{provider?.name || model.providerId}</td>
-              <td className="px-4 py-3">{model.capability}</td>
-              <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{(model.modality || []).map((item) => <span key={item} className="rounded-md bg-muted px-2 py-1 text-xs">{item}</span>)}</div></td>
-              <td className="px-4 py-3"><span className={model.configured ? "text-emerald-700" : "text-muted-foreground"}>{model.configured ? "Configured" : "Not configured"}</span></td>
-              <td className="px-4 py-3"><span className="text-xs text-muted-foreground">{model.connectionVerified === true ? "Verified" : model.connectionVerified === false ? "Failed" : model.status || "Not tested"}</span></td>
-            </tr>;
-          })}
+          {loading ? <tr><td colSpan="5" className="px-4 py-8 text-center text-muted-foreground">Loading managed models…</td></tr> : filtered.length === 0 ? <tr><td colSpan="5" className="px-4 py-8 text-center text-muted-foreground">No managed models found. Add a provider record, then add its models.</td></tr> : filtered.map((model) => <tr key={model.id} className="hover:bg-muted/30">
+            <td className="px-4 py-3"><p className="font-medium">{model.displayName}</p><p className="mt-0.5 font-mono text-xs text-muted-foreground">{model.modelKey}</p></td>
+            <td className="px-4 py-3">{model.providerName || model.providerSlug || model.providerId}</td>
+            <td className="px-4 py-3"><span className={model.enabled ? "text-emerald-700" : "text-muted-foreground"}>{model.enabled ? "Enabled" : "Disabled"}</span></td>
+            <td className="px-4 py-3 text-xs text-muted-foreground">{model.lastTestStatus || "Not tested"}{model.lastTestedAt ? " · " + new Date(model.lastTestedAt).toLocaleString() : ""}</td>
+            <td className="px-4 py-3"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => editModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Edit</button><button type="button" onClick={() => toggleModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">{model.enabled ? "Disable" : "Enable"}</button><button type="button" onClick={() => loadLogs(model.id)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Test history</button></div>{testLogs[model.id] && <div className="mt-2 max-w-sm space-y-1 text-xs text-muted-foreground">{testLogs[model.id].length ? testLogs[model.id].map((log) => <p key={log.id}>{log.success ? "Passed" : "Failed"} · {log.response_ms ?? "—"} ms · {log.tested_at}</p>) : <p>No persisted test history.</p>}</div>}</td>
+          </tr>)}
         </tbody>
       </table>
     </div>
-    <p className="text-xs text-muted-foreground">This screen is read-only at this stage: it displays the provider adapters' actual model catalogue and never claims an endpoint is verified just because credentials exist.</p>
+
+    <div className="rounded-xl border border-border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Adapter Runtime Catalogue</h3><p className="text-xs text-muted-foreground">Read-only models discovered from installed provider adapters; these are not database records.</p></div><span className="text-xs text-muted-foreground">{catalogue.length} catalogue entries</span></div>
+      <div className="mt-3 flex flex-wrap gap-2">{catalogue.slice(0, 30).map((item) => <span key={item.providerId + ":" + item.key} className="rounded-lg bg-muted px-2.5 py-1.5 text-xs">{item.providerId} / {item.name}</span>)}</div>
+      {catalogue.length > 30 && <p className="mt-2 text-xs text-muted-foreground">Showing first 30 entries.</p>}
+    </div>
+    <p className="text-xs text-muted-foreground">Provider/model records are stored in Prisma PostgreSQL. Model test history is read from the existing ai_model_test_logs table; test execution and persistent log writing are the next integration step. Enabling a model does not activate or publish its provider.</p>
   </section>;
 }
