@@ -48,6 +48,33 @@ export function createQueueManager({ redisUrl, logger = console } = {}) {
         removeOnFail: 250,
       });
     },
+    async getProviderHealthExecutionStatus() {
+      const queue = queues.providerHealth;
+      const [repeatableJobs, jobs] = await Promise.all([
+        queue.getRepeatableJobs(),
+        queue.getJobs(["active", "completed", "failed", "delayed", "waiting"], 0, 49, true),
+      ]);
+      const scheduled = repeatableJobs.find((item) => item.name === "provider-health-check") || null;
+      const active = jobs.filter((job) => job.name === "provider-health-check" && job.processedOn && !job.finishedOn)
+        .sort((a, b) => (b.processedOn || 0) - (a.processedOn || 0))[0] || null;
+      const finished = jobs.filter((job) => job.name === "provider-health-check" && job.finishedOn)
+        .sort((a, b) => (b.finishedOn || 0) - (a.finishedOn || 0))[0] || null;
+      const result = finished?.returnvalue && typeof finished.returnvalue === "object" ? finished.returnvalue : {};
+      return {
+        enabled: Boolean(scheduled),
+        nextRunAt: scheduled?.next ? new Date(Number(scheduled.next)).toISOString() : null,
+        activeRun: active ? { startedAt: active.processedOn ? new Date(active.processedOn).toISOString() : null } : null,
+        lastRun: finished ? {
+          status: await finished.getState(),
+          startedAt: finished.processedOn ? new Date(finished.processedOn).toISOString() : null,
+          finishedAt: new Date(finished.finishedOn).toISOString(),
+          tested: Number(result.tested) || 0,
+          succeeded: Number(result.succeeded) || 0,
+          failed: Number(result.failed) || 0,
+          skipped: Number(result.skipped) || 0,
+        } : null,
+      };
+    },
     async getRecentJobs(limit = 20) {
       const safeLimit = Math.max(1, Math.min(Number(limit) || 20, 50));
       const states = ["active", "waiting", "delayed", "failed", "completed"];
