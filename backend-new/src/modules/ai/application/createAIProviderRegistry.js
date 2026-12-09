@@ -114,6 +114,58 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       });
     },
 
+    async testModel(providerId, modelKey) {
+      const id = String(providerId ?? "").trim().toLowerCase();
+      const key = String(modelKey ?? "").trim();
+      const provider = providerMap.get(id);
+      if (!provider || !key) return null;
+      const setup = provider.modelRegistry.get(key);
+      if (!setup) return null;
+      if (typeof setup.testConnection !== "function") {
+        return Object.freeze({
+          success: false,
+          providerId: id,
+          modelKey: key,
+          code: "AI_PROVIDER_TEST_UNSUPPORTED",
+          message: "This provider model does not expose a connection test.",
+        });
+      }
+
+      const startedAt = Date.now();
+      try {
+        const result = await setup.testConnection();
+        return Object.freeze({
+          success: true,
+          providerId: id,
+          modelKey: key,
+          modelId: setup.modelId ?? setup.apiModelId ?? result?.model ?? null,
+          latencyMs: Math.max(0, Date.now() - startedAt),
+          testedAt: new Date().toISOString(),
+          details: result && typeof result === "object"
+            ? Object.fromEntries(Object.entries(result).filter(([name, value]) =>
+                !/key|secret|token|credential|authorization|headers|client/i.test(name)
+                && (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value === null)))
+            : null,
+        });
+      } catch (error) {
+        const statusCode = Number(error?.status ?? error?.statusCode) || null;
+        const code = statusCode === 429 ? "RATE_LIMITED"
+          : statusCode === 401 || statusCode === 403 ? "ACCESS_DENIED"
+            : statusCode && statusCode >= 500 ? "PROVIDER_UNAVAILABLE"
+              : error?.code || (error?.name === "TimeoutError" ? "TIMEOUT" : "CONNECTION_TEST_FAILED");
+        return Object.freeze({
+          success: false,
+          providerId: id,
+          modelKey: key,
+          code: String(code).slice(0, 100),
+          statusCode,
+          latencyMs: Math.max(0, Date.now() - startedAt),
+          testedAt: new Date().toISOString(),
+          message: String(error?.message ?? "Provider connection test failed.").slice(0, 300),
+        });
+      }
+    },
+
     getModel(providerId, modelKey) {
       const id = String(providerId ?? "").trim().toLowerCase();
       const key = String(modelKey ?? "").trim();
