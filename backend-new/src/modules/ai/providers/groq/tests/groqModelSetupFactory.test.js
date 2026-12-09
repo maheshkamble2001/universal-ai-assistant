@@ -55,3 +55,31 @@ test("model status never claims ready before a successful probe", () => {
   assert.equal(setup.getStatus().ready, false);
   assert.equal(setup.getStatus().connectionVerified, false);
 });
+
+test("captures Groq rate-limit response headers without changing the SDK response shape", async () => {
+  const observed = [];
+  const data = { choices: [{ message: { content: "ok" } }] };
+  const responseHeaders = { get: (name) => name === "x-ratelimit-remaining-tokens" ? "900" : null };
+  const setup = createGroqModelSetup("gpt-oss-20b", {
+    onRateLimitHeaders: async (headers, metadata) => observed.push({ headers, metadata }),
+    client: { chat: { completions: { create: () => ({
+      withResponse: async () => ({ data, response: { headers: responseHeaders } }),
+    }) } } },
+  });
+  const result = await setup.generateContent({ messages: [{ role: "user", content: "hello" }] });
+  assert.equal(result, data);
+  assert.equal(observed.length, 1);
+  assert.equal(observed[0].headers, responseHeaders);
+  assert.equal(observed[0].metadata.modelKey, "gpt-oss-20b");
+});
+
+test("rate-limit telemetry failure does not fail Groq inference", async () => {
+  const data = { choices: [{ message: { content: "still works" } }] };
+  const setup = createGroqModelSetup("gpt-oss-20b", {
+    onRateLimitHeaders: async () => { throw new Error("Redis down"); },
+    client: { chat: { completions: { create: () => ({
+      withResponse: async () => ({ data, response: { headers: { get: () => "1" } } }),
+    }) } } },
+  });
+  assert.equal(await setup.generateContent({ messages: [{ role: "user", content: "hello" }] }), data);
+});
