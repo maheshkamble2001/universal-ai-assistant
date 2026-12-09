@@ -25,6 +25,15 @@ export function createDefaultAIProviderRegistry({ env = process.env, groqClient,
   const anthropicModels = createAnthropicModelRegistry({ env, client: anthropicClient, credentialResolver });
   const nvidiaNimModels = createNvidiaNimModelRegistry({ env, client: nvidiaNimClient, credentialResolver });
 
+  const resolveCredentialStatus = (providerId, envNames, environmentResolver) => async () => {
+    if (!credentialResolver) return environmentResolver({ env });
+    const credential = await credentialResolver.resolve(providerId, envNames);
+    return Object.freeze({
+      configured: Boolean(credential?.value),
+      credentialSource: credential?.source ?? null,
+    });
+  };
+
   return createAIProviderRegistry({
     providers: [
       {
@@ -35,22 +44,23 @@ export function createDefaultAIProviderRegistry({ env = process.env, groqClient,
         documentationUrl: "https://ai.google.dev/gemini-api/docs",
         modelRegistry: googleGeminiModels,
         getCredentials: () => resolveGoogleGeminiCredentials({ env }),
+        resolveCredentials: resolveCredentialStatus("google-gemini", ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"], resolveGoogleGeminiCredentials),
       },
       {
         id: "openai", name: "OpenAI", category: "cloud", websiteUrl: "https://openai.com/", documentationUrl: "https://platform.openai.com/docs",
-        modelRegistry: openAIModels, getCredentials: () => resolveOpenAICredentials({ env }),
+        modelRegistry: openAIModels, getCredentials: () => resolveOpenAICredentials({ env }), resolveCredentials: resolveCredentialStatus("openai", ["OPENAI_API_KEY"], resolveOpenAICredentials),
       },
       {
         id: "deepseek", name: "DeepSeek", category: "cloud", websiteUrl: "https://www.deepseek.com/", documentationUrl: "https://api-docs.deepseek.com/",
-        modelRegistry: deepSeekModels, getCredentials: () => resolveDeepSeekCredentials({ env }),
+        modelRegistry: deepSeekModels, getCredentials: () => resolveDeepSeekCredentials({ env }), resolveCredentials: resolveCredentialStatus("deepseek", ["DEEPSEEK_API_KEY"], resolveDeepSeekCredentials),
       },
       {
         id: "anthropic", name: "Anthropic Claude", category: "cloud", websiteUrl: "https://www.anthropic.com/", documentationUrl: "https://docs.anthropic.com/",
-        modelRegistry: anthropicModels, getCredentials: () => resolveAnthropicCredentials({ env }),
+        modelRegistry: anthropicModels, getCredentials: () => resolveAnthropicCredentials({ env }), resolveCredentials: resolveCredentialStatus("anthropic", ["ANTHROPIC_API_KEY"], resolveAnthropicCredentials),
       },
       {
         id: "nvidia-nim", name: "NVIDIA NIM", category: "cloud", websiteUrl: "https://www.nvidia.com/en-us/ai/", documentationUrl: "https://docs.nvidia.com/nim/",
-        modelRegistry: nvidiaNimModels, getCredentials: () => resolveNvidiaNimCredentials({ env }),
+        modelRegistry: nvidiaNimModels, getCredentials: () => resolveNvidiaNimCredentials({ env }), resolveCredentials: resolveCredentialStatus("nvidia-nim", ["NVIDIA_API_KEY", "NVIDIA_NIM_API_KEY"], resolveNvidiaNimCredentials),
       },
       {
         id: "groq",
@@ -60,6 +70,7 @@ export function createDefaultAIProviderRegistry({ env = process.env, groqClient,
         documentationUrl: "https://console.groq.com/docs",
         modelRegistry: groqModels,
         getCredentials: () => resolveGroqCredentials({ env }),
+        resolveCredentials: resolveCredentialStatus("groq", ["GROQ_API_KEY"], resolveGroqCredentials),
       },
     ],
   });
