@@ -74,9 +74,10 @@ test("health monitor safely reports an empty active-provider set", async () => {
 test("health monitor prevents overlapping runs", async () => {
   const { models } = fixture();
   let release;
+  const gate = new Promise((resolve) => { release = resolve; });
   const monitor = createProviderHealthMonitor({
     models,
-    registry: { testModel: () => new Promise((resolve) => { release = () => resolve({ success: true, latencyMs: 1 }); }) },
+    registry: { testModel: async () => { await gate; return { success: true, latencyMs: 1 }; } },
   });
   const first = monitor.runOnce();
   await new Promise((resolve) => setImmediate(resolve));
