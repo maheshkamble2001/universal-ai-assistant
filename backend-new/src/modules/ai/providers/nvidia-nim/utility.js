@@ -7,7 +7,7 @@ export function resolveNvidiaNimCredentials({ env = process.env } = {}) {
   const result = resolveFirstConfiguredEnv(ENV_NAMES, env);
   return Object.freeze({ configured: Boolean(result.value), credentialSource: result.source });
 }
-export function createNvidiaNimModelRegistry({ env = process.env, client } = {}) {
+export function createNvidiaNimModelRegistry({ env = process.env, client, credentialResolver = null } = {}) {
   let instance = client ?? null;
   const getClient = async () => {
     if (instance) return instance;
