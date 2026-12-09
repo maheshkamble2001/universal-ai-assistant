@@ -89,7 +89,7 @@ test("Master Admin provider activation updates only the enabled flag", async () 
   const controller = createManagedAIModelsController({
     models: {
       AIProvider: { findByPk: async (id) => id === 17 ? provider : null },
-      AIModel: {},
+      AIModel: { findAll: async () => [{ id: 5, last_test_status: "passed" }] },
       AIModelTestLog: {},
     },
   });
@@ -98,4 +98,25 @@ test("Master Admin provider activation updates only the enabled flag", async () 
   assert.equal(response.statusCode, 200);
   assert.equal(response.body.data.is_enabled, 1);
   assert.deepEqual(updates, [{ is_enabled: 1, updated_at: updates[0].updated_at }]);
+});
+
+
+test("provider activation is blocked until an enabled model has passed a connection test", async () => {
+  const provider = {
+    id: 18, name: "OpenAI", slug: "openai", is_enabled: 0,
+    update: async (changes) => Object.assign(provider, changes),
+    toJSON() { return { id: this.id, name: this.name, slug: this.slug, is_enabled: this.is_enabled }; },
+  };
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { findByPk: async () => provider },
+      AIModel: { findAll: async () => [{ id: 6, last_test_status: "failed" }] },
+      AIModelTestLog: {},
+    },
+  });
+  await assert.rejects(
+    controller.setProviderEnabled({ params: { providerId: "18" }, body: { enabled: true } }, res()),
+    { code: "AI_PROVIDER_REQUIRES_TESTED_ENABLED_MODEL", status: 409 },
+  );
+  assert.equal(provider.is_enabled, 0);
 });
