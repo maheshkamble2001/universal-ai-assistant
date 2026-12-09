@@ -64,3 +64,30 @@ test("returns a controlled unavailable status when the provider times out", asyn
   const service = makeService({ fetchImpl: async () => { const error = new Error("timeout"); error.name = "TimeoutError"; throw error; } });
   assert.equal((await service.getSummary()).providers[0].status, "TIMEOUT");
 });
+
+test("returns latest observed Groq request and token rate-limit counters", async () => {
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "Groq", slug: "groq" }] } },
+    credentialResolver: { resolve: async () => ({ value: "unused" }) },
+    rateLimitTelemetry: { getLatest: async () => ({
+      providerId: "groq", modelKey: "gpt-oss-20b", requestLimit: "1000",
+      requestsRemaining: "950", requestsReset: "1m", tokenLimit: "6000",
+      tokensRemaining: "5800", tokensReset: "2s",
+      checkedAt: "2026-12-09T10:00:00.000Z", source: "inference-response-headers",
+    }) },
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+  const result = await service.getSummary();
+  assert.equal(result.providers[0].status, "RATE_LIMIT_HEADERS_AVAILABLE");
+  assert.equal(result.providers[0].rateLimits.requestsRemaining, "950");
+  assert.equal(result.providers[0].rateLimits.tokensRemaining, "5800");
+});
+
+test("reports Groq as waiting until an inference response supplies rate-limit headers", async () => {
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "Groq", slug: "groq" }] } },
+    credentialResolver: { resolve: async () => ({ value: "unused" }) },
+    rateLimitTelemetry: { getLatest: async () => null },
+  });
+  assert.equal((await service.getSummary()).providers[0].status, "WAITING_FOR_INFERENCE");
+});
