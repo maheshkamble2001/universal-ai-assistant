@@ -92,12 +92,16 @@ test("Master Admin provider activation updates only the enabled flag", async () 
       AIModel: { findAll: async () => [{ id: 5, last_test_status: "passed" }] },
       AIModelTestLog: {},
     },
+    auditLogger: async (event) => { updates.push({ audit: event }); },
   });
   const response = res();
-  await controller.setProviderEnabled({ params: { providerId: "17" }, body: { enabled: true } }, response);
+  await controller.setProviderEnabled({ params: { providerId: "17" }, body: { enabled: true }, user: { id: 1 } }, response);
   assert.equal(response.statusCode, 200);
   assert.equal(response.body.data.is_enabled, 1);
-  assert.deepEqual(updates, [{ is_enabled: 1, updated_at: updates[0].updated_at }]);
+  assert.equal(updates[0].is_enabled, 1);
+  assert.equal(updates[1].audit.action, "PROVIDER_ACTIVATED");
+  assert.equal(updates[1].audit.actorUserId, 1);
+  assert.equal(response.body.auditRecorded, true);
 });
 
 
@@ -113,10 +117,49 @@ test("provider activation is blocked until an enabled model has passed a connect
       AIModel: { findAll: async () => [{ id: 6, last_test_status: "failed" }] },
       AIModelTestLog: {},
     },
+    auditLogger: async () => {},
   });
   await assert.rejects(
     controller.setProviderEnabled({ params: { providerId: "18" }, body: { enabled: true } }, res()),
     { code: "AI_PROVIDER_REQUIRES_TESTED_ENABLED_MODEL", status: 409 },
+  );
+  assert.equal(provider.is_enabled, 0);
+});
+
+
+test("provider state is rolled back when the audit write fails", async () => {
+  const provider = {
+    id: 19, name: "Groq", slug: "groq", is_enabled: 0,
+    update: async (changes) => Object.assign(provider, changes),
+    toJSON() { return { id: this.id, name: this.name, slug: this.slug, is_enabled: this.is_enabled }; },
+  };
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { findByPk: async () => provider },
+      AIModel: { findAll: async () => [{ id: 7, last_test_status: "passed" }] },
+      AIModelTestLog: {},
+    },
+    auditLogger: async () => { throw new Error("Supabase write failed"); },
+  });
+  await assert.rejects(
+    controller.setProviderEnabled({ params: { providerId: "19" }, body: { enabled: true } }, res()),
+    { code: "PROVIDER_ACTIVATION_AUDIT_FAILED", status: 503 },
+  );
+  assert.equal(provider.is_enabled, 0);
+});
+
+test("provider activation fails closed when Supabase audit storage is unavailable", async () => {
+  const provider = { id: 20, is_enabled: 0 };
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { findByPk: async () => provider },
+      AIModel: { findAll: async () => [{ id: 8, last_test_status: "passed" }] },
+      AIModelTestLog: {},
+    },
+  });
+  await assert.rejects(
+    controller.setProviderEnabled({ params: { providerId: "20" }, body: { enabled: true } }, res()),
+    { code: "PROVIDER_ACTIVATION_AUDIT_UNAVAILABLE", status: 503 },
   );
   assert.equal(provider.is_enabled, 0);
 });
