@@ -4,7 +4,7 @@ import {randomBytes,webcrypto} from "node:crypto";
 import {encryptJsonPayload,decryptJsonPayload} from "./cryptoPrimitives.js";
 import {encryptJson,decryptJson} from "../../../backend-new/src/modules/transport-encryption/infrastructure/cryptoPrimitives.js";
 
-globalThis.crypto = webcrypto;
+Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
 
 test("frontend encrypted payload is decryptable by backend", async () => {
   const rawKey = randomBytes(32);
