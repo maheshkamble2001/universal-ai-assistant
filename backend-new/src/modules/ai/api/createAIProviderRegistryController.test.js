@@ -62,3 +62,42 @@ test("provider controller returns connection test result", async () => {
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.data.latencyMs, 18);
 });
+
+test("persists managed model test history when a matching database model exists", async () => {
+  const logs = [];
+  const updates = [];
+  const controller = createAIProviderRegistryController({
+    registry: {
+      listProviders: () => [], listModels: () => [], getModel: () => null,
+      testModel: async () => Object.freeze({ success: true, providerId: "anthropic", modelKey: "claude-haiku-5-5", latencyMs: 25, testedAt: "2026-12-09T10:00:00.000Z" }),
+    },
+    managedModels: {
+      AIProvider: { findOne: async () => ({ id: 9 }) },
+      AIModel: { findOne: async () => ({ id: 14, update: async (value) => updates.push(value) }) },
+      AIModelTestLog: { create: async (value) => logs.push(value) },
+    },
+  });
+  const res = response();
+  await controller.testModel({ params: { providerId: "anthropic", modelKey: "claude-haiku-5-5" }, user: { id: 1 } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.historySaved, true);
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].model_id, 14);
+  assert.equal(logs[0].success, 1);
+  assert.equal(updates[0].last_test_status, "passed");
+});
+
+test("keeps provider test result when persistent history storage is unavailable", async () => {
+  const controller = createAIProviderRegistryController({
+    registry: { listProviders: () => [], listModels: () => [], getModel: () => null, testModel: async () => ({ success: true, latencyMs: 4 }) },
+    managedModels: {
+      AIProvider: { findOne: async () => { throw new Error("database unavailable"); } },
+      AIModel: {}, AIModelTestLog: {},
+    },
+  });
+  const res = response();
+  await controller.testModel({ params: { providerId: "anthropic", modelKey: "model" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.success, true);
+  assert.equal(res.body.data.historySaved, false);
+});
