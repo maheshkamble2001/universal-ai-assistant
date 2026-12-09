@@ -48,7 +48,8 @@
     "test:provider-management": "node --test src/modules/provider-management/api/createProviderManagementController.test.js src/modules/provider-management/api/createManagedAIModelsController.test.js src/modules/provider-management/api/createProviderCredentialController.test.js src/modules/provider-management/infrastructure/registerAIModelManagementModels.test.js src/modules/provider-management/infrastructure/providerCredentialCrypto.test.js src/modules/provider-management/infrastructure/createProviderCredentialResolver.test.js",
     "test:provider-health": "node --test src/modules/provider-management/application/createProviderHealthMonitor.test.js",
     "test:provider-registry": "node --test src/modules/provider-registry/api/createProviderRegistryController.test.js",
-    "verify:anthropic-main-ai": "node --env-file=.env scripts/verify-anthropic-main-ai.mjs"
+    "verify:anthropic-main-ai": "node --env-file=.env scripts/verify-anthropic-main-ai.mjs",
+    "test:provider-usage": "node --test src/modules/ai/application/createProviderUsageTrackedRegistry.test.js src/modules/provider-management/application/createProviderUsageTelemetry.test.js src/modules/provider-management/api/createManagedAIModelsController.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
