@@ -17,7 +17,7 @@ import {createAIProviderRegistryRouter} from "../modules/ai/api/createAIProvider
 import {createProviderManagementRouter} from "../modules/provider-management/api/createProviderManagementRouter.js";
 import {createProviderIntelligenceRouter} from "../modules/ai/api/createProviderIntelligenceRouter.js";
 import {createProviderRegistryRouter} from "../modules/provider-registry/api/createProviderRegistryRouter.js";
-import {registerApplicationModels} from "../database/models/registerApplicationModels.js";
+import {registerProviderRegistryModels} from "../modules/provider-registry/infrastructure/registerProviderRegistryModels.js";
 import {createDefaultProviderIntelligenceService} from "../modules/ai/infrastructure/createDefaultProviderIntelligenceService.js";
 import {createAIUtilityService} from "../modules/ai-utilities/application/createAIUtilityService.js";
 import {createMainAITaskExecutor} from "../modules/ai-utilities/application/createMainAITaskExecutor.js";
@@ -73,11 +73,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   // Provider Registry uses the Prisma PostgreSQL ownership boundary. It is mounted
   // only when all application model connections are available; other APIs keep running.
   try {
-   const providerModels=registerApplicationModels({
-    neon:databaseRuntime.getSequelize("neon"),
-    prisma:databaseRuntime.getSequelize("prisma"),
-    supabase:databaseRuntime.getSequelize("supabase")
-   });
+   const providerModels=registerProviderRegistryModels(databaseRuntime.getSequelize("prisma"));
    const providerRegistryRouter=createProviderRegistryRouter({
     authenticate:identityRuntime.authenticate,
     models:providerModels.prisma,
@@ -88,7 +84,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    logger?.warn?.("provider_registry.runtime.disabled",{code:error?.code||"PROVIDER_REGISTRY_DATABASE_UNAVAILABLE"});
    api.use("/provider-registry",(_req,res)=>res.status(503).json({
     success:false,code:"PROVIDER_REGISTRY_UNAVAILABLE",
-    message:"Provider Registry is temporarily unavailable because its Prisma PostgreSQL model database or required application database connection is not connected."
+    message:"Provider Registry is temporarily unavailable because its Prisma PostgreSQL database is not connected."
    }));
   }
   api.use("/admin/ai-providers/intelligence",createProviderIntelligenceRouter({authenticate:identityRuntime.authenticate,intelligenceService:createDefaultProviderIntelligenceService()}));
