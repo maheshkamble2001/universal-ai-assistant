@@ -229,9 +229,9 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
         models: 0, healthy: 0, unhealthy: 0, untested: 0, lastCheckedAt: null, modelDetails: [],
       }]));
       let healthy = 0, unhealthy = 0, untested = 0, lastCheckedAt = null;
-      const modelResults = models.map((model) => {
+      models.forEach((model) => {
         const provider = providerMap.get(Number(model.provider_id));
-        if (!provider) return null;
+        if (!provider) return;
         const status = model.last_test_status === "passed" ? "HEALTHY" : model.last_test_status === "failed" ? "UNHEALTHY" : "UNTESTED";
         provider.models += 1;
         if (status === "HEALTHY") { healthy += 1; provider.healthy += 1; }
@@ -245,8 +245,7 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
           status, lastTestedAt: testedAt, responseMs: model.last_response_ms ?? null,
         };
         provider.modelDetails.push(detail);
-        return detail;
-      }).filter(Boolean);
+      });
       const providerData = [...providerMap.values()].map((provider) => ({
         id: provider.id, name: provider.name, slug: provider.slug,
         models: provider.models, healthy: provider.healthy, unhealthy: provider.unhealthy,
