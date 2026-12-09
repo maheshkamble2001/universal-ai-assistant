@@ -23,7 +23,7 @@ test("Lyria Realtime reports unsupported SDK surface without falsely succeeding"
 
 test("generation setup calls the configured model ID", async () => {
   let request;
-  const setup = createGoogleAIModelSetup("gemini-2-5-flash-lite", {
+  const setup = createGoogleAIModelSetup("gemini-3-1-flash-lite", {
     env: { GEMINI_API_KEY: "test-secret" },
     clientFactory: () => ({
       models: {
@@ -36,7 +36,7 @@ test("generation setup calls the configured model ID", async () => {
   });
   const response = await setup.generateContent({ contents: "hello" });
   assert.equal(response.text, "ok");
-  assert.equal(request.model, "gemini-2.5-flash-lite");
+  assert.equal(request.model, "gemini-3.1-flash-lite");
 });
 
 test("speech setup uses audio response modality and voice configuration", async () => {
@@ -88,7 +88,7 @@ test("capability mismatch prevents text generation on TTS model", async () => {
 });
 
 test("missing key is reported without constructing the SDK client", async () => {
-  const setup = createGoogleAIModelSetup("gemini-2-5-flash-lite", {
+  const setup = createGoogleAIModelSetup("gemini-3-1-flash-lite", {
     env: {},
     clientFactory: () => { throw new Error("must not create client"); },
   });
