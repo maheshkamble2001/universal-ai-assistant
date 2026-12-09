@@ -17,13 +17,13 @@ import { createAIProviderRegistry } from "../application/createAIProviderRegistr
  * are available in backend-new. New providers can be registered without changing
  * the provider-independent registry implementation.
  */
-export function createDefaultAIProviderRegistry({ env = process.env, groqClient, GroqClient, GeminiClient, openAIClient, deepSeekClient, anthropicClient, nvidiaNimClient } = {}) {
+export function createDefaultAIProviderRegistry({ env = process.env, groqClient, GroqClient, GeminiClient, openAIClient, deepSeekClient, anthropicClient, nvidiaNimClient, credentialResolver = null } = {}) {
   const googleGeminiModels = createGoogleGeminiModelRegistry({ env, GeminiClient });
   const groqModels = createGroqModelRegistry({ env, client: groqClient, GroqClient });
-  const openAIModels = createOpenAIModelRegistry({ env, client: openAIClient });
-  const deepSeekModels = createDeepSeekModelRegistry({ env, client: deepSeekClient });
-  const anthropicModels = createAnthropicModelRegistry({ env, client: anthropicClient });
-  const nvidiaNimModels = createNvidiaNimModelRegistry({ env, client: nvidiaNimClient });
+  const openAIModels = createOpenAIModelRegistry({ env, client: openAIClient, credentialResolver });
+  const deepSeekModels = createDeepSeekModelRegistry({ env, client: deepSeekClient, credentialResolver });
+  const anthropicModels = createAnthropicModelRegistry({ env, client: anthropicClient, credentialResolver });
+  const nvidiaNimModels = createNvidiaNimModelRegistry({ env, client: nvidiaNimClient, credentialResolver });
 
   return createAIProviderRegistry({
     providers: [
