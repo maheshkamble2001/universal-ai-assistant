@@ -50,7 +50,8 @@
     "test:provider-registry": "node --test src/modules/provider-registry/api/createProviderRegistryController.test.js",
     "verify:anthropic-main-ai": "node --env-file=.env scripts/verify-anthropic-main-ai.mjs",
     "test:provider-usage": "node --test src/modules/ai/application/createProviderUsageTrackedRegistry.test.js src/modules/provider-management/application/createProviderUsageTelemetry.test.js src/modules/provider-management/api/createManagedAIModelsController.test.js",
-    "test:chat-ai-dynamic": "node --test src/modules/ai-utilities/application/createChatAIDynamicTaskExecutor.test.js tests/unit/core/config/env.test.js tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+    "test:chat-ai-dynamic": "node --test src/modules/ai-utilities/application/createChatAIDynamicTaskExecutor.test.js tests/unit/core/config/env.test.js tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+    "test:runtime-model-mapping": "node --test src/modules/provider-management/application/createManagedRuntimeModelMapping.test.js src/modules/provider-management/api/createManagedAIModelsController.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
