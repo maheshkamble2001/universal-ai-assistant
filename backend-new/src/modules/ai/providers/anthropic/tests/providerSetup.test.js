@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAnthropicModelRegistry, resolveAnthropicCredentials } from "../utility.js";
+import { createAnthropicClient, createAnthropicModelRegistry, resolveAnthropicCredentials } from "../utility.js";
 
 test("anthropic credentials are detected without exposing the key", () => {
   const credentials = resolveAnthropicCredentials({ env: { ANTHROPIC_API_KEY: "test-secret" } });
@@ -33,4 +33,64 @@ test("Claude Haiku 5.5 setup fails safely when API key is missing", async () => 
   await assert.rejects(() => model.generate({ messages: [{ role: "user", content: "ping" }] }), {
     code: "ANTHROPIC_API_KEY_MISSING",
   });
+});
+
+
+test("Anthropic Messages API sends system prompt, adaptive thinking and effort in the expected request shape", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options, body: JSON.parse(options.body) };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ id: "msg-test", content: [{ type: "text", text: "Hello from Haiku" }], usage: { input_tokens: 10, output_tokens: 5 } }),
+    };
+  };
+  try {
+    const client = createAnthropicClient({ apiKey: "unit-test-key" });
+    const response = await client.generate({
+      model: "claude-haiku-5-5",
+      maxTokens: 1200,
+      messages: [
+        { role: "system", content: "System instruction A" },
+        { role: "system", content: "System instruction B" },
+        { role: "user", content: "Hi" },
+      ],
+      thinking: { type: "adaptive" },
+      effort: "medium",
+    });
+    assert.equal(response.id, "msg-test");
+    assert.equal(captured.url, "https://api.anthropic.com/v1/messages");
+    assert.equal(captured.options.method, "POST");
+    assert.equal(captured.options.headers["x-api-key"], "unit-test-key");
+    assert.equal(captured.options.headers["anthropic-version"], "2023-06-01");
+    assert.equal(captured.body.model, "claude-haiku-5-5");
+    assert.equal(captured.body.max_tokens, 1200);
+    assert.equal(captured.body.system, "System instruction A\\nSystem instruction B");
+    assert.deepEqual(captured.body.messages, [{ role: "user", content: "Hi" }]);
+    assert.deepEqual(captured.body.thinking, { type: "adaptive" });
+    assert.deepEqual(captured.body.output_config, { effort: "medium" });
+    assert.ok(captured.options.signal instanceof AbortSignal);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Anthropic client reports provider HTTP errors with their status code", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 401,
+    json: async () => ({ error: { message: "Invalid API key" } }),
+  });
+  try {
+    const client = createAnthropicClient({ apiKey: "invalid-test-key" });
+    await assert.rejects(client.generate({
+      model: "claude-haiku-5-5",
+      messages: [{ role: "user", content: "Hi" }],
+    }), (error) => error.status === 401 && error.message === "Invalid API key");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
