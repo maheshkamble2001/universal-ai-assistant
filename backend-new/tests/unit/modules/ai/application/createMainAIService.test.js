@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMainAIService, resolveMainAIConfig } from "../../../../../src/modules/ai/application/createMainAIService.js";
 
-test("resolves Claude Haiku 5.5 as Main AI without exposing its API key", () => {
+test("resolves Claude Haiku 5.5 as Main AI without exposing its API key", async () => {
   const env = { ANTHROPIC_API_KEY: "unit-test-secret" };
   const config = resolveMainAIConfig({ env });
   assert.equal(config.providerId, "anthropic");
