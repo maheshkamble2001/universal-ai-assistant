@@ -48,3 +48,9 @@ Credential encryption uses the server-only 32-byte `ENCRYPTION_KEY` (64 hex char
 - User-created records must be validated and deduplicated.
 - Credentials must use the existing encryption facilities and must never be returned by read APIs.
 - Provider activation remains a protected Master Admin operation.
+
+### Runtime adapter credential resolution
+
+The provider registry now resolves encrypted managed credentials at first use for Google Gemini, Groq, OpenAI, DeepSeek, Anthropic, and NVIDIA NIM. A stored database credential takes precedence over the corresponding environment variable; environment variables remain a compatibility fallback when no database credential is stored. Decryption failures are surfaced rather than silently falling back to a different key. Provider keys are cached only in the adapter's in-process client instance after successful resolution.
+
+The Main AI Claude Haiku service remains separately configured through `ANTHROPIC_API_KEY`; its dedicated service wiring is not yet switched to the managed credential resolver. Credential presence shown by the generic provider catalogue is still based on environment metadata; the credential status endpoint is the authoritative status for managed credentials.
