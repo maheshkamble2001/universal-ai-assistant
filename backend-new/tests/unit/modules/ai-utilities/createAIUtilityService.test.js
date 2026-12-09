@@ -74,3 +74,20 @@ test("rejects invalid input, language, history, and empty executor results", asy
   await assert.rejects(service.execute({ scope: AI_UTILITY_SCOPES.ADMIN, utilityKey: "project-analysis", actor, input: "x", conversationMessages: [{ role: "system", content: "x" }] }), { code: "AI_UTILITY_INVALID_HISTORY" });
   await assert.rejects(service.execute({ scope: AI_UTILITY_SCOPES.ADMIN, utilityKey: "project-analysis", actor, input: "x" }), { code: "AI_UTILITY_EMPTY_RESULT" });
 });
+
+test("preserves dynamic routing metadata returned by a Chat-only executor", async () => {
+  const service = createAIUtilityService({ taskExecutor: { execute: async () => ({
+    reply: "Selected dynamically",
+    provider: "Example",
+    model: "example-chat",
+    routing: { mode: "chat-dynamic", selectedProvider: "example" },
+  }) } });
+  const result = await service.execute({
+    scope: AI_UTILITY_SCOPES.CHAT,
+    utilityKey: "intent-understanding",
+    actor: { userId: 2, roleId: 2 },
+    input: "Understand this request",
+  });
+  assert.equal(result.result.routing.mode, "chat-dynamic");
+  assert.equal(result.result.routing.selectedProvider, "example");
+});
