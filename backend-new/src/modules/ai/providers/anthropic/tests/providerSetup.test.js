@@ -67,7 +67,7 @@ test("Anthropic Messages API sends system prompt, adaptive thinking and effort i
     assert.equal(captured.options.headers["anthropic-version"], "2023-06-01");
     assert.equal(captured.body.model, "claude-haiku-5-5");
     assert.equal(captured.body.max_tokens, 1200);
-    assert.equal(captured.body.system, "System instruction A\\nSystem instruction B");
+    assert.equal(captured.body.system, "System instruction A\nSystem instruction B");
     assert.deepEqual(captured.body.messages, [{ role: "user", content: "Hi" }]);
     assert.deepEqual(captured.body.thinking, { type: "adaptive" });
     assert.deepEqual(captured.body.output_config, { effort: "medium" });
