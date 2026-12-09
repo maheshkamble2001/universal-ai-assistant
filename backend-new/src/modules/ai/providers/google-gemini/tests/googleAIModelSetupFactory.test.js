@@ -170,3 +170,26 @@ test("TTS connection verification requires an actual audio payload", async () =>
   assert.equal(result.audioReceived, true);
   assert.equal(setup.getStatus().ready, true);
 });
+
+
+test("Gemini setup resolves encrypted database credentials on first API call", async () => {
+  let received;
+  class MockGoogleGenAI {
+    constructor(options) {
+      received = options;
+      this.models = { generateContent: async () => ({ text: "db credential ok" }) };
+    }
+  }
+  const setup = createGoogleAIModelSetup("gemini-3-6-flash", {
+    env: {},
+    GeminiClient: MockGoogleGenAI,
+    credentialResolver: { resolve: async (slug, names) => {
+      assert.equal(slug, "google-gemini");
+      assert.equal(names.includes("GEMINI_API_KEY"), true);
+      return { value: "decrypted-db-key", source: "database" };
+    } },
+  });
+  const result = await setup.generateContent({ contents: "hello" });
+  assert.deepEqual(received, { apiKey: "decrypted-db-key" });
+  assert.equal(result.text, "db credential ok");
+});
