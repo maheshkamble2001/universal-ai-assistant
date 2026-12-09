@@ -3,15 +3,6 @@ const PROVIDER_PRIORITY = Object.freeze({
   coding: ["deepseek", "anthropic", "groq", "openai", "nvidia-nim", "google-gemini"],
   general: ["anthropic", "google-gemini", "groq", "openai", "deepseek", "nvidia-nim"],
 });
-const DEFAULT_MODELS = Object.freeze({
-  anthropic: "claude-haiku-5-5",
-  "google-gemini": "gemini-3-6-flash",
-  groq: "gpt-oss-20b",
-  openai: "gpt-4.1-mini",
-  deepseek: "deepseek-chat",
-  "nvidia-nim": "meta-llama-3.1-8b-instruct",
-});
-
 function classifyTask(messages = []) {
   const text = messages.map((item) => String(item?.content ?? "")).join("\n").toLowerCase();
   if (/\b(code|coding|program|debug|bug|javascript|typescript|python|sql|api|function|refactor|compile|test suite)\b/.test(text)) return "coding";
@@ -31,17 +22,37 @@ function safeFailure(error, providerId) {
     .slice(0, 240) };
 }
 
-function candidateModels(registry, providerIds) {
+const TEXT_CAPABILITIES = new Set(["chat-completion", "chat", "reasoning", "generation", "coding", "code-generation", "analysis"]);
+const UNAVAILABLE_MODEL_STATUSES = new Set(["RESTRICTED_FOR_NEW_PROJECTS", "VERIFY_API_ID", "NOT_AVAILABLE_IN_GEMINI_DEVELOPER_API"]);
+
+function capabilityScore(model, taskType) {
+  const preference = taskType === "coding"
+    ? ["code-generation", "coding", "reasoning", "chat-completion", "chat", "generation", "analysis"]
+    : taskType === "reasoning"
+      ? ["reasoning", "analysis", "chat-completion", "chat", "generation", "coding", "code-generation"]
+      : ["chat-completion", "chat", "generation", "reasoning", "analysis", "coding", "code-generation"];
+  const capability = String(model.capability ?? "").trim().toLowerCase();
+  return preference.indexOf(capability) < 0 ? preference.length : preference.indexOf(capability);
+}
+
+function candidateModels(registry, providerIds, taskType, includeRegisteredProviders = false) {
   const models = registry.listModels();
-  return providerIds.map((providerId) => {
-    const preferredKey = DEFAULT_MODELS[providerId];
-    const model = models.find((item) => item.providerId === providerId && item.key === preferredKey)
-      ?? models.find((item) => item.providerId === providerId
-        && ["chat-completion", "reasoning", "generation"].includes(item.capability)
-        && !["RESTRICTED_FOR_NEW_PROJECTS", "VERIFY_API_ID", "NOT_AVAILABLE_IN_GEMINI_DEVELOPER_API"].includes(item.status));
-    return model && !["RESTRICTED_FOR_NEW_PROJECTS", "VERIFY_API_ID", "NOT_AVAILABLE_IN_GEMINI_DEVELOPER_API"].includes(model.status)
-      ? { providerId, modelKey: model.key, modelId: model.modelId }
-      : null;
+  const registeredIds = includeRegisteredProviders && typeof registry.listProviders === "function"
+    ? registry.listProviders().map((provider) => String(provider.id ?? "").trim().toLowerCase()).filter(Boolean)
+    : [];
+  const orderedProviderIds = [...new Set([...providerIds, ...registeredIds])];
+  return orderedProviderIds.map((providerId) => {
+    const model = models
+      .filter((item) => item.providerId === providerId
+        && TEXT_CAPABILITIES.has(String(item.capability ?? "").trim().toLowerCase())
+        && !UNAVAILABLE_MODEL_STATUSES.has(item.status))
+      .sort((left, right) => capabilityScore(left, taskType) - capabilityScore(right, taskType))[0];
+    return model ? {
+      providerId,
+      modelKey: model.key,
+      modelId: model.modelId,
+      capability: model.capability,
+    } : null;
   }).filter(Boolean);
 }
 
@@ -79,7 +90,7 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
       const safeMode = ["main", "auto", "all"].includes(mode) ? mode : "main";
       const taskType = classifyTask(messages);
       const priorities = safeMode === "main" ? [mainProviderId] : PROVIDER_PRIORITY[taskType];
-      let candidates = candidateModels(registry, priorities);
+      let candidates = candidateModels(registry, priorities, taskType, safeMode !== "main");
       if (safeMode !== "main" && resolveEligibleModels) {
         const eligible = await resolveEligibleModels();
         const eligibleKeys = new Set((Array.isArray(eligible) ? eligible : []).map((item) =>
