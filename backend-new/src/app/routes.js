@@ -14,6 +14,7 @@ import {createGeminiPromptOptimizerExecutor} from "../modules/ai/application/cre
 import {createGeminiTtsRouter} from "../modules/ai/api/createGeminiTtsRouter.js";
 import {createGoogleAIModelRouter} from "../modules/ai/api/createGoogleAIModelRouter.js";
 import {createAIProviderRegistryRouter} from "../modules/ai/api/createAIProviderRegistryRouter.js";
+import {createProviderManagementRouter} from "../modules/provider-management/api/createProviderManagementRouter.js";
 import {createProviderIntelligenceRouter} from "../modules/ai/api/createProviderIntelligenceRouter.js";
 import {createDefaultProviderIntelligenceService} from "../modules/ai/infrastructure/createDefaultProviderIntelligenceService.js";
 import {createAIUtilityService} from "../modules/ai-utilities/application/createAIUtilityService.js";
@@ -66,6 +67,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/admin/prompt-ai",createPromptProviderSetupRouter({authenticate:identityRuntime.authenticate}));
   api.use("/admin/ai-providers",createAIProviderRegistryRouter({authenticate:identityRuntime.authenticate}));
+  api.use("/admin/provider-management",createProviderManagementRouter({authenticate:identityRuntime.authenticate}));
   api.use("/admin/ai-providers/intelligence",createProviderIntelligenceRouter({authenticate:identityRuntime.authenticate,intelligenceService:createDefaultProviderIntelligenceService()}));
 
   // One shared Main AI instance serves both specialized utility systems.

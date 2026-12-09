@@ -16,6 +16,27 @@ export const adminNavigation = [
     ],
   },
   {
+    id: "provider-management", label: "Provider Management", icon: "✧",
+    children: [
+      { id: "provider-management-dashboard", label: "Dashboard", path: "/admin/provider-management", pageTitle: "Provider Management" },
+      { id: "provider-registry-management", label: "Provider Registry", path: "/admin/provider-management/registry", pageTitle: "Provider Registry Management" },
+      { id: "provider-ai-discovery", label: "AI Provider Discovery", path: "/admin/provider-management/discovery", pageTitle: "AI Provider Discovery" },
+      { id: "provider-manual-add", label: "Manual Provider Add", path: "/admin/provider-management/manual-add", pageTitle: "Manual Provider Management" },
+      { id: "provider-categories", label: "Provider Categories", path: "/admin/provider-management/categories", pageTitle: "Provider Categories" },
+      { id: "provider-models", label: "Models Management", path: "/admin/provider-management/models", pageTitle: "Provider Models" },
+      { id: "provider-sdk", label: "SDK Management", path: "/admin/provider-management/sdk", pageTitle: "SDK Management" },
+      { id: "provider-api-config", label: "API Configuration", path: "/admin/provider-management/api-configuration", pageTitle: "API Configuration" },
+      { id: "provider-credentials", label: "Credentials Management", path: "/admin/provider-management/credentials", pageTitle: "Provider Credentials" },
+      { id: "provider-adapters", label: "Adapter Management", path: "/admin/provider-management/adapters", pageTitle: "Provider Adapters" },
+      { id: "provider-setup-management", label: "Setup Management", path: "/admin/provider-management/setup", pageTitle: "Provider Setup" },
+      { id: "provider-testing", label: "Provider Testing", path: "/admin/provider-management/testing", pageTitle: "Provider Testing" },
+      { id: "provider-health", label: "Provider Health", path: "/admin/provider-management/health", pageTitle: "Provider Health" },
+      { id: "provider-versions", label: "Provider Versions", path: "/admin/provider-management/versions", pageTitle: "Provider Versions" },
+      { id: "provider-activation", label: "Activation Management", path: "/admin/provider-management/activation", pageTitle: "Provider Activation" },
+      { id: "provider-audit", label: "Activity & Audit", path: "/admin/provider-management/audit", pageTitle: "Provider Activity & Audit" },
+    ],
+  },
+  {
     id: "ai-management", label: "AI Management", icon: "✳",
     children: [
       { id: "ai-providers", label: "Providers", path: "/admin/ai-providers", pageTitle: "AI Providers" },

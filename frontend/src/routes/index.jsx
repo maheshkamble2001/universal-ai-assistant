@@ -31,6 +31,7 @@ const AuditLogsPage = lazy(() => import("../features/audit-logs"));
 const UserSettingsPage = lazy(() => import("../features/user-settings/pages/UserSettingsPage"));
 const ManagementUtilitiesPage = lazy(() => import("../features/management-utilities/pages/ManagementUtilitiesPage"));
 const ProviderRegistryPage = lazy(() => import("../features/provider-registry/pages/ProviderRegistryPage"));
+const ProviderManagementPage = lazy(() => import("../features/provider-management/pages/ProviderManagementPage"));
 const ProviderVersionDetailsPage = lazy(() => import("../features/provider-registry/pages/ProviderVersionDetailsPage"));
 const DatabaseManagementPage = lazy(() => import("../features/database-management/pages/DatabaseManagementPage"));
 
@@ -61,6 +62,8 @@ export default function AppRoutes() {
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="workspaces" element={<WorkspacesPage />} />
+          <Route path="provider-management" element={<ProviderManagementPage />} />
+          <Route path="provider-management/:moduleId" element={<ProviderManagementPage />} />
           <Route path="ai-providers" element={<ProviderRegistryPage />} />
           <Route path="ai-providers/:providerId/versions/:versionId" element={<ProviderVersionDetailsPage />} />
           <Route path="provider-setups" element={<ProviderSetupsPage />} />
