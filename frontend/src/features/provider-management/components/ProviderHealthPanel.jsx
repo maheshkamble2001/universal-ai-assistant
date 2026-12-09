@@ -42,6 +42,16 @@ export default function ProviderHealthPanel() {
   const selectedProvider = providers.find((provider) => provider.id === providerId);
   const managedModel = managedModels.find((model) => model.providerSlug === providerId && model.modelKey === selectedModel?.key) || null;
 
+  useEffect(() => {
+    let active = true;
+    if (managedModel?.id) {
+      apiRequest("/admin/provider-management/models/" + managedModel.id + "/test-logs?limit=10")
+        .then((response) => { if (active && response?.success && Array.isArray(response.data)) setPersistentHistory(response.data); })
+        .catch(() => {});
+    } else setPersistentHistory([]);
+    return () => { active = false; };
+  }, [managedModel?.id]);
+
   function changeProvider(nextId) {
     setProviderId(nextId);
     const nextModel = models.find((model) => model.providerId === nextId);
@@ -82,7 +92,7 @@ export default function ProviderHealthPanel() {
     {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700">{error}</div>}
     <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
       <label className="space-y-1 text-sm">Provider<select value={providerId} onChange={(event) => changeProvider(event.target.value)} disabled={loading || testing} className={fieldClass}><option value="">Select provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select></label>
-      <label className="space-y-1 text-sm">Model<select value={selectedModel?.key || ""} onChange={(event) => { setModelKey(event.target.value); setResult(null); }} disabled={loading || testing || providerModels.length === 0} className={fieldClass}>{providerModels.map((model) => <option key={model.key} value={model.key}>{model.name} · {model.capability}</option>)}</select></label>
+      <label className="space-y-1 text-sm">Model<select value={selectedModel?.key || ""} onChange={(event) => { setModelKey(event.target.value); setResult(null); setPersistentHistory([]); }} disabled={loading || testing || providerModels.length === 0} className={fieldClass}>{providerModels.map((model) => <option key={model.key} value={model.key}>{model.name} · {model.capability}</option>)}</select></label>
       <div className="flex items-end"><button type="button" onClick={runTest} disabled={loading || testing || !selectedModel} className="w-full rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{testing ? "Testing…" : "Run connection test"}</button></div>
     </div>
     {selectedModel && <div className="grid gap-3 sm:grid-cols-3">
