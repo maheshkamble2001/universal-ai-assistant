@@ -150,6 +150,43 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (!row || row.visibility_scope === "SYSTEM") fail("Only your personal records can be archived.", "CLASSIFICATION_NOT_ARCHIVABLE", 404);
       return repository.updateValue({ row, values: { status: "ARCHIVED", updated_by: actor } });
     },
+    async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto" } = {}) {
+      const actor = requireActor(ownerUserId);
+      if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
+      const key = normalizeKey(typeKey);
+      const type = await repository.findByKey(key);
+      if (!type || type.status !== "ACTIVE") fail("Activate this classification type before generating its data.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
+      const safeCount = Math.min(50, Math.max(1, Number.parseInt(count, 10) || 15));
+      const prompt = [
+        "Generate useful, realistic records for the selected Human Activity Management classification type.",
+        `Classification type: ${type.display_name} ( ${key} ).`,
+        `Purpose: ${cleanText(type.purpose || type.description || "Classify reusable values under this type.", 500)}`,
+        "Return ONLY valid JSON in this exact shape: {\"records\":[{\"name\":\"...\",\"code\":\"optional short code\",\"description\":\"...\"}]}",
+        `Generate exactly ${safeCount} distinct, non-duplicate records.`,
+        "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
+        instruction ? `Additional direction: ${cleanText(instruction, 1200)}` : "",
+      ].filter(Boolean).join("\\n");
+      let response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main" });
+      let parsed = extractJSONCandidate(extractAIText(response));
+      let records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
+      if (!Array.isArray(records) || !records.length) {
+        response = await mainAIService.generate({ message: `Repair this into ONLY valid JSON with shape {"records":[{"name":"...","code":"...","description":"..."}]}. Return no markdown or explanation.\\n\\n${extractAIText(response).slice(0, 10000)}`, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main" });
+        parsed = extractJSONCandidate(extractAIText(response));
+        records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
+      }
+      if (!Array.isArray(records) || !records.length || records.length > 100) fail("Main AI response could not be read as a record list. No records were saved.", "AI_INVALID_CLASSIFICATION_RECORDS", 502);
+      const existing = await repository.listValues({ typeKey: key, ownerUserId: actor, search: "", status: "ALL", limit: 1000, offset: 0 });
+      const known = new Set((existing.rows || []).map((row) => String(row.name || "").trim().toLowerCase()));
+      const saved = []; const skipped = [];
+      for (const candidate of records.slice(0, safeCount)) {
+        const input = { name: cleanText(candidate?.name, 150), code: cleanText(candidate?.code, 80) || null, description: cleanText(candidate?.description, 1000) };
+        const validation = validateClassificationInput(input);
+        if (!validation.valid || known.has(input.name.toLowerCase())) { skipped.push({ name: input.name, reason: validation.valid ? "DUPLICATE" : validation.code }); continue; }
+        const row = await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "AI", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
+        known.add(input.name.toLowerCase()); saved.push(row);
+      }
+      return { typeKey: key, generatedCount: records.length, savedCount: saved.length, skippedCount: skipped.length, records: saved, skipped };
+    },
     async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto" } = {}) {
       const actor = requireActor(ownerUserId);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
