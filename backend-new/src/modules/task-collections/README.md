@@ -72,7 +72,7 @@ Before enabling category/task-type endpoints, apply `src/database/schema/task_co
 
 Tasks are mounted under the authenticated `/task-collections` prefix:
 
-- `GET /:collectionId/tasks` — paginated list; supports `page`, `limit`, `search`, `status`, `priority`, and `categoryId`.
+- `GET /:collectionId/tasks` — paginated list; supports `page`, `limit`, `search`, `status`, `priority`, `categoryId`, and `tagIds` (comma-separated or repeated query values; matches tasks with any selected tag).
 - `POST /:collectionId/tasks` — create a task with a required category and optional task type.
 - `GET /:collectionId/tasks/:taskId` — retrieve a task.
 - `PATCH /:collectionId/tasks/:taskId` — partially update task details, category/type, priority, status, and due date.
