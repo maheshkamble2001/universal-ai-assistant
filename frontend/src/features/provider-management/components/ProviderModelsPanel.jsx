@@ -248,8 +248,19 @@ export default function ProviderModelsPanel() {
         <button type="button" onClick={async () => { setRuntimeMappingLoading(true); try { const response = await apiRequest("/admin/provider-management/models/runtime-mapping"); setRuntimeMapping(response?.success ? response.data : null); } catch { setRuntimeMapping(null); } finally { setRuntimeMappingLoading(false); } }} disabled={runtimeMappingLoading} className="rounded-lg border border-border px-3 py-2 text-xs disabled:opacity-50">{runtimeMappingLoading ? "Checking…" : "Refresh mapping"}</button>
       </div>
       {runtimeMapping ? <>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[["Managed models", runtimeMapping.totals?.total ?? 0], ["Eligible", runtimeMapping.totals?.eligible ?? 0], ["Runtime adapter missing", runtimeMapping.totals?.RUNTIME_ADAPTER_MISSING ?? 0], ["Runtime model missing", runtimeMapping.totals?.RUNTIME_MODEL_MISSING ?? 0]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/40 p-2"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums">{value}</p></div>)}
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          {[["Managed models", runtimeMapping.totals?.total ?? 0], ["Eligible", runtimeMapping.totals?.eligible ?? 0], ["Installed adapters", runtimeMapping.totals?.runtimeAdapters ?? 0], ["Adapters not managed", runtimeMapping.totals?.adaptersWithoutManagedProvider ?? 0], ["Runtime adapter missing", runtimeMapping.totals?.RUNTIME_ADAPTER_MISSING ?? 0], ["Runtime model missing", runtimeMapping.totals?.RUNTIME_MODEL_MISSING ?? 0]].map(([label, value]) => <div key={label} className="rounded-lg bg-muted/40 p-2"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums">{value}</p></div>)}
+        </div>
+        <div className="mt-3">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Installed runtime adapters</p>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {(runtimeMapping.runtimeAdapters || []).map((adapter) => <div key={adapter.id} className="rounded-lg border border-border bg-background p-2">
+              <div className="flex items-center justify-between gap-2"><p className="truncate text-sm font-medium">{adapter.name}</p><span className={adapter.managed ? "text-xs font-semibold text-emerald-700" : "text-xs font-semibold text-amber-700"}>{adapter.managed ? "Managed" : "Not managed"}</span></div>
+              <p className="mt-1 text-xs text-muted-foreground">{adapter.id} · {adapter.modelCount} runtime models · {adapter.configured ? "Credential configured" : "Credential not configured"}</p>
+              {adapter.capabilities?.length > 0 && <p className="mt-1 text-xs text-muted-foreground">{adapter.capabilities.join(" · ")}</p>}
+            </div>)}
+            {!runtimeMapping.runtimeAdapters?.length && <p className="text-xs text-muted-foreground">No runtime adapters are registered.</p>}
+          </div>
         </div>
         <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
           {runtimeMapping.mappings?.map((item) => <div key={item.modelId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2">
