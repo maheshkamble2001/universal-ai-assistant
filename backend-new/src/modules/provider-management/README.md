@@ -86,7 +86,7 @@ Provider activation is controlled by the Master Admin-only endpoint:
 - `PATCH /api/v1/admin/provider-management/models/providers/:providerId/enabled`
 - Body: `{ "enabled": true }` or `{ "enabled": false }`
 
-A model must also be enabled through `PATCH /api/v1/admin/provider-management/models/:modelId/enabled`. Automatic AI routing accepts a provider/model only when the provider is enabled, the model is enabled, and its latest connection test status is `passed`. Newly created provider/model records remain disabled by default. The Main AI's pinned Claude route remains independent of supporting-provider activation.
+A model must also be enabled through `PATCH /api/v1/admin/provider-management/models/:modelId/enabled`. Automatic AI routing accepts a provider/model only when the provider is enabled, the model is enabled, and its latest connection test status is `passed`. The runtime-mapping summary also returns the installed adapter inventory (provider ID/name/category, credential-configured flag, runtime model count, supported capabilities, and whether a managed provider record exists). This makes installed-but-not-yet-managed adapters visible without creating database records or activating providers. Newly created provider/model records remain disabled by default. The Main AI's pinned Claude route remains independent of supporting-provider activation.
 
 
 ### Provider activation audit history
