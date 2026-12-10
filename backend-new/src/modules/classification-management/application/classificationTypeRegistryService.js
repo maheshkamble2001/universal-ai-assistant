@@ -57,8 +57,8 @@ function extractJSONCandidate(text) {
     let depth = 0; let inString = false; let escaped = false;
     for (let index = start; index < cleaned.length; index += 1) {
       const char = cleaned[index];
-      if (inString) { if (escaped) escaped = false; else if (char === "\\") escaped = true; else if (char === '"\') inString = false; continue; }
-      if (char === '"\') { inString = true; continue; }
+      if (inString) { if (escaped) escaped = false; else if (char === "\\") escaped = true; else if (char.charCodeAt(0) === 34) inString = false; continue; }
+      if (char.charCodeAt(0) === 34) { inString = true; continue; }
       if (char === opening) depth += 1;
       if (char === closing && --depth === 0) { try { return JSON.parse(cleaned.slice(start, index + 1)); } catch { break; } }
     }
@@ -169,7 +169,13 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       try { generated = parseGeneratedTypes(aiResponse); }
       catch (firstError) {
         if (firstError.code !== "AI_INVALID_CLASSIFICATION_JSON") throw firstError;
-        const repairMessage = "Your previous response was not valid JSON. Repair it and return ONLY valid JSON.\\n\\nRequired output: {\"types\":[{\"display_name\":\"Example\",\"type_key\":\"example\",\"description\":\"...\",\"dimension_name\":\"Work Context\",\"dimension_key\":\"WORK_CONTEXT\",\"purpose\":\"...\",\"parent_type_key\":null,\"value_model\":\"ENTITY\",\"supports_hierarchy\":false,\"supports_relationships\":true}]}\\n\\nDo not add markdown, comments, or explanation. Return only complete type definitions.\\n\\nPrevious response to repair:\\n\\n__MALFORMED_RESPONSE__";
+        const repairMessage = [
+          "Your previous response was not valid JSON. Repair it and return ONLY valid JSON.",
+          'Required shape: {"types":[{"display_name":"Example","type_key":"example","description":"...","dimension_name":"Work Context","dimension_key":"WORK_CONTEXT","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":false,"supports_relationships":true}]}',
+          "Do not add markdown, comments, or explanation. Return only complete type definitions.",
+          "Previous response to repair:",
+          extractAIText(aiResponse).slice(0, 12000),
+        ].join("\\n\\n");
         aiResponse = await mainAIService.generate({ message: repairMessage, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" });
         generated = parseGeneratedTypes(aiResponse);
       }
