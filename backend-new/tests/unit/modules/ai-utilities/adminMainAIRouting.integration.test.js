@@ -1,0 +1,114 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAIOrchestrator } from "../../../../src/modules/ai/application/createAIOrchestrator.js";
+import { createMainAIService } from "../../../../src/modules/ai/application/createMainAIService.js";
+import { createMainAITaskExecutor } from "../../../../src/modules/ai-utilities/application/createMainAITaskExecutor.js";
+import { createAIUtilityService } from "../../../../src/modules/ai-utilities/application/createAIUtilityService.js";
+import { AI_UTILITY_SCOPES } from "../../../../src/modules/ai-utilities/domain/utilityCatalog.js";
+
+function createAdminUtility(registry, resolveEligibleModels) {
+  const orchestrator = createAIOrchestrator({ registry, resolveEligibleModels });
+  const mainAIService = createMainAIService({ env: {}, orchestrator });
+  const taskExecutor = createMainAITaskExecutor({ mainAIService });
+  return createAIUtilityService({ taskExecutor });
+}
+
+const admin = { userId: 1, roleId: 1, isMasterAdmin: true };
+
+test("Admin AI Utility auto mode reaches runtime and falls back after provider failure", async () => {
+  const calls = [];
+  const registry = {
+    listModels: () => [
+      { providerId: "deepseek", key: "deepseek-chat", modelId: "deepseek-chat", capability: "coding", status: "CATALOGUED" },
+      { providerId: "anthropic", key: "claude-haiku", modelId: "claude-haiku", capability: "chat-completion", status: "CATALOGUED" },
+    ],
+    executeModel: async (providerId, modelKey) => {
+      calls.push({ providerId, modelKey });
+      if (providerId === "deepseek") throw Object.assign(new Error("quota exceeded"), { status: 429 });
+      return { providerId, provider: "Anthropic", model: modelKey, reply: "Fallback answer", usage: null };
+    },
+  };
+  const utility = createAdminUtility(registry, async () => [
+    { providerId: "deepseek", modelKey: "deepseek-chat" },
+    { providerId: "anthropic", modelKey: "claude-haiku" },
+  ]);
+  const result = await utility.execute({
+    scope: AI_UTILITY_SCOPES.ADMIN,
+    utilityKey: "project-analysis",
+    actor: admin,
+    input: "Debug this JavaScript function and explain the fix.",
+    responseLanguage: "en",
+    mode: "auto",
+  });
+  assert.deepEqual(calls.map((call) => call.providerId), ["deepseek", "anthropic"]);
+  assert.equal(result.result.reply, "Fallback answer");
+  assert.equal(result.result.routing.mode, "auto");
+  assert.equal(result.result.routing.selectedProvider, "anthropic");
+  assert.equal(result.result.routing.fallbackUsed, true);
+  assert.equal(result.result.routing.failures[0].code, "RATE_LIMITED");
+});
+
+test("Admin AI Utility all mode fans out to eligible models and synthesizes via Main AI", async () => {
+  const calls = [];
+  const registry = {
+    listModels: () => [
+      { providerId: "anthropic", key: "claude-haiku", modelId: "claude-haiku", capability: "chat-completion", status: "CATALOGUED" },
+      { providerId: "groq", key: "gpt-oss", modelId: "openai/gpt-oss", capability: "chat-completion", status: "CATALOGUED" },
+      { providerId: "openai", key: "gpt-mini", modelId: "gpt-mini", capability: "chat-completion", status: "CATALOGUED" },
+    ],
+    executeModel: async (providerId, modelKey, input) => {
+      calls.push({ providerId, messageCount: input.messages.length });
+      if (providerId === "anthropic" && input.messages.length > 2) {
+        return { providerId, provider: "Anthropic", model: modelKey, reply: "Synthesized admin answer", usage: null };
+      }
+      return { providerId, provider: providerId, model: modelKey, reply: `Answer from ${providerId}`, usage: null };
+    },
+  };
+  const utility = createAdminUtility(registry, async () => [
+    { providerId: "anthropic", modelKey: "claude-haiku" },
+    { providerId: "groq", modelKey: "gpt-oss" },
+  ]);
+  const result = await utility.execute({
+    scope: AI_UTILITY_SCOPES.ADMIN,
+    utilityKey: "project-analysis",
+    actor: admin,
+    input: "Analyze the architecture and compare the design trade-offs.",
+    responseLanguage: "en",
+    mode: "all",
+  });
+  assert.deepEqual(calls.map((call) => call.providerId), ["anthropic", "groq", "anthropic"]);
+  assert.equal(result.result.reply, "Synthesized admin answer");
+  assert.equal(result.result.routing.mode, "all");
+  assert.equal(result.result.routing.aggregation, "main-ai-synthesis");
+  assert.deepEqual(result.result.routing.providersUsed.map((item) => item.providerId), ["anthropic", "groq"]);
+});
+
+test("Admin AI Utility main mode remains pinned to Main AI without consulting auto eligibility", async () => {
+  const calls = [];
+  let eligibilityCalls = 0;
+  const registry = {
+    listModels: () => [
+      { providerId: "anthropic", key: "claude-haiku", modelId: "claude-haiku", capability: "chat-completion", status: "CATALOGUED" },
+      { providerId: "groq", key: "gpt-oss", modelId: "openai/gpt-oss", capability: "chat-completion", status: "CATALOGUED" },
+    ],
+    executeModel: async (providerId, modelKey) => {
+      calls.push({ providerId, modelKey });
+      return { providerId, model: modelKey, reply: "Main answer" };
+    },
+  };
+  const utility = createAdminUtility(registry, async () => {
+    eligibilityCalls += 1;
+    return [{ providerId: "groq", modelKey: "gpt-oss" }];
+  });
+  const result = await utility.execute({
+    scope: AI_UTILITY_SCOPES.ADMIN,
+    utilityKey: "project-analysis",
+    actor: admin,
+    input: "Review this project.",
+    responseLanguage: "en",
+    mode: "main",
+  });
+  assert.deepEqual(calls, [{ providerId: "anthropic", modelKey: "claude-haiku" }]);
+  assert.equal(eligibilityCalls, 0);
+  assert.equal(result.result.routing.mode, "main");
+});
