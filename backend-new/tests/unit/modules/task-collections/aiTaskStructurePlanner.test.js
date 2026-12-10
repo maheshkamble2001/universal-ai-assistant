@@ -57,9 +57,9 @@ function setup({ settings = { enabled: true, actions: { generateStructure: true 
   return { planner, calls };
 }
 
-test("generates collection, categories, task types and tasks with authenticated owner and AI source", async () => {
+test("auto-generates a useful collection when no specific instruction is supplied", async () => {
   const { planner, calls } = setup();
-  const result = await planner.generate({ instruction: "Create a development workspace", actor: { userId: 8 } });
+  const result = await planner.generate({ actor: { userId: 8 } });
   assert.equal(result.executed, true);
   assert.equal(result.collection.id, 44);
   assert.equal(result.categoriesCreatedOrReused, 1);
