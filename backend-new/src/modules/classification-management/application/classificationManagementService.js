@@ -30,9 +30,15 @@ function normalizeGeneratedManagement(item, expected, actorId) {
   if (definition.length < 40 || purpose.length < 20 || aiInstructions.length < 80) {
     fail(`AI generated incomplete details for ${expected.display_name}.`, "AI_CLASSIFICATION_MANAGEMENT_INCOMPLETE", 502);
   }
-  if (!validObject(item.scope) || !Array.isArray(item.attributes) || item.attributes.length < 2 ||
-      !Array.isArray(item.relationships) || !validObject(item.generation_rules) ||
-      !validObject(item.validation_rules)) {
+  if (!validObject(item.scope) ||
+      !Array.isArray(item.scope.in_scope) || item.scope.in_scope.length < 1 ||
+      !Array.isArray(item.scope.out_of_scope) || item.scope.out_of_scope.length < 1 ||
+      !Array.isArray(item.attributes) || item.attributes.length < 3 ||
+      !item.attributes.every(validObject) ||
+      !Array.isArray(item.relationships) || item.relationships.length < 1 ||
+      !item.relationships.every(validObject) ||
+      !validObject(item.generation_rules) || Object.keys(item.generation_rules).length < 1 ||
+      !validObject(item.validation_rules) || Object.keys(item.validation_rules).length < 1) {
     fail(`AI generated invalid metadata for ${expected.display_name}.`, "AI_CLASSIFICATION_MANAGEMENT_METADATA_INVALID", 502);
   }
   return {
