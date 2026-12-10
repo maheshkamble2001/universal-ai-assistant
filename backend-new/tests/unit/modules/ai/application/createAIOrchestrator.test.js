@@ -241,3 +241,35 @@ test("all mode fails closed when the managed activation policy returns no models
     error.code === "AI_NO_ELIGIBLE_PROVIDER" && error.statusCode === 503);
   assert.equal(calls, 0);
 });
+
+
+test("auto mode times out a stalled provider and safely falls back to the next eligible provider", async () => {
+  const calls = [];
+  const orchestrator = createAIOrchestrator({
+    timeoutMs: 15,
+    registry: createRegistry(async (providerId, modelKey, input) => {
+      calls.push(providerId);
+      if (providerId === "deepseek") {
+        return new Promise((resolve, reject) => {
+          input.signal.addEventListener("abort", () => {
+            reject(Object.assign(new Error("request aborted after timeout"), { name: "AbortError" }));
+          }, { once: true });
+        });
+      }
+      return { providerId, model: modelKey, reply: "Recovered after timeout" };
+    }),
+    resolveEligibleModels: async () => [
+      { providerId: "deepseek", modelKey: "deepseek-chat" },
+      { providerId: "anthropic", modelKey: "claude-haiku-5-5" },
+    ],
+  });
+  const result = await orchestrator.execute({
+    messages: [{ role: "user", content: "Debug this JavaScript function." }],
+    mode: "auto",
+  });
+  assert.deepEqual(calls, ["deepseek", "anthropic"]);
+  assert.equal(result.reply, "Recovered after timeout");
+  assert.equal(result.routing.fallbackUsed, true);
+  assert.equal(result.routing.failures[0].providerId, "deepseek");
+  assert.equal(result.routing.failures[0].code, "AI_PROVIDER_TIMEOUT");
+});
