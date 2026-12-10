@@ -2,12 +2,14 @@ import { Router } from "express";
 import { createMasterAdminMiddleware } from "../../authorization/api/createMasterAdminMiddleware.js";
 import { createManagedAIModelsController } from "./createManagedAIModelsController.js";
 import { createProviderCredentialController } from "./createProviderCredentialController.js";
+import { createProviderReportingCredentialController } from "./createProviderReportingCredentialController.js";
 
 export function createManagedAIModelsRouter({ authenticate, models, encryptionKey = null, auditLogger = null, auditModel = null, getHealthExecutionStatus = null, usageTelemetry = null, runtimeMapping = null, quotaService = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router();
   const controller = createManagedAIModelsController({ models, auditLogger, auditModel, getHealthExecutionStatus, usageTelemetry, runtimeMapping, quotaService });
   const credentials = createProviderCredentialController({ models, encryptionKey, auditLogger });
+  const reportingCredentials = createProviderReportingCredentialController({ model: models.AIProviderReportingCredential, encryptionKey, auditLogger });
   router.use(authenticate, createMasterAdminMiddleware());
   router.get("/health-summary", controller.getHealthSummary);
   router.get("/runtime-mapping", controller.getRuntimeMappingSummary);
@@ -21,6 +23,9 @@ export function createManagedAIModelsRouter({ authenticate, models, encryptionKe
   router.get("/providers/:providerId/credentials", credentials.getStatus);
   router.put("/providers/:providerId/credentials", credentials.save);
   router.delete("/providers/:providerId/credentials", credentials.clear);
+  router.get("/reporting-credentials/:providerSlug", reportingCredentials.getStatus);
+  router.put("/reporting-credentials/:providerSlug", reportingCredentials.save);
+  router.delete("/reporting-credentials/:providerSlug", reportingCredentials.clear);
   router.get("/", controller.listModels);
   router.post("/", controller.createModel);
   router.patch("/:modelId", controller.updateModel);
