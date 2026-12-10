@@ -30,3 +30,26 @@ test("returns safe provider failure details", async () => {
   assert.equal(res.body.code, "AI_PROVIDER_ACCESS_DENIED");
   assert.equal(res.body.requestId, "req-2");
 });
+
+
+test("forwards Main AI routing mode, output token budget, and thinking level", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { received = input; return { providerId: "deepseek", reply: "Routed response" }; },
+    },
+  });
+  const res = responseRecorder();
+  await controller.chat({ body: {
+    message: "Debug this code",
+    responseLanguage: "en",
+    mode: "auto",
+    maxOutputTokens: 900,
+    thinkingLevel: "high",
+  } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(received.mode, "auto");
+  assert.equal(received.maxOutputTokens, 900);
+  assert.equal(received.thinkingLevel, "high");
+});
