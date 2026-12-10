@@ -1,3 +1,4 @@
+import { Router } from "express";
 import { registerTaskCollectionModels } from "./registerTaskCollectionModels.js";
 import { createSequelizeTaskCollectionRepository } from "./sequelizeTaskCollectionRepository.js";
 import { createTaskCollectionService } from "../application/taskCollectionService.js";
@@ -16,10 +17,15 @@ export function createTaskCollectionRuntime({ supabase, authenticate } = {}) {
   const service = createTaskCollectionService({ repository });
   const taxonomyRepository = createSequelizeTaskTaxonomyRepository(models);
   const taxonomyService = createTaskTaxonomyService({ repository: taxonomyRepository });
-  const router = createTaskCollectionRouter({ authenticate, service });
-  const taxonomyRouter = createTaskTaxonomyRouter({ authenticate, service: taxonomyService });
   const taskRepository = createSequelizeTaskRepository(models);
   const taskService = createTaskService({ repository: taskRepository });
-  const taskRouter = createTaskRouter({ authenticate, service: taskService });
-  return Object.freeze({ models, repository, service, taxonomyRepository, taxonomyService, taskRepository, taskService, router, taxonomyRouter, taskRouter });
+
+  // Authenticate once at the module boundary; nested routers only define routes.
+  const router = Router();
+  router.use(authenticate);
+  router.use(createTaskCollectionRouter({ service }));
+  router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
+  router.use(createTaskRouter({ service: taskService }));
+
+  return Object.freeze({ models, repository, service, taxonomyRepository, taxonomyService, taskRepository, taskService, router });
 }
