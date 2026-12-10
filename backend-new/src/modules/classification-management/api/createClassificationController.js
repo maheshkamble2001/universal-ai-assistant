@@ -16,6 +16,27 @@ export function createClassificationController({ service } = {}) {
   const ownerUserId = (req) => req.auth?.userId;
 
   return Object.freeze({
+    async listCandidates(req, res) {
+      try {
+        const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+        const result = await service.listCandidates({
+          ownerUserId: ownerUserId(req), page, limit, search: req.query.search,
+          kind: req.query.kind, status: req.query.status || "PENDING", dimension: req.query.dimension,
+        });
+        return res.status(200).json({ success: true, data: result.rows, pagination: { page, limit, totalRecords: result.count, totalPages: Math.ceil(result.count / limit) } });
+      } catch (error) { return respondError(res, error); }
+    },
+    async createCandidate(req, res) {
+      try {
+        return res.status(201).json({ success: true, message: "Candidate added for review.", data: await service.createCandidate({ ownerUserId: ownerUserId(req), input: req.body || {} }) });
+      } catch (error) { return respondError(res, error); }
+    },
+    async reviewCandidate(req, res) {
+      try {
+        return res.status(200).json({ success: true, message: "Candidate review saved.", data: await service.reviewCandidate({ ownerUserId: ownerUserId(req), id: req.params.id, input: req.body || {} }) });
+      } catch (error) { return respondError(res, error); }
+    },
     async list(req, res) {
       try {
         const type = resolveType(req);
