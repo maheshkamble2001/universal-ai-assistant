@@ -12,8 +12,8 @@ async function runDatabaseOperation(operation) {
   }
 }
 
-export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task } = {}) {
-  if (!TaskCollection || !TaskCategory || !TaskType || !Task) throw new TypeError("Task collection, taxonomy and task models are required.");
+export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment } = {}) {
+  if (!TaskCollection || !TaskCategory || !TaskType || !Task || !TaskTag || !TaskTagAssignment) throw new TypeError("Task collection, taxonomy, task and tag assignment models are required.");
   return Object.freeze({
     async findOwnedCollection({ collectionId, ownerUserId }) {
       return runDatabaseOperation(async () => {
@@ -33,12 +33,24 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         return row ? plain(row) : null;
       });
     },
-    async listOwned({ collectionId, ownerUserId, limit, offset, search = "", status = "ALL", priority = "ALL", categoryId = null }) {
+    async findActiveTags({ collectionId, tagIds }) {
+      return runDatabaseOperation(async () => {
+        const rows = await TaskTag.findAll({ where: { collection_id: collectionId, id: { [Op.in]: tagIds }, archived_at: null }, attributes: ["id"] });
+        return rows.map(row => Number(plain(row).id));
+      });
+    },
+    async listOwned({ collectionId, ownerUserId, limit, offset, search = "", status = "ALL", priority = "ALL", categoryId = null, tagIds = [] }) {
       return runDatabaseOperation(async () => {
         const where = { collection_id: collectionId, owner_user_id: ownerUserId, archived_at: null };
         if (status !== "ALL") where.status = status;
         if (priority !== "ALL") where.priority = priority;
         if (categoryId) where.category_id = categoryId;
+        if (tagIds.length) {
+          const assignments = await TaskTagAssignment.findAll({ where: { collection_id: collectionId, tag_id: { [Op.in]: tagIds } }, attributes: ["task_id"], group: ["task_id"] });
+          const taskIds = assignments.map(row => Number(plain(row).task_id));
+          if (!taskIds.length) return { count: 0, rows: [] };
+          where.id = { [Op.in]: taskIds };
+        }
         if (search) where[Op.or] = [{ title: { [Op.iLike]: `%${search}%` } }, { description: { [Op.iLike]: `%${search}%` } }];
         const result = await Task.findAndCountAll({ where, order: [["updated_at", "DESC"], ["id", "DESC"]], limit, offset });
         return { count: Number(result.count), rows: result.rows.map(plain) };
