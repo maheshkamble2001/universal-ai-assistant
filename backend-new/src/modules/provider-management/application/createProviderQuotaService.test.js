@@ -49,7 +49,7 @@ test("distinguishes unsupported and permission-scoped providers", async () => {
   ] });
   const result = await service.getSummary();
   assert.deepEqual(result.providers.map((item) => item.status), [
-    "ADMIN_CREDENTIAL_REQUIRED", "ADMIN_CREDENTIAL_REQUIRED", "RATE_LIMIT_HEADERS_ONLY", "NOT_SUPPORTED", "NOT_SUPPORTED",
+    "ADMIN_CREDENTIAL_NOT_CONFIGURED", "ADMIN_CREDENTIAL_NOT_CONFIGURED", "RATE_LIMIT_HEADERS_ONLY", "NOT_SUPPORTED", "NOT_SUPPORTED",
   ]);
 });
 
