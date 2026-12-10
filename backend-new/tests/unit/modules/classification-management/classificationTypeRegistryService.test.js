@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createClassificationTypeRegistryService } from "../../../../src/modules/classification-management/application/classificationTypeRegistryService.js";
+
+function repositoryMock() {
+  const rows = [];
+  const values = [];
+  return {
+    rows, values,
+    list: async () => ({ count: rows.length, rows }),
+    findByKey: async (key) => rows.find((row) => row.type_key === key) || null,
+    findById: async (id) => rows.find((row) => String(row.id) === String(id)) || null,
+    create: async (input) => { const row = { id: rows.length + 1, ...input }; rows.push(row); return row; },
+    update: async (row, input) => Object.assign(row, input),
+    listValues: async ({ typeKey }) => ({ count: values.filter((row) => row.type_key === typeKey).length, rows: values.filter((row) => row.type_key === typeKey) }),
+    findValue: async ({ typeKey, id }) => values.find((row) => row.type_key === typeKey && String(row.id) === String(id)) || null,
+    findParentValue: async ({ typeKey, id }) => values.find((row) => row.type_key === typeKey && String(row.id) === String(id)) || null,
+    createValue: async ({ typeKey, values: input }) => { const row = { id: values.length + 1, type_key: typeKey, ...input }; values.push(row); return row; },
+    updateValue: async ({ row, values: input }) => Object.assign(row, input),
+  };
+}
+
+test("AI generation saves valid classification type definitions as drafts", async () => {
+  const repository = repositoryMock();
+  const mainAIService = { generate: async () => ({ reply: JSON.stringify({ types: [
+    { display_name: "Knowledge Domain", type_key: "knowledge_domain", description: "A domain of knowledge.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", purpose: "Classify knowledge domains." },
+    { display_name: "Competency", type_key: "competency", description: "A capability.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", purpose: "Classify competencies." },
+  ] }) }) };
+  const service = createClassificationTypeRegistryService({ repository, mainAIService });
+  const result = await service.generate({ ownerUserId: 1, count: 2 });
+  assert.equal(result.generatedCount, 2);
+  assert.equal(result.savedCount, 2);
+  assert.equal(repository.rows[0].status, "DRAFT");
+  assert.equal(repository.rows[0].source, "AI");
+  assert.equal(repository.rows[0].visibility_scope, "SYSTEM");
+});
+
+test("AI generation skips existing type keys and does not overwrite registry rows", async () => {
+  const repository = repositoryMock();
+  repository.rows.push({ id: 1, type_key: "skill", status: "ACTIVE" });
+  const mainAIService = { generate: async () => ({ reply: JSON.stringify({ types: [
+    { display_name: "Skill", type_key: "skill", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
+    { display_name: "Certification", type_key: "certification", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
+  ] }) }) };
+  const service = createClassificationTypeRegistryService({ repository, mainAIService });
+  const result = await service.generate({ ownerUserId: 1 });
+  assert.equal(result.savedCount, 1);
+  assert.equal(result.skippedCount, 1);
+  assert.equal(repository.rows[0].status, "ACTIVE");
+});
+
+test("malformed AI JSON fails without saving any type", async () => {
+  const repository = repositoryMock();
+  const service = createClassificationTypeRegistryService({ repository, mainAIService: { generate: async () => ({ reply: "not json" }) } });
+  await assert.rejects(() => service.generate({ ownerUserId: 1 }), { code: "AI_INVALID_CLASSIFICATION_JSON", statusCode: 502 });
+  assert.equal(repository.rows.length, 0);
+});
+
+test("registry-driven value creation requires an active registered type", async () => {
+  const repository = repositoryMock();
+  const service = createClassificationTypeRegistryService({ repository });
+  await assert.rejects(() => service.createValue({ ownerUserId: 4, typeKey: "not_registered", input: { name: "Example" } }), { code: "CLASSIFICATION_TYPE_NOT_FOUND", statusCode: 404 });
+  await service.create({ ownerUserId: 1, input: { display_name: "Work Mode", type_key: "work_mode", dimension_name: "Work Context", dimension_key: "WORK_CONTEXT", status: "ACTIVE" } });
+  const created = await service.createValue({ ownerUserId: 4, typeKey: "work_mode", input: { name: "Remote" } });
+  assert.equal(created.type_key, "work_mode");
+  assert.equal(created.owner_user_id, 4);
+  assert.equal(created.source, "MANUAL");
+});
