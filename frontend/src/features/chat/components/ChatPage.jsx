@@ -580,6 +580,7 @@ export default function ChatPage() {
               <option value="chat">Normal Chat</option>
               <option value="structure">Generate Collection</option>
             </select>
+            {chatMode === "structure" && <p className="mt-1 text-xs text-gray-500">Uses Main AI and your saved autonomy permissions.</p>}
           </div>
 
           <div className="min-w-0 flex-1 sm:max-w-sm">
