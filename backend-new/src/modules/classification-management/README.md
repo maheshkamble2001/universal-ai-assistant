@@ -51,6 +51,10 @@ Potential classification concepts are collected separately from approved type de
 - Seed entries use `source = SYSTEM` and `review_status = PENDING`; rerunning the schema script does not add duplicate candidate keys/kinds.
 - The catalogue deliberately includes attributes, context dimensions and relationships alongside possible types so they can be filtered and reviewed rather than blindly promoted.
 - To load the new candidate catalogue in an existing database, rerun `src/database/schema/classification_type_registry.sql` in the Supabase SQL Editor. The statements use `IF NOT EXISTS` and an idempotent seed check.
+- `GET /classifications/type-candidates/:id/overlaps?limit=20` — compare one candidate with the current review pool and return possible duplicates, overlaps and related concepts.
+- Detection is deterministic and rule-based: normalized names/keys, text similarity, shared description terms, candidate kind, proposed dimension, and a small curated concept map (for example Profession/Occupation).
+- Detection is advisory only. It does not change candidate review status, merge records, or promote candidates. It reports the method and number of candidates scanned; the comparison pool is capped at 2,000 records.
+- This is not semantic AI analysis; future AI-assisted discovery can add a separate reviewable signal without replacing manual review.
 
 ## User + AI data rules
 
