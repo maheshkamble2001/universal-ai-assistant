@@ -103,7 +103,7 @@ function inspectRuntimeAdapter(providerSlug, runtimeRegistry) {
 function safeProvider(row, runtimeRegistry = null) {
   const value = row?.toJSON ? row.toJSON() : row;
   return {
-    id: value.id, slug: value.slug, name: value.name, company: value.company,
+    id: value.id, slug: value.slug, legacy_provider_id: value.legacy_provider_id ?? null, name: value.name, company: value.company,
     provider_type: value.provider_type, description: value.description,
     website_url: value.website_url, documentation_url: value.documentation_url,
     lifecycle_status: value.lifecycle_status, source_verification_status: value.source_verification_status,
