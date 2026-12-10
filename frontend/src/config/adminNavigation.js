@@ -209,6 +209,17 @@ export const adminNavigation = [
     ],
   },
   {
+    id: "human-activity-management", label: "Human Activity Management", icon: "◉",
+    children: [
+      { id: "human-activity-collections", label: "Collections", path: "/admin/human-activity", pageTitle: "Human Activity Management" },
+      planned("human-activity-categories", "Categories"),
+      planned("human-activity-variations", "Variations"),
+      planned("human-activity-schedule", "Schedule & Context"),
+      planned("human-activity-history", "Actual Activity History"),
+      planned("human-activity-ai", "AI Suggestions"),
+    ],
+  },
+  {
     id: "workflow-automation", label: "Workflow & Automation Management", icon: "⇄",
     children: [
       planned("workflow-builder", "Workflow Builder"),
