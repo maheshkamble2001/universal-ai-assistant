@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createAITaskActionExecutor } from "../../../../src/modules/task-collections/application/createAITaskActionExecutor.js";
 
-function setup({ settings = { enabled: true, actions: { create: true, update: true, delete: true } }, permission = true } = {}) {
+function setup({ settings = { enabled: true, actions: { create: true, update: true, delete: true } } } = {}) {
   const calls = [];
   const audits = [];
   const taskService = {
@@ -12,7 +12,6 @@ function setup({ settings = { enabled: true, actions: { create: true, update: tr
   };
   const executor = createAITaskActionExecutor({
     taskService,
-    authorizationService: { async hasPermission(_actor, key) { calls.push(["permission", key]); return permission; } },
     autonomySettingsRepository: { async getForUser(userId) { calls.push(["settings", userId]); return settings; } },
     auditRepository: { async record(event) { audits.push(event); } },
   });
@@ -60,13 +59,11 @@ test("disabled autonomy blocks execution before task mutation", async () => {
   assert.equal(calls.some(([name]) => name === "create"), false);
 });
 
-test("missing RBAC permission blocks execution", async () => {
-  const { executor, calls } = setup({ permission: false });
-  await assert.rejects(
-    executor.execute({ action: "DELETE", actor: { userId: 7 }, collectionId: 9, taskId: 101 }),
-    error => error.code === "AI_TASK_PERMISSION_DENIED",
-  );
-  assert.equal(calls.some(([name]) => name === "archive"), false);
+test("autonomy settings allow the action without a separate management RBAC permission", async () => {
+  const { executor, calls } = setup();
+  const result = await executor.execute({ action: "DELETE", actor: { userId: 7 }, collectionId: 9, taskId: 101 });
+  assert.equal(result.executed, true);
+  assert.equal(calls.some(([name]) => name === "archive"), true);
 });
 
 test("audit intent must be written before task mutation", async () => {
@@ -76,7 +73,6 @@ test("audit intent must be written before task mutation", async () => {
       async create() { calls.push("mutated"); return { id: 1 }; },
       async update() { return {}; }, async archive() { return {}; },
     },
-    authorizationService: { async hasPermission() { return true; } },
     autonomySettingsRepository: { async getForUser() { return { enabled: true, actions: { create: true } }; } },
     auditRepository: { async record(event) { calls.push(event.outcome); if (event.outcome === "ATTEMPTED") throw new Error("audit unavailable"); } },
   });
