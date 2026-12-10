@@ -46,14 +46,16 @@ export default function HumanActivityManagementPage() {
 
       const data = result.data || {};
       if (data.needsClarification) {
-        setNotice(data.question || "Main AI needs more details before it can create the collection.");
+        setNotice(data.question || "Main AI needs more details before it can create collections.");
         return;
       }
 
       const createdCount = Array.isArray(data.created) ? data.created.length : 0;
       const skippedCount = Array.isArray(data.skipped) ? data.skipped.length : 0;
       const failedCount = Array.isArray(data.failed) ? data.failed.length : 0;
-      setNotice(`AI generated ${createdCount} collection(s) in one request.${skippedCount ? ` Skipped ${skippedCount} duplicate(s).` : ""}${failedCount ? ` Failed: ${failedCount}.` : ""} Open any collection to generate its internal details separately.`);
+      const duplicateMessage = skippedCount > 0 ? ` Skipped ${skippedCount} duplicate(s).` : "";
+      const failureMessage = failedCount > 0 ? ` Failed: ${failedCount}.` : "";
+      setNotice(`AI generated ${createdCount} collection(s) in one request.${duplicateMessage}${failureMessage} Open any collection to generate its internal details separately.`);
       setAiInstruction("");
       setShowAIGenerator(false);
       await loadCollections();
