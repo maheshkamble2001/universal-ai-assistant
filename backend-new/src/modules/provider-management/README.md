@@ -57,13 +57,13 @@ Before enabling this feature, apply `src/modules/provider-management/migrations/
 The Master Admin-only endpoint `GET /api/v1/admin/provider-management/models/quota-summary` reports provider-owned account data where a documented reporting interface exists:
 
 - DeepSeek: live account balance from its balance endpoint, using the managed encrypted inference credential.
-- OpenAI: seven-day organization cost totals using `OPENAI_ADMIN_API_KEY`.
-- Anthropic: seven-day organization message-token usage using `ANTHROPIC_ADMIN_API_KEY`.
+- OpenAI: organization cost totals using the separate encrypted reporting credential (or `OPENAI_ADMIN_API_KEY` fallback).
+- Anthropic: organization message-token usage using the separate encrypted reporting credential (or `ANTHROPIC_ADMIN_API_KEY` fallback).
 - Groq: latest request/token rate-limit counters captured from real inference response headers and retained in Redis.
 - Gemini: reports that Google Cloud Monitoring/quota access is required; an API key alone is not treated as account quota access.
 - NVIDIA NIM and unregistered custom providers: explicitly reported as unsupported rather than estimated.
 
-OpenAI and Anthropic reporting keys are separate from inference keys and are never used to execute model requests. Keep them server-side only, grant the minimum organization reporting permissions, and do not add them to frontend environment variables. If absent, the API reports `ADMIN_CREDENTIAL_NOT_CONFIGURED`; it does not silently reuse an inference key. The quota panel distinguishes reported account costs/usage from local request telemetry, which is not a billing estimate.
+OpenAI and Anthropic reporting keys are separate from inference keys and are never used to execute model requests. Keep them server-side only, grant the minimum organization reporting permissions, and do not add them to frontend environment variables. If absent, the API reports `ADMIN_CREDENTIAL_NOT_CONFIGURED`; it does not silently reuse an inference key. The quota endpoint accepts `?days=7`, `?days=14`, or `?days=30` (values are clamped to 1–30 days). The Provider Health panel exposes these reporting windows. OpenAI and Anthropic reports follow provider pagination cursors, aggregate all returned pages, and enforce a bounded page limit; if the cap is reached while more pages remain, the response marks `paginationIncomplete`. The response includes `reportPeriod`, `periodDays`, and page metadata. The quota panel distinguishes reported account costs/usage from local request telemetry, which is not a billing estimate.
 
 ## Safety
 
