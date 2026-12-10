@@ -27,7 +27,6 @@ export default function ChatPage() {
   const [profiles, setProfiles] = useState([]);
   const [profilesLoading, setProfilesLoading] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState("");
-  const [chatMode, setChatMode] = useState("chat");
   const [responseLanguage, setResponseLanguage] = useState("auto");
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("");
@@ -186,7 +185,6 @@ export default function ChatPage() {
       const savedProfileId = conversation.profile_id;
 
       setConversationId(conversation.id);
-      setChatMode("chat");
 
       // Restore the AI Profile saved with this conversation.
       if (savedProfileId === null || savedProfileId === undefined) {
@@ -270,7 +268,6 @@ export default function ChatPage() {
     if (loading) return;
 
     setConversationId(null);
-    setChatMode("chat");
     setMessages([initialMessage]);
     setInput("");
     setError("");
@@ -329,16 +326,9 @@ export default function ChatPage() {
     event.preventDefault();
 
     const message = input.trim();
-
     if (!message || loading) return;
 
     const token = getToken();
-
-    if (chatMode === "structure" && !token) {
-      setError("Please log in to generate and save a collection structure.");
-      return;
-    }
-
     if (selectedProfileId && !token) {
       setError("Please log in to use an AI Profile.");
       return;
@@ -346,85 +336,52 @@ export default function ChatPage() {
 
     setInput("");
     setError("");
-    setMessages((previous) => [
-      ...previous,
-      { role: "user", content: message },
-    ]);
+    setMessages((previous) => [...previous, { role: "user", content: message }]);
     setLoading(true);
 
     try {
-      if (chatMode === "structure") {
-        const result = await secureApiRequest("/task-collections/ai-structures/generate", {
-          method: "POST",
-          token,
-          body: { instruction: message },
-        });
-        if (result?.success !== true) {
-          throw new Error(result?.message || "Unable to generate the collection structure.");
-        }
+      let activeConversationId = conversationId;
 
-        const data = result.data || {};
-        const reply = data.needsClarification
-          ? `I need one clarification before creating the collection: ${data.question}`
-          : `Collection created: ${data.collection?.name || "New collection"}\nCategories: ${data.categoriesCreatedOrReused ?? 0}\nVariations: ${data.taskTypesCreatedOrReused ?? 0}\nTasks: ${data.tasksCreated ?? 0}\n\nYou can open Human Activity Management to view and manage the generated structure.`;
-
-        setMessages((previous) => [
-          ...previous,
-          { role: "assistant", content: reply },
-        ]);
-      } else {
-        let activeConversationId = conversationId;
-
-        // Save conversation metadata for logged-in users.
-        if (token && !activeConversationId) {
-          activeConversationId = await createConversation(
-            token,
-            selectedProfileId,
-          );
-        }
-
-        // The profileId is included in the encrypted request payload.
-        const result = await secureApiRequest("/ai/chat", {
-          method: "POST",
-          token,
-          body: {
-            message,
-            conversationId: token && activeConversationId ? activeConversationId : undefined,
-            profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
-            responseLanguage,
-          },
-        });
-        if (result?.success !== true) {
-          throw new Error(result?.message || "Unable to generate an AI response.");
-        }
-
-        const reply = result?.data?.reply;
-        if (typeof reply !== "string" || !reply.trim()) {
-          throw new Error("The AI provider returned an empty response.");
-        }
-
-        setMessages((previous) => [
-          ...previous,
-          {
-            role: "assistant",
-            content: reply.trim(),
-            knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
-          },
-        ]);
-
-        setProviderInfo({
-          provider: result.data.provider,
-          model: result.data.model,
-        });
-
-        if (token && activeConversationId) {
-          await loadConversations();
-        }
+      if (token && !activeConversationId) {
+        activeConversationId = await createConversation(token, selectedProfileId);
       }
+
+      const result = await secureApiRequest("/ai/chat", {
+        method: "POST",
+        token,
+        body: {
+          message,
+          conversationId: token && activeConversationId ? activeConversationId : undefined,
+          profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
+          responseLanguage,
+        },
+      });
+      if (result?.success !== true) {
+        throw new Error(result?.message || "Unable to generate an AI response.");
+      }
+
+      const reply = result?.data?.reply;
+      if (typeof reply !== "string" || !reply.trim()) {
+        throw new Error("The AI provider returned an empty response.");
+      }
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          content: reply.trim(),
+          knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
+        },
+      ]);
+
+      setProviderInfo({
+        provider: result.data.provider,
+        model: result.data.model,
+      });
+
+      if (token && activeConversationId) await loadConversations();
     } catch (err) {
-      setError(
-        err.message || "Unable to connect to the AI server. Please try again.",
-      );
+      setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
       setLoading(false);
       inputRef.current?.focus();
@@ -585,7 +542,7 @@ export default function ChatPage() {
               id="ai-profile-select"
               value={selectedProfileId}
               onChange={handleProfileChange}
-              disabled={!loggedIn || profilesLoading || loading || chatMode === "structure"}
+              disabled={!loggedIn || profilesLoading || loading}
               className="chat-input w-full rounded-lg border px-3 py-2 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">{t("chat-default-profile")}</option>
@@ -609,14 +566,14 @@ export default function ChatPage() {
               </p>
             )}
 
-            {selectedProfile && chatMode === "chat" && (
+            {selectedProfile && (
               <p className="mt-1 truncate text-xs text-gray-500">
                 Model: {selectedProfile.model}
               </p>
             )}
           </div>
 
-          {providerInfo && chatMode === "chat" && (
+          {providerInfo && (
             <>
               <div className="w-full sm:w-40">
                 <label
@@ -753,11 +710,9 @@ export default function ChatPage() {
                   event.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder={chatMode === "structure"
-                ? "Describe the Collection, Categories, Variations and Tasks you want..."
-                : selectedProfile
-                  ? `Message ${selectedProfile.name}...`
-                  : "Message your AI assistant..."}
+              placeholder={selectedProfile
+                ? `Message ${selectedProfile.name}...`
+                : "Message your AI assistant..."}
               rows={1}
               maxLength={4000}
               disabled={loading}
