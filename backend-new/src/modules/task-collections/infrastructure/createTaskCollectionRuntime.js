@@ -20,6 +20,7 @@ import { createAITaskActionExecutor } from "../application/createAITaskActionExe
 import { createTaskAutonomySettingsService } from "../application/taskAutonomySettingsService.js";
 import { createAITaskActionPlanner } from "../application/createAITaskActionPlanner.js";
 import { createAITaskStructurePlanner } from "../application/createAITaskStructurePlanner.js";
+import { createSequelizeTaskContextRepository } from "./sequelizeTaskContextRepository.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate, mainAIService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -30,6 +31,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
   const taxonomyService = createTaskTaxonomyService({ repository: taxonomyRepository });
   const taskRepository = createSequelizeTaskRepository(models);
   const taskService = createTaskService({ repository: taskRepository });
+  const taskContextRepository = createSequelizeTaskContextRepository({ TaskContext: models.TaskContext });
   const tagRepository = createSequelizeTaskTagRepository(models);
   const tagService = createTaskTagService({ repository: tagRepository });
   const tagAssignmentRepository = createSequelizeTaskTagAssignmentRepository(models);
@@ -54,7 +56,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
     ? createAITaskStructurePlanner({
         mainAIService, collectionService: service, taxonomyService, taskService,
         autonomySettingsRepository: aiAutonomyRepository,
-        auditRepository: aiAutonomyRepository, logger,
+        auditRepository: aiAutonomyRepository, taskContextRepository, logger,
       })
     : null;
 
@@ -132,7 +134,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
   return Object.freeze({
     models, repository, service,
     taxonomyRepository, taxonomyService,
-    taskRepository, taskService,
+    taskRepository, taskService, taskContextRepository,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
     aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner,
     router,
