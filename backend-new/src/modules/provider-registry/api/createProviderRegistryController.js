@@ -79,18 +79,40 @@ function parseGeneratedJson(reply) {
     throw proposalParseError(error.message || "AI returned invalid provider records. No provider records were saved.");
   }
 }
-function safeProvider(row) {
+function inspectRuntimeAdapter(providerSlug, runtimeRegistry) {
+  if (typeof runtimeRegistry?.listProviders !== "function" || typeof runtimeRegistry?.listModels !== "function") {
+    return { status: "NOT_CHECKED", registered: false, modelCount: 0, capabilities: [] };
+  }
+  try {
+    const slug = String(providerSlug || "").trim().toLowerCase();
+    const adapter = runtimeRegistry.listProviders().find((item) => String(item.id || "").trim().toLowerCase() === slug);
+    if (!adapter) return { status: "ADAPTER_NOT_INSTALLED", registered: false, modelCount: 0, capabilities: [] };
+    const models = runtimeRegistry.listModels().filter((item) => String(item.providerId || "").trim().toLowerCase() === slug);
+    return {
+      status: "ADAPTER_INSTALLED",
+      registered: true,
+      adapterName: adapter.name || slug,
+      modelCount: models.length,
+      capabilities: [...new Set(models.map((item) => String(item.capability || "").trim().toLowerCase()).filter(Boolean))].sort(),
+    };
+  } catch {
+    return { status: "CHECK_UNAVAILABLE", registered: false, modelCount: 0, capabilities: [] };
+  }
+}
+
+function safeProvider(row, runtimeRegistry = null) {
   const value = row?.toJSON ? row.toJSON() : row;
   return {
     id: value.id, slug: value.slug, name: value.name, company: value.company,
     provider_type: value.provider_type, description: value.description,
     website_url: value.website_url, documentation_url: value.documentation_url,
     lifecycle_status: value.lifecycle_status, source_verification_status: value.source_verification_status,
+    runtimeAdapter: inspectRuntimeAdapter(value.slug, runtimeRegistry),
     created_at: value.created_at, updated_at: value.updated_at,
   };
 }
 
-export function createProviderRegistryController({ models, mainAIService } = {}) {
+export function createProviderRegistryController({ models, mainAIService, runtimeRegistry = null } = {}) {
   const Provider = models?.ProviderRegistry;
   const GenerationRun = models?.ProviderRegistryRegenerationRun;
   if (!Provider || !GenerationRun || typeof mainAIService?.generate !== "function") {
@@ -123,7 +145,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
         const start = (page - 1) * limit;
         return res.status(200).json({
           success: true,
-          data: visible.slice(start, start + limit).map(safeProvider),
+          data: visible.slice(start, start + limit).map((row) => safeProvider(row, runtimeRegistry)),
           meta: { total, page, limit, pages, hasNextPage: page < pages, hasPreviousPage: page > 1 },
         });
       } catch (error) { return fail(res, error); }
@@ -132,7 +154,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
       try {
         const row = await Provider.findOne({ where: { id: req.params.providerId, owner_user_id: null } });
         if (!row || row.lifecycle_status === "DELETED") return res.status(404).json({ success: false, code: "PROVIDER_NOT_FOUND", message: "Provider was not found." });
-        return res.status(200).json({ success: true, data: safeProvider(row) });
+        return res.status(200).json({ success: true, data: safeProvider(row, runtimeRegistry) });
       } catch (error) { return fail(res, error); }
     },
     async create(req, res) {
@@ -144,7 +166,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
         }
         const now = new Date().toISOString();
         const row = await Provider.create({ id: randomUUID(), owner_user_id: null, ...values, lifecycle_status: "REVIEW", source_verification_status: "UNVERIFIED", created_by: actorId(req), created_at: now, updated_at: now });
-        return res.status(201).json({ success: true, message: "Provider saved to registry. It is not activated.", data: safeProvider(row) });
+        return res.status(201).json({ success: true, message: "Provider saved to registry. It is not activated.", data: safeProvider(row, runtimeRegistry) });
       } catch (error) { return fail(res, error); }
     },
     async update(req, res) {
@@ -157,7 +179,7 @@ export function createProviderRegistryController({ models, mainAIService } = {})
           return res.status(409).json({ success: false, code: "PROVIDER_SLUG_ALREADY_EXISTS", message: "A provider with this slug already exists." });
         }
         await row.update({ ...values, updated_at: new Date().toISOString() });
-        return res.status(200).json({ success: true, message: "Provider updated.", data: safeProvider(row) });
+        return res.status(200).json({ success: true, message: "Provider updated.", data: safeProvider(row, runtimeRegistry) });
       } catch (error) { return fail(res, error); }
     },
     async generatePreview(req, res) {
@@ -201,6 +223,10 @@ export function createProviderRegistryController({ models, mainAIService } = {})
             throw retryError;
           }
         }
+        suggestions = suggestions.map((item) => ({
+          ...item,
+          runtimeAdapter: inspectRuntimeAdapter(item.slug, runtimeRegistry),
+        }));
         const currentBySlug = new Map(existing.map((item) => [item.slug, item]));
         const add = [], update = [], keep = [];
         for (const item of suggestions) {
@@ -234,10 +260,10 @@ export function createProviderRegistryController({ models, mainAIService } = {})
           const existing = await Provider.findOne({ where: { slug: values.slug, owner_user_id: null }, transaction });
           if (existing) {
             await existing.update({ ...values, source_verification_status: "UNVERIFIED", updated_at: new Date().toISOString() }, { transaction });
-            saved.push(safeProvider(existing));
+            saved.push(safeProvider(existing, runtimeRegistry));
           } else {
             const row = await Provider.create({ id: randomUUID(), owner_user_id: null, ...values, lifecycle_status: "REVIEW", source_verification_status: "UNVERIFIED", created_by: actorId(req), created_at: new Date().toISOString(), updated_at: new Date().toISOString() }, { transaction });
-            saved.push(safeProvider(row));
+            saved.push(safeProvider(row, runtimeRegistry));
           }
         }
         await run.update({ status: "APPLIED", applied_at: new Date().toISOString() }, { transaction });
