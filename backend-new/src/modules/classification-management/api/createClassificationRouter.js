@@ -1,12 +1,13 @@
 import { Router } from "express";
 import { createClassificationController } from "./createClassificationController.js";
 
-export function createClassificationRouter({ authenticate, service, typeRegistryRouter = null } = {}) {
+export function createClassificationRouter({ authenticate, service, typeRegistryRouter = null, managementRouter = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router();
   const controller = createClassificationController({ service });
   router.use(authenticate);
   if (typeRegistryRouter) router.use("/types", typeRegistryRouter);
+  if (managementRouter) router.use("/managements", managementRouter);
   router.get("/type-candidates", controller.listCandidates);
   router.post("/type-candidates", controller.createCandidate);
   router.get("/type-candidates/groups", controller.groupCandidates);
