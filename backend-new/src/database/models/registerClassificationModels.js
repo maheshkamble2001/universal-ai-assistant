@@ -184,8 +184,34 @@ export function registerClassificationModels(supabase) {
     created_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "classification_generation_runs", timestamps: false, freezeTableName: true });
 
+  const ClassificationTypeRegistry = supabase.define("ClassificationTypeRegistry", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    type_key: { type: DataTypes.TEXT, allowNull: false },
+    display_name: { type: DataTypes.TEXT, allowNull: false },
+    description: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    dimension_key: { type: DataTypes.TEXT, allowNull: false },
+    dimension_name: { type: DataTypes.TEXT, allowNull: false },
+    purpose: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    parent_type_key: { type: DataTypes.TEXT, allowNull: true },
+    value_model: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ENTITY" },
+    supports_hierarchy: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    supports_relationships: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    visibility_scope: { type: DataTypes.TEXT, allowNull: false, defaultValue: "SYSTEM" },
+    owner_user_id: { type: DataTypes.BIGINT, allowNull: true },
+    workspace_id: { type: DataTypes.BIGINT, allowNull: true },
+    source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "SYSTEM" },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ACTIVE" },
+    metadata_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    created_by: { type: DataTypes.BIGINT, allowNull: true },
+    updated_by: { type: DataTypes.BIGINT, allowNull: true },
+    created_at: { type: DataTypes.DATE, allowNull: false },
+    updated_at: { type: DataTypes.DATE, allowNull: false },
+    archived_at: { type: DataTypes.DATE, allowNull: true },
+  }, { tableName: "classification_type_registry", timestamps: false, freezeTableName: true });
+
   const models = Object.freeze({
     ...records,
+    typeRegistry: ClassificationTypeRegistry,
     relationships: ClassificationRelationship,
     aliases: ClassificationAlias,
     generationRuns: ClassificationGenerationRun,
