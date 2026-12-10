@@ -50,9 +50,7 @@ export default function HumanActivityManagementPage() {
         return;
       }
 
-      setNotice(
-        `AI created "${data.collection?.name || "a collection"}" — ${data.categoriesCreatedOrReused ?? 0} categories, ${data.taskTypesCreatedOrReused ?? 0} variations and ${data.tasksCreated ?? 0} tasks.`
-      );
+      setNotice(`AI created collection "${data.collection?.name || "Untitled"}". Open the collection to generate its categories, variations and tasks separately.`);
       setAiInstruction("");
       setShowAIGenerator(false);
       await loadCollections();
