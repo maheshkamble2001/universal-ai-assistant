@@ -25,6 +25,19 @@ export function createClassificationRepository({ models } = {}) {
       return { count: Number(result.count), rows: result.rows.map(plain) };
     },
 
+    async listCandidatesForGrouping({ status = "ALL", kind, limit = 2000 } = {}) {
+      const where = {};
+      if (status !== "ALL") where.review_status = status;
+      if (kind) where.candidate_kind = kind;
+      const rows = await models.typeCandidates.findAll({
+        where,
+        attributes: ["id", "candidate_name", "candidate_key", "description", "candidate_kind", "proposed_dimension_key", "proposed_dimension_name", "review_status", "source"],
+        order: [["proposed_dimension_key", "ASC"], ["candidate_kind", "ASC"], ["candidate_name", "ASC"], ["id", "ASC"]],
+        limit: Math.min(2000, Math.max(1, Number(limit) || 2000)),
+      });
+      return rows.map(plain);
+    },
+
     async listCandidatesForComparison({ excludeId, limit = 2000 } = {}) {
       return (await models.typeCandidates.findAll({
         where: {
