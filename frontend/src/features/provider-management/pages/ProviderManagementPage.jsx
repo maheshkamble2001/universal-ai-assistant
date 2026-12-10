@@ -36,6 +36,7 @@ export default function ProviderManagementPage() {
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [registeringId, setRegisteringId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
@@ -107,6 +108,22 @@ export default function ProviderManagementPage() {
       setError(err.message || "Could not save provider.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function registerManagedProvider(provider) {
+    setRegisteringId(provider.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await apiRequest("/provider-registry/" + encodeURIComponent(provider.id) + "/register-managed", { method: "POST", body: {} });
+      if (!result?.success) throw new Error(result?.message || "Could not register this managed provider.");
+      setNotice(result.message || "Provider registered as disabled in Managed AI Providers.");
+      await loadProviders();
+    } catch (err) {
+      setError(err.message || "Could not register this managed provider.");
+    } finally {
+      setRegisteringId("");
     }
   }
 
@@ -190,7 +207,7 @@ export default function ProviderManagementPage() {
           <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Saving..." : "Save provider"}</button><button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div>
         </form>}
         <div className="divide-y divide-border rounded-xl border border-border">
-          {loading ? <p className="p-4 text-sm text-muted-foreground">Loading providers...</p> : filtered.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No providers found.</p> : filtered.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-semibold">{item.name}</p><p className="text-xs text-muted-foreground">{item.slug} · {item.provider_type || "Unclassified"}{item.company ? " · " + item.company : ""}</p><div className="mt-1 flex flex-wrap gap-1.5"><span className="rounded-md bg-muted px-2 py-0.5 text-[11px]">{item.lifecycle_status || "UNKNOWN"}</span><span className="rounded-md bg-muted px-2 py-0.5 text-[11px]">Source: {item.source_verification_status || "UNVERIFIED"}</span></div></div><button type="button" onClick={() => startEdit(item)} className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted">Edit</button></div>)}
+          {loading ? <p className="p-4 text-sm text-muted-foreground">Loading providers...</p> : filtered.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No providers found.</p> : filtered.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-semibold">{item.name}</p><p className="text-xs text-muted-foreground">{item.slug} · {item.provider_type || "Unclassified"}{item.company ? " · " + item.company : ""}</p><div className="mt-1 flex flex-wrap gap-1.5"><span className="rounded-md bg-muted px-2 py-0.5 text-[11px]">{item.lifecycle_status || "UNKNOWN"}</span><span className="rounded-md bg-muted px-2 py-0.5 text-[11px]">Source: {item.source_verification_status || "UNVERIFIED"}</span><span className="rounded-md bg-muted px-2 py-0.5 text-[11px]">Runtime: {item.runtimeAdapter?.status || "NOT_CHECKED"}</span>{item.legacy_provider_id != null && <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-700">Managed ID: {item.legacy_provider_id}</span>}</div></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => startEdit(item)} className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted">Edit</button>{item.legacy_provider_id == null && item.runtimeAdapter?.status === "ADAPTER_INSTALLED" && <button type="button" onClick={() => registerManagedProvider(item)} disabled={Boolean(registeringId)} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{registeringId === item.id ? "Registering..." : "Register as Managed"}</button>}</div></div>)}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <p className="text-muted-foreground">Showing {pageMeta.total === 0 ? 0 : (page - 1) * pageMeta.limit + 1}–{Math.min(page * pageMeta.limit, pageMeta.total)} of {pageMeta.total} providers</p>
