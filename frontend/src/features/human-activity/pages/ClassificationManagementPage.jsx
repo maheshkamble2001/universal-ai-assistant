@@ -168,7 +168,7 @@ export default function ClassificationManagementPage() {
 
         <form onSubmit={saveRecord} className="h-fit space-y-4 rounded-2xl border border-border bg-card p-5">
           <div>
-            <h2 className="font-semibold text-foreground">{editingId ? "Edit" : "Create"} {typeLabel.slice(0, -1) || "Classification"}</h2>
+            <h2 className="font-semibold text-foreground">{editingId ? "Edit" : "Create"} {typeLabel} record</h2>
             <p className="mt-1 text-xs text-muted-foreground">User-created records remain separate from shared system records.</p>
           </div>
           <label className="block space-y-1.5 text-sm font-medium text-foreground">Name
