@@ -37,6 +37,7 @@ import {createProviderRateLimitTelemetry} from "../modules/provider-management/a
 import {createProviderUsageTelemetry} from "../modules/provider-management/application/createProviderUsageTelemetry.js";
 import {createProviderUsageTrackedRegistry} from "../modules/ai/application/createProviderUsageTrackedRegistry.js";
 import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/application/createChatAIDynamicTaskExecutor.js";
+import {createTaskCollectionRuntime} from "../modules/task-collections/infrastructure/createTaskCollectionRuntime.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -197,6 +198,19 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
   api.use("/ai/tts",createGeminiTtsRouter({authenticate:identityRuntime.authenticate}));
+  try {
+   const supabase=databaseRuntime?.getSequelize?.("supabase");
+   if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
+   const taskCollections=createTaskCollectionRuntime({supabase,authenticate:identityRuntime.authenticate});
+   api.use("/task-collections",taskCollections.router);
+   logger?.info?.("task_collections.runtime.ready");
+  } catch(error) {
+   logger?.warn?.("task_collections.runtime.disabled",{code:error?.code||"TASK_COLLECTIONS_RUNTIME_DISABLED"});
+   api.use("/task-collections",(_req,res)=>res.status(503).json({
+    success:false,code:"TASK_COLLECTIONS_UNAVAILABLE",
+    message:"Task Collections are temporarily unavailable because Supabase PostgreSQL is not connected or the task_collections table is not installed."
+   }));
+  }
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
