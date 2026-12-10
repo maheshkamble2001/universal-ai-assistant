@@ -28,7 +28,12 @@ export default function ClassificationManagementPage() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [generating, setGenerating] = useState(false);\n  const [showDataGenerator, setShowDataGenerator] = useState(false);\n  const [dataGenerating, setDataGenerating] = useState(false);\n  const [dataGenerationCount, setDataGenerationCount] = useState("15");\n  const [dataGenerationInstruction, setDataGenerationInstruction] = useState("");\n  const [dataGenerationSummary, setDataGenerationSummary] = useState(null);
+  const [generating, setGenerating] = useState(false);
+  const [showDataGenerator, setShowDataGenerator] = useState(false);
+  const [dataGenerating, setDataGenerating] = useState(false);
+  const [dataGenerationCount, setDataGenerationCount] = useState("15");
+  const [dataGenerationInstruction, setDataGenerationInstruction] = useState("");
+  const [dataGenerationSummary, setDataGenerationSummary] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [generationCount, setGenerationCount] = useState("8");
