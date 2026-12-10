@@ -55,6 +55,9 @@ Potential classification concepts are collected separately from approved type de
 - Detection is deterministic and rule-based: normalized names/keys, text similarity, shared description terms, candidate kind, proposed dimension, and a small curated concept map (for example Profession/Occupation).
 - Detection is advisory only. It does not change candidate review status, merge records, or promote candidates. It reports the method and number of candidates scanned; the comparison pool is capped at 2,000 records.
 - This is not semantic AI analysis; future AI-assisted discovery can add a separate reviewable signal without replacing manual review.
+- `GET /classifications/type-candidates/groups?status=ALL&kind=TYPE` — returns candidates grouped by proposed dimension, including candidate totals and counts by kind/review status.
+- Candidates without a proposed dimension are grouped under `UNASSIGNED`. Grouping is a read-only view; it does not rewrite candidate dimensions or review states.
+- Grouping currently scans at most 2,000 candidates per request and reports whether the result may be truncated.
 
 ## User + AI data rules
 
