@@ -8,6 +8,7 @@ function setup(overrides = {}) {
     async findOwnedCollection(input) { calls.push(["findOwnedCollection", input]); return { id: input.collectionId }; },
     async findActiveCategory(input) { calls.push(["findActiveCategory", input]); return { id: input.categoryId }; },
     async findActiveTaskType(input) { calls.push(["findActiveTaskType", input]); return { id: input.taskTypeId }; },
+    async findActiveTags(input) { calls.push(["findActiveTags", input]); return input.tagIds.map(id => ({ id })); },
     async listOwned(input) { calls.push(["listOwned", input]); return { count: 1, rows: [{ id: 11, title: "Test task" }] }; },
     async findOwnedById(input) { calls.push(["findOwnedById", input]); return { id: input.taskId, category_id: 3, task_type_id: null, title: "Old title", description: "", status: "TODO", priority: "NORMAL", source: "MANUAL", due_at: null }; },
     async create(input) { calls.push(["create", input]); return { id: 12, ...input.values }; },
@@ -22,7 +23,28 @@ test("task listing verifies collection ownership and applies safe filters", asyn
   const { service, calls } = setup();
   const result = await service.list({ collectionId: 7, ownerUserId: 9, page: 1, limit: 500, status: "TODO", priority: "HIGH" });
   assert.equal(result.rows[0].title, "Test task");
-  assert.deepEqual(calls.at(-1)[1], { collectionId: 7, ownerUserId: 9, limit: 100, offset: 0, search: "", status: "TODO", priority: "HIGH", categoryId: null });
+  assert.deepEqual(calls.at(-1)[1], { collectionId: 7, ownerUserId: 9, limit: 100, offset: 0, search: "", status: "TODO", priority: "HIGH", categoryId: null, tagIds: [] });
+});
+
+
+test("task listing filters by one or more active tags", async () => {
+  const { service, calls } = setup();
+  const result = await service.list({ collectionId: 7, ownerUserId: 9, tagIds: "4,5,4" });
+  assert.equal(result.rows.length, 1);
+  assert.deepEqual(calls.find(([name]) => name === "findActiveTags")[1], { collectionId: 7, tagIds: [4, 5] });
+  assert.deepEqual(calls.find(([name]) => name === "listOwned")[1].tagIds, [4, 5]);
+});
+
+test("task listing rejects a tag that is not active in the collection", async () => {
+  const { service, calls } = setup({ async findActiveTags() { return [4]; } });
+  await assert.rejects(service.list({ collectionId: 7, ownerUserId: 9, tagIds: [4, 99] }), error => error.code === "TASK_TAG_NOT_FOUND" && error.statusCode === 404);
+  assert.equal(calls.some(([name]) => name === "listOwned"), false);
+});
+
+test("task listing rejects invalid and excessive tag filters", async () => {
+  const { service } = setup();
+  await assert.rejects(service.list({ collectionId: 7, ownerUserId: 9, tagIds: "x" }), error => error.code === "VALIDATION_ERROR");
+  await assert.rejects(service.list({ collectionId: 7, ownerUserId: 9, tagIds: Array.from({ length: 21 }, (_, index) => index + 1) }), error => error.code === "TASK_TAG_FILTER_LIMIT");
 });
 
 test("task creation validates category and task type ownership before persistence", async () => {
