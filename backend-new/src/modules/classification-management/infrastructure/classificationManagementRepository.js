@@ -1,3 +1,5 @@
+import { Op } from "sequelize";
+
 function plain(row) {
   return row?.get ? row.get({ plain: true }) : row;
 }
@@ -6,7 +8,6 @@ export function createClassificationManagementRepository({ Model } = {}) {
   if (!Model) throw new TypeError("Classification management registry model is required.");
   return Object.freeze({
     async list({ typeKey, status = "ALL", search = "" } = {}) {
-      const { Op } = Model.sequelize.constructor;
       const where = {};
       if (typeKey) where.type_key = typeKey;
       if (status !== "ALL") where.status = status;
