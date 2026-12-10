@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
@@ -195,7 +196,8 @@ export default function HumanActivityManagementPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {collections.map((collection) => (
-              <article key={collection.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:border-primary/40">
+              <Link key={collection.id} to={`/admin/human-activity/collections/${collection.id}`}
+                className="block rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:border-primary/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-xl text-primary">▤</div>
                   <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">{collection.status || "ACTIVE"}</span>
@@ -206,7 +208,8 @@ export default function HumanActivityManagementPage() {
                   <span>{collection.visibility || "PRIVATE"}</span>
                   <span>Created {collection.created_at ? new Date(collection.created_at).toLocaleDateString() : "—"}</span>
                 </div>
-              </article>
+                <p className="mt-3 text-xs font-semibold text-primary">Manage categories & variations →</p>
+              </Link>
             ))}
           </div>
         )}
