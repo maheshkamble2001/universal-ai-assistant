@@ -6,6 +6,9 @@ export function createClassificationRouter({ authenticate, service } = {}) {
   const router = Router();
   const controller = createClassificationController({ service });
   router.use(authenticate);
+  router.get("/type-candidates", controller.listCandidates);
+  router.post("/type-candidates", controller.createCandidate);
+  router.patch("/type-candidates/:id/review", controller.reviewCandidate);
   router.get("/:type", controller.list);
   router.post("/:type", controller.create);
   router.get("/:type/:id", controller.get);
