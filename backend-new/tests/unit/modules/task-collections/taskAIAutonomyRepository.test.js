@@ -34,3 +34,22 @@ test("audit repository maps structured audit metadata without raw task payloads"
   assert.equal(inserted.outcome, "ATTEMPTED");
   assert.equal(Object.hasOwn(inserted, "input"), false);
 });
+
+
+test("saving settings returns the normalized API shape", async () => {
+  const stored = {
+    user_id: 12, enabled: true, actions: { create: true },
+    async update(values) { Object.assign(this, values); },
+    get() { return { enabled: this.enabled, actions: this.actions }; },
+  };
+  const repository = createSequelizeTaskAIAutonomyRepository({
+    TaskAIAutonomySetting: {
+      async findOne() { return null; },
+      async findOrCreate() { return [stored, true]; },
+    },
+    TaskAIAuditLog: { async create() { return {}; } },
+  });
+  assert.deepEqual(await repository.saveForUser(12, { enabled: true, actions: { create: true } }), {
+    enabled: true, actions: { create: true },
+  });
+});
