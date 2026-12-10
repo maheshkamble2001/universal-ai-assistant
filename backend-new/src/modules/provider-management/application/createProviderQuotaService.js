@@ -136,7 +136,7 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
     if (!apiKey) return { providerId: "openai", providerName: provider.name, status: "ADMIN_CREDENTIAL_NOT_CONFIGURED", message: "Configure the separate OpenAI organization reporting credential in Provider Credentials or OPENAI_ADMIN_API_KEY.", checkedAt };
     const end = now();
     const start = new Date(end.getTime() - periodDays * 24 * 60 * 60 * 1000);
-    const params = new URLSearchParams({ start_time: String(Math.floor(start.getTime() / 1000)), bucket_width: "1d", limit: String(Math.min(periodDays, 30)) });
+    const params = new URLSearchParams({ start_time: String(Math.floor(start.getTime() / 1000)), end_time: String(Math.floor(end.getTime() / 1000)), bucket_width: "1d", limit: String(Math.min(periodDays, 30)) });
     const result = await fetchPaginatedProviderReport("https://api.openai.com/v1/organization/costs?" + params, {
       method: "GET", headers: { authorization: `Bearer ${apiKey}`, accept: "application/json" },
     }, provider, checkedAt);
