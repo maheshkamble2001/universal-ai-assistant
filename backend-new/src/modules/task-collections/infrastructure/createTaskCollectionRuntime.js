@@ -21,7 +21,7 @@ import { createTaskAutonomySettingsService } from "../application/taskAutonomySe
 import { createAITaskActionPlanner } from "../application/createAITaskActionPlanner.js";
 import { createAITaskStructurePlanner } from "../application/createAITaskStructurePlanner.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, authorizationService = null, mainAIService = null, logger = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, mainAIService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const repository = createSequelizeTaskCollectionRepository(models);
