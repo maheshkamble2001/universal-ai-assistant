@@ -107,3 +107,23 @@ test("rejects tasks that reference unknown generated categories", async () => {
   await assert.rejects(planner.generate({ instruction: "Create something", actor: { userId: 8 } }), error => error.code === "AI_STRUCTURE_INVALID");
   assert.equal(calls.collectionInput, null);
 });
+
+test("rejects an AI-generated collection name that already exists before writing", async () => {
+  const duplicatePlan = JSON.stringify(plan);
+  const calls = { created: false };
+  const planner = createAITaskStructurePlanner({
+    mainAIService: { async generate() { return { reply: duplicatePlan }; } },
+    collectionService: {
+      async list() { return { rows: [{ name: "software development" }] }; },
+      async create() { calls.created = true; },
+      async archive() {},
+    },
+    taxonomyService: { async listCategories() { return []; }, async createCategory() {}, async listTaskTypes() { return []; }, async createTaskType() {} },
+    taskService: { async create() {} },
+    autonomySettingsRepository: { async getForUser() { return { enabled: true, actions: { generateStructure: true } }; } },
+    authorizationService: { async hasPermission() { return true; } },
+    auditRepository: { async record() {} },
+  });
+  await assert.rejects(planner.generate({ instruction: "Create a development collection", actor: { userId: 8 } }), error => error.code === "AI_STRUCTURE_DUPLICATE_COLLECTION");
+  assert.equal(calls.created, false);
+});
