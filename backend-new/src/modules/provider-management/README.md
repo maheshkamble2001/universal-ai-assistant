@@ -42,6 +42,19 @@ The managed provider API now exposes Master Admin-only credential operations und
 
 Credential encryption uses the server-only 32-byte `ENCRYPTION_KEY` (64 hex characters or canonical 43-character base64url). This key is required for credential writes even when transport encryption is disabled. The key must remain stable and backed up securely; losing it makes stored credentials unrecoverable. Credentials are never returned by these endpoints.
 
+### Provider account usage and quota reporting
+
+The Master Admin-only endpoint `GET /api/v1/admin/provider-management/models/quota-summary` reports provider-owned account data where a documented reporting interface exists:
+
+- DeepSeek: live account balance from its balance endpoint, using the managed encrypted inference credential.
+- OpenAI: seven-day organization cost totals using `OPENAI_ADMIN_API_KEY`.
+- Anthropic: seven-day organization message-token usage using `ANTHROPIC_ADMIN_API_KEY`.
+- Groq: latest request/token rate-limit counters captured from real inference response headers and retained in Redis.
+- Gemini: reports that Google Cloud Monitoring/quota access is required; an API key alone is not treated as account quota access.
+- NVIDIA NIM and unregistered custom providers: explicitly reported as unsupported rather than estimated.
+
+OpenAI and Anthropic reporting keys are separate from inference keys and are never used to execute model requests. Keep them server-side only, grant the minimum organization reporting permissions, and do not add them to frontend environment variables. If absent, the API reports `ADMIN_CREDENTIAL_NOT_CONFIGURED`; it does not silently reuse an inference key. The quota panel distinguishes reported account costs/usage from local request telemetry, which is not a billing estimate.
+
 ## Safety
 
 - AI discovery creates reviewable proposals; it must not activate providers.
