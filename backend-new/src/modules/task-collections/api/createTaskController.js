@@ -1,0 +1,47 @@
+function respondError(res, error) {
+  const status = Number(error?.statusCode) || 500;
+  return res.status(status).json({ success: false, code: error?.code || (status >= 500 ? "INTERNAL_ERROR" : "REQUEST_FAILED"), message: status < 500 ? error.message : "Internal server error." });
+}
+function inputFrom(body = {}) {
+  const value = {};
+  for (const key of ["title", "description", "categoryId", "taskTypeId", "status", "priority", "dueAt"]) {
+    if (Object.prototype.hasOwnProperty.call(body, key)) value[key] = body[key];
+  }
+  return value;
+}
+export function createTaskController({ service } = {}) {
+  if (!service) throw new TypeError("A task service is required.");
+  const owner = req => req.auth?.userId;
+  return Object.freeze({
+    async list(req, res) {
+      try {
+        const result = await service.list({ collectionId: req.params.collectionId, ownerUserId: owner(req), page: req.query.page, limit: req.query.limit, search: req.query.search, status: req.query.status, priority: req.query.priority, categoryId: req.query.categoryId });
+        return res.status(200).json({ success: true, data: result.rows, pagination: result.pagination });
+      } catch (error) { return respondError(res, error); }
+    },
+    async get(req, res) {
+      try {
+        const data = await service.get({ collectionId: req.params.collectionId, taskId: req.params.taskId, ownerUserId: owner(req) });
+        return res.status(200).json({ success: true, data });
+      } catch (error) { return respondError(res, error); }
+    },
+    async create(req, res) {
+      try {
+        const data = await service.create({ collectionId: req.params.collectionId, ownerUserId: owner(req), input: inputFrom(req.body) });
+        return res.status(201).json({ success: true, message: "Task created successfully.", data });
+      } catch (error) { return respondError(res, error); }
+    },
+    async update(req, res) {
+      try {
+        const data = await service.update({ collectionId: req.params.collectionId, taskId: req.params.taskId, ownerUserId: owner(req), input: inputFrom(req.body) });
+        return res.status(200).json({ success: true, message: "Task updated successfully.", data });
+      } catch (error) { return respondError(res, error); }
+    },
+    async archive(req, res) {
+      try {
+        const data = await service.archive({ collectionId: req.params.collectionId, taskId: req.params.taskId, ownerUserId: owner(req) });
+        return res.status(200).json({ success: true, message: "Task archived successfully.", data });
+      } catch (error) { return respondError(res, error); }
+    },
+  });
+}
