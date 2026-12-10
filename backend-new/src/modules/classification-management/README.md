@@ -27,6 +27,7 @@ All endpoints are mounted under the configured API prefix.
 - `POST /classifications/types/generate` — Main AI generates type definitions and saves them as drafts. Body: `{ "count": 20, "instruction": "optional direction", "dimensions": [], "responseLanguage": "auto" }`.
 - `POST /classifications/types` — create a definition manually (Master Admin).
 - `PATCH /classifications/types/:id` — update a definition or change its status to `ACTIVE` / `ARCHIVED` (Master Admin).
+- `DELETE /classifications/types/:id` — safely archive a definition; the row and existing values are preserved (Master Admin).
 
 ## Classification values
 
