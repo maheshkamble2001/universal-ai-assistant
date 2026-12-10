@@ -55,7 +55,7 @@
     "test:provider-quota": "node --test src/modules/provider-management/application/createProviderQuotaService.test.js src/modules/provider-management/application/createProviderRateLimitTelemetry.test.js src/modules/provider-management/api/createManagedAIModelsController.test.js",
     "test:provider-reporting-credentials": "node --test src/modules/provider-management/api/createProviderReportingCredentialController.test.js src/modules/provider-management/infrastructure/createProviderCredentialResolver.test.js src/modules/provider-management/infrastructure/registerAIModelManagementModels.test.js",
     "verify:main-ai-runtime": "node --env-file=.env scripts/verify-main-ai-runtime.mjs",
-    "test:task-collections": "node --test tests/unit/modules/task-collections/taskCategoryCatalog.test.js tests/unit/modules/task-collections/taskCollectionPolicy.test.js tests/unit/modules/task-collections/taskCollectionService.test.js tests/unit/modules/task-collections/taskTaxonomyService.test.js tests/unit/modules/task-collections/taskService.test.js tests/unit/modules/task-collections/taskTagPolicy.test.js"
+    "test:task-collections": "node --test tests/unit/modules/task-collections/taskCategoryCatalog.test.js tests/unit/modules/task-collections/taskCollectionPolicy.test.js tests/unit/modules/task-collections/taskCollectionService.test.js tests/unit/modules/task-collections/taskTaxonomyService.test.js tests/unit/modules/task-collections/taskService.test.js tests/unit/modules/task-collections/taskTagPolicy.test.js tests/unit/modules/task-collections/taskTagService.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
