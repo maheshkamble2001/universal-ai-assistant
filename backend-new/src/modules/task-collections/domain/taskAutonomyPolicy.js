@@ -1,11 +1,5 @@
 export const AI_TASK_ACTIONS = Object.freeze(["CREATE", "UPDATE", "DELETE"]);
 
-const ACTION_PERMISSION = Object.freeze({
-  CREATE: "tasks.ai.create",
-  UPDATE: "tasks.ai.update",
-  DELETE: "tasks.ai.delete",
-});
-
 function deny(code, message) {
   return Object.freeze({ allowed: false, code, message, permission: null });
 }
@@ -47,7 +41,3 @@ export function evaluateTaskAutonomy({ action, settings } = {}) {
   });
 }
 
-export function getAITaskActionPermission(action) {
-  const safeAction = typeof action === "string" ? action.trim().toUpperCase() : "";
-  return ACTION_PERMISSION[safeAction] ?? null;
-}
