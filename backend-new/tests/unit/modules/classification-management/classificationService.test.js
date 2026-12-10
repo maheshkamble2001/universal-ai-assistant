@@ -91,3 +91,29 @@ test("rejects duplicate candidate keys and validates review merge targets", asyn
     { code: "CLASSIFICATION_CANDIDATE_MERGE_TARGET_REQUIRED" },
   );
 });
+
+test("detects possible duplicate and overlap candidates without changing records", async () => {
+  const primary = { id: 1, candidate_name: "Profession", candidate_key: "profession", candidate_kind: "TYPE", proposed_dimension_key: "WORK_IDENTITY" };
+  const pool = [
+    { id: 2, candidate_name: "Occupation", candidate_key: "occupation", candidate_kind: "TYPE", proposed_dimension_key: "WORK_IDENTITY" },
+    { id: 3, candidate_name: "Task Type", candidate_key: "task_type", candidate_kind: "TYPE", proposed_dimension_key: "WORK_NATURE" },
+  ];
+  const repository = {
+    findCandidate: async () => primary,
+    listCandidatesForComparison: async () => pool,
+  };
+  const service = createClassificationService({ repository });
+  const result = await service.detectCandidateOverlaps({ ownerUserId: 7, id: 1 });
+  assert.equal(result.matches[0].candidate_name, "Occupation");
+  assert.equal(result.matches[0].relation, "POSSIBLE_DUPLICATE");
+  assert.equal(result.detectionMethod, "RULE_BASED_TEXT_AND_CURATED_CONCEPTS");
+  assert.equal(result.automaticChanges, false);
+  assert.equal(result.scannedCandidates, 2);
+});
+
+test("requires authentication and an existing candidate for overlap detection", async () => {
+  const repository = { findCandidate: async () => null, listCandidatesForComparison: async () => [] };
+  const service = createClassificationService({ repository });
+  await assert.rejects(() => service.detectCandidateOverlaps({ ownerUserId: null, id: 1 }), { code: "AUTHENTICATION_REQUIRED" });
+  await assert.rejects(() => service.detectCandidateOverlaps({ ownerUserId: 7, id: 404 }), { code: "CLASSIFICATION_CANDIDATE_NOT_FOUND" });
+});
