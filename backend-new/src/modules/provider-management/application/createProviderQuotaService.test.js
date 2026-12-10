@@ -193,3 +193,70 @@ test("prefers encrypted database organization credentials over environment fallb
   assert.equal(apiKey, "encrypted-db-anthropic-admin-key");
   assert.equal(result.providers[0].status, "USAGE_REPORT_AVAILABLE");
 });
+
+test("paginates OpenAI organization cost reports and honors the selected 14-day range", async () => {
+  const requests = [];
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "OpenAI", slug: "openai" }] } },
+    credentialResolver: { resolve: async () => null, resolveReporting: async () => ({ value: "org-key", source: "database" }) },
+    fetchImpl: async (url) => {
+      requests.push(new URL(url));
+      const page = new URL(url).searchParams.get("page");
+      return { ok: true, status: 200, json: async () => page
+        ? { has_more: false, data: [{ results: [{ amount: { value: 2, currency: "usd" } }] }] }
+        : { has_more: true, next_page: "cursor-two", data: [{ results: [{ amount: { value: 1, currency: "usd" } }] }] };
+    },
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+  const result = await service.getSummary({ periodDays: 14 });
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].searchParams.get("limit"), "14");
+  assert.equal(requests[1].searchParams.get("page"), "cursor-two");
+  assert.equal(result.periodDays, 14);
+  assert.equal(result.providers[0].periodDays, 14);
+  assert.equal(result.providers[0].pageCount, 2);
+  assert.equal(result.providers[0].paginationIncomplete, false);
+  assert.deepEqual(result.providers[0].costs, [{ currency: "USD", amount: 3 }]);
+});
+
+test("paginates Anthropic organization usage reports and sums all returned pages", async () => {
+  const requests = [];
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "Anthropic", slug: "anthropic" }] } },
+    credentialResolver: { resolve: async () => null, resolveReporting: async () => ({ value: "org-key", source: "database" }) },
+    fetchImpl: async (url) => {
+      requests.push(new URL(url));
+      const page = new URL(url).searchParams.get("page");
+      return { ok: true, status: 200, json: async () => page
+        ? { has_more: false, data: [{ results: [{ model: "claude-x", uncached_input_tokens: 30, output_tokens: 10 }] }] }
+        : { has_more: true, next_page: "anthropic-cursor-2", data: [{ results: [{ model: "claude-x", uncached_input_tokens: 20, output_tokens: 5 }] }] };
+    },
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+  const result = await service.getSummary({ periodDays: 30 });
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].searchParams.get("limit"), "30");
+  assert.equal(requests[1].searchParams.get("page"), "anthropic-cursor-2");
+  assert.equal(result.providers[0].periodDays, 30);
+  assert.equal(result.providers[0].usage.inputTokens, 50);
+  assert.equal(result.providers[0].usage.outputTokens, 15);
+  assert.equal(result.providers[0].models[0].inputTokens, 50);
+});
+
+test("caps requested report periods at 30 days and pagination at the configured maximum", async () => {
+  let requests = 0;
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "OpenAI", slug: "openai" }] } },
+    credentialResolver: { resolve: async () => null, resolveReporting: async () => ({ value: "org-key" }) },
+    maxReportPages: 2,
+    fetchImpl: async () => {
+      requests += 1;
+      return { ok: true, status: 200, json: async () => ({ has_more: true, next_page: "next-" + requests, data: [] }) };
+    },
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+  const result = await service.getSummary({ periodDays: 365 });
+  assert.equal(result.periodDays, 30);
+  assert.equal(requests, 2);
+  assert.equal(result.providers[0].paginationIncomplete, true);
+});
