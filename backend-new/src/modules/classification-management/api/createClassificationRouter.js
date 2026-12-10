@@ -8,6 +8,7 @@ export function createClassificationRouter({ authenticate, service } = {}) {
   router.use(authenticate);
   router.get("/type-candidates", controller.listCandidates);
   router.post("/type-candidates", controller.createCandidate);
+  router.get("/type-candidates/:id/overlaps", controller.detectCandidateOverlaps);
   router.patch("/type-candidates/:id/review", controller.reviewCandidate);
   router.get("/:type", controller.list);
   router.post("/:type", controller.create);
