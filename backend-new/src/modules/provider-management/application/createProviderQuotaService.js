@@ -23,7 +23,7 @@ function toPlain(row) {
  * endpoints. Unsupported account-level quotas are explicitly labelled rather
  * than inferred from local token telemetry.
  */
-export function createProviderQuotaService({ models, credentialResolver, rateLimitTelemetry = null, env = process.env, fetchImpl = globalThis.fetch, now = () => new Date(), timeoutMs = 10000 } = {}) {
+export function createProviderQuotaService({ models, credentialResolver, rateLimitTelemetry = null, env = process.env, fetchImpl = globalThis.fetch, now = () => new Date(), timeoutMs = 10000, maxReportPages = 10 } = {}) {
   if (!models?.AIProvider || typeof models.AIProvider.findAll !== "function") {
     throw new TypeError("AIProvider model is required.");
   }
@@ -98,16 +98,41 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
     }
   }
 
-  async function inspectOpenAI(provider, checkedAt) {
+  async function fetchPaginatedProviderReport(url, options, provider, checkedAt) {
+    const parsed = new URL(url);
+    const rows = [];
+    const seen = new Set();
+    let cursor = null;
+    let pageCount = 0;
+    let finalBody = {};
+    while (pageCount < maxReportPages) {
+      if (cursor) parsed.searchParams.set("page", cursor);
+      const result = await fetchProviderReport(parsed.toString(), options, provider, checkedAt);
+      if (result.body === undefined) return result;
+      finalBody = result.body;
+      if (Array.isArray(finalBody.data)) rows.push(...finalBody.data);
+      pageCount += 1;
+      const next = typeof finalBody.next_page === "string" ? finalBody.next_page.trim() : "";
+      const hasMore = finalBody.has_more === true;
+      if (!hasMore || !next || seen.has(next)) break;
+      seen.add(next);
+      cursor = next;
+    }
+    const next = typeof finalBody.next_page === "string" ? finalBody.next_page.trim() : "";
+    const paginationIncomplete = finalBody.has_more === true && Boolean(next) && pageCount >= maxReportPages;
+    return { body: { ...finalBody, data: rows }, checkedAt, pageCount, paginationIncomplete };
+  }
+
+  async function inspectOpenAI(provider, checkedAt, periodDays) {
     const reportingCredential = typeof credentialResolver.resolveReporting === "function"
       ? await credentialResolver.resolveReporting("openai", ["OPENAI_ADMIN_API_KEY"])
       : { value: String(env?.OPENAI_ADMIN_API_KEY || "").trim() || null };
     const apiKey = reportingCredential?.value;
     if (!apiKey) return { providerId: "openai", providerName: provider.name, status: "ADMIN_CREDENTIAL_NOT_CONFIGURED", message: "Configure the separate OpenAI organization reporting credential in Provider Credentials or OPENAI_ADMIN_API_KEY.", checkedAt };
     const end = now();
-    const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const params = new URLSearchParams({ start_time: String(Math.floor(start.getTime() / 1000)), bucket_width: "1d", limit: "7" });
-    const result = await fetchProviderReport("https://api.openai.com/v1/organization/costs?" + params, {
+    const start = new Date(end.getTime() - periodDays * 24 * 60 * 60 * 1000);
+    const params = new URLSearchParams({ start_time: String(Math.floor(start.getTime() / 1000)), bucket_width: "1d", limit: String(Math.min(periodDays, 30)) });
+    const result = await fetchPaginatedProviderReport("https://api.openai.com/v1/organization/costs?" + params, {
       method: "GET", headers: { authorization: `Bearer ${apiKey}`, accept: "application/json" },
     }, provider, checkedAt);
     if (result.body === undefined) return result;
@@ -121,13 +146,13 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
     }
     return {
       providerId: "openai", providerName: provider.name, status: "USAGE_REPORT_AVAILABLE",
-      source: "openai-organization-costs-api", periodDays: 7,
+      source: "openai-organization-costs-api", periodDays, reportPeriod: { start: start.toISOString(), end: end.toISOString() }, pageCount: result.pageCount, paginationIncomplete: result.paginationIncomplete,
       costs: [...totals.entries()].map(([currency, amount]) => ({ currency, amount: Math.round(amount * 1e6) / 1e6 })),
       checkedAt,
     };
   }
 
-  async function inspectAnthropic(provider, checkedAt) {
+  async function inspectAnthropic(provider, checkedAt, periodDays) {
     const reportingCredential = typeof credentialResolver.resolveReporting === "function"
       ? await credentialResolver.resolveReporting("anthropic", ["ANTHROPIC_ADMIN_API_KEY"])
       : { value: String(env?.ANTHROPIC_ADMIN_API_KEY || "").trim() || null };
@@ -141,7 +166,7 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
       bucket_width: "1d",
     });
     params.append("group_by[]", "model");
-    const result = await fetchProviderReport("https://api.anthropic.com/v1/organizations/usage_report/messages?" + params, {
+    const result = await fetchPaginatedProviderReport("https://api.anthropic.com/v1/organizations/usage_report/messages?" + params, {
       method: "GET",
       headers: { "x-api-key": apiKey, "anthropic-version": "2026-10-21", accept: "application/json" },
     }, provider, checkedAt);
@@ -166,7 +191,7 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
     }
     return {
       providerId: "anthropic", providerName: provider.name, status: "USAGE_REPORT_AVAILABLE",
-      source: "anthropic-organization-usage-report-api", periodDays: 7,
+      source: "anthropic-organization-usage-report-api", periodDays, reportPeriod: { start: start.toISOString(), end: end.toISOString() }, pageCount: result.pageCount, paginationIncomplete: result.paginationIncomplete,
       usage: totals, models: [...modelsByName.values()], checkedAt,
     };
   }
@@ -179,8 +204,8 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
       const id = String(provider.slug || "").trim().toLowerCase();
       const capability = PROVIDER_CAPABILITIES[id] || PROVIDER_CAPABILITIES.custom;
       if (capability.mode === "account-balance") return inspectDeepSeek(provider, checkedAt);
-      if (id === "openai") return inspectOpenAI(provider, checkedAt);
-      if (id === "anthropic") return inspectAnthropic(provider, checkedAt);
+      if (id === "openai") return inspectOpenAI(provider, checkedAt, normalizedPeriodDays);
+      if (id === "anthropic") return inspectAnthropic(provider, checkedAt, normalizedPeriodDays);
       if (id === "groq" && rateLimitTelemetry?.getLatest) {
         const snapshot = await rateLimitTelemetry.getLatest();
         return {
@@ -220,7 +245,7 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
       summary[item.status] = (summary[item.status] || 0) + 1;
       return summary;
     }, { total: 0, AVAILABLE: 0, INSUFFICIENT_BALANCE: 0 });
-    return Object.freeze({ checkedAt, totals: Object.freeze(totals), providers: Object.freeze(providers) });
+    return Object.freeze({ checkedAt, periodDays: normalizedPeriodDays, totals: Object.freeze(totals), providers: Object.freeze(providers) });
   }
 
   return Object.freeze({ getSummary });
