@@ -2,12 +2,19 @@ import { registerClassificationModels } from "../../../database/models/registerC
 import { createClassificationRepository } from "./createClassificationRepository.js";
 import { createClassificationService } from "../application/classificationService.js";
 import { createClassificationRouter } from "../api/createClassificationRouter.js";
+import { createClassificationTypeRegistryRepository } from "./classificationTypeRegistryRepository.js";
+import { createClassificationTypeRegistryService } from "../application/classificationTypeRegistryService.js";
+import { createClassificationTypeRegistryRouter } from "../api/createClassificationTypeRegistryRouter.js";
 
-export function createClassificationRuntime({ supabase, authenticate } = {}) {
+export function createClassificationRuntime({ supabase, authenticate, mainAIService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerClassificationModels(supabase);
   const repository = createClassificationRepository({ models });
   const service = createClassificationService({ repository });
   const router = createClassificationRouter({ authenticate, service });
-  return Object.freeze({ models, repository, service, router });
+  const typeRegistryRepository = createClassificationTypeRegistryRepository({ Model: models.typeRegistry });
+  const typeRegistryService = createClassificationTypeRegistryService({ repository: typeRegistryRepository, mainAIService });
+  const typeRegistryRouter = createClassificationTypeRegistryRouter({ authenticate, service: typeRegistryService, logger });
+  router.use("/types", typeRegistryRouter);
+  return Object.freeze({ models, repository, service, typeRegistryRepository, typeRegistryService, router });
 }
