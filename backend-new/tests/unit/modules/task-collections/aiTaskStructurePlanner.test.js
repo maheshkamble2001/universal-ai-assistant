@@ -94,18 +94,14 @@ test("rejects a duplicate collection name before writing", async () => {
 });
 
 test("accepts provider-neutral Main AI response text and fenced JSON", async () => {
-  const fenced = ```json
-{"name":"Personal Finance","description":"Organize budgets and financial routines","visibility":"PRIVATE"}
-```;
-  const { planner, calls } = setup({ reply: fenced });
-  // Simulate a provider adapter returning a text field rather than Main AI's
-  // usual reply field; both are valid provider-neutral response shapes.
-  const originalGenerate = planner.generate;
-  assert.equal(typeof originalGenerate, "function");
+  const fenced = [
+    "```json",
+    JSON.stringify({ name: "Personal Finance", description: "Organize budgets and financial routines", visibility: "PRIVATE" }),
+    "```",
+  ].join("\n");
   const result = await setupWithResponse({ text: fenced });
   assert.equal(result.result.executed, true);
   assert.equal(result.calls.create[0].input.name, "Personal Finance");
-  assert.equal(calls.create.length, 0);
 });
 
 test("extracts JSON when Main AI adds a short preamble", async () => {
