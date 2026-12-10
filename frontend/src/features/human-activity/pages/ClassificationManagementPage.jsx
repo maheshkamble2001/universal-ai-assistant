@@ -10,248 +10,193 @@ const LEGACY_TYPES = new Set([
   "locations", "resources", "tools",
 ]);
 const EMPTY_FORM = { name: "", code: "", description: "", parentId: "" };
-const registryRecordsPath = (key) => LEGACY_TYPES.has(key) ? `/classifications/${key}` : `/classifications/types/${key}/records`;
+const EMPTY_TYPE_FORM = { display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" };
+const recordsPath = (key) => LEGACY_TYPES.has(key) ? `/classifications/${key}` : `/classifications/types/${key}/records`;
 
 export default function ClassificationManagementPage() {
   const [types, setTypes] = useState([]);
-  const [availableTypes, setAvailableTypes] = useState([]);
-  const [type, setType] = useState("");
+  const [typeKey, setTypeKey] = useState("");
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ACTIVE");
-  const [registryStatus, setRegistryStatus] = useState("ALL");
-  const [registrySearch, setRegistrySearch] = useState("");
-  const [registryPage, setRegistryPage] = useState(1);
-  const [registryPagination, setRegistryPagination] = useState({ totalPages: 1, totalRecords: 0 });
-  const [showTypeForm, setShowTypeForm] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [editingId, setEditingId] = useState(null);
+  const [count, setCount] = useState("15");
+  const [instruction, setInstruction] = useState("");
+  const [generation, setGeneration] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [showDataGenerator, setShowDataGenerator] = useState(false);
-  const [dataGenerating, setDataGenerating] = useState(false);
-  const [dataGenerationCount, setDataGenerationCount] = useState("15");
-  const [dataGenerationInstruction, setDataGenerationInstruction] = useState("");
-  const [dataGenerationSummary, setDataGenerationSummary] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [generationCount, setGenerationCount] = useState("8");
-  const [instruction, setInstruction] = useState("");
-  const [generationSummary, setGenerationSummary] = useState(null);
+  const [showTypeManagement, setShowTypeManagement] = useState(false);
+  const [showTypeForm, setShowTypeForm] = useState(false);
   const [editingTypeId, setEditingTypeId] = useState(null);
-  const [typeForm, setTypeForm] = useState({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" });
+  const [typeForm, setTypeForm] = useState(EMPTY_TYPE_FORM);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [editingId, setEditingId] = useState(null);
 
-  const activeTypes = useMemo(() => availableTypes.filter((item) => item.status === "ACTIVE"), [availableTypes]);
-  const selectedType = useMemo(() => activeTypes.find((item) => item.type_key === type), [activeTypes, type]);
-  const typeLabel = selectedType?.display_name || "Classifications";
+  const selectedType = useMemo(() => types.find((item) => item.type_key === typeKey), [types, typeKey]);
+  const typeLabel = selectedType?.display_name || "Classification";
 
   const loadTypes = useCallback(async () => {
-    const query = new URLSearchParams({ page: String(registryPage), limit: "12", status: registryStatus });
-    if (registrySearch.trim()) query.set("search", registrySearch.trim());
-    const [result, activeResult] = await Promise.all([
-      apiRequest(`/classifications/types?${query.toString()}`),
-      apiRequest("/classifications/types?page=1&limit=100&status=ACTIVE"),
-    ]);
-    if (!result?.success || !activeResult?.success) throw new Error(result?.message || activeResult?.message || "Unable to load classification types.");
+    const result = await apiRequest("/classifications/types?page=1&limit=100&status=ACTIVE");
+    if (!result?.success) throw new Error(result?.message || "Unable to load classification types.");
     const rows = Array.isArray(result.data) ? result.data : [];
-    const activeRows = Array.isArray(activeResult.data) ? activeResult.data : [];
     setTypes(rows);
-    setAvailableTypes(activeRows);
-    setRegistryPagination(result.pagination || { totalPages: 1, totalRecords: rows.length });
-    if (!activeRows.some((item) => item.type_key === type)) {
-      setType(activeRows[0]?.type_key || "");
-    }
-  }, [registryStatus, registrySearch, registryPage, type]);
+    setTypeKey((current) => rows.some((item) => item.type_key === current) ? current : (rows[0]?.type_key || ""));
+  }, []);
 
   const loadRecords = useCallback(async () => {
-    if (!type || !selectedType) { setRecords([]); setLoading(false); return; }
+    if (!typeKey) { setRecords([]); setLoading(false); return; }
     setLoading(true);
-    setError("");
     try {
       const query = new URLSearchParams({ page: "1", limit: "100", status });
       if (search.trim()) query.set("search", search.trim());
-      const result = await apiRequest(`${registryRecordsPath(type)}?${query.toString()}`);
-      if (!result?.success) throw new Error(result?.message || "Unable to load classification records.");
+      const result = await apiRequest(`${recordsPath(typeKey)}?${query.toString()}`);
+      if (!result?.success) throw new Error(result?.message || "Unable to load records.");
       setRecords(Array.isArray(result.data) ? result.data : []);
-    } catch (requestError) {
-      setError(requestError.message || "Unable to load classification records.");
-    } finally { setLoading(false); }
-  }, [type, selectedType, search, status]);
+    } catch (err) { setError(err.message || "Unable to load records."); }
+    finally { setLoading(false); }
+  }, [typeKey, status, search]);
 
-  useEffect(() => {
-    loadTypes().catch((requestError) => setError(requestError.message || "Unable to load classification types."));
-  }, [loadTypes]);
+  useEffect(() => { loadTypes().catch((err) => setError(err.message || "Unable to load types.")); }, [loadTypes]);
   useEffect(() => { loadRecords(); }, [loadRecords]);
 
-  function resetForm() { setForm(EMPTY_FORM); setEditingId(null); }
-
-  async function generateTypes(event) {
+  async function generateData(event) {
     event.preventDefault();
-    if (generating) return;
-    setGenerating(true); setError(""); setNotice("");
+    if (!typeKey || generating) return;
+    setGenerating(true); setError(""); setNotice(""); setGeneration(null);
     try {
-      const result = await apiRequest("/classifications/types/generate", {
+      const result = await apiRequest(`/classifications/types/${typeKey}/records/generate`, {
         method: "POST",
-        body: { count: Number(generationCount), instruction: instruction.trim(), responseLanguage: "auto" },
+        body: { count: Number(count), instruction: instruction.trim(), responseLanguage: "auto" },
       });
-      if (!result?.success) throw new Error(result?.message || "AI type generation failed.");
-      const data = result.data || {};
-      setGenerationSummary(data);
-      setNotice(`AI generated ${data.generatedCount || 0} types: ${data.savedCount || 0} saved as drafts, ${data.skippedCount || 0} skipped.`);
-      await loadTypes();
-    } catch (requestError) { setError(requestError.message || "AI type generation failed."); }
+      if (!result?.success) throw new Error(result?.message || "AI data generation failed.");
+      setGeneration(result.data || {});
+      setNotice(`${typeLabel}: ${result.data?.savedCount || 0} records saved; ${result.data?.skippedCount || 0} duplicates/invalid records skipped.`);
+      await loadRecords();
+    } catch (err) { setError(err.message || "AI data generation failed."); }
     finally { setGenerating(false); }
   }
 
-  async function generateTypeData(event) {
-    event.preventDefault();
-    if (!type || dataGenerating) return;
-    setDataGenerating(true); setError(""); setNotice(""); setDataGenerationSummary(null);
-    try {
-      const result = await apiRequest(`/classifications/types/${type}/records/generate`, {
-        method: "POST",
-        body: { count: Number(dataGenerationCount), instruction: dataGenerationInstruction.trim(), responseLanguage: "auto" },
-      });
-      if (!result?.success) throw new Error(result?.message || "AI data generation failed.");
-      setDataGenerationSummary(result.data || {});
-      setNotice(`Generated ${result.data?.generatedCount || 0}; saved ${result.data?.savedCount || 0}; skipped ${result.data?.skippedCount || 0}.`);
-      await loadRecords();
-    } catch (requestError) { setError(requestError.message || "AI data generation failed."); }
-    finally { setDataGenerating(false); }
-  }
-
-  function startEditType(item) {
-    setShowTypeForm(true);
-    setEditingTypeId(item.id);
-    setTypeForm({ display_name: item.display_name || "", type_key: item.type_key || "", description: item.description || "", dimension_name: item.dimension_name || "", dimension_key: item.dimension_key || "", purpose: item.purpose || "" });
-  }
-
-  async function saveType(event) {
-    event.preventDefault();
-    setError(""); setNotice("");
-    try {
-      const result = await apiRequest(`/classifications/types/${editingTypeId}`, { method: "PATCH", body: typeForm });
-      if (!result?.success) throw new Error(result?.message || "Unable to save classification type.");
-      setNotice("Classification type updated.");
-      setEditingTypeId(null);
-      setShowTypeForm(false);
-      setTypeForm({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" });
-      await loadTypes();
-    } catch (requestError) { setError(requestError.message || "Unable to update classification type."); }
-  }
-
-  async function archiveType(item) {
-    if (!window.confirm(`Archive type "${item.display_name}"? New records will no longer be created under it.`)) return;
-    setError(""); setNotice("");
-    try {
-      const result = await apiRequest(`/classifications/types/${item.id}`, { method: "DELETE" });
-      if (!result?.success) throw new Error(result?.message || "Unable to archive classification type.");
-      setNotice(`${item.display_name} archived.`);
-      if (type === item.type_key) setType("");
-      await loadTypes();
-    } catch (requestError) { setError(requestError.message || "Unable to archive classification type."); }
-  }
-
-  async function activateType(item) {
-    setError(""); setNotice("");
-    try {
-      const result = await apiRequest(`/classifications/types/${item.id}`, { method: "PATCH", body: { status: "ACTIVE" } });
-      if (!result?.success) throw new Error(result?.message || "Unable to activate classification type.");
-      setNotice(`${item.display_name} activated.`);
-      await loadTypes();
-    } catch (requestError) { setError(requestError.message || "Unable to activate classification type."); }
-  }
+  function resetRecordForm() { setForm(EMPTY_FORM); setEditingId(null); }
 
   async function saveRecord(event) {
     event.preventDefault();
-    if (!form.name.trim() || saving || !type) return;
+    if (!form.name.trim() || saving || !typeKey) return;
     setSaving(true); setError(""); setNotice("");
     try {
       const body = { name: form.name.trim(), code: form.code.trim() || null, description: form.description.trim(), parentId: form.parentId || null };
-      const base = registryRecordsPath(type);
+      const base = recordsPath(typeKey);
       const result = await apiRequest(editingId ? `${base}/${editingId}` : base, { method: editingId ? "PATCH" : "POST", body });
-      if (!result?.success) throw new Error(result?.message || "Unable to save classification.");
-      setNotice(editingId ? "Classification updated." : "Classification created.");
-      resetForm(); await loadRecords();
-    } catch (requestError) { setError(requestError.message || "Unable to save classification."); }
+      if (!result?.success) throw new Error(result?.message || "Unable to save record.");
+      setNotice(editingId ? "Record updated." : "Record created.");
+      resetRecordForm(); await loadRecords();
+    } catch (err) { setError(err.message || "Unable to save record."); }
     finally { setSaving(false); }
   }
 
-  function startEdit(record) {
+  function editRecord(record) {
     setEditingId(record.id);
     setForm({ name: record.name || "", code: record.code || "", description: record.description || "", parentId: record.parent_id ? String(record.parent_id) : "" });
-    setNotice(""); setError("");
   }
 
   async function archiveRecord(record) {
     if (!window.confirm(`Archive "${record.name}"?`)) return;
-    setError(""); setNotice("");
     try {
-      const result = await apiRequest(`${registryRecordsPath(type)}/${record.id}`, { method: "DELETE" });
-      if (!result?.success) throw new Error(result?.message || "Unable to archive classification.");
-      setNotice("Classification archived.");
-      if (String(editingId) === String(record.id)) resetForm();
-      await loadRecords();
-    } catch (requestError) { setError(requestError.message || "Unable to archive classification."); }
+      const result = await apiRequest(`${recordsPath(typeKey)}/${record.id}`, { method: "DELETE" });
+      if (!result?.success) throw new Error(result?.message || "Unable to archive record.");
+      setNotice("Record archived."); if (String(editingId) === String(record.id)) resetRecordForm(); await loadRecords();
+    } catch (err) { setError(err.message || "Unable to archive record."); }
+  }
+
+  function editType(item) {
+    setEditingTypeId(item.id);
+    setTypeForm({ display_name: item.display_name || "", type_key: item.type_key || "", description: item.description || "", dimension_name: item.dimension_name || "", dimension_key: item.dimension_key || "", purpose: item.purpose || "" });
+    setShowTypeForm(true);
+  }
+
+  async function saveType(event) {
+    event.preventDefault();
+    try {
+      const result = await apiRequest(`/classifications/types/${editingTypeId}`, { method: "PATCH", body: typeForm });
+      if (!result?.success) throw new Error(result?.message || "Unable to update type.");
+      setNotice("Classification type updated."); setShowTypeForm(false); setEditingTypeId(null); setTypeForm(EMPTY_TYPE_FORM); await loadTypes();
+    } catch (err) { setError(err.message || "Unable to update type."); }
+  }
+
+  async function changeTypeStatus(item, nextStatus) {
+    try {
+      const result = nextStatus === "ARCHIVED"
+        ? await apiRequest(`/classifications/types/${item.id}`, { method: "DELETE" })
+        : await apiRequest(`/classifications/types/${item.id}`, { method: "PATCH", body: { status: "ACTIVE" } });
+      if (!result?.success) throw new Error(result?.message || "Unable to update type.");
+      setNotice(`${item.display_name} ${nextStatus === "ARCHIVED" ? "archived" : "activated"}.`);
+      await loadTypes();
+    } catch (err) { setError(err.message || "Unable to update type."); }
   }
 
   return (
     <AdminPageContainer>
-      <PageHeader title="Classification Management" description="Create classification types, generate type-specific data, and manage records." actions={<span className="rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">{types.length} registry types</span>} />
+      <PageHeader title="Classification Management" description="Select a classification type, generate its records, and manage the data." />
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
-      {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+      {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}<button type="button" onClick={() => setError("")} className="ml-3 underline">Dismiss</button></div>}
 
-      <form onSubmit={generateTypes} className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5">
-        <div><h2 className="font-semibold text-foreground">AI Classification Type Generation</h2><p className="mt-1 text-sm text-muted-foreground">Main AI generates reusable type definitions and saves them as Draft. Activate a type to start managing its records. Existing classification types remain available.</p></div>
-        <div className="grid gap-3 md:grid-cols-[120px_minmax(0,1fr)_auto]">
-          <label className="space-y-1 text-xs font-medium text-foreground">Number of types<input type="number" min="1" max="20" value={generationCount} onChange={(event) => setGenerationCount(event.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
-          <label className="space-y-1 text-xs font-medium text-foreground">What should AI focus on? (optional)<input value={instruction} onChange={(event) => setInstruction(event.target.value)} maxLength={1500} placeholder="e.g. Focus on software development and professional services" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
-          <button type="submit" disabled={generating || Number(generationCount) < 1 || Number(generationCount) > 20} className="self-end rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating ? "Generating..." : "Generate Types"}</button>
+      <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+        <div>
+          <h2 className="font-semibold text-foreground">Generate Classification Data</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Choose one active type. AI will generate records only for that type.</p>
         </div>
-      </form>
-      {generationSummary && <section className="rounded-xl border border-border bg-card p-4 text-sm"><div className="flex flex-wrap gap-x-5 gap-y-1"><span>Generated: <strong>{generationSummary.generatedCount || 0}</strong></span><span>Saved as drafts: <strong>{generationSummary.savedCount || 0}</strong></span><span>Skipped: <strong>{generationSummary.skippedCount || 0}</strong></span></div>{Array.isArray(generationSummary.types) && generationSummary.types.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Created: {generationSummary.types.map((item) => item.display_name).join(", ")}</p>}{Array.isArray(generationSummary.skipped) && generationSummary.skipped.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Skipped codes: {generationSummary.skipped.map((item) => item.type_key || item.reason).join(", ")}</p>}</section>}
+        <form onSubmit={generateData} className="grid gap-3 md:grid-cols-[minmax(0,1.4fr)_120px_minmax(0,1.5fr)_auto] md:items-end">
+          <label className="space-y-1.5 text-sm font-medium text-foreground">Classification Type
+            <select value={typeKey} onChange={(event) => { setTypeKey(event.target.value); setGeneration(null); resetRecordForm(); }} required className="w-full rounded-xl border border-border bg-background px-3 py-2.5">
+              <option value="">Select classification type</option>
+              {types.map((item) => <option key={item.id} value={item.type_key}>{item.display_name}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1.5 text-sm font-medium text-foreground">Records
+            <input type="number" min="1" max="50" value={count} onChange={(event) => setCount(event.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium text-foreground">Optional instruction
+            <input value={instruction} onChange={(event) => setInstruction(event.target.value)} maxLength={1200} placeholder="e.g. Focus on software development skills" className="w-full rounded-xl border border-border bg-background px-3 py-2.5" />
+          </label>
+          <button type="submit" disabled={!typeKey || generating || Number(count) < 1 || Number(count) > 50} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating ? "Generating..." : "Generate Records"}</button>
+        </form>
+        {generation && <div className="rounded-xl border border-border bg-muted/40 p-3 text-sm">
+          <div className="flex flex-wrap gap-x-5 gap-y-1"><span>Requested/generated: <strong>{generation.generatedCount || 0}</strong></span><span>Saved: <strong>{generation.savedCount || 0}</strong></span><span>Skipped: <strong>{generation.skippedCount || 0}</strong></span></div>
+          {Array.isArray(generation.skipped) && generation.skipped.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Skipped items: {generation.skipped.map((item) => item.name || item.reason).filter(Boolean).join(", ")}</p>}
+        </div>}
+      </section>
 
       <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Classification Types</h2><p className="text-xs text-muted-foreground">Activate a type, then generate its data or manage records.</p></div><div className="flex flex-wrap gap-2"><select value={registryStatus} onChange={(event) => { setRegistryStatus(event.target.value); setRegistryPage(1); }} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="ALL">All types</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></div></div>
-        <input value={registrySearch} onChange={(event) => { setRegistrySearch(event.target.value); setRegistryPage(1); }} placeholder="Search classification types..." className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" />
-        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-          {types.map((item) => <article key={item.id} className="rounded-xl border border-border p-3"><div className="flex items-start justify-between gap-2"><div><h3 className="text-sm font-semibold text-foreground">{item.display_name}</h3><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name}</p></div><span className="rounded-full border border-border px-2 py-0.5 text-[10px]">{item.status}</span></div>{item.description && <p className="mt-2 text-xs text-muted-foreground">{item.description}</p>}<div className="mt-3 flex flex-wrap gap-2">{item.status === "ACTIVE" && <><button type="button" onClick={() => { setType(item.type_key); setShowDataGenerator(true); setDataGenerationSummary(null); }} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Generate Data</button><button type="button" onClick={() => { setType(item.type_key); setShowDataGenerator(false); resetForm(); }} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">Manage Records</button></>}{item.status !== "ACTIVE" && <button type="button" onClick={() => activateType(item)} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{item.status === "ARCHIVED" ? "Restore" : "Activate"}</button>}<button type="button" onClick={() => startEditType(item)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">Edit</button>{item.status === "ACTIVE" && <button type="button" onClick={() => archiveType(item)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Archive</button>}</div></article>)}
-          {!types.length && <p className="text-sm text-muted-foreground">No registry types found. Adjust the search/filter or generate types.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="font-semibold text-foreground">{typeLabel} Records</h2><p className="text-xs text-muted-foreground">{selectedType ? `Manage records belonging to ${selectedType.display_name}.` : "Select a type to view its records."}</p></div>
+          <span className="rounded-lg bg-muted px-3 py-1.5 text-xs text-muted-foreground">{records.length} records loaded</span>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground"><span>{registryPagination.totalRecords || 0} types · Page {registryPage} of {Math.max(1, registryPagination.totalPages || 1)}</span><div className="flex gap-2"><button type="button" disabled={registryPage <= 1} onClick={() => setRegistryPage((page) => Math.max(1, page - 1))} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">Previous</button><button type="button" disabled={registryPage >= (registryPagination.totalPages || 1)} onClick={() => setRegistryPage((page) => page + 1)} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">Next</button></div></div>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px]">
+          <input value={search} onChange={(event) => setSearch(event.target.value)} maxLength={120} placeholder={`Search ${typeLabel.toLowerCase()} records...`} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" />
+          <select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm"><option value="ACTIVE">Active records</option><option value="ARCHIVED">Archived records</option><option value="ALL">All records</option></select>
+        </div>
+        {!selectedType ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No active classification types available. Activate a type below to begin.</p>
+          : loading ? <p className="p-6 text-center text-sm text-muted-foreground">Loading records...</p>
+          : records.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No records found for {typeLabel}. Generate records above or create one manually.</p>
+          : <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">{records.map((record) => <article key={record.id} className="flex flex-wrap items-start justify-between gap-3 p-4"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold text-foreground">{record.name}</h3>{record.code && <span className="text-xs text-muted-foreground">{record.code}</span>}<span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">{record.source || "MANUAL"}</span></div>{record.description && <p className="mt-1 text-sm text-muted-foreground">{record.description}</p>}</div>{record.visibility_scope !== "SYSTEM" && record.status === "ACTIVE" && <div className="flex gap-2"><button type="button" onClick={() => editRecord(record)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">Edit</button><button type="button" onClick={() => archiveRecord(record)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Archive</button></div>}</article>)}</div>}
       </section>
 
-      {showTypeForm && editingTypeId && <form onSubmit={saveType} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
-        <div className="md:col-span-2"><h2 className="font-semibold text-foreground">{editingTypeId ? "Edit Classification Type" : "Create Classification Type"}</h2></div>
-        {[[ "display_name", "Type Name" ], [ "type_key", "Type Code" ], [ "dimension_name", "Dimension Name" ], [ "dimension_key", "Dimension Code" ]].map(([key, label]) => <label key={key} className="space-y-1 text-xs font-medium text-foreground">{label}<input required value={typeForm[key]} disabled={Boolean(editingTypeId) && key === "type_key"} onChange={(event) => setTypeForm((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>)}
-        <label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Description<textarea rows={2} value={typeForm.description} onChange={(event) => setTypeForm((current) => ({ ...current, description: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
-        <label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Purpose<textarea rows={2} value={typeForm.purpose} onChange={(event) => setTypeForm((current) => ({ ...current, purpose: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
-        <div className="flex gap-2 md:col-span-2"><button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Save Type</button><button type="button" onClick={() => { setEditingTypeId(null); setShowTypeForm(false); }} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold">Cancel</button></div>
+      {selectedType && <form onSubmit={saveRecord} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
+        <div className="md:col-span-2"><h2 className="font-semibold text-foreground">{editingId ? "Edit" : "Add"} {typeLabel} Record</h2><p className="mt-1 text-xs text-muted-foreground">Manual records are also saved under the selected classification type.</p></div>
+        <label className="space-y-1 text-sm font-medium">Name<input required maxLength={150} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" /></label>
+        <label className="space-y-1 text-sm font-medium">Code (optional)<input maxLength={80} value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" /></label>
+        <label className="space-y-1 text-sm font-medium md:col-span-2">Description<textarea rows={2} maxLength={4000} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" /></label>
+        <label className="space-y-1 text-sm font-medium md:col-span-2">Parent record (optional)<select value={form.parentId} onChange={(event) => setForm((current) => ({ ...current, parentId: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5"><option value="">No parent</option>{records.filter((item) => item.status === "ACTIVE" && String(item.id) !== String(editingId)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <div className="flex gap-2 md:col-span-2"><button type="submit" disabled={saving || !form.name.trim()} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? "Saving..." : editingId ? "Save Changes" : "Add Record"}</button>{editingId && <button type="button" onClick={resetRecordForm} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold">Cancel</button>}</div>
       </form>}
 
-      {showDataGenerator && selectedType && <form onSubmit={generateTypeData} className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Generate {typeLabel} Data</h2><p className="text-xs text-muted-foreground">Main AI creates personal records only for this selected active type.</p></div><button type="button" onClick={() => setShowDataGenerator(false)} className="rounded-lg border border-border px-3 py-1.5 text-xs">Close</button></div><div className="grid gap-3 md:grid-cols-[120px_minmax(0,1fr)_auto]"><label className="space-y-1 text-xs font-medium">Number of records<input type="number" min="1" max="50" value={dataGenerationCount} onChange={(event) => setDataGenerationCount(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label><label className="space-y-1 text-xs font-medium">Optional direction<input value={dataGenerationInstruction} onChange={(event) => setDataGenerationInstruction(event.target.value)} maxLength={1200} placeholder="e.g. Focus on software engineering skills" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" /></label><button type="submit" disabled={dataGenerating || Number(dataGenerationCount) < 1 || Number(dataGenerationCount) > 50} className="self-end rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{dataGenerating ? "Generating..." : "Generate Data"}</button></div>{dataGenerationSummary && <p className="text-xs text-muted-foreground">Generated {dataGenerationSummary.generatedCount}; saved {dataGenerationSummary.savedCount}; skipped {dataGenerationSummary.skippedCount}.</p>}</form>}{!showDataGenerator && <div className="flex justify-end"><button type="button" onClick={() => setShowDataGenerator(true)} className="rounded-lg border border-primary/30 px-3 py-2 text-xs font-semibold text-primary">Generate {typeLabel} Data</button></div>}
-
-      <section className="rounded-xl border border-border bg-card p-4">
-        <label className="block space-y-1.5 text-sm font-medium text-foreground">Search {typeLabel} records
-          <input value={search} onChange={(event) => setSearch(event.target.value)} maxLength={120} placeholder={`Search ${typeLabel.toLowerCase()}...`} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary" />
-        </label>
+      <section className="rounded-2xl border border-border bg-card p-4">
+        <button type="button" onClick={() => setShowTypeManagement((value) => !value)} className="flex w-full items-center justify-between text-left"><span><strong className="text-sm text-foreground">Classification Type Management</strong><span className="ml-2 text-xs text-muted-foreground">{types.length} active types</span></span><span className="text-sm text-primary">{showTypeManagement ? "Hide" : "Manage"}</span></button>
+        {showTypeManagement && <div className="mt-4 space-y-2">{types.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3"><div><p className="text-sm font-medium">{item.display_name}</p><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name}</p></div><div className="flex gap-2"><button type="button" onClick={() => editType(item)} className="rounded-lg border border-border px-3 py-1.5 text-xs">Edit</button><button type="button" onClick={() => changeTypeStatus(item, "ARCHIVED")} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive">Archive</button></div></div>)}</div>}
       </section>
 
-      {selectedType && <section className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.8fr)]">
-        <div className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold text-foreground">{typeLabel} <span className="text-sm font-normal text-muted-foreground">({records.length})</span></h2><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-lg border border-border bg-card px-3 py-2 text-sm"><option value="ACTIVE">Active</option><option value="ARCHIVED">Archived</option><option value="ALL">All records</option></select></div>
-          {loading ? <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Loading {typeLabel.toLowerCase()}...</div> : records.length === 0 ? <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No {typeLabel.toLowerCase()} found. Create the first record.</div> : <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">{records.map((record) => <article key={record.id} className="flex flex-wrap items-start justify-between gap-3 p-4"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-foreground">{record.name}</h3><span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">{record.source}</span>{record.code && <span className="text-xs text-muted-foreground">{record.code}</span>}{record.visibility_scope === "SYSTEM" && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">System</span>}</div>{record.description && <p className="mt-1 text-sm text-muted-foreground">{record.description}</p>}</div>{record.visibility_scope !== "SYSTEM" && record.status === "ACTIVE" && <div className="flex shrink-0 gap-2"><button type="button" onClick={() => startEdit(record)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted">Edit</button><button type="button" onClick={() => archiveRecord(record)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10">Archive</button></div>}</article>)}</div>}
-        </div>
-        <form onSubmit={saveRecord} className="h-fit space-y-4 rounded-2xl border border-border bg-card p-5"><div><h2 className="font-semibold text-foreground">{editingId ? "Edit" : "Create"} {typeLabel} record</h2><p className="mt-1 text-xs text-muted-foreground">Records are saved under the selected registry type.</p></div>
-          <label className="block space-y-1.5 text-sm font-medium text-foreground">Name<input required maxLength={150} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder={`Enter ${typeLabel.toLowerCase()} name`} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary" /></label>
-          <label className="block space-y-1.5 text-sm font-medium text-foreground">Code (optional)<input maxLength={80} value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))} placeholder="Unique short code" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary" /></label>
-          <label className="block space-y-1.5 text-sm font-medium text-foreground">Description<textarea rows={4} maxLength={4000} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder="Describe this classification..." className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary" /></label>
-          <label className="block space-y-1.5 text-sm font-medium text-foreground">Parent (optional)<select value={form.parentId} onChange={(event) => setForm((current) => ({ ...current, parentId: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary"><option value="">No parent</option>{records.filter((record) => record.status === "ACTIVE" && String(record.id) !== String(editingId)).map((record) => <option key={record.id} value={record.id}>{record.name}</option>)}</select></label>
-          <div className="flex gap-2"><button type="submit" disabled={saving || !form.name.trim()} className="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? "Saving..." : editingId ? "Save Changes" : "Create"}</button>{editingId && <button type="button" onClick={resetForm} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold">Cancel</button>}</div>
-        </form>
-      </section>}
-      {!selectedType && <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Activate a Classification Type to begin managing its records.</div>}
+      {showTypeForm && <form onSubmit={saveType} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-2"><h2 className="font-semibold md:col-span-2">Edit Classification Type</h2>{[["display_name","Type Name"],["type_key","Type Code"],["dimension_name","Dimension Name"],["dimension_key","Dimension Code"]].map(([key,label]) => <label key={key} className="space-y-1 text-sm font-medium">{label}<input required disabled={key === "type_key"} value={typeForm[key]} onChange={(event) => setTypeForm((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" /></label>)}<label className="space-y-1 text-sm font-medium md:col-span-2">Description<textarea rows={2} value={typeForm.description} onChange={(event) => setTypeForm((current) => ({ ...current, description: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" /></label><label className="space-y-1 text-sm font-medium md:col-span-2">Purpose<textarea rows={2} value={typeForm.purpose} onChange={(event) => setTypeForm((current) => ({ ...current, purpose: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" /></label><div className="flex gap-2 md:col-span-2"><button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Save Type</button><button type="button" onClick={() => { setShowTypeForm(false); setEditingTypeId(null); }} className="rounded-xl border border-border px-4 py-2 text-sm">Cancel</button></div></form>}
     </AdminPageContainer>
   );
 }
