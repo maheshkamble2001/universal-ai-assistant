@@ -137,7 +137,7 @@ export function registerTaskCollectionModels(sequelize) {
   const TaskAIAuditLog = sequelize.models.TaskAIAuditLog || sequelize.define("TaskAIAuditLog", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
     actor_user_id: { type: DataTypes.BIGINT, allowNull: false },
-    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    collection_id: { type: DataTypes.BIGINT, allowNull: true },
     task_id: { type: DataTypes.BIGINT, allowNull: true },
     action: { type: DataTypes.TEXT, allowNull: false },
     source: { type: DataTypes.TEXT, allowNull: false },
