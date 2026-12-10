@@ -11,7 +11,7 @@ const enabledSettings = {
 };
 
 test("AI autonomy is disabled by default", () => {
-  const result = evaluateTaskAutonomy({ action: "CREATE", settings: null, hasPermission: true });
+  const result = evaluateTaskAutonomy({ action: "CREATE", settings: null,  });
   assert.equal(result.allowed, false);
   assert.equal(result.code, "AI_AUTONOMY_DISABLED");
 });
@@ -42,19 +42,11 @@ test("confirmation-required actions cannot execute autonomously", () => {
   assert.equal(result.code, "AI_TASK_CONFIRMATION_REQUIRED");
 });
 
-test("RBAC permission is required even when autonomy setting allows the action", () => {
-  const result = evaluateTaskAutonomy({ action: "UPDATE", settings: enabledSettings, hasPermission: false });
-  assert.equal(result.allowed, false);
-  assert.equal(result.code, "AI_TASK_PERMISSION_DENIED");
-});
-
-test("enabled action with permission is allowed", () => {
-  const result = evaluateTaskAutonomy({ action: "CREATE", settings: enabledSettings, hasPermission: true });
+test("enabled action is allowed without a separate management RBAC permission", () => {
+  const result = evaluateTaskAutonomy({ action: "CREATE", settings: enabledSettings });
   assert.equal(result.allowed, true);
-  assert.equal(result.permission, "tasks.ai.create");
-});
-
-test("action permission keys are stable and unknown actions have no permission", () => {
+  assert.equal(result.permission, null);
+});\n\ntest("action permission keys are stable and unknown actions have no permission", () => {
   assert.equal(getAITaskActionPermission("UPDATE"), "tasks.ai.update");
   assert.equal(getAITaskActionPermission("DELETE"), "tasks.ai.delete");
   assert.equal(getAITaskActionPermission("unknown"), null);
