@@ -1,4 +1,4 @@
-import { createClassificationError, validateClassificationInput, createClassificationSlug } from "../domain/classificationPolicy.js";
+import { createClassificationError, validateClassificationInput } from "../domain/classificationPolicy.js";
 
 export function createClassificationService({ repository } = {}) {
   if (!repository) throw new TypeError("A classification repository is required.");
