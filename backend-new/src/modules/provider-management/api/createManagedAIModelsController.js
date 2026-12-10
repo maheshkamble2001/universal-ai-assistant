@@ -497,6 +497,100 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
       });
     },
 
+    async testModelConnection(req, res) {
+      if (!runtimeRegistry || typeof runtimeRegistry.getModel !== "function" || typeof runtimeRegistry.testModel !== "function") {
+        throw Object.assign(new Error("Runtime model testing is unavailable."), { status: 503, code: "RUNTIME_MODEL_TESTING_UNAVAILABLE" });
+      }
+      const modelId = Number(req.params.modelId);
+      const model = await AIModel.findByPk(modelId);
+      if (!model) return res.status(404).json({ success: false, code: "AI_MODEL_NOT_FOUND", message: "The requested managed model was not found." });
+      const provider = await findProvider(model.provider_id);
+      const providerSlug = String(provider.slug || "").trim().toLowerCase();
+      const modelKey = String(model.model_key || "").trim();
+      const runtimeModel = runtimeRegistry.getModel(providerSlug, modelKey);
+      const testedAt = new Date().toISOString();
+      const persistResult = async ({ success, code, message, latencyMs = null, capability = null, modality = [] }) => {
+        const safeMessage = String(message || (success ? "Connection test passed." : "Connection test failed.")).replace(/(api.?key|secret|token|password|authorization)(\\s*[:=]\\s*)[^\\s,;]+/gi, "$1$2[REDACTED]").slice(0, 300);
+        await model.update({
+          last_test_status: success ? "passed" : "failed",
+          last_tested_at: testedAt,
+          last_response_ms: Number.isFinite(latencyMs) ? Math.max(0, Math.round(latencyMs)) : null,
+          updated_at: testedAt,
+        });
+        await AIModelTestLog.create({
+          model_id: model.id,
+          success: success ? 1 : 0,
+          response_ms: Number.isFinite(latencyMs) ? Math.max(0, Math.round(latencyMs)) : null,
+          message: (code ? "[" + String(code).slice(0, 80) + "] " : "") + safeMessage,
+          tested_by: actorId(req),
+          tested_at: testedAt,
+        });
+        return res.status(200).json({
+          success: true,
+          data: {
+            modelId: model.id,
+            providerId: provider.id,
+            providerSlug,
+            modelKey,
+            test: { success, code: code || (success ? "CONNECTION_OK" : "CONNECTION_FAILED"), message: safeMessage, latencyMs, testedAt },
+            capability: { managed: capability?.managed ?? null, runtime: capability?.runtime ?? null, compatible: capability?.compatible ?? false, modality },
+            eligibility: "REFRESH_REQUIRED",
+          },
+        });
+      };
+
+      if (!runtimeModel) {
+        return persistResult({
+          success: false,
+          code: "RUNTIME_MODEL_MISSING",
+          message: "This exact model key is not present in the installed runtime adapter catalogue.",
+        });
+      }
+
+      let managedMetadata = {};
+      try { managedMetadata = JSON.parse(model.configuration_json || "{}")?.runtime || {}; } catch { managedMetadata = {}; }
+      const managedCapability = String(managedMetadata.capability || "").trim().toLowerCase() || null;
+      const runtimeCapability = String(runtimeModel.capability || "").trim().toLowerCase() || null;
+      const managedModalities = Array.isArray(managedMetadata.modality) ? managedMetadata.modality.map((item) => String(item).toLowerCase()).sort() : [];
+      const runtimeModalities = Array.isArray(runtimeModel.modality) ? runtimeModel.modality.map((item) => String(item).toLowerCase()).sort() : [];
+      const modalityCompatible = !managedModalities.length || !runtimeModalities.length
+        || managedModalities.some((item) => runtimeModalities.includes(item));
+      const capabilityCompatible = !managedCapability || !runtimeCapability || managedCapability === runtimeCapability;
+      const capability = {
+        managed: managedCapability,
+        runtime: runtimeCapability,
+        compatible: capabilityCompatible && modalityCompatible,
+      };
+      if (!capability.compatible) {
+        return persistResult({
+          success: false,
+          code: "MODEL_CAPABILITY_MISMATCH",
+          message: "Managed model capability or modality does not match the installed runtime catalogue. Review the model mapping before enabling it.",
+          capability,
+          modality: runtimeModalities,
+        });
+      }
+
+      const result = await runtimeRegistry.testModel(providerSlug, modelKey);
+      if (!result) {
+        return persistResult({
+          success: false,
+          code: "RUNTIME_MODEL_TEST_UNAVAILABLE",
+          message: "The runtime adapter could not resolve a connection test for this model.",
+          capability,
+          modality: runtimeModalities,
+        });
+      }
+      return persistResult({
+        success: result.success === true,
+        code: result.code || (result.success ? "CONNECTION_OK" : "CONNECTION_TEST_FAILED"),
+        message: result.success ? "Provider connection test passed." : "Provider connection test failed. Review the classified error and provider credentials.",
+        latencyMs: result.latencyMs,
+        capability,
+        modality: runtimeModalities,
+      });
+    },
+
     async listTestLogs(req, res) {
       const modelId = Number(req.params.modelId);
       const model = await AIModel.findByPk(modelId);
