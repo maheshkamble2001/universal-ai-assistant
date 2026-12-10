@@ -72,6 +72,14 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (await repository.findByKey(value.type_key, id)) fail("A classification type with this code already exists.", "CLASSIFICATION_TYPE_DUPLICATE", 409);
       return repository.update(row, { ...value, updated_by: actor, archived_at: value.status === "ARCHIVED" ? new Date() : null });
     },
+    async archive({ ownerUserId, id } = {}) {
+      const actor = requireActor(ownerUserId);
+      const row = await repository.findById(id);
+      if (!row) fail("Classification type was not found.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
+      const current = row.get ? row.get({ plain: true }) : row;
+      if (current.status === "ARCHIVED") return current;
+      return repository.update(row, { status: "ARCHIVED", archived_at: new Date(), updated_by: actor, updated_at: new Date() });
+    },
     async listValues({ ownerUserId, typeKey, page = 1, limit = 50, search = "", status = "ACTIVE" } = {}) {
       const actor = requireActor(ownerUserId);
       const key = normalizeKey(typeKey);
