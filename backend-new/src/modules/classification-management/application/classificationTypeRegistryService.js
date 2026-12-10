@@ -123,9 +123,9 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         "Only propose genuine reusable classification types. Do not output attributes, metrics, schedules, context fields, relationships, or task records as types.",
         "Use unique lowercase snake_case type_key values and uppercase snake_case dimension_key values. Do not include markdown fences or explanatory text.",
         `Generate up to ${safeCount} useful types.`,
-      ].filter(Boolean).join("\n");
+        selectedDimensions.length ? `Prioritize these dimensions: ${selectedDimensions.join(", ")}.` : "Choose appropriate dimensions and cover work identity, capabilities, work nature, work context, outcomes, social interaction, governance and lifecycle where relevant.",
         instruction ? `Additional direction: ${cleanText(instruction, 1500)}` : "",
-      ].filter(Boolean).join("\n");
+      ].filter(Boolean).join("\\n");
       const generated = parseGeneratedTypes(await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" }));
       const saved = [];
       const skipped = [];
