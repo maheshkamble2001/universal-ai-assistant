@@ -9,15 +9,19 @@ function modelRecord(values = {}) {
 }
 function setup() {
   const records = [modelRecord()];
+  const transaction = { finished: false, async commit() { this.finished = "commit"; }, async rollback() { this.finished = "rollback"; } };
+  const sequelize = { async transaction() { return transaction; } };
   const providers = [{ id: 2, name: "Anthropic", slug: "anthropic", toJSON() { return { id: this.id, name: this.name, slug: this.slug }; } }];
   const models = {
     AIProvider: {
+      sequelize,
       findByPk: async (id) => providers.find((p) => p.id === id) || null,
       findAll: async () => providers,
       findOne: async ({ where }) => providers.find((p) => p.slug === where.slug) || null,
       create: async (data) => { const item = { id: 3, ...data, encrypted_api_key: "ciphertext", encryption_iv: "iv", encryption_auth_tag: "tag", toJSON() { return { ...this }; } }; providers.push(item); return item; },
     },
     AIModel: {
+      sequelize,
       findByPk: async (id) => records.find((m) => m.id === id) || null,
       findOne: async ({ where }) => records.find((m) => m.provider_id === where.provider_id && m.model_key === where.model_key) || null,
       findAll: async () => records,
@@ -26,7 +30,7 @@ function setup() {
     },
     AIModelTestLog: { findAll: async () => [] },
   };
-  return { controller: createManagedAIModelsController({ models }), records };
+  return { controller: createManagedAIModelsController({ models }), records, providers, transaction };
 }
 
 test("lists persisted models with provider metadata and pagination", async () => {
@@ -357,4 +361,82 @@ test("passes a validated and capped reporting period to the quota service", asyn
   await quotaController.getQuotaSummary({ query: {} }, defaultResponse);
   assert.equal(defaultResponse.body.data.periodDays, 7);
   assert.deepEqual(periods, [30, 7]);
+});
+
+test("syncs runtime catalogue models into managed models disabled and preserves existing records", async () => {
+  const { records, providers, transaction } = setup();
+  const runtimeRegistry = {
+    listProviders: () => [{ id: "anthropic", name: "Anthropic" }],
+    listModels: ({ providerId }) => {
+      assert.equal(providerId, "anthropic");
+      return [
+        { providerId: "anthropic", key: "claude-haiku-5-5", name: "Claude Haiku 5.5", modelId: "claude-haiku-5-5", capability: "chat-completion", modality: ["text"], tier: "fast", status: "CATALOGUED" },
+        { providerId: "anthropic", key: "claude-sonnet-new", name: "Claude Sonnet New", modelId: "claude-sonnet-new", capability: "chat-completion", modality: ["text"], status: "CATALOGUED" },
+      ];
+    },
+  };
+  const { controller } = setup();
+  // Rebuild the controller with the same storage doubles and runtime registry.
+  const sequelize = { async transaction() { return transaction; } };
+  providers[0].sequelize = sequelize;
+  const models = {
+    AIProvider: { sequelize, findByPk: async () => providers[0] },
+    AIModel: {
+      sequelize,
+      findAll: async () => records,
+      create: async (values) => { const item = modelRecord({ ...values, id: 88 }); records.push(item); return item; },
+    },
+    AIModelTestLog: {},
+  };
+  const synced = createManagedAIModelsController({ models, runtimeRegistry });
+  const response = res();
+  await synced.syncRuntimeModels({ params: { providerId: "2" }, user: { id: 1 } }, response);
+  assert.equal(response.statusCode, 201);
+  assert.equal(response.body.data.discovered, 2);
+  assert.equal(response.body.data.created, 1);
+  assert.equal(response.body.data.skippedExisting, 1);
+  assert.equal(records.length, 2);
+  assert.equal(records[1].model_key, "claude-sonnet-new");
+  assert.equal(records[1].is_enabled, 0);
+  assert.equal(records[1].last_test_status, "unknown");
+  assert.equal(JSON.parse(records[1].configuration_json).runtime.capability, "chat-completion");
+  assert.equal(transaction.finished, "commit");
+});
+
+test("runtime model sync rejects providers without an installed adapter", async () => {
+  const { providers, records } = setup();
+  const sequelize = { async transaction() { throw new Error("must not start transaction"); } };
+  providers[0].sequelize = sequelize;
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { sequelize, findByPk: async () => providers[0] },
+      AIModel: { sequelize, findAll: async () => records, create: async () => { throw new Error("must not create"); } },
+      AIModelTestLog: {},
+    },
+    runtimeRegistry: { listProviders: () => [], listModels: () => [] },
+  });
+  await assert.rejects(
+    controller.syncRuntimeModels({ params: { providerId: "2" } }, res()),
+    { code: "RUNTIME_ADAPTER_NOT_INSTALLED", status: 409 },
+  );
+  assert.equal(records.length, 1);
+});
+
+test("runtime model sync rolls back when a model insert fails", async () => {
+  const provider = { id: 2, name: "Anthropic", slug: "anthropic" };
+  const transaction = { finished: false, async commit() { this.finished = "commit"; }, async rollback() { this.finished = "rollback"; } };
+  const sequelize = { async transaction() { return transaction; } };
+  const controller = createManagedAIModelsController({
+    models: {
+      AIProvider: { sequelize, findByPk: async () => provider },
+      AIModel: { sequelize, findAll: async () => [], create: async () => { throw new Error("insert failed"); } },
+      AIModelTestLog: {},
+    },
+    runtimeRegistry: {
+      listProviders: () => [{ id: "anthropic" }],
+      listModels: () => [{ key: "claude-sonnet-new", name: "Claude Sonnet New", capability: "chat-completion" }],
+    },
+  });
+  await assert.rejects(controller.syncRuntimeModels({ params: { providerId: "2" } }, res()), /insert failed/);
+  assert.equal(transaction.finished, "rollback");
 });
