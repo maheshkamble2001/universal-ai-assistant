@@ -38,7 +38,7 @@ export function createTaskTagService({ repository } = {}) {
     async create({ collectionId, ownerUserId, input } = {}) {
       const collection = positiveId(collectionId, "collection id"), owner = positiveId(ownerUserId, "user id");
       await assertCollection(collection, owner);
-      const validation = validateTaskTag(input);
+      const validation = validateTaskTag(input ?? {});
       if (!validation.valid) problem(validation.message, validation.code, 400);
       try {
         return await repository.createTag({ collectionId: collection, ownerUserId: owner, values: validation.value });
@@ -48,7 +48,7 @@ export function createTaskTagService({ repository } = {}) {
     async update({ collectionId, tagId, ownerUserId, input } = {}) {
       const collection = positiveId(collectionId, "collection id"), tag = positiveId(tagId, "tag id"), owner = positiveId(ownerUserId, "user id");
       await assertCollection(collection, owner);
-      const validation = validateTaskTag(input);
+      const validation = validateTaskTag(input ?? {});
       if (!validation.valid) problem(validation.message, validation.code, 400);
       try {
         const updated = await repository.updateTag({ collectionId: collection, tagId: tag, values: validation.value });
