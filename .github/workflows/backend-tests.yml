@@ -62,6 +62,7 @@ jobs:
           npm run test:provider-usage
           npm run test:runtime-model-mapping
           npm run test:provider-quota
+          npm run test:provider-reporting-credentials
           npm run test:provider-setups
 
   frontend-build:
