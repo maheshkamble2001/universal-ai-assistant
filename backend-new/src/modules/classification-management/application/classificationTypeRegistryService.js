@@ -68,6 +68,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (!row) fail("Classification type was not found.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
       const current = row.get ? row.get({ plain: true }) : row;
       const value = normalizeType({ ...current, ...input });
+      if (value.type_key !== current.type_key) fail("Classification type code is immutable after creation.", "CLASSIFICATION_TYPE_KEY_IMMUTABLE");
       if (await repository.findByKey(value.type_key, id)) fail("A classification type with this code already exists.", "CLASSIFICATION_TYPE_DUPLICATE", 409);
       return repository.update(row, { ...value, updated_by: actor, archived_at: value.status === "ARCHIVED" ? new Date() : null });
     },
