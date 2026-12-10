@@ -27,6 +27,7 @@ export default function ChatPage() {
   const [profiles, setProfiles] = useState([]);
   const [profilesLoading, setProfilesLoading] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState("");
+  const [chatMode, setChatMode] = useState("chat");
   const [responseLanguage, setResponseLanguage] = useState("auto");
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("");
@@ -331,6 +332,11 @@ export default function ChatPage() {
 
     const token = getToken();
 
+    if (chatMode === "structure" && !token) {
+      setError("Please log in to generate and save a collection structure.");
+      return;
+    }
+
     if (selectedProfileId && !token) {
       setError("Please log in to use an AI Profile.");
       return;
@@ -345,55 +351,73 @@ export default function ChatPage() {
     setLoading(true);
 
     try {
-      let activeConversationId = conversationId;
-
-      // Save conversation metadata for logged-in users.
-      if (token && !activeConversationId) {
-        activeConversationId = await createConversation(
+      if (chatMode === "structure") {
+        const result = await secureApiRequest("/task-collections/ai-structures/generate", {
+          method: "POST",
           token,
-          selectedProfileId,
-        );
-      }
+          body: { instruction: message },
+        });
+        if (result?.success !== true) {
+          throw new Error(result?.message || "Unable to generate the collection structure.");
+        }
 
-      // The profileId is included in the encrypted request payload.
-      const result = await secureApiRequest("/ai/chat", {
-        method: "POST",
-        token,
-        body: {
-          message,
-          conversationId: token && activeConversationId ? activeConversationId : undefined,
-          profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
-          responseLanguage,
-        },
-      });
-      if (result?.success !== true) {
-        throw new Error(
-          result?.message || "Unable to generate an AI response.",
-        );
-      }
+        const data = result.data || {};
+        const reply = data.needsClarification
+          ? `I need one clarification before creating the collection: ${data.question}`
+          : `Collection created: ${data.collection?.name || "New collection"}\nCategories: ${data.categoriesCreatedOrReused ?? 0}\nVariations: ${data.taskTypesCreatedOrReused ?? 0}\nTasks: ${data.tasksCreated ?? 0}\n\nYou can open Human Activity Management to view and manage the generated structure.`;
 
-      const reply = result?.data?.reply;
+        setMessages((previous) => [
+          ...previous,
+          { role: "assistant", content: reply },
+        ]);
+      } else {
+        let activeConversationId = conversationId;
 
-      if (typeof reply !== "string" || !reply.trim()) {
-        throw new Error("The AI provider returned an empty response.");
-      }
+        // Save conversation metadata for logged-in users.
+        if (token && !activeConversationId) {
+          activeConversationId = await createConversation(
+            token,
+            selectedProfileId,
+          );
+        }
 
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: reply.trim(),
-          knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
-        },
-      ]);
+        // The profileId is included in the encrypted request payload.
+        const result = await secureApiRequest("/ai/chat", {
+          method: "POST",
+          token,
+          body: {
+            message,
+            conversationId: token && activeConversationId ? activeConversationId : undefined,
+            profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
+            responseLanguage,
+          },
+        });
+        if (result?.success !== true) {
+          throw new Error(result?.message || "Unable to generate an AI response.");
+        }
 
-      setProviderInfo({
-        provider: result.data.provider,
-        model: result.data.model,
-      });
+        const reply = result?.data?.reply;
+        if (typeof reply !== "string" || !reply.trim()) {
+          throw new Error("The AI provider returned an empty response.");
+        }
 
-      if (token && activeConversationId) {
-        await loadConversations();
+        setMessages((previous) => [
+          ...previous,
+          {
+            role: "assistant",
+            content: reply.trim(),
+            knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
+          },
+        ]);
+
+        setProviderInfo({
+          provider: result.data.provider,
+          model: result.data.model,
+        });
+
+        if (token && activeConversationId) {
+          await loadConversations();
+        }
       }
     } catch (err) {
       setError(
@@ -547,6 +571,15 @@ export default function ChatPage() {
             </div>
           </div>
 
+          <div className="w-full sm:w-auto">
+            <label htmlFor="chat-mode-select" className="mb-1 block text-xs font-medium text-gray-400">Assistant mode</label>
+            <select id="chat-mode-select" value={chatMode} onChange={(event) => setChatMode(event.target.value)} disabled={loading}
+              className="chat-input w-full rounded-lg border px-3 py-2 text-sm outline-none sm:min-w-48">
+              <option value="chat">Normal Chat</option>
+              <option value="structure">Generate Collection</option>
+            </select>
+          </div>
+
           <div className="min-w-0 flex-1 sm:max-w-sm">
             <label
               htmlFor="ai-profile-select"
@@ -559,7 +592,7 @@ export default function ChatPage() {
               id="ai-profile-select"
               value={selectedProfileId}
               onChange={handleProfileChange}
-              disabled={!loggedIn || profilesLoading || loading}
+              disabled={!loggedIn || profilesLoading || loading || chatMode === "structure"}
               className="chat-input w-full rounded-lg border px-3 py-2 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">{t("chat-default-profile")}</option>
@@ -727,11 +760,11 @@ export default function ChatPage() {
                   event.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder={
-                selectedProfile
+              placeholder={chatMode === "structure"
+                ? "Describe the Collection, Categories, Variations and Tasks you want..."
+                : selectedProfile
                   ? `Message ${selectedProfile.name}...`
-                  : "Message your AI assistant..."
-              }
+                  : "Message your AI assistant..."}
               rows={1}
               maxLength={4000}
               disabled={loading}
