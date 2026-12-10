@@ -121,6 +121,7 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
         }
         let finalReply;
         let aggregation = "deterministic";
+        let synthesisFailure = null;
         const mainCandidate = candidates.find((candidate) => candidate.providerId === mainProviderId);
         if (mainCandidate && successful.some((item) => item.providerId === mainProviderId)) {
           try {
@@ -151,6 +152,7 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
             mode: safeMode, taskType, aggregation,
             providersUsed: successful.map((item) => ({ providerId: item.providerId, modelKey: item.modelKey })),
             failures,
+            synthesisFailure,
           }),
         });
       }
