@@ -629,9 +629,10 @@ CREATE TABLE IF NOT EXISTS classification_aliases (
   source TEXT NOT NULL DEFAULT 'MANUAL'
     CHECK (source IN ('MANUAL', 'AI', 'IMPORT', 'INTEGRATION')),
   created_by BIGINT NULL,
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text,
-  UNIQUE (classification_type, classification_id, lower(alias), language_code)
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text
 );
+CREATE UNIQUE INDEX IF NOT EXISTS uq_classification_aliases_value
+  ON classification_aliases (classification_type, classification_id, lower(alias), language_code);
 CREATE INDEX IF NOT EXISTS idx_classification_aliases_lookup
   ON classification_aliases (lower(alias));
 
