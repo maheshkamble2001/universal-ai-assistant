@@ -163,3 +163,53 @@ test("all-mode provider calls and Main AI synthesis are each recorded once in us
   assert.ok(telemetryRecords.every((entry) => entry.success === true));
   assert.ok(telemetryRecords.every((entry) => entry.usage.inputTokens === 4));
 });
+
+
+test("auto-mode fallback records the failed provider and successful fallback exactly once", async () => {
+  const telemetryRecords = [];
+  const runtimeRegistry = {
+    listModels: () => [
+      { providerId: "deepseek", key: "deepseek-chat", modelId: "deepseek-chat", capability: "coding", status: "CATALOGUED" },
+      { providerId: "anthropic", key: "claude-haiku", modelId: "claude-haiku", capability: "chat-completion", status: "CATALOGUED" },
+    ],
+    executeModel: async (providerId, modelKey) => {
+      if (providerId === "deepseek") {
+        throw Object.assign(new Error("quota exceeded"), { status: 429 });
+      }
+      return {
+        providerId,
+        provider: "Anthropic",
+        model: modelKey,
+        reply: "Fallback answer",
+        usage: { inputTokens: 8, outputTokens: 12 },
+      };
+    },
+  };
+  const trackedRegistry = createProviderUsageTrackedRegistry({
+    registry: runtimeRegistry,
+    telemetry: { record: async (entry) => telemetryRecords.push(entry) },
+  });
+  const utility = createAdminUtility(trackedRegistry, async () => [
+    { providerId: "deepseek", modelKey: "deepseek-chat" },
+    { providerId: "anthropic", modelKey: "claude-haiku" },
+  ]);
+  const result = await utility.execute({
+    scope: AI_UTILITY_SCOPES.ADMIN,
+    utilityKey: "project-analysis",
+    actor: admin,
+    input: "Debug this JavaScript function and explain the fix.",
+    responseLanguage: "en",
+    mode: "auto",
+  });
+  assert.equal(result.result.reply, "Fallback answer");
+  assert.equal(telemetryRecords.length, 2);
+  assert.deepEqual(telemetryRecords.map((entry) => ({
+    providerId: entry.providerId,
+    success: entry.success,
+    statusCode: entry.statusCode ?? null,
+  })), [
+    { providerId: "deepseek", success: false, statusCode: 429 },
+    { providerId: "anthropic", success: true, statusCode: null },
+  ]);
+  assert.deepEqual(telemetryRecords[1].usage, { inputTokens: 8, outputTokens: 12 });
+});
