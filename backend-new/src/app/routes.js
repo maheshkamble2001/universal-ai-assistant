@@ -215,7 +215,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   try {
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
-   const classification=createClassificationRuntime({supabase,authenticate:identityRuntime.authenticate});
+   const classification=createClassificationRuntime({supabase,authenticate:identityRuntime.authenticate,mainAIService,logger});
    api.use("/classifications",classification.router);
    logger?.info?.("classification_management.runtime.ready");
   } catch(error) {
