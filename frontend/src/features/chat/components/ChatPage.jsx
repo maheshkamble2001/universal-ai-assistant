@@ -186,6 +186,7 @@ export default function ChatPage() {
       const savedProfileId = conversation.profile_id;
 
       setConversationId(conversation.id);
+      setChatMode("chat");
 
       // Restore the AI Profile saved with this conversation.
       if (savedProfileId === null || savedProfileId === undefined) {
@@ -269,6 +270,7 @@ export default function ChatPage() {
     if (loading) return;
 
     setConversationId(null);
+    setChatMode("chat");
     setMessages([initialMessage]);
     setInput("");
     setError("");
@@ -616,14 +618,14 @@ export default function ChatPage() {
               </p>
             )}
 
-            {selectedProfile && (
+            {selectedProfile && chatMode === "chat" && (
               <p className="mt-1 truncate text-xs text-gray-500">
                 Model: {selectedProfile.model}
               </p>
             )}
           </div>
 
-          {providerInfo && (
+          {providerInfo && chatMode === "chat" && (
             <>
               <div className="w-full sm:w-40">
                 <label
