@@ -17,6 +17,7 @@ export default function ProviderModelsPanel() {
   const [pageMeta, setPageMeta] = useState({ total: 0, page: 1, limit: 20, pages: 1, hasNextPage: false, hasPreviousPage: false });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [syncingProviderId, setSyncingProviderId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [providerForm, setProviderForm] = useState(emptyProvider);
@@ -121,6 +122,20 @@ export default function ProviderModelsPanel() {
     } catch (err) { setError(err.message || "Could not update model state."); }
   }
 
+  async function syncRuntimeModels(provider) {
+    setSyncingProviderId(provider.id); setError(""); setNotice("");
+    try {
+      const response = await apiRequest("/admin/provider-management/models/providers/" + provider.id + "/sync-runtime-models", {
+        method: "POST", body: {},
+      });
+      if (!response?.success) throw new Error(response?.message || "Could not synchronize runtime models.");
+      const summary = response.data || {};
+      setNotice((response.message || "Runtime model catalogue synchronized.") + " Created: " + (summary.created ?? 0) + ", already present: " + (summary.skippedExisting ?? 0) + ".");
+      await load();
+    } catch (err) { setError(err.message || "Could not synchronize runtime models."); }
+    finally { setSyncingProviderId(null); }
+  }
+
   async function toggleProvider(provider) {
     const currentlyEnabled = Number(provider.is_enabled) === 1;
     const hasTestedEnabledModel = models.some((model) =>
@@ -196,6 +211,7 @@ export default function ProviderModelsPanel() {
         {providers.map((provider) => {
           const enabled = Number(provider.is_enabled) === 1;
           const ready = models.some((model) => Number(model.providerId) === Number(provider.id) && model.enabled && String(model.lastTestStatus).toLowerCase() === "passed");
+          const runtimeInstalled = runtimeMapping?.providers?.some((item) => String(item.slug).toLowerCase() === String(provider.slug).toLowerCase() && item.runtimeAdapterRegistered);
           return <div key={provider.id} className="space-y-2 rounded-lg border border-border bg-background p-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0"><p className="truncate text-sm font-medium">{provider.name}</p><p className="text-xs text-muted-foreground">{provider.slug} · {enabled ? "Active" : ready ? "Ready to activate" : "Needs enabled + tested model"}</p></div>
@@ -204,6 +220,8 @@ export default function ProviderModelsPanel() {
                 <button type="button" onClick={() => loadProviderActivationHistory(provider.id)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Audit history</button>
               </div>
             </div>
+            {runtimeInstalled && <button type="button" onClick={() => syncRuntimeModels(provider)} disabled={Boolean(syncingProviderId)} className="w-full rounded-md border border-primary/40 px-3 py-2 text-xs font-semibold text-primary disabled:opacity-50">{syncingProviderId === provider.id ? "Syncing runtime catalogue…" : "Sync runtime model catalogue"}</button>}
+            <p className="text-[11px] text-muted-foreground">Newly synchronized models stay disabled and untested. Existing model configuration is preserved.</p>
             {activationLogs[provider.id] && <div className="border-t border-border pt-2 text-xs">
               <p className="mb-1 font-medium">Recent provider audit events</p>
               {activationLogs[provider.id].length ? activationLogs[provider.id].map((event) => <p key={event.id} className="py-1 text-muted-foreground">{event.action.replaceAll("_", " ")} · {event.outcome} · {event.createdAt ? new Date(event.createdAt).toLocaleString() : "Unknown time"} · User {event.actorUserId ?? "system"}</p>) : <p className="text-muted-foreground">No activation history recorded.</p>}
