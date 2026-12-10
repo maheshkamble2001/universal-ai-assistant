@@ -10,6 +10,7 @@ const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
 const UsersPage = lazy(() => import("../features/users"));
 const WorkspacesPage = lazy(() => import("../features/workspaces"));
 const HumanActivityManagementPage = lazy(() => import("../features/human-activity"));
+const TaskAIAutonomySettingsPage = lazy(() => import("../features/human-activity/pages/TaskAIAutonomySettingsPage"));
 const ProviderSetupsPage = lazy(() => import("../features/provider-setups/pages/ProviderSetupsPage"));
 const AIProfilesPage = lazy(() => import("../features/ai-profiles"));
 const ApprovalsPage = lazy(() => import("../features/approvals"));
@@ -61,6 +62,7 @@ export default function AppRoutes() {
           <Route path="users" element={<UsersPage />} />
           <Route path="workspaces" element={<WorkspacesPage />} />
           <Route path="human-activity" element={<HumanActivityManagementPage />} />
+          <Route path="human-activity/ai-autonomy" element={<TaskAIAutonomySettingsPage />} />
           <Route path="provider-management" element={<ProviderManagementPage />} />
           <Route path="provider-management/:moduleId" element={<ProviderManagementPage />} />
           <Route path="ai-providers" element={<Navigate to="/admin/provider-management/providers" replace />} />
