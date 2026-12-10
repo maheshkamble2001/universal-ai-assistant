@@ -33,6 +33,8 @@ export default function ClassificationManagementPage() {
   const [notice, setNotice] = useState("");
   const [generationCount, setGenerationCount] = useState("20");
   const [instruction, setInstruction] = useState("");
+  const [generationDimensions, setGenerationDimensions] = useState("Work Identity, Capabilities, Work Nature, Work Context, Outcomes, Social Interaction, Governance, Lifecycle");
+  const [generationSummary, setGenerationSummary] = useState(null);
   const [editingTypeId, setEditingTypeId] = useState(null);
   const [typeForm, setTypeForm] = useState({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" });
 
@@ -87,10 +89,11 @@ export default function ClassificationManagementPage() {
     try {
       const result = await apiRequest("/classifications/types/generate", {
         method: "POST",
-        body: { count: Number(generationCount), instruction: instruction.trim(), responseLanguage: "auto" },
+        body: { count: Number(generationCount), instruction: instruction.trim(), dimensions: generationDimensions.split(",").map((value) => value.trim()).filter(Boolean), responseLanguage: "auto" },
       });
       if (!result?.success) throw new Error(result?.message || "AI type generation failed.");
       const data = result.data || {};
+      setGenerationSummary(data);
       setNotice(`AI generated ${data.generatedCount || 0} types: ${data.savedCount || 0} saved as drafts, ${data.skippedCount || 0} skipped.`);
       await loadTypes();
     } catch (requestError) { setError(requestError.message || "AI type generation failed."); }
@@ -182,10 +185,11 @@ export default function ClassificationManagementPage() {
         <div><h2 className="font-semibold text-foreground">AI Classification Type Generation</h2><p className="mt-1 text-sm text-muted-foreground">Main AI generates reusable type definitions and saves them as Draft. Activate a type to start managing its records. Existing classification types remain available.</p></div>
         <div className="grid gap-3 md:grid-cols-[140px_1fr_auto]">
           <label className="space-y-1 text-xs font-medium text-foreground">Types to generate<input type="number" min="1" max="40" value={generationCount} onChange={(event) => setGenerationCount(event.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
-          <label className="space-y-1 text-xs font-medium text-foreground">Additional direction (optional)<input value={instruction} onChange={(event) => setInstruction(event.target.value)} maxLength={1500} placeholder="e.g. Focus on software development and professional services" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
+          <label className="space-y-1 text-xs font-medium text-foreground">Dimensions (comma-separated)<input value={generationDimensions} onChange={(event) => setGenerationDimensions(event.target.value)} maxLength={1000} placeholder="Work Identity, Capabilities, Work Context" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label><label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Additional direction (optional)<input value={instruction} onChange={(event) => setInstruction(event.target.value)} maxLength={1500} placeholder="e.g. Focus on software development and professional services" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
           <button type="submit" disabled={generating} className="self-end rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating ? "Generating..." : "Generate Types"}</button>
         </div>
       </form>
+      {generationSummary && <section className="rounded-xl border border-border bg-card p-4 text-sm"><div className="flex flex-wrap gap-x-5 gap-y-1"><span>Generated: <strong>{generationSummary.generatedCount || 0}</strong></span><span>Saved as drafts: <strong>{generationSummary.savedCount || 0}</strong></span><span>Skipped: <strong>{generationSummary.skippedCount || 0}</strong></span></div>{Array.isArray(generationSummary.types) && generationSummary.types.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Created: {generationSummary.types.map((item) => item.display_name).join(", ")}</p>}{Array.isArray(generationSummary.skipped) && generationSummary.skipped.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Skipped codes: {generationSummary.skipped.map((item) => item.type_key || item.reason).join(", ")}</p>}</section>}
 
       <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Classification Type Registry</h2><p className="text-xs text-muted-foreground">AI-generated definitions are saved as drafts until activated.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setEditingTypeId(null); setTypeForm({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" }); setShowTypeForm((value) => !value); }} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">{showTypeForm && !editingTypeId ? "Close" : "Create Type"}</button><select value={registryStatus} onChange={(event) => { setRegistryStatus(event.target.value); setRegistryPage(1); }} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="ALL">All types</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></div></div>
