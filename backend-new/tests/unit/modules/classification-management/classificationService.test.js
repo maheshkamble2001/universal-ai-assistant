@@ -117,3 +117,32 @@ test("requires authentication and an existing candidate for overlap detection", 
   await assert.rejects(() => service.detectCandidateOverlaps({ ownerUserId: null, id: 1 }), { code: "AUTHENTICATION_REQUIRED" });
   await assert.rejects(() => service.detectCandidateOverlaps({ ownerUserId: 7, id: 404 }), { code: "CLASSIFICATION_CANDIDATE_NOT_FOUND" });
 });
+
+test("groups candidates by dimension with kind and review-status counts", async () => {
+  const rows = [
+    { id: 1, candidate_name: "Profession", candidate_kind: "TYPE", proposed_dimension_key: "WORK_IDENTITY", proposed_dimension_name: "Work Identity", review_status: "PENDING" },
+    { id: 2, candidate_name: "Occupation", candidate_kind: "TYPE", proposed_dimension_key: "WORK_IDENTITY", proposed_dimension_name: "Work Identity", review_status: "IN_REVIEW" },
+    { id: 3, candidate_name: "Seniority Level", candidate_kind: "ATTRIBUTE", proposed_dimension_key: "WORK_IDENTITY", proposed_dimension_name: "Work Identity", review_status: "PENDING" },
+    { id: 4, candidate_name: "Shift", candidate_kind: "CONTEXT_DIMENSION", proposed_dimension_key: null, review_status: "ACCEPTED" },
+  ];
+  let query;
+  const repository = { listCandidatesForGrouping: async (value) => { query = value; return rows; } };
+  const service = createClassificationService({ repository });
+  const result = await service.groupCandidates({ ownerUserId: 7, status: "ALL" });
+  assert.equal(result.totalCandidates, 4);
+  assert.equal(result.groups.length, 2);
+  const workIdentity = result.groups.find((group) => group.dimension_key === "WORK_IDENTITY");
+  assert.equal(workIdentity.total, 3);
+  assert.equal(workIdentity.counts_by_kind.TYPE, 2);
+  assert.equal(workIdentity.counts_by_kind.ATTRIBUTE, 1);
+  assert.equal(workIdentity.counts_by_status.PENDING, 2);
+  assert.equal(query.limit, 2000);
+  assert.equal(result.groups.find((group) => group.dimension_key === "UNASSIGNED").dimension_name, "Unassigned Dimension");
+});
+
+test("validates candidate grouping filters and authentication", async () => {
+  const service = createClassificationService({ repository: { listCandidatesForGrouping: async () => [] } });
+  await assert.rejects(() => service.groupCandidates({ ownerUserId: null }), { code: "AUTHENTICATION_REQUIRED" });
+  await assert.rejects(() => service.groupCandidates({ ownerUserId: 7, status: "UNKNOWN" }), { code: "CLASSIFICATION_CANDIDATE_STATUS_INVALID" });
+  await assert.rejects(() => service.groupCandidates({ ownerUserId: 7, kind: "UNKNOWN" }), { code: "CLASSIFICATION_CANDIDATE_KIND_INVALID" });
+});
