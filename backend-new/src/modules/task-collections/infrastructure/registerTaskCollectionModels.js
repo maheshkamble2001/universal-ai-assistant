@@ -93,7 +93,38 @@ export function registerTaskCollectionModels(sequelize) {
     created_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "task_tag_assignments", timestamps: false, freezeTableName: true });
 
-  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment });
+  const TaskContext = sequelize.models.TaskContext || sequelize.define("TaskContext", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_id: { type: DataTypes.BIGINT, allowNull: false, unique: true },
+    purpose: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    method: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    planned_start_at: { type: DataTypes.TEXT, allowNull: true },
+    planned_end_at: { type: DataTypes.TEXT, allowNull: true },
+    timezone: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    location_type: { type: DataTypes.TEXT, allowNull: false, defaultValue: "OTHER" },
+    location_name: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    location_address: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    recurrence: { type: DataTypes.TEXT, allowNull: false, defaultValue: "NONE" },
+    custom_recurrence: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    estimated_duration_minutes: { type: DataTypes.INTEGER, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "task_contexts", timestamps: false, freezeTableName: true });
+
+  const TaskActivityLog = sequelize.models.TaskActivityLog || sequelize.define("TaskActivityLog", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_id: { type: DataTypes.BIGINT, allowNull: false },
+    user_id: { type: DataTypes.BIGINT, allowNull: false },
+    event_type: { type: DataTypes.TEXT, allowNull: false },
+    note: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    location_name: { type: DataTypes.TEXT, allowNull: true },
+    occurred_at: { type: DataTypes.TEXT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "task_activity_logs", timestamps: false, freezeTableName: true });
+
+  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog });
   registry.set(sequelize, models);
   return models;
 }
