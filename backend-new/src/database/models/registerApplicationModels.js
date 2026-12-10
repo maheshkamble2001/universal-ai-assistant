@@ -590,7 +590,6 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
   const classification = registerClassificationModels(supabase);
 
   const models = Object.freeze({
-    classification,
     neon: Object.freeze({ User, Role, Permission, RolePermission, Workspace, WorkspaceMember, AuthSession }),
     prisma: Object.freeze({
       AIProvider,
