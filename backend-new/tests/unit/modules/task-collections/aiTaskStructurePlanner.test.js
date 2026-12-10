@@ -92,3 +92,56 @@ test("rejects a duplicate collection name before writing", async () => {
   );
   assert.equal(calls.create.length, 0);
 });
+
+test("accepts provider-neutral Main AI response text and fenced JSON", async () => {
+  const fenced = ```json
+{"name":"Personal Finance","description":"Organize budgets and financial routines","visibility":"PRIVATE"}
+```;
+  const { planner, calls } = setup({ reply: fenced });
+  // Simulate a provider adapter returning a text field rather than Main AI's
+  // usual reply field; both are valid provider-neutral response shapes.
+  const originalGenerate = planner.generate;
+  assert.equal(typeof originalGenerate, "function");
+  const result = await setupWithResponse({ text: fenced });
+  assert.equal(result.result.executed, true);
+  assert.equal(result.calls.create[0].input.name, "Personal Finance");
+  assert.equal(calls.create.length, 0);
+});
+
+test("extracts JSON when Main AI adds a short preamble", async () => {
+  const { planner, calls } = setup({
+    reply: 'Here is the collection:\n{"name":"Home Routines","description":"Manage recurring household activities","visibility":"PRIVATE"}\nI created only the collection.',
+  });
+  const result = await planner.generate({ actor: { userId: 8 } });
+  assert.equal(result.collection.name, "Home Routines");
+  assert.equal(calls.create.length, 1);
+});
+
+test("accepts text blocks returned in a content array", async () => {
+  const { planner, calls } = setup({ reply: [{ type: "text", text: collectionReply }] });
+  const result = await planner.generate({ actor: { userId: 8 } });
+  assert.equal(result.collection.name, "Software Development");
+  assert.equal(calls.create.length, 1);
+});
+
+test("returns a safe malformed-response error for invalid JSON", async () => {
+  const { planner } = setup({ reply: 'I cannot produce JSON right now.' });
+  await assert.rejects(
+    planner.generate({ actor: { userId: 8 } }),
+    (error) => error.code === "AI_COLLECTION_MALFORMED" && error.statusCode === 502 && !error.message.includes("I cannot"),
+  );
+});
+
+function setupWithResponse(response) {
+  const calls = { create: [] };
+  const planner = createAITaskStructurePlanner({
+    mainAIService: { async generate() { return response; } },
+    collectionService: {
+      async list() { return { rows: [] }; },
+      async create(args) { calls.create.push(args); return { id: 45, ...args.input }; },
+    },
+    autonomySettingsRepository: { async getForUser() { return { enabled: true, actions: { generateStructure: true } }; } },
+    auditRepository: { async record() {} },
+  });
+  return planner.generate({ actor: { userId: 8 } }).then((result) => ({ result, calls }));
+}
