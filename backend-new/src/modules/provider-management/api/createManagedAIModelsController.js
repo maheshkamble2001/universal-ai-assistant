@@ -510,7 +510,7 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
       const runtimeModel = runtimeRegistry.getModel(providerSlug, modelKey);
       const testedAt = new Date().toISOString();
       const persistResult = async ({ success, code, message, latencyMs = null, capability = null, modality = [] }) => {
-        const safeMessage = String(message || (success ? "Connection test passed." : "Connection test failed.")).replace(/(api.?key|secret|token|password|authorization)(\\s*[:=]\\s*)[^\\s,;]+/gi, "$1$2[REDACTED]").slice(0, 300);
+        const safeMessage = String(message || (success ? "Connection test passed." : "Connection test failed.")).replace(/(api.?key|secret|token|password|authorization)(\s*[:=]\s*)[^\\s,;]+/gi, "$1$2[REDACTED]").slice(0, 300);
         await model.update({
           last_test_status: success ? "passed" : "failed",
           last_tested_at: testedAt,
