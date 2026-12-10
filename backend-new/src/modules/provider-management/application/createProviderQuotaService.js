@@ -207,7 +207,8 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
     };
   }
 
-  async function getSummary() {
+  async function getSummary({ periodDays = 7 } = {}) {
+    const normalizedPeriodDays = Math.max(1, Math.min(30, Number.parseInt(periodDays, 10) || 7));
     const rows = await models.AIProvider.findAll({ order: [["name", "ASC"]] });
     const checkedAt = now().toISOString();
     const providers = await Promise.all(rows.map(async (row) => {
