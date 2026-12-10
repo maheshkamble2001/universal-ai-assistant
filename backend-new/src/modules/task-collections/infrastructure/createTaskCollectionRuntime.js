@@ -50,7 +50,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
       })
     : null;
   const aiTaskActionPlanner = mainAIService && aiTaskActionExecutor
-    ? createAITaskActionPlanner({ mainAIService, taskService, actionExecutor: aiTaskActionExecutor })
+    ? createAITaskActionPlanner({ mainAIService, taskService, taxonomyService, actionExecutor: aiTaskActionExecutor })
     : null;
 
   // Authenticate once at the module boundary; nested routers only define routes.
