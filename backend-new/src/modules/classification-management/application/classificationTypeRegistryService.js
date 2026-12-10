@@ -125,7 +125,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         `Generate up to ${safeCount} useful types.`,
         selectedDimensions.length ? `Prioritize these dimensions: ${selectedDimensions.join(", ")}.` : "Choose appropriate dimensions and cover work identity, capabilities, work nature, work context, outcomes, social interaction, governance and lifecycle where relevant.",
         instruction ? `Additional direction: ${cleanText(instruction, 1500)}` : "",
-      ].filter(Boolean).join("\\n");
+      ].filter(Boolean).join("\n");
       const generated = parseGeneratedTypes(await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" }));
       const saved = [];
       const skipped = [];
