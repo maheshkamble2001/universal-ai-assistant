@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS task_ai_action_audit_logs (
   action TEXT NOT NULL CHECK (action IN ('CREATE', 'UPDATE', 'DELETE', 'STRUCTURE_GENERATE')),
   source TEXT NOT NULL CHECK (source = 'AI_AUTONOMOUS'),
   request_id TEXT NULL,
-  permission TEXT NOT NULL,
+  permission TEXT NULL,
   outcome TEXT NOT NULL CHECK (outcome IN ('ATTEMPTED', 'SUCCEEDED', 'FAILED')),
   error_code TEXT NULL,
   occurred_at TEXT NOT NULL,
