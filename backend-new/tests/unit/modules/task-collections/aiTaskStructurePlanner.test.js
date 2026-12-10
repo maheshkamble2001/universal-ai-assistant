@@ -15,6 +15,7 @@ const plan = {
     categoryName: "Backend Development",
     taskTypeName: "API Development",
     priority: "HIGH",
+    context: { purpose: "Deliver secure authentication", method: "Implement and test endpoint", recurrence: "NONE", locationType: "REMOTE", estimatedDurationMinutes: 120 },
   }],
 };
 
@@ -53,6 +54,7 @@ function setup({ settings = { enabled: true, actions: { generateStructure: true 
     taskService,
     autonomySettingsRepository: { async getForUser(id) { assert.equal(id, 8); return settings; } },
     auditRepository: { async record(event) { calls.audit.push(event); } },
+    taskContextRepository: { async createForTask(args) { calls.contexts.push(args); } },
   });
   return { planner, calls };
 }
@@ -71,6 +73,10 @@ test("auto-generates a useful collection when no specific instruction is supplie
   assert.equal(calls.taskTypes[0].name, "API Development");
   assert.equal(calls.tasks[0].ownerUserId, 8);
   assert.equal(calls.tasks[0].input.source, "AI");
+  assert.equal(calls.contexts.length, 1);
+  assert.equal(calls.contexts[0].taskId, 101);
+  assert.equal(calls.contexts[0].values.purpose, "Deliver secure authentication");
+  assert.equal(calls.contexts[0].values.estimatedDurationMinutes, 120);
   assert.deepEqual(calls.audit.map((item) => item.outcome), ["ATTEMPTED", "SUCCEEDED"]);
   assert.equal(calls.audit[0].collectionId, null);
 });
