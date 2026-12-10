@@ -28,7 +28,8 @@ See domain/taskCategoryCatalog.js. Categories can be added, renamed, disabled an
 - task_categories: system/custom category hierarchy.
 - task_types: category-bound task type definitions.
 - tasks: title, description, collection/category/type references, status, priority, source and scheduling fields.
-- task_tags and task_tag_assignments: flexible labels.
+- task_tags: collection-scoped reusable labels (foundation added; management API is the next sub-step).
+- task_tag_assignments: flexible task labels (implemented in a later sub-step).
 - task_comments and task_activity_logs: collaboration and audit trail.
 - task_ai_suggestions: AI proposals with confidence, evidence and review state.
 
@@ -86,5 +87,6 @@ Apply SQL files to Supabase PostgreSQL in this order:
 1. `src/database/schema/task_collections.sql`
 2. `src/database/schema/task_collection_taxonomy.sql`
 3. `src/database/schema/task_items.sql`
+4. `src/database/schema/task_tags.sql` (adds the tag catalogue only; it does not yet link tags to tasks).
 
 No Sequelize `sync()` or automatic schema alteration is performed.
