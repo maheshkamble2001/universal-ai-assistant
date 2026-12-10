@@ -14,6 +14,7 @@ const registryRecordsPath = (key) => LEGACY_TYPES.has(key) ? `/classifications/$
 
 export default function ClassificationManagementPage() {
   const [types, setTypes] = useState([]);
+  const [availableTypes, setAvailableTypes] = useState([]);
   const [type, setType] = useState("");
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState("");
@@ -35,20 +36,25 @@ export default function ClassificationManagementPage() {
   const [editingTypeId, setEditingTypeId] = useState(null);
   const [typeForm, setTypeForm] = useState({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" });
 
-  const activeTypes = useMemo(() => types.filter((item) => item.status === "ACTIVE"), [types]);
+  const activeTypes = useMemo(() => availableTypes.filter((item) => item.status === "ACTIVE"), [availableTypes]);
   const selectedType = useMemo(() => activeTypes.find((item) => item.type_key === type), [activeTypes, type]);
   const typeLabel = selectedType?.display_name || "Classifications";
 
   const loadTypes = useCallback(async () => {
     const query = new URLSearchParams({ page: String(registryPage), limit: "12", status: registryStatus });
     if (registrySearch.trim()) query.set("search", registrySearch.trim());
-    const result = await apiRequest(`/classifications/types?${query.toString()}`);
-    if (!result?.success) throw new Error(result?.message || "Unable to load classification types.");
+    const [result, activeResult] = await Promise.all([
+      apiRequest(`/classifications/types?${query.toString()}`),
+      apiRequest("/classifications/types?page=1&limit=100&status=ACTIVE"),
+    ]);
+    if (!result?.success || !activeResult?.success) throw new Error(result?.message || activeResult?.message || "Unable to load classification types.");
     const rows = Array.isArray(result.data) ? result.data : [];
+    const activeRows = Array.isArray(activeResult.data) ? activeResult.data : [];
     setTypes(rows);
+    setAvailableTypes(activeRows);
     setRegistryPagination(result.pagination || { totalPages: 1, totalRecords: rows.length });
-    if (!rows.some((item) => item.type_key === type && item.status === "ACTIVE")) {
-      setType(rows.find((item) => item.status === "ACTIVE")?.type_key || "");
+    if (!activeRows.some((item) => item.type_key === type)) {
+      setType(activeRows[0]?.type_key || "");
     }
   }, [registryStatus, registrySearch, registryPage, type]);
 
@@ -185,7 +191,7 @@ export default function ClassificationManagementPage() {
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Classification Type Registry</h2><p className="text-xs text-muted-foreground">AI-generated definitions are saved as drafts until activated.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setEditingTypeId(null); setTypeForm({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" }); setShowTypeForm((value) => !value); }} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">{showTypeForm && !editingTypeId ? "Close" : "Create Type"}</button><select value={registryStatus} onChange={(event) => { setRegistryStatus(event.target.value); setRegistryPage(1); }} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="ALL">All types</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></div></div>
         <input value={registrySearch} onChange={(event) => { setRegistrySearch(event.target.value); setRegistryPage(1); }} placeholder="Search type name, code or dimension..." className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" />
         <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-          {types.map((item) => <article key={item.id} className="rounded-xl border border-border p-3"><div className="flex items-start justify-between gap-2"><div><h3 className="text-sm font-semibold text-foreground">{item.display_name}</h3><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name}</p></div><span className="rounded-full border border-border px-2 py-0.5 text-[10px]">{item.status}</span></div>{item.description && <p className="mt-2 text-xs text-muted-foreground">{item.description}</p>}<div className="mt-3 flex flex-wrap gap-2">{item.status === "DRAFT" && <button type="button" onClick={() => activateType(item)} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Activate</button>}{item.status !== "ARCHIVED" && <button type="button" onClick={() => startEditType(item)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">Edit</button>}{item.status === "ACTIVE" && <button type="button" onClick={() => archiveType(item)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Archive</button>}</div></article>)}
+          {types.map((item) => <article key={item.id} className="rounded-xl border border-border p-3"><div className="flex items-start justify-between gap-2"><div><h3 className="text-sm font-semibold text-foreground">{item.display_name}</h3><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name}</p></div><span className="rounded-full border border-border px-2 py-0.5 text-[10px]">{item.status}</span></div>{item.description && <p className="mt-2 text-xs text-muted-foreground">{item.description}</p>}<div className="mt-3 flex flex-wrap gap-2">{item.status !== "ACTIVE" && <button type="button" onClick={() => activateType(item)} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{item.status === "ARCHIVED" ? "Restore" : "Activate"}</button>}<button type="button" onClick={() => startEditType(item)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">Edit</button>{item.status === "ACTIVE" && <button type="button" onClick={() => archiveType(item)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Archive</button>}</div></article>)}
           {!types.length && <p className="text-sm text-muted-foreground">No registry types found. Adjust the search/filter or generate types.</p>}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground"><span>{registryPagination.totalRecords || 0} types · Page {registryPage} of {Math.max(1, registryPagination.totalPages || 1)}</span><div className="flex gap-2"><button type="button" disabled={registryPage <= 1} onClick={() => setRegistryPage((page) => Math.max(1, page - 1))} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">Previous</button><button type="button" disabled={registryPage >= (registryPagination.totalPages || 1)} onClick={() => setRegistryPage((page) => page + 1)} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">Next</button></div></div>
