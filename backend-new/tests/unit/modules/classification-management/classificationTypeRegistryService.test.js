@@ -79,3 +79,29 @@ test("registry archive is a soft delete and preserves the definition", async () 
   assert.ok(archived.archived_at instanceof Date);
   assert.equal(repository.rows.length, 1);
 });
+
+test("AI generation extracts JSON wrapped in markdown or explanatory text", async () => {
+  const repository = repositoryMock();
+  const response = {
+    reply: 'Here is the catalogue:\n```json\n{"types":[{"display_name":"Work Pattern","type_key":"work_pattern","description":"A recurring work pattern.","dimension_name":"Work Nature","dimension_key":"WORK_NATURE","purpose":"Classify recurring work."}]}\n```',
+  };
+  const service = createClassificationTypeRegistryService({ repository, mainAIService: { generate: async () => response } });
+  const result = await service.generate({ ownerUserId: 1, count: 1 });
+  assert.equal(result.savedCount, 1);
+  assert.equal(repository.rows[0].type_key, "work_pattern");
+});
+
+test("AI generation retries once to repair malformed JSON before saving", async () => {
+  const repository = repositoryMock();
+  let calls = 0;
+  const mainAIService = { generate: async () => {
+    calls += 1;
+    if (calls === 1) return { reply: "This is not JSON." };
+    return { text: '{"types":[{"display_name":"Work Setting","type_key":"work_setting","description":"Where work happens.","dimension_name":"Work Context","dimension_key":"WORK_CONTEXT","purpose":"Classify work settings."}]}' };
+  } };
+  const service = createClassificationTypeRegistryService({ repository, mainAIService });
+  const result = await service.generate({ ownerUserId: 1, count: 1 });
+  assert.equal(calls, 2);
+  assert.equal(result.savedCount, 1);
+  assert.equal(repository.rows[0].type_key, "work_setting");
+});
