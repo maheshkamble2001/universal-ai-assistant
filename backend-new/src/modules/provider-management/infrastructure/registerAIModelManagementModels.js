@@ -26,6 +26,15 @@ export function registerAIModelManagementModels(sequelize) {
     created_at: { type: DataTypes.TEXT, allowNull: false },
     updated_at: { type: DataTypes.TEXT, allowNull: false },
   });
+  const AIProviderReportingCredential = define("AIProviderReportingCredential", "ai_provider_reporting_credentials", {
+    provider_slug: { type: DataTypes.TEXT, primaryKey: true },
+    encrypted_api_key: { type: DataTypes.TEXT, allowNull: false },
+    encryption_iv: { type: DataTypes.TEXT, allowNull: false },
+    encryption_auth_tag: { type: DataTypes.TEXT, allowNull: false },
+    updated_by: { type: DataTypes.INTEGER, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
   const AIModel = define("AIModel", "ai_models", {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     provider_id: { type: DataTypes.INTEGER, allowNull: false },
@@ -54,5 +63,5 @@ export function registerAIModelManagementModels(sequelize) {
   if (!AIModel.associations.provider) AIModel.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
   if (!AIModel.associations.testLogs) AIModel.hasMany(AIModelTestLog, { foreignKey: "model_id", as: "testLogs" });
   if (!AIModelTestLog.associations.model) AIModelTestLog.belongsTo(AIModel, { foreignKey: "model_id", as: "model" });
-  return Object.freeze({ AIProvider, AIModel, AIModelTestLog });
+  return Object.freeze({ AIProvider, AIModel, AIModelTestLog, AIProviderReportingCredential });
 }
