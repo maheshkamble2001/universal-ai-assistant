@@ -1,0 +1,191 @@
+import { DataTypes, Sequelize } from "sequelize";
+
+export const CLASSIFICATION_TYPES = Object.freeze([
+  {
+    "key": "professions",
+    "modelName": "ClassificationProfession",
+    "tableName": "classification_professions"
+  },
+  {
+    "key": "roles",
+    "modelName": "ClassificationRole",
+    "tableName": "classification_roles"
+  },
+  {
+    "key": "designations",
+    "modelName": "ClassificationDesignation",
+    "tableName": "classification_designations"
+  },
+  {
+    "key": "skills",
+    "modelName": "ClassificationSkill",
+    "tableName": "classification_skills"
+  },
+  {
+    "key": "expertise",
+    "modelName": "ClassificationExpertise",
+    "tableName": "classification_expertise"
+  },
+  {
+    "key": "categories",
+    "modelName": "ClassificationCategory",
+    "tableName": "classification_categories"
+  },
+  {
+    "key": "responsibilities",
+    "modelName": "ClassificationResponsibility",
+    "tableName": "classification_responsibilities"
+  },
+  {
+    "key": "departments",
+    "modelName": "ClassificationDepartment",
+    "tableName": "classification_departments"
+  },
+  {
+    "key": "businesses",
+    "modelName": "ClassificationBusiness",
+    "tableName": "classification_businesses"
+  },
+  {
+    "key": "industries",
+    "modelName": "ClassificationIndustry",
+    "tableName": "classification_industries"
+  },
+  {
+    "key": "requirements",
+    "modelName": "ClassificationRequirement",
+    "tableName": "classification_requirements"
+  },
+  {
+    "key": "goals",
+    "modelName": "ClassificationGoal",
+    "tableName": "classification_goals"
+  },
+  {
+    "key": "objectives",
+    "modelName": "ClassificationObjective",
+    "tableName": "classification_objectives"
+  },
+  {
+    "key": "projects",
+    "modelName": "ClassificationProject",
+    "tableName": "classification_projects"
+  },
+  {
+    "key": "clients",
+    "modelName": "ClassificationClient",
+    "tableName": "classification_clients"
+  },
+  {
+    "key": "processes",
+    "modelName": "ClassificationProcess",
+    "tableName": "classification_processes"
+  },
+  {
+    "key": "workflows",
+    "modelName": "ClassificationWorkflow",
+    "tableName": "classification_workflows"
+  },
+  {
+    "key": "locations",
+    "modelName": "ClassificationLocation",
+    "tableName": "classification_locations"
+  },
+  {
+    "key": "resources",
+    "modelName": "ClassificationResource",
+    "tableName": "classification_resources"
+  },
+  {
+    "key": "tools",
+    "modelName": "ClassificationTool",
+    "tableName": "classification_tools"
+  }
+]);
+
+function assertConnection(connection) {
+  if (!(connection instanceof Sequelize)) throw new TypeError("A Sequelize Supabase connection is required.");
+}
+
+function defineRecordModel(connection, definition) {
+  const model = connection.define(definition.modelName, {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    name: { type: DataTypes.TEXT, allowNull: false },
+    slug: { type: DataTypes.TEXT, allowNull: false },
+    code: { type: DataTypes.TEXT, allowNull: true },
+    description: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    parent_id: { type: DataTypes.BIGINT, allowNull: true },
+    visibility_scope: { type: DataTypes.TEXT, allowNull: false, defaultValue: "PERSONAL" },
+    owner_user_id: { type: DataTypes.BIGINT, allowNull: true },
+    workspace_id: { type: DataTypes.BIGINT, allowNull: true },
+    source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "MANUAL" },
+    created_by: { type: DataTypes.BIGINT, allowNull: true },
+    updated_by: { type: DataTypes.BIGINT, allowNull: true },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ACTIVE" },
+    attributes_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+    archived_at: { type: DataTypes.TEXT, allowNull: true },
+  }, { tableName: definition.tableName, timestamps: false, freezeTableName: true });
+
+  model.hasMany(model, { foreignKey: "parent_id", as: "children", constraints: false });
+  model.belongsTo(model, { foreignKey: "parent_id", as: "parent", constraints: false });
+  return model;
+}
+
+export function registerClassificationModels(supabase) {
+  assertConnection(supabase);
+  const records = Object.fromEntries(CLASSIFICATION_TYPES.map((definition) => [
+    definition.key,
+    defineRecordModel(supabase, definition),
+  ]));
+
+  const ClassificationRelationship = supabase.define("ClassificationRelationship", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    source_type: { type: DataTypes.TEXT, allowNull: false },
+    source_id: { type: DataTypes.BIGINT, allowNull: false },
+    target_type: { type: DataTypes.TEXT, allowNull: false },
+    target_id: { type: DataTypes.BIGINT, allowNull: false },
+    relationship_type: { type: DataTypes.TEXT, allowNull: false },
+    source_origin: { type: DataTypes.TEXT, allowNull: false, defaultValue: "MANUAL" },
+    created_by: { type: DataTypes.BIGINT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "classification_relationships", timestamps: false, freezeTableName: true });
+
+  const ClassificationAlias = supabase.define("ClassificationAlias", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    classification_type: { type: DataTypes.TEXT, allowNull: false },
+    classification_id: { type: DataTypes.BIGINT, allowNull: false },
+    alias: { type: DataTypes.TEXT, allowNull: false },
+    language_code: { type: DataTypes.TEXT, allowNull: false, defaultValue: "en" },
+    source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "MANUAL" },
+    created_by: { type: DataTypes.BIGINT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "classification_aliases", timestamps: false, freezeTableName: true });
+
+  const ClassificationGenerationRun = supabase.define("ClassificationGenerationRun", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    classification_type: { type: DataTypes.TEXT, allowNull: false },
+    generation_mode: { type: DataTypes.TEXT, allowNull: false },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "PENDING" },
+    requested_by: { type: DataTypes.BIGINT, allowNull: true },
+    input_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    result_summary_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    created_count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    skipped_count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    failed_count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    error_message: { type: DataTypes.TEXT, allowNull: true },
+    started_at: { type: DataTypes.TEXT, allowNull: true },
+    completed_at: { type: DataTypes.TEXT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "classification_generation_runs", timestamps: false, freezeTableName: true });
+
+  return Object.freeze({
+    ...records,
+    relationships: ClassificationRelationship,
+    aliases: ClassificationAlias,
+    generationRuns: ClassificationGenerationRun,
+  });
+}
+
+export default registerClassificationModels;
