@@ -202,9 +202,9 @@ test("paginates OpenAI organization cost reports and honors the selected 14-day 
     fetchImpl: async (url) => {
       requests.push(new URL(url));
       const page = new URL(url).searchParams.get("page");
-      return { ok: true, status: 200, json: async () => page
+      return { ok: true, status: 200, json: async () => (page
         ? { has_more: false, data: [{ results: [{ amount: { value: 2, currency: "usd" } }] }] }
-        : { has_more: true, next_page: "cursor-two", data: [{ results: [{ amount: { value: 1, currency: "usd" } }] }] };
+        : { has_more: true, next_page: "cursor-two", data: [{ results: [{ amount: { value: 1, currency: "usd" } }] }] }) };
     },
     now: () => new Date("2026-12-09T10:00:00.000Z"),
   });
@@ -228,9 +228,9 @@ test("paginates Anthropic organization usage reports and sums all returned pages
     fetchImpl: async (url) => {
       requests.push(new URL(url));
       const page = new URL(url).searchParams.get("page");
-      return { ok: true, status: 200, json: async () => page
+      return { ok: true, status: 200, json: async () => (page
         ? { has_more: false, data: [{ results: [{ model: "claude-x", uncached_input_tokens: 30, output_tokens: 10 }] }] }
-        : { has_more: true, next_page: "anthropic-cursor-2", data: [{ results: [{ model: "claude-x", uncached_input_tokens: 20, output_tokens: 5 }] }] };
+        : { has_more: true, next_page: "anthropic-cursor-2", data: [{ results: [{ model: "claude-x", uncached_input_tokens: 20, output_tokens: 5 }] }] }) };
     },
     now: () => new Date("2026-12-09T10:00:00.000Z"),
   });
