@@ -260,3 +260,32 @@ test("caps requested report periods at 30 days and pagination at the configured 
   assert.equal(requests, 2);
   assert.equal(result.providers[0].paginationIncomplete, true);
 });
+
+test("uses the selected reporting period in Anthropic request parameters", async () => {
+  let requestedUrl;
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "Anthropic", slug: "anthropic" }] } },
+    credentialResolver: { resolve: async () => null, resolveReporting: async () => ({ value: "org-key" }) },
+    fetchImpl: async (url) => {
+      requestedUrl = new URL(url);
+      return { ok: true, status: 200, json: async () => ({ data: [] }) };
+    },
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+  const result = await service.getSummary({ periodDays: 14 });
+  assert.equal(requestedUrl.searchParams.get("limit"), "14");
+  assert.equal(result.providers[0].periodDays, 14);
+  assert.equal(result.providers[0].reportPeriod.start, "2026-11-25T10:00:00.000Z");
+});
+
+test("reports encrypted reporting credential decryption failures without attempting provider requests", async () => {
+  let called = false;
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "OpenAI", slug: "openai" }] } },
+    credentialResolver: { resolve: async () => null, resolveReporting: async () => { throw new Error("decrypt failed"); } },
+    fetchImpl: async () => { called = true; },
+  });
+  const result = await service.getSummary();
+  assert.equal(result.providers[0].status, "CREDENTIAL_UNAVAILABLE");
+  assert.equal(called, false);
+});
