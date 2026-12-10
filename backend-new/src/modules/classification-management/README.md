@@ -4,7 +4,7 @@ Classification Management is the reusable master-data layer used later to classi
 
 ## Independent classification types
 
-Each type has its own table, Sequelize model, CRUD/search lifecycle and (later) isolated AI generation workflow:
+Each type has its own table, Sequelize model, authenticated CRUD/search API and an isolated AI generation workflow (AI generation is a separate next implementation step):
 
 1. `professions` — Profession
 2. `roles` — Role
