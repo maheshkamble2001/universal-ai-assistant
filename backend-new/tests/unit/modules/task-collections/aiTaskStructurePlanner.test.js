@@ -18,7 +18,7 @@ const plan = {
   }],
 };
 
-function setup({ settings = { enabled: true, actions: { generateStructure: true } }, permission = true, reply = JSON.stringify(plan), failTask = false } = {}) {
+function setup({ settings = { enabled: true, actions: { generateStructure: true } }, reply = JSON.stringify(plan), failTask = false } = {}) {
   const calls = { audit: [], categories: [], taskTypes: [], tasks: [], archived: [], collectionInput: null };
   const collectionService = {
     async list() { return { rows: [] }; },
@@ -52,7 +52,6 @@ function setup({ settings = { enabled: true, actions: { generateStructure: true 
     taxonomyService,
     taskService,
     autonomySettingsRepository: { async getForUser(id) { assert.equal(id, 8); return settings; } },
-    authorizationService: { async hasPermission(actor, key) { assert.equal(actor.userId, 8); assert.equal(key, "task_collections.ai.generate"); return permission; } },
     auditRepository: { async record(event) { calls.audit.push(event); } },
   });
   return { planner, calls };
@@ -81,9 +80,11 @@ test("does not call Main AI when autonomy is disabled", async () => {
   await assert.rejects(planner.generate({ instruction: "Create a collection", actor: { userId: 8 } }), error => error.code === "AI_STRUCTURE_AUTONOMY_DISABLED");
 });
 
-test("requires the dedicated RBAC permission", async () => {
-  const { planner } = setup({ permission: false });
-  await assert.rejects(planner.generate({ instruction: "Create a collection", actor: { userId: 8 } }), error => error.code === "AI_STRUCTURE_PERMISSION_DENIED");
+test("generates without a separate management RBAC permission when autonomy is enabled", async () => {
+  const { planner, calls } = setup();
+  const result = await planner.generate({ instruction: "Create a collection", actor: { userId: 8 } });
+  assert.equal(result.executed, true);
+  assert.equal(calls.collectionInput.ownerUserId, 8);
 });
 
 test("returns clarification without creating records", async () => {
@@ -121,7 +122,6 @@ test("rejects an AI-generated collection name that already exists before writing
     taxonomyService: { async listCategories() { return []; }, async createCategory() {}, async listTaskTypes() { return []; }, async createTaskType() {} },
     taskService: { async create() {} },
     autonomySettingsRepository: { async getForUser() { return { enabled: true, actions: { generateStructure: true } }; } },
-    authorizationService: { async hasPermission() { return true; } },
     auditRepository: { async record() {} },
   });
   await assert.rejects(planner.generate({ instruction: "Create a development collection", actor: { userId: 8 } }), error => error.code === "AI_STRUCTURE_DUPLICATE_COLLECTION");
