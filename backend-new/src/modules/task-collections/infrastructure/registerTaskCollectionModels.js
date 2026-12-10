@@ -142,7 +142,7 @@ export function registerTaskCollectionModels(sequelize) {
     action: { type: DataTypes.TEXT, allowNull: false },
     source: { type: DataTypes.TEXT, allowNull: false },
     request_id: { type: DataTypes.TEXT, allowNull: true },
-    permission: { type: DataTypes.TEXT, allowNull: false },
+    permission: { type: DataTypes.TEXT, allowNull: true },
     outcome: { type: DataTypes.TEXT, allowNull: false },
     error_code: { type: DataTypes.TEXT, allowNull: true },
     occurred_at: { type: DataTypes.TEXT, allowNull: false },
