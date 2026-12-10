@@ -20,7 +20,7 @@ const plan = {
 };
 
 function setup({ settings = { enabled: true, actions: { generateStructure: true } }, reply = JSON.stringify(plan), failTask = false } = {}) {
-  const calls = { audit: [], categories: [], taskTypes: [], tasks: [], archived: [], collectionInput: null };
+  const calls = { audit: [], categories: [], taskTypes: [], tasks: [], contexts: [], archived: [], collectionInput: null, aiConfig: null };
   const collectionService = {
     async list() { return { rows: [] }; },
     async create(args) { calls.collectionInput = args; return { id: 44, ...args.input }; },
@@ -48,7 +48,7 @@ function setup({ settings = { enabled: true, actions: { generateStructure: true 
     },
   };
   const planner = createAITaskStructurePlanner({
-    mainAIService: { async generate() { return { reply }; } },
+    mainAIService: { async generate(config) { calls.aiConfig = config; return { reply }; } },
     collectionService,
     taxonomyService,
     taskService,
@@ -63,6 +63,7 @@ test("auto-generates a useful collection when no specific instruction is supplie
   const { planner, calls } = setup();
   const result = await planner.generate({ actor: { userId: 8 } });
   assert.equal(result.executed, true);
+  assert.equal(calls.aiConfig.maxOutputTokens, 4000);
   assert.equal(result.collection.id, 44);
   assert.equal(result.categoriesCreatedOrReused, 1);
   assert.equal(result.taskTypesCreatedOrReused, 1);
