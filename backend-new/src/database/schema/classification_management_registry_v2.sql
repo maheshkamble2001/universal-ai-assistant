@@ -59,11 +59,7 @@ CREATE TABLE IF NOT EXISTS public.classification_management_registry (
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   archived_at TIMESTAMPTZ NULL,
-  CONSTRAINT uq_classification_management_registry_key UNIQUE (management_key),
-  CONSTRAINT fk_classification_management_registry_type
-    FOREIGN KEY (type_key)
-    REFERENCES public.classification_type_registry(type_key)
-    DEFERRABLE INITIALLY DEFERRED
+  CONSTRAINT uq_classification_management_registry_key UNIQUE (management_key)
 );
 
 CREATE INDEX IF NOT EXISTS idx_classification_management_registry_type_status
