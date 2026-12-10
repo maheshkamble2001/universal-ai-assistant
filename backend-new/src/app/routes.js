@@ -219,10 +219,17 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    api.use("/classifications",classification.router);
    logger?.info?.("classification_management.runtime.ready");
   } catch(error) {
-   logger?.warn?.("classification_management.runtime.disabled",{code:error?.code||"CLASSIFICATION_RUNTIME_DISABLED"});
+   const failureCode=error?.code||"CLASSIFICATION_RUNTIME_DISABLED";
+   logger?.warn?.("classification_management.runtime.disabled",{
+    code:failureCode,
+    message:error?.message||"Classification runtime initialization failed."
+   });
    api.use("/classifications",(_req,res)=>res.status(503).json({
-    success:false,code:"CLASSIFICATION_MANAGEMENT_UNAVAILABLE",
-    message:"Classification Management is temporarily unavailable because Supabase is not connected or its schema is not installed."
+    success:false,
+    code:failureCode==="SUPABASE_UNAVAILABLE"?"CLASSIFICATION_DATABASE_UNAVAILABLE":"CLASSIFICATION_RUNTIME_INIT_FAILED",
+    message:failureCode==="SUPABASE_UNAVAILABLE"
+     ?"Classification database is not connected. Check the Supabase connection status in /health and backend database startup logs."
+     :"Classification API could not initialize. Check the backend log entry classification_management.runtime.disabled."
    }));
   }
   api.use("/auth",identityRuntime.router);
