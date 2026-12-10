@@ -25,7 +25,22 @@ export function createClassificationTypeRegistryRouter({ authenticate, service, 
       const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
       const result = await service.listValues({ ownerUserId: req.auth?.userId, typeKey: req.params.typeKey, page, limit, search: req.query.search, status: req.query.status || "ACTIVE" });
       return res.status(200).json({ success: true, data: result.rows, pagination: { page, limit, totalRecords: result.count, totalPages: Math.ceil(result.count / limit) } });
-    } catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_VALUE_LIST_FAILED", message: error.statusCode ? error.message : "Unable to load classification records." }); }
+    } catch (error) {
+      logger?.error?.("classification.value_list.failed", {
+        code: error.code || error.original?.code || error.parent?.code || "CLASSIFICATION_VALUE_LIST_FAILED",
+        name: error.name || "Error",
+        message: error.message || "Unknown classification list error",
+        databaseMessage: error.original?.message || error.parent?.message || null,
+        typeKey: req.params.typeKey,
+        userId: req.auth?.userId,
+        stack: error.stack,
+      });
+      return res.status(error.statusCode || 500).json({
+        success: false,
+        code: error.code || "CLASSIFICATION_VALUE_LIST_FAILED",
+        message: error.statusCode ? error.message : "Unable to load classification records. Check backend log: classification.value_list.failed.",
+      });
+    }
   });
   router.post("/:typeKey/records/generate", async (req, res) => {
     try {
