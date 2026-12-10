@@ -195,3 +195,49 @@ test("auto mode chooses an activated model before ranking task capabilities", as
   assert.deepEqual(calls, [{ providerId: "anthropic", modelKey: "tested-chat" }]);
   assert.equal(result.routing.selectedModelCapability, "chat-completion");
 });
+
+
+test("main mode does not silently fall back when the pinned Main AI provider fails", async () => {
+  const calls = [];
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async (providerId) => {
+      calls.push(providerId);
+      throw Object.assign(new Error("main provider unavailable"), { status: 503 });
+    }),
+  });
+  await assert.rejects(orchestrator.execute({ messages, mode: "main" }), (error) =>
+    error.code === "AI_MAIN_PROVIDER_FAILED" && error.statusCode === 503 && error.providerId === "anthropic");
+  assert.deepEqual(calls, ["anthropic"]);
+});
+
+test("all mode only executes provider/model pairs allowed by managed activation policy", async () => {
+  const calls = [];
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async (providerId, modelKey) => {
+      calls.push({ providerId, modelKey });
+      return { providerId, model: modelKey, reply: `Response from ${providerId}` };
+    }),
+    resolveEligibleModels: async () => [
+      { providerId: "groq", modelKey: "gpt-oss-20b" },
+      { providerId: "openai", modelKey: "gpt-4.1-mini" },
+    ],
+  });
+  const result = await orchestrator.execute({ messages, mode: "all" });
+  assert.deepEqual(calls, [
+    { providerId: "openai", modelKey: "gpt-4.1-mini" },
+    { providerId: "groq", modelKey: "gpt-oss-20b" },
+  ]);
+  assert.deepEqual(result.routing.providersUsed.map((item) => item.providerId), ["openai", "groq"]);
+  assert.equal(result.routing.aggregation, "deterministic");
+});
+
+test("all mode fails closed when the managed activation policy returns no models", async () => {
+  let calls = 0;
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async () => { calls += 1; return { reply: "must not run" }; }),
+    resolveEligibleModels: async () => [],
+  });
+  await assert.rejects(orchestrator.execute({ messages, mode: "all" }), (error) =>
+    error.code === "AI_NO_ELIGIBLE_PROVIDER" && error.statusCode === 503);
+  assert.equal(calls, 0);
+});
