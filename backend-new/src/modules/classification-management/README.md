@@ -47,6 +47,10 @@ Potential classification concepts are collected separately from approved type de
 - `review_status` tracks `PENDING`, `IN_REVIEW`, `ACCEPTED`, `MERGED` and `REJECTED`.
 - Possible duplicate links and overlap/review notes are retained for human review.
 - Candidates are not automatically inserted into the master registry. In particular, a concept such as recurrence or duration may be a task-context attribute rather than a standalone classification type.
+- The schema script includes an initial broad discovery catalogue across Work Identity, Capabilities, Work Nature, Work Context, Outcomes, Social Interaction, Governance, Lifecycle and Temporal Context.
+- Seed entries use `source = SYSTEM` and `review_status = PENDING`; rerunning the schema script does not add duplicate candidate keys/kinds.
+- The catalogue deliberately includes attributes, context dimensions and relationships alongside possible types so they can be filtered and reviewed rather than blindly promoted.
+- To load the new candidate catalogue in an existing database, rerun `src/database/schema/classification_type_registry.sql` in the Supabase SQL Editor. The statements use `IF NOT EXISTS` and an idempotent seed check.
 
 ## User + AI data rules
 
