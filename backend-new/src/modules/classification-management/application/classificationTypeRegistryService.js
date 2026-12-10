@@ -8,7 +8,7 @@ function fail(message, code, statusCode = 400) {
 }
 function normalizeKey(value) {
   return String(value || "").trim().toLowerCase().normalize("NFKD")
-    .replace(/[\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 }
 function cleanText(value, max = 4000) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
 function normalizeType(input = {}) {
