@@ -31,9 +31,8 @@ export default function ClassificationManagementPage() {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [generationCount, setGenerationCount] = useState("20");
+  const [generationCount, setGenerationCount] = useState("8");
   const [instruction, setInstruction] = useState("");
-  const [generationDimensions, setGenerationDimensions] = useState("Work Identity, Capabilities, Work Nature, Work Context, Outcomes, Social Interaction, Governance, Lifecycle");
   const [generationSummary, setGenerationSummary] = useState(null);
   const [editingTypeId, setEditingTypeId] = useState(null);
   const [typeForm, setTypeForm] = useState({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" });
@@ -89,7 +88,7 @@ export default function ClassificationManagementPage() {
     try {
       const result = await apiRequest("/classifications/types/generate", {
         method: "POST",
-        body: { count: Number(generationCount), instruction: instruction.trim(), dimensions: generationDimensions.split(",").map((value) => value.trim()).filter(Boolean), responseLanguage: "auto" },
+        body: { count: Number(generationCount), instruction: instruction.trim(), responseLanguage: "auto" },
       });
       if (!result?.success) throw new Error(result?.message || "AI type generation failed.");
       const data = result.data || {};
@@ -110,9 +109,9 @@ export default function ClassificationManagementPage() {
     event.preventDefault();
     setError(""); setNotice("");
     try {
-      const result = await apiRequest(editingTypeId ? `/classifications/types/${editingTypeId}` : "/classifications/types", { method: editingTypeId ? "PATCH" : "POST", body: typeForm });
+      const result = await apiRequest(`/classifications/types/${editingTypeId}`, { method: "PATCH", body: typeForm });
       if (!result?.success) throw new Error(result?.message || "Unable to save classification type.");
-      setNotice(editingTypeId ? "Classification type updated." : "Classification type created as draft.");
+      setNotice("Classification type updated.");
       setEditingTypeId(null);
       setShowTypeForm(false);
       setTypeForm({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" });
@@ -177,22 +176,22 @@ export default function ClassificationManagementPage() {
 
   return (
     <AdminPageContainer>
-      <PageHeader title="Classification Management" description="Generate classification types with Main AI, activate them in the registry, then manage records directly under each active type." actions={<span className="rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">{types.length} registry types</span>} />
+      <PageHeader title="Classification Management" description="Generate types, activate them, and manage their records in one place." actions={<span className="rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">{types.length} registry types</span>} />
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
 
       <form onSubmit={generateTypes} className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5">
         <div><h2 className="font-semibold text-foreground">AI Classification Type Generation</h2><p className="mt-1 text-sm text-muted-foreground">Main AI generates reusable type definitions and saves them as Draft. Activate a type to start managing its records. Existing classification types remain available.</p></div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[140px_1fr_1fr_auto]">
-          <label className="space-y-1 text-xs font-medium text-foreground">Types to generate<input type="number" min="1" max="40" value={generationCount} onChange={(event) => setGenerationCount(event.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
-          <label className="space-y-1 text-xs font-medium text-foreground">Dimensions (comma-separated)<input value={generationDimensions} onChange={(event) => setGenerationDimensions(event.target.value)} maxLength={1000} placeholder="Work Identity, Capabilities, Work Context" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label><label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Additional direction (optional)<input value={instruction} onChange={(event) => setInstruction(event.target.value)} maxLength={1500} placeholder="e.g. Focus on software development and professional services" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
-          <button type="submit" disabled={generating} className="self-end rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating ? "Generating..." : "Generate Types"}</button>
+        <div className="grid gap-3 md:grid-cols-[120px_minmax(0,1fr)_auto]">
+          <label className="space-y-1 text-xs font-medium text-foreground">Number of types<input type="number" min="1" max="20" value={generationCount} onChange={(event) => setGenerationCount(event.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
+          <label className="space-y-1 text-xs font-medium text-foreground">What should AI focus on? (optional)<input value={instruction} onChange={(event) => setInstruction(event.target.value)} maxLength={1500} placeholder="e.g. Focus on software development and professional services" className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
+          <button type="submit" disabled={generating || Number(generationCount) < 1 || Number(generationCount) > 20} className="self-end rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating ? "Generating..." : "Generate Types"}</button>
         </div>
       </form>
       {generationSummary && <section className="rounded-xl border border-border bg-card p-4 text-sm"><div className="flex flex-wrap gap-x-5 gap-y-1"><span>Generated: <strong>{generationSummary.generatedCount || 0}</strong></span><span>Saved as drafts: <strong>{generationSummary.savedCount || 0}</strong></span><span>Skipped: <strong>{generationSummary.skippedCount || 0}</strong></span></div>{Array.isArray(generationSummary.types) && generationSummary.types.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Created: {generationSummary.types.map((item) => item.display_name).join(", ")}</p>}{Array.isArray(generationSummary.skipped) && generationSummary.skipped.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Skipped codes: {generationSummary.skipped.map((item) => item.type_key || item.reason).join(", ")}</p>}</section>}
 
       <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Classification Type Registry</h2><p className="text-xs text-muted-foreground">AI-generated definitions are saved as drafts until activated.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setEditingTypeId(null); setTypeForm({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" }); setShowTypeForm((value) => !value); }} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">{showTypeForm && !editingTypeId ? "Close" : "Create Type"}</button><select value={registryStatus} onChange={(event) => { setRegistryStatus(event.target.value); setRegistryPage(1); }} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="ALL">All types</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Classification Types</h2><p className="text-xs text-muted-foreground">Activate a type to manage its records below.</p></div><div className="flex flex-wrap gap-2"><select value={registryStatus} onChange={(event) => { setRegistryStatus(event.target.value); setRegistryPage(1); }} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="ALL">All types</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></div></div>
         <input value={registrySearch} onChange={(event) => { setRegistrySearch(event.target.value); setRegistryPage(1); }} placeholder="Search type name, code or dimension..." className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" />
         <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           {types.map((item) => <article key={item.id} className="rounded-xl border border-border p-3"><div className="flex items-start justify-between gap-2"><div><h3 className="text-sm font-semibold text-foreground">{item.display_name}</h3><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name}</p></div><span className="rounded-full border border-border px-2 py-0.5 text-[10px]">{item.status}</span></div>{item.description && <p className="mt-2 text-xs text-muted-foreground">{item.description}</p>}<div className="mt-3 flex flex-wrap gap-2">{item.status !== "ACTIVE" && <button type="button" onClick={() => activateType(item)} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{item.status === "ARCHIVED" ? "Restore" : "Activate"}</button>}<button type="button" onClick={() => startEditType(item)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">Edit</button>{item.status === "ACTIVE" && <button type="button" onClick={() => archiveType(item)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Archive</button>}</div></article>)}
@@ -201,12 +200,12 @@ export default function ClassificationManagementPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground"><span>{registryPagination.totalRecords || 0} types · Page {registryPage} of {Math.max(1, registryPagination.totalPages || 1)}</span><div className="flex gap-2"><button type="button" disabled={registryPage <= 1} onClick={() => setRegistryPage((page) => Math.max(1, page - 1))} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">Previous</button><button type="button" disabled={registryPage >= (registryPagination.totalPages || 1)} onClick={() => setRegistryPage((page) => page + 1)} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">Next</button></div></div>
       </section>
 
-      {showTypeForm && <form onSubmit={saveType} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
+      {showTypeForm && editingTypeId && <form onSubmit={saveType} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
         <div className="md:col-span-2"><h2 className="font-semibold text-foreground">{editingTypeId ? "Edit Classification Type" : "Create Classification Type"}</h2></div>
         {[[ "display_name", "Type Name" ], [ "type_key", "Type Code" ], [ "dimension_name", "Dimension Name" ], [ "dimension_key", "Dimension Code" ]].map(([key, label]) => <label key={key} className="space-y-1 text-xs font-medium text-foreground">{label}<input required value={typeForm[key]} disabled={Boolean(editingTypeId) && key === "type_key"} onChange={(event) => setTypeForm((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>)}
         <label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Description<textarea rows={2} value={typeForm.description} onChange={(event) => setTypeForm((current) => ({ ...current, description: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
         <label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Purpose<textarea rows={2} value={typeForm.purpose} onChange={(event) => setTypeForm((current) => ({ ...current, purpose: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
-        <div className="flex gap-2 md:col-span-2"><button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{editingTypeId ? "Save Type" : "Create Draft Type"}</button><button type="button" onClick={() => { setEditingTypeId(null); setShowTypeForm(false); }} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold">Cancel</button></div>
+        <div className="flex gap-2 md:col-span-2"><button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Save Type</button><button type="button" onClick={() => { setEditingTypeId(null); setShowTypeForm(false); }} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold">Cancel</button></div>
       </form>}
 
       <section className="grid gap-4 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
