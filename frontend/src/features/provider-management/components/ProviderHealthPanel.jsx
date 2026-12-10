@@ -23,6 +23,7 @@ export default function ProviderHealthPanel() {
   const [usageSummary, setUsageSummary] = useState(null);
   const [usageSummaryLoading, setUsageSummaryLoading] = useState(true);
   const [quotaSummary, setQuotaSummary] = useState(null);
+  const [quotaPeriodDays, setQuotaPeriodDays] = useState(7);
   const [quotaSummaryLoading, setQuotaSummaryLoading] = useState(true);
   const [quotaSummaryError, setQuotaSummaryError] = useState("");
 
@@ -94,7 +95,7 @@ export default function ProviderHealthPanel() {
 
   useEffect(() => {
     let active = true;
-    apiRequest("/admin/provider-management/models/quota-summary")
+    apiRequest("/admin/provider-management/models/quota-summary?days=" + quotaPeriodDays)
       .then((response) => {
         if (!response?.success) throw new Error(response?.message || "Provider quota summary is unavailable.");
         if (active) { setQuotaSummary(response.data || null); setQuotaSummaryError(""); }
@@ -260,7 +261,12 @@ export default function ProviderHealthPanel() {
         <div className="rounded-lg border border-border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><p className="text-sm font-semibold">Provider account balance & quota</p><p className="text-xs text-muted-foreground">Live account balance, usage or rate-limit data where the provider exposes a supported endpoint; no estimated values.</p></div>
-            <button type="button" onClick={refreshQuotaSummary} disabled={quotaSummaryLoading} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium disabled:opacity-50">{quotaSummaryLoading ? "Checking…" : "Refresh quota"}</button>
+            <div className="flex items-center gap-2">
+              <select aria-label="Provider report period" value={quotaPeriodDays} onChange={(event) => setQuotaPeriodDays(Number(event.target.value))} disabled={quotaSummaryLoading} className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs">
+                <option value={7}>Last 7 days</option><option value={14}>Last 14 days</option><option value={30}>Last 30 days</option>
+              </select>
+              <button type="button" onClick={refreshQuotaSummary} disabled={quotaSummaryLoading} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium disabled:opacity-50">{quotaSummaryLoading ? "Checking…" : "Refresh quota"}</button>
+            </div>
           </div>
           {quotaSummaryError && <p role="alert" className="mt-2 text-xs text-red-700">{quotaSummaryError}</p>}
           {!quotaSummary ? <p className="mt-3 text-xs text-muted-foreground">Provider account information has not been loaded.</p> : <>
@@ -268,7 +274,7 @@ export default function ProviderHealthPanel() {
             <div className="mt-2 divide-y divide-border">
               {quotaSummary.providers?.map((provider) => <div key={provider.providerId} className="py-2">
                 <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{provider.providerName}</p><span className={["AVAILABLE", "RATE_LIMIT_HEADERS_AVAILABLE", "USAGE_REPORT_AVAILABLE"].includes(provider.status) ? "text-xs font-semibold text-emerald-700" : "text-xs font-semibold text-amber-700"}>{String(provider.status || "UNKNOWN").replaceAll("_", " ")}</span></div>
-                {provider.balances?.length > 0 ? <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{provider.balances.map((balance, index) => <span key={provider.providerId + "-" + index}>{balance.currency}: total {balance.totalBalance ?? "—"} · granted {balance.grantedBalance ?? "—"} · topped up {balance.toppedUpBalance ?? "—"}</span>)}</div> : provider.rateLimits ? <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-3"><span>Requests remaining: {provider.rateLimits.requestsRemaining ?? "—"} / {provider.rateLimits.requestLimit ?? "—"}</span><span>Tokens remaining: {provider.rateLimits.tokensRemaining ?? "—"} / {provider.rateLimits.tokenLimit ?? "—"}</span><span>Request reset: {provider.rateLimits.requestsReset ?? "—"}</span><span>Token reset: {provider.rateLimits.tokensReset ?? "—"}</span><span>Model: {provider.rateLimits.modelKey ?? "—"}</span><span>Observed: {provider.rateLimits.observedAt ? new Date(provider.rateLimits.observedAt).toLocaleTimeString() : "—"}</span></div> : provider.costs?.length > 0 ? <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">{provider.costs.map((cost) => <span key={cost.currency}>7-day reported cost: {cost.currency} {cost.amount}</span>)}</div> : provider.usage ? <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-3"><span>7-day input tokens: {provider.usage.inputTokens ?? 0}</span><span>Output tokens: {provider.usage.outputTokens ?? 0}</span><span>Cache read: {provider.usage.cacheReadInputTokens ?? 0}</span><span>Cache creation: {provider.usage.cacheCreationInputTokens ?? 0}</span>{provider.models?.length > 0 && <span>Models reported: {provider.models.length}</span>}</div> : <p className="mt-1 text-xs text-muted-foreground">{provider.message || "No account balance details returned."}</p>}
+                {provider.balances?.length > 0 ? <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{provider.balances.map((balance, index) => <span key={provider.providerId + "-" + index}>{balance.currency}: total {balance.totalBalance ?? "—"} · granted {balance.grantedBalance ?? "—"} · topped up {balance.toppedUpBalance ?? "—"}</span>)}</div> : provider.rateLimits ? <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-3"><span>Requests remaining: {provider.rateLimits.requestsRemaining ?? "—"} / {provider.rateLimits.requestLimit ?? "—"}</span><span>Tokens remaining: {provider.rateLimits.tokensRemaining ?? "—"} / {provider.rateLimits.tokenLimit ?? "—"}</span><span>Request reset: {provider.rateLimits.requestsReset ?? "—"}</span><span>Token reset: {provider.rateLimits.tokensReset ?? "—"}</span><span>Model: {provider.rateLimits.modelKey ?? "—"}</span><span>Observed: {provider.rateLimits.observedAt ? new Date(provider.rateLimits.observedAt).toLocaleTimeString() : "—"}</span></div> : provider.costs?.length > 0 ? <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">{provider.costs.map((cost) => <span key={cost.currency}>{provider.periodDays}-day reported cost: {cost.currency} {cost.amount}</span>)}</div> : provider.usage ? <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-3"><span>{provider.periodDays}-day input tokens: {provider.usage.inputTokens ?? 0}</span><span>Output tokens: {provider.usage.outputTokens ?? 0}</span><span>Cache read: {provider.usage.cacheReadInputTokens ?? 0}</span><span>Cache creation: {provider.usage.cacheCreationInputTokens ?? 0}</span>{provider.models?.length > 0 && <span>Models reported: {provider.models.length}</span>}</div> : <p className="mt-1 text-xs text-muted-foreground">{provider.message || "No account balance details returned."}</p>}
               </div>)}
             </div>
           </>}
