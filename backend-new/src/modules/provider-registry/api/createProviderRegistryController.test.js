@@ -22,11 +22,17 @@ function setup(mainAIServiceOverride = null, runtimeRegistry = null) {
     async create(values) { storedRun = row(values); return storedRun; },
     async findByPk() { return storedRun; },
   };
+  const managedProviders = [];
+  const ManagedAIProvider = {
+    sequelize: Provider.sequelize,
+    async findOne({ where }) { return managedProviders.find((item) => item.slug === where.slug) || null; },
+    async create(values) { const item = row({ id: managedProviders.length + 41, ...values }); managedProviders.push(item); return item; },
+  };
   const mainAIService = mainAIServiceOverride || { async generate() { return { provider: "Google Gemini", model: "test-model", reply: JSON.stringify({ providers: [{
     name: "Example AI", slug: "example-ai", company: "Example Inc", providerType: "cloud",
     description: "AI platform", websiteUrl: "https://example.com", documentationUrl: "https://docs.example.com",
   }] }) }; } };
-  return { controller: createProviderRegistryController({ models: { ProviderRegistry: Provider, ProviderRegistryRegenerationRun: GenerationRun }, mainAIService, runtimeRegistry }), savedProviders, getRun: () => storedRun, tx };
+  return { controller: createProviderRegistryController({ models: { ProviderRegistry: Provider, ProviderRegistryRegenerationRun: GenerationRun }, mainAIService, runtimeRegistry, managedModels: { AIProvider: ManagedAIProvider } }), savedProviders, managedProviders, getRun: () => storedRun, tx };
 }
 
 test("AI discovery saves a reviewable preview, then Apply persists provider without activation", async () => {
@@ -195,4 +201,49 @@ test("provider list reports adapter missing without blocking registry reads", as
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.data[0].runtimeAdapter.status, "ADAPTER_NOT_INSTALLED");
   assert.equal(res.body.data[0].runtimeAdapter.registered, false);
+});
+
+test("managed registration requires an installed runtime adapter", async () => {
+  const { controller, savedProviders, managedProviders } = setup(null, { listProviders: () => [], listModels: () => [] });
+  savedProviders.push(row({ id: "p-1", owner_user_id: null, slug: "example-ai", name: "Example AI", provider_type: "cloud", lifecycle_status: "REVIEW" }));
+  const res = response();
+  await controller.registerManaged({ params: { providerId: "p-1" }, auth: { userId: 7 } }, res);
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.code, "RUNTIME_ADAPTER_REQUIRED");
+  assert.equal(managedProviders.length, 0);
+});
+
+test("managed registration creates a disabled provider and links registry record", async () => {
+  const { controller, savedProviders, managedProviders, tx } = setup(null, {
+    listProviders: () => [{ id: "example-ai", name: "Example adapter" }],
+    listModels: () => [{ providerId: "example-ai", key: "example-chat", capability: "chat-completion" }],
+  });
+  const registryRow = row({ id: "p-1", owner_user_id: null, slug: "example-ai", name: "Example AI", provider_type: "cloud", lifecycle_status: "REVIEW", legacy_provider_id: null });
+  savedProviders.push(registryRow);
+  const res = response();
+  await controller.registerManaged({ params: { providerId: "p-1" }, auth: { userId: 7 } }, res);
+  assert.equal(res.statusCode, 201);
+  assert.equal(managedProviders.length, 1);
+  assert.equal(managedProviders[0].is_enabled, 0);
+  assert.equal(managedProviders[0].encrypted_api_key, null);
+  assert.equal(managedProviders[0].base_url, null);
+  assert.equal(registryRow.legacy_provider_id, managedProviders[0].id);
+  assert.equal(tx.finished, "commit");
+});
+
+test("managed registration is idempotent and preserves existing managed provider settings", async () => {
+  const { controller, savedProviders, managedProviders } = setup(null, {
+    listProviders: () => [{ id: "example-ai", name: "Example adapter" }],
+    listModels: () => [],
+  });
+  savedProviders.push(row({ id: "p-1", owner_user_id: null, slug: "example-ai", name: "Example AI", provider_type: "cloud", lifecycle_status: "REVIEW", legacy_provider_id: null }));
+  managedProviders.push(row({ id: 99, slug: "example-ai", name: "Existing Name", is_enabled: 1, default_model: "existing-model" }));
+  const res = response();
+  await controller.registerManaged({ params: { providerId: "p-1" }, auth: { userId: 7 } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.alreadyRegistered, true);
+  assert.equal(managedProviders.length, 1);
+  assert.equal(managedProviders[0].is_enabled, 1);
+  assert.equal(managedProviders[0].default_model, "existing-model");
+  assert.equal(savedProviders[0].legacy_provider_id, 99);
 });
