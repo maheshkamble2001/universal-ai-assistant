@@ -28,6 +28,11 @@ test("registers every independent classification model without syncing schema", 
     ]) {
       assert.ok(models.typeRegistry.rawAttributes[field], `missing registry field ${field}`);
     }
+    assert.ok(models.typeValues);
+    assert.equal(models.typeValues.getTableName(), "classification_type_values");
+    for (const field of ["type_key", "name", "slug", "visibility_scope", "owner_user_id", "source", "status", "attributes_json"]) {
+      assert.ok(models.typeValues.rawAttributes[field], `missing generic value field ${field}`);
+    }
     assert.ok(models.typeCandidates);
     assert.equal(models.typeCandidates.getTableName(), "classification_type_candidates");
     for (const field of [
