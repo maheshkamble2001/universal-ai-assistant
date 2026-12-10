@@ -7,7 +7,7 @@ const ACTIONS = [
   { key: "create", title: "Create tasks", description: "Allow Main AI to create a new task in a collection." },
   { key: "update", title: "Update tasks", description: "Allow Main AI to update existing tasks owned by you." },
   { key: "delete", title: "Archive tasks", description: "Allow Main AI to soft-archive tasks. This does not permanently delete task records." },
-  { key: "generateStructure", title: "Generate collections", description: "Allow Main AI to create only a Collection. Categories, variations and tasks are generated separately inside that collection." },
+  { key: "generateStructure", title: "Generate collections", description: "Allow Main AI to generate all useful top-level Human Activity collections in one request. Child details are generated separately inside a selected collection." },
 ];
 
 export default function TaskAIAutonomySettingsPage() {
@@ -120,7 +120,7 @@ export default function TaskAIAutonomySettingsPage() {
               <li>Main AI uses your authenticated account identity; it cannot choose another user.</li>
               <li>No separate Roles & Permissions setup is needed for AI use in Human Activity Management.</li>
               <li>Task and collection deletion means archive, not permanent deletion.</li>
-              <li>Collection generation creates only the collection. Categories, variations and tasks are generated later in their selected collection/category/variation.</li>
+              <li>Bulk collection generation creates only top-level collections. Categories, variations, tasks, context, schedules and activity logs are generated later from the selected collection and its specific records.</li>
               <li>AI action attempts and outcomes are written to the audit log.</li>
             </ul>
           </section>
