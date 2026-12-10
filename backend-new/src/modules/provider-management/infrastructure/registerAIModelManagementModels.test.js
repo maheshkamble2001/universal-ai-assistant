@@ -10,6 +10,8 @@ test("registers existing provider/model/test-log tables on Prisma connection wit
     assert.equal(models.AIProvider.sequelize, prisma);
     assert.equal(models.AIModel.sequelize, prisma);
     assert.equal(models.AIModelTestLog.sequelize, prisma);
+    assert.equal(models.AIProviderReportingCredential.sequelize, prisma);
+    assert.equal(models.AIProviderReportingCredential.tableName, "ai_provider_reporting_credentials");
     assert.equal(models.AIModel.associations.provider.target, models.AIProvider);
     assert.equal(models.AIModel.associations.testLogs.target, models.AIModelTestLog);
     assert.equal(models.AIModelTestLog.associations.model.target, models.AIModel);
