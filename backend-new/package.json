@@ -38,7 +38,7 @@
     "verify:google-ai-models:probe": "node --env-file=.env scripts/verify-google-ai-models.mjs --probe",
     "verify:google-ai-live": "node --env-file=.env scripts/verify-google-ai-live.mjs",
     "verify:groq-models": "node --env-file=.env scripts/verify-groq-models.mjs",
-    "test:ai-utilities": "node --test tests/unit/modules/ai-utilities/createAIUtilityService.test.js tests/unit/modules/ai-utilities/createMainAITaskExecutor.test.js tests/unit/modules/ai-utilities/createPromptOptimizerService.test.js",
+    "test:ai-utilities": "node --test tests/unit/modules/ai-utilities/createAIUtilityService.test.js tests/unit/modules/ai-utilities/createMainAITaskExecutor.test.js tests/unit/modules/ai-utilities/createPromptOptimizerService.test.js tests/unit/modules/ai-utilities/adminMainAIRouting.integration.test.js",
     "test:ai-provider-registry": "node --test src/modules/ai/application/createAIProviderRegistry.test.js src/modules/ai/api/createAIProviderRegistryController.test.js",
     "test:ai-provider-utilities": "node --test src/modules/ai/providers/shared/providerUtilities.test.js src/modules/ai/providers/google-gemini/tests/providerUtilities.test.js src/modules/ai/providers/groq/tests/providerUtilities.test.js src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js",
     "test:provider-intelligence": "node --test src/modules/ai/application/createProviderIntelligenceService.test.js src/modules/ai/infrastructure/createProviderRegistryIntelligenceSource.test.js src/modules/ai/api/createProviderIntelligenceController.test.js",
