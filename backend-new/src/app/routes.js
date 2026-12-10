@@ -168,7 +168,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     authenticate:identityRuntime.authenticate,
     models:providerModels,
     mainAIService:createMainAIService({credentialResolver}),
-    runtimeRegistry:aiProviderRegistry
+    runtimeRegistry:aiProviderRegistry,
+    managedModels
    });
    api.use("/provider-registry",providerRegistryRouter);
   } catch(error) {
