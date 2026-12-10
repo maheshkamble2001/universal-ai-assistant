@@ -89,15 +89,12 @@ function normalizePlan(value) {
   };
 }
 
-const PERMISSION = "task_collections.ai.generate";
-
 export function createAITaskStructurePlanner({
   mainAIService,
   collectionService,
   taxonomyService,
   taskService,
   autonomySettingsRepository,
-  authorizationService,
   auditRepository,
   logger = null,
 } = {}) {
@@ -106,7 +103,6 @@ export function createAITaskStructurePlanner({
   if (!taxonomyService || typeof taxonomyService.listCategories !== "function" || typeof taxonomyService.createCategory !== "function" || typeof taxonomyService.listTaskTypes !== "function" || typeof taxonomyService.createTaskType !== "function") throw new TypeError("Taxonomy service is required.");
   if (!taskService || typeof taskService.create !== "function") throw new TypeError("Task service is required.");
   if (!autonomySettingsRepository || typeof autonomySettingsRepository.getForUser !== "function") throw new TypeError("Autonomy settings repository is required.");
-  if (!authorizationService || typeof authorizationService.hasPermission !== "function") throw new TypeError("Authorization service is required.");
   if (!auditRepository || typeof auditRepository.record !== "function") throw new TypeError("Audit repository is required.");
 
   async function audit(event) {
@@ -117,7 +113,7 @@ export function createAITaskStructurePlanner({
       action: "STRUCTURE_GENERATE",
       source: "AI_AUTONOMOUS",
       requestId: event.requestId,
-      permission: PERMISSION,
+      permission: null,
       outcome: event.outcome,
       errorCode: event.errorCode ?? null,
       occurredAt: new Date().toISOString(),
@@ -137,10 +133,6 @@ export function createAITaskStructurePlanner({
       if (settings?.actions?.generateStructureRequiresConfirmation === true) {
         problem("Collection structure generation requires confirmation and cannot run autonomously.", "AI_STRUCTURE_CONFIRMATION_REQUIRED", 409);
       }
-      if (await authorizationService.hasPermission(actor, PERMISSION) !== true) {
-        problem("The signed-in user does not have permission to generate collection structures with AI.", "AI_STRUCTURE_PERMISSION_DENIED", 403);
-      }
-
       const existing = await collectionService.list({ ownerUserId: userId, page: 1, limit: 100, status: "ACTIVE" });
       const existingNames = (existing.rows || []).map((item) => ({ name: item.name, description: item.description }));
       const prompt = [
