@@ -151,3 +151,45 @@ test("retrieves Anthropic organization token usage with the separate admin crede
   assert.equal(result.providers[0].models[0].model, "claude-test");
   assert.equal(JSON.stringify(result).includes("anthropic-admin-key"), false);
 });
+
+test("prefers encrypted database organization credentials over environment fallback for OpenAI reports", async () => {
+  let authorization;
+  let runtimeResolverCalled = false;
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "OpenAI", slug: "openai" }] } },
+    credentialResolver: {
+      resolve: async () => { runtimeResolverCalled = true; return { value: "inference-key" }; },
+      resolveReporting: async () => ({ value: "encrypted-db-admin-key", source: "database" }),
+    },
+    env: { OPENAI_ADMIN_API_KEY: "env-admin-key" },
+    fetchImpl: async (_url, options) => {
+      authorization = options.headers.authorization;
+      return { ok: true, status: 200, json: async () => ({ data: [] }) };
+    },
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+  const result = await service.getSummary();
+  assert.equal(authorization, "Bearer encrypted-db-admin-key");
+  assert.equal(runtimeResolverCalled, false);
+  assert.equal(result.providers[0].status, "USAGE_REPORT_AVAILABLE");
+});
+
+test("prefers encrypted database organization credentials over environment fallback for Anthropic reports", async () => {
+  let apiKey;
+  const service = createProviderQuotaService({
+    models: { AIProvider: { findAll: async () => [{ name: "Anthropic", slug: "anthropic" }] } },
+    credentialResolver: {
+      resolve: async () => ({ value: "inference-key" }),
+      resolveReporting: async () => ({ value: "encrypted-db-anthropic-admin-key", source: "database" }),
+    },
+    env: { ANTHROPIC_ADMIN_API_KEY: "env-admin-key" },
+    fetchImpl: async (_url, options) => {
+      apiKey = options.headers["x-api-key"];
+      return { ok: true, status: 200, json: async () => ({ data: [] }) };
+    },
+    now: () => new Date("2026-12-09T10:00:00.000Z"),
+  });
+  const result = await service.getSummary();
+  assert.equal(apiKey, "encrypted-db-anthropic-admin-key");
+  assert.equal(result.providers[0].status, "USAGE_REPORT_AVAILABLE");
+});
