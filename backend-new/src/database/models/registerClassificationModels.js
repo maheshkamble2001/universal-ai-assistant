@@ -103,6 +103,8 @@ export const CLASSIFICATION_TYPES = Object.freeze([
   }
 ]);
 
+const registeredClassificationModels = new WeakMap();
+
 function assertConnection(connection) {
   if (!(connection instanceof Sequelize)) throw new TypeError("A Sequelize Supabase connection is required.");
 }
@@ -135,6 +137,8 @@ function defineRecordModel(connection, definition) {
 
 export function registerClassificationModels(supabase) {
   assertConnection(supabase);
+  const existing = registeredClassificationModels.get(supabase);
+  if (existing) return existing;
   const records = Object.fromEntries(CLASSIFICATION_TYPES.map((definition) => [
     definition.key,
     defineRecordModel(supabase, definition),
@@ -180,12 +184,14 @@ export function registerClassificationModels(supabase) {
     created_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "classification_generation_runs", timestamps: false, freezeTableName: true });
 
-  return Object.freeze({
+  const models = Object.freeze({
     ...records,
     relationships: ClassificationRelationship,
     aliases: ClassificationAlias,
     generationRuns: ClassificationGenerationRun,
   });
+  registeredClassificationModels.set(supabase, models);
+  return models;
 }
 
 export default registerClassificationModels;
