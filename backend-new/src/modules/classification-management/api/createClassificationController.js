@@ -32,6 +32,13 @@ export function createClassificationController({ service } = {}) {
         return res.status(201).json({ success: true, message: "Candidate added for review.", data: await service.createCandidate({ ownerUserId: ownerUserId(req), input: req.body || {} }) });
       } catch (error) { return respondError(res, error); }
     },
+    async detectCandidateOverlaps(req, res) {
+      try {
+        const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+        const result = await service.detectCandidateOverlaps({ ownerUserId: ownerUserId(req), id: req.params.id, limit });
+        return res.status(200).json({ success: true, data: result });
+      } catch (error) { return respondError(res, error); }
+    },
     async reviewCandidate(req, res) {
       try {
         return res.status(200).json({ success: true, message: "Candidate review saved.", data: await service.reviewCandidate({ ownerUserId: ownerUserId(req), id: req.params.id, input: req.body || {} }) });
