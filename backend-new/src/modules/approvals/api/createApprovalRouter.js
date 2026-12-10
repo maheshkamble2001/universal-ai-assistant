@@ -1,0 +1,4 @@
+import {Router} from "express";
+import {requireMasterAdmin} from "../../authorization/domain/rolePolicy.js";
+import {createApprovalController} from "./createApprovalController.js";
+export function createApprovalRouter({authenticate,service}={}){if(typeof authenticate!=="function")throw new TypeError("Authentication middleware is required.");const router=Router(),controller=createApprovalController({service});router.use(authenticate);router.get("/",controller.list);router.post("/",controller.create);router.get("/:id/events",controller.events);router.get("/:id",controller.get);router.post("/:id/decision",(req,res,next)=>requireMasterAdmin(req.auth)?next():res.status(403).json({success:false,message:"Master Admin privileges are required."}),controller.decide);return router;}

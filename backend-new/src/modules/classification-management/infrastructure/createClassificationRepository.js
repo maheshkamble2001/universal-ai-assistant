@@ -1,0 +1,106 @@
+import { Op } from "sequelize";
+
+function plain(row) {
+  return row?.get ? row.get({ plain: true }) : row;
+}
+
+export function createClassificationRepository({ models } = {}) {
+  if (!models || typeof models !== "object") throw new TypeError("Classification models are required.");
+
+  return Object.freeze({
+    async listCandidates({ search = "", kind, status = "PENDING", dimension, limit = 50, offset = 0 }) {
+      const where = {};
+      if (status !== "ALL") where.review_status = status;
+      if (kind) where.candidate_kind = kind;
+      if (dimension) where.proposed_dimension_key = dimension;
+      if (search) where[Op.or] = [
+        { candidate_name: { [Op.iLike]: `%${search}%` } },
+        { candidate_key: { [Op.iLike]: `%${search}%` } },
+        { description: { [Op.iLike]: `%${search}%` } },
+      ];
+      const result = await models.typeCandidates.findAndCountAll({
+        where, order: [["proposed_dimension_key", "ASC"], ["candidate_name", "ASC"], ["id", "ASC"]],
+        limit, offset,
+      });
+      return { count: Number(result.count), rows: result.rows.map(plain) };
+    },
+
+    async findCandidate(id) {
+      return models.typeCandidates.findByPk(id);
+    },
+
+    async findCandidateByKey(candidateKey, candidateKind) {
+      return models.typeCandidates.findOne({ where: { candidate_key: candidateKey, candidate_kind: candidateKind } });
+    },
+
+    async createCandidate(values) {
+      return plain(await models.typeCandidates.create(values));
+    },
+
+    async updateCandidate(row, values) {
+      await row.update({ ...values, updated_at: new Date() });
+      return plain(row);
+    },
+
+    async list({ type, ownerUserId, search = "", status = "ACTIVE", limit = 50, offset = 0 }) {
+      const Model = models[type];
+      const where = { [Op.or]: [
+        { visibility_scope: "SYSTEM" },
+        { visibility_scope: "PERSONAL", owner_user_id: ownerUserId },
+      ] };
+      if (status !== "ALL") where.status = status;
+      if (search) where[Op.and] = [{ [Op.or]: [
+        { name: { [Op.iLike]: `%${search}%` } },
+        { description: { [Op.iLike]: `%${search}%` } },
+        { code: { [Op.iLike]: `%${search}%` } },
+      ] }];
+      const result = await Model.findAndCountAll({ where, order: [["name", "ASC"], ["id", "ASC"]], limit, offset });
+      return { count: Number(result.count), rows: result.rows.map(plain) };
+    },
+
+    async findVisible({ type, id, ownerUserId }) {
+      const row = await models[type].findOne({ where: { id, [Op.or]: [
+        { visibility_scope: "SYSTEM" },
+        { visibility_scope: "PERSONAL", owner_user_id: ownerUserId },
+      ] } });
+      return row;
+    },
+
+    async findParent({ type, id, ownerUserId }) {
+      const row = await models[type].findOne({ where: { id, status: "ACTIVE", [Op.or]: [
+        { visibility_scope: "SYSTEM" },
+        { visibility_scope: "PERSONAL", owner_user_id: ownerUserId },
+      ] }, attributes: ["id"] });
+      return plain(row);
+    },
+
+    async create({ type, values }) {
+      const Model = models[type];
+      const base = values.slug;
+      let slug = base;
+      let suffix = 1;
+      const scope = { visibility_scope: "PERSONAL", owner_user_id: values.owner_user_id };
+      while (await Model.findOne({ where: { ...scope, slug }, attributes: ["id"] })) slug = `${base}-${suffix++}`;
+      const now = new Date().toISOString();
+      const row = await Model.create({ ...values, slug, created_at: now, updated_at: now, archived_at: null });
+      return plain(row);
+    },
+
+    async update({ type, row, values }) {
+      const now = new Date().toISOString();
+      const updates = { ...values, updated_at: now };
+      if (values.name) {
+        const base = values.slug;
+        let slug = base;
+        let suffix = 1;
+        const scope = { visibility_scope: row.visibility_scope, owner_user_id: row.owner_user_id };
+        while (await models[type].findOne({ where: { ...scope, slug, id: { [Op.ne]: row.id } }, attributes: ["id"] })) slug = `${base}-${suffix++}`;
+        updates.slug = slug;
+      }
+      if (values.status === "ARCHIVED") updates.archived_at = now;
+      if (values.status === "ACTIVE") updates.archived_at = null;
+      await row.update(updates);
+      return plain(row);
+    },
+  });
+}

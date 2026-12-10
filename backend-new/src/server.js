@@ -1,0 +1,125 @@
+import { config as loadDotEnv } from "dotenv";
+import Database from "better-sqlite3";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Load the shared .env first, then let the active environment file override it.
+loadDotEnv({ path: ".env" });
+const activeEnvironment = process.env.NODE_ENV || "development";
+if (activeEnvironment === "development") {
+  loadDotEnv({ path: ".env.development", override: true });
+} else if (activeEnvironment === "production") {
+  loadDotEnv({ path: ".env.production", override: true });
+}
+import { createApp } from "./app/app.js";
+import { loadConfig } from "./core/config/env.js";
+import { createLogger } from "./core/logging/logger.js";
+import { createRedisClient } from "./core/cache/createRedisClient.js";
+import { createDatabaseRuntime } from "./modules/databases/application/databaseRuntime.js";
+import { createIdentityRuntime } from "./modules/identity/infrastructure/createIdentityRuntime.js";
+import { createQueueManager } from "./core/queues/createQueueManager.js";
+import { createCacheService } from "./core/cache/createCacheService.js";
+import { createQueueWorkerManager } from "./core/queues/createQueueWorkerManager.js";
+
+async function start() {
+  const config = loadConfig();
+  const logger = createLogger({ level: config.logLevel });
+  let redisConnection = null;
+  let identityRuntime = null;
+  let queueManager = null;
+  let cacheService = null;
+  let workerManager = null;
+
+  const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
+  const sqliteDatabasePath = process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH
+    ? path.resolve(process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH)
+    : path.resolve(serverDirectory, "../../backend/data/universal-ai-assistant.sqlite");
+  let sqliteConnection = null;
+  if (existsSync(sqliteDatabasePath)) {
+    try {
+      sqliteConnection = new Database(sqliteDatabasePath, { readonly: true, fileMustExist: true });
+      logger.info("database.sqlite.backup.ready", { mode: "read-only-schema-inspection" });
+    } catch (error) {
+      logger.warn("database.sqlite.backup.unavailable", { code: error?.code || "SQLITE_OPEN_FAILED" });
+    }
+  } else {
+    logger.warn("database.sqlite.backup.not_found", { configuredPath: process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH ? "environment" : "default" });
+  }
+
+  const databaseDefinitions = [
+    ...config.databaseConnections,
+    ...(sqliteConnection ? [{
+      id: "sqlite",
+      name: "SQLite Backup",
+      type: "sqlite",
+      role: "backup",
+      enabled: true,
+      config: {},
+    }] : []),
+  ];
+  const databaseRuntime = createDatabaseRuntime({
+    definitions: databaseDefinitions,
+    logger,
+    sqliteConnection,
+    closeOwnedSqliteConnection: true,
+  });
+  const databaseResults = await databaseRuntime.initialize();
+  for (const result of databaseResults) logger.info("database.startup.result", { id: result.id, status: result.status, errorCode: result.lastErrorCode || null });
+
+  if (config.redisUrl) {
+    redisConnection = createRedisClient({ url: config.redisUrl, keyPrefix: config.redisKeyPrefix, logger });
+    try {
+      await redisConnection.connect();
+    } catch (error) {
+      logger.error("redis.startup.failed", { code: error?.code || "REDIS_CONNECTION_FAILED", message: error.message });
+      await redisConnection.close().catch(() => {});
+      redisConnection = null;
+      logger.warn("redis.dependent.features.disabled", { encryptionSessionStorage: "in-memory", reason: "REDIS_UNAVAILABLE" });
+    }
+  } else {
+    logger.info("redis.not_configured", { encryptionSessionStorage: "in-memory" });
+  }
+
+  if (redisConnection) {
+    cacheService = createCacheService({ redis: redisConnection.client });
+    try {
+      queueManager = createQueueManager({ redisUrl: config.redisUrl, logger });
+      workerManager = createQueueWorkerManager({ redisUrl: config.redisUrl, logger });
+    } catch (error) {
+      logger.warn("queues.runtime.disabled", { message: error.message });
+      queueManager = null;
+      workerManager = null;
+    }
+  }
+
+  const neonStatus = databaseRuntime.statuses().find((item) => item.id === "neon" && item.status === "CONNECTED");
+  if (neonStatus && redisConnection && config.jwtSecret) {
+    try {
+      identityRuntime = createIdentityRuntime({ neon: databaseRuntime.getSequelize("neon"), redis: redisConnection.client, jwtSecret: config.jwtSecret });
+      logger.info("identity.runtime.ready");
+    } catch (error) {
+      logger.error("identity.runtime.disabled", { code: error?.code || "IDENTITY_RUNTIME_FAILED", message: error.message });
+    }
+  } else {
+    logger.warn("identity.runtime.disabled", { reason: !neonStatus ? "NEON_UNAVAILABLE" : !redisConnection ? "REDIS_UNAVAILABLE" : "JWT_SECRET_NOT_CONFIGURED" });
+  }
+
+  const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager });
+  const server = app.listen(config.port, config.host, () => logger.info("server.started", { host: config.host, port: config.port, environment: config.nodeEnv }));
+
+  let closing = false;
+  async function shutdown(signal) {
+    if (closing) return;
+    closing = true;
+    logger.info("server.shutdown.started", { signal });
+    server.close(async (error) => {
+      if (error) { logger.error("server.shutdown.failed", { message: error.message }); process.exitCode = 1; }
+      try { await Promise.all([databaseRuntime.close(), queueManager?.close(), workerManager?.close(), redisConnection?.close()]); }
+      catch (shutdownError) { logger.error("infrastructure.shutdown.failed", { message: shutdownError.message }); process.exitCode = 1; }
+    });
+  }
+  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => { void shutdown(signal); });
+  process.once("unhandledRejection", (reason) => logger.error("process.unhandled_rejection", { message: reason instanceof Error ? reason.message : String(reason) }));
+}
+start().catch((error) => { process.stderr.write(JSON.stringify({ level: "error", event: "server.startup.failed", message: error.message }) + "\\n"); process.exitCode = 1; });

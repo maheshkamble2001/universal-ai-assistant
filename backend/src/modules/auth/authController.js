@@ -1,4 +1,7 @@
-import bcrypt from "bcrypt";
+import {
+  hashPassword,
+  verifyPassword,
+} from "../../utils/password.js";
 
 import {
   createUser,
@@ -10,8 +13,7 @@ import {
   verifyAccessToken,
 } from "../../utils/jwt.js";
 
-import sequelize from "../../database/config/database.js";
-import { AuthSession } from "../../database/models/index.js";
+import { getApplicationModels } from "../../database/models/applicationModels.js";
 
 // REGISTER
 export async function register(req, res) {
@@ -69,7 +71,7 @@ export async function register(req, res) {
       });
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
+    const passwordHash = await hashPassword(password);
 
     const result = await createUser({
       name: cleanName,
@@ -145,7 +147,7 @@ export async function login(req, res) {
       });
     }
 
-    const isPasswordValid = await bcrypt.compare(
+    const isPasswordValid = await verifyPassword(
       password,
       user.password_hash
     );
@@ -179,11 +181,12 @@ export async function login(req, res) {
       decodedToken.exp * 1000
     ).toISOString();
 
+    const { AuthSession } = getApplicationModels().neon;
     await AuthSession.create({
       id: sessionId,
       user_id: user.id,
       is_active: 1,
-      created_at: sequelize.literal("CURRENT_TIMESTAMP"),
+      created_at: new Date().toISOString(),
       expires_at: expiresAt,
       revoked_at: null,
     });
@@ -224,10 +227,11 @@ export async function logout(req, res) {
       });
     }
 
+    const { AuthSession } = getApplicationModels().neon;
     const [updatedRows] = await AuthSession.update(
       {
         is_active: 0,
-        revoked_at: sequelize.literal("CURRENT_TIMESTAMP"),
+        revoked_at: new Date().toISOString(),
       },
       {
         where: {

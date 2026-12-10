@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAITaskActionPlanner } from "../../../../src/modules/task-collections/application/createAITaskActionPlanner.js";
+
+function setup(reply) {
+  const calls = [];
+  const planner = createAITaskActionPlanner({
+    mainAIService: { async generate(args) { calls.push({ type: "generate", args }); return { reply }; } },
+    taskService: { async list(args) { calls.push({ type: "list", args }); return { rows: [{ id: 17, title: "Prepare report", status: "TODO", priority: "NORMAL" }] }; } },
+    taxonomyService: { async listCategories(args) { calls.push({ type: "categories", args }); return [{ id: 4, name: "Professional", description: "Work tasks" }]; } },
+    actionExecutor: { async execute(args) { calls.push({ type: "execute", args }); return { executed: true, action: args.action }; } },
+  });
+  return { planner, calls };
+}
+
+test("planner executes a structured CREATE using server-owned actor context", async () => {
+  const { planner, calls } = setup(JSON.stringify({ action: "CREATE", taskId: null, input: { title: "Prepare proposal", categoryId: 4 } }));
+  const actor = { userId: 8, roleId: 2 };
+  const result = await planner.planAndExecute({ instruction: "Create a proposal task", collectionId: 3, actor });
+  assert.deepEqual(result, { executed: true, action: "CREATE" });
+  const execution = calls.find(call => call.type === "execute").args;
+  assert.equal(execution.actor, actor);
+  assert.equal(execution.input.categoryId, 4);
+  assert.equal(calls.find(call => call.type === "categories").args.ownerUserId, 8);
+});
+
+test("planner limits UPDATE targets to tasks in the authenticated user's collection", async () => {
+  const { planner, calls } = setup(JSON.stringify({ action: "UPDATE", taskId: 17, input: { status: "DONE" } }));
+  await planner.planAndExecute({ instruction: "Mark Prepare report as done", collectionId: 3, actor: { userId: 8, roleId: 2 } });
+  assert.equal(calls.find(call => call.type === "execute").args.taskId, 17);
+});
+
+test("planner returns clarification without executing when Main AI asks a question", async () => {
+  const { planner, calls } = setup(JSON.stringify({ needsClarification: true, question: "Which category should I use?" }));
+  const result = await planner.planAndExecute({ instruction: "Create a task", collectionId: 3, actor: { userId: 8, roleId: 2 } });
+  assert.equal(result.needsClarification, true);
+  assert.equal(calls.some(call => call.type === "execute"), false);
+});
+
+test("planner rejects a model-selected task outside the owned candidate list", async () => {
+  const { planner } = setup(JSON.stringify({ action: "DELETE", taskId: 999, input: {} }));
+  await assert.rejects(
+    planner.planAndExecute({ instruction: "Delete another task", collectionId: 3, actor: { userId: 8, roleId: 2 } }),
+    error => error.code === "AI_TASK_TARGET_NOT_FOUND",
+  );
+});
+
+test("planner rejects malformed structured model output", async () => {
+  const { planner } = setup("not json");
+  await assert.rejects(
+    planner.planAndExecute({ instruction: "Create a task", collectionId: 3, actor: { userId: 8, roleId: 2 } }),
+    error => error.code === "AI_TASK_ACTION_MALFORMED",
+  );
+});

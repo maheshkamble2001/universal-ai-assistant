@@ -1,0 +1,1 @@
+import {User} from "../modules/auth/user.model.js";export const models={User};export function initializeAssociations(){};export {User};

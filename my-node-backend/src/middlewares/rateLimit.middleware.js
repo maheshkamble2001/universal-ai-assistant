@@ -1,0 +1,1 @@
+import {rateLimit} from "express-rate-limit";export const apiRateLimiter=rateLimit({windowMs:900000,limit:100,standardHeaders:"draft-7",legacyHeaders:false,message:{success:false,statusCode:429,message:"Too many requests.",data:null}});

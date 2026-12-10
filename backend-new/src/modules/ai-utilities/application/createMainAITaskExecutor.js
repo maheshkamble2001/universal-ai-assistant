@@ -1,0 +1,28 @@
+/**
+ * Provider-independent adapter between utility services and Main AI.
+ */
+export function createMainAITaskExecutor({ mainAIService } = {}) {
+  if (!mainAIService || typeof mainAIService.generate !== "function") {
+    throw new TypeError("Main AI service is required.");
+  }
+
+  return Object.freeze({
+    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low", mode = "main" } = {}) {
+      const result = await mainAIService.generate({
+        message: prompt,
+        conversationMessages,
+        responseLanguage,
+        maxOutputTokens,
+        thinkingLevel,
+        mode,
+      });
+      return {
+        reply: result.reply,
+        provider: result.provider ?? null,
+        model: result.model ?? null,
+        usage: result.usage ?? null,
+        ...(result.routing ? { routing: result.routing } : {}),
+      };
+    },
+  });
+}

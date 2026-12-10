@@ -1,6 +1,25 @@
 import db from "./database.js";
+import { initializeApprovalSchema } from "../modules/approvals/infrastructure/approvalSchema.js";
+import { initializeAiProviderSchema } from "../database/schema/aiProviderSchema.js";
+import { initializeFeatureRegistrySchema } from "../database/schema/featureRegistrySchema.js";
+import { initializeAuditLogSchema } from "../database/schema/auditLogSchema.js";
+import { initializeAdminSettingsSchema } from "../database/schema/adminSettingsSchema.js";
+import { initializeAIOperationsSchema } from "../database/schema/aiOperationsSchema.js";
+import { initializeDiagnosticSchema } from "../database/schema/diagnosticSchema.js";
+import { initializeAIEvaluationSchema } from "../database/schema/aiEvaluationSchema.js";
+import { initializeKnowledgeSchema } from "../database/schema/knowledgeSchema.js";
+import { initializeGroundingReportSchema } from "../modules/admin/services/groundingReportService.js";
+import { initializeUserSettingsSchema } from "../database/schema/userSettingsSchema.js";
+import { initializeStorageSchema } from "../database/schema/storageSchema.js";
 
 const initializeDatabase = db.transaction(() => {
+  initializeAiProviderSchema(db);
+  initializeFeatureRegistrySchema(db);
+  initializeAuditLogSchema(db);
+  initializeAdminSettingsSchema(db);
+  initializeUserSettingsSchema(db);
+  initializeStorageSchema(db);
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS roles (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -193,6 +212,12 @@ ON auth_sessions(user_id);
 });
 
 initializeDatabase();
+initializeApprovalSchema(db);
+initializeAIOperationsSchema(db);
+initializeDiagnosticSchema(db);
+initializeAIEvaluationSchema(db);
+initializeKnowledgeSchema(db);
+initializeGroundingReportSchema(db);
 
 console.log("Database schema initialized successfully.");
 

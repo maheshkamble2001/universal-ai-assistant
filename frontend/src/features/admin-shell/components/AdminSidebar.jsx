@@ -1,0 +1,436 @@
+import { useEffect, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { apiRequest } from "../../../lib/apiClient";
+import { adminNavigation } from "../../../config/adminNavigation";
+import useTheme from "../../../hooks/useTheme";
+import { translate } from "../../../i18n/translations";
+
+export default function AdminSidebar({ mobileOpen = false, onClose }) {
+  const { settings } = useTheme();
+  const isRight = settings.sidebarPosition === "right";
+  const t = (key) => translate(key, settings.language);
+  const menuLabel = (id, fallback) => {
+    const customLabel = settings.menuLabels?.[id];
+    if (customLabel) return customLabel;
+    const translated = translate(id, settings.language);
+    return translated && translated !== id ? translated : fallback;
+  };
+  const navigate = useNavigate();
+  const location = useLocation();
+  const hiddenIds = settings.hiddenMenuIds || [];
+  const customGroups = settings.customMenuGroups || [];
+  const customItemIds = new Set(
+    customGroups.flatMap((group) =>
+      Array.isArray(group.items) ? group.items : [],
+    ),
+  );
+  const menuOrder = settings.menuOrder?.length
+    ? settings.menuOrder
+    : adminNavigation.map((item) => item.id);
+  const visibleNavigation = [...adminNavigation]
+    .filter(
+      (section) =>
+        !hiddenIds.includes(section.id) && !customItemIds.has(section.id),
+    )
+    .sort((a, b) => menuOrder.indexOf(a.id) - menuOrder.indexOf(b.id))
+    .map((section) => ({
+      ...section,
+      children: section.children?.filter(
+        (item) => !hiddenIds.includes(item.id) && !customItemIds.has(item.id),
+      ),
+    }))
+    .filter((section) => section.path || section.children?.length);
+  const activeSection = visibleNavigation.find((section) =>
+    section.children?.some((item) => item.path === location.pathname),
+  );
+  const [expandedSections, setExpandedSections] = useState(() =>
+    activeSection ? [activeSection.id] : [],
+  );
+
+  useEffect(() => {
+    if (activeSection) {
+      setExpandedSections((current) =>
+        current.includes(activeSection.id)
+          ? current
+          : [...current, activeSection.id],
+      );
+    }
+  }, [activeSection?.id]);
+
+  function toggleSection(sectionId) {
+    setExpandedSections((current) =>
+      current.includes(sectionId)
+        ? current.filter((id) => id !== sectionId)
+        : [...current, sectionId],
+    );
+  }
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest("/auth/logout", {
+        method: "POST",
+      });
+    } catch (error) {
+      console.error("Logout API failed:", error);
+    } finally {
+      sessionStorage.removeItem("accessToken");
+      sessionStorage.removeItem("user");
+
+      onClose?.();
+
+      navigate("/login", {
+        replace: true,
+      });
+    }
+  };
+
+  return (
+    <aside
+      data-density={settings.density}
+      data-sidebar-position={isRight ? "right" : "left"}
+      className={`admin-sidebar fixed inset-y-0 z-50 flex w-64 flex-col bg-card/95 backdrop-blur-xl transition-transform duration-300 md:translate-x-0 ${
+        isRight
+          ? "right-0 border-l border-border/60 shadow-[-8px_0_24px_-12px_rgba(0,0,0,0.18)]"
+          : "left-0 border-r border-border/60 shadow-[8px_0_24px_-12px_rgba(0,0,0,0.18)]"
+      } ${
+        mobileOpen
+          ? "translate-x-0"
+          : isRight
+            ? "translate-x-full"
+            : "-translate-x-full"
+      }`}
+    >
+      {/* Scoped styles for scrollbar + smooth submenu animation */}
+      <style>{`
+        .admin-sidebar-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: hsl(var(--border)) transparent;
+        }
+        .admin-sidebar-scroll::-webkit-scrollbar {
+          width: 6px;
+        }
+        .admin-sidebar-scroll::-webkit-scrollbar-thumb {
+          background: hsl(var(--border));
+          border-radius: 9999px;
+        }
+        .admin-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+          background: hsl(var(--muted-foreground) / 0.4);
+        }
+        @keyframes sidebarSlideIn {
+          from { opacity: 0; transform: translateY(-4px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .admin-submenu-anim {
+          animation: sidebarSlideIn 0.2s ease-out;
+        }
+        .admin-active-indicator {
+          position: absolute;
+          left: 0;
+          top: 50%;
+          height: 22px;
+          width: 3px;
+          transform: translateY(-50%);
+          border-radius: 9999px;
+          background: hsl(var(--accent-foreground) / 0.85);
+          opacity: 0;
+          transition: opacity 0.2s ease;
+        }
+        .admin-nav-link.is-active .admin-active-indicator {
+          opacity: 1;
+        }
+      `}</style>
+
+      {/* ===== Brand Header ===== */}
+      <div className="admin-sidebar-header relative flex items-center gap-3 overflow-hidden border-b border-border/60 px-4 py-4">
+        {/* decorative glow — pointer-events-none + inset-0 + -z-10 so it never shifts layout */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-accent/10 via-transparent to-transparent"
+        />
+
+        {/* Logo mark — fixed square, no flex-shrink, centered content */}
+        <div className="admin-brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent/60 shadow-md shadow-accent/20 ring-1 ring-white/10">
+          <svg
+            viewBox="0 0 48 48"
+            className="h-6 w-6 text-accent-foreground"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M24 4.5 41 14.25v19.5L24 43.5 7 33.75v-19.5L24 4.5Z"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            />
+            <path
+              d="m15 30 9-18 9 18M18.4 23.2h11.2M14.5 34h19"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx="24" cy="24" r="2.2" fill="currentColor" />
+          </svg>
+        </div>
+
+        {/* Title block — min-w-0 + truncate so it never pushes logo */}
+        <div className="min-w-0 flex-1 leading-tight">
+          <h2 className="truncate text-sm font-bold tracking-tight text-foreground">
+            Universal AI
+          </h2>
+          <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">
+            Control Center
+          </p>
+        </div>
+
+        {/* Mobile close — absolute so it doesn't eat flex space */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-background hover:text-foreground md:hidden"
+          aria-label="Close navigation"
+        >
+          ✕
+        </button>
+      </div>
+
+      {/* ===== Section Label ===== */}
+      <div className="flex items-center gap-3 px-4 pb-2 pt-6">
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/70">
+          {t("platform-management")}
+        </p>
+        <div className="h-px flex-1 bg-gradient-to-r from-border to-transparent" />
+      </div>
+
+      {/* ===== Navigation ===== */}
+      <nav
+        aria-label="Admin navigation"
+        className="admin-sidebar-scroll flex-1 space-y-0.5 overflow-y-auto px-3 pb-4"
+      >
+        <NavLink
+          to="/chat"
+          onClick={onClose}
+          className={({ isActive }) =>
+            `admin-nav-link group relative mb-2 flex items-center gap-3 rounded-xl border border-primary/20 px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${
+              isActive
+                ? "is-active bg-primary/15 text-primary shadow-sm"
+                : "bg-primary/5 text-foreground hover:bg-primary/10"
+            }`}
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg" aria-hidden="true">✦</span>
+          <span className="flex-1 truncate">AI Chat</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">Open</span>
+        </NavLink>
+        {visibleNavigation.map((section) => {
+          const expanded = expandedSections.includes(section.id);
+          const sectionIsActive = activeSection?.id === section.id;
+
+          if (section.path) {
+            return (
+              <NavLink
+                key={section.id}
+                to={section.path}
+                end={section.end}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `admin-nav-link group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
+                    isActive
+                      ? "is-active bg-accent/90 text-accent-foreground shadow-sm shadow-accent/20"
+                      : "text-muted-foreground hover:translate-x-0.5 hover:bg-background hover:text-foreground"
+                  }`
+                }
+              >
+                <span className="admin-active-indicator" aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background/60 text-lg transition-transform duration-200 group-hover:scale-110"
+                >
+                  {settings.menuIcons?.[section.id] || section.icon}
+                </span>
+                <span className="flex-1 truncate">
+                  {menuLabel(section.id, section.label)}
+                </span>
+              </NavLink>
+            );
+          }
+
+          return (
+            <section key={section.id} className="space-y-0.5">
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={`admin-submenu-${section.id}`}
+                onClick={() => toggleSection(section.id)}
+                className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-all duration-200 ${
+                  sectionIsActive
+                    ? "bg-accent/10 text-accent-foreground"
+                    : "text-foreground hover:bg-background"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background/60 text-lg transition-transform duration-200 group-hover:scale-110"
+                >
+                  {settings.menuIcons?.[section.id] || section.icon}
+                </span>
+                <span className="flex-1 truncate">
+                  {menuLabel(section.id, section.label)}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`text-xs transition-transform duration-300 ${
+                    expanded ? "rotate-90" : ""
+                  }`}
+                >
+                  ›
+                </span>
+              </button>
+
+              {expanded && (
+                <div
+                  id={`admin-submenu-${section.id}`}
+                  className="admin-submenu-anim ml-5 space-y-0.5 border-l border-border/70 pl-3"
+                >
+                  {[...(section.children || [])]
+                    .sort((a, b) => {
+                      const ids =
+                        settings.submenuOrder?.[section.id] ||
+                        section.children.map((item) => item.id);
+                      return ids.indexOf(a.id) - ids.indexOf(b.id);
+                    })
+                    .map((item) =>
+                      item.path ? (
+                        <NavLink
+                          key={item.id}
+                          to={item.path}
+                          onClick={onClose}
+                          className={({ isActive }) =>
+                            `group/sub relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-all duration-150 ${
+                              isActive
+                                ? "bg-accent/15 font-semibold text-accent-foreground"
+                                : "text-muted-foreground hover:translate-x-0.5 hover:bg-background hover:text-foreground"
+                            }`
+                          }
+                        >
+                          {settings.menuIcons?.[item.id] ? (
+                            <span
+                              className="text-sm opacity-80"
+                              aria-hidden="true"
+                            >
+                              {settings.menuIcons[item.id]}
+                            </span>
+                          ) : (
+                            <span
+                              className="h-1 w-1 rounded-full bg-current opacity-40"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="truncate">
+                            {menuLabel(item.id, item.label)}
+                          </span>
+                        </NavLink>
+                      ) : (
+                        <div
+                          key={item.id}
+                          aria-disabled="true"
+                          title="Planned for a future development phase"
+                          className="flex cursor-not-allowed items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground/60"
+                        >
+                          <span className="truncate">
+                            {menuLabel(item.id, item.label)}
+                          </span>
+                          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Soon
+                          </span>
+                        </div>
+                      ),
+                    )}
+                </div>
+              )}
+            </section>
+          );
+        })}
+
+        {customGroups
+          .filter((group) => group.items?.length)
+          .map((group) => (
+            <section key={group.id} className="space-y-1 pt-3">
+              <p className="flex items-center gap-2 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground/70">
+                <span aria-hidden="true" className="text-sm">
+                  {group.icon || "✦"}
+                </span>
+                {group.label}
+              </p>
+              {group.items
+                .filter((id) => !hiddenIds.includes(id))
+                .map((itemId) => {
+                  const item = adminNavigation
+                    .flatMap((section) => [
+                      ...(section.path ? [{ ...section }] : []),
+                      ...(section.children || []),
+                    ])
+                    .find((entry) => entry.id === itemId && entry.path);
+                  if (!item) return null;
+                  return (
+                    <NavLink
+                      key={item.id}
+                      to={item.path}
+                      onClick={onClose}
+                      className={({ isActive }) =>
+                        `group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-200 ${
+                          isActive
+                            ? "bg-accent/90 font-semibold text-accent-foreground shadow-sm"
+                            : "text-muted-foreground hover:translate-x-0.5 hover:bg-background hover:text-foreground"
+                        }`
+                      }
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="w-6 text-center text-base transition-transform group-hover:scale-110"
+                      >
+                        {settings.menuIcons?.[item.id] || item.icon || "•"}
+                      </span>
+                      <span className="truncate">
+                        {menuLabel(item.id, item.label)}
+                      </span>
+                    </NavLink>
+                  );
+                })}
+            </section>
+          ))}
+      </nav>
+
+      {/* ===== Footer ===== */}
+      <div className="border-t border-border/60 p-4">
+        <div className="mb-3 rounded-xl border border-border/60 bg-gradient-to-br from-background to-background/40 p-3 shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm">
+              👑
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-foreground">
+                {t("master-admin")}
+              </p>
+              <p className="truncate text-[10px] text-muted-foreground">
+                Full platform control
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 transition-all duration-200 hover:bg-red-50 hover:pl-4 dark:hover:bg-red-950/30"
+        >
+          <span
+            className="text-lg transition-transform group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          >
+            ↪
+          </span>
+          Logout
+        </button>
+      </div>
+    </aside>
+  );
+}

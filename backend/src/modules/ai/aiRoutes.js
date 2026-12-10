@@ -1,13 +1,7 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { GoogleGenAI } from "@google/genai";
 import db from "../../config/database.js";
-import { decryptApiKey } from "../../utils/aiProviderEncryption.js";
 import authMiddleware from "../../middleware/authMiddleware.js";
-import { getCryptoSessionKey } from "../../services/cryptoSessionStore.js";
-import { encryptJson, decryptJson } from "../../utils/crypto.js";
-import { validateProviderUrl } from "../../utils/providerUrlSecurity.js";
-import { sendConfiguredProviderMessage } from "../../utils/configuredProviderRequest.js";
 import {
   MAX_MESSAGE_LENGTH,
   validateConversationId,
@@ -15,8 +9,74 @@ import {
   validateResponseLanguage,
 } from "./validators/chatRequest.js";
 import { isReplayRequest } from "./services/encryptedChatReplayGuard.js";
+import { createAIProviderOrchestrator } from "./services/aiProviderOrchestrator.js";
+import { recordAIRequestEvent } from "./services/aiRequestTelemetry.js";
+import { buildKnowledgeContext, mergeKnowledgeMatches, retrievePublishedKnowledge } from "./services/knowledgeRetrievalService.js";
+import { createGeminiEmbeddingProvider, retrieveSemanticPublishedKnowledge } from "./services/knowledgeEmbeddingService.js";
+import { recordAuditEvent } from "../admin/services/auditLogService.js";
 
 const router = express.Router();
+const generateAIResponse = createAIProviderOrchestrator({ database: db });
+const generateAIResponseWithTelemetry = async (
+  message,
+  profile,
+  conversationMessages,
+  responseLanguage,
+  userId,
+  knowledgeContext = "",
+  responsePreferences = {},
+) => {
+  const startedAt = Date.now();
+  let result;
+
+  try {
+    result = await generateAIResponse(
+      message,
+      profile,
+      conversationMessages,
+      responseLanguage,
+      knowledgeContext,
+      responsePreferences,
+    );
+  } catch (error) {
+    try {
+      recordAIRequestEvent(db, {
+        userId,
+        profileId: profile?.id ?? null,
+        providerName: profile?.provider_name ?? null,
+        modelName: profile?.model ?? null,
+        outcome: "FAILURE",
+        httpStatus: Number.isInteger(error.statusCode) ? error.statusCode : 500,
+        latencyMs: Date.now() - startedAt,
+        failureCode: "UNHANDLED_PROVIDER_ERROR",
+      });
+    } catch {
+      // Telemetry must never interrupt the chat response path.
+    }
+    throw error;
+  }
+
+  try {
+    const data = result?.body?.data ?? {};
+    recordAIRequestEvent(db, {
+      userId,
+      profileId: profile?.id ?? null,
+      providerName: data.provider ?? profile?.provider_name ?? null,
+      modelName: data.model ?? profile?.model ?? null,
+      outcome: result?.body?.success === true ? "SUCCESS" : "FAILURE",
+      httpStatus: result?.status ?? 500,
+      latencyMs: Date.now() - startedAt,
+      failureCode: result?.body?.success === true
+        ? null
+        : `HTTP_${result?.status ?? 500}`,
+    });
+  } catch {
+    // Telemetry must never interrupt the chat response path.
+  }
+
+  return result;
+};
+
 
 function optionalAuthenticateToken(req, res, next) {
   const authHeader = req.get("Authorization");
@@ -28,12 +88,70 @@ function optionalAuthenticateToken(req, res, next) {
   return authMiddleware(req, res, next);
 }
 
-const REQUEST_TIMEOUT_MS = 30000;
-const MAX_OUTPUT_TOKENS = 2048;
+function getUserResponsePreferences(userId) {
+  if (!userId) return {};
+  const row = db.prepare("SELECT settings_json FROM user_settings WHERE user_id = ?").get(userId);
+  if (!row) return {};
+  try {
+    const value = JSON.parse(row.settings_json);
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+
 
 const MAX_CONTEXT_MESSAGES = 15;
 const MAX_CONTEXT_MESSAGE_CHARS = 4000;
 const MAX_CONTEXT_TOTAL_CHARS = 20000;
+
+let knowledgeEmbeddingProvider = null;
+try {
+  knowledgeEmbeddingProvider = createGeminiEmbeddingProvider();
+} catch (error) {
+  console.error("Knowledge embedding provider configuration is invalid:", {
+    name: error?.name || "Error",
+  });
+}
+
+async function getPublishedKnowledgeContext(message) {
+  try {
+    const keywordMatches = retrievePublishedKnowledge(db, message, 5);
+    let semanticMatches = [];
+    if (knowledgeEmbeddingProvider) {
+      try {
+        semanticMatches = await retrieveSemanticPublishedKnowledge(
+          db,
+          message,
+          knowledgeEmbeddingProvider,
+          5,
+        );
+      } catch (error) {
+        console.warn("Semantic knowledge retrieval unavailable; using keyword retrieval:", {
+          name: error?.name || "Error",
+        });
+      }
+    }
+    const matches = mergeKnowledgeMatches(keywordMatches, semanticMatches, 5);
+    return buildKnowledgeContext(matches);
+  } catch (error) {
+    console.error("Published knowledge retrieval failed:", {
+      name: error?.name || "Error",
+    });
+    return { instruction: "", sources: [] };
+  }
+}
+
+const userDataActionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many personal data export or deletion requests. Please try again later.",
+  },
+});
 
 const publicChatLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -45,149 +163,6 @@ const publicChatLimiter = rateLimit({
     message: "Too many chat requests. Please try again later.",
   },
 });
-
-async function sendGeminiMessage(
-  message,
-  apiKey,
-  model,
-  conversationMessages = [],
-  responseLanguage = "auto",
-) {
-  let timeout;
-
-  try {
-    const ai = new GoogleGenAI({ apiKey });
-
-    const contents = [
-      ...conversationMessages.map((item) => ({
-        role: item.role === "assistant" ? "model" : "user",
-        parts: [{ text: item.content }],
-      })),
-      {
-        role: "user",
-        parts: [{ text: message }],
-      },
-    ];
-
-    const request = ai.models.generateContent({
-      model,
-      contents,
-      config: {
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-      },
-      systemInstruction: {
-        parts: [
-          {
-            text: {
-              auto: "Respond in the same language as the latest user message. If the user mixes languages, respond naturally in the dominant language.",
-              en: "Always respond in English, regardless of the language used by the user.",
-              mr: "Always respond in Marathi (मराठी), regardless of the language used by the user.",
-              hi: "Always respond in Hindi (हिन्दी), regardless of the language used by the user.",
-            }[responseLanguage],
-          },
-        ],
-      },
-    });
-
-    const timeoutPromise = new Promise((_, reject) => {
-      timeout = setTimeout(() => {
-        const error = new Error("Gemini request timed out.");
-        error.name = "TimeoutError";
-        reject(error);
-      }, REQUEST_TIMEOUT_MS);
-    });
-
-    const response = await Promise.race([request, timeoutPromise]);
-    const reply = typeof response.text === "string" ? response.text.trim() : "";
-
-    if (!reply) {
-      return {
-        success: false,
-        status: 502,
-        message: "Gemini returned no text response.",
-      };
-    }
-
-    return {
-      success: true,
-      status: 200,
-      data: {
-        provider: "Google Gemini",
-        model,
-        reply,
-      },
-    };
-  } catch (error) {
-    if (error.name === "TimeoutError" || error.name === "AbortError") {
-      return {
-        success: false,
-        status: 504,
-        message: "Gemini request timed out.",
-      };
-    }
-
-    console.error("Gemini API request failed:", {
-      name: error.name,
-      status: error.status || error.statusCode || null,
-      code: error.code || null,
-    });
-
-    return {
-      success: false,
-      status: 502,
-      message:
-        "Gemini request failed. Check the API key, model, quota, and network connection.",
-    };
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-async function readJsonResponseLimited(response, maxBytes = 1024 * 1024) {
-  if (!response.body) {
-    throw new Error("AI provider returned an empty response body.");
-  }
-
-  const reader = response.body.getReader();
-  const chunks = [];
-  let totalBytes = 0;
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-
-      if (done) break;
-
-      totalBytes += value.byteLength;
-
-      if (totalBytes > maxBytes) {
-        await reader.cancel();
-        throw new Error("AI provider response exceeded the size limit.");
-      }
-
-      chunks.push(value);
-    }
-  } catch (error) {
-    try {
-      await reader.cancel();
-    } catch {
-      // Ignore cancellation errors.
-    }
-
-    throw error;
-  }
-
-  const combined = new Uint8Array(totalBytes);
-  let offset = 0;
-
-  for (const chunk of chunks) {
-    combined.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  const text = new TextDecoder("utf-8", { fatal: true }).decode(combined);
-  return JSON.parse(text);
-}
 
 function getAuthorizedAIProfile(profileId, userId) {
   if (!userId) {
@@ -261,147 +236,6 @@ function getAuthorizedAIProfile(profileId, userId) {
   return {
     success: true,
     profile,
-  };
-}
-
-function getEnabledProvider() {
-  return db
-    .prepare(
-      `
-      SELECT
-        id,
-        name,
-        provider_type,
-        base_url,
-        encrypted_api_key,
-        encryption_iv,
-        encryption_auth_tag,
-        default_model
-      FROM ai_providers
-      WHERE is_enabled = 1
-      ORDER BY id DESC
-      LIMIT 1
-      `,
-    )
-    .get();
-}
-
-async function generateAIResponse(
-  message,
-  profile = null,
-  conversationMessages = [],
-  responseLanguage = "auto",
-) {
-  // When a profile is explicitly selected, use only that profile's
-  // configured provider and model.
-  if (profile) {
-    const result = await sendConfiguredProviderMessage(
-      profile,
-      message,
-      profile.model,
-      profile.system_instructions,
-      conversationMessages,
-      responseLanguage,
-    );
-
-    if (!result.success) {
-      console.error("Selected AI profile request failed:", {
-        profileId: profile.id,
-        providerId: profile.provider_id,
-        model: profile.model,
-        status: result.status,
-        message: result.message,
-      });
-
-      return {
-        status: result.status,
-        body: {
-          success: false,
-          message: result.message,
-        },
-      };
-    }
-
-    return {
-      status: 200,
-      body: {
-        success: true,
-        message: "AI response generated successfully.",
-        data: result.data,
-      },
-    };
-  }
-
-  // Preserve the existing default behavior.
-  let geminiError = null;
-  const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
-
-  if (geminiApiKey) {
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
-
-    const result = await sendGeminiMessage(
-      message,
-      geminiApiKey,
-      model,
-      conversationMessages,
-      responseLanguage,
-    );
-
-    if (result.success) {
-      return {
-        status: 200,
-        body: {
-          success: true,
-          message: "AI response generated successfully.",
-          data: result.data,
-        },
-      };
-    }
-
-    geminiError = result;
-    console.warn("Gemini failed; trying the configured database provider.");
-  }
-
-  const provider = getEnabledProvider();
-
-  if (!provider) {
-    return {
-      status: geminiError?.status || 400,
-      body: {
-        success: false,
-        message:
-          geminiError?.message ||
-          "No AI provider is configured. Configure Gemini in backend/.env or enable an AI provider in the admin panel.",
-      },
-    };
-  }
-
-  const result = await sendConfiguredProviderMessage(
-    provider,
-    message,
-    undefined,
-    "",
-    conversationMessages,
-    responseLanguage,
-  );
-
-  if (!result.success) {
-    return {
-      status: result.status,
-      body: {
-        success: false,
-        message: result.message,
-      },
-    };
-  }
-
-  return {
-    status: 200,
-    body: {
-      success: true,
-      message: "AI response generated successfully.",
-      data: result.data,
-    },
   };
 }
 
@@ -632,6 +466,55 @@ router.get("/conversations", authMiddleware, (req, res, next) => {
   }
 });
 
+/* GET /api/ai/conversations/export - export only the authenticated user's own data. */
+router.get("/conversations/export", userDataActionLimiter, authMiddleware, (req, res, next) => {
+  try {
+    const conversations = db.prepare(`
+      SELECT id, title, profile_id, created_at, updated_at
+      FROM conversations
+      WHERE user_id = ?
+      ORDER BY created_at ASC, id ASC
+    `).all(req.user.id);
+    const byId = new Map(conversations.map((item) => [item.id, { ...item, messages: [] }]));
+    const messages = db.prepare(`
+      SELECT m.conversation_id, m.role, m.content, m.provider, m.model, m.created_at
+      FROM messages m
+      INNER JOIN conversations c ON c.id = m.conversation_id
+      WHERE c.user_id = ? AND m.role IN ('user', 'assistant')
+      ORDER BY m.conversation_id ASC, m.id ASC
+    `).all(req.user.id);
+    for (const message of messages) {
+      byId.get(message.conversation_id)?.messages.push({
+        role: message.role,
+        content: message.content,
+        provider: message.provider,
+        model: message.model,
+        createdAt: message.created_at,
+      });
+    }
+    recordAuditEvent({
+      actorUserId: req.user.id,
+      action: "USER_CHAT_DATA_EXPORTED",
+      entityType: "USER_DATA",
+      entityId: String(req.user.id),
+      metadata: { conversationCount: conversations.length, messageCount: messages.length },
+    });
+    return res.status(200).json({
+      success: true,
+      message: "Your chat data export is ready.",
+      data: {
+        exportedAt: new Date().toISOString(),
+        conversationCount: conversations.length,
+        messageCount: messages.length,
+        conversations: [...byId.values()],
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+
 /* GET /api/ai/conversations/:id/messages */
 router.get("/conversations/:id/messages", authMiddleware, (req, res, next) => {
   try {
@@ -679,6 +562,38 @@ router.get("/conversations/:id/messages", authMiddleware, (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+});
+
+
+/* DELETE /api/ai/conversations - delete all chat history owned by the authenticated user. */
+router.delete("/conversations", userDataActionLimiter, authMiddleware, (req, res, next) => {
+  try {
+    if (req.body?.confirm !== "DELETE_MY_CHAT_HISTORY") {
+      return res.status(400).json({
+        success: false,
+        message: "Explicit confirmation is required to delete your chat history.",
+      });
+    }
+    const deletedCount = db.transaction(() => {
+      const count = db.prepare("SELECT COUNT(*) AS total FROM conversations WHERE user_id = ?").get(req.user.id).total;
+      db.prepare("DELETE FROM conversations WHERE user_id = ?").run(req.user.id);
+      recordAuditEvent({
+        actorUserId: req.user.id,
+        action: "USER_CHAT_HISTORY_DELETED",
+        entityType: "USER_DATA",
+        entityId: String(req.user.id),
+        metadata: { deletedConversationCount: count },
+      });
+      return count;
+    }).immediate();
+    return res.status(200).json({
+      success: true,
+      message: "Your chat history was deleted.",
+      data: { deletedConversationCount: deletedCount },
+    });
+  } catch (error) {
+    return next(error);
   }
 });
 
@@ -748,7 +663,10 @@ router.post(
         });
       }
 
-      const responseLanguage = languageValidation.language;
+      const responsePreferences = getUserResponsePreferences(req.user?.id);
+      const responseLanguage = languageValidation.language === "auto"
+        ? (responsePreferences.responseLanguage || "auto")
+        : languageValidation.language;
 
       const profileId = req.body?.profileId;
       let selectedProfile = null;
@@ -816,15 +734,23 @@ router.post(
         saveUserMessage(conversationId, message);
       }
 
-      const aiResult = await generateAIResponse(
+      const knowledgeContext = await getPublishedKnowledgeContext(message);
+      const aiResult = await generateAIResponseWithTelemetry(
         message,
         selectedProfile,
         conversationMessages,
         responseLanguage,
+        req.user?.id ?? null,
+        knowledgeContext.instruction,
+        responsePreferences,
       );
 
       if (!aiResult.body.success) {
         return res.status(aiResult.status).json(aiResult.body);
+      }
+
+      if (knowledgeContext.sources.length) {
+        aiResult.body.data.knowledgeSources = knowledgeContext.sources;
       }
 
       if (conversationId !== null) {
@@ -834,208 +760,6 @@ router.post(
       return res.status(aiResult.status).json(aiResult.body);
     } catch (error) {
       next(error);
-    }
-  },
-);
-
-/* POST /api/ai/chat/encrypted */
-router.post(
-  "/chat/encrypted",
-  publicChatLimiter,
-  optionalAuthenticateToken,
-  async (req, res) => {
-    const sessionId = req.get("x-crypto-session-id");
-    const sessionKey = getCryptoSessionKey(sessionId);
-
-    if (!sessionKey) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid or expired crypto session.",
-      });
-    }
-
-    try {
-      // Reject an exact encrypted request that has already been seen.
-      if (isReplayRequest(sessionId, req.body)) {
-        return res.status(409).json(
-          encryptJson(
-            {
-              success: false,
-              message: "Duplicate encrypted request rejected.",
-            },
-            sessionKey,
-          ),
-        );
-      }
-
-      const payload = decryptJson(req.body, sessionKey);
-
-      const languageValidation = validateResponseLanguage(
-        payload?.responseLanguage,
-      );
-
-      if (!languageValidation.valid) {
-        return res.status(400).json(
-          encryptJson(
-            {
-              success: false,
-              message:
-                "Invalid response language. Supported values: auto, en, mr, hi.",
-            },
-            sessionKey,
-          ),
-        );
-      }
-
-      const responseLanguage = languageValidation.language;
-
-      const message =
-        typeof payload?.message === "string" ? payload.message.trim() : "";
-
-      const profileId = payload?.profileId;
-      let selectedProfile = null;
-
-      if (profileId !== undefined && profileId !== null) {
-        const profileResult = getAuthorizedAIProfile(profileId, req.user?.id);
-
-        if (!profileResult.success) {
-          return res.status(profileResult.status).json(
-            encryptJson(
-              {
-                success: false,
-                message: profileResult.message,
-              },
-              sessionKey,
-            ),
-          );
-        }
-
-        selectedProfile = profileResult.profile;
-      }
-
-      if (!validateMessage(message)) {
-        return res.status(400).json(
-          encryptJson(
-            {
-              success: false,
-              message: `Message is required and must not exceed ${MAX_MESSAGE_LENGTH} characters.`,
-            },
-            sessionKey,
-          ),
-        );
-      }
-
-      const validation = validateConversationId(payload?.conversationId);
-
-      if (!validation.valid) {
-        return res.status(400).json(
-          encryptJson(
-            {
-              success: false,
-              message: "Invalid conversation ID.",
-            },
-            sessionKey,
-          ),
-        );
-      }
-
-      const conversationId = validation.id;
-      let conversationMessages = [];
-
-      if (conversationId !== null) {
-        if (!req.user) {
-          return res.status(401).json(
-            encryptJson(
-              {
-                success: false,
-                message: "Please log in to save chat history.",
-              },
-              sessionKey,
-            ),
-          );
-        }
-
-        const conversation = getOwnedConversation(conversationId, req.user.id);
-
-        if (!conversation) {
-          return res.status(404).json(
-            encryptJson(
-              {
-                success: false,
-                message: "Conversation not found.",
-              },
-              sessionKey,
-            ),
-          );
-        }
-
-        const profileValidation = validateConversationProfile(
-          conversation,
-          selectedProfile?.id ?? null,
-        );
-
-        if (!profileValidation.valid) {
-          return res.status(profileValidation.status).json(
-            encryptJson(
-              {
-                success: false,
-                message: profileValidation.message,
-              },
-              sessionKey,
-            ),
-          );
-        }
-      }
-
-      // Load previous messages belonging to this user.
-      conversationMessages = getConversationContext(
-        conversationId,
-        req.user?.id,
-      );
-
-      const aiResult = await generateAIResponse(
-        message,
-        selectedProfile,
-        conversationMessages,
-        responseLanguage,
-      );
-
-      if (!aiResult.body.success) {
-        return res
-          .status(aiResult.status)
-          .json(encryptJson(aiResult.body, sessionKey));
-      }
-
-      if (conversationId !== null) {
-        saveUserMessage(conversationId, message);
-        saveAssistantMessage(conversationId, aiResult.body.data);
-      }
-
-      return res
-        .status(aiResult.status)
-        .json(encryptJson(aiResult.body, sessionKey));
-    } catch (error) {
-      console.error("Encrypted AI chat request failed:", {
-        name: error.name,
-        message: error.message,
-      });
-
-      try {
-        return res.status(400).json(
-          encryptJson(
-            {
-              success: false,
-              message: "Unable to process encrypted chat request.",
-            },
-            sessionKey,
-          ),
-        );
-      } catch {
-        return res.status(400).json({
-          success: false,
-          message: "Unable to process encrypted chat request.",
-        });
-      }
     }
   },
 );

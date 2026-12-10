@@ -1,0 +1,181 @@
+# Task Collections
+
+Universal Task Collection Management is the canonical place to collect and manage human work across personal, professional, business, education, technical, creative, administrative and custom domains.
+
+## Scope
+
+- Manual task and collection entry.
+- AI-assisted task extraction, classification, deduplication and suggestions.
+- Extensible categories and task types; built-in taxonomy is a starter catalogue, not a closed enum.
+- Collection ownership and visibility are enforced by the authenticated user and authorization policy.
+- Task data is planned for Supabase PostgreSQL. Cross-database identifiers remain scalar values; no database foreign-key constraints are introduced by Sequelize associations.
+- Sequelize model registration must never call sync/alter. Schema creation is an explicit migration step.
+
+## Module layers
+
+- api: authenticated REST routes and request/response validation.
+- application: collection/task use cases and AI orchestration adapters.
+- domain: taxonomy, validation, status transitions and collection policies.
+- infrastructure: Supabase Sequelize models, repositories, import adapters and AI adapters.
+
+## Initial taxonomy
+
+See domain/taskCategoryCatalog.js. Categories can be added, renamed, disabled and extended with custom categories without changing the task schema.
+
+## Planned data model
+
+- task_collections: collection identity, owner, description, visibility, lifecycle and source.
+- task_categories: system/custom category hierarchy.
+- task_types: category-bound task type definitions.
+- tasks: title, description, collection/category/type references, status, priority, source and scheduling fields.
+- task_tags: collection-scoped reusable labels with create, list, update and soft-archive APIs.
+- task_tag_assignments: flexible task labels.
+- task_contexts: planned time, timezone, place, purpose, method, recurrence and estimated duration for a task.
+- task_activity_logs: append-only actual work events such as started, paused, resumed, completed, notes and manually entered location.
+- task_comments and task_activity_logs: collaboration and audit trail.
+- task_ai_suggestions: AI proposals with confidence, evidence and review state.
+
+AI output is a proposal by default. Persisting or applying an AI suggestion must pass the same authorization and validation rules as a manual action.
+
+## Collection API
+
+Mounted under the authenticated API prefix at `/task-collections`:
+
+- `GET /` — list the signed-in user's collections; supports `page`, `limit`, `search`, and `status=ACTIVE|ARCHIVED|ALL`.
+- `POST /` — create a collection.
+- `GET /:id` — retrieve an owned collection.
+- `PATCH /:id` — update collection details.
+- `DELETE /:id` — archive the collection (soft delete; reversible by setting status to `ACTIVE`).
+
+The first API iteration is owner-scoped. Workspace membership and explicit share-recipient access are intentionally not inferred from the visibility field; those access flows will be added with their membership/share repositories.
+
+## Database setup
+
+Apply `src/database/schema/task_collections.sql` to the Supabase PostgreSQL database before using these endpoints. Runtime model registration does not run `sync()`, `alter`, or implicit schema migrations. If the table is not installed or Supabase is unavailable, the API returns HTTP 503 and the rest of the backend continues to run.
+
+## Category and task type management
+
+Category and task type routes are mounted under the authenticated `/task-collections` prefix:
+
+- `GET /:collectionId/categories` — list built-in and custom categories; first access idempotently seeds the 15 built-in categories for that collection.
+- `POST /:collectionId/categories` — create a custom category.
+- `PATCH /:collectionId/categories/:categoryId` — update a custom category.
+- `DELETE /:collectionId/categories/:categoryId` — archive a custom category. Built-in categories cannot be changed or archived.
+- `GET /:collectionId/categories/:categoryId/task-types` — list task types in an active category.
+- `POST /:collectionId/categories/:categoryId/task-types` — create a custom task type.
+- `PATCH /:collectionId/categories/:categoryId/task-types/:taskTypeId` — update a custom task type.
+- `DELETE /:collectionId/categories/:categoryId/task-types/:taskTypeId` — archive a custom task type.
+
+Every operation verifies that the signed-in user owns the collection and that the selected category belongs to that collection. No workspace or cross-user access is inferred from a collection visibility value.
+
+Before enabling category/task-type endpoints, apply `src/database/schema/task_collection_taxonomy.sql` after `src/database/schema/task_collections.sql` to Supabase PostgreSQL. Model registration does not create or alter tables.
+
+## Task management
+
+Tasks are mounted under the authenticated `/task-collections` prefix:
+
+- `GET /:collectionId/tasks` — paginated list; supports `page`, `limit`, `search`, `status`, `priority`, `categoryId`, and `tagIds` (comma-separated or repeated query values; matches tasks with any selected tag).
+- `POST /:collectionId/tasks` — create a task with a required category and optional task type.
+- `GET /:collectionId/tasks/:taskId` — retrieve a task.
+- `PATCH /:collectionId/tasks/:taskId` — partially update task details, category/type, priority, status, and due date.
+- `DELETE /:collectionId/tasks/:taskId` — soft archive a task.
+
+Task statuses: `TODO`, `IN_PROGRESS`, `BLOCKED`, `DONE`, `CANCELLED`.
+Priorities: `LOW`, `NORMAL`, `HIGH`, `URGENT`.
+Sources are assigned by trusted application flows; the manual HTTP API cannot claim an AI/import/integration source. Completing a task sets `completed_at`; reopening it clears that timestamp. All reads and writes verify ownership of the parent collection and ensure category/task-type IDs belong to the same collection.
+
+Apply SQL files to Supabase PostgreSQL in this order:
+
+1. `src/database/schema/task_collections.sql`
+2. `src/database/schema/task_collection_taxonomy.sql`
+3. `src/database/schema/task_items.sql`
+4. `src/database/schema/task_tags.sql`
+5. `src/database/schema/task_tag_assignments.sql`
+
+No Sequelize `sync()` or automatic schema alteration is performed.
+
+## Tag management
+
+Tags are mounted under the authenticated `/task-collections` prefix:
+
+- `GET /:collectionId/tags` — list tags; supports `search` and `status=ACTIVE|ARCHIVED|ALL`.
+- `POST /:collectionId/tags` — create a tag with a name and optional six-digit HEX color and description.
+- `PATCH /:collectionId/tags/:tagId` — update tag name, color and description.
+- `DELETE /:collectionId/tags/:tagId` — soft-archive a tag.
+
+Tag keys are generated by the backend. The authenticated user and collection ID are never accepted from the request body. Duplicate keys return HTTP 409. All operations verify ownership of an active collection. Task tag assignment endpoints:
+- `GET /:collectionId/tasks/:taskId/tags` — list tags assigned to a task.
+- `POST /:collectionId/tasks/:taskId/tags/:tagId` — assign an active tag (repeated assignment is idempotent).
+- `DELETE /:collectionId/tasks/:taskId/tags/:tagId` — remove a tag assignment.
+
+Assignment verifies ownership of the collection and task and requires the tag to be active in that same collection. Archived or cross-collection tags cannot be assigned. Apply `src/database/schema/task_tag_assignments.sql` after `task_items.sql` and `task_tags.sql` to Supabase.
+
+
+
+## AI autonomous task actions
+
+The module now includes a server-side AI task action executor for structured `CREATE`, `UPDATE` and `DELETE` actions. It delegates mutations to the existing owner-scoped task service; the model never supplies the authenticated user identity. `DELETE` is implemented only as a soft archive.
+
+Execution is deny-by-default and requires all of the following on every action:
+- A persisted user autonomy setting with `enabled=true`.
+- The specific `create`, `update` or `delete` switch enabled.
+- A durable `ATTEMPTED` audit event before the task mutation.
+- The authenticated user's ownership of the collection and task, enforced by the existing application services.
+
+The executor is exposed by `createTaskCollectionRuntime` when its required task, settings and audit services are available. Missing autonomy settings fail closed. Management AI does not require separate Roles & Permissions entries.
+
+Main AI structured action endpoint:
+- `POST /task-collections/ai-actions` — accepts `{ "instruction": "...", "collectionId": 123 }`; the signed-in actor is always taken from `req.auth`, never from the request body or model output.
+- The planner loads the user's active categories and up to 100 owned tasks through existing owner-scoped services before asking Main AI for one structured action.
+- Main AI may return a clarification question instead of executing. UPDATE and DELETE targets must match a task in the owned candidate list; the task service checks ownership again during mutation.
+- CREATE must select a category from the supplied active category list. Task validation remains in the existing task service.
+- Malformed model output, unsupported fields, unknown task IDs, disabled autonomy or audit failures block execution.
+
+Authenticated user settings API:
+- `GET /task-collections/ai-autonomy/settings` — read the signed-in user's settings (a missing row returns disabled defaults).
+- `PATCH /task-collections/ai-autonomy/settings` — update only `enabled` and the supported boolean action switches. The authenticated user ID is always taken from the session; clients cannot choose another user's ID.
+
+Example body:
+```json
+{
+  "enabled": true,
+  "actions": {
+    "create": true,
+    "update": true,
+    "delete": false,
+    "deleteRequiresConfirmation": true
+  }
+}
+```
+
+These settings are the control surface for AI use in Human Activity Management. No separate AI Roles & Permissions setup is required. Authentication and collection/task ownership checks remain mandatory. The executor is available from the runtime for trusted Main AI orchestration; it is deliberately not exposed as a public client endpoint.
+
+Apply `src/database/schema/task_ai_autonomy_and_audit.sql` to Supabase PostgreSQL after `task_collections.sql` and `task_items.sql`. A missing settings row means autonomy is disabled. The audit table stores action metadata and outcomes, not raw AI prompts or task payloads.
+
+## Human Activity Management foundation
+
+A task definition and the real-world activity performed for it are separate records. The task remains the planned unit of work; `task_contexts` stores its planned schedule and context (when, where, why, how, recurrence and estimated duration); `task_activity_logs` records what actually happened over time. This allows planned-vs-actual comparison without overwriting the original plan.
+
+Activity is recorded only through explicit user input or an authorized integration. The system does not silently track GPS, device usage, location or people. Location is optional and manually supplied. AI-generated task/context suggestions remain proposals until the user confirms them.
+
+Apply `src/database/schema/task_context_and_activity.sql` after `task_items.sql`. Sequelize model registration does not create or alter database tables. The new domain policies are covered by `taskContextPolicy.test.js` and `taskActivityPolicy.test.js`.
+
+
+## AI collection generation
+
+Main AI generates the complete useful top-level Human Activity collection catalog in ONE request:
+
+- `POST /task-collections/ai-structures/generate` — accepts optional `{ "instruction": "..." }`; the authenticated actor is taken from the session.
+- With no instruction, Main AI identifies all useful human-activity areas. There is no fixed target count; the response is capped at 100 collections per request to protect API/model limits.
+- An instruction may narrow the scope, but the AI still returns all useful collections within that scope.
+- The model must return a `collections` array. Each item is normalized to only name, description and visibility. Unexpected categories, variations, task types, tasks, context, schedule and activity-log fields are discarded.
+- Every generated collection is created with `source=AI`. No child records are created by this endpoint.
+- Existing active collection names are loaded across pages and passed to Main AI. Existing names and duplicates within the same AI response are skipped case-insensitively.
+- If the request is unclear, Main AI returns a clarification question and no records are written.
+- Execution requires the user's global autonomy switch and `actions.generateStructure=true`. The optional `generateStructureRequiresConfirmation=true` setting blocks autonomous execution.
+- Each collection is independently audited as `ATTEMPTED`, then `SUCCEEDED` or `FAILED`. A failed insert does not prevent the remaining collections from being attempted; the response reports created, skipped and failed items.
+- The authenticated user's ownership is applied by the collection service; no separate Management RBAC permission is required.
+
+After opening a specific collection, users will be able to generate its Categories, selected Variations/Task Types, Tasks, individual Task Context fields, Schedule fields and Activity Log entries independently. These selective, parent-scoped generation actions are a separate implementation phase; they must never be generated by the bulk collection endpoint.
+
+Enable the collection-generation switch in `/settings/ai-autonomy`. For an already-installed Supabase schema, keep the existing `task_ai_structure_generation_migration.sql` applied; this endpoint continues to use the existing autonomy settings and audit tables.

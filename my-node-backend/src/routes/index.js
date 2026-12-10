@@ -1,0 +1,1 @@
+import {Router} from "express";import authRoutes from "../modules/auth/auth.routes.js";const r=Router();r.use("/auth",authRoutes);export default r;

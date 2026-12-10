@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 const API_URL = "http://localhost:5000/api/ai/chat";
 
@@ -10,6 +11,9 @@ export default function ChatPage() {
   const [error, setError] = useState("");
 
   const messagesEndRef = useRef(null);
+  const isSignedIn = Boolean(sessionStorage.getItem("accessToken"));
+  let signedInUser = null;
+  try { signedInUser = JSON.parse(sessionStorage.getItem("user") || "null"); } catch { signedInUser = null; }
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -95,14 +99,21 @@ export default function ChatPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleNewChat}
-          disabled={loading}
-          className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
-        >
-          New chat
-        </button>
+        <div className="flex items-center gap-2">
+          {isSignedIn && (
+            <Link to="/settings" className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50">
+              {signedInUser?.name || signedInUser?.fullName || "Profile"} · Settings
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={handleNewChat}
+            disabled={loading}
+            className="rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+          >
+            New chat
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 overflow-y-auto px-4 py-6 sm:px-6">

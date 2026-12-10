@@ -1,0 +1,86 @@
+const RESTRICTED = new Set(["RESTRICTED_FOR_NEW_PROJECTS", "VERIFY_API_ID", "NOT_AVAILABLE_IN_GEMINI_DEVELOPER_API"]);
+const TIER_COST = Object.freeze({ free: 0, economy: 1, "low-cost": 1, low_cost: 1, standard: 2, premium: 3 });
+
+function classify(prompt, history) {
+  const text = [prompt, ...history.map((item) => item.content)].join("\n").toLowerCase();
+  if (/\b(code|coding|debug|refactor|javascript|typescript|python|sql|api|function|compile)\b/.test(text)) return "coding";
+  if (/\b(analy[sz]e|reason|architecture|compare|evaluate|strategy|trade-?off|investigate)\b/.test(text)) return "reasoning";
+  return "general";
+}
+
+function safeStatus(error) {
+  return Number(error?.status ?? error?.statusCode) || null;
+}
+
+function rankCandidates(candidates, usageSummary, taskType) {
+  const usage = new Map();
+  for (const provider of usageSummary?.providers || []) {
+    for (const model of provider.models || []) usage.set(provider.providerId + ":" + model.modelKey, model);
+  }
+  return candidates.map((model) => {
+    const tier = String(model.tier ?? "").toLowerCase();
+    const cost = Object.hasOwn(TIER_COST, tier) ? TIER_COST[tier] : 2;
+    const metrics = usage.get(model.providerId + ":" + model.key);
+    const requests = Number(metrics?.requests) || 0;
+    const failures = Number(metrics?.failed) || 0;
+    const rateLimited = Number(metrics?.rateLimited) || 0;
+    const failureRatio = requests ? failures / requests : 0;
+    const rateLimitRatio = requests ? rateLimited / requests : 0;
+    const latency = Number(metrics?.averageLatencyMs);
+    const latencyPenalty = Number.isFinite(latency) ? Math.min(latency / 5000, 2) : 0.25;
+    const capabilityPenalty = taskType === "reasoning" && model.capability !== "reasoning" ? 0.35
+      : taskType === "coding" && !["chat-completion", "reasoning"].includes(model.capability) ? 0.5 : 0;
+    return { model, score: cost * 3 + failureRatio * 8 + rateLimitRatio * 12 + latencyPenalty + capabilityPenalty };
+  }).sort((a, b) => a.score - b.score).map((entry) => entry.model);
+}
+
+export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, telemetry, promptOptimizerService = null, enabled = false } = {}) {
+  if (!fallbackExecutor || typeof fallbackExecutor.execute !== "function") throw new TypeError("Chat AI fallback task executor is required.");
+  if (enabled && (!registry || typeof registry.listModels !== "function" || typeof registry.executeModel !== "function")) {
+    throw new TypeError("Dynamic Chat AI selection requires an AI provider registry.");
+  }
+
+  return Object.freeze({
+    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low" } = {}) {
+      if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel });
+
+      const history = Array.isArray(conversationMessages) ? conversationMessages : [];
+      const taskType = classify(prompt, history);
+      const candidates = registry.listModels({ configuredOnly: true }).filter((model) =>
+        ["chat-completion", "reasoning", "generation"].includes(model.capability)
+        && !RESTRICTED.has(model.status));
+      if (!candidates.length) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel });
+
+      let usageSummary = null;
+      try { usageSummary = await telemetry?.getSummary?.({ days: 7 }); } catch { /* ranking continues without telemetry */ }
+      const ranked = rankCandidates(candidates, usageSummary, taskType);
+      const language = responseLanguage === "mr" ? "Reply in Marathi."
+        : responseLanguage === "hi" ? "Reply in Hindi."
+          : responseLanguage === "en" ? "Reply in English."
+            : "Reply in the same language as the user.";
+      const messages = [
+        { role: "system", content: language },
+        ...history,
+        { role: "user", content: taskPrompt },
+      ];
+      const failures = [];
+      for (const candidate of ranked) {
+        try {
+          const result = await registry.executeModel(candidate.providerId, candidate.key, {
+            messages, maxOutputTokens, thinkingLevel,
+          });
+          return {
+            reply: result.reply,
+            provider: result.provider ?? candidate.providerId,
+            model: result.model ?? candidate.modelId ?? candidate.key,
+            usage: result.usage ?? null,
+            routing: { mode: "chat-dynamic", taskType, selectedProvider: candidate.providerId, selectedModel: candidate.key, fallbackUsed: failures.length > 0, failures },
+          };
+        } catch (error) {
+          failures.push({ providerId: candidate.providerId, modelKey: candidate.key, statusCode: safeStatus(error), code: error?.status === 429 || error?.statusCode === 429 ? "RATE_LIMITED" : String(error?.code || "PROVIDER_FAILED").slice(0, 80) });
+        }
+      }
+      return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel });
+    },
+  });
+}

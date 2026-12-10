@@ -1,0 +1,2 @@
+# Attendance application layer
+Use cases coordinate feature workflows and depend on domain repository ports. First migrated use case: paginated attendance listing with allowlisted filters and bounded page size.

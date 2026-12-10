@@ -1,0 +1,749 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { secureApiRequest } from "../../../lib/secureTransport.js";
+import useTheme from "../../../hooks/useTheme";
+import { Link, useLocation } from "react-router-dom";
+import { translate } from "../../../i18n/translations";
+
+export default function ChatPage() {
+  const { settings } = useTheme();
+  const location = useLocation();
+  const userPreferences = settings.userPreferences || {};
+  const t = (key) => translate(key, settings.language);
+  const initialMessage = { role: "assistant", content: t("chat-welcome") };
+  const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const [messages, setMessages] = useState([initialMessage]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [providerInfo, setProviderInfo] = useState(null);
+
+  const [conversationId, setConversationId] = useState(null);
+  const [conversations, setConversations] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const [profiles, setProfiles] = useState([]);
+  const [profilesLoading, setProfilesLoading] = useState(false);
+  const [selectedProfileId, setSelectedProfileId] = useState("");
+  const [responseLanguage, setResponseLanguage] = useState("auto");
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState("");
+  const recognitionRef = useRef(null);
+  const lastSpokenMessageRef = useRef("");
+
+  const getToken = () => sessionStorage.getItem("accessToken");
+
+  const loadConversations = useCallback(async () => {
+    const token = getToken();
+
+    if (!token) {
+      setConversations([]);
+      return;
+    }
+
+    setHistoryLoading(true);
+
+    try {
+      const result = await secureApiRequest("/ai/conversations", { token });
+      if (result?.success !== true) {
+        throw new Error(result?.message || "Unable to load chat history.");
+      }
+
+      setConversations(Array.isArray(result.data) ? result.data : []);
+    } catch (err) {
+      console.error("Chat history error:", err);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  const loadProfiles = useCallback(async () => {
+    const token = getToken();
+
+    if (!token) {
+      setProfiles([]);
+      setSelectedProfileId("");
+      return;
+    }
+
+    setProfilesLoading(true);
+
+    try {
+      const result = await secureApiRequest("/ai/profiles", { token });
+      if (result?.success !== true) {
+        throw new Error(result?.message || "Unable to load AI Profiles.");
+      }
+
+      const availableProfiles = Array.isArray(result.data) ? result.data : [];
+
+      setProfiles(availableProfiles);
+
+      // If a previously selected profile is no longer available,
+      // return to the default assistant.
+      setSelectedProfileId((currentId) => {
+        if (
+          currentId &&
+          availableProfiles.some((profile) => String(profile.id) === currentId)
+        ) {
+          return currentId;
+        }
+
+        return "";
+      });
+    } catch (err) {
+      console.error("AI Profiles error:", err);
+      setError(err.message || "Unable to load AI Profiles.");
+    } finally {
+      setProfilesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadConversations();
+    loadProfiles();
+  }, [loadConversations, loadProfiles]);
+
+  useEffect(() => () => {
+    recognitionRef.current?.stop?.();
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!userPreferences.voiceOutput || typeof window === "undefined" || !window.speechSynthesis) {
+      if (typeof window !== "undefined") window.speechSynthesis?.cancel?.();
+      return undefined;
+    }
+    const latestAssistant = [...messages].reverse().find((item) => item.role === "assistant");
+    if (!latestAssistant?.content || loading || latestAssistant.content === initialMessage.content ||
+        latestAssistant.content === lastSpokenMessageRef.current) return undefined;
+    lastSpokenMessageRef.current = latestAssistant.content;
+    const utterance = new SpeechSynthesisUtterance(latestAssistant.content);
+    const language = responseLanguage !== "auto" ? responseLanguage : userPreferences.responseLanguage || settings.language || "en";
+    utterance.lang = ({ mr: "mr-IN", hi: "hi-IN", en: "en-IN" })[language] || "en-IN";
+    const voices = window.speechSynthesis.getVoices();
+    const matchingVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2)));
+    if (matchingVoice) utterance.voice = matchingVoice;
+    utterance.rate = userPreferences.voiceStyle === "futuristic" ? 1.04 : 0.96;
+    utterance.pitch = userPreferences.voiceStyle === "futuristic" ? 0.88 : 1;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    return () => window.speechSynthesis.cancel();
+  }, [messages, loading, responseLanguage, userPreferences.voiceOutput, userPreferences.voiceStyle, userPreferences.responseLanguage, settings.language]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "end",
+    });
+  }, [messages, loading]);
+
+  async function createConversation(token, profileId = null) {
+    const result = await secureApiRequest("/ai/conversations", {
+      method: "POST",
+      token,
+      body: {
+        title: "New Chat",
+        profileId: profileId ? Number(profileId) : null,
+      },
+    });
+    if (result?.success !== true) {
+      throw new Error(result?.message || "Unable to create a new conversation.");
+    }
+
+    setConversationId(result.data.id);
+    await loadConversations();
+
+    return result.data.id;
+  }
+
+  async function openConversation(id) {
+    if (loading) return;
+
+    const token = getToken();
+
+    if (!token) {
+      setError("Please log in to access your saved chat history.");
+      setConversations([]);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setProviderInfo(null);
+
+    try {
+      const result = await secureApiRequest(`/ai/conversations/${id}/messages`, { token });
+      if (result?.success !== true) {
+        throw new Error(result?.message || "Unable to open this conversation.");
+      }
+
+      const conversation = result.data.conversation;
+      const savedProfileId = conversation.profile_id;
+
+      setConversationId(conversation.id);
+
+      // Restore the AI Profile saved with this conversation.
+      if (savedProfileId === null || savedProfileId === undefined) {
+        setSelectedProfileId("");
+      } else {
+        const profileIsAvailable = profiles.some(
+          (profile) => Number(profile.id) === Number(savedProfileId),
+        );
+
+        setSelectedProfileId(profileIsAvailable ? String(savedProfileId) : "");
+
+        if (!profileIsAvailable) {
+          setError(
+            "This conversation's AI Profile is unavailable. Select its original enabled profile before continuing.",
+          );
+        }
+      }
+
+      const savedMessages = Array.isArray(result.data.messages)
+        ? result.data.messages
+        : [];
+
+      setMessages(
+        savedMessages.length > 0
+          ? savedMessages.map((item) => ({
+              role: item.role,
+              content: item.content,
+            }))
+          : [initialMessage],
+      );
+
+      setSidebarOpen(false);
+    } catch (err) {
+      setError(err.message || "Unable to open conversation.");
+    } finally {
+      setLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  function toggleVoiceInput() {
+    if (voiceListening) {
+      recognitionRef.current?.stop?.();
+      setVoiceListening(false);
+      setVoiceStatus("Voice input stopped.");
+      return;
+    }
+    if (typeof window === "undefined") return;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceStatus("Voice input is not supported in this browser. Try the latest Chrome or Edge.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognition.lang = ({ mr: "mr-IN", hi: "hi-IN", en: "en-IN" })[
+      responseLanguage !== "auto" ? responseLanguage : userPreferences.responseLanguage || settings.language || "en"
+    ] || "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.onstart = () => {
+      setVoiceListening(true);
+      setVoiceStatus("Listening… speak now.");
+    };
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results).map((result) => result[0]?.transcript || "").join(" ");
+      setInput((previous) => event.results[event.results.length - 1]?.isFinal ? `${previous} ${transcript}`.trim() : transcript);
+    };
+    recognition.onerror = (event) => {
+      setVoiceStatus(event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in your browser." : `Voice input error: ${event.error}`);
+      setVoiceListening(false);
+    };
+    recognition.onend = () => setVoiceListening(false);
+    try { recognition.start(); } catch (error) {
+      setVoiceListening(false);
+      setVoiceStatus(error.message || "Unable to start voice input.");
+    }
+  }
+
+  function handleNewChat() {
+    if (loading) return;
+
+    setConversationId(null);
+    setMessages([initialMessage]);
+    setInput("");
+    setError("");
+    setProviderInfo(null);
+    inputRef.current?.focus();
+  }
+
+  function handleProfileChange(event) {
+    if (loading) return;
+
+    const nextProfileId = event.target.value;
+
+    // A conversation must not mix messages from different profiles.
+    setSelectedProfileId(nextProfileId);
+    handleNewChat();
+  }
+
+  async function handleDeleteConversation(event, id) {
+    event.stopPropagation();
+
+    if (loading) return;
+
+    const confirmed = window.confirm(
+      "Delete this conversation and all its messages?",
+    );
+
+    if (!confirmed) return;
+
+    const token = getToken();
+
+    if (!token) {
+      setError("Please log in to delete saved conversations.");
+      return;
+    }
+
+    try {
+      const result = await secureApiRequest(`/ai/conversations/${id}`, {
+        method: "DELETE",
+        token,
+      });
+      if (result?.success !== true) {
+        throw new Error(result?.message || "Unable to delete conversation.");
+      }
+
+      setConversations((previous) => previous.filter((item) => item.id !== id));
+
+      if (conversationId === id) {
+        handleNewChat();
+      }
+    } catch (err) {
+      setError(err.message || "Unable to delete conversation.");
+    }
+  }
+
+  async function handleSendMessage(event) {
+    event.preventDefault();
+
+    const message = input.trim();
+    if (!message || loading) return;
+
+    const token = getToken();
+    if (selectedProfileId && !token) {
+      setError("Please log in to use an AI Profile.");
+      return;
+    }
+
+    setInput("");
+    setError("");
+    setMessages((previous) => [...previous, { role: "user", content: message }]);
+    setLoading(true);
+
+    try {
+      let activeConversationId = conversationId;
+
+      if (token && !activeConversationId) {
+        activeConversationId = await createConversation(token, selectedProfileId);
+      }
+
+      const result = await secureApiRequest("/ai/chat", {
+        method: "POST",
+        token,
+        body: {
+          message,
+          conversationId: token && activeConversationId ? activeConversationId : undefined,
+          profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
+          responseLanguage,
+        },
+      });
+      if (result?.success !== true) {
+        throw new Error(result?.message || "Unable to generate an AI response.");
+      }
+
+      const reply = result?.data?.reply;
+      if (typeof reply !== "string" || !reply.trim()) {
+        throw new Error("The AI provider returned an empty response.");
+      }
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          content: reply.trim(),
+          knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
+        },
+      ]);
+
+      setProviderInfo({
+        provider: result.data.provider,
+        model: result.data.model,
+      });
+
+      if (token && activeConversationId) await loadConversations();
+    } catch (err) {
+      setError(err.message || "Unable to connect to the AI server. Please try again.");
+    } finally {
+      setLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  const loggedIn = Boolean(getToken());
+
+  const selectedProfile = profiles.find(
+    (profile) => String(profile.id) === selectedProfileId,
+  );
+
+  return (
+    <div className="chat-shell chat-workspace flex h-screen overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
+      {/* Sidebar */}
+      <aside
+        className={`${
+          sidebarOpen ? "flex" : "hidden"
+        } chat-sidebar w-72 shrink-0 flex-col border-r border-gray-800 md:flex`}
+      >
+        <div className="chat-divider border-b p-4">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold">
+              AI
+            </div>
+
+            <div>
+              <h1 className="font-semibold">Universal AI</h1>
+              <p className="text-xs text-gray-400">AI Assistant</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleNewChat}
+            disabled={loading}
+            className="w-full rounded-xl border border-gray-700 px-4 py-3 text-left transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span className="mr-2">＋</span>
+            {t("chat-new")}
+          </button>
+        </div>
+
+        <div className="border-b border-gray-800 p-3">
+          <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">Workspace</p>
+          <nav aria-label="Workspace navigation" className="space-y-1">
+            <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-indigo-500/15 font-semibold text-indigo-300" : "text-gray-300 hover:bg-gray-800"}`}>
+              <span aria-hidden="true">✦</span><span>AI Assistant</span>
+            </Link>
+            <Link to="/providers" className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/providers" ? "bg-indigo-500/15 font-semibold text-indigo-300" : "text-gray-300 hover:bg-gray-800"}`}>
+              <span aria-hidden="true">◇</span><span>Provider Registry</span>
+            </Link>
+            <Link to="/settings?section=ai" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+              <span aria-hidden="true">◈</span><span>AI Preferences</span>
+            </Link>
+            <Link to="/settings?section=voice" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+              <span aria-hidden="true">♫</span><span>Voice & Language</span>
+            </Link>
+            {loggedIn ? (
+              <Link to="/settings" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+                <span aria-hidden="true">⚙</span><span>User Settings</span>
+              </Link>
+            ) : (
+              <Link to="/login" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
+                <span aria-hidden="true">↪</span><span>Sign in for Settings</span>
+              </Link>
+            )}
+          </nav>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-3">
+          <div className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            {t("chat-history")}
+          </div>
+
+          {!loggedIn ? (
+            <div className="rounded-lg p-3 text-sm text-gray-400">
+              {t("chat-login-save")}
+            </div>
+          ) : historyLoading ? (
+            <p className="p-3 text-sm text-gray-400">{t("chat-loading")}</p>
+          ) : conversations.length === 0 ? (
+            <p className="p-3 text-sm text-gray-500">
+              {t("chat-empty")}
+            </p>
+          ) : (
+            <div className="space-y-1">
+              {conversations.map((conversation) => (
+                <div
+                  key={conversation.id}
+                  onClick={() => openConversation(conversation.id)}
+                  className={`group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-3 transition hover:bg-gray-800 ${
+                    conversationId === conversation.id ? "bg-gray-800" : ""
+                  }`}
+                >
+                  <span className="shrink-0">💬</span>
+
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {conversation.title || t("chat-new")}
+                  </span>
+
+                  <button
+                    type="button"
+                    title={t("chat-delete")}
+                    aria-label={t("chat-delete")}
+                    onClick={(event) =>
+                      handleDeleteConversation(event, conversation.id)
+                    }
+                    className="rounded px-2 py-1 text-gray-500 hover:bg-red-950 hover:text-red-400"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="chat-divider border-t p-4">
+          <p className="text-xs text-gray-500">
+            {loggedIn
+              ? t("chat-saved")
+              : t("chat-public")}
+          </p>
+        </div>
+      </aside>
+
+      {/* Main Chat */}
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header className="chat-divider chat-header flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 md:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((previous) => !previous)}
+              className="rounded-lg px-3 py-2 text-gray-300 hover:bg-gray-800 md:hidden"
+              aria-label="Toggle sidebar"
+            >
+              ☰
+            </button>
+
+            <div>
+              <h2 className="font-semibold">{t("chat-title")}</h2>
+              <p className="text-xs text-gray-400">
+                {loggedIn ? t("chat-workspace") : t("chat-public-title")}
+              </p>
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1 sm:max-w-sm">
+            <label
+              htmlFor="ai-profile-select"
+              className="mb-1 block text-xs font-medium text-gray-400"
+            >
+              {t("chat-profile")}
+            </label>
+
+            <select
+              id="ai-profile-select"
+              value={selectedProfileId}
+              onChange={handleProfileChange}
+              disabled={!loggedIn || profilesLoading || loading}
+              className="chat-input w-full rounded-lg border px-3 py-2 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <option value="">{t("chat-default-profile")}</option>
+
+              {profiles.map((profile) => (
+                <option key={profile.id} value={String(profile.id)}>
+                  {profile.name} — {profile.provider_name}
+                </option>
+              ))}
+            </select>
+
+            {!loggedIn && (
+              <p className="mt-1 text-xs text-gray-500">
+                {t("chat-login-profile")}
+              </p>
+            )}
+
+            {loggedIn && !profilesLoading && profiles.length === 0 && (
+              <p className="mt-1 text-xs text-gray-500">
+                {t("chat-no-profiles")}
+              </p>
+            )}
+
+            {selectedProfile && (
+              <p className="mt-1 truncate text-xs text-gray-500">
+                Model: {selectedProfile.model}
+              </p>
+            )}
+          </div>
+
+          {providerInfo && (
+            <>
+              <div className="w-full sm:w-40">
+                <label
+                  htmlFor="response-language-select"
+                  className="mb-1 block text-xs font-medium text-gray-400"
+                >
+                  {t("chat-response-language")}
+                </label>
+
+                <select
+                  id="response-language-select"
+                  value={responseLanguage}
+                  onChange={(event) => setResponseLanguage(event.target.value)}
+                  disabled={loading}
+                  className="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-100 outline-none focus:border-indigo-500 disabled:opacity-50"
+                >
+                  <option value="auto">{t("chat-auto")}</option>
+                  <option value="en">English</option>
+                  <option value="mr">मराठी (Marathi)</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                </select>
+              </div>
+              <div className="hidden text-right sm:block">
+                <p className="text-xs text-gray-300">{providerInfo.provider}</p>
+                <p className="text-xs text-gray-500">{providerInfo.model}</p>
+              </div>
+            </>
+          )}
+        </header>
+
+        {/* Messages */}
+        <section className="chat-messages flex-1 overflow-y-auto px-4 py-6 md:px-8">
+          <div className="mx-auto max-w-3xl space-y-6">
+            {messages.map((message, index) => (
+              <div
+                key={`${index}-${message.role}`}
+                className={`chat-message-row flex gap-3 ${
+                  message.role === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
+                {message.role !== "user" && (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-semibold">
+                    AI
+                  </div>
+                )}
+
+                <div
+                  className={`chat-message-bubble max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-7 md:max-w-[80%] ${
+                    message.role === "user"
+                      ? "chat-message-user rounded-br-md bg-indigo-600 text-white"
+                      : "chat-message-assistant rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100"
+                  }`}
+                >
+                  {message.content}
+                </div>
+
+                {message.role === "assistant" && Array.isArray(message.knowledgeSources) && message.knowledgeSources.length > 0 && (
+                  <div className="chat-source-card mt-2 max-w-2xl rounded-lg border border-gray-800 bg-gray-900/70 p-3 text-xs text-gray-400">
+                    <p className="mb-2 font-semibold text-gray-300">Knowledge sources</p>
+                    <ul className="space-y-1">
+                      {message.knowledgeSources.map((source) => (
+                        <li key={source.documentId}>
+                          <span className="text-gray-200">{source.title}</span>
+                          {Number.isSafeInteger(source.versionNumber) && <span> · v{source.versionNumber}</span>}
+                          {Array.isArray(source.chunkIndexes) && source.chunkIndexes.length > 0 && <span> · chunks {source.chunkIndexes.map((index) => index + 1).join(", ")}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {message.role === "user" && (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-700">
+                    U
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {loading && (
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 font-semibold">
+                  AI
+                </div>
+
+                <div className="chat-thinking rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 text-sm text-gray-400">
+                  AI is thinking...
+                </div>
+              </div>
+            )}
+
+            <div ref={messagesEndRef} />
+          </div>
+        </section>
+
+        {/* Error */}
+        {error && (
+          <div className="mx-auto w-full max-w-3xl px-4">
+            <div
+              role="alert"
+              className="flex items-start justify-between gap-3 rounded-lg border border-red-900 bg-red-950/50 px-4 py-3 text-sm text-red-300"
+            >
+              <span>{error}</span>
+
+              <button
+                type="button"
+                onClick={() => setError("")}
+                className="shrink-0 text-red-300 hover:text-white"
+                aria-label="Dismiss error"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Input */}
+        <footer className="chat-divider chat-footer border-t p-4 md:px-8">
+          <form
+            onSubmit={handleSendMessage}
+            className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
+          >
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder={selectedProfile
+                ? `Message ${selectedProfile.name}...`
+                : "Message your AI assistant..."}
+              rows={1}
+              maxLength={4000}
+              disabled={loading}
+              className="chat-composer max-h-40 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm outline-none disabled:opacity-50"
+            />
+
+            <button
+              type="button"
+              onClick={toggleVoiceInput}
+              disabled={loading}
+              aria-pressed={voiceListening}
+              title={voiceListening ? "Stop voice input" : "Start voice input"}
+              className={`rounded-xl border px-3 py-3 text-sm font-semibold transition disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
+            >
+              {voiceListening ? "■" : "🎙"}
+            </button>
+            <button
+              type="submit"
+              disabled={loading || !input.trim()}
+              className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {loading ? "..." : "Send"}
+            </button>
+          </form>
+
+          {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
+          <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
+            AI can make mistakes. Verify important information.
+          </p>
+        </footer>
+      </main>
+    </div>
+  );
+}

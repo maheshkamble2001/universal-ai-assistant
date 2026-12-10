@@ -207,7 +207,7 @@
 
 h1 {
   margin: 0;
-  color: #f8fafc;
+  color: var(--foreground, #0f172a);
   font-size: clamp(25px, 3vw, 32px);
   letter-spacing: -0.8px;
 }
@@ -393,9 +393,7 @@ h1 {
   min-height: 100vh;
   place-items: center;
   padding: 24px;
-  background:
-    radial-gradient(ellipse at top, #1e2750 0%, transparent 55%),
-    #0b1020;
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--primary) 18%, transparent), transparent 58%), var(--background);
 }
 
 .login-card {
@@ -403,9 +401,9 @@ h1 {
   flex-direction: column;
   width: min(100%, 410px);
   padding: 34px;
-  border: 1px solid #303954;
+  border: 1px solid var(--border);
   border-radius: 17px;
-  background: #111729;
+  background: var(--card);
   box-shadow: 0 20px 70px #0004;
 }
 
@@ -426,15 +424,15 @@ h1 {
 .login-card input {
   width: 100%;
   padding: 12px;
-  border: 1px solid #344058;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #0c1324;
-  color: #f8fafc;
+  background: var(--background);
+  color: var(--foreground);
 }
 
 .login-card input:focus {
-  border-color: #818cf8;
-  outline: 2px solid #818cf833;
+  border-color: var(--primary);
+  outline: 2px solid color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 .primary-button {
@@ -442,14 +440,14 @@ h1 {
   padding: 13px;
   border: 0;
   border-radius: 8px;
-  background: #6366f1;
-  color: white;
+  background: var(--primary);
+  color: var(--primary-foreground, white);
   cursor: pointer;
   font-weight: 600;
 }
 
 .primary-button:hover {
-  background: #5558e9;
+  filter: brightness(0.92);
 }
 
 .primary-button:disabled {

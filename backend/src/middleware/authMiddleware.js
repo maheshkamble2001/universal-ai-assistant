@@ -1,5 +1,5 @@
 import { verifyAccessToken } from "../utils/jwt.js";
-import { AuthSession, User } from "../database/models/index.js";
+import { getApplicationModels } from "../database/models/applicationModels.js";
 
 import {
   AppError,
@@ -51,6 +51,7 @@ export const authMiddleware = async (req, res, next) => {
     }
 
     // 4. Find session and associated user in one query
+    const { AuthSession, User } = getApplicationModels().neon;
     const session = await AuthSession.findOne({
       where: {
         id: decoded.sid,
@@ -60,7 +61,7 @@ export const authMiddleware = async (req, res, next) => {
       include: [
         {
           model: User,
-          as: "User",
+          as: "user",
           required: true,
           attributes: [
             "id",
@@ -80,7 +81,7 @@ export const authMiddleware = async (req, res, next) => {
       );
     }
 
-    const user = session.User;
+    const user = session.user;
 
     if (user.is_active !== 1) {
       throw new ForbiddenError("Your account is inactive.");

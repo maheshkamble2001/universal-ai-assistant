@@ -7,15 +7,7 @@ import {
   randomBytes,
 } from "node:crypto";
 
-import {
-  createCryptoSession,
-  getCryptoSessionKey,
-} from "../../services/cryptoSessionStore.js";
-
-import {
-  encryptJson,
-  decryptJson,
-} from "../../utils/crypto.js";
+import { createCryptoSession } from "../../services/cryptoSessionStore.js";
 
 const router = express.Router();
 
@@ -107,38 +99,13 @@ router.post("/session", (req, res) => {
 });
 
 if (process.env.NODE_ENV !== "production") {
+  // The shared API transport middleware decrypts the request and encrypts this response.
   router.post("/echo", (req, res) => {
-    const sessionId = req.get("x-crypto-session-id");
-    const key = getCryptoSessionKey(sessionId);
-
-    if (!key) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid or expired crypto session.",
-      });
-    }
-
-    try {
-      const receivedData = decryptJson(req.body, key);
-
-      const encryptedResponse = encryptJson(
-        {
-          success: true,
-          message: "Encrypted communication successful.",
-          receivedData,
-        },
-        key
-      );
-
-      return res.status(200).json(encryptedResponse);
-    } catch {
-      return res.status(400).json({
-        success: false,
-        message: "Unable to process encrypted payload.",
-      });
-    } finally {
-      key.fill(0);
-    }
+    return res.status(200).json({
+      success: true,
+      message: "Encrypted communication successful.",
+      receivedData: req.body,
+    });
   });
 }
 

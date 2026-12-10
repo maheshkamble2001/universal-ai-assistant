@@ -4,20 +4,34 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --open",
+    "dev": "vite --open --host",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test src/utils/docxTextExtractor.test.js src/utils/pdfTextExtractor.test.js src/utils/pdfOcr.test.js src/utils/htmlTextExtractor.test.js src/utils/markdownTextExtractor.test.js src/api/adminApi.test.js src/lib/cryptoPrimitives.test.js src/lib/cryptoCompatibility.test.js"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.3",
+    "@hookform/resolvers": "^7.0.9",
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-table": "^9.3.1",
+    "axios": "^1.21.1",
+    "clsx": "^2.1.1",
+    "dayjs": "^1.11.23",
+    "lucide-react": "^1.79.0",
+    "motion": "^14.14.0",
+    "pdfjs-dist": "^5.4.394",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.18.4",
-    "tailwindcss": "^4.3.3"
+    "react-hook-form": "^7.92.0",
+    "react-router-dom": "^7.18.6",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
@@ -25,6 +39,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.0.0",
+    "tailwindcss": "^4.3.5",
     "vite": "^6.3.5"
   }
 }

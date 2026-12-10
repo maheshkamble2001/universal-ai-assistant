@@ -1,0 +1,2152 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --primary: #15803d;
+  --primary-foreground: #ffffff;
+  --secondary: #e5efe8;
+  --secondary-foreground: #173b27;
+  --muted: #edf5ef;
+  --muted-foreground: #526b5b;
+  --accent: #e8f5ec;
+  --accent-foreground: #14532d;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --ring: #22c55e;
+  --radius: 0.75rem;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b1020;
+  --foreground: #e5e7eb;
+  --card: #111729;
+  --card-foreground: #f8fafc;
+  --primary: #4ade80;
+  --primary-foreground: #052e16;
+  --secondary: #183326;
+  --secondary-foreground: #dcfce7;
+  --muted: #14271d;
+  --muted-foreground: #9bb8a5;
+  --accent: #123b2a;
+  --accent-foreground: #dcfce7;
+  --destructive: #f87171;
+  --destructive-foreground: #450a0a;
+  --border: #334155;
+  --ring: #818cf8;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--background); color: var(--foreground); }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+::selection { background: #15803d; color: white; }
+
+
+/* Master Admin appearance preferences */
+html[data-font-size="small"] { font-size: 14px; }
+html[data-font-size="medium"] { font-size: 16px; }
+html[data-font-size="large"] { font-size: 18px; }
+
+html[data-admin-density="compact"] .admin-sidebar nav a,
+html[data-admin-density="compact"] .admin-sidebar nav section > button {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+html[data-admin-density="compact"] .admin-sidebar-header {
+  height: 4rem;
+}
+html[data-admin-density="spacious"] .admin-sidebar nav a,
+html[data-admin-density="spacious"] .admin-sidebar nav section > button {
+  padding-top: 0.95rem;
+  padding-bottom: 0.95rem;
+}
+
+
+/* Admin design template variations */
+html[data-design-style="minimal"] {
+  --radius: 0.35rem;
+}
+html[data-design-style="modern"] {
+  --radius: 1rem;
+}
+html[data-design-style="glass"] .admin-sidebar,
+html[data-design-style="glass"] header.sticky {
+  background-color: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(18px);
+}
+html[data-design-style="glass"] .admin-sidebar,
+html[data-design-style="glass"] header.sticky {
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+}
+html[data-design-template="midnight"] {
+  color-scheme: dark;
+}
+
+
+/* Global design system tokens shared by Login, Chat and Admin */
+html[data-design-style="modern"] { --radius: 1rem; }
+html[data-design-style="minimal"] { --radius: 0.35rem; }
+html[data-design-style="glass"] { --radius: 1.1rem; }
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="light"] { color-scheme: light; }
+
+/* Login inherits the selected global palette */
+.login-page {
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--login-primary) 24%, transparent), transparent 58%), var(--login-background);
+}
+.login-card {
+  border-color: var(--login-border);
+  border-radius: var(--radius);
+  background: var(--login-card);
+}
+.login-card h1 { color: var(--foreground); }
+.login-card label, .login-card .page-description { color: var(--muted-foreground); }
+.login-card input {
+  border-color: var(--login-border);
+  border-radius: calc(var(--radius) * 0.65);
+  background: var(--background);
+  color: var(--foreground);
+}
+.login-card input:focus { border-color: var(--login-primary); }
+.login-card .primary-button {
+  border-radius: calc(var(--radius) * 0.65);
+  background: var(--login-primary);
+}
+.login-card .primary-button:hover { filter: brightness(0.92); }
+.login-card .eyebrow { color: var(--login-primary); }
+.login-brand { background: var(--login-primary); }
+
+/* Chat uses the same palette and density as the Admin workspace */
+.chat-shell {
+  min-height: 100vh;
+  background: var(--chat-background);
+  color: var(--foreground);
+}
+.chat-sidebar { background: var(--chat-card); border-color: var(--chat-border); }
+.chat-divider { border-color: var(--chat-border); }
+.chat-shell header { border-color: var(--chat-border); }
+.chat-shell header,
+.chat-shell aside > div,
+.chat-shell footer { color: var(--foreground); }
+.chat-shell .text-gray-100,
+.chat-shell .text-gray-300 { color: var(--foreground); }
+.chat-shell .text-gray-400,
+.chat-shell .text-gray-500 { color: var(--muted-foreground); }
+.chat-shell .bg-gray-900,
+.chat-shell .bg-gray-950 { background-color: var(--chat-card); }
+.chat-shell .border-gray-800,
+.chat-shell .border-gray-700 { border-color: var(--chat-border); }
+.chat-shell .bg-indigo-600 { background-color: var(--chat-primary); }
+.chat-shell .hover\\:bg-gray-800:hover { background-color: var(--chat-accent); }
+.chat-shell .chat-input,
+.chat-shell .chat-composer-wrap {
+  border-color: var(--chat-border);
+  background: var(--chat-card);
+  color: var(--foreground);
+}
+.chat-shell .chat-composer { color: var(--foreground); }
+.chat-shell .chat-composer::placeholder { color: var(--muted-foreground); }
+.chat-shell .chat-composer-wrap:focus-within { border-color: var(--chat-primary); }
+.chat-shell .rounded-2xl.bg-gray-900 { background: var(--chat-card); }
+.chat-shell [class*="bg-indigo-100"] { background: var(--chat-accent); }
+.chat-shell button:disabled { opacity: 0.5; }
+.chat-shell [class*="text-red-"] { color: #f87171; }
+.chat-shell [class*="bg-red-950"] { background: color-mix(in srgb, #991b1b 18%, var(--chat-card)); }
+
+/* The top navigation layout has a full-width workspace instead of a sidebar gutter */
+html[data-admin-layout="topbar"] .admin-sidebar { display: none; }
+html[data-admin-layout="topbar"] .admin-top-navigation { display: block; }
+.admin-top-navigation summary::-webkit-details-marker { display: none; }
+.admin-top-navigation-group[open] > summary { background: var(--accent); color: var(--foreground); }
+
+@media (max-width: 767px) {
+  .chat-shell { height: 100dvh; }
+}
+
+
+.admin-top-navigation > div {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.admin-top-navigation-group > div {
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.14);
+}
+html[data-design-style="modern"] .admin-sidebar,
+html[data-design-style="modern"] .admin-top-navigation,
+html[data-design-style="modern"] .admin-top-navigation-group > div {
+  border-radius: var(--radius);
+}
+html[data-design-style="minimal"] .admin-sidebar,
+html[data-design-style="minimal"] .admin-top-navigation {
+  box-shadow: none;
+}
+html[data-design-style="glass"] .admin-top-navigation {
+  background-color: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(18px);
+}
+.chat-shell [class*="bg-indigo-600"] { background-color: var(--chat-primary); }
+.chat-shell .chat-sidebar .bg-indigo-600 { color: #fff; }
+.chat-shell [class*="rounded-br-md"][class*="bg-indigo-600"] { color: #fff; }
+.chat-shell .chat-divider { border-color: var(--chat-border); }
+.chat-shell .chat-input:focus { border-color: var(--chat-primary); }
+
+
+/* Compatibility layer: legacy admin screens inherit the selected design tokens */
+.admin-workspace [class~="bg-white"],
+.admin-workspace [class~="bg-gray-50"],
+.admin-workspace [class~="bg-slate-50"] {
+  background-color: var(--card);
+}
+.admin-workspace [class~="bg-gray-100"],
+.admin-workspace [class~="bg-slate-100"] {
+  background-color: var(--muted);
+}
+.admin-workspace [class~="text-gray-900"],
+.admin-workspace [class~="text-gray-800"],
+.admin-workspace [class~="text-slate-900"],
+.admin-workspace [class~="text-slate-800"] {
+  color: var(--foreground);
+}
+.admin-workspace [class~="text-gray-700"],
+.admin-workspace [class~="text-gray-600"],
+.admin-workspace [class~="text-gray-500"],
+.admin-workspace [class~="text-slate-700"],
+.admin-workspace [class~="text-slate-600"],
+.admin-workspace [class~="text-slate-500"] {
+  color: var(--muted-foreground);
+}
+.admin-workspace [class~="border-gray-100"],
+.admin-workspace [class~="border-gray-200"],
+.admin-workspace [class~="border-slate-100"],
+.admin-workspace [class~="border-slate-200"] {
+  border-color: var(--border);
+}
+.admin-workspace input:not([type="checkbox"]):not([type="radio"]),
+.admin-workspace select,
+.admin-workspace textarea {
+  border-color: var(--border);
+}
+.admin-workspace input:not([type="checkbox"]):not([type="radio"]),
+.admin-workspace select,
+.admin-workspace textarea {
+  color: var(--foreground);
+}
+.admin-workspace input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+.admin-workspace select,
+.admin-workspace textarea {
+  background-color: var(--card);
+}
+.admin-workspace input::placeholder,
+.admin-workspace textarea::placeholder {
+  color: var(--muted-foreground);
+}
+
+
+/* Navigation design studio: live Sidebar and Navbar variants */
+html[data-sidebar-style="minimal"] .admin-sidebar { box-shadow: none; border-radius: 0; }
+html[data-sidebar-style="elevated"] .admin-sidebar { box-shadow: 12px 0 36px rgb(15 23 42 / 0.07); }
+html[data-sidebar-style="dark"] .admin-sidebar { background: #111827; color: #f8fafc; border-color: #273449; }
+html[data-sidebar-style="dark"] .admin-sidebar h2,
+html[data-sidebar-style="dark"] .admin-sidebar nav button,
+html[data-sidebar-style="dark"] .admin-sidebar nav a { color: #e5e7eb; }
+html[data-sidebar-style="dark"] .admin-sidebar nav a:hover,
+html[data-sidebar-style="dark"] .admin-sidebar nav button:hover { background: #263449; }
+html[data-sidebar-style="glass"] .admin-sidebar { background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(22px); box-shadow: 12px 0 40px rgb(15 23 42 / 0.08); }
+html[data-sidebar-style="gradient"] .admin-sidebar-header { background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 45%, #7c3aed)); }
+html[data-sidebar-style="gradient"] .admin-sidebar-header h2,
+html[data-sidebar-style="gradient"] .admin-sidebar-header p { color: white; }
+html[data-navbar-style="minimal"] .admin-top-navigation,
+html[data-navbar-style="minimal"] header.sticky { box-shadow: none; background: var(--background); }
+html[data-navbar-style="solid"] .admin-top-navigation,
+html[data-navbar-style="solid"] header.sticky { background: var(--card); box-shadow: 0 3px 14px rgb(15 23 42 / 0.06); }
+html[data-navbar-style="glass"] .admin-top-navigation,
+html[data-navbar-style="glass"] header.sticky { background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(22px); }
+html[data-navbar-style="pill"] .admin-top-navigation a,
+html[data-navbar-style="pill"] .admin-top-navigation summary { border-radius: 999px; }
+[data-sidebar-preview="dark"] { background: #111827; color: #f8fafc; }
+[data-sidebar-preview="gradient"] { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 20%, var(--card)), var(--card)); }
+[data-sidebar-preview="glass"] { background: color-mix(in srgb, var(--card) 78%, transparent); backdrop-filter: blur(16px); }
+[data-navbar-preview="solid"] { background: var(--card); }
+[data-navbar-preview="glass"] { background: color-mix(in srgb, var(--card) 75%, transparent); backdrop-filter: blur(16px); }
+[data-navbar-preview="pill"] > div { border-radius: 999px; background: var(--background); padding: 0.5rem; }
+.admin-workspace[data-page-layout="wide"] { max-width: none; }
+.admin-workspace[data-page-layout="compact"] { padding: 0.75rem; }
+.admin-workspace[data-page-layout="comfortable"] { padding: clamp(1.5rem, 4vw, 3.5rem); }
+.admin-workspace[data-page-layout="focus"] { max-width: 900px; }
+
+
+/* User workspace presentation presets */
+.chat-shell[data-user-dashboard-design="minimal"] .chat-sidebar { box-shadow: none; border-radius: 0; }
+.chat-shell[data-user-dashboard-design="analytics"] .chat-composer-wrap { border-radius: 0.75rem; }
+.chat-shell[data-user-dashboard-design="focus"] .chat-sidebar { display: none; }
+.chat-shell[data-user-dashboard-design="focus"] > main { max-width: 100%; }
+.chat-shell[data-user-dashboard-design="compact"] .chat-composer-wrap { padding: 0.25rem; }
+.chat-shell[data-user-dashboard-design="workspace"] .chat-sidebar { box-shadow: 8px 0 28px rgb(15 23 42 / 0.08); }
+
+/* Futuristic AI dashboard design tokens (Phase 1).
+   Component styling is applied in later UI phases; these tokens keep the palette centralized. */
+html[data-design-style="futuristic"] {
+  --uaa-ink: #07111f;
+  --uaa-sidebar: #081426;
+  --uaa-sidebar-elevated: #0d1d33;
+  --uaa-sidebar-border: #1c3552;
+  --uaa-surface: #101f35;
+  --uaa-surface-raised: #142741;
+  --uaa-surface-muted: #182d49;
+  --uaa-text: #e8f1ff;
+  --uaa-text-muted: #91a8c4;
+  --uaa-violet: #8b5cf6;
+  --uaa-violet-bright: #a78bfa;
+  --uaa-cyan: #22d3ee;
+  --uaa-focus: #67e8f9;
+  --uaa-glow-violet: 0 0 28px rgb(139 92 246 / 18%);
+  --uaa-glow-cyan: 0 0 24px rgb(34 211 238 / 14%);
+  --uaa-gradient: linear-gradient(120deg, #8b5cf6 0%, #6366f1 48%, #22d3ee 100%);
+  --uaa-radius-panel: 1rem;
+  --uaa-radius-control: 0.75rem;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar {
+  color: var(--uaa-text);
+  background: linear-gradient(180deg, var(--uaa-sidebar) 0%, #0a1729 100%);
+  border-color: var(--uaa-sidebar-border);
+}
+
+html[data-design-style="futuristic"] :is(button, a, input, select, textarea):focus-visible {
+  outline-color: var(--uaa-focus);
+  box-shadow: var(--uaa-glow-cyan);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-design-style="futuristic"] .admin-sidebar,
+  html[data-design-style="futuristic"] header.sticky {
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+}
+
+/* Phase 2 — Futuristic dark admin sidebar.
+   Navigation data, routes, permissions, and interaction handlers remain unchanged. */
+html[data-design-style="futuristic"] .admin-sidebar {
+  width: 16rem;
+  padding: 0.9rem 0.75rem 0.85rem;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(139 92 246 / 13%), transparent 38%),
+    linear-gradient(180deg, #081426 0%, #09182b 55%, #071321 100%);
+  border-right: 1px solid rgb(103 232 249 / 12%);
+  box-shadow: 16px 0 44px rgb(2 8 23 / 24%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar-header {
+  min-height: 5.25rem;
+  height: 5.25rem;
+  margin: 0 0.2rem 0.75rem;
+  padding-inline: 0.75rem;
+  border-color: rgb(148 163 184 / 13%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar-header > div:first-child {
+  border: 1px solid rgb(196 181 253 / 30%);
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5 58%, #0891b2);
+  box-shadow: 0 0 24px rgb(139 92 246 / 25%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar-header h2 {
+  color: #f1f5ff;
+  letter-spacing: -0.02em;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar-header p,
+html[data-design-style="futuristic"] .admin-sidebar .text-muted-foreground {
+  color: #91a8c4;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:nth-child(2) p {
+  color: #6f87a7;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav {
+  scrollbar-color: #29415f transparent;
+  scrollbar-width: thin;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav a,
+html[data-design-style="futuristic"] .admin-sidebar nav section > button {
+  min-height: 2.8rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  color: #b3c4dc;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav a:hover,
+html[data-design-style="futuristic"] .admin-sidebar nav section > button:hover {
+  border-color: rgb(103 232 249 / 13%);
+  background: rgb(30 55 82 / 72%);
+  color: #f1f7ff;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav a.active {
+  border-color: rgb(167 139 250 / 30%);
+  background: linear-gradient(100deg, rgb(139 92 246 / 23%), rgb(34 211 238 / 8%));
+  color: #e9ddff;
+  box-shadow: inset 2px 0 0 #a78bfa, 0 5px 18px rgb(2 8 23 / 16%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav a.active > span:first-child,
+html[data-design-style="futuristic"] .admin-sidebar nav a > span:first-child {
+  color: #a5b4fc;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > button[aria-expanded="true"] {
+  color: #e5ddff;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] {
+  border-color: rgb(103 232 249 / 18%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] a {
+  min-height: 2.45rem;
+  color: #9fb2cb;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] a.active {
+  background: rgb(139 92 246 / 17%);
+  color: #e9ddff;
+  box-shadow: inset 2px 0 0 #22d3ee;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] [aria-disabled="true"] {
+  color: #7186a2;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] [aria-disabled="true"] span:last-child {
+  background: #172b43;
+  color: #91a8c4;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child {
+  border-color: rgb(148 163 184 / 14%);
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child > div {
+  border: 1px solid rgb(103 232 249 / 12%);
+  background: linear-gradient(120deg, rgb(139 92 246 / 12%), rgb(34 211 238 / 5%));
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child > div p:first-child {
+  color: #e6edff;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child > button {
+  color: #fda4af;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar > div:last-child > button:hover {
+  background: rgb(244 63 94 / 12%);
+}
+
+@media (max-width: 767px) {
+  html[data-design-style="futuristic"] .admin-sidebar {
+    width: min(18rem, 88vw);
+    padding-top: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design-style="futuristic"] .admin-sidebar nav a,
+  html[data-design-style="futuristic"] .admin-sidebar nav section > button {
+    transition: none;
+  }
+}
+
+/* Phase 3 — Futuristic admin navbar and top-navigation presentation.
+   Keeps breadcrumb links, theme toggle, profile content, routes, and handlers intact. */
+html[data-design-style="futuristic"] header.sticky {
+  min-height: 4.5rem;
+  height: auto;
+  border-color: rgb(103 232 249 / 12%);
+  background:
+    linear-gradient(100deg, rgb(8 20 38 / 96%), rgb(13 29 51 / 94%)),
+    var(--uaa-sidebar);
+  box-shadow: 0 10px 34px rgb(2 8 23 / 18%);
+  color: var(--uaa-text);
+}
+
+html[data-design-style="futuristic"] header.sticky nav[aria-label="Breadcrumb"] {
+  color: #8fa6c3;
+  letter-spacing: 0.015em;
+}
+
+html[data-design-style="futuristic"] header.sticky nav[aria-label="Breadcrumb"] a:hover {
+  color: var(--uaa-cyan);
+}
+
+html[data-design-style="futuristic"] header.sticky h1 {
+  color: #f1f5ff;
+  letter-spacing: -0.025em;
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child > button {
+  border-color: rgb(167 139 250 / 35%);
+  border-radius: 999px;
+  background: rgb(139 92 246 / 12%);
+  color: #ddd6fe;
+  padding: 0.55rem 1rem;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child > button:hover {
+  border-color: rgb(34 211 238 / 45%);
+  background: rgb(34 211 238 / 10%);
+  box-shadow: var(--uaa-glow-cyan);
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child p:first-child {
+  color: #f1f5ff;
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child p:last-child {
+  color: #8fa6c3;
+}
+
+html[data-design-style="futuristic"] header.sticky > div:last-child > div[aria-label="Master Admin profile"] {
+  border: 1px solid rgb(196 181 253 / 40%);
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5 58%, #0891b2);
+  color: #fff;
+  box-shadow: 0 0 20px rgb(139 92 246 / 24%);
+}
+
+html[data-design-style="futuristic"] header.sticky button[aria-label="Open navigation menu"] {
+  border-color: rgb(103 232 249 / 20%);
+  background: rgb(20 39 65 / 80%);
+  color: #c4d5eb;
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation {
+  border-color: rgb(103 232 249 / 12%);
+  background: linear-gradient(100deg, #0b1a2e, #10213a);
+  color: var(--uaa-text);
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation a,
+html[data-design-style="futuristic"] .admin-top-navigation summary {
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  color: #b3c4dc;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation a:hover,
+html[data-design-style="futuristic"] .admin-top-navigation summary:hover,
+html[data-design-style="futuristic"] .admin-top-navigation-group[open] > summary {
+  border-color: rgb(103 232 249 / 16%);
+  background: rgb(30 55 82 / 72%);
+  color: #f1f7ff;
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation-group > div {
+  border-color: rgb(103 232 249 / 18%);
+  background: #10213a;
+  box-shadow: 0 18px 42px rgb(2 8 23 / 42%);
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation-group > div a {
+  border: 0;
+  color: #b3c4dc;
+}
+
+html[data-design-style="futuristic"] .admin-top-navigation-group > div a:hover {
+  background: rgb(139 92 246 / 16%);
+  color: #f1f7ff;
+}
+
+@media (max-width: 639px) {
+  html[data-design-style="futuristic"] header.sticky {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+  html[data-design-style="futuristic"] header.sticky > div:last-child {
+    gap: 0.5rem;
+  }
+  html[data-design-style="futuristic"] header.sticky > div:last-child > button {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.7rem;
+  }
+}
+
+/* Phase 4 — Futuristic Master Admin login presentation.
+   Form submission, validation, authentication hook, and redirect are unchanged. */
+html[data-design-style="futuristic"] .login-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  background:
+    radial-gradient(ellipse at 14% 18%, rgb(139 92 246 / 20%), transparent 34%),
+    radial-gradient(ellipse at 86% 82%, rgb(34 211 238 / 13%), transparent 35%),
+    linear-gradient(135deg, #050d19 0%, #0a1729 48%, #0b1425 100%);
+}
+
+html[data-design-style="futuristic"] .login-page::before,
+html[data-design-style="futuristic"] .login-page::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+
+html[data-design-style="futuristic"] .login-page::before {
+  inset: 0;
+  opacity: 0.2;
+  background-image:
+    linear-gradient(rgb(148 163 184 / 9%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 163 184 / 9%) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
+}
+
+html[data-design-style="futuristic"] .login-page::after {
+  width: min(38rem, 75vw);
+  aspect-ratio: 1;
+  top: -22rem;
+  right: -12rem;
+  border: 1px solid rgb(103 232 249 / 14%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 36px rgb(139 92 246 / 4%), 0 0 0 72px rgb(34 211 238 / 3%);
+}
+
+html[data-design-style="futuristic"] .login-card {
+  position: relative;
+  width: min(100%, 27rem);
+  padding: clamp(1.75rem, 5vw, 2.75rem);
+  border: 1px solid rgb(148 163 184 / 22%);
+  border-radius: 1.35rem;
+  background: linear-gradient(155deg, rgb(17 32 54 / 96%), rgb(9 22 39 / 98%));
+  box-shadow: 0 28px 90px rgb(0 0 0 / 42%), 0 0 48px rgb(139 92 246 / 9%);
+  backdrop-filter: blur(22px);
+}
+
+html[data-design-style="futuristic"] .login-brand {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 1.8rem;
+  border: 1px solid rgb(196 181 253 / 38%);
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5 55%, #0891b2);
+  box-shadow: 0 0 30px rgb(139 92 246 / 28%);
+  font-size: 1.65rem;
+}
+
+html[data-design-style="futuristic"] .login-card .eyebrow {
+  color: #67e8f9;
+  font-size: 0.68rem;
+  letter-spacing: 0.19em;
+}
+
+html[data-design-style="futuristic"] .login-card h1 {
+  color: #f3f7ff;
+  font-size: clamp(1.7rem, 4vw, 2rem);
+  letter-spacing: -0.045em;
+}
+
+html[data-design-style="futuristic"] .login-card .page-description {
+  margin-top: 0.65rem;
+  color: #9bb0ca;
+  font-size: 0.9rem;
+}
+
+html[data-design-style="futuristic"] .login-card label {
+  margin: 1.3rem 0 0.55rem;
+  color: #c6d5e8;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+html[data-design-style="futuristic"] .login-card input {
+  min-height: 3rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #29415f;
+  border-radius: 0.75rem;
+  background: rgb(5 15 29 / 72%);
+  color: #f1f7ff;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+html[data-design-style="futuristic"] .login-card input::placeholder {
+  color: #7186a2;
+}
+
+html[data-design-style="futuristic"] .login-card input:focus {
+  border-color: #8b5cf6;
+  outline: none;
+  background: rgb(8 22 40 / 94%);
+  box-shadow: 0 0 0 3px rgb(139 92 246 / 17%), 0 0 22px rgb(34 211 238 / 8%);
+}
+
+html[data-design-style="futuristic"] .login-card .primary-button {
+  min-height: 3.1rem;
+  margin-top: 1.6rem;
+  border: 1px solid rgb(196 181 253 / 28%);
+  border-radius: 0.8rem;
+  background: linear-gradient(105deg, #7c3aed, #6366f1 52%, #0891b2);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 28px rgb(99 102 241 / 23%);
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+html[data-design-style="futuristic"] .login-card .primary-button:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 34px rgb(99 102 241 / 32%);
+}
+
+html[data-design-style="futuristic"] .login-card .primary-button:disabled {
+  opacity: 0.65;
+}
+
+html[data-design-style="futuristic"] .login-card .error-message {
+  border-color: rgb(251 113 133 / 35%);
+  background: rgb(159 18 57 / 16%);
+  color: #fecdd3;
+}
+
+@media (max-width: 480px) {
+  html[data-design-style="futuristic"] .login-page {
+    padding: 1rem;
+  }
+  html[data-design-style="futuristic"] .login-card {
+    padding: 1.5rem;
+    border-radius: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design-style="futuristic"] .login-card input,
+  html[data-design-style="futuristic"] .login-card .primary-button {
+    transition: none;
+  }
+}
+
+
+/* Final integration — futuristic user chat workspace.
+   Presentation only: encrypted transport, history, profile selection and message handlers stay unchanged. */
+html[data-design-style="futuristic"] .chat-workspace {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 78% 0%, color-mix(in srgb, var(--chat-primary) 9%, transparent), transparent 36%),
+    var(--chat-background, var(--background));
+  color: var(--foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar {
+  position: relative;
+  z-index: 2;
+  width: 18rem;
+  border-right: 1px solid rgb(103 232 249 / 13%);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(139 92 246 / 15%), transparent 38%),
+    linear-gradient(180deg, #081426 0%, #0a192c 58%, #071321 100%);
+  color: #e8f1ff;
+  box-shadow: 14px 0 42px rgb(2 8 23 / 18%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .chat-divider {
+  border-color: rgb(148 163 184 / 15%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar h1 {
+  color: #f1f5ff;
+  letter-spacing: -0.025em;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .bg-indigo-600 {
+  border: 1px solid rgb(196 181 253 / 32%);
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5 58%, #0891b2);
+  color: #fff;
+  box-shadow: 0 0 22px rgb(139 92 246 / 24%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar button {
+  border-color: rgb(148 163 184 / 22%);
+  color: #e8f1ff;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar button:hover:not(:disabled) {
+  border-color: rgb(103 232 249 / 35%);
+  background: rgb(34 211 238 / 9%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group {
+  border: 1px solid transparent;
+  color: #c3d2e6;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group:hover,
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group:focus-within {
+  border-color: rgb(103 232 249 / 16%);
+  background: rgb(30 55 82 / 72%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group [aria-label="Delete conversation"],
+html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group button {
+  color: #91a8c4;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header {
+  position: relative;
+  z-index: 1;
+  min-height: 5rem;
+  border-color: var(--chat-border);
+  background: color-mix(in srgb, var(--chat-card) 92%, transparent);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 6%);
+  backdrop-filter: blur(18px);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header h2 {
+  color: var(--foreground);
+  letter-spacing: -0.025em;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header label {
+  color: var(--muted-foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header select {
+  min-height: 2.6rem;
+  border: 1px solid var(--chat-border);
+  border-radius: 0.75rem;
+  background: var(--chat-card);
+  color: var(--foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-header select:focus {
+  border-color: var(--chat-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--chat-primary) 18%, transparent);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-messages {
+  scrollbar-color: color-mix(in srgb, var(--chat-primary) 45%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-message-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-message-bubble {
+  border-radius: 1.15rem;
+  box-shadow: 0 8px 26px rgb(15 23 42 / 5%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-message-user {
+  border: 1px solid color-mix(in srgb, var(--chat-primary) 35%, transparent);
+  background: linear-gradient(125deg, var(--chat-primary), color-mix(in srgb, var(--chat-primary) 65%, #22d3ee));
+  color: #fff;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--chat-primary) 18%, transparent);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-message-assistant {
+  border-color: var(--chat-border);
+  background: var(--chat-card);
+  color: var(--foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-source-card {
+  flex: 0 0 calc(100% - 3rem);
+  margin-left: 3rem;
+  border-color: color-mix(in srgb, var(--chat-primary) 24%, var(--chat-border));
+  background: color-mix(in srgb, var(--chat-primary) 5%, var(--chat-card));
+  color: var(--muted-foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-source-card p {
+  color: var(--foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-thinking {
+  border-color: var(--chat-border);
+  background: var(--chat-card);
+  color: var(--muted-foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-footer {
+  border-color: var(--chat-border);
+  background: color-mix(in srgb, var(--chat-card) 94%, transparent);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-composer-wrap {
+  border: 1px solid var(--chat-border);
+  border-radius: 1.2rem;
+  background: var(--chat-card);
+  box-shadow: 0 10px 34px rgb(15 23 42 / 7%);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-composer-wrap:focus-within {
+  border-color: var(--chat-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--chat-primary) 14%, transparent), 0 12px 34px rgb(15 23 42 / 8%);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-composer {
+  color: var(--foreground);
+  line-height: 1.6;
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-composer::placeholder {
+  color: var(--muted-foreground);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-send-button {
+  min-width: 5.5rem;
+  border: 1px solid color-mix(in srgb, var(--chat-primary) 35%, transparent);
+  background: linear-gradient(110deg, var(--chat-primary), color-mix(in srgb, var(--chat-primary) 58%, #0891b2));
+  color: #fff;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--chat-primary) 20%, transparent);
+}
+
+html[data-design-style="futuristic"] .chat-workspace .chat-send-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+html[data-design-style="futuristic"] .chat-workspace :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--uaa-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  html[data-design-style="futuristic"] .chat-workspace .chat-sidebar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(19rem, 88vw);
+    min-height: 100%;
+    box-shadow: 18px 0 55px rgb(2 8 23 / 42%);
+  }
+  html[data-design-style="futuristic"] .chat-workspace > main {
+    width: 100%;
+    min-width: 0;
+  }
+  html[data-design-style="futuristic"] .chat-workspace .chat-header {
+    padding: 0.85rem 1rem;
+  }
+  html[data-design-style="futuristic"] .chat-workspace .chat-message-bubble {
+    max-width: calc(100vw - 5.5rem);
+  }
+  html[data-design-style="futuristic"] .chat-workspace .chat-footer {
+    padding: 0.75rem;
+  }
+  html[data-design-style="futuristic"] .chat-workspace .chat-send-button {
+    min-width: 4.25rem;
+    padding-inline: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design-style="futuristic"] .chat-workspace :is(button, .chat-composer-wrap, .chat-message-bubble) {
+    transition: none;
+  }
+}
+
+
+/* Universal scrollbar system — shared by every route and scrollable panel */
+:root {
+  --scrollbar-track: color-mix(in srgb, var(--background) 82%, transparent);
+  --scrollbar-thumb: color-mix(in srgb, var(--muted-foreground) 34%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--primary) 62%, var(--muted-foreground));
+  --scrollbar-thumb-active: var(--primary);
+}
+
+.dark,
+html[data-theme="dark"] {
+  --scrollbar-track: color-mix(in srgb, var(--background) 90%, #020617);
+  --scrollbar-thumb: color-mix(in srgb, #64748b 66%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--primary) 78%, #94a3b8);
+  --scrollbar-thumb-active: var(--primary);
+}
+
+html[data-design-style="futuristic"] {
+  --scrollbar-track: rgb(5 15 30 / 58%);
+  --scrollbar-thumb: rgb(71 95 128 / 78%);
+  --scrollbar-thumb-hover: rgb(103 232 249 / 78%);
+  --scrollbar-thumb-active: #8b5cf6;
+}
+
+/* Firefox and standards-based browsers */
+html,
+body,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Chromium, Edge and Safari */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  border: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  border-radius: 999px;
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 34px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+  background-clip: padding-box;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-active);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Compact horizontal navigation and data-table scroll regions */
+.admin-top-navigation > div,
+.admin-workspace,
+.admin-sidebar nav,
+.chat-workspace,
+.chat-workspace .chat-sidebar,
+.chat-workspace .chat-messages {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+html[data-design-style="futuristic"] .admin-sidebar nav,
+html[data-design-style="futuristic"] .admin-top-navigation > div,
+html[data-design-style="futuristic"] .chat-workspace :is(.chat-sidebar, .chat-messages) {
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+@media (max-width: 767px) {
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::-webkit-scrollbar-thumb {
+    transition: none;
+  }
+}
+
+
+/* Settings-controlled shared page components */
+html[data-page-component-style="futuristic"] .admin-page-header {
+  border-color: rgb(139 92 246 / 30%);
+  box-shadow: 0 18px 48px rgb(2 8 23 / 13%), 0 0 28px rgb(34 211 238 / 5%);
+}
+html[data-page-component-style="futuristic"] .admin-page-section {
+  border-color: color-mix(in srgb, var(--primary) 17%, var(--border));
+  box-shadow: 0 12px 34px rgb(2 8 23 / 5%);
+}
+html[data-page-component-style="futuristic"] .admin-metric-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, var(--card), color-mix(in srgb, var(--primary) 3%, var(--card)));
+}
+html[data-page-component-style="futuristic"] .admin-metric-card::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary), #22d3ee, transparent);
+  content: "";
+  opacity: 0.7;
+  pointer-events: none;
+}
+html[data-page-component-style="futuristic"] .admin-data-table {
+  box-shadow: 0 12px 32px rgb(2 8 23 / 5%);
+}
+html[data-page-component-style="futuristic"] .admin-data-table thead {
+  background: color-mix(in srgb, var(--primary) 7%, var(--muted));
+}
+html[data-page-component-style="glass"] .admin-page-header,
+html[data-page-component-style="glass"] .admin-page-section,
+html[data-page-component-style="glass"] .admin-metric-card,
+html[data-page-component-style="glass"] .admin-data-table {
+  border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
+  background-color: color-mix(in srgb, var(--card) 82%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 16px 42px rgb(15 23 42 / 8%);
+}
+html[data-page-component-style="glass"] .admin-page-section > header {
+  background: color-mix(in srgb, var(--background) 55%, transparent);
+}
+html[data-page-component-style="soft"] .admin-page-header {
+  border-radius: 1.5rem;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 6%);
+}
+html[data-page-component-style="soft"] .admin-page-section,
+html[data-page-component-style="soft"] .admin-metric-card,
+html[data-page-component-style="soft"] .admin-data-table {
+  border-radius: 1.35rem;
+  box-shadow: 0 5px 18px rgb(15 23 42 / 4%);
+}
+html[data-page-component-style="minimal"] .admin-page-header {
+  border-color: var(--border);
+  border-radius: 0.9rem;
+  box-shadow: none;
+}
+html[data-page-component-style="minimal"] .admin-page-section,
+html[data-page-component-style="minimal"] .admin-metric-card,
+html[data-page-component-style="minimal"] .admin-data-table {
+  border-radius: 0.8rem;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html[data-page-component-style="minimal"] .admin-page-section > header {
+  background: var(--card);
+}
+
+/* Settings-controlled application scrollbar presets */
+html[data-scrollbar-style="futuristic"] {
+  --scrollbar-track: rgb(5 15 30 / 58%);
+  --scrollbar-thumb: rgb(71 95 128 / 78%);
+  --scrollbar-thumb-hover: rgb(103 232 249 / 88%);
+  --scrollbar-thumb-active: #8b5cf6;
+}
+html[data-scrollbar-style="futuristic"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html[data-scrollbar-style="slim"] {
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: color-mix(in srgb, var(--muted-foreground) 48%, transparent);
+  --scrollbar-thumb-hover: var(--primary);
+  --scrollbar-thumb-active: var(--primary);
+}
+html[data-scrollbar-style="slim"] ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html[data-scrollbar-style="rounded"] {
+  --scrollbar-track: color-mix(in srgb, var(--muted) 68%, transparent);
+  --scrollbar-thumb: color-mix(in srgb, var(--muted-foreground) 38%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--primary) 65%, var(--muted-foreground));
+  --scrollbar-thumb-active: var(--primary);
+}
+html[data-scrollbar-style="rounded"] ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+html[data-scrollbar-style="high-contrast"] {
+  --scrollbar-track: var(--background);
+  --scrollbar-thumb: color-mix(in srgb, var(--foreground) 62%, var(--background));
+  --scrollbar-thumb-hover: var(--primary);
+  --scrollbar-thumb-active: var(--primary);
+}
+html[data-scrollbar-style="high-contrast"] ::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+html[data-scrollbar-style="high-contrast"] ::-webkit-scrollbar-thumb {
+  border: 2px solid var(--scrollbar-track);
+}
+html[data-scrollbar-style="slim"] ::-webkit-scrollbar-thumb {
+  border-width: 1px;
+}
+html[data-scrollbar-style="futuristic"] ::-webkit-scrollbar-thumb {
+  box-shadow: inset 0 0 0 1px rgb(103 232 249 / 12%);
+}
+html[data-scrollbar-style="futuristic"] ::-webkit-scrollbar-thumb:hover {
+  box-shadow: 0 0 12px rgb(34 211 238 / 24%), inset 0 0 0 1px rgb(103 232 249 / 30%);
+}
+
+
+/* ==========================================================
+   MASTER PROJECT DESIGN SYSTEM
+   One selected preset controls the visual language globally.
+   ========================================================== */
+html[data-project-design="futuristic"] {
+  color-scheme: dark;
+  --background: #080f1e;
+  --foreground: #e7eefb;
+  --card: #101b2d;
+  --card-foreground: #f8fafc;
+  --primary: #8b5cf6;
+  --primary-foreground: #ffffff;
+  --secondary: #1b2b42;
+  --secondary-foreground: #dbeafe;
+  --muted: #15243a;
+  --muted-foreground: #9aadc6;
+  --accent: #252044;
+  --accent-foreground: #ddd6fe;
+  --border: #263b55;
+  --ring: #67e8f9;
+  --radius: 1rem;
+  --login-background: #080f1e;
+  --login-card: #101b2d;
+  --login-border: #263b55;
+  --login-primary: #8b5cf6;
+  --chat-background: #080f1e;
+  --chat-card: #101b2d;
+  --chat-border: #263b55;
+  --chat-primary: #8b5cf6;
+}
+
+html[data-project-design="glass"] {
+  color-scheme: light;
+  --background: #eef2ff;
+  --foreground: #172554;
+  --card: rgb(255 255 255 / 82%);
+  --card-foreground: #172554;
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+  --secondary: #e0e7ff;
+  --secondary-foreground: #3730a3;
+  --muted: #e8edff;
+  --muted-foreground: #64748b;
+  --accent: #e0e7ff;
+  --accent-foreground: #3730a3;
+  --border: #c7d2fe;
+  --ring: #818cf8;
+  --radius: 1.15rem;
+  --login-background: #eef2ff;
+  --login-card: rgb(255 255 255 / 82%);
+  --login-border: #c7d2fe;
+  --login-primary: #6366f1;
+  --chat-background: #eef2ff;
+  --chat-card: rgb(255 255 255 / 82%);
+  --chat-border: #c7d2fe;
+  --chat-primary: #6366f1;
+}
+
+html[data-project-design="minimal"] {
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #1e293b;
+  --card: #ffffff;
+  --card-foreground: #1e293b;
+  --primary: #475569;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #334155;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #e2e8f0;
+  --accent-foreground: #334155;
+  --border: #cbd5e1;
+  --ring: #64748b;
+  --radius: 0.55rem;
+  --login-background: #f8fafc;
+  --login-card: #ffffff;
+  --login-border: #cbd5e1;
+  --login-primary: #475569;
+  --chat-background: #f8fafc;
+  --chat-card: #ffffff;
+  --chat-border: #cbd5e1;
+  --chat-primary: #475569;
+}
+
+html[data-project-design="classic"] {
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #1e293b;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #eef2ff;
+  --accent-foreground: #3730a3;
+  --border: #e2e8f0;
+  --ring: #818cf8;
+  --radius: 0.75rem;
+  --login-background: #f8fafc;
+  --login-card: #ffffff;
+  --login-border: #e2e8f0;
+  --login-primary: #4f46e5;
+  --chat-background: #f8fafc;
+  --chat-card: #ffffff;
+  --chat-border: #e2e8f0;
+  --chat-primary: #4f46e5;
+}
+
+html[data-project-design] body {
+  background: var(--background);
+  color: var(--foreground);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+html[data-project-design] #root {
+  color: var(--foreground);
+}
+
+html[data-project-design] #root :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: var(--border);
+  border-radius: calc(var(--radius) * 0.72);
+  background-color: var(--card);
+  color: var(--foreground);
+}
+
+html[data-project-design] #root :is(input, select, textarea)::placeholder {
+  color: var(--muted-foreground);
+}
+
+html[data-project-design] #root :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+html[data-project-design] #root button {
+  border-radius: calc(var(--radius) * 0.82);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+html[data-project-design] #root :is(.admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table, .login-card, .chat-message-bubble, .chat-composer-wrap) {
+  border-color: var(--border);
+  border-radius: var(--radius);
+}
+
+html[data-project-design] #root :is(.admin-page-section, .admin-metric-card, .admin-data-table) {
+  color: var(--foreground);
+}
+
+html[data-project-design] #root :is(.admin-page-section, .admin-metric-card, .admin-data-table) :is(h1, h2, h3, p, label, th, td) {
+  color: inherit;
+}
+
+html[data-project-design="futuristic"] body {
+  background-image: radial-gradient(ellipse at 78% -12%, rgb(139 92 246 / 13%), transparent 38%),
+    radial-gradient(ellipse at 8% 18%, rgb(34 211 238 / 6%), transparent 32%);
+  background-attachment: fixed;
+}
+
+html[data-project-design="futuristic"] #root :is(.admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table, .login-card, .chat-composer-wrap) {
+  border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+  box-shadow: 0 14px 38px rgb(2 8 23 / 15%);
+}
+
+html[data-project-design="futuristic"] #root :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background: #0c1728;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%);
+}
+
+html[data-project-design="futuristic"] #root :is(button, [role="button"]):not(:disabled):hover {
+  border-color: color-mix(in srgb, #67e8f9 32%, var(--border));
+}
+
+html[data-project-design="futuristic"] #root :is(.admin-page-section, .admin-metric-card, .admin-data-table) {
+  background-color: color-mix(in srgb, var(--card) 94%, #172b48);
+}
+
+html[data-project-design="glass"] body {
+  background-image: radial-gradient(ellipse at 8% 0%, rgb(129 140 248 / 14%), transparent 38%),
+    radial-gradient(ellipse at 95% 18%, rgb(34 211 238 / 10%), transparent 32%);
+  background-attachment: fixed;
+}
+
+html[data-project-design="glass"] #root :is(.admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table, .login-card, .chat-composer-wrap, .admin-sidebar, .admin-top-navigation) {
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+  background-color: color-mix(in srgb, var(--card) 78%, transparent);
+  backdrop-filter: blur(20px) saturate(135%);
+  box-shadow: 0 16px 42px rgb(49 46 129 / 9%);
+}
+
+html[data-project-design="minimal"] #root :is(.admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table, .login-card, .chat-composer-wrap) {
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+html[data-project-design="minimal"] #root :is(.admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table) {
+  border-radius: 0.55rem;
+}
+
+html[data-project-design="classic"] #root :is(.admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table, .login-card) {
+  box-shadow: 0 4px 14px rgb(15 23 42 / 5%);
+  backdrop-filter: none;
+}
+
+html[data-project-design="futuristic"] {
+  --scrollbar-track: rgb(5 15 30 / 68%);
+  --scrollbar-thumb: rgb(71 95 128 / 82%);
+  --scrollbar-thumb-hover: rgb(103 232 249 / 92%);
+  --scrollbar-thumb-active: #8b5cf6;
+}
+html[data-project-design="glass"] {
+  --scrollbar-track: rgb(224 231 255 / 65%);
+  --scrollbar-thumb: rgb(99 102 241 / 42%);
+  --scrollbar-thumb-hover: rgb(99 102 241 / 78%);
+  --scrollbar-thumb-active: #4f46e5;
+}
+html[data-project-design="minimal"] {
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgb(100 116 139 / 38%);
+  --scrollbar-thumb-hover: rgb(71 85 105 / 72%);
+  --scrollbar-thumb-active: #475569;
+}
+html[data-project-design="classic"] {
+  --scrollbar-track: rgb(226 232 240 / 65%);
+  --scrollbar-thumb: rgb(100 116 139 / 42%);
+  --scrollbar-thumb-hover: rgb(79 70 229 / 72%);
+  --scrollbar-thumb-active: #4f46e5;
+}
+
+html[data-project-design="futuristic"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+html[data-project-design="glass"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+html[data-project-design="minimal"] ::-webkit-scrollbar { width: 6px; height: 6px; }
+html[data-project-design="classic"] ::-webkit-scrollbar { width: 9px; height: 9px; }
+
+
+/* Shared overlays, dialogs, drawers and reusable UI primitives */
+html[data-project-design] #root [role="dialog"] {
+  border-color: var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 24px 80px rgb(2 8 23 / 24%);
+}
+html[data-project-design] #root :is(.admin-sidebar, .admin-top-navigation, .admin-modal, .admin-drawer) {
+  border-color: var(--border);
+}
+html[data-project-design] #root :is(.admin-sidebar, .admin-top-navigation) {
+  color: var(--foreground);
+}
+html[data-project-design="futuristic"] #root [role="dialog"] {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  box-shadow: 0 28px 90px rgb(2 8 23 / 52%), 0 0 32px rgb(139 92 246 / 8%);
+}
+html[data-project-design="glass"] #root [role="dialog"] {
+  background: color-mix(in srgb, var(--card) 84%, transparent);
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: 0 24px 70px rgb(49 46 129 / 14%);
+}
+html[data-project-design="minimal"] #root [role="dialog"] {
+  box-shadow: 0 8px 24px rgb(15 23 42 / 8%);
+}
+html[data-project-design] #root .admin-sidebar nav a,
+html[data-project-design] #root .admin-sidebar nav button,
+html[data-project-design] #root .admin-top-navigation a,
+html[data-project-design] #root .admin-top-navigation summary {
+  border-radius: calc(var(--radius) * 0.75);
+}
+html[data-project-design="futuristic"] #root .admin-sidebar {
+  border-color: rgb(103 232 249 / 14%);
+  background: linear-gradient(180deg, #081426 0%, #0a192c 58%, #071321 100%);
+  color: #e8f1ff;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar :is(h1, h2, h3, p, a, button) {
+  color: inherit;
+}
+html[data-project-design="glass"] #root .admin-sidebar {
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+html[data-project-design="minimal"] #root .admin-sidebar {
+  box-shadow: none;
+}
+html[data-project-design="futuristic"] #root .admin-top-navigation {
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  backdrop-filter: blur(16px);
+}
+html[data-project-design="glass"] #root .admin-top-navigation {
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  backdrop-filter: blur(22px);
+}
+html[data-project-design="futuristic"] #root .admin-data-table tbody tr:hover {
+  background: rgb(103 232 249 / 5%);
+}
+html[data-project-design="glass"] #root .admin-data-table tbody tr:hover {
+  background: rgb(99 102 241 / 5%);
+}
+html[data-project-design] #root :is(.admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table, .login-card, .chat-composer-wrap, [role="dialog"]) {
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-project-design] #root :is(button, a, input, select, textarea, .admin-page-header, .admin-page-section, .admin-metric-card, .admin-data-table, [role="dialog"]) {
+    transition: none;
+  }
+}
+
+
+/* Legacy utility normalization: older feature pages inherit the master palette too. */
+html[data-project-design] #root :is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) {
+  background-color: var(--card);
+}
+html[data-project-design] #root :is(.border-slate-100, .border-slate-200, .border-slate-300, .border-gray-100, .border-gray-200, .border-gray-300) {
+  border-color: var(--border);
+}
+html[data-project-design] #root :is(.text-slate-950, .text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800) {
+  color: var(--foreground);
+}
+html[data-project-design] #root :is(.text-slate-700, .text-slate-600, .text-slate-500, .text-gray-700, .text-gray-600, .text-gray-500) {
+  color: var(--muted-foreground);
+}
+html[data-project-design] #root :is(.bg-indigo-50, .bg-violet-50, .bg-blue-50) {
+  background-color: color-mix(in srgb, var(--primary) 9%, var(--card));
+}
+html[data-project-design] #root :is(.text-indigo-600, .text-indigo-700, .text-violet-600, .text-violet-700) {
+  color: var(--primary);
+}
+html[data-project-design] #root :is(.border-indigo-100, .border-indigo-200, .border-violet-100, .border-violet-200) {
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+}
+html[data-project-design="futuristic"] #root .admin-page-header {
+  background: radial-gradient(ellipse at 90% 0%, rgb(34 211 238 / 13%), transparent 38%), linear-gradient(120deg, #1e1b4b, #0f172a);
+  color: #ffffff;
+}
+html[data-project-design="glass"] #root .admin-page-header {
+  background: linear-gradient(120deg, #e0e7ff, #f8fafc);
+  color: #172554;
+}
+html[data-project-design="glass"] #root .admin-page-header :is(h1, p) {
+  color: #172554;
+}
+html[data-project-design="glass"] #root .admin-page-header > div > div > div {
+  color: #4338ca;
+  border-color: rgb(99 102 241 / 20%);
+  background: rgb(99 102 241 / 8%);
+}
+html[data-project-design="minimal"] #root .admin-page-header {
+  background: var(--card);
+  color: var(--foreground);
+}
+html[data-project-design="minimal"] #root .admin-page-header :is(h1, p) {
+  color: var(--foreground);
+}
+html[data-project-design="minimal"] #root .admin-page-header > div > div > div {
+  color: var(--muted-foreground);
+  border-color: var(--border);
+  background: var(--muted);
+}
+html[data-project-design="classic"] #root .admin-page-header {
+  background: linear-gradient(120deg, #eef2ff, #ffffff);
+  color: #0f172a;
+}
+html[data-project-design="classic"] #root .admin-page-header :is(h1, p) {
+  color: #0f172a;
+}
+html[data-project-design="classic"] #root .admin-page-header > div > div > div {
+  color: #4338ca;
+  border-color: #c7d2fe;
+  background: #eef2ff;
+}
+html[data-project-design="futuristic"] #root :is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) {
+  background-color: var(--card);
+}
+
+
+/* Premium sidebar refinement — navigation structure and route behavior are unchanged. */
+html[data-project-design="futuristic"] #root .admin-sidebar {
+  width: 17rem;
+  padding: 0.85rem 0.8rem 0.75rem;
+  border-right: 1px solid rgb(103 232 249 / 16%);
+  background:
+    radial-gradient(ellipse at 8% 0%, rgb(139 92 246 / 18%), transparent 34%),
+    radial-gradient(ellipse at 100% 38%, rgb(34 211 238 / 7%), transparent 35%),
+    linear-gradient(180deg, #071326 0%, #0a192d 48%, #081526 100%);
+  box-shadow: 18px 0 54px rgb(2 8 23 / 30%);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header {
+  position: relative;
+  min-height: 5.5rem;
+  height: 5.5rem;
+  margin: 0 0.15rem 1rem;
+  padding: 0 0.7rem 0.8rem;
+  border-bottom-color: rgb(148 163 184 / 15%);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header > div:first-child {
+  width: 2.8rem;
+  height: 2.8rem;
+  flex: 0 0 2.8rem;
+  border: 1px solid rgb(196 181 253 / 40%);
+  border-radius: 0.95rem;
+  background: linear-gradient(145deg, #a78bfa 0%, #6d5ce7 48%, #0891b2 100%);
+  box-shadow: 0 7px 24px rgb(99 102 241 / 30%), inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header h2 {
+  font-size: 0.9rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: #f4f7ff;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar-header p {
+  color: #8fa8c7;
+  font-size: 0.68rem;
+  letter-spacing: 0.035em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:nth-child(2) {
+  padding: 0.45rem 0.7rem 0.65rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:nth-child(2) p {
+  color: #7189a8;
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0 0.2rem 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: #294768 transparent;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav > a,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > a {
+  min-height: 2.9rem;
+  padding: 0.48rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.9rem;
+  color: #b7c7dd;
+  font-size: 0.79rem;
+  letter-spacing: 0.005em;
+  transition: transform 170ms ease, background 170ms ease, border-color 170ms ease, color 170ms ease, box-shadow 170ms ease;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav > a:hover,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button:hover,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > a:hover {
+  transform: translateX(2px);
+  border-color: rgb(103 232 249 / 18%);
+  background: linear-gradient(100deg, rgb(30 58 90 / 82%), rgb(18 42 66 / 72%));
+  color: #f4f8ff;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav a.active {
+  border-color: rgb(167 139 250 / 32%);
+  background: linear-gradient(105deg, rgb(124 92 246 / 25%), rgb(34 211 238 / 9%));
+  color: #f1eaff;
+  box-shadow: inset 3px 0 0 #a78bfa, 0 7px 22px rgb(2 8 23 / 20%);
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav a > span:first-child,
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > button > span:first-child {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  border: 1px solid rgb(148 163 184 / 12%);
+  border-radius: 0.7rem;
+  background: rgb(148 163 184 / 7%);
+  color: #9fb5d4;
+  font-size: 1rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav a.active > span:first-child {
+  border-color: rgb(167 139 250 / 30%);
+  background: rgb(139 92 246 / 18%);
+  color: #c4b5fd;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section {
+  padding: 0.12rem 0;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > button[aria-expanded="true"] {
+  border-color: rgb(103 232 249 / 12%);
+  background: rgb(24 47 73 / 70%);
+  color: #f0eaff;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] {
+  margin: 0.25rem 0 0.35rem 1.05rem;
+  padding: 0.35rem 0 0.35rem 0.75rem;
+  border-left: 1px solid rgb(103 232 249 / 22%);
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a {
+  min-height: 2.45rem;
+  padding: 0.48rem 0.7rem;
+  border-radius: 0.7rem;
+  color: #91a8c4;
+  font-size: 0.75rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a.active {
+  border-color: rgb(34 211 238 / 16%);
+  background: linear-gradient(90deg, rgb(34 211 238 / 10%), rgb(139 92 246 / 12%));
+  color: #d9f8ff;
+  box-shadow: inset 2px 0 0 #22d3ee;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar nav [aria-disabled="true"] {
+  opacity: 0.62;
+  font-size: 0.72rem;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child {
+  margin: 0 0.1rem;
+  padding: 0.85rem 0.25rem 0.25rem;
+  border-top: 1px solid rgb(148 163 184 / 14%);
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div {
+  border: 1px solid rgb(103 232 249 / 12%);
+  border-radius: 0.9rem;
+  background: linear-gradient(120deg, rgb(139 92 246 / 12%), rgb(34 211 238 / 5%));
+  padding: 0.8rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div p:first-child {
+  color: #e4eaff;
+  font-size: 0.75rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div p:last-child {
+  color: #8da5c2;
+  font-size: 0.68rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > button {
+  min-height: 2.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  color: #fda4af;
+  font-size: 0.78rem;
+}
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > button:hover {
+  border-color: rgb(251 113 133 / 20%);
+  background: rgb(159 18 57 / 14%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-project-design="futuristic"] #root .admin-sidebar nav a,
+  html[data-project-design="futuristic"] #root .admin-sidebar nav button {
+    will-change: transform;
+  }
+}
+@media (max-width: 767px) {
+  html[data-project-design="futuristic"] #root .admin-sidebar {
+    width: min(17.5rem, calc(100vw - 2.5rem));
+    box-shadow: 22px 0 70px rgb(2 8 23 / 48%);
+  }
+}
+
+
+/* Sidebar label-fit refinement: preserve complete management names without wasting width. */
+html[data-project-design="futuristic"] #root .admin-sidebar {
+  width: 17.5rem;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button {
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.85rem;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button > span:nth-child(2),
+html[data-project-design="futuristic"] #root .admin-sidebar nav > a > span:nth-child(2) {
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a {
+  align-items: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a > span {
+  min-width: 0;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] [aria-disabled="true"] {
+  align-items: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] [aria-disabled="true"] > span:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] [aria-disabled="true"] > span:last-child {
+  flex: 0 0 auto;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button > span:last-child {
+  flex: 0 0 auto;
+  margin-left: 0.15rem;
+}
+
+@media (max-width: 767px) {
+  html[data-project-design="futuristic"] #root .admin-sidebar {
+    width: min(17.5rem, calc(100vw - 2.5rem));
+  }
+}
+
+
+/* Keep the sidebar edge aligned with its configured left/right position. */
+html[data-project-design="futuristic"] #root .admin-sidebar[data-sidebar-position="right"] {
+  border-right: 0;
+  border-left: 1px solid rgb(103 232 249 / 16%);
+}
+
+
+/* Main navigation mirrors the dedicated Settings sidebar layout. */
+html[data-project-design="futuristic"] #root .admin-sidebar {
+  padding: 0.85rem 0.8rem 0.75rem;
+  border-color: var(--border);
+  background: var(--card);
+  box-shadow: 12px 0 38px rgb(2 8 23 / 18%);
+  color: var(--foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header {
+  min-height: 0;
+  height: auto;
+  margin: 0 0.15rem 1.1rem;
+  padding: 0.65rem 0.55rem 1rem;
+  border-bottom-color: var(--border);
+}
+
+html[data-project-design="futuristic"] #root .admin-brand-mark {
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header h2 {
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar-header p {
+  color: var(--muted-foreground);
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:nth-child(2) {
+  margin: 0 0.1rem 1rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:nth-child(2) p {
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav {
+  gap: 0.25rem;
+  padding: 0 0.15rem 1rem;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav > a,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > a {
+  min-height: 2.7rem;
+  border-color: transparent;
+  border-radius: 0.8rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  box-shadow: none;
+  transform: none;
+  font-size: 0.8rem;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav > a:hover,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button:hover,
+html[data-project-design="futuristic"] #root .admin-sidebar nav > section > a:hover {
+  border-color: var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  transform: none;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav a.active {
+  border-color: color-mix(in srgb, var(--primary) 20%, var(--border));
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav a > span:first-child,
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > button > span:first-child {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  color: var(--muted-foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav a.active > span:first-child {
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > button[aria-expanded="true"] {
+  border-color: var(--border);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] {
+  border-left-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a {
+  color: var(--muted-foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a.active {
+  border-color: color-mix(in srgb, var(--primary) 20%, var(--border));
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child {
+  border-top-color: var(--border);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div {
+  border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div p:first-child {
+  color: var(--foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child > div p:last-child {
+  color: var(--muted-foreground);
+}
+
+
+/* Sidebar submenu polish: align optional icons, long labels and keyboard focus. */
+html[data-project-design="futuristic"] #root .admin-sidebar .admin-submenu-label {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 0.55rem;
+  line-height: 1.35;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar .admin-submenu-label > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar .admin-submenu-icon {
+  display: inline-flex;
+  width: 1.1rem;
+  min-width: 1.1rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav a:focus-visible,
+html[data-project-design="futuristic"] #root .admin-sidebar nav button:focus-visible,
+html[data-project-design="futuristic"] #root .admin-sidebar > div:last-child button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar nav [aria-disabled="true"] > span:last-child {
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 70%, var(--card));
+  color: var(--muted-foreground);
+}
+
+html[data-project-design="futuristic"] #root .admin-sidebar[data-sidebar-position="right"] {
+  box-shadow: -12px 0 38px rgb(2 8 23 / 18%);
+}
+
+@media (max-width: 767px) {
+  html[data-project-design="futuristic"] #root .admin-sidebar nav > a,
+  html[data-project-design="futuristic"] #root .admin-sidebar nav > section > button {
+    min-height: 2.8rem;
+  }
+}
+
+
+/* Personal Performance preference: honor the account-level reduced-motion setting. */
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+
+/* Theme contrast integration — keep legacy utility-based screens readable
+   in both palettes without changing component behavior or user preferences. */
+html[data-theme="light"] {
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Headings and form controls must inherit the active semantic palette. */
+#root h1,
+#root h2,
+#root h3,
+#root h4 {
+  color: var(--foreground);
+}
+#root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+#root select,
+#root textarea {
+  color: var(--foreground);
+}
+#root input::placeholder,
+#root textarea::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+#root select option,
+#root select optgroup {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+/* Older admin pages contain fixed gray utility colors. Normalize their
+   text, surfaces and borders to the current light/dark theme tokens. */
+.admin-workspace [class~="text-gray-400"],
+.admin-workspace [class~="text-slate-400"] {
+  color: var(--muted-foreground);
+}
+.admin-workspace [class~="text-gray-300"],
+.admin-workspace [class~="text-slate-300"] {
+  color: var(--foreground);
+}
+.admin-workspace [class~="bg-white"],
+.admin-workspace [class~="bg-gray-50"],
+.admin-workspace [class~="bg-slate-50"] {
+  background-color: var(--card);
+}
+.admin-workspace [class~="bg-gray-100"],
+.admin-workspace [class~="bg-slate-100"] {
+  background-color: var(--muted);
+}
+.admin-workspace [class~="border-gray-100"],
+.admin-workspace [class~="border-gray-200"],
+.admin-workspace [class~="border-slate-100"],
+.admin-workspace [class~="border-slate-200"] {
+  border-color: var(--border);
+}
+
+/* Chat history, source labels and sidebar copy used additional gray shades
+   that were not covered by the original compatibility rules. */
+.chat-shell .text-gray-200,
+.chat-shell .text-slate-200 {
+  color: var(--foreground);
+}
+.chat-shell .text-gray-400,
+.chat-shell .text-gray-500,
+.chat-shell .text-slate-400,
+.chat-shell .text-slate-500 {
+  color: var(--muted-foreground);
+}
+.chat-shell .text-gray-300,
+.chat-shell .text-slate-300 {
+  color: var(--foreground);
+}
+.chat-shell .chat-sidebar .text-indigo-300,
+.chat-shell .chat-sidebar .text-indigo-400 {
+  color: var(--primary);
+}
+.chat-shell .chat-sidebar .text-gray-500 {
+  color: var(--muted-foreground);
+}
+.chat-shell .chat-message-assistant {
+  background: var(--chat-card, var(--card));
+  border-color: var(--chat-border, var(--border));
+  color: var(--foreground);
+}
+.chat-shell .chat-source-card {
+  background: color-mix(in srgb, var(--chat-card, var(--card)) 88%, var(--background));
+  border-color: var(--chat-border, var(--border));
+  color: var(--muted-foreground);
+}
+.chat-shell .chat-source-card .text-gray-300,
+.chat-shell .chat-source-card .text-gray-200 {
+  color: var(--foreground);
+}
+.chat-shell .chat-composer,
+.chat-shell .chat-composer-wrap,
+.chat-shell .chat-header select {
+  color: var(--foreground);
+}
+.chat-shell .chat-composer::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+/* Status text and muted labels keep readable contrast on theme surfaces. */
+#root .text-muted-foreground {
+  color: var(--muted-foreground);
+}
+#root .text-foreground {
+  color: var(--foreground);
+}

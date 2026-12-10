@@ -1,0 +1,105 @@
+import { lazy } from "react";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { AdminLayout } from "../features/admin-shell/layout";
+import ProtectedRoute from "./ProtectedRoute";
+import MasterAdminRoute from "./MasterAdminRoute";
+
+const Login = lazy(() => import("../features/auth"));
+const ChatPage = lazy(() => import("../features/chat"));
+const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
+const UsersPage = lazy(() => import("../features/users"));
+const WorkspacesPage = lazy(() => import("../features/workspaces"));
+const HumanActivityManagementPage = lazy(() => import("../features/human-activity"));
+const CollectionCategoriesPage = lazy(() => import("../features/human-activity/pages/CollectionCategoriesPage"));
+const ClassificationManagementPage = lazy(() => import("../features/human-activity/pages/ClassificationManagementPage"));
+const TaskAIAutonomySettingsPage = lazy(() => import("../features/human-activity/pages/TaskAIAutonomySettingsPage"));
+const ProviderSetupsPage = lazy(() => import("../features/provider-setups/pages/ProviderSetupsPage"));
+const AIProfilesPage = lazy(() => import("../features/ai-profiles"));
+const ApprovalsPage = lazy(() => import("../features/approvals"));
+const RolesPermissionsPage = lazy(() => import("../features/roles-permissions"));
+const AdminSecurityPage = lazy(() => import("../features/security"));
+const EncryptionManagerPage = lazy(() => import("../features/security/pages/EncryptionManagerPage"));
+const RedisManagerPage = lazy(() => import("../features/security/pages/RedisManagerPage"));
+const SystemOperationsPage = lazy(() => import("../features/system-operations"));
+const AIOperationsPage = lazy(() => import("../features/ai-operations"));
+const AIEvaluationPage = lazy(() => import("../features/evaluation"));
+const KnowledgeManagementPage = lazy(() => import("../features/knowledge"));
+const DiagnosticsPage = lazy(() => import("../features/diagnostics"));
+const PageManagementPage = lazy(() => import("../features/page-management"));
+const AdminDesignSystemPage = lazy(() => import("../features/design-system"));
+const AdminSettingsPage = lazy(() => import("../features/admin-settings"));
+const SettingsLayout = lazy(() => import("../features/admin-settings/components/SettingsLayout"));
+const FeatureManagementPage = lazy(() => import("../features/feature-catalogue"));
+const RequestsPage = lazy(() => import("../features/requests"));
+const AuditLogsPage = lazy(() => import("../features/audit-logs"));
+const UserSettingsPage = lazy(() => import("../features/user-settings/pages/UserSettingsPage"));
+const ManagementUtilitiesPage = lazy(() => import("../features/management-utilities/pages/ManagementUtilitiesPage"));
+const ProviderManagementPage = lazy(() => import("../features/provider-management/pages/ProviderManagementPage"));
+const DatabaseManagementPage = lazy(() => import("../features/database-management/pages/DatabaseManagementPage"));
+
+function AdminAccessRoute() {
+  return (
+    <ProtectedRoute>
+      <MasterAdminRoute>
+        <Outlet />
+      </MasterAdminRoute>
+    </ProtectedRoute>
+  );
+}
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/chat" element={<ChatPage />} />
+      <Route path="/settings" element={<ProtectedRoute><UserSettingsPage /></ProtectedRoute>} />
+      <Route path="/settings/ai-autonomy" element={<ProtectedRoute><TaskAIAutonomySettingsPage /></ProtectedRoute>} />
+      <Route path="/providers" element={<Navigate to="/admin/provider-management/providers" replace />} />
+
+      <Route path="/admin" element={<AdminAccessRoute />}>
+        <Route element={<SettingsLayout />}>
+          <Route path="settings" element={<AdminSettingsPage />} />
+        </Route>
+        <Route element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="users" element={<UsersPage />} />
+          <Route path="workspaces" element={<WorkspacesPage />} />
+          <Route path="human-activity" element={<HumanActivityManagementPage />} />
+          <Route path="human-activity/classifications" element={<ClassificationManagementPage />} />
+          <Route path="human-activity/collections/:collectionId" element={<CollectionCategoriesPage />} />
+          <Route path="human-activity/ai-autonomy" element={<TaskAIAutonomySettingsPage />} />
+          <Route path="provider-management" element={<ProviderManagementPage />} />
+          <Route path="provider-management/:moduleId" element={<ProviderManagementPage />} />
+          <Route path="ai-providers" element={<Navigate to="/admin/provider-management/providers" replace />} />
+          <Route path="provider-setups" element={<ProviderSetupsPage />} />
+          <Route path="databases" element={<DatabaseManagementPage />} />
+          <Route path="databases/inventory" element={<DatabaseManagementPage />} />
+          <Route path="databases/storage" element={<DatabaseManagementPage />} />
+          <Route path="databases/performance" element={<DatabaseManagementPage />} />
+          <Route path="databases/migration" element={<DatabaseManagementPage />} />
+          <Route path="databases/migration-history" element={<DatabaseManagementPage />} />
+          <Route path="ai-profiles" element={<AIProfilesPage />} />
+          <Route path="approvals" element={<ApprovalsPage />} />
+          <Route path="roles" element={<RolesPermissionsPage />} />
+          <Route path="security" element={<AdminSecurityPage />} />
+          <Route path="security/encryption" element={<EncryptionManagerPage />} />
+          <Route path="security/redis" element={<RedisManagerPage />} />
+          <Route path="system-operations" element={<SystemOperationsPage />} />
+          <Route path="ai-operations" element={<AIOperationsPage />} />
+          <Route path="management-utilities" element={<ManagementUtilitiesPage />} />
+          <Route path="ai-evaluation" element={<AIEvaluationPage />} />
+          <Route path="knowledge" element={<KnowledgeManagementPage />} />
+          <Route path="diagnostics" element={<DiagnosticsPage />} />
+          <Route path="page-management" element={<PageManagementPage />} />
+          <Route path="design-system" element={<AdminDesignSystemPage />} />
+          <Route path="features" element={<FeatureManagementPage />} />
+          <Route path="requests" element={<RequestsPage />} />
+          <Route path="audit-logs" element={<AuditLogsPage />} />
+        </Route>
+      </Route>
+
+      <Route path="/" element={<Navigate to="/admin" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

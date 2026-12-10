@@ -1,0 +1,6 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import express from "express";
+import {createModuleRegistry} from "../../src/app/moduleRegistry.js";
+test("registers only catalogued feature routers once",()=>{const r=express.Router(),registry=createModuleRegistry({catalog:[{id:"identity"}]});registry.register("identity",r);assert.equal(registry.has("identity"),true);assert.equal(registry.get("identity"),r);assert.deepEqual(registry.list(),["identity"]);assert.throws(()=>registry.register("identity",r),/already registered/);assert.throws(()=>registry.register("not-in-catalog",r),/not declared/);});
+test("mounts feature routers under the API prefix and feature id",async()=>{const registry=createModuleRegistry({catalog:[{id:"identity"}]}),feature=express.Router();feature.get("/ping",(_req,res)=>res.json({feature:"identity"}));registry.register("identity",feature);const app=express(),api=express.Router();registry.mount(api,{basePath:"/v1"});app.use("/api",api);const server=app.listen(0);try{const address=server.address(),response=await fetch(`http://127.0.0.1:${address.port}/api/v1/identity/ping`);assert.equal(response.status,200);assert.deepEqual(await response.json(),{feature:"identity"});}finally{await new Promise(resolve=>server.close(resolve));}});

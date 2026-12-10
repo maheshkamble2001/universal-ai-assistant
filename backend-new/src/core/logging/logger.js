@@ -1,0 +1,2 @@
+const LEVELS=Object.freeze({debug:10,info:20,warn:30,error:40});
+export function createLogger({level="info"}={}) { const threshold=LEVELS[level]??LEVELS.info; const write=(name,message,context={})=>{if((LEVELS[name]??100)<threshold)return; const record={timestamp:new Date().toISOString(),level:name,message,...context}; const method=name==="debug"?"log":name; console[method]?.(JSON.stringify(record));}; return Object.freeze({debug:(m,c)=>write("debug",m,c),info:(m,c)=>write("info",m,c),warn:(m,c)=>write("warn",m,c),error:(m,c)=>write("error",m,c)}); }

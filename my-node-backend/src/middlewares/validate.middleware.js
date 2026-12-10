@@ -1,0 +1,1 @@
+import {ApiError} from "../utils/ApiError.js";export function validate(schema){return(req,res,next)=>{const r=schema.safeParse({body:req.body,params:req.params,query:req.query});if(!r.success)return next(new ApiError(400,"Request validation failed.",r.error.flatten()));req.body=r.data.body??req.body;next();};}

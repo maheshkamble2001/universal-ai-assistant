@@ -1,0 +1,772 @@
+import { useCallback, useEffect, useState } from "react";
+import AdminPageContainer from "../../../components/common/AdminPageContainer";
+import PageHeader from "../../../components/common/PageHeader";
+import Notice from "../components/Notice";
+import { KnowledgeLibraryAndDetails } from "../../knowledge-library";
+import { KnowledgeSourceForm } from "../../knowledge-sources";
+import { PublishedKnowledgeSearch } from "../../knowledge-search";
+import { AnswerGroundingReview } from "../../answer-grounding";
+import { GroundingAuditHistory } from "../../grounding-audit";
+import { AdminNotifications } from "../../notifications";
+import { SelectedGroundingReport, ScheduledGroundingReports } from "../../grounding-reports";
+
+import { RetrievalEvaluation } from "../../retrieval-evaluation";
+import { apiRequest } from "../../../lib/apiClient";
+import { API_BASE_URL } from "../../../config/api.js";
+import { extractDocxText } from "../../../utils/docxTextExtractor";
+import { extractPdfText } from "../../../utils/pdfTextExtractor";
+import { extractHtmlText } from "../../../utils/htmlTextExtractor";
+import { extractMarkdownText } from "../../../utils/markdownTextExtractor";
+
+const emptyForm = { title: "", sourceType: "MANUAL_TEXT", sourceUrl: "", sourceName: "", content: "" };
+const statuses = ["ALL", "DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "ARCHIVED"];
+
+export default function KnowledgeManagementPage() {
+  const [documents, setDocuments] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [filter, setFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [reviewNote, setReviewNote] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [retrievalCases, setRetrievalCases] = useState(JSON.stringify([{ query: "How do I protect knowledge data?", relevantDocumentIds: [1] }], null, 2));
+  const [retrievalK, setRetrievalK] = useState("5");
+  const [retrievalEvaluation, setRetrievalEvaluation] = useState(null);
+  const [evaluatingRetrieval, setEvaluatingRetrieval] = useState(false);
+  const [groundingQuery, setGroundingQuery] = useState("");
+  const [groundingAnswer, setGroundingAnswer] = useState("");
+  const [groundingResult, setGroundingResult] = useState(null);
+  const [groundingDecisionNotes, setGroundingDecisionNotes] = useState({});
+  const [groundingDecisionStatus, setGroundingDecisionStatus] = useState({});
+  const [groundingRevisionChoices, setGroundingRevisionChoices] = useState({});
+  const [savingGroundingDecision, setSavingGroundingDecision] = useState(false);
+  const [evaluatingGrounding, setEvaluatingGrounding] = useState(false);
+  const [groundingAuditHistory, setGroundingAuditHistory] = useState([]);
+  const [groundingLatestDecisions, setGroundingLatestDecisions] = useState([]);
+  const [groundingServerSummary, setGroundingServerSummary] = useState(null);
+  const [groundingAuditPagination, setGroundingAuditPagination] = useState(null);
+  const [loadingGroundingAudit, setLoadingGroundingAudit] = useState(false);
+  const [exportingGroundingHistory, setExportingGroundingHistory] = useState(false);
+  const [groundingReportSchedules, setGroundingReportSchedules] = useState([]);
+  const [adminNotifications, setAdminNotifications] = useState([]);
+  const [notificationDeliveryHealth, setNotificationDeliveryHealth] = useState({ counts: { pending: 0, delivered: 0, failed: 0 }, failedItems: [] });
+  const [retryingNotifications, setRetryingNotifications] = useState(false);
+  const [notificationPreferences, setNotificationPreferences] = useState([]);
+  const [savingNotificationPreference, setSavingNotificationPreference] = useState(false);
+  const [notificationFilter, setNotificationFilter] = useState("all");
+  const [notificationPage, setNotificationPage] = useState(1);
+  const [notificationPagination, setNotificationPagination] = useState({ total: 0, unreadCount: 0, page: 1, pageSize: 10, totalPages: 1 });
+  const [selectedGroundingReport, setSelectedGroundingReport] = useState(null);
+  const [loadingSelectedReport, setLoadingSelectedReport] = useState(false);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [groundingReportRuns, setGroundingReportRuns] = useState({});
+  const [loadingReportSchedules, setLoadingReportSchedules] = useState(false);
+  const [reportScheduleForm, setReportScheduleForm] = useState({ name: "Weekly grounding review", frequency: "WEEKLY", runAtUtc: "09:00", dayOfWeek: "1", dayOfMonth: "1", notifyInApp: true });
+  const [groundingExportPreview, setGroundingExportPreview] = useState(null);
+  const [loadingGroundingPreview, setLoadingGroundingPreview] = useState(false);
+  const [groundingExportFilters, setGroundingExportFilters] = useState({ startDate: "", endDate: "", evaluationAuditId: "", decisionType: "ALL" });
+  const [groundingAuditTypeFilter, setGroundingAuditTypeFilter] = useState("ALL");
+  const [groundingAuditSearch, setGroundingAuditSearch] = useState("");
+  const [notice, setNotice] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [importingUrl, setImportingUrl] = useState(false);
+  const [importingFile, setImportingFile] = useState(false);
+  const [fileImportProgress, setFileImportProgress] = useState(null);
+  const [pdfOcrLanguages, setPdfOcrLanguages] = useState("eng");
+
+  const loadDocuments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const query = new URLSearchParams({ page: "1", limit: "100" });
+      if (filter !== "ALL") query.set("status", filter);
+      if (search.trim()) query.set("search", search.trim());
+      const result = await apiRequest(`/admin/knowledge/documents?${query}`);
+      setDocuments(result.data || []);
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setLoading(false); }
+  }, [filter, search]);
+
+  const loadDocument = useCallback(async (id) => {
+    if (!id) { setSelected(null); return; }
+    try {
+      const result = await apiRequest(`/admin/knowledge/documents/${id}`);
+      setSelected(result.data);
+      setForm({ title: result.data.title, sourceType: result.data.sourceType, sourceUrl: result.data.sourceUrl || "", sourceName: result.data.sourceName || "", content: result.data.content || "" });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }, []);
+
+  useEffect(() => { loadDocuments(); }, [loadDocuments]);
+  useEffect(() => {
+    let isActive = true;
+    const refreshNotifications = async () => {
+      try {
+        const params = new URLSearchParams({ status: notificationFilter, page: String(notificationPage), pageSize: "10" });
+        const result = await apiRequest("/admin/notifications?" + params.toString());
+        const healthResult = await apiRequest("/admin/notifications/delivery-health");
+        const preferencesResult = await apiRequest("/admin/notifications/preferences");
+        if (isActive) setNotificationPreferences(Array.isArray(preferencesResult.data) ? preferencesResult.data : []);
+        if (isActive) setNotificationDeliveryHealth(healthResult.data || { counts: { pending: 0, delivered: 0, failed: 0 }, failedItems: [] });
+        if (isActive) {
+          const data = result.data || {};
+          setAdminNotifications(Array.isArray(data.items) ? data.items : []);
+          setNotificationPagination({ total: Number(data.total || 0), unreadCount: Number(data.unreadCount || 0),
+            page: Number(data.page || notificationPage), pageSize: Number(data.pageSize || 10), totalPages: Number(data.totalPages || 1) });
+        }
+      } catch {
+        // Background refresh is intentionally quiet; manual refresh reports errors.
+      }
+    };
+    refreshNotifications();
+    const intervalId = window.setInterval(refreshNotifications, 30000);
+    return () => {
+      isActive = false;
+      window.clearInterval(intervalId);
+    };
+  }, [notificationFilter, notificationPage]);
+
+  async function createDocument(event) {
+    event.preventDefault(); setSaving(true); setNotice(null);
+    try {
+      const body = { ...form, sourceUrl: form.sourceType === "URL_REFERENCE" ? form.sourceUrl : null, sourceName: form.sourceName || null };
+      const result = await apiRequest("/admin/knowledge/documents", { method: "POST", body });
+      setCreating(false); setForm(emptyForm);
+      await loadDocuments(); await loadDocument(result.data.id);
+      setNotice({ type: "success", message: "Knowledge draft created. It is not searchable until reviewed and published." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setSaving(false); }
+  }
+
+  async function saveDraft(event) {
+    event.preventDefault(); if (!selected) return;
+    setSaving(true); setNotice(null);
+    try {
+      const body = { ...form, sourceUrl: form.sourceType === "URL_REFERENCE" ? form.sourceUrl : null, sourceName: form.sourceName || null };
+      await apiRequest(`/admin/knowledge/documents/${selected.id}`, { method: "PATCH", body });
+      await loadDocuments(); await loadDocument(selected.id);
+      setNotice({ type: "success", message: "Draft saved as a new immutable version when content changed." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setSaving(false); }
+  }
+
+  async function action(path, body, successMessage) {
+    if (!selected) return;
+    setSaving(true); setNotice(null);
+    try {
+      await apiRequest(`/admin/knowledge/documents/${selected.id}/${path}`, { method: "POST", body });
+      await loadDocuments(); await loadDocument(selected.id);
+      setNotice({ type: "success", message: successMessage });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setSaving(false); }
+  }
+
+  async function runSearch(event) {
+    event.preventDefault();
+    try {
+      const query = new URLSearchParams({ q: searchQuery, limit: "20" });
+      const result = await apiRequest(`/admin/knowledge/search?${query}`);
+      setSearchResults(result.data || []);
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function runRetrievalEvaluation(event) {
+    event.preventDefault();
+    setNotice(null);
+    setRetrievalEvaluation(null);
+    let cases;
+    try {
+      cases = JSON.parse(retrievalCases);
+      if (!Array.isArray(cases)) throw new Error("The evaluation input must be a JSON array.");
+    } catch (error) {
+      setNotice({ type: "error", message: error.message || "Enter valid JSON evaluation cases." });
+      return;
+    }
+    if (!window.confirm("Run retrieval evaluation? If semantic embeddings are enabled, the queries will be sent to the configured embedding provider. Continue?")) return;
+    setEvaluatingRetrieval(true);
+    try {
+      const result = await apiRequest("/admin/knowledge/retrieval/evaluate", {
+        method: "POST",
+        body: { cases, k: Number(retrievalK), confirmExternalEmbedding: true },
+      });
+      setRetrievalEvaluation(result.data);
+      setNotice({ type: "success", message: "Published knowledge retrieval evaluation completed." });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setEvaluatingRetrieval(false);
+    }
+  }
+
+  async function runAnswerGroundingEvaluation(event) {
+    event.preventDefault();
+    setNotice(null);
+    setGroundingResult(null);
+    setEvaluatingGrounding(true);
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/evaluate", {
+        method: "POST",
+        body: { query: groundingQuery, answer: groundingAnswer },
+      });
+      setGroundingResult(result.data);
+      setGroundingDecisionNotes({});
+      setGroundingDecisionStatus({});
+      setGroundingRevisionChoices({});
+      setNotice({ type: "success", message: "Grounding heuristic completed. Review flagged sentences manually." });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setEvaluatingGrounding(false);
+    }
+  }
+
+  async function recordGroundingDecision(sentenceNumber, decision) {
+    if (!groundingResult?.evaluationAuditId) {
+      setNotice({ type: "error", message: "This evaluation has no audit reference. Run the evaluation again before recording a decision." });
+      return;
+    }
+    setSavingGroundingDecision(true);
+    setNotice(null);
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/decisions", {
+        method: "POST",
+        body: {
+          evaluationAuditId: groundingResult.evaluationAuditId,
+          sentenceNumber,
+          decision,
+          note: groundingDecisionNotes[sentenceNumber] || "",
+        },
+      });
+      setGroundingDecisionStatus((current) => ({ ...current, [sentenceNumber]: { decision, auditId: result.data?.decisionAuditId } }));
+      setNotice({ type: "success", message: "Sentence " + sentenceNumber + ": " + decision.replaceAll("_", " ") + " decision recorded." });
+      await loadGroundingAuditHistory(1);
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setSavingGroundingDecision(false);
+    }
+  }
+
+  async function reviseGroundingDecision(sentenceNumber, decision) {
+    const current = groundingDecisionStatus[sentenceNumber];
+    if (!groundingResult?.evaluationAuditId || !current?.auditId) {
+      setNotice({ type: "error", message: "The current decision reference is unavailable. Refresh the evaluation before revising." });
+      return;
+    }
+    setSavingGroundingDecision(true);
+    setNotice(null);
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/decisions/revise", {
+        method: "POST",
+        body: {
+          evaluationAuditId: groundingResult.evaluationAuditId,
+          sentenceNumber,
+          previousDecisionAuditId: current.auditId,
+          decision,
+          note: groundingDecisionNotes[sentenceNumber] || "",
+        },
+      });
+      setGroundingDecisionStatus((items) => ({ ...items, [sentenceNumber]: { decision, auditId: result.data?.revisionAuditId } }));
+      setNotice({ type: "success", message: "Sentence " + sentenceNumber + " decision revised. Previous audit history is preserved." });
+      await loadGroundingAuditHistory(1);
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setSavingGroundingDecision(false);
+    }
+  }
+
+  async function loadAdminNotifications(filter = notificationFilter, page = notificationPage) {
+    setLoadingNotifications(true);
+    try {
+      const params = new URLSearchParams({ status: filter, page: String(page), pageSize: "10" });
+      const result = await apiRequest("/admin/notifications?" + params.toString());
+      const data = result.data || {};
+      setAdminNotifications(Array.isArray(data.items) ? data.items : []);
+      setNotificationPagination({ total: Number(data.total || 0), unreadCount: Number(data.unreadCount || 0),
+        page: Number(data.page || page), pageSize: Number(data.pageSize || 10), totalPages: Number(data.totalPages || 1) });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setLoadingNotifications(false); }
+  }
+
+  function changeNotificationFilter(filter) {
+    setNotificationFilter(filter);
+    setNotificationPage(1);
+    loadAdminNotifications(filter, 1);
+  }
+
+  function changeNotificationPage(page) {
+    const nextPage = Math.max(1, Math.min(notificationPagination.totalPages, page));
+    setNotificationPage(nextPage);
+    loadAdminNotifications(notificationFilter, nextPage);
+  }
+
+  async function openGroundingReport(scheduleId, reportRunId) {
+    setLoadingSelectedReport(true);
+    setSelectedGroundingReport(null);
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/reports/schedules/" + scheduleId + "/runs/" + reportRunId);
+      if (!result.data) throw new Error("Report details were not returned.");
+      const matchingNotification = adminNotifications.find((item) =>
+        item.metadata?.scheduleId === scheduleId && item.metadata?.reportRunId === reportRunId && !item.isRead);
+      if (matchingNotification) {
+        await apiRequest("/admin/notifications/" + matchingNotification.id + "/read", { method: "PATCH" });
+      }
+      setSelectedGroundingReport(result.data);
+      if (matchingNotification) await loadAdminNotifications();
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setLoadingSelectedReport(false); }
+  }
+
+  async function saveNotificationPreference(notificationType, enabled, mutedUntil = null) {
+    setSavingNotificationPreference(true);
+    try {
+      const result = await apiRequest("/admin/notifications/preferences/" + encodeURIComponent(notificationType), {
+        method: "PATCH",
+        body: { enabled, mutedUntil },
+      });
+      setNotificationPreferences(Array.isArray(result.data) ? result.data : []);
+      setNotice({ type: "success", message: "Notification preference saved." });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setSavingNotificationPreference(false);
+    }
+  }
+
+  async function retryFailedNotificationDeliveries() {
+    setRetryingNotifications(true);
+    try {
+      const result = await apiRequest("/admin/notifications/retry-failed", { method: "POST" });
+      setNotice({ type: "success", message: (result.data?.queued || 0) + " failed notification(s) queued for retry." });
+      const health = await apiRequest("/admin/notifications/delivery-health");
+      setNotificationDeliveryHealth(health.data || { counts: { pending: 0, delivered: 0, failed: 0 }, failedItems: [] });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setRetryingNotifications(false); }
+  }
+
+  async function markAllAdminNotificationsRead() {
+    try {
+      await apiRequest("/admin/notifications/read-all", { method: "PATCH" });
+      await loadAdminNotifications();
+      setNotice({ type: "success", message: "All unread notifications marked as read." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function clearReadAdminNotifications() {
+    if (!window.confirm("Permanently delete all read notifications? This cannot be undone.")) return;
+    try {
+      const result = await apiRequest("/admin/notifications/read", { method: "DELETE" });
+      setNotificationPage(1);
+      await loadAdminNotifications(notificationFilter, 1);
+      setNotice({ type: "success", message: (result.data?.deleted || 0) + " read notification(s) cleared." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function markAdminNotificationRead(notificationId) {
+    try {
+      await apiRequest("/admin/notifications/" + notificationId + "/read", { method: "PATCH" });
+      await loadAdminNotifications();
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function toggleReportNotifications(schedule) {
+    try {
+      await apiRequest("/admin/knowledge/answer-grounding/reports/schedules/" + schedule.id + "/notifications", { method: "PATCH", body: { enabled: !schedule.notifyInApp } });
+      await loadGroundingReportSchedules();
+      setNotice({ type: "success", message: "Notification preference updated." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function loadGroundingReportSchedules() {
+    setLoadingReportSchedules(true);
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/reports/schedules");
+      setGroundingReportSchedules(Array.isArray(result.data) ? result.data : []);
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setLoadingReportSchedules(false); }
+  }
+
+  async function createGroundingReportSchedule(event) {
+    event.preventDefault();
+    setLoadingReportSchedules(true);
+    try {
+      const body = { name: reportScheduleForm.name, frequency: reportScheduleForm.frequency, runAtUtc: reportScheduleForm.runAtUtc, notifyInApp: reportScheduleForm.notifyInApp !== false };
+      if (body.frequency === "WEEKLY") body.dayOfWeek = Number(reportScheduleForm.dayOfWeek);
+      if (body.frequency === "MONTHLY") body.dayOfMonth = Number(reportScheduleForm.dayOfMonth);
+      await apiRequest("/admin/knowledge/answer-grounding/reports/schedules", { method: "POST", body });
+      await loadGroundingReportSchedules();
+      setNotice({ type: "success", message: "Scheduled grounding report created. Times use UTC." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+    finally { setLoadingReportSchedules(false); }
+  }
+
+  async function toggleGroundingReportSchedule(schedule) {
+    try {
+      await apiRequest("/admin/knowledge/answer-grounding/reports/schedules/" + schedule.id + "/status", { method: "PATCH", body: { enabled: !schedule.isEnabled } });
+      await loadGroundingReportSchedules();
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function exportGroundingReport(scheduleId, runId, format) {
+    if (!["csv", "json"].includes(format)) return;
+    try {
+      const token = sessionStorage.getItem("accessToken");
+      if (!token) throw new Error("Please log in to continue.");
+      const endpoint = API_BASE_URL + "/admin/knowledge/answer-grounding/reports/schedules/" + scheduleId + "/runs/" + runId + "/export?format=" + format;
+      const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) {
+        const contentType = response.headers.get("content-type") || "";
+        const errorBody = contentType.includes("application/json") ? await response.json() : null;
+        throw new Error(errorBody?.message || `Report export failed (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") || "";
+      const filenameMatch = disposition.match(/filename="([^"]+)"/i);
+      const filename = filenameMatch?.[1] || ("grounding-report-" + scheduleId + "-" + runId + "." + format);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+      setNotice({ type: "success", message: "Scheduled report " + format.toUpperCase() + " downloaded." });
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function loadGroundingReportRuns(scheduleId) {
+    try {
+      const result = await apiRequest("/admin/knowledge/answer-grounding/reports/schedules/" + scheduleId + "/runs");
+      setGroundingReportRuns((current) => ({ ...current, [scheduleId]: Array.isArray(result.data) ? result.data : [] }));
+    } catch (error) { setNotice({ type: "error", message: error.message }); }
+  }
+
+  async function loadGroundingAuditHistory(page = 1) {
+    setLoadingGroundingAudit(true);
+    setNotice(null);
+    try {
+      const query = new URLSearchParams({ page: String(page), limit: "20" });
+      const result = await apiRequest(`/admin/knowledge/answer-grounding/history?${query}`);
+      const entries = Array.isArray(result.data?.events) ? result.data.events : [];
+      setGroundingAuditHistory(entries);
+      setGroundingLatestDecisions(Array.isArray(result.data?.latestDecisions) ? result.data.latestDecisions : []);
+      setGroundingServerSummary(result.data?.summary || null);
+      setGroundingAuditPagination(result.pagination || null);
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setLoadingGroundingAudit(false);
+    }
+  }
+
+  async function loadGroundingExportPreview() {
+    setLoadingGroundingPreview(true);
+    setGroundingExportPreview(null);
+    setNotice(null);
+    try {
+      const token = sessionStorage.getItem("accessToken");
+      if (!token) throw new Error("Please log in to continue.");
+      const params = new URLSearchParams();
+      if (groundingExportFilters.startDate) params.set("startDate", groundingExportFilters.startDate);
+      if (groundingExportFilters.endDate) params.set("endDate", groundingExportFilters.endDate);
+      if (groundingExportFilters.evaluationAuditId) params.set("evaluationAuditId", groundingExportFilters.evaluationAuditId);
+      if (groundingExportFilters.decisionType !== "ALL") params.set("decisionType", groundingExportFilters.decisionType);
+      const endpoint = API_BASE_URL + "/admin/knowledge/answer-grounding/history/export/preview?" + params.toString();
+      const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.message || `Preview failed (${response.status}).`);
+      setGroundingExportPreview(result.data || null);
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setLoadingGroundingPreview(false);
+    }
+  }
+
+  async function exportGroundingHistory(format) {
+    if (!["json", "csv"].includes(format)) return;
+    setExportingGroundingHistory(true);
+    setNotice(null);
+    try {
+      const token = sessionStorage.getItem("accessToken");
+      if (!token) throw new Error("Please log in to continue.");
+      const params = new URLSearchParams({ format });
+      if (groundingExportFilters.startDate) params.set("startDate", groundingExportFilters.startDate);
+      if (groundingExportFilters.endDate) params.set("endDate", groundingExportFilters.endDate);
+      if (groundingExportFilters.evaluationAuditId) params.set("evaluationAuditId", groundingExportFilters.evaluationAuditId);
+      if (groundingExportFilters.decisionType !== "ALL") params.set("decisionType", groundingExportFilters.decisionType);
+      const endpoint = API_BASE_URL + "/admin/knowledge/answer-grounding/history/export?" + params.toString();
+      const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) {
+        const contentType = response.headers.get("content-type") || "";
+        const errorBody = contentType.includes("application/json") ? await response.json() : null;
+        throw new Error(errorBody?.message || `Export failed (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") || "";
+      const filenameMatch = disposition.match(/filename="([^"]+)"/i);
+      const filename = filenameMatch?.[1] || ("grounding-review." + format);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+      setNotice({ type: "success", message: "Grounding review " + format.toUpperCase() + " export downloaded." });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setExportingGroundingHistory(false);
+    }
+  }
+  async function importUrlSource() {
+    const url = form.sourceUrl.trim();
+    if (!url) {
+      setNotice({ type: "error", message: "Enter a website URL before importing." });
+      return;
+    }
+    setImportingUrl(true);
+    setNotice(null);
+    try {
+      const result = await apiRequest("/admin/knowledge/import-url", {
+        method: "POST",
+        body: { url },
+      });
+      setForm((current) => ({
+        ...current,
+        title: current.title.trim() ? current.title : result.data.title || result.data.sourceName,
+        sourceType: "URL_REFERENCE",
+        sourceUrl: result.data.sourceUrl,
+        sourceName: result.data.sourceName,
+        content: result.data.content,
+      }));
+      setNotice({
+        type: "success",
+        message: "Website content extracted. Review the title and text, then save it as a draft. Nothing has been published.",
+      });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setImportingUrl(false);
+    }
+  }
+
+  async function importTextFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setNotice(null);
+    setImportingFile(true);
+    setFileImportProgress(null);
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    if (!["txt", "docx", "pdf", "html", "htm", "md", "markdown"].includes(extension)) {
+      setNotice({ type: "error", message: "Supported formats are UTF-8 .txt, .docx, text-based .pdf, .html/.htm and .md/.markdown files." });
+      event.target.value = "";
+      setImportingFile(false);
+      return;
+    }
+    const maxSize = extension === "txt" ? 45 * 1024 : extension === "docx" || extension === "html" || extension === "htm" || extension === "md" || extension === "markdown" ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+    if (file.size < 1 || file.size > maxSize) {
+      setNotice({ type: "error", message: extension === "txt" ? "Text file must be between 1 byte and 45 KB." : extension === "docx" ? "DOCX file must be between 1 byte and 5 MB." : extension === "html" || extension === "htm" ? "HTML file must be between 1 byte and 5 MB." : extension === "md" || extension === "markdown" ? "Markdown file must be between 1 byte and 5 MB." : "PDF file must be between 1 byte and 10 MB." });
+      event.target.value = "";
+      setImportingFile(false);
+      return;
+    }
+    try {
+      const content = extension === "docx"
+        ? await extractDocxText(file)
+        : extension === "pdf"
+          ? await extractPdfText(file, { onProgress: setFileImportProgress, ocrLanguages: pdfOcrLanguages })
+          : extension === "html" || extension === "htm"
+            ? await extractHtmlText(file)
+            : extension === "md" || extension === "markdown"
+              ? await extractMarkdownText(file)
+              : new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+      if (!content.trim() || content.includes("\u0000")) throw new Error("File is empty or contains binary data.");
+      if (new TextEncoder().encode(content).byteLength > 45 * 1024) {
+        throw new Error("Extracted text exceeds the current 45 KB API payload limit. Split the document into smaller parts.");
+      }
+      setForm((current) => ({
+        ...current,
+        title: current.title.trim() ? current.title : file.name.replace(/\.(txt|docx|pdf|html|htm|md|markdown)$/i, "").slice(0, 160),
+        sourceType: "MANUAL_TEXT",
+        sourceUrl: "",
+        sourceName: file.name,
+        content,
+      }));
+      setNotice({ type: "success", message: `${extension.toUpperCase()} text extracted. Review the content, then save it as a draft.` });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message || "Unable to decode this file as UTF-8 text." });
+    }
+    event.target.value = "";
+    setImportingFile(false);
+    setFileImportProgress(null);
+  }
+
+  const canEdit = selected && ["DRAFT", "REJECTED"].includes(selected.status);
+  const filteredGroundingAuditHistory = groundingAuditHistory.filter((item) => {
+    const matchesType = groundingAuditTypeFilter === "ALL" ||
+      (groundingAuditTypeFilter === "EVALUATIONS" && item.action === "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED") ||
+      (groundingAuditTypeFilter === "DECISIONS" && item.action !== "KNOWLEDGE_ANSWER_GROUNDING_EVALUATED");
+    const searchText = [
+      item.id,
+      item.actor_user_id,
+      item.outcome,
+      item.action,
+      item.metadata?.decision,
+      item.metadata?.sentenceNumber,
+      item.metadata?.note,
+    ].filter(Boolean).join(" ").toLowerCase();
+    return matchesType && searchText.includes(groundingAuditSearch.trim().toLowerCase());
+  });
+  const groundingAuditSummary = groundingServerSummary || { evaluations: 0, decisionSentences: 0, approved: 0, flagged: 0, corrections: 0 };
+  const unreadNotificationCount = notificationPagination.unreadCount;
+
+
+  return (
+    <AdminPageContainer>
+      <PageHeader title="Knowledge Management" description="Ingest, version, review and publish trusted knowledge sources under Master Admin control." actions={<button type="button" onClick={() => { setCreating((value) => !value); setSelected(null); setForm(emptyForm); }} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">{creating ? "Close form" : "Add knowledge"}</button>} />
+      <Notice notice={notice} />
+      <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300">
+        <strong>Controlled ingestion:</strong> Website imports are fetched with public-network, redirect, timeout and size restrictions. Imported text remains a draft until Master Admin review, approval and explicit publication. No automatic AI activation is performed.
+      </div>
+
+      <KnowledgeSourceForm
+        creating={creating}
+        form={form}
+        setForm={setForm}
+        createDocument={createDocument}
+        importingFile={importingFile}
+        saving={saving}
+        importTextFile={importTextFile}
+        pdfOcrLanguages={pdfOcrLanguages}
+        setPdfOcrLanguages={setPdfOcrLanguages}
+        fileImportProgress={fileImportProgress}
+        importingUrl={importingUrl}
+        importUrlSource={importUrlSource}
+      />
+
+      <KnowledgeLibraryAndDetails
+        search={search}
+        setSearch={setSearch}
+        filter={filter}
+        setFilter={setFilter}
+        statuses={statuses}
+        loading={loading}
+        documents={documents}
+        selected={selected}
+        setCreating={setCreating}
+        loadDocument={loadDocument}
+        canEdit={canEdit}
+        form={form}
+        setForm={setForm}
+        saveDraft={saveDraft}
+        saving={saving}
+        reviewNote={reviewNote}
+        setReviewNote={setReviewNote}
+        action={action}
+      />
+
+      <PublishedKnowledgeSearch
+        runSearch={runSearch}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        searchResults={searchResults}
+      />
+
+      <AnswerGroundingReview
+        groundingQuery={groundingQuery}
+        setGroundingQuery={setGroundingQuery}
+        groundingAnswer={groundingAnswer}
+        setGroundingAnswer={setGroundingAnswer}
+        runAnswerGroundingEvaluation={runAnswerGroundingEvaluation}
+        evaluatingGrounding={evaluatingGrounding}
+        groundingResult={groundingResult}
+        groundingDecisionNotes={groundingDecisionNotes}
+        setGroundingDecisionNotes={setGroundingDecisionNotes}
+        groundingDecisionStatus={groundingDecisionStatus}
+        groundingRevisionChoices={groundingRevisionChoices}
+        savingGroundingDecision={savingGroundingDecision}
+        recordGroundingDecision={recordGroundingDecision}
+        reviseGroundingDecision={reviseGroundingDecision}
+      />
+      <GroundingAuditHistory
+        groundingAuditHistory={groundingAuditHistory}
+        groundingAuditPagination={groundingAuditPagination}
+        loadingGroundingAudit={loadingGroundingAudit}
+        groundingExportFilters={groundingExportFilters}
+        setGroundingExportPreview={setGroundingExportPreview}
+        setGroundingExportFilters={setGroundingExportFilters}
+        groundingAuditTypeFilter={groundingAuditTypeFilter}
+        setGroundingAuditTypeFilter={setGroundingAuditTypeFilter}
+        groundingAuditSearch={groundingAuditSearch}
+        setGroundingAuditSearch={setGroundingAuditSearch}
+        loadGroundingExportPreview={loadGroundingExportPreview}
+        loadingGroundingPreview={loadingGroundingPreview}
+        groundingExportPreview={groundingExportPreview}
+        exportingGroundingHistory={exportingGroundingHistory}
+        exportGroundingHistory={exportGroundingHistory}
+        groundingLatestDecisions={groundingLatestDecisions}
+        filteredGroundingAuditHistory={filteredGroundingAuditHistory}
+        groundingAuditSummary={groundingAuditSummary}
+        loadGroundingAuditHistory={loadGroundingAuditHistory}
+      />
+      <AdminNotifications
+        unreadNotificationCount={unreadNotificationCount}
+        markAllAdminNotificationsRead={markAllAdminNotificationsRead}
+        loadingNotifications={loadingNotifications}
+        clearReadAdminNotifications={clearReadAdminNotifications}
+        notificationFilter={notificationFilter}
+        notificationPagination={notificationPagination}
+        loadAdminNotifications={loadAdminNotifications}
+        savingNotificationPreference={savingNotificationPreference}
+        notificationPreferences={notificationPreferences}
+        saveNotificationPreference={saveNotificationPreference}
+        notificationDeliveryHealth={notificationDeliveryHealth}
+        retryFailedNotificationDeliveries={retryFailedNotificationDeliveries}
+        retryingNotifications={retryingNotifications}
+        changeNotificationFilter={changeNotificationFilter}
+        adminNotifications={adminNotifications}
+        markAdminNotificationRead={markAdminNotificationRead}
+        openGroundingReport={openGroundingReport}
+        loadingSelectedReport={loadingSelectedReport}
+        notificationPage={notificationPage}
+        changeNotificationPage={changeNotificationPage}
+      />
+
+      <SelectedGroundingReport
+        selectedGroundingReport={selectedGroundingReport}
+        setSelectedGroundingReport={setSelectedGroundingReport}
+        exportGroundingReport={exportGroundingReport}
+      />
+
+      <ScheduledGroundingReports
+        loadGroundingReportSchedules={loadGroundingReportSchedules}
+        loadingReportSchedules={loadingReportSchedules}
+        createGroundingReportSchedule={createGroundingReportSchedule}
+        reportScheduleForm={reportScheduleForm}
+        setReportScheduleForm={setReportScheduleForm}
+        groundingReportSchedules={groundingReportSchedules}
+        toggleGroundingReportSchedule={toggleGroundingReportSchedule}
+        toggleReportNotifications={toggleReportNotifications}
+        loadGroundingReportRuns={loadGroundingReportRuns}
+        groundingReportRuns={groundingReportRuns}
+        exportGroundingReport={exportGroundingReport}
+      />
+
+      <RetrievalEvaluation
+        runRetrievalEvaluation={runRetrievalEvaluation}
+        retrievalCases={retrievalCases}
+        setRetrievalCases={setRetrievalCases}
+        retrievalK={retrievalK}
+        setRetrievalK={setRetrievalK}
+        evaluatingRetrieval={evaluatingRetrieval}
+        retrievalEvaluation={retrievalEvaluation}
+      />
+    </AdminPageContainer>
+  );
+}

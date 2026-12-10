@@ -1,0 +1,270 @@
+import { createAnthropicModelRegistry } from "../providers/anthropic/utility.js";
+
+const DEFAULT_MODEL = "claude-haiku-5-5";
+const DEFAULT_TIMEOUT_MS = 60_000;
+const MAX_OUTPUT_TOKENS = 2048;
+
+const LANGUAGE_INSTRUCTIONS = Object.freeze({
+  auto: "Reply in the same language as the user's latest message. If multiple languages are used, respond naturally in the dominant language.",
+  en: "Always respond in English.",
+  mr: "Always respond in Marathi (मराठी).",
+  hi: "Always respond in Hindi (हिन्दी).",
+});
+
+function createMainAIError(message, code, statusCode, cause) {
+  const error = new Error(message, cause ? { cause } : undefined);
+  error.code = code;
+  error.statusCode = statusCode;
+  return error;
+}
+
+export function resolveMainAIConfig({ env = process.env } = {}) {
+  const apiKey = String(env.ANTHROPIC_API_KEY ?? "").trim();
+  return Object.freeze({
+    providerId: "anthropic",
+    provider: "Anthropic Claude",
+    model: DEFAULT_MODEL,
+    apiKey,
+    apiKeyConfigured: Boolean(apiKey),
+    configured: Boolean(apiKey),
+    credentialSource: apiKey ? "ANTHROPIC_API_KEY" : null,
+  });
+}
+
+function normalizeConversation(history = []) {
+  if (!Array.isArray(history)) {
+    throw createMainAIError("conversationMessages must be an array.", "AI_INVALID_CONVERSATION", 400);
+  }
+  if (history.length > 20) {
+    throw createMainAIError("A maximum of 20 previous messages is supported.", "AI_CONVERSATION_TOO_LONG", 400);
+  }
+  return history.map((item, index) => {
+    const role = item?.role === "assistant" ? "assistant" : item?.role === "user" ? "user" : null;
+    const content = typeof item?.content === "string" ? item.content.trim() : "";
+    if (!role || !content || content.length > 8000) {
+      throw createMainAIError(`conversationMessages[${index}] is invalid.`, "AI_INVALID_CONVERSATION", 400);
+    }
+    return { role, content };
+  });
+}
+
+function extractAnthropicResponse(response) {
+  const reply = Array.isArray(response?.content)
+    ? response.content.filter((block) => block?.type === "text").map((block) => block.text).join("\n").trim()
+    : "";
+  return {
+    text: reply,
+    interactionId: response?.id ?? null,
+    usage: response?.usage ? {
+      inputTokens: response.usage.input_tokens ?? null,
+      outputTokens: response.usage.output_tokens ?? null,
+    } : null,
+  };
+}
+
+function normalizeProviderError(error) {
+  const status = Number(error?.status ?? error?.statusCode);
+  if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+    return createMainAIError("Claude Haiku 5.5 request timed out. Please try again.", "AI_PROVIDER_TIMEOUT", 504, error);
+  }
+  if (status === 400) return createMainAIError("Anthropic rejected the request. Check the message, token budget and model configuration.", "AI_PROVIDER_BAD_REQUEST", 502, error);
+  if (status === 401 || status === 403) return createMainAIError("Anthropic access was denied. Check the configured API key and model access.", "AI_PROVIDER_ACCESS_DENIED", 502, error);
+  if (status === 404) return createMainAIError("Claude Haiku 5.5 is unavailable for this API account or endpoint.", "AI_MODEL_UNAVAILABLE", 502, error);
+  if (status === 429) return createMainAIError("Anthropic quota or rate limit was reached. Please retry later.", "AI_PROVIDER_RATE_LIMITED", 503, error);
+  if (status === 500 || status === 502 || status === 503 || status === 504) return createMainAIError("Anthropic is temporarily unavailable. Please retry later.", "AI_PROVIDER_UNAVAILABLE", 503, error);
+  return createMainAIError("Main AI could not complete the request.", "AI_REQUEST_FAILED", 502, error);
+}
+
+/**
+ * Main AI uses Claude Haiku 5.5 by default. An optional provider-neutral
+ * orchestrator enables main, auto-fallback and all-provider execution modes.
+ */
+export function createMainAIService({
+  env = process.env,
+  generateInteraction = null,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  promptOptimizerService = null,
+  credentialResolver = null,
+  orchestrator = null,
+} = {}) {
+  if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {
+    throw new TypeError("promptOptimizerService must expose optimize().");
+  }
+  if (orchestrator && typeof orchestrator.execute !== "function") {
+    throw new TypeError("orchestrator must expose execute().");
+  }
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1) {
+    throw new TypeError("timeoutMs must be a positive number.");
+  }
+
+  const anthropicRegistry = createAnthropicModelRegistry({ env, credentialResolver });
+  const modelSetup = anthropicRegistry.get(DEFAULT_MODEL);
+
+  return Object.freeze({
+    async getStatus() {
+      const config = resolveMainAIConfig({ env });
+      let configured = config.configured;
+      let credentialSource = config.credentialSource;
+      if (credentialResolver) {
+        try {
+          const credential = await credentialResolver.resolve("anthropic", ["ANTHROPIC_API_KEY"]);
+          configured = Boolean(credential?.value);
+          credentialSource = credential?.source ?? null;
+        } catch {
+          configured = false;
+          credentialSource = null;
+        }
+      }
+      return {
+        providerId: config.providerId,
+        provider: config.provider,
+        model: config.model,
+        configured,
+        credentialSource,
+      };
+    },
+
+    async generate({
+      message,
+      conversationMessages = [],
+      responseLanguage = "auto",
+      maxOutputTokens = MAX_OUTPUT_TOKENS,
+      thinkingLevel = "medium",
+      mode = "main",
+    } = {}) {
+      if (typeof message !== "string" || !message.trim()) {
+        throw createMainAIError("message is required.", "AI_MESSAGE_REQUIRED", 400);
+      }
+      const prompt = message.trim();
+      if (prompt.length > 20_000) {
+        throw createMainAIError("message must be 20,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
+      }
+      if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 4000) {
+        throw createMainAIError("maxOutputTokens must be an integer between 64 and 4000.", "AI_INVALID_TOKEN_BUDGET", 400);
+      }
+      const safeThinkingLevel = ["minimal", "low", "medium", "high"].includes(thinkingLevel) ? thinkingLevel : "medium";
+
+      let taskPrompt = prompt;
+      let promptOptimization = null;
+      if (promptOptimizerService) {
+        const optimized = await promptOptimizerService.optimize({
+          task: prompt,
+          language: responseLanguage,
+          maxOutputTokens,
+          useAI: prompt.length >= 1200,
+          compactOnly: prompt.length < 1200,
+        });
+        taskPrompt = optimized.prompt;
+        promptOptimization = {
+          mode: optimized.optimization?.mode ?? "local-fallback",
+          provider: optimized.optimization?.provider ?? null,
+          model: optimized.optimization?.model ?? null,
+          usage: optimized.optimization?.usage ?? null,
+          fallbackReason: optimized.optimization?.fallbackReason ?? null,
+          sourceEstimatedInputTokens: optimized.metrics?.sourceEstimatedInputTokens ?? null,
+          optimizedEstimatedInputTokens: optimized.metrics?.estimatedInputTokens ?? null,
+        };
+      }
+
+      const language = Object.hasOwn(LANGUAGE_INSTRUCTIONS, responseLanguage) ? responseLanguage : "auto";
+      const history = normalizeConversation(conversationMessages);
+      const messages = [
+        { role: "system", content: LANGUAGE_INSTRUCTIONS[language] },
+        ...history,
+        { role: "user", content: taskPrompt },
+      ];
+
+      if (orchestrator) {
+        try {
+          const routed = await orchestrator.execute({
+            mode,
+            messages,
+            maxOutputTokens,
+            thinkingLevel: safeThinkingLevel,
+          });
+          return Object.freeze({ ...routed, promptOptimization });
+        } catch (error) {
+          if (error?.statusCode && error?.code) throw error;
+          throw createMainAIError(
+            error?.message || "AI orchestration could not complete the request.",
+            error?.code || "AI_ORCHESTRATION_FAILED",
+            503,
+            error,
+          );
+        }
+      }
+
+      const config = resolveMainAIConfig({ env });
+      let apiKey = config.apiKey;
+      if (credentialResolver) {
+        try {
+          const credential = await credentialResolver.resolve("anthropic", ["ANTHROPIC_API_KEY"]);
+          apiKey = credential?.value ?? "";
+        } catch {
+          throw createMainAIError("Main AI credentials could not be decrypted. Check the managed provider credential and ENCRYPTION_KEY configuration.", "AI_CREDENTIAL_DECRYPTION_FAILED", 503);
+        }
+      }
+      if (!apiKey) {
+        throw createMainAIError("Main AI is not configured. Add an Anthropic credential in Provider Management or set ANTHROPIC_API_KEY in backend-new environment.", "AI_PROVIDER_NOT_CONFIGURED", 503);
+      }
+
+      const controller = new AbortController();
+      let timeoutHandle;
+      try {
+        const timeout = new Promise((_, reject) => {
+          timeoutHandle = setTimeout(() => {
+            const error = new Error("Anthropic request timed out.");
+            error.name = "TimeoutError";
+            controller.abort(error);
+            reject(error);
+          }, timeoutMs);
+        });
+        const invoke = generateInteraction
+          ? generateInteraction({
+            apiKey,
+            model: config.model,
+            input: messages.map((item) => `${item.role}: ${item.content}`).join("\n\n"),
+            messages,
+            maxOutputTokens,
+            thinkingLevel: safeThinkingLevel,
+            signal: controller.signal,
+          })
+          : modelSetup.generate({
+            messages,
+            maxTokens: maxOutputTokens,
+            thinking: { type: "adaptive" },
+            effort: safeThinkingLevel,
+            signal: controller.signal,
+          });
+        const rawResponse = await Promise.race([invoke, timeout]);
+        const response = generateInteraction
+          ? {
+            text: typeof rawResponse?.text === "string" ? rawResponse.text.trim() : "",
+            interactionId: rawResponse?.interactionId ?? null,
+            usage: rawResponse?.usage ?? null,
+          }
+          : extractAnthropicResponse(rawResponse);
+        if (!response.text) {
+          throw createMainAIError("Claude Haiku 5.5 returned an empty response.", "AI_EMPTY_RESPONSE", 502);
+        }
+        return Object.freeze({
+          provider: config.provider,
+          providerId: config.providerId,
+          model: config.model,
+          reply: response.text,
+          interactionId: response.interactionId,
+          usage: response.usage,
+          promptOptimization,
+        });
+      } catch (error) {
+        if (error?.statusCode && error?.code) throw error;
+        if (error?.code === "ANTHROPIC_API_KEY_MISSING") {
+          throw createMainAIError("Main AI is not configured. Add an Anthropic credential in Provider Management or set ANTHROPIC_API_KEY in backend-new environment.", "AI_PROVIDER_NOT_CONFIGURED", 503, error);
+        }
+        throw normalizeProviderError(error);
+      } finally {
+        if (timeoutHandle) clearTimeout(timeoutHandle);
+      }
+    },
+  });
+}
