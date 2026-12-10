@@ -99,8 +99,11 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
   }
 
   async function inspectOpenAI(provider, checkedAt) {
-    const apiKey = String(env?.OPENAI_ADMIN_API_KEY || "").trim();
-    if (!apiKey) return { providerId: "openai", providerName: provider.name, status: "ADMIN_CREDENTIAL_NOT_CONFIGURED", message: "Set OPENAI_ADMIN_API_KEY separately from the normal inference API key to retrieve organization cost reports.", checkedAt };
+    const reportingCredential = typeof credentialResolver.resolveReporting === "function"
+      ? await credentialResolver.resolveReporting("openai", ["OPENAI_ADMIN_API_KEY"])
+      : { value: String(env?.OPENAI_ADMIN_API_KEY || "").trim() || null };
+    const apiKey = reportingCredential?.value;
+    if (!apiKey) return { providerId: "openai", providerName: provider.name, status: "ADMIN_CREDENTIAL_NOT_CONFIGURED", message: "Configure the separate OpenAI organization reporting credential in Provider Credentials or OPENAI_ADMIN_API_KEY.", checkedAt };
     const end = now();
     const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
     const params = new URLSearchParams({ start_time: String(Math.floor(start.getTime() / 1000)), bucket_width: "1d", limit: "7" });
@@ -125,8 +128,11 @@ export function createProviderQuotaService({ models, credentialResolver, rateLim
   }
 
   async function inspectAnthropic(provider, checkedAt) {
-    const apiKey = String(env?.ANTHROPIC_ADMIN_API_KEY || "").trim();
-    if (!apiKey) return { providerId: "anthropic", providerName: provider.name, status: "ADMIN_CREDENTIAL_NOT_CONFIGURED", message: "Set ANTHROPIC_ADMIN_API_KEY separately from the normal inference API key to retrieve organization usage reports.", checkedAt };
+    const reportingCredential = typeof credentialResolver.resolveReporting === "function"
+      ? await credentialResolver.resolveReporting("anthropic", ["ANTHROPIC_ADMIN_API_KEY"])
+      : { value: String(env?.ANTHROPIC_ADMIN_API_KEY || "").trim() || null };
+    const apiKey = reportingCredential?.value;
+    if (!apiKey) return { providerId: "anthropic", providerName: provider.name, status: "ADMIN_CREDENTIAL_NOT_CONFIGURED", message: "Configure the separate Anthropic organization reporting credential in Provider Credentials or ANTHROPIC_ADMIN_API_KEY.", checkedAt };
     const end = now();
     const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
     const params = new URLSearchParams({
