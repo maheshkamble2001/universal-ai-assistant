@@ -218,11 +218,13 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
       return res.status(200).json({ success: true, data });
     },
 
-    async getQuotaSummary(_req, res) {
+    async getQuotaSummary(req, res) {
       if (!quotaService || typeof quotaService.getSummary !== "function") {
         return res.status(503).json({ success: false, code: "PROVIDER_QUOTA_UNAVAILABLE", message: "Provider quota monitoring is temporarily unavailable." });
       }
-      const data = await quotaService.getSummary();
+      const requestedDays = Number.parseInt(req.query?.days, 10);
+      const days = Number.isFinite(requestedDays) ? Math.max(1, Math.min(30, requestedDays)) : 7;
+      const data = await quotaService.getSummary({ periodDays: days });
       return res.status(200).json({ success: true, data });
     },
 
