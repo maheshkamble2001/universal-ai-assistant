@@ -254,9 +254,33 @@ export function registerClassificationModels(supabase) {
     archived_at: { type: DataTypes.DATE, allowNull: true },
   }, { tableName: "classification_type_values", timestamps: false, freezeTableName: true });
 
+  const ClassificationManagementRegistry = supabase.define("ClassificationManagementRegistry", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    management_key: { type: DataTypes.TEXT, allowNull: false, unique: true },
+    type_key: { type: DataTypes.TEXT, allowNull: false },
+    display_name: { type: DataTypes.TEXT, allowNull: false },
+    definition: { type: DataTypes.TEXT, allowNull: false },
+    purpose: { type: DataTypes.TEXT, allowNull: false },
+    scope_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    attributes_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    relationships_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    generation_rules_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    validation_rules_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    ai_instructions: { type: DataTypes.TEXT, allowNull: false },
+    source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "AI" },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "DRAFT" },
+    metadata_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    created_by: { type: DataTypes.BIGINT, allowNull: true },
+    updated_by: { type: DataTypes.BIGINT, allowNull: true },
+    created_at: { type: DataTypes.DATE, allowNull: false },
+    updated_at: { type: DataTypes.DATE, allowNull: false },
+    archived_at: { type: DataTypes.DATE, allowNull: true },
+  }, { tableName: "classification_management_registry", timestamps: false, freezeTableName: true });
+
   const models = Object.freeze({
     ...records,
     typeRegistry: ClassificationTypeRegistry,
+    managementRegistry: ClassificationManagementRegistry,
     typeCandidates: ClassificationTypeCandidate,
     typeValues: ClassificationTypeValue,
     relationships: ClassificationRelationship,
