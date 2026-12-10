@@ -87,7 +87,8 @@ Apply SQL files to Supabase PostgreSQL in this order:
 1. `src/database/schema/task_collections.sql`
 2. `src/database/schema/task_collection_taxonomy.sql`
 3. `src/database/schema/task_items.sql`
-4. `src/database/schema/task_tags.sql`\n5. `src/database/schema/task_tag_assignments.sql`
+4. `src/database/schema/task_tags.sql`
+5. `src/database/schema/task_tag_assignments.sql`
 
 No Sequelize `sync()` or automatic schema alteration is performed.
 
