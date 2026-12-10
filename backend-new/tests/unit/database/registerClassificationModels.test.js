@@ -19,6 +19,11 @@ test("registers every independent classification model without syncing schema", 
     assert.ok(models.aliases);
     assert.ok(models.generationRuns);
     assert.ok(models.typeRegistry);
+    assert.ok(models.managementRegistry);
+    assert.equal(models.managementRegistry.getTableName(), "classification_management_registry");
+    for (const field of ["management_key", "type_key", "display_name", "definition", "purpose", "scope_json", "attributes_json", "relationships_json", "generation_rules_json", "validation_rules_json", "ai_instructions", "source", "status", "metadata_json"]) {
+      assert.ok(models.managementRegistry.rawAttributes[field], `missing management registry field ${field}`);
+    }
     assert.equal(models.typeRegistry.getTableName(), "classification_type_registry");
     for (const field of [
       "type_key", "display_name", "description", "dimension_key",
