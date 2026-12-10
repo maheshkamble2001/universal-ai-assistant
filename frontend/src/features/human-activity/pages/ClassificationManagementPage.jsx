@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
@@ -139,7 +140,8 @@ export default function ClassificationManagementPage() {
 
   return (
     <AdminPageContainer>
-      <PageHeader title="Classification Management" description="Select a classification type, generate its records, and manage the data." />
+      <PageHeader title="Classification Management" description="Select a classification type, generate its records, and manage the data."
+        actions={<Link to="/admin/human-activity/classification-types/generate" className="inline-flex items-center rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/15">✦ Generate Classification Types</Link>} />
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}<button type="button" onClick={() => setError("")} className="ml-3 underline">Dismiss</button></div>}
 
