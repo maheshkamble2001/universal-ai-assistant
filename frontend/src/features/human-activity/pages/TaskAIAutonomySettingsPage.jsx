@@ -7,6 +7,7 @@ const ACTIONS = [
   { key: "create", title: "Create tasks", description: "Allow Main AI to create a new task in a collection." },
   { key: "update", title: "Update tasks", description: "Allow Main AI to update existing tasks owned by you." },
   { key: "delete", title: "Archive tasks", description: "Allow Main AI to soft-archive tasks. This does not permanently delete task records." },
+  { key: "generateStructure", title: "Generate complete collections", description: "Allow Main AI to create a Collection with Categories, Variations (Task Types), and Tasks in one operation." },
 ];
 
 export default function TaskAIAutonomySettingsPage() {
@@ -59,8 +60,8 @@ export default function TaskAIAutonomySettingsPage() {
   return (
     <AdminPageContainer>
       <PageHeader
-        title="AI Task Autonomy"
-        description="Choose which task actions Main AI may perform on your behalf. Your settings work together with the platform's role permissions."
+        title="AI Task & Collection Autonomy"
+        description="Choose which task and collection actions Main AI may perform on your behalf. Your settings work together with the platform's role permissions."
         actions={
           <button type="button" onClick={() => saveSettings(settings)} disabled={loading || saving}
             className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
@@ -79,8 +80,8 @@ export default function TaskAIAutonomySettingsPage() {
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="font-semibold text-foreground">Enable autonomous task actions</h2>
-                <p className="mt-1 text-sm text-muted-foreground">When disabled, Main AI can still suggest tasks, but it cannot execute task changes autonomously.</p>
+                <h2 className="font-semibold text-foreground">Enable autonomous task and collection actions</h2>
+                <p className="mt-1 text-sm text-muted-foreground">When disabled, Main AI can still suggest structures and tasks, but it cannot save changes autonomously.</p>
               </div>
               <input aria-label="Enable autonomous task actions" type="checkbox" checked={settings.enabled}
                 onChange={(event) => setSettings((current) => ({ ...current, enabled: event.target.checked }))}
@@ -118,7 +119,8 @@ export default function TaskAIAutonomySettingsPage() {
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
               <li>Main AI uses your authenticated account identity; it cannot choose another user.</li>
               <li>Role-based permissions are checked separately for every action.</li>
-              <li>Task deletion means archive, not permanent deletion.</li>
+              <li>Task and collection deletion means archive, not permanent deletion.</li>
+              <li>Generating a collection may create its categories, task types and tasks together. If a later step fails, the partially created collection is archived.</li>
               <li>AI action attempts and outcomes are written to the audit log.</li>
             </ul>
           </section>
