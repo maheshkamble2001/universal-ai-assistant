@@ -127,6 +127,13 @@ export function createClassificationService({ repository } = {}) {
       return repository.create({ type, values });
     },
 
+    async createGenerated({ type, input, ownerUserId }) {
+      if (!Number.isSafeInteger(Number(ownerUserId)) || Number(ownerUserId) < 1) throw createClassificationError("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
+      const validation = validateClassificationInput(input);
+      if (!validation.valid) throw createClassificationError(validation.message, validation.code);
+      return repository.create({ type, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: ownerUserId, workspace_id: null, source: "AI", created_by: ownerUserId, updated_by: ownerUserId, status: "ACTIVE", attributes_json: {} } });
+    },
+
     async update({ type, id, input, ownerUserId }) {
       const row = await repository.findVisible({ type, id, ownerUserId });
       if (!row || row.visibility_scope === "SYSTEM") throw createClassificationError("Only your personal classification records can be updated.", "CLASSIFICATION_NOT_EDITABLE", 404);
