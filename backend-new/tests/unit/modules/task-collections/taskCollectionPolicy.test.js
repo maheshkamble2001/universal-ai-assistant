@@ -26,5 +26,7 @@ test("collection access respects ownership and visibility", () => {
   assert.equal(canAccessTaskCollection({ collection, actorUserId: 7 }), true);
   assert.equal(canAccessTaskCollection({ collection, actorUserId: 8 }), false);
   assert.equal(canAccessTaskCollection({ collection: { ...collection, visibility: "WORKSPACE" }, actorUserId: 8, workspaceMember: true }), true);
+  assert.equal(canAccessTaskCollection({ collection: { ...collection, visibility: "SHARED" }, actorUserId: 8 }), false);
+  assert.equal(canAccessTaskCollection({ collection: { ...collection, visibility: "SHARED" }, actorUserId: 8, explicitlyShared: true }), true);
   assert.equal(canAccessTaskCollection({ collection: { ...collection, visibility: "PUBLIC" }, actorUserId: 8 }), true);
 });
