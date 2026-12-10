@@ -12,10 +12,11 @@ function deny(code, message) {
 
 /**
  * AI autonomy is opt-in and deny-by-default.
- * An action requires both the user's explicit autonomy setting and its RBAC permission.
- * DELETE is always a soft archive through the task service, never a hard database delete.
+ * Management AI actions are controlled by the signed-in user's autonomy settings;
+ * collection/task ownership is enforced by the application services.
+ * DELETE is always a soft archive, never a hard database delete.
  */
-export function evaluateTaskAutonomy({ action, settings, hasPermission = false } = {}) {
+export function evaluateTaskAutonomy({ action, settings } = {}) {
   const safeAction = typeof action === "string" ? action.trim().toUpperCase() : "";
   if (!AI_TASK_ACTIONS.includes(safeAction)) {
     return deny("AI_TASK_ACTION_INVALID", "This AI task action is not supported.");
@@ -37,15 +38,11 @@ export function evaluateTaskAutonomy({ action, settings, hasPermission = false }
     return deny("AI_TASK_CONFIRMATION_REQUIRED", "This action requires user confirmation and cannot run autonomously.");
   }
 
-  if (hasPermission !== true) {
-    return deny("AI_TASK_PERMISSION_DENIED", "The signed-in user does not have permission for this AI task action.");
-  }
-
   return Object.freeze({
     allowed: true,
     code: "AI_TASK_ACTION_ALLOWED",
     message: "The AI task action is permitted.",
-    permission: ACTION_PERMISSION[safeAction],
+    permission: null,
     action: safeAction,
   });
 }
