@@ -84,7 +84,16 @@ export function registerTaskCollectionModels(sequelize) {
     archived_at: { type: DataTypes.TEXT, allowNull: true },
   }, { tableName: "task_tags", timestamps: false, freezeTableName: true });
 
-  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag });
+  const TaskTagAssignment = sequelize.models.TaskTagAssignment || sequelize.define("TaskTagAssignment", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_id: { type: DataTypes.BIGINT, allowNull: false },
+    tag_id: { type: DataTypes.BIGINT, allowNull: false },
+    assigned_by_user_id: { type: DataTypes.BIGINT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "task_tag_assignments", timestamps: false, freezeTableName: true });
+
+  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment });
   registry.set(sequelize, models);
   return models;
 }
