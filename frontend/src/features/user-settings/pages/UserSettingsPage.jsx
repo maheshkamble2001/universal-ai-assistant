@@ -516,8 +516,13 @@ export default function UserSettingsPage() {
             {active === "automation" && <section className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-semibold">Automation & Autonomy</h3><p className="mt-1 text-sm text-muted-foreground">Review how automation permissions are governed.</p>
               <div className="rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">Approval-required actions</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Installing, activating, enabling or deploying resources remains a Master Admin approval action. AI may prepare proposals but cannot grant itself permissions.</p></div>
-              <StatusNote>Personal autonomy-level controls are intentionally not exposed as direct switches. Any change requires a Master Admin decision and does not grant the AI permission to deploy or enable resources.</StatusNote>
-              <AdminApprovalRequest category="AUTOMATION_AUTONOMY" settingLabel="Automation or autonomy policy" />
+              <div className="rounded-xl border border-border bg-background p-4">
+                <p className="text-sm font-medium">Your AI task autonomy</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">You can independently choose whether Main AI may create, update or archive tasks in your own collections. These task-level preferences never grant additional role permissions.</p>
+                <Link to="/settings/ai-autonomy" className="mt-3 inline-flex rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">Configure AI task actions</Link>
+              </div>
+              <StatusNote>Installing, activating, enabling or deploying integrations and protected platform resources still requires Master Admin approval. Task autonomy does not bypass those platform safeguards.</StatusNote>
+              <AdminApprovalRequest category="AUTOMATION_AUTONOMY" settingLabel="Protected platform automation or autonomy policy" />
             </section>}
 
             {active === "backup" && <section className="rounded-2xl border border-border bg-card p-5">
