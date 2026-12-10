@@ -37,6 +37,17 @@ The independent type-definition registry is stored separately from the 20 value-
 - Type definitions include a stable key, display name, description, dimension/group, purpose, optional parent type key, value model, hierarchy/relationship capabilities, scope, source and lifecycle status.
 - The registry is intentionally open-ended. The current 20 value-record tables are not an exhaustive list of allowed type definitions.
 
+## Candidate discovery inbox
+
+Potential classification concepts are collected separately from approved type definitions:
+
+- Table: `classification_type_candidates`
+- Sequelize model: `models.supabase.classification.typeCandidates`
+- `candidate_kind` distinguishes `TYPE`, `ATTRIBUTE`, `CONTEXT_DIMENSION` and `RELATIONSHIP`.
+- `review_status` tracks `PENDING`, `IN_REVIEW`, `ACCEPTED`, `MERGED` and `REJECTED`.
+- Possible duplicate links and overlap/review notes are retained for human review.
+- Candidates are not automatically inserted into the master registry. In particular, a concept such as recurrence or duration may be a task-context attribute rather than a standalone classification type.
+
 ## User + AI data rules
 
 - Both manual user entry and AI generation write to the same classification table.
