@@ -77,7 +77,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
         actor: req.auth,
         requestId: req.requestId || null,
       });
-      return res.status(result.needsClarification ? 200 : 200).json({ success: true, data: result });
+      return res.status(200).json({ success: true, data: result });
     } catch (error) {
       const status = Number(error?.statusCode);
       const safeStatus = status >= 400 && status <= 599 ? status : 502;
