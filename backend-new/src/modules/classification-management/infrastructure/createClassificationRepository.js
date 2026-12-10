@@ -29,7 +29,7 @@ export function createClassificationRepository({ models } = {}) {
         { visibility_scope: "SYSTEM" },
         { visibility_scope: "PERSONAL", owner_user_id: ownerUserId },
       ] } });
-      return plain(row);
+      return row;
     },
 
     async findParent({ type, id, ownerUserId }) {
