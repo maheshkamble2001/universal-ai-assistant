@@ -34,15 +34,17 @@ export default function ClassificationManagementPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
 
-  const selectedType = useMemo(() => types.find((item) => item.type_key === typeKey), [types, typeKey]);
+  const activeTypes = useMemo(() => types.filter((item) => String(item.status || "").toUpperCase() === "ACTIVE"), [types]);
+  const selectedType = useMemo(() => activeTypes.find((item) => item.type_key === typeKey), [activeTypes, typeKey]);
   const typeLabel = selectedType?.display_name || "Classification";
 
   const loadTypes = useCallback(async () => {
-    const result = await apiRequest("/classifications/types?page=1&limit=100&status=ACTIVE");
+    const result = await apiRequest("/classifications/types?page=1&limit=100&status=ALL");
     if (!result?.success) throw new Error(result?.message || "Unable to load classification types.");
     const rows = Array.isArray(result.data) ? result.data : [];
     setTypes(rows);
-    setTypeKey((current) => rows.some((item) => item.type_key === current) ? current : (rows[0]?.type_key || ""));
+    const active = rows.filter((item) => String(item.status || "").toUpperCase() === "ACTIVE");
+    setTypeKey((current) => active.some((item) => item.type_key === current) ? current : (active[0]?.type_key || ""));
   }, []);
 
   const loadRecords = useCallback(async () => {
@@ -150,7 +152,7 @@ export default function ClassificationManagementPage() {
           <label className="space-y-1.5 text-sm font-medium text-foreground">Classification Type
             <select value={typeKey} onChange={(event) => { setTypeKey(event.target.value); setGeneration(null); resetRecordForm(); }} required className="w-full rounded-xl border border-border bg-background px-3 py-2.5">
               <option value="">Select classification type</option>
-              {types.map((item) => <option key={item.id} value={item.type_key}>{item.display_name}</option>)}
+              {activeTypes.map((item) => <option key={item.id} value={item.type_key}>{item.display_name}</option>)}
             </select>
           </label>
           <label className="space-y-1.5 text-sm font-medium text-foreground">Records
@@ -192,8 +194,11 @@ export default function ClassificationManagementPage() {
       </form>}
 
       <section className="rounded-2xl border border-border bg-card p-4">
-        <button type="button" onClick={() => setShowTypeManagement((value) => !value)} className="flex w-full items-center justify-between text-left"><span><strong className="text-sm text-foreground">Classification Type Management</strong><span className="ml-2 text-xs text-muted-foreground">{types.length} active types</span></span><span className="text-sm text-primary">{showTypeManagement ? "Hide" : "Manage"}</span></button>
-        {showTypeManagement && <div className="mt-4 space-y-2">{types.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3"><div><p className="text-sm font-medium">{item.display_name}</p><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name}</p></div><div className="flex gap-2"><button type="button" onClick={() => editType(item)} className="rounded-lg border border-border px-3 py-1.5 text-xs">Edit</button><button type="button" onClick={() => changeTypeStatus(item, "ARCHIVED")} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive">Archive</button></div></div>)}</div>}
+        <button type="button" onClick={() => setShowTypeManagement((value) => !value)} className="flex w-full items-center justify-between text-left"><span><strong className="text-sm text-foreground">Classification Type Management</strong><span className="ml-2 text-xs text-muted-foreground">{types.length} total · {activeTypes.length} active</span></span><span className="text-sm text-primary">{showTypeManagement ? "Hide" : "Manage"}</span></button>
+        {showTypeManagement && <div className="mt-4 space-y-2">{types.map((item) => {
+            const itemStatus = String(item.status || "ACTIVE").toUpperCase();
+            return <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3"><div><p className="text-sm font-medium">{item.display_name}</p><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name} · {itemStatus}</p></div><div className="flex gap-2"><button type="button" onClick={() => editType(item)} className="rounded-lg border border-border px-3 py-1.5 text-xs">Edit</button>{itemStatus === "ACTIVE" ? <button type="button" onClick={() => changeTypeStatus(item, "ARCHIVED")} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive">Archive</button> : <button type="button" onClick={() => changeTypeStatus(item, "ACTIVE")} className="rounded-lg border border-primary/30 px-3 py-1.5 text-xs text-primary">Activate</button>}</div></div>;
+          })}</div>}
       </section>
 
       {showTypeForm && <form onSubmit={saveType} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-2"><h2 className="font-semibold md:col-span-2">Edit Classification Type</h2>{[["display_name","Type Name"],["type_key","Type Code"],["dimension_name","Dimension Name"],["dimension_key","Dimension Code"]].map(([key,label]) => <label key={key} className="space-y-1 text-sm font-medium">{label}<input required disabled={key === "type_key"} value={typeForm[key]} onChange={(event) => setTypeForm((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" /></label>)}<label className="space-y-1 text-sm font-medium md:col-span-2">Description<textarea rows={2} value={typeForm.description} onChange={(event) => setTypeForm((current) => ({ ...current, description: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" /></label><label className="space-y-1 text-sm font-medium md:col-span-2">Purpose<textarea rows={2} value={typeForm.purpose} onChange={(event) => setTypeForm((current) => ({ ...current, purpose: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5" /></label><div className="flex gap-2 md:col-span-2"><button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Save Type</button><button type="button" onClick={() => { setShowTypeForm(false); setEditingTypeId(null); }} className="rounded-xl border border-border px-4 py-2 text-sm">Cancel</button></div></form>}
