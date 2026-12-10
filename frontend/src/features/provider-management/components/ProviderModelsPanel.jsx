@@ -18,6 +18,7 @@ export default function ProviderModelsPanel() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncingProviderId, setSyncingProviderId] = useState(null);
+  const [testingModelId, setTestingModelId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [providerForm, setProviderForm] = useState(emptyProvider);
@@ -164,6 +165,21 @@ export default function ProviderModelsPanel() {
     } catch (err) { setError(err.message || "Could not load provider activation history."); }
   }
 
+  async function testModelConnection(model) {
+    setTestingModelId(model.id); setError(""); setNotice("");
+    try {
+      const response = await apiRequest("/admin/provider-management/models/" + model.id + "/test", { method: "POST", body: {} });
+      if (!response?.success || !response.data?.test) throw new Error(response?.message || "Could not run the model connection test.");
+      const result = response.data.test;
+      setNotice((result.success ? "Connection test passed." : "Connection test failed: " + result.code + ".") + (result.latencyMs != null ? " Latency: " + result.latencyMs + " ms." : ""));
+      await load();
+      await loadLogs(model.id);
+      const mappingResponse = await apiRequest("/admin/provider-management/models/runtime-mapping");
+      setRuntimeMapping(mappingResponse?.success ? mappingResponse.data : null);
+    } catch (err) { setError(err.message || "Could not run the model connection test."); }
+    finally { setTestingModelId(null); }
+  }
+
   async function loadLogs(modelId) {
     try {
       const response = await apiRequest("/admin/provider-management/models/" + modelId + "/test-logs");
@@ -245,7 +261,7 @@ export default function ProviderModelsPanel() {
             <td className="px-4 py-3">{model.providerName || model.providerSlug || model.providerId}</td>
             <td className="px-4 py-3"><span className={model.enabled ? "text-emerald-700" : "text-muted-foreground"}>{model.enabled ? "Enabled" : "Disabled"}</span></td>
             <td className="px-4 py-3 text-xs text-muted-foreground">{model.lastTestStatus || "Not tested"}{model.lastTestedAt ? " · " + new Date(model.lastTestedAt).toLocaleString() : ""}</td>
-            <td className="px-4 py-3"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => editModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Edit</button><button type="button" onClick={() => toggleModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">{model.enabled ? "Disable" : "Enable"}</button><button type="button" onClick={() => loadLogs(model.id)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Test history</button></div>{testLogs[model.id] && <div className="mt-2 max-w-sm space-y-1 text-xs text-muted-foreground">{testLogs[model.id].length ? testLogs[model.id].map((log) => <p key={log.id}>{log.success ? "Passed" : "Failed"} · {log.response_ms ?? "—"} ms · {log.tested_at}</p>) : <p>No persisted test history.</p>}</div>}</td>
+            <td className="px-4 py-3"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => testModelConnection(model)} disabled={Boolean(testingModelId)} className="rounded-md border border-primary/40 px-2.5 py-1.5 text-xs text-primary disabled:opacity-50">{testingModelId === model.id ? "Testing…" : "Test connection"}</button><button type="button" onClick={() => editModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Edit</button><button type="button" onClick={() => toggleModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">{model.enabled ? "Disable" : "Enable"}</button><button type="button" onClick={() => loadLogs(model.id)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Test history</button></div>{testLogs[model.id] && <div className="mt-2 max-w-sm space-y-1 text-xs text-muted-foreground">{testLogs[model.id].length ? testLogs[model.id].map((log) => <p key={log.id}>{log.success ? "Passed" : "Failed"} · {log.response_ms ?? "—"} ms · {log.tested_at}</p>) : <p>No persisted test history.</p>}</div>}</td>
           </tr>)}
         </tbody>
       </table>
