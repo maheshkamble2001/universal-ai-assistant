@@ -50,7 +50,7 @@ export default function HumanActivityManagementPage() {
         return;
       }
 
-      setNotice(`AI created collection "${data.collection?.name || "Untitled"}". Open the collection to generate its categories, variations and tasks separately.`);
+      const createdCount = Array.isArray(data.created) ? data.created.length : 0;\n      const skippedCount = Array.isArray(data.skipped) ? data.skipped.length : 0;\n      const failedCount = Array.isArray(data.failed) ? data.failed.length : 0;\n      setNotice(`AI generated ${createdCount} collection(s) in one request.${skippedCount ? ` Skipped ${skippedCount} duplicate(s).` : ""}${failedCount ? ` Failed: ${failedCount}.` : ""} Open any collection to generate its internal details separately.`);
       setAiInstruction("");
       setShowAIGenerator(false);
       await loadCollections();
@@ -113,22 +113,22 @@ export default function HumanActivityManagementPage() {
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-lg text-primary">✦</span>
               <div>
                 <h2 className="text-base font-semibold text-foreground">Generate Collection with Main AI</h2>
-                <p className="text-sm text-muted-foreground">Optionally describe a specific collection. Leave this blank and AI will automatically decide what useful collection to create.</p>
+                <p className="text-sm text-muted-foreground">Optionally limit the activity area. Leave this blank and AI will generate the complete set of useful Human Activity collections in one request.</p>
               </div>
             </div>
           </div>
           <label className="block space-y-1.5 text-sm font-medium text-foreground">
-            Specific collection (optional)
+            Optional scope (optional)
             <textarea value={aiInstruction} onChange={(event) => setAiInstruction(event.target.value)}
               rows={4} maxLength={4000}
-              placeholder="Example: Software Development, Personal Life, Business Operations... Or leave blank for automatic generation."
+              placeholder="Example: Focus only on professional and business activities. Leave blank for all human-activity areas."
               className="w-full rounded-xl border border-border bg-background px-3 py-3 outline-none focus:border-primary" />
           </label>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-xl text-xs text-muted-foreground">No API/provider/model details needed. Leave blank for automatic generation, or enter a specific collection goal. Autonomy settings still apply.</p>
+            <p className="max-w-xl text-xs text-muted-foreground">One request generates all useful top-level collections. Only Collection details are created; Categories, Variations, Tasks, Context, Schedule and Activity Logs are generated later inside a selected Collection. Autonomy settings still apply.</p>
             <button type="submit" disabled={generatingAI}
               className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
-              {generatingAI ? "Generating..." : aiInstruction.trim() ? "✦ Generate Specific Collection" : "✦ Auto Generate Collection"}
+              {generatingAI ? "Generating..." : aiInstruction.trim() ? "✦ Generate Collections for Scope" : "✦ Generate All Collections"}
             </button>
           </div>
         </form>
