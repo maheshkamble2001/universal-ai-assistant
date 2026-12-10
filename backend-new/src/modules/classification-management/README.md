@@ -27,6 +27,16 @@ Each type has its own table, Sequelize model, authenticated CRUD/search API and 
 19. `resources` — Resource
 20. `tools` — Tool
 
+## Classification type registry
+
+The independent type-definition registry is stored separately from the 20 value-record tables:
+
+- Table: `classification_type_registry`
+- Sequelize model: `models.supabase.classification.typeRegistry`
+- It defines what a classification type is (for example Profession, Skill, Industry); it does not store values such as Software Developer or JavaScript.
+- Type definitions include a stable key, display name, description, dimension/group, purpose, optional parent type key, value model, hierarchy/relationship capabilities, scope, source and lifecycle status.
+- The registry is intentionally open-ended. The current 20 value-record tables are not an exhaustive list of allowed type definitions.
+
 ## User + AI data rules
 
 - Both manual user entry and AI generation write to the same classification table.
@@ -50,4 +60,4 @@ Classification data belongs to Supabase PostgreSQL, the Human Activity / task da
 
 ## Current implementation boundary
 
-This commit adds the classification schema inventory and Sequelize model registration only. CRUD APIs, search, relationship validation, AI prompts/generation and UI are separate small implementation steps; no hierarchical bulk generation is included.
+The classification value-record CRUD API and UI are separate from the type registry. Type registry CRUD, candidate discovery, duplicate/overlap review, grouping and AI-assisted collection will be implemented as subsequent steps. No type candidates are auto-approved or converted into value-record tables.
