@@ -1,4 +1,5 @@
 import { DataTypes, Sequelize } from "sequelize";
+import { registerClassificationModels } from "./registerClassificationModels.js";
 
 function assertSequelizeInstance(connection, key) {
   if (!(connection instanceof Sequelize)) {
@@ -586,7 +587,10 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
   Conversation.hasMany(Message, { foreignKey: "conversation_id", as: "messages" });
   Message.belongsTo(Conversation, { foreignKey: "conversation_id", as: "conversation" });
 
+  const classification = registerClassificationModels(supabase);
+
   const models = Object.freeze({
+    classification,
     neon: Object.freeze({ User, Role, Permission, RolePermission, Workspace, WorkspaceMember, AuthSession }),
     prisma: Object.freeze({
       AIProvider,
@@ -621,6 +625,7 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
       AdminNotificationOutbox,
       GroundingReportSchedule,
       GroundingReportRun,
+      classification,
     }),
   });
 
