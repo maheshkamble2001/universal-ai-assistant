@@ -161,19 +161,19 @@ Activity is recorded only through explicit user input or an authorized integrati
 Apply `src/database/schema/task_context_and_activity.sql` after `task_items.sql`. Sequelize model registration does not create or alter database tables. The new domain policies are covered by `taskContextPolicy.test.js` and `taskActivityPolicy.test.js`.
 
 
-## AI collection structure generation
+## AI collection generation
 
-Main AI can generate a complete collection hierarchy from one natural-language instruction:
+Main AI initially generates exactly one collection from a natural-language instruction:
 
 - `POST /task-collections/ai-structures/generate` — accepts `{ "instruction": "..." }`; the authenticated actor is taken from the session.
-- The AI returns a strict structured plan for one Collection, 1-20 Categories, up to 20 Task Types per Category, and up to 100 Tasks. Each generated task can include its Task Context: purpose, method, planned start/end, timezone, location type/name/address, recurrence/custom recurrence, and estimated duration.
-- Existing built-in categories and task types with matching names are reused. New categories and task types are created through the existing taxonomy service; tasks are created through the existing task service with `source=AI`. Valid AI-generated context is saved to `task_contexts` through the Sequelize context repository.
-- The plan is validated before any database mutation. Unknown category/type references, duplicate names, unsupported priorities, and malformed JSON are rejected.
-- If the request is unclear, Main AI returns a clarification question and no records are written. The AI must not invent exact dates, times, timezones, addresses or the user's current location; unknown context values remain empty/null.
+- The AI response contains only the collection name, description and visibility. Any categories, variations, tasks or context fields included in an unexpected model response are ignored.
+- The collection is created with `source=AI`; no taxonomy, task, schedule or activity records are created in this step.
+- If no instruction is provided, Main AI chooses one focused collection automatically. If a specific collection goal is provided, it generates only that collection.
+- Existing active collection names are supplied to Main AI and duplicate names are rejected before writing.
+- If the request is unclear, Main AI returns a clarification question and no records are written.
 - Execution requires the user's global autonomy switch and `actions.generateStructure=true`. The optional `generateStructureRequiresConfirmation=true` setting blocks autonomous execution.
-- An `ATTEMPTED` audit event is written before creating records. A success or failure event follows. If a later write fails after the collection has been created, the partial collection is soft-archived; no records are hard-deleted.
-- This workflow is sequential rather than a single cross-service database transaction. Operators should inspect the audit log if a database failure interrupts generation.
+- An `ATTEMPTED` audit event is written before collection creation, followed by a success or failure event. The authenticated user's ownership is applied by the collection service; no separate Management RBAC permission is required.
 
-Enable the `Generate complete collections` switch in `/settings/ai-autonomy`. No separate Roles & Permissions entry is needed for this Management feature.
+Categories, variations and tasks are intentionally generated in later, separate steps scoped to the selected collection/category/variation. Do not reintroduce full-hierarchy generation into this endpoint.
 
-For an already-installed Supabase schema, apply `src/database/schema/task_ai_structure_generation_migration.sql` after `task_ai_autonomy_and_audit.sql`. Fresh installations should use the updated `task_ai_autonomy_and_audit.sql`. This migration makes the audit `collection_id` nullable for the pre-creation attempt event, allows the `STRUCTURE_GENERATE` action, and makes the legacy `permission` audit field nullable because Management AI no longer uses RBAC permission records. No existing task or collection data is deleted.
+Enable the collection-generation switch in `/settings/ai-autonomy`. For an already-installed Supabase schema, keep the existing `task_ai_structure_generation_migration.sql` applied; this endpoint continues to use the existing autonomy settings and audit tables.
