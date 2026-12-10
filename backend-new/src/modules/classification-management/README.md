@@ -1,5 +1,32 @@
 # Classification Management
 
+## Human Activity Classification v2 (current direction)
+
+The v2 structure has exactly four fixed Classification Types and twenty AI-generated Management Definitions. A Management Definition is not a value record.
+
+| Classification Type | Management Definitions |
+|---|---|
+| Human Identity Classification | Profession, Role, Designation, Skill, Expertise |
+| Work Classification | Category, Responsibility, Department, Business, Industry |
+| Purpose & Requirement Classification | Requirement, Goal, Objective, Project, Client |
+| Execution Classification | Process, Workflow, Location, Resource, Tool |
+
+Apply `src/database/schema/classification_type_registry.sql` first if the base registry is not installed, then apply `src/database/schema/classification_management_registry_v2.sql` in Supabase SQL Editor. The v2 script seeds the four fixed parent types and creates `classification_management_registry`. It does not delete legacy tables or data.
+
+Management definitions are generated through Main AI and saved only after all 20 pass validation. Each definition stores its own definition, purpose, scope, attributes, relationships, generation rules, validation rules and dedicated AI instructions. Generated rows start as `DRAFT`; only Master Admin can generate or activate/archive them.
+
+### v2 Management Registry API
+
+- `GET /classifications/managements?typeKey=human_identity&status=ALL` — list management definitions.
+- `POST /classifications/managements/generate` — generate all 20 definitions as drafts (Master Admin).
+- `PATCH /classifications/managements/:managementKey/status` — set `ACTIVE` or `ARCHIVED` (Master Admin).
+
+The later value-generation stage will use each active management's own `ai_instructions`, `generation_rules_json` and `validation_rules_json`. This stage does not generate values such as Software Developer yet.
+
+Run `npm run test:classification` to test the classification services, including the v2 management generation validation.
+
+---
+
 Classification Management is the master-data layer used to classify Human Activity Management records. The flow is direct:
 
 1. Main AI generates reusable Classification Type definitions.
