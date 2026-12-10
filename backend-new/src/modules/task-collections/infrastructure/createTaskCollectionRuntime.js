@@ -11,6 +11,7 @@ import { createTaskService } from "../application/taskService.js";
 import { createTaskRouter } from "../api/createTaskRouter.js";
 import { createSequelizeTaskTagRepository } from "./sequelizeTaskTagRepository.js";
 import { createTaskTagService } from "../application/taskTagService.js";
+import { createTaskTagRouter } from "../api/createTaskTagRouter.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -30,6 +31,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate } = {}) {
   router.use(createTaskCollectionRouter({ service }));
   router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
   router.use(createTaskRouter({ service: taskService }));
+  router.use(createTaskTagRouter({ service: tagService }));
 
   return Object.freeze({
     models, repository, service,
