@@ -29,6 +29,25 @@ export function createManagedRuntimeModelMapping({ models, runtimeRegistry } = {
     ]));
     const providers = providerRows.map((item) => plain(item));
     const providerById = new Map(providers.map((item) => [Number(item.id), item]));
+    const managedProviderBySlug = new Map(providers.map((provider) => [
+      String(provider.slug || "").trim().toLowerCase(),
+      provider,
+    ]));
+    const runtimeAdapters = runtimeProviders.map((runtimeProvider) => {
+      const id = String(runtimeProvider.id || "").trim().toLowerCase();
+      const adapterModels = runtimeModels.filter((model) => String(model.providerId || "").trim().toLowerCase() === id);
+      const managedProvider = managedProviderBySlug.get(id) || null;
+      return Object.freeze({
+        id,
+        name: runtimeProvider.name || id,
+        category: runtimeProvider.category || "unknown",
+        configured: runtimeProvider.configured === true,
+        managed: Boolean(managedProvider),
+        managedProviderId: managedProvider?.id ?? null,
+        modelCount: adapterModels.length,
+        capabilities: Object.freeze([...new Set(adapterModels.map((model) => String(model.capability || "").trim().toLowerCase()).filter(Boolean))].sort()),
+      });
+    }).sort((a, b) => a.name.localeCompare(b.name));
     const mappings = modelRows.map((item) => {
       const model = plain(item);
       const provider = providerById.get(Number(model.provider_id));
@@ -97,7 +116,12 @@ export function createManagedRuntimeModelMapping({ models, runtimeRegistry } = {
         enabled: Number(provider.is_enabled) === 1,
         runtimeAdapterRegistered: providerIds.has(String(provider.slug || "").toLowerCase()),
       })),
-      totals: Object.freeze(totals),
+      runtimeAdapters: Object.freeze(runtimeAdapters),
+      totals: Object.freeze({
+        ...totals,
+        runtimeAdapters: runtimeAdapters.length,
+        adaptersWithoutManagedProvider: runtimeAdapters.filter((adapter) => !adapter.managed).length,
+      }),
       mappings: Object.freeze(mappings),
     });
   }
