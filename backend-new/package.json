@@ -61,7 +61,7 @@
     "node": ">=20.9.0"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1184.0 tests/unit/modules/task-collections/taskTagAssignmentService.test.js",
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@aws-sdk/s3-request-presigner": "^3.1184.0",
     "@google/genai": "^2.32.0",
     "archiver": "^8.0.0",
