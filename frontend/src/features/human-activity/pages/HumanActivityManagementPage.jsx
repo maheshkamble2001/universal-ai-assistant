@@ -10,6 +10,9 @@ export default function HumanActivityManagementPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [showAIGenerator, setShowAIGenerator] = useState(false);
+  const [aiInstruction, setAiInstruction] = useState("");
+  const [generatingAI, setGeneratingAI] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", visibility: "PRIVATE" });
 
   const loadCollections = useCallback(async () => {
@@ -26,6 +29,38 @@ export default function HumanActivityManagementPage() {
   }, []);
 
   useEffect(() => { loadCollections(); }, [loadCollections]);
+
+  async function generateCollectionWithAI(event) {
+    event.preventDefault();
+    if (!aiInstruction.trim() || generatingAI) return;
+    setGeneratingAI(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await apiRequest("/task-collections/ai-structures/generate", {
+        method: "POST",
+        body: { instruction: aiInstruction.trim() },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to generate the collection.");
+
+      const data = result.data || {};
+      if (data.needsClarification) {
+        setNotice(data.question || "Main AI needs more details before it can create the collection.");
+        return;
+      }
+
+      setNotice(
+        `AI created "${data.collection?.name || "a collection"}" — ${data.categoriesCreatedOrReused ?? 0} categories, ${data.taskTypesCreatedOrReused ?? 0} variations and ${data.tasksCreated ?? 0} tasks.`
+      );
+      setAiInstruction("");
+      setShowAIGenerator(false);
+      await loadCollections();
+    } catch (requestError) {
+      setError(requestError.message || "Unable to generate the collection.");
+    } finally {
+      setGeneratingAI(false);
+    }
+  }
 
   async function createCollection(event) {
     event.preventDefault();
@@ -56,15 +91,49 @@ export default function HumanActivityManagementPage() {
         title="Human Activity Management"
         description="Organize the different kinds of work people do. Each collection can contain categories, variations and individual tasks."
         actions={
-          <button type="button" onClick={() => setShowForm((value) => !value)}
-            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90">
-            {showForm ? "Close" : "Create Collection"}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => { setShowAIGenerator((value) => !value); setShowForm(false); }}
+              className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/15">
+              {showAIGenerator ? "Close AI Generator" : "✦ Generate with AI"}
+            </button>
+            <button type="button" onClick={() => { setShowForm((value) => !value); setShowAIGenerator(false); }}
+              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90">
+              {showForm ? "Close" : "Create Manually"}
+            </button>
+          </div>
         }
       />
 
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+
+      {showAIGenerator && (
+        <form onSubmit={generateCollectionWithAI} className="space-y-4 rounded-2xl border border-primary/30 bg-card p-5 shadow-sm">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-lg text-primary">✦</span>
+              <div>
+                <h2 className="text-base font-semibold text-foreground">Generate Collection with Main AI</h2>
+                <p className="text-sm text-muted-foreground">Describe the human activities you want to organize. AI will build the collection structure here.</p>
+              </div>
+            </div>
+          </div>
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">
+            What do you want to manage?
+            <textarea value={aiInstruction} onChange={(event) => setAiInstruction(event.target.value)}
+              rows={5} maxLength={4000} required
+              placeholder="Example: Create a Software Development collection with categories for frontend, backend, testing and deployment. Add variations and practical tasks under each category."
+              className="w-full rounded-xl border border-border bg-background px-3 py-3 outline-none focus:border-primary" />
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-xl text-xs text-muted-foreground">Main AI generates the Collection, Categories, Variations (Task Types) and Tasks. Your AI autonomy settings still apply.</p>
+            <button type="submit" disabled={generatingAI || !aiInstruction.trim()}
+              className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+              {generatingAI ? "Generating..." : "✦ Generate Collection"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {showForm && (
         <form onSubmit={createCollection} className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
