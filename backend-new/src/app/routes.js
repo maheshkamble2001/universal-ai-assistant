@@ -203,8 +203,6 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
    const taskCollections=createTaskCollectionRuntime({supabase,authenticate:identityRuntime.authenticate});
    api.use("/task-collections",taskCollections.router);
-   api.use("/task-collections",taskCollections.taxonomyRouter);
-   api.use("/task-collections",taskCollections.taskRouter);
    logger?.info?.("task_collections.runtime.ready");
   } catch(error) {
    logger?.warn?.("task_collections.runtime.disabled",{code:error?.code||"TASK_COLLECTIONS_RUNTIME_DISABLED"});
