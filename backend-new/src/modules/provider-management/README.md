@@ -104,3 +104,17 @@ Master Admin can explicitly synchronize the installed runtime adapter catalogue 
 - Newly created models remain disabled and untested. Synchronization does not create credentials, run connection tests, set defaults, or activate providers.
 - The operation is limited to 200 catalogue entries per request and requires provider/model tables on the same transaction-capable Prisma connection.
 
+
+## Model capability validation and connection testing
+
+Master Admin can run a per-model runtime connection test:
+
+- `POST /admin/provider-management/models/:modelId/test`
+- The exact provider slug/model key must resolve in the installed runtime registry.
+- When runtime metadata was imported during catalogue synchronization, managed capability and modality are compared with the current runtime catalogue. A mismatch is persisted as a failed test and blocks runtime eligibility.
+- The adapter's `testModel` connection check runs only after capability compatibility passes.
+- The managed model's `last_test_status`, `last_tested_at`, and `last_response_ms` are updated, and a safe result is appended to `ai_model_test_logs`.
+- API keys, tokens, headers and provider response details are not returned or written to test logs.
+- Runtime mapping reports `CAPABILITY_MISMATCH` and excludes incompatible models from Main AI eligible model resolution.
+- A successful connection test does not enable a model or activate its provider. Those remain separate Master Admin actions.
+
