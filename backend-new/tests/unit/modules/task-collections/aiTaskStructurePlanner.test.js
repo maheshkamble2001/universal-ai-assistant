@@ -1,0 +1,109 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAITaskStructurePlanner } from "../../../../src/modules/task-collections/application/createAITaskStructurePlanner.js";
+
+const plan = {
+  collection: { name: "Software Development", description: "Development work", visibility: "PRIVATE" },
+  categories: [{
+    name: "Backend Development",
+    description: "Server-side work",
+    taskTypes: [{ name: "API Development", description: "Build APIs" }],
+  }],
+  tasks: [{
+    title: "Create login API",
+    description: "Implement the login endpoint",
+    categoryName: "Backend Development",
+    taskTypeName: "API Development",
+    priority: "HIGH",
+  }],
+};
+
+function setup({ settings = { enabled: true, actions: { generateStructure: true } }, permission = true, reply = JSON.stringify(plan), failTask = false } = {}) {
+  const calls = { audit: [], categories: [], taskTypes: [], tasks: [], archived: [], collectionInput: null };
+  const collectionService = {
+    async list() { return { rows: [] }; },
+    async create(args) { calls.collectionInput = args; return { id: 44, ...args.input }; },
+    async archive(args) { calls.archived.push(args); return { id: args.id, status: "ARCHIVED" }; },
+  };
+  const taxonomyService = {
+    async listCategories() { return []; },
+    async createCategory(args) {
+      const item = { id: 7, ...args.input };
+      calls.categories.push(item);
+      return item;
+    },
+    async listTaskTypes() { return []; },
+    async createTaskType(args) {
+      const item = { id: 9, ...args.input };
+      calls.taskTypes.push(item);
+      return item;
+    },
+  };
+  const taskService = {
+    async create(args) {
+      if (failTask) throw Object.assign(new Error("task insert failed"), { code: "TASK_INSERT_FAILED", statusCode: 503 });
+      calls.tasks.push(args);
+      return { id: 101, ...args.input };
+    },
+  };
+  const planner = createAITaskStructurePlanner({
+    mainAIService: { async generate() { return { reply }; } },
+    collectionService,
+    taxonomyService,
+    taskService,
+    autonomySettingsRepository: { async getForUser(id) { assert.equal(id, 8); return settings; } },
+    authorizationService: { async hasPermission(actor, key) { assert.equal(actor.userId, 8); assert.equal(key, "task_collections.ai.generate"); return permission; } },
+    auditRepository: { async record(event) { calls.audit.push(event); } },
+  });
+  return { planner, calls };
+}
+
+test("generates collection, categories, task types and tasks with authenticated owner and AI source", async () => {
+  const { planner, calls } = setup();
+  const result = await planner.generate({ instruction: "Create a development workspace", actor: { userId: 8 } });
+  assert.equal(result.executed, true);
+  assert.equal(result.collection.id, 44);
+  assert.equal(result.categoriesCreatedOrReused, 1);
+  assert.equal(result.taskTypesCreatedOrReused, 1);
+  assert.equal(result.tasksCreated, 1);
+  assert.equal(calls.collectionInput.ownerUserId, 8);
+  assert.equal(calls.collectionInput.input.source, "AI");
+  assert.equal(calls.categories[0].name, "Backend Development");
+  assert.equal(calls.taskTypes[0].name, "API Development");
+  assert.equal(calls.tasks[0].ownerUserId, 8);
+  assert.equal(calls.tasks[0].input.source, "AI");
+  assert.deepEqual(calls.audit.map((item) => item.outcome), ["ATTEMPTED", "SUCCEEDED"]);
+  assert.equal(calls.audit[0].collectionId, null);
+});
+
+test("does not call Main AI when autonomy is disabled", async () => {
+  const { planner } = setup({ settings: { enabled: false, actions: { generateStructure: true } } });
+  await assert.rejects(planner.generate({ instruction: "Create a collection", actor: { userId: 8 } }), error => error.code === "AI_STRUCTURE_AUTONOMY_DISABLED");
+});
+
+test("requires the dedicated RBAC permission", async () => {
+  const { planner } = setup({ permission: false });
+  await assert.rejects(planner.generate({ instruction: "Create a collection", actor: { userId: 8 } }), error => error.code === "AI_STRUCTURE_PERMISSION_DENIED");
+});
+
+test("returns clarification without creating records", async () => {
+  const { planner, calls } = setup({ reply: JSON.stringify({ needsClarification: true, question: "Which work area?" }) });
+  const result = await planner.generate({ instruction: "Organize my work", actor: { userId: 8 } });
+  assert.equal(result.needsClarification, true);
+  assert.equal(calls.collectionInput, null);
+  assert.equal(calls.audit.length, 0);
+});
+
+test("archives partially created collection and records failure when a later task insert fails", async () => {
+  const { planner, calls } = setup({ failTask: true });
+  await assert.rejects(planner.generate({ instruction: "Create a development workspace", actor: { userId: 8 } }), error => error.code === "TASK_INSERT_FAILED" && error.partialCollectionId === 44);
+  assert.deepEqual(calls.archived, [{ id: 44, ownerUserId: 8 }]);
+  assert.deepEqual(calls.audit.map((item) => item.outcome), ["ATTEMPTED", "FAILED"]);
+});
+
+test("rejects tasks that reference unknown generated categories", async () => {
+  const invalid = { ...plan, tasks: [{ title: "Orphan task", categoryName: "Unknown" }] };
+  const { planner, calls } = setup({ reply: JSON.stringify(invalid) });
+  await assert.rejects(planner.generate({ instruction: "Create something", actor: { userId: 8 } }), error => error.code === "AI_STRUCTURE_INVALID");
+  assert.equal(calls.collectionInput, null);
+});
