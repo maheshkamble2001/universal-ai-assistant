@@ -119,8 +119,8 @@ The module now includes a server-side AI task action executor for structured `CR
 Execution is deny-by-default and requires all of the following on every action:
 - A persisted user autonomy setting with `enabled=true`.
 - The specific `create`, `update` or `delete` switch enabled.
-- The matching RBAC permission (`tasks.ai.create`, `tasks.ai.update` or `tasks.ai.delete`).
 - A durable `ATTEMPTED` audit event before the task mutation.
+- The authenticated user's ownership of the collection and task, enforced by the existing application services.
 
 The executor is exposed by `createTaskCollectionRuntime` when its required task, settings and audit services are available. Missing autonomy settings fail closed. Management AI does not require separate Roles & Permissions entries.
 
@@ -148,7 +148,7 @@ Example body:
 }
 ```
 
-Settings only express user intent; they do not grant RBAC permissions. The authorization database must also contain and assign `tasks.ai.create`, `tasks.ai.update` and/or `tasks.ai.delete` to the relevant role. Master Admin authorization follows the existing authorization service policy. The executor is available from the runtime for trusted Main AI orchestration; it is deliberately not exposed as a public client endpoint.
+These settings are the control surface for AI use in Human Activity Management. No separate AI Roles & Permissions setup is required. Authentication and collection/task ownership checks remain mandatory. The executor is available from the runtime for trusted Main AI orchestration; it is deliberately not exposed as a public client endpoint.
 
 Apply `src/database/schema/task_ai_autonomy_and_audit.sql` to Supabase PostgreSQL after `task_collections.sql` and `task_items.sql`. A missing settings row means autonomy is disabled. The audit table stores action metadata and outcomes, not raw AI prompts or task payloads.
 
@@ -176,4 +176,4 @@ Main AI can generate a complete collection hierarchy from one natural-language i
 
 Enable the `Generate complete collections` switch in `/settings/ai-autonomy`. No separate Roles & Permissions entry is needed for this Management feature.
 
-For an already-installed Supabase schema, apply `src/database/schema/task_ai_structure_generation_migration.sql` after `task_ai_autonomy_and_audit.sql`. Fresh installations should use the updated `task_ai_autonomy_and_audit.sql`. This migration makes the audit `collection_id` nullable for the pre-creation attempt event and allows the `STRUCTURE_GENERATE` action. No existing task or collection data is deleted.
+For an already-installed Supabase schema, apply `src/database/schema/task_ai_structure_generation_migration.sql` after `task_ai_autonomy_and_audit.sql`. Fresh installations should use the updated `task_ai_autonomy_and_audit.sql`. This migration makes the audit `collection_id` nullable for the pre-creation attempt event, allows the `STRUCTURE_GENERATE` action, and makes the legacy `permission` audit field nullable because Management AI no longer uses RBAC permission records. No existing task or collection data is deleted.
