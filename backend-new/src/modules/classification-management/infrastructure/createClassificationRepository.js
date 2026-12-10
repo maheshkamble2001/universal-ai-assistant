@@ -8,6 +8,40 @@ export function createClassificationRepository({ models } = {}) {
   if (!models || typeof models !== "object") throw new TypeError("Classification models are required.");
 
   return Object.freeze({
+    async listCandidates({ search = "", kind, status = "PENDING", dimension, limit = 50, offset = 0 }) {
+      const where = {};
+      if (status !== "ALL") where.review_status = status;
+      if (kind) where.candidate_kind = kind;
+      if (dimension) where.proposed_dimension_key = dimension;
+      if (search) where[Op.or] = [
+        { candidate_name: { [Op.iLike]: `%${search}%` } },
+        { candidate_key: { [Op.iLike]: `%${search}%` } },
+        { description: { [Op.iLike]: `%${search}%` } },
+      ];
+      const result = await models.typeCandidates.findAndCountAll({
+        where, order: [["proposed_dimension_key", "ASC"], ["candidate_name", "ASC"], ["id", "ASC"]],
+        limit, offset,
+      });
+      return { count: Number(result.count), rows: result.rows.map(plain) };
+    },
+
+    async findCandidate(id) {
+      return models.typeCandidates.findByPk(id);
+    },
+
+    async findCandidateByKey(candidateKey, candidateKind) {
+      return models.typeCandidates.findOne({ where: { candidate_key: candidateKey, candidate_kind: candidateKind } });
+    },
+
+    async createCandidate(values) {
+      return plain(await models.typeCandidates.create(values));
+    },
+
+    async updateCandidate(row, values) {
+      await row.update({ ...values, updated_at: new Date() });
+      return plain(row);
+    },
+
     async list({ type, ownerUserId, search = "", status = "ACTIVE", limit = 50, offset = 0 }) {
       const Model = models[type];
       const where = { [Op.or]: [
