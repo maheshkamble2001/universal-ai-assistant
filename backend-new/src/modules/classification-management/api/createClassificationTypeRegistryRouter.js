@@ -1,0 +1,40 @@
+import { Router } from "express";
+
+function masterAdmin(req, res, next) {
+  if (req.auth?.isMasterAdmin !== true && Number(req.auth?.roleId) !== 1) {
+    return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only the Master Admin can manage the shared Classification Type Registry." });
+  }
+  return next();
+}
+
+export function createClassificationTypeRegistryRouter({ authenticate, service, logger = null } = {}) {
+  if (typeof authenticate !== "function" || !service) throw new TypeError("Authentication and classification type registry service are required.");
+  const router = Router();
+  router.use(authenticate);
+  router.get("/", async (req, res) => {
+    try {
+      const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+      const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+      const result = await service.list({ ownerUserId: req.auth?.userId, page, limit, search: req.query.search, status: req.query.status || "ALL", dimension: req.query.dimension });
+      return res.status(200).json({ success: true, data: result.rows, pagination: { page, limit, totalRecords: result.count, totalPages: Math.ceil(result.count / limit) } });
+    } catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_TYPE_LIST_FAILED", message: error.statusCode ? error.message : "Unable to load classification types." }); }
+  });
+  router.post("/generate", masterAdmin, async (req, res) => {
+    try {
+      const data = await service.generate({ ownerUserId: req.auth?.userId, instruction: req.body?.instruction, dimensions: req.body?.dimensions, count: req.body?.count, responseLanguage: req.body?.responseLanguage });
+      return res.status(200).json({ success: true, message: "AI classification types generated and saved as drafts.", data });
+    } catch (error) {
+      logger?.warn?.("classification.type_generation.failed", { code: error.code || "AI_CLASSIFICATION_GENERATION_FAILED", userId: req.auth?.userId });
+      return res.status(error.statusCode || 502).json({ success: false, code: error.code || "AI_CLASSIFICATION_GENERATION_FAILED", message: error.statusCode ? error.message : "AI classification type generation failed." });
+    }
+  });
+  router.post("/", masterAdmin, async (req, res) => {
+    try { return res.status(201).json({ success: true, data: await service.create({ ownerUserId: req.auth?.userId, input: req.body || {} }) }); }
+    catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_TYPE_CREATE_FAILED", message: error.statusCode ? error.message : "Unable to create classification type." }); }
+  });
+  router.patch("/:id", masterAdmin, async (req, res) => {
+    try { return res.status(200).json({ success: true, data: await service.update({ ownerUserId: req.auth?.userId, id: req.params.id, input: req.body || {} }) }); }
+    catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_TYPE_UPDATE_FAILED", message: error.statusCode ? error.message : "Unable to update classification type." }); }
+  });
+  return router;
+}
