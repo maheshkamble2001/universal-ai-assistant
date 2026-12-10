@@ -2,10 +2,10 @@ import { Router } from "express";
 import { createMasterAdminMiddleware } from "../../authorization/api/createMasterAdminMiddleware.js";
 import { createProviderRegistryController } from "./createProviderRegistryController.js";
 
-export function createProviderRegistryRouter({ authenticate, models, mainAIService } = {}) {
+export function createProviderRegistryRouter({ authenticate, models, mainAIService, runtimeRegistry = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router();
-  const controller = createProviderRegistryController({ models, mainAIService });
+  const controller = createProviderRegistryController({ models, mainAIService, runtimeRegistry });
   router.use(authenticate, createMasterAdminMiddleware());
   router.get("/", controller.list);
   router.get("/:providerId", controller.get);
