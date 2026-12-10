@@ -39,10 +39,10 @@ export function validateTaskCollection(input = {}) {
   return { valid: true, value: { name, description, visibility, source, status } };
 }
 
-export function canAccessTaskCollection({ collection, actorUserId, workspaceMember = false } = {}) {
+export function canAccessTaskCollection({ collection, actorUserId, workspaceMember = false, explicitlyShared = false } = {}) {
   if (!collection || !Number.isSafeInteger(Number(actorUserId)) || Number(actorUserId) < 1) return false;
   if (Number(collection.owner_user_id) === Number(actorUserId)) return true;
   if (collection.visibility === "PRIVATE") return false;
   if (collection.visibility === "WORKSPACE") return workspaceMember;
-  return collection.visibility === "SHARED" || collection.visibility === "PUBLIC";
+  return collection.visibility === "SHARED" ? explicitlyShared : collection.visibility === "PUBLIC";
 }
