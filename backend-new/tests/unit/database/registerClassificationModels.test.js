@@ -18,6 +18,16 @@ test("registers every independent classification model without syncing schema", 
     assert.ok(models.relationships);
     assert.ok(models.aliases);
     assert.ok(models.generationRuns);
+    assert.ok(models.typeRegistry);
+    assert.equal(models.typeRegistry.getTableName(), "classification_type_registry");
+    for (const field of [
+      "type_key", "display_name", "description", "dimension_key",
+      "dimension_name", "purpose", "parent_type_key", "value_model",
+      "supports_hierarchy", "supports_relationships", "visibility_scope",
+      "owner_user_id", "workspace_id", "source", "status", "metadata_json",
+    ]) {
+      assert.ok(models.typeRegistry.rawAttributes[field], `missing registry field ${field}`);
+    }
     assert.equal(sequelize.models.ClassificationProfession.associations.children.foreignKey, "parent_id");
   } finally {
     sequelize.close();
