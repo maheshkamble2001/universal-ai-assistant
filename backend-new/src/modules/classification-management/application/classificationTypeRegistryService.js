@@ -35,14 +35,43 @@ function requireActor(ownerUserId) {
   if (!Number.isSafeInteger(id) || id < 1) fail("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
   return id;
 }
-function parseGeneratedTypes(reply) {
-  const raw = typeof reply === "string" ? reply : reply?.reply;
-  if (!raw) fail("AI returned an empty type catalogue.", "AI_EMPTY_CLASSIFICATION_TYPES", 502);
-  const cleaned = raw.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
-  let parsed;
-  try { parsed = JSON.parse(cleaned); } catch { fail("AI returned malformed JSON. No classification types were saved.", "AI_INVALID_CLASSIFICATION_JSON", 502); }
-  const types = Array.isArray(parsed) ? parsed : parsed?.types;
-  if (!Array.isArray(types) || types.length === 0 || types.length > 40) fail("AI must return between 1 and 40 classification types.", "AI_CLASSIFICATION_TYPES_INVALID", 502);
+function extractAIText(response) {
+  if (typeof response === "string") return response.trim();
+  for (const value of [response?.reply, response?.text, response?.content, response?.output_text]) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  if (Array.isArray(response?.content)) {
+    const text = response.content.filter((item) => item?.type === "text" && typeof item.text === "string").map((item) => item.text).join("\n").trim();
+    if (text) return text;
+  }
+  return "";
+}
+
+function extractJSONCandidate(text) {
+  let cleaned = text.replace(/\uFEFF/g, "").trim();
+  if (cleaned.startsWith("```")) cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+  try { return JSON.parse(cleaned); } catch { /* Recover JSON wrapped in explanatory text. */ }
+  const starts = [cleaned.indexOf("{"), cleaned.indexOf("[")].filter((index) => index >= 0).sort((a, b) => a - b);
+  for (const start of starts) {
+    const opening = cleaned[start]; const closing = opening === "{" ? "}" : "]";
+    let depth = 0; let inString = false; let escaped = false;
+    for (let index = start; index < cleaned.length; index += 1) {
+      const char = cleaned[index];
+      if (inString) { if (escaped) escaped = false; else if (char === "\\") escaped = true; else if (char === '"\') inString = false; continue; }
+      if (char === '"\') { inString = true; continue; }
+      if (char === opening) depth += 1;
+      if (char === closing && --depth === 0) { try { return JSON.parse(cleaned.slice(start, index + 1)); } catch { break; } }
+    }
+  }
+  return null;
+}
+
+function parseGeneratedTypes(response) {
+  const raw = extractAIText(response);
+  if (!raw) fail("Main AI returned an empty response. Please try again.", "AI_EMPTY_CLASSIFICATION_TYPES", 502);
+  const parsed = extractJSONCandidate(raw);
+  const types = Array.isArray(parsed) ? parsed : parsed?.types ?? parsed?.classification_types ?? parsed?.classificationTypes;
+  if (!Array.isArray(types) || types.length === 0 || types.length > 40) fail("Main AI response could not be read as a type list. Please try again.", "AI_INVALID_CLASSIFICATION_JSON", 502);
   return types;
 }
 
@@ -135,7 +164,15 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         selectedDimensions.length ? `Prioritize these dimensions: ${selectedDimensions.join(", ")}.` : "Choose appropriate dimensions and cover work identity, capabilities, work nature, work context, outcomes, social interaction, governance and lifecycle where relevant.",
         instruction ? `Additional direction: ${cleanText(instruction, 1500)}` : "",
       ].filter(Boolean).join("\n");
-      const generated = parseGeneratedTypes(await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" }));
+      let aiResponse = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" });
+      let generated;
+      try { generated = parseGeneratedTypes(aiResponse); }
+      catch (firstError) {
+        if (firstError.code !== "AI_INVALID_CLASSIFICATION_JSON") throw firstError;
+        const repairMessage = "Your previous response was not valid JSON. Repair it and return ONLY valid JSON.\\n\\nRequired output: {\"types\":[{\"display_name\":\"Example\",\"type_key\":\"example\",\"description\":\"...\",\"dimension_name\":\"Work Context\",\"dimension_key\":\"WORK_CONTEXT\",\"purpose\":\"...\",\"parent_type_key\":null,\"value_model\":\"ENTITY\",\"supports_hierarchy\":false,\"supports_relationships\":true}]}\\n\\nDo not add markdown, comments, or explanation. Return only complete type definitions.\\n\\nPrevious response to repair:\\n\\n__MALFORMED_RESPONSE__";
+        aiResponse = await mainAIService.generate({ message: repairMessage, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" });
+        generated = parseGeneratedTypes(aiResponse);
+      }
       const saved = [];
       const skipped = [];
       for (const candidate of generated) {
