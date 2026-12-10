@@ -112,7 +112,7 @@ function safeProvider(row, runtimeRegistry = null) {
   };
 }
 
-export function createProviderRegistryController({ models, mainAIService, runtimeRegistry = null } = {}) {
+export function createProviderRegistryController({ models, mainAIService, runtimeRegistry = null, managedModels = null } = {}) {
   const Provider = models?.ProviderRegistry;
   const GenerationRun = models?.ProviderRegistryRegenerationRun;
   if (!Provider || !GenerationRun || typeof mainAIService?.generate !== "function") {
@@ -181,6 +181,89 @@ export function createProviderRegistryController({ models, mainAIService, runtim
         await row.update({ ...values, updated_at: new Date().toISOString() });
         return res.status(200).json({ success: true, message: "Provider updated.", data: safeProvider(row, runtimeRegistry) });
       } catch (error) { return fail(res, error); }
+    },
+    async registerManaged(req, res) {
+      const managed = managedModels?.AIProvider;
+      if (!managed || managed.sequelize !== Provider.sequelize) {
+        return res.status(503).json({
+          success: false,
+          code: "MANAGED_PROVIDER_REGISTRATION_UNAVAILABLE",
+          message: "Managed AI Provider storage is unavailable on the Provider Registry database connection.",
+        });
+      }
+      const row = await Provider.findOne({ where: { id: req.params.providerId, owner_user_id: null } });
+      if (!row || row.lifecycle_status === "DELETED") {
+        return res.status(404).json({ success: false, code: "PROVIDER_NOT_FOUND", message: "Provider was not found." });
+      }
+      const adapter = inspectRuntimeAdapter(row.slug, runtimeRegistry);
+      if (adapter.status !== "ADAPTER_INSTALLED") {
+        return res.status(409).json({
+          success: false,
+          code: "RUNTIME_ADAPTER_REQUIRED",
+          message: "Install and register the provider runtime adapter before managed registration.",
+          data: { runtimeAdapter: adapter },
+        });
+      }
+
+      const transaction = await Provider.sequelize.transaction();
+      try {
+        const existing = await managed.findOne({
+          where: { slug: row.slug },
+          transaction,
+          lock: transaction.LOCK?.UPDATE,
+        });
+        if (existing) {
+          if (row.legacy_provider_id !== Number(existing.id)) {
+            await row.update({ legacy_provider_id: Number(existing.id), updated_at: new Date().toISOString() }, { transaction });
+          }
+          await transaction.commit();
+          return res.status(200).json({
+            success: true,
+            message: "Provider is already registered in Managed AI Providers. Existing settings were preserved.",
+            data: {
+              registryProviderId: row.id,
+              managedProvider: {
+                id: existing.id, slug: existing.slug, name: existing.name,
+                is_enabled: existing.is_enabled,
+              },
+              alreadyRegistered: true,
+            },
+          });
+        }
+
+        const now = new Date().toISOString();
+        const created = await managed.create({
+          name: row.name,
+          slug: row.slug,
+          provider_type: row.provider_type || "external",
+          base_url: null,
+          encrypted_api_key: null,
+          encryption_iv: null,
+          encryption_auth_tag: null,
+          default_model: null,
+          is_enabled: 0,
+          created_by: actorId(req),
+          created_at: now,
+          updated_at: now,
+        }, { transaction });
+        await row.update({ legacy_provider_id: Number(created.id), updated_at: now }, { transaction });
+        await transaction.commit();
+        return res.status(201).json({
+          success: true,
+          message: "Provider registered as disabled. Add credentials, map models, test, then activate separately.",
+          data: {
+            registryProviderId: row.id,
+            managedProvider: {
+              id: created.id, slug: created.slug, name: created.name,
+              is_enabled: created.is_enabled,
+            },
+            alreadyRegistered: false,
+          },
+        });
+      } catch (error) {
+        if (!transaction.finished) await transaction.rollback();
+        throw error;
+      }
     },
     async generatePreview(req, res) {
       try {
