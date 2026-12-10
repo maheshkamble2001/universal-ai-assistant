@@ -39,24 +39,21 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
     TaskAIAuditLog: models.TaskAIAuditLog,
   });
   const autonomySettingsService = createTaskAutonomySettingsService({ repository: aiAutonomyRepository });
-  // The executor is exposed only when the real authorization service is injected.
-  // Missing RBAC wiring keeps autonomous execution unavailable (fail closed).
-  const aiTaskActionExecutor = authorizationService
-    ? createAITaskActionExecutor({
-        taskService,
-        authorizationService,
-        autonomySettingsRepository: aiAutonomyRepository,
-        auditRepository: aiAutonomyRepository,
-        logger,
-      })
-    : null;
-  const aiTaskActionPlanner = mainAIService && aiTaskActionExecutor
+  // Management AI autonomy is governed by per-user autonomy settings.
+  // Authentication and owner-scoped services remain mandatory for every mutation.
+  const aiTaskActionExecutor = createAITaskActionExecutor({
+    taskService,
+    autonomySettingsRepository: aiAutonomyRepository,
+    auditRepository: aiAutonomyRepository,
+    logger,
+  });
+  const aiTaskActionPlanner = mainAIService
     ? createAITaskActionPlanner({ mainAIService, taskService, taxonomyService, actionExecutor: aiTaskActionExecutor })
     : null;
-  const aiTaskStructurePlanner = mainAIService && authorizationService
+  const aiTaskStructurePlanner = mainAIService
     ? createAITaskStructurePlanner({
         mainAIService, collectionService: service, taxonomyService, taskService,
-        autonomySettingsRepository: aiAutonomyRepository, authorizationService,
+        autonomySettingsRepository: aiAutonomyRepository,
         auditRepository: aiAutonomyRepository, logger,
       })
     : null;
@@ -76,7 +73,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
   });
   router.post("/ai-actions", async (req, res) => {
     if (!aiTaskActionPlanner) {
-      return res.status(503).json({ success: false, code: "AI_TASK_ACTIONS_UNAVAILABLE", message: "Main AI task actions are not available because the AI or authorization runtime is not ready." });
+      return res.status(503).json({ success: false, code: "AI_TASK_ACTIONS_UNAVAILABLE", message: "Main AI task actions are not available because Main AI is not ready." });
     }
     try {
       const result = await aiTaskActionPlanner.planAndExecute({
@@ -95,7 +92,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
   });
   router.post("/ai-structures/generate", async (req, res) => {
     if (!aiTaskStructurePlanner) {
-      return res.status(503).json({ success: false, code: "AI_STRUCTURE_GENERATION_UNAVAILABLE", message: "AI structure generation is unavailable because Main AI or authorization is not ready." });
+      return res.status(503).json({ success: false, code: "AI_STRUCTURE_GENERATION_UNAVAILABLE", message: "AI structure generation is unavailable because Main AI is not ready." });
     }
     try {
       const result = await aiTaskStructurePlanner.generate({
