@@ -124,6 +124,13 @@ Execution is deny-by-default and requires all of the following on every action:
 
 The executor is exposed by `createTaskCollectionRuntime` only when the real authorization service is injected from the identity runtime. Missing settings or authorization wiring must never be treated as permission.
 
+Main AI structured action endpoint:
+- `POST /task-collections/ai-actions` — accepts `{ "instruction": "...", "collectionId": 123 }`; the signed-in actor is always taken from `req.auth`, never from the request body or model output.
+- The planner loads the user's active categories and up to 100 owned tasks through existing owner-scoped services before asking Main AI for one structured action.
+- Main AI may return a clarification question instead of executing. UPDATE and DELETE targets must match a task in the owned candidate list; the task service checks ownership again during mutation.
+- CREATE must select a category from the supplied active category list. Task validation remains in the existing task service.
+- Malformed model output, unsupported fields, unknown task IDs, disabled autonomy, missing RBAC permissions or audit failures block execution.
+
 Authenticated user settings API:
 - `GET /task-collections/ai-autonomy/settings` — read the signed-in user's settings (a missing row returns disabled defaults).
 - `PATCH /task-collections/ai-autonomy/settings` — update only `enabled` and the supported boolean action switches. The authenticated user ID is always taken from the session; clients cannot choose another user's ID.
