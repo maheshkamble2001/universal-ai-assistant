@@ -141,3 +141,31 @@ function setupWithResponse(response) {
   });
   return planner.generate({ actor: { userId: 8 } }).then((result) => ({ result, calls }));
 }
+
+test("retries once when Main AI returns malformed JSON", async () => {
+  let aiCalls = 0;
+  const created = [];
+  const planner = createAITaskStructurePlanner({
+    mainAIService: {
+      async generate() {
+        aiCalls += 1;
+        return aiCalls === 1
+          ? { reply: "I will create a collection for you." }
+          : { reply: JSON.stringify({ name: "Learning Plan", description: "Organize learning activities", visibility: "PRIVATE" }) };
+      },
+    },
+    collectionService: {
+      async list() { return { rows: [] }; },
+      async create(args) { created.push(args); return { id: 46, ...args.input }; },
+    },
+    autonomySettingsRepository: {
+      async getForUser() { return { enabled: true, actions: { generateStructure: true } }; },
+    },
+    auditRepository: { async record() {} },
+  });
+
+  const result = await planner.generate({ actor: { userId: 8 } });
+  assert.equal(aiCalls, 2);
+  assert.equal(result.collection.name, "Learning Plan");
+  assert.equal(created.length, 1);
+});
