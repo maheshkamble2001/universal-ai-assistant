@@ -1,4 +1,5 @@
 import { createClassificationError, validateClassificationInput } from "../domain/classificationPolicy.js";
+import { findClassificationCandidateOverlaps } from "../domain/candidateSimilarity.js";
 
 export function createClassificationService({ repository } = {}) {
   if (!repository) throw new TypeError("A classification repository is required.");
@@ -36,6 +37,21 @@ export function createClassificationService({ repository } = {}) {
         source: "MANUAL", review_status: "PENDING", submitted_by: ownerUserId,
         metadata_json: {},
       });
+    },
+
+    async detectCandidateOverlaps({ ownerUserId, id, limit = 20 }) {
+      if (!Number.isSafeInteger(Number(ownerUserId)) || Number(ownerUserId) < 1) throw createClassificationError("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
+      const candidate = await repository.findCandidate(id);
+      if (!candidate) throw createClassificationError("Candidate was not found.", "CLASSIFICATION_CANDIDATE_NOT_FOUND", 404);
+      const pool = await repository.listCandidatesForComparison({ excludeId: id, limit: 2000 });
+      const matches = findClassificationCandidateOverlaps(candidate, pool, { limit });
+      return {
+        candidate: candidate.get ? candidate.get({ plain: true }) : candidate,
+        matches,
+        scannedCandidates: pool.length,
+        detectionMethod: "RULE_BASED_TEXT_AND_CURATED_CONCEPTS",
+        automaticChanges: false,
+      };
     },
 
     async reviewCandidate({ ownerUserId, id, input = {} }) {
