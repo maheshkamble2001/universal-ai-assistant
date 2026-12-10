@@ -12,6 +12,9 @@ import { createTaskRouter } from "../api/createTaskRouter.js";
 import { createSequelizeTaskTagRepository } from "./sequelizeTaskTagRepository.js";
 import { createTaskTagService } from "../application/taskTagService.js";
 import { createTaskTagRouter } from "../api/createTaskTagRouter.js";
+import { createSequelizeTaskTagAssignmentRepository } from "./sequelizeTaskTagAssignmentRepository.js";
+import { createTaskTagAssignmentService } from "../application/taskTagAssignmentService.js";
+import { createTaskTagAssignmentRouter } from "../api/createTaskTagAssignmentRouter.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -24,6 +27,8 @@ export function createTaskCollectionRuntime({ supabase, authenticate } = {}) {
   const taskService = createTaskService({ repository: taskRepository });
   const tagRepository = createSequelizeTaskTagRepository(models);
   const tagService = createTaskTagService({ repository: tagRepository });
+  const tagAssignmentRepository = createSequelizeTaskTagAssignmentRepository(models);
+  const tagAssignmentService = createTaskTagAssignmentService({ repository: tagAssignmentRepository });
 
   // Authenticate once at the module boundary; nested routers only define routes.
   const router = Router();
@@ -32,12 +37,13 @@ export function createTaskCollectionRuntime({ supabase, authenticate } = {}) {
   router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
   router.use(createTaskRouter({ service: taskService }));
   router.use(createTaskTagRouter({ service: tagService }));
+  router.use(createTaskTagAssignmentRouter({ service: tagAssignmentService }));
 
   return Object.freeze({
     models, repository, service,
     taxonomyRepository, taxonomyService,
     taskRepository, taskService,
-    tagRepository, tagService,
+    tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
     router,
   });
 }
