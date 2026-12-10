@@ -61,7 +61,7 @@ export default function TaskAIAutonomySettingsPage() {
     <AdminPageContainer>
       <PageHeader
         title="AI Task & Collection Autonomy"
-        description="Choose which task and collection actions Main AI may perform on your behalf. Your settings work together with the platform's role permissions."
+        description="Choose which task and collection actions Main AI may perform on your behalf. These controls apply to your signed-in account."
         actions={
           <button type="button" onClick={() => saveSettings(settings)} disabled={loading || saving}
             className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
@@ -88,7 +88,7 @@ export default function TaskAIAutonomySettingsPage() {
                 className="mt-1 h-5 w-5 accent-primary" />
             </div>
             <div className="mt-4 rounded-xl bg-muted/60 px-4 py-3 text-xs text-muted-foreground">
-              Autonomy is deny-by-default. Enabling this switch does not bypass your role permissions or collection ownership checks.
+              Autonomy is deny-by-default. Collection and task ownership checks remain enforced automatically for your signed-in account.
             </div>
           </section>
 
@@ -118,7 +118,7 @@ export default function TaskAIAutonomySettingsPage() {
             <h2 className="text-sm font-semibold text-foreground">Important safety behavior</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
               <li>Main AI uses your authenticated account identity; it cannot choose another user.</li>
-              <li>Role-based permissions are checked separately for every action.</li>
+              <li>No separate Roles & Permissions setup is needed for AI use in Human Activity Management.</li>
               <li>Task and collection deletion means archive, not permanent deletion.</li>
               <li>Generating a collection may create its categories, task types and tasks together. If a later step fails, the partially created collection is archived.</li>
               <li>AI action attempts and outcomes are written to the audit log.</li>
