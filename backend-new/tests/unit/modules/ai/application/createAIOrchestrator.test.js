@@ -273,3 +273,44 @@ test("auto mode times out a stalled provider and safely falls back to the next e
   assert.equal(result.routing.failures[0].providerId, "deepseek");
   assert.equal(result.routing.failures[0].code, "AI_PROVIDER_TIMEOUT");
 });
+
+
+test("all mode applies a timeout to each provider and keeps successful responses", async () => {
+  const orchestrator = createAIOrchestrator({
+    timeoutMs: 15,
+    registry: createRegistry(async (providerId, modelKey, input) => {
+      if (providerId === "deepseek") {
+        return new Promise((resolve, reject) => {
+          input.signal.addEventListener("abort", () => {
+            reject(Object.assign(new Error("provider aborted"), { name: "AbortError" }));
+          }, { once: true });
+        });
+      }
+      return { providerId, model: modelKey, reply: `Answer from ${providerId}` };
+    }),
+  });
+  const result = await orchestrator.execute({ messages, mode: "all" });
+  assert.equal(result.providerId, "all");
+  assert.ok(result.routing.providersUsed.some((item) => item.providerId === "anthropic"));
+  assert.ok(result.routing.failures.some((item) => item.providerId === "deepseek" && item.code === "AI_PROVIDER_TIMEOUT"));
+});
+
+test("all mode records synthesis failure and returns deterministic successful responses", async () => {
+  let mainCalls = 0;
+  const orchestrator = createAIOrchestrator({
+    registry: createRegistry(async (providerId, modelKey, input) => {
+      if (providerId === "anthropic" && input.messages.length > 1) {
+        mainCalls += 1;
+        throw Object.assign(new Error("synthesis unavailable"), { status: 503 });
+      }
+      return { providerId, model: modelKey, reply: `Answer from ${providerId}` };
+    }),
+  });
+  const result = await orchestrator.execute({ messages, mode: "all" });
+  assert.equal(mainCalls, 1);
+  assert.equal(result.routing.aggregation, "deterministic");
+  assert.equal(result.routing.synthesisFailure.providerId, "anthropic");
+  assert.equal(result.routing.synthesisFailure.code, "PROVIDER_UNAVAILABLE");
+  assert.match(result.reply, /Answer from anthropic/);
+  assert.match(result.reply, /Answer from deepseek/);
+});
