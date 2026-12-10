@@ -70,7 +70,7 @@ function validText(value, max, field) {
   return result;
 }
 
-export function createManagedAIModelsController({ models, auditLogger = null, auditModel = null, getHealthExecutionStatus = null, usageTelemetry = null, runtimeMapping = null, quotaService = null } = {}) {
+export function createManagedAIModelsController({ models, auditLogger = null, auditModel = null, getHealthExecutionStatus = null, usageTelemetry = null, runtimeMapping = null, quotaService = null, runtimeRegistry = null } = {}) {
   if (!models?.AIProvider || !models?.AIModel || !models?.AIModelTestLog) {
     throw new TypeError("Managed AI model database models are required.");
   }
@@ -84,6 +84,97 @@ export function createManagedAIModelsController({ models, auditLogger = null, au
   }
 
   return Object.freeze({
+    async syncRuntimeModels(req, res) {
+      if (!runtimeRegistry || typeof runtimeRegistry.listProviders !== "function" || typeof runtimeRegistry.listModels !== "function") {
+        throw Object.assign(new Error("Runtime model catalogue is unavailable."), { status: 503, code: "RUNTIME_MODEL_CATALOGUE_UNAVAILABLE" });
+      }
+      const provider = await findProvider(req.params.providerId);
+      const slug = String(provider.slug || "").trim().toLowerCase();
+      const runtimeProviders = runtimeRegistry.listProviders();
+      if (!runtimeProviders.some((item) => String(item.id || "").trim().toLowerCase() === slug)) {
+        throw Object.assign(new Error("No installed runtime adapter matches this managed provider slug."), { status: 409, code: "RUNTIME_ADAPTER_NOT_INSTALLED" });
+      }
+      const catalogue = runtimeRegistry.listModels({ providerId: slug });
+      if (!Array.isArray(catalogue) || catalogue.length === 0) {
+        return res.status(200).json({
+          success: true,
+          message: "The installed adapter has no model catalogue entries to register.",
+          data: { providerId: provider.id, providerSlug: slug, discovered: 0, created: 0, skippedExisting: 0 },
+        });
+      }
+      if (catalogue.length > 200) {
+        throw Object.assign(new Error("The runtime catalogue exceeds the 200-model registration safety limit."), { status: 409, code: "RUNTIME_MODEL_CATALOGUE_TOO_LARGE" });
+      }
+      const normalized = catalogue.map((item) => {
+        const modelKey = String(item?.key || "").trim();
+        const displayName = String(item?.name || modelKey).trim();
+        if (!modelKey || modelKey.length > 200 || !displayName || displayName.length > 200) {
+          throw Object.assign(new Error("The runtime catalogue contains an invalid model entry."), { status: 502, code: "INVALID_RUNTIME_MODEL_METADATA" });
+        }
+        const metadata = {
+          source: "runtime-adapter",
+          providerId: slug,
+          runtimeModelId: item.modelId || null,
+          capability: item.capability || null,
+          modality: Array.isArray(item.modality) ? item.modality.slice(0, 12) : [],
+          tier: item.tier || null,
+          catalogueStatus: item.status || "CATALOGUED",
+          note: typeof item.note === "string" ? item.note.slice(0, 500) : null,
+        };
+        return { modelKey, displayName, versionLabel: item.tier ? String(item.tier).slice(0, 100) : null, configuration_json: JSON.stringify({ runtime: metadata }) };
+      });
+      const sequelize = AIProvider.sequelize;
+      if (!sequelize || AIModel.sequelize !== sequelize || typeof sequelize.transaction !== "function") {
+        throw Object.assign(new Error("Managed provider and model tables must share a transaction-capable database connection."), { status: 503, code: "MODEL_SYNC_TRANSACTION_UNAVAILABLE" });
+      }
+      const transaction = await sequelize.transaction();
+      try {
+        const existingRows = await AIModel.findAll({ where: { provider_id: provider.id }, transaction });
+        const existingKeys = new Set(existingRows.map((item) => String(item.model_key || "").trim()));
+        const created = [];
+        let skippedExisting = 0;
+        const now = new Date().toISOString();
+        for (const item of normalized) {
+          if (existingKeys.has(item.modelKey)) {
+            skippedExisting += 1;
+            continue;
+          }
+          const record = await AIModel.create({
+            provider_id: provider.id,
+            model_key: item.modelKey,
+            display_name: item.displayName,
+            version_label: item.versionLabel,
+            configuration_json: item.configuration_json,
+            is_enabled: 0,
+            last_test_status: "unknown",
+            last_tested_at: null,
+            last_response_ms: null,
+            created_by: actorId(req),
+            created_at: now,
+            updated_at: now,
+          }, { transaction });
+          created.push(serializeModel(record, provider));
+          existingKeys.add(item.modelKey);
+        }
+        await transaction.commit();
+        return res.status(201).json({
+          success: true,
+          message: "Runtime models synchronized. New model records remain disabled and untested; existing model settings were preserved.",
+          data: {
+            providerId: provider.id,
+            providerSlug: slug,
+            discovered: normalized.length,
+            created: created.length,
+            skippedExisting,
+            models: created,
+          },
+        });
+      } catch (error) {
+        if (!transaction.finished) await transaction.rollback();
+        throw error;
+      }
+    },
+
     async listProviders(_req, res) {
       const providers = await AIProvider.findAll({
         attributes: ["id", "name", "slug", "provider_type", "base_url", "default_model", "is_enabled", "created_at", "updated_at"],
