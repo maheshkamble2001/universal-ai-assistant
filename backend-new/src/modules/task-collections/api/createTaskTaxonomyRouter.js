@@ -2,10 +2,10 @@ import { Router } from "express";
 import { createTaskTaxonomyController } from "./createTaskTaxonomyController.js";
 
 export function createTaskTaxonomyRouter({ authenticate, service } = {}) {
-  if (typeof authenticate !== "function") throw new TypeError("An authentication middleware is required.");
+  if (authenticate !== undefined && typeof authenticate !== "function") throw new TypeError("Authentication middleware must be a function when provided.");
   const controller = createTaskTaxonomyController({ service });
   const router = Router();
-  router.use(authenticate);
+  if (authenticate) router.use(authenticate);
   router.get("/:collectionId/categories", controller.listCategories);
   router.post("/:collectionId/categories", controller.createCategory);
   router.patch("/:collectionId/categories/:categoryId", controller.updateCategory);
