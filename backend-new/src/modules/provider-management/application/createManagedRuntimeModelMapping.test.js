@@ -30,7 +30,7 @@ function fixture() {
     },
     runtimeRegistry,
   });
-  return { service };
+  return { service, models };
 }
 
 test("maps exact managed provider/model keys to runtime adapters and diagnoses mismatches", async () => {
@@ -69,4 +69,14 @@ test("returns only enabled, tested models with a matching runtime adapter", asyn
 
 test("fails fast when the managed database or runtime registry is missing", () => {
   assert.throws(() => createManagedRuntimeModelMapping({}), /required/);
+});
+
+test("blocks Main AI eligibility when managed capability or modality conflicts with runtime metadata", async () => {
+  const { service, models } = fixture();
+  models[0].configuration_json = JSON.stringify({ runtime: { capability: "embedding", modality: ["image"] } });
+  const summary = await service.getSummary();
+  const mapping = summary.mappings.find((item) => item.modelId === 11);
+  assert.equal(mapping.status, "CAPABILITY_MISMATCH");
+  assert.equal(mapping.capabilityCompatible, false);
+  assert.deepEqual(await service.resolveEligibleModels(), []);
 });
