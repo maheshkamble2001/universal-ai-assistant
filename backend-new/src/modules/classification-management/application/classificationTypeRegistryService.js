@@ -153,14 +153,14 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
     async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto" } = {}) {
       const actor = requireActor(ownerUserId);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
-      const safeCount = Math.min(40, Math.max(1, Number.parseInt(count, 10) || 20));
+      const safeCount = Math.min(20, Math.max(1, Number.parseInt(count, 10) || 8));
       const selectedDimensions = Array.isArray(dimensions) ? dimensions.map(item => cleanText(item, 120)).filter(Boolean).slice(0, 20) : [];
       const prompt = [
-        "Generate a comprehensive, practical catalogue of classification TYPE definitions for a Human Activity Management system.",
+        "Generate a concise, practical list of reusable classification types for a Human Activity Management system.",
         "Return ONLY valid JSON in this exact shape: {\"types\":[{\"display_name\":string,\"type_key\":string,\"description\":string,\"dimension_name\":string,\"dimension_key\":string,\"purpose\":string,\"parent_type_key\":string|null,\"value_model\":\"ENTITY\"|\"ENUM\",\"supports_hierarchy\":boolean,\"supports_relationships\":boolean}]}",
-        "Only propose genuine reusable classification types. Do not output attributes, metrics, schedules, context fields, relationships, or task records as types.",
+        "Each item must be a complete type definition. Do not output attributes, metrics, schedules, context fields, relationships, or task records as types.",
         "Use unique lowercase snake_case type_key values and uppercase snake_case dimension_key values. Do not include markdown fences or explanatory text.",
-        `Generate up to ${safeCount} useful types.`,
+        `Generate exactly ${safeCount} concise type definitions. Keep each description and purpose under 20 words.`,
         selectedDimensions.length ? `Prioritize these dimensions: ${selectedDimensions.join(", ")}.` : "Choose appropriate dimensions and cover work identity, capabilities, work nature, work context, outcomes, social interaction, governance and lifecycle where relevant.",
         instruction ? `Additional direction: ${cleanText(instruction, 1500)}` : "",
       ].filter(Boolean).join("\n");
@@ -175,7 +175,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           "Do not add markdown, comments, or explanation. Return only complete type definitions.",
           "Previous response to repair:",
           extractAIText(aiResponse).slice(0, 12000),
-        ].join("\\n\\n");
+        ].join("\n\n");
         aiResponse = await mainAIService.generate({ message: repairMessage, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" });
         generated = parseGeneratedTypes(aiResponse);
       }
