@@ -25,7 +25,8 @@ export function createSequelizeTaskAIAutonomyRepository({ TaskAIAutonomySetting,
         },
       });
       await row.update({ enabled: enabled === true, actions: actions || {}, updated_at: timestamp });
-      return plain(row);
+      const value = plain(row);
+      return { enabled: value.enabled === true, actions: value.actions || {} };
     },
     async record(event) {
       const timestamp = now();
