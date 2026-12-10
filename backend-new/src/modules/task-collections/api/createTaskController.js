@@ -3,9 +3,10 @@ function respondError(res, error) {
   return res.status(status).json({ success: false, code: error?.code || (status >= 500 ? "INTERNAL_ERROR" : "REQUEST_FAILED"), message: status < 500 ? error.message : "Internal server error." });
 }
 function inputFrom(body = {}) {
+  const safeBody = body && typeof body === "object" ? body : {};
   const value = {};
   for (const key of ["title", "description", "categoryId", "taskTypeId", "status", "priority", "dueAt"]) {
-    if (Object.prototype.hasOwnProperty.call(body, key)) value[key] = body[key];
+    if (Object.prototype.hasOwnProperty.call(safeBody, key)) value[key] = safeBody[key];
   }
   return value;
 }
