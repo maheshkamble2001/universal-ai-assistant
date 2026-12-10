@@ -15,7 +15,7 @@ function setup(mainAIServiceOverride = null, runtimeRegistry = null) {
   const Provider = {
     sequelize: { async transaction() { return tx; } },
     async findAll() { return savedProviders; },
-    async findOne({ where }) { return savedProviders.find((item) => item.slug === where.slug && item.owner_user_id === where.owner_user_id) || null; },
+    async findOne({ where }) { return savedProviders.find((item) => where.id ? item.id === where.id && item.owner_user_id === where.owner_user_id : item.slug === where.slug && item.owner_user_id === where.owner_user_id) || null; },
     async create(values) { const item = row(values); savedProviders.push(item); return item; },
   };
   const GenerationRun = {
