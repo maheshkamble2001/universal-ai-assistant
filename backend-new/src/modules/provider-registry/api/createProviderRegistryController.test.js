@@ -8,7 +8,7 @@ function response() {
 function row(values) {
   return { ...values, toJSON() { return { ...values }; }, async update(changes) { Object.assign(values, changes); Object.assign(this, changes); } };
 }
-function setup(mainAIServiceOverride = null) {
+function setup(mainAIServiceOverride = null, runtimeRegistry = null) {
   let storedRun;
   const savedProviders = [];
   const tx = { finished: false, async commit() { this.finished = "commit"; }, async rollback() { this.finished = "rollback"; } };
@@ -26,7 +26,7 @@ function setup(mainAIServiceOverride = null) {
     name: "Example AI", slug: "example-ai", company: "Example Inc", providerType: "cloud",
     description: "AI platform", websiteUrl: "https://example.com", documentationUrl: "https://docs.example.com",
   }] }) }; } };
-  return { controller: createProviderRegistryController({ models: { ProviderRegistry: Provider, ProviderRegistryRegenerationRun: GenerationRun }, mainAIService }), savedProviders, getRun: () => storedRun, tx };
+  return { controller: createProviderRegistryController({ models: { ProviderRegistry: Provider, ProviderRegistryRegenerationRun: GenerationRun }, mainAIService, runtimeRegistry }), savedProviders, getRun: () => storedRun, tx };
 }
 
 test("AI discovery saves a reviewable preview, then Apply persists provider without activation", async () => {
@@ -155,4 +155,44 @@ test("AI discovery saves nothing when both JSON attempts are malformed", async (
   assert.match(res.body.message, /malformed JSON twice/i);
   assert.equal(getRun(), undefined);
   assert.equal(savedProviders.length, 0);
+});
+
+
+test("AI discovery preview reports whether each suggested provider has an installed runtime adapter", async () => {
+  const runtimeRegistry = {
+    listProviders: () => [{ id: "example-ai", name: "Example Runtime Adapter" }],
+    listModels: () => [
+      { providerId: "example-ai", key: "example-chat", capability: "chat-completion" },
+      { providerId: "example-ai", key: "example-embed", capability: "embeddings" },
+    ],
+  };
+  const { controller, savedProviders, getRun } = setup(null, runtimeRegistry);
+  const res = response();
+  await controller.generatePreview({ auth: { userId: 7 }, body: { scope: "Find cloud AI providers" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.data.add[0].runtimeAdapter, {
+    status: "ADAPTER_INSTALLED",
+    registered: true,
+    adapterName: "Example Runtime Adapter",
+    modelCount: 2,
+    capabilities: ["chat-completion", "embeddings"],
+  });
+  assert.equal(savedProviders.length, 0);
+  assert.equal(getRun().status, "PREVIEW");
+});
+
+test("provider list reports adapter missing without blocking registry reads", async () => {
+  const { controller, savedProviders } = setup(null, {
+    listProviders: () => [],
+    listModels: () => [],
+  });
+  savedProviders.push(row({
+    id: "external", owner_user_id: null, slug: "external-ai", name: "External AI",
+    provider_type: "cloud", lifecycle_status: "REVIEW",
+  }));
+  const res = response();
+  await controller.list({ query: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data[0].runtimeAdapter.status, "ADAPTER_NOT_INSTALLED");
+  assert.equal(res.body.data[0].runtimeAdapter.registered, false);
 });
