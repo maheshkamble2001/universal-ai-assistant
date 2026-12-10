@@ -222,8 +222,8 @@ export function createAITaskStructurePlanner({
         return {
           executed: true,
           collection,
-          categoriesCreatedOrReused: categoryByName.size,
-          taskTypesCreatedOrReused: [...taskTypeByCategory.values()].reduce((total, map) => total + map.size, 0),
+          categoriesCreatedOrReused: plan.categories.length,
+          taskTypesCreatedOrReused: plan.categories.reduce((total, item) => total + item.taskTypes.length, 0),
           tasksCreated: createdTasks.length,
           tasks: createdTasks,
         };
