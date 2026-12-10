@@ -1,7 +1,8 @@
 import { validateClassificationInput } from "../domain/classificationPolicy.js";
 const DIMENSION_KEY = /^[A-Z][A-Z0-9_]{1,79}$/;
 const TYPE_KEY = /^[a-z][a-z0-9_]{1,79}$/;
-const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);\nconst LEGACY_TYPE_KEYS = new Set(["professions", "roles", "designations", "skills", "expertise", "categories", "responsibilities", "departments", "businesses", "industries", "requirements", "goals", "objectives", "projects", "clients", "processes", "workflows", "locations", "resources", "tools"]);
+const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);
+const LEGACY_TYPE_KEYS = new Set(["professions", "roles", "designations", "skills", "expertise", "categories", "responsibilities", "departments", "businesses", "industries", "requirements", "goals", "objectives", "projects", "clients", "processes", "workflows", "locations", "resources", "tools"]);
 
 function fail(message, code, statusCode = 400) {
   throw Object.assign(new Error(message), { code, statusCode });
