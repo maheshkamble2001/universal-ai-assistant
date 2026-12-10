@@ -19,6 +19,10 @@ export default function ClassificationManagementPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ACTIVE");
   const [registryStatus, setRegistryStatus] = useState("ALL");
+  const [registrySearch, setRegistrySearch] = useState("");
+  const [registryPage, setRegistryPage] = useState(1);
+  const [registryPagination, setRegistryPagination] = useState({ totalPages: 1, totalRecords: 0 });
+  const [showTypeForm, setShowTypeForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -36,15 +40,17 @@ export default function ClassificationManagementPage() {
   const typeLabel = selectedType?.display_name || "Classifications";
 
   const loadTypes = useCallback(async () => {
-    const query = new URLSearchParams({ page: "1", limit: "100", status: registryStatus });
+    const query = new URLSearchParams({ page: String(registryPage), limit: "12", status: registryStatus });
+    if (registrySearch.trim()) query.set("search", registrySearch.trim());
     const result = await apiRequest(`/classifications/types?${query.toString()}`);
     if (!result?.success) throw new Error(result?.message || "Unable to load classification types.");
     const rows = Array.isArray(result.data) ? result.data : [];
     setTypes(rows);
+    setRegistryPagination(result.pagination || { totalPages: 1, totalRecords: rows.length });
     if (!rows.some((item) => item.type_key === type && item.status === "ACTIVE")) {
       setType(rows.find((item) => item.status === "ACTIVE")?.type_key || "");
     }
-  }, [registryStatus, type]);
+  }, [registryStatus, registrySearch, registryPage, type]);
 
   const loadRecords = useCallback(async () => {
     if (!type || !selectedType) { setRecords([]); setLoading(false); return; }
@@ -86,19 +92,21 @@ export default function ClassificationManagementPage() {
   }
 
   function startEditType(item) {
+    setShowTypeForm(true);
     setEditingTypeId(item.id);
     setTypeForm({ display_name: item.display_name || "", type_key: item.type_key || "", description: item.description || "", dimension_name: item.dimension_name || "", dimension_key: item.dimension_key || "", purpose: item.purpose || "" });
   }
 
   async function saveType(event) {
     event.preventDefault();
-    if (!editingTypeId) return;
     setError(""); setNotice("");
     try {
-      const result = await apiRequest(`/classifications/types/${editingTypeId}`, { method: "PATCH", body: typeForm });
-      if (!result?.success) throw new Error(result?.message || "Unable to update classification type.");
-      setNotice("Classification type updated.");
+      const result = await apiRequest(editingTypeId ? `/classifications/types/${editingTypeId}` : "/classifications/types", { method: editingTypeId ? "PATCH" : "POST", body: typeForm });
+      if (!result?.success) throw new Error(result?.message || "Unable to save classification type.");
+      setNotice(editingTypeId ? "Classification type updated." : "Classification type created as draft.");
       setEditingTypeId(null);
+      setShowTypeForm(false);
+      setTypeForm({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" });
       await loadTypes();
     } catch (requestError) { setError(requestError.message || "Unable to update classification type."); }
   }
@@ -107,7 +115,7 @@ export default function ClassificationManagementPage() {
     if (!window.confirm(`Archive type "${item.display_name}"? New records will no longer be created under it.`)) return;
     setError(""); setNotice("");
     try {
-      const result = await apiRequest(`/classifications/types/${item.id}`, { method: "PATCH", body: { status: "ARCHIVED" } });
+      const result = await apiRequest(`/classifications/types/${item.id}`, { method: "DELETE" });
       if (!result?.success) throw new Error(result?.message || "Unable to archive classification type.");
       setNotice(`${item.display_name} archived.`);
       if (type === item.type_key) setType("");
@@ -174,19 +182,21 @@ export default function ClassificationManagementPage() {
       </form>
 
       <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Classification Type Registry</h2><p className="text-xs text-muted-foreground">AI-generated definitions are saved as drafts until activated.</p></div><select value={registryStatus} onChange={(event) => setRegistryStatus(event.target.value)} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="ALL">All types</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Classification Type Registry</h2><p className="text-xs text-muted-foreground">AI-generated definitions are saved as drafts until activated.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setEditingTypeId(null); setTypeForm({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" }); setShowTypeForm((value) => !value); }} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">{showTypeForm && !editingTypeId ? "Close" : "Create Type"}</button><select value={registryStatus} onChange={(event) => { setRegistryStatus(event.target.value); setRegistryPage(1); }} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="ALL">All types</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></div></div>
+        <input value={registrySearch} onChange={(event) => { setRegistrySearch(event.target.value); setRegistryPage(1); }} placeholder="Search type name, code or dimension..." className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" />
         <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           {types.map((item) => <article key={item.id} className="rounded-xl border border-border p-3"><div className="flex items-start justify-between gap-2"><div><h3 className="text-sm font-semibold text-foreground">{item.display_name}</h3><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name}</p></div><span className="rounded-full border border-border px-2 py-0.5 text-[10px]">{item.status}</span></div>{item.description && <p className="mt-2 text-xs text-muted-foreground">{item.description}</p>}<div className="mt-3 flex flex-wrap gap-2">{item.status === "DRAFT" && <button type="button" onClick={() => activateType(item)} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Activate</button>}{item.status !== "ARCHIVED" && <button type="button" onClick={() => startEditType(item)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">Edit</button>}{item.status === "ACTIVE" && <button type="button" onClick={() => archiveType(item)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Archive</button>}</div></article>)}
-          {!types.length && <p className="text-sm text-muted-foreground">No registry types found. Run the updated classification_type_registry.sql script, then generate types.</p>}
+          {!types.length && <p className="text-sm text-muted-foreground">No registry types found. Adjust the search/filter or generate types.</p>}
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground"><span>{registryPagination.totalRecords || 0} types · Page {registryPage} of {Math.max(1, registryPagination.totalPages || 1)}</span><div className="flex gap-2"><button type="button" disabled={registryPage <= 1} onClick={() => setRegistryPage((page) => Math.max(1, page - 1))} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">Previous</button><button type="button" disabled={registryPage >= (registryPagination.totalPages || 1)} onClick={() => setRegistryPage((page) => page + 1)} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">Next</button></div></div>
       </section>
 
-      {editingTypeId && <form onSubmit={saveType} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
-        <div className="md:col-span-2"><h2 className="font-semibold text-foreground">Edit Classification Type</h2></div>
-        {[[ "display_name", "Type Name" ], [ "type_key", "Type Code" ], [ "dimension_name", "Dimension Name" ], [ "dimension_key", "Dimension Code" ]].map(([key, label]) => <label key={key} className="space-y-1 text-xs font-medium text-foreground">{label}<input required value={typeForm[key]} disabled={key === "type_key"} onChange={(event) => setTypeForm((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>)}
+      {showTypeForm && <form onSubmit={saveType} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
+        <div className="md:col-span-2"><h2 className="font-semibold text-foreground">{editingTypeId ? "Edit Classification Type" : "Create Classification Type"}</h2></div>
+        {[[ "display_name", "Type Name" ], [ "type_key", "Type Code" ], [ "dimension_name", "Dimension Name" ], [ "dimension_key", "Dimension Code" ]].map(([key, label]) => <label key={key} className="space-y-1 text-xs font-medium text-foreground">{label}<input required value={typeForm[key]} disabled={Boolean(editingTypeId) && key === "type_key"} onChange={(event) => setTypeForm((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>)}
         <label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Description<textarea rows={2} value={typeForm.description} onChange={(event) => setTypeForm((current) => ({ ...current, description: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
         <label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Purpose<textarea rows={2} value={typeForm.purpose} onChange={(event) => setTypeForm((current) => ({ ...current, purpose: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
-        <div className="flex gap-2 md:col-span-2"><button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Save Type</button><button type="button" onClick={() => setEditingTypeId(null)} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold">Cancel</button></div>
+        <div className="flex gap-2 md:col-span-2"><button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{editingTypeId ? "Save Type" : "Create Draft Type"}</button><button type="button" onClick={() => { setEditingTypeId(null); setShowTypeForm(false); }} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold">Cancel</button></div>
       </form>}
 
       <section className="grid gap-4 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
