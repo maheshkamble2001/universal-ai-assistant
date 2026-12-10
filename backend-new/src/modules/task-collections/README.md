@@ -166,10 +166,10 @@ Apply `src/database/schema/task_context_and_activity.sql` after `task_items.sql`
 Main AI can generate a complete collection hierarchy from one natural-language instruction:
 
 - `POST /task-collections/ai-structures/generate` — accepts `{ "instruction": "..." }`; the authenticated actor is taken from the session.
-- The AI returns a strict structured plan for one Collection, 1-20 Categories, up to 20 Task Types per Category, and up to 100 Tasks.
-- Existing built-in categories and task types with matching names are reused. New categories and task types are created through the existing taxonomy service; tasks are created through the existing task service with `source=AI`.
+- The AI returns a strict structured plan for one Collection, 1-20 Categories, up to 20 Task Types per Category, and up to 100 Tasks. Each generated task can include its Task Context: purpose, method, planned start/end, timezone, location type/name/address, recurrence/custom recurrence, and estimated duration.
+- Existing built-in categories and task types with matching names are reused. New categories and task types are created through the existing taxonomy service; tasks are created through the existing task service with `source=AI`. Valid AI-generated context is saved to `task_contexts` through the Sequelize context repository.
 - The plan is validated before any database mutation. Unknown category/type references, duplicate names, unsupported priorities, and malformed JSON are rejected.
-- If the request is unclear, Main AI returns a clarification question and no records are written.
+- If the request is unclear, Main AI returns a clarification question and no records are written. The AI must not invent exact dates, times, timezones, addresses or the user's current location; unknown context values remain empty/null.
 - Execution requires the user's global autonomy switch and `actions.generateStructure=true`. The optional `generateStructureRequiresConfirmation=true` setting blocks autonomous execution.
 - An `ATTEMPTED` audit event is written before creating records. A success or failure event follows. If a later write fails after the collection has been created, the partial collection is soft-archived; no records are hard-deleted.
 - This workflow is sequential rather than a single cross-service database transaction. Operators should inspect the audit log if a database failure interrupts generation.
