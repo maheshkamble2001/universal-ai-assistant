@@ -39,3 +39,31 @@ test("does not silently fall back when an encrypted database credential cannot b
   });
   await assert.rejects(resolver.resolve("anthropic", ["ANTHROPIC_API_KEY"]));
 });
+
+test("resolves separate encrypted organization reporting credentials before environment fallback", async () => {
+  const encrypted = encryptProviderCredential("org-admin-secret", key, "openai-admin-reporting");
+  const resolver = createProviderCredentialResolver({
+    AIProvider: { findOne: async () => null },
+    AIProviderReportingCredential: { findByPk: async () => ({
+      provider_slug: "openai", encrypted_api_key: encrypted.ciphertext,
+      encryption_iv: encrypted.iv, encryption_auth_tag: encrypted.authTag,
+    }) },
+    encryptionKey: key,
+    env: { OPENAI_ADMIN_API_KEY: "fallback-admin-secret" },
+  });
+  assert.deepEqual(await resolver.resolveReporting("openai", ["OPENAI_ADMIN_API_KEY"]), {
+    value: "org-admin-secret", source: "database",
+  });
+});
+
+test("uses the dedicated reporting environment fallback only when no database reporting key exists", async () => {
+  const resolver = createProviderCredentialResolver({
+    AIProvider: { findOne: async () => null },
+    AIProviderReportingCredential: { findByPk: async () => null },
+    encryptionKey: key,
+    env: { OPENAI_API_KEY: "inference-key", OPENAI_ADMIN_API_KEY: "admin-fallback" },
+  });
+  assert.deepEqual(await resolver.resolveReporting("openai", ["OPENAI_ADMIN_API_KEY"]), {
+    value: "admin-fallback", source: "OPENAI_ADMIN_API_KEY",
+  });
+});
