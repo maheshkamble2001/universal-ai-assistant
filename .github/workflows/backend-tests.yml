@@ -65,6 +65,7 @@ jobs:
           npm run test:provider-quota
           npm run test:provider-reporting-credentials
           npm run test:provider-setups
+          npm run test:classification
 
   frontend-build:
     runs-on: ubuntu-latest
