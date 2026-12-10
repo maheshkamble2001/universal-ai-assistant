@@ -18,8 +18,9 @@ import { createTaskTagAssignmentRouter } from "../api/createTaskTagAssignmentRou
 import { createSequelizeTaskAIAutonomyRepository } from "./sequelizeTaskAIAutonomyRepository.js";
 import { createAITaskActionExecutor } from "../application/createAITaskActionExecutor.js";
 import { createTaskAutonomySettingsService } from "../application/taskAutonomySettingsService.js";
+import { createAITaskActionPlanner } from "../application/createAITaskActionPlanner.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, authorizationService = null, logger = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, authorizationService = null, mainAIService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const repository = createSequelizeTaskCollectionRepository(models);
@@ -48,6 +49,9 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
         logger,
       })
     : null;
+  const aiTaskActionPlanner = mainAIService && aiTaskActionExecutor
+    ? createAITaskActionPlanner({ mainAIService, taskService, actionExecutor: aiTaskActionExecutor })
+    : null;
 
   // Authenticate once at the module boundary; nested routers only define routes.
   const router = Router();
@@ -60,6 +64,25 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
       const status = Number(error?.statusCode) || 500;
       logger?.error?.("task.ai_autonomy.settings_read_failed", { code: error?.code || "SETTINGS_READ_FAILED" });
       return res.status(status).json({ success: false, code: error?.code || "AI_AUTONOMY_SETTINGS_READ_FAILED", message: status < 500 ? error.message : "Unable to load AI autonomy settings." });
+    }
+  });
+  router.post("/ai-actions", async (req, res) => {
+    if (!aiTaskActionPlanner) {
+      return res.status(503).json({ success: false, code: "AI_TASK_ACTIONS_UNAVAILABLE", message: "Main AI task actions are not available because the AI or authorization runtime is not ready." });
+    }
+    try {
+      const result = await aiTaskActionPlanner.planAndExecute({
+        instruction: req.body?.instruction,
+        collectionId: req.body?.collectionId,
+        actor: req.auth,
+        requestId: req.requestId || null,
+      });
+      return res.status(result.needsClarification ? 200 : 200).json({ success: true, data: result });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      const safeStatus = status >= 400 && status <= 599 ? status : 502;
+      logger?.warn?.("task.ai_action.failed", { code: error?.code || "AI_TASK_ACTION_FAILED", userId: req.auth?.userId });
+      return res.status(safeStatus).json({ success: false, code: error?.code || "AI_TASK_ACTION_FAILED", message: error?.message || "Main AI could not complete the task action." });
     }
   });
   router.patch("/ai-autonomy/settings", async (req, res) => {
@@ -83,7 +106,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
     taxonomyRepository, taxonomyService,
     taskRepository, taskService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor,
+    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner,
     router,
   });
 }
