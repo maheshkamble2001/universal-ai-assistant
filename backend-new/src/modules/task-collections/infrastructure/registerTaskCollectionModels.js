@@ -51,7 +51,27 @@ export function registerTaskCollectionModels(sequelize) {
     archived_at: { type: DataTypes.TEXT, allowNull: true },
   }, { tableName: "task_types", timestamps: false, freezeTableName: true });
 
-  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType });
+
+  const Task = sequelize.models.Task || sequelize.define("Task", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    category_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_type_id: { type: DataTypes.BIGINT, allowNull: true },
+    title: { type: DataTypes.TEXT, allowNull: false },
+    description: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "TODO" },
+    priority: { type: DataTypes.TEXT, allowNull: false, defaultValue: "NORMAL" },
+    source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "MANUAL" },
+    owner_user_id: { type: DataTypes.BIGINT, allowNull: false },
+    created_by_user_id: { type: DataTypes.BIGINT, allowNull: false },
+    due_at: { type: DataTypes.TEXT, allowNull: true },
+    completed_at: { type: DataTypes.TEXT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+    archived_at: { type: DataTypes.TEXT, allowNull: true },
+  }, { tableName: "tasks", timestamps: false, freezeTableName: true });
+
+  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task });
   registry.set(sequelize, models);
   return models;
 }
