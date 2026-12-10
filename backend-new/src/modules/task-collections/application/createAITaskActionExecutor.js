@@ -1,7 +1,4 @@
-import {
-  evaluateTaskAutonomy,
-  getAITaskActionPermission,
-} from "../domain/taskAutonomyPolicy.js";
+import { evaluateTaskAutonomy } from "../domain/taskAutonomyPolicy.js";
 
 function fail(message, code, statusCode) {
   throw Object.assign(new Error(message), { code, statusCode });
@@ -13,27 +10,22 @@ function normalizeAction(value) {
 
 /**
  * Executes only structured AI task actions. The authenticated actor is supplied
- * by the API/runtime, never by the model output. Settings, RBAC and audit are
+ * by the API/runtime, never by the model output. Autonomy settings and audit are
  * checked server-side for every action.
  *
  * Required dependencies:
  * - taskService: existing owner-scoped task CRUD service
- * - authorizationService.hasPermission(actor, permission)
  * - autonomySettingsRepository.getForUser(userId)
  * - auditRepository.record(event)
  */
 export function createAITaskActionExecutor({
   taskService,
-  authorizationService,
   autonomySettingsRepository,
   auditRepository,
   logger = null,
 } = {}) {
   if (!taskService || !["create", "update", "archive"].every(key => typeof taskService[key] === "function")) {
     throw new TypeError("Task service with create, update and archive methods is required.");
-  }
-  if (!authorizationService || typeof authorizationService.hasPermission !== "function") {
-    throw new TypeError("Authorization service is required.");
   }
   if (!autonomySettingsRepository || typeof autonomySettingsRepository.getForUser !== "function") {
     throw new TypeError("User autonomy settings repository is required; AI execution must fail closed without settings.");
@@ -54,15 +46,11 @@ export function createAITaskActionExecutor({
       if (!Number.isSafeInteger(userId) || userId <= 0) {
         fail("An authenticated user is required for AI task actions.", "AUTHENTICATION_REQUIRED", 401);
       }
-      const permission = getAITaskActionPermission(safeAction);
-      if (!permission) fail("Unsupported AI task action.", "AI_TASK_ACTION_INVALID", 400);
+      if (!["CREATE", "UPDATE", "DELETE"].includes(safeAction)) fail("Unsupported AI task action.", "AI_TASK_ACTION_INVALID", 400);
 
       const settings = await autonomySettingsRepository.getForUser(userId);
-      const permitted = await authorizationService.hasPermission(actor, permission);
-      const decision = evaluateTaskAutonomy({ action: safeAction, settings, hasPermission: permitted });
-      if (!decision.allowed) {
-        fail(decision.message, decision.code, decision.code === "AI_TASK_PERMISSION_DENIED" ? 403 : 409);
-      }
+      const decision = evaluateTaskAutonomy({ action: safeAction, settings });
+      if (!decision.allowed) fail(decision.message, decision.code, 409);
 
       const safeCollectionId = Number(collectionId);
       const safeTaskId = taskId == null ? null : Number(taskId);
@@ -83,7 +71,7 @@ export function createAITaskActionExecutor({
         action: safeAction,
         source: "AI_AUTONOMOUS",
         requestId: typeof requestId === "string" ? requestId.slice(0, 120) : null,
-        permission,
+        permission: null,
       };
 
       await writeAudit({ ...auditBase, outcome: "ATTEMPTED", occurredAt: new Date().toISOString() });
