@@ -1,16 +1,17 @@
 import { CLASSIFICATION_TYPES } from "../../../database/models/registerClassificationModels.js";
 
-const SOURCES = new Set(["MANUAL", "AI", "IMPORT", "INTEGRATION"]);
 const STATUSES = new Set(["ACTIVE", "ARCHIVED"]);
 const VISIBILITY = new Set(["PERSONAL", "WORKSPACE", "SYSTEM"]);
 
 export function normalizeClassificationName(value) {
-  return typeof value === "string" ? value.trim().replace(/\\s+/g, " ") : "";
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
 
 export function createClassificationSlug(value) {
   return normalizeClassificationName(value).toLowerCase().normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 export function validateClassificationInput(input = {}, { partial = false } = {}) {
@@ -34,7 +35,7 @@ export function validateClassificationInput(input = {}, { partial = false } = {}
       if (key === "code" && input[key] !== null && typeof input[key] !== "string") {
         return { valid: false, code: "CLASSIFICATION_CODE_INVALID", message: "Code must be text." };
       }
-      if (key === "parentId" && input[key] !== null && (!/^\\d+$/.test(String(input[key])) || Number(input[key]) < 1)) {
+      if (key === "parentId" && input[key] !== null && (!/^\d+$/.test(String(input[key])) || Number(input[key]) < 1)) {
         return { valid: false, code: "CLASSIFICATION_PARENT_INVALID", message: "Parent classification is invalid." };
       }
       value[key === "parentId" ? "parent_id" : key] = key === "code" ? (input[key]?.trim() || null) : (input[key] === null ? null : Number(input[key]));
