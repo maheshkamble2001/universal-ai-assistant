@@ -211,6 +211,7 @@ export const adminNavigation = [
   {
     id: "human-activity-management", label: "Human Activity Management", icon: "◉",
     children: [
+      { id: "human-activity-classifications", label: "Classification Management", path: "/admin/human-activity/classifications", pageTitle: "Classification Management" },
       { id: "human-activity-collections", label: "Collections", path: "/admin/human-activity", pageTitle: "Human Activity Management" },
       planned("human-activity-categories", "Categories"),
       planned("human-activity-variations", "Variations"),
