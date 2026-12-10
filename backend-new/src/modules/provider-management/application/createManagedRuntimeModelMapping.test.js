@@ -17,7 +17,7 @@ function fixture() {
     { id: 16, provider_id: 1, model_key: "gpt-4.1-mini", display_name: "Untested", is_enabled: 1, last_test_status: "unknown" },
   ];
   const runtimeRegistry = {
-    listProviders: () => [{ id: "openai" }, { id: "anthropic" }],
+    listProviders: () => [{ id: "openai", name: "OpenAI", category: "cloud", configured: true }, { id: "anthropic", name: "Anthropic", category: "cloud", configured: false }, { id: "new-provider", name: "New Provider", category: "cloud", configured: false }],
     listModels: () => [
       { providerId: "openai", key: "gpt-4.1-mini", modelId: "gpt-4.1-mini", capability: "chat-completion", status: "CATALOGUED" },
       { providerId: "anthropic", key: "claude-haiku-5-5", modelId: "claude-haiku-5-5", capability: "chat-completion", status: "CATALOGUED" },
@@ -38,6 +38,20 @@ test("maps exact managed provider/model keys to runtime adapters and diagnoses m
   const summary = await service.getSummary();
   assert.equal(summary.totals.total, 6);
   assert.equal(summary.totals.eligible, 1);
+  assert.equal(summary.totals.runtimeAdapters, 3);
+  assert.equal(summary.totals.adaptersWithoutManagedProvider, 1);
+  assert.deepEqual(summary.runtimeAdapters.find((item) => item.id === "openai"), {
+    id: "openai",
+    name: "OpenAI",
+    category: "cloud",
+    configured: true,
+    managed: true,
+    managedProviderId: 1,
+    modelCount: 1,
+    capabilities: ["chat-completion"],
+  });
+  assert.equal(summary.runtimeAdapters.find((item) => item.id === "new-provider").managed, false);
+  assert.equal(summary.runtimeAdapters.find((item) => item.id === "new-provider").modelCount, 0);
   assert.equal(summary.mappings.find((item) => item.modelId === 11).status, "ELIGIBLE");
   assert.equal(summary.mappings.find((item) => item.modelId === 12).status, "RUNTIME_MODEL_MISSING");
   assert.equal(summary.mappings.find((item) => item.modelId === 13).status, "RUNTIME_ADAPTER_MISSING");
