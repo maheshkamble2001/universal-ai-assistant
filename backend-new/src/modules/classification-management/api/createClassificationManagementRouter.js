@@ -1,0 +1,43 @@
+import { Router } from "express";
+
+function requireMasterAdmin(req, res, next) {
+  if (req.auth?.isMasterAdmin !== true && Number(req.auth?.roleId) !== 1) {
+    return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only the Master Admin can generate or activate shared management definitions." });
+  }
+  return next();
+}
+
+export function createClassificationManagementRouter({ authenticate, service, logger = null } = {}) {
+  if (typeof authenticate !== "function" || !service) throw new TypeError("Authentication and classification management service are required.");
+  const router = Router();
+  router.use(authenticate);
+
+  router.get("/", async (req, res) => {
+    try {
+      const data = await service.list({ ownerUserId: req.auth?.userId, typeKey: req.query.typeKey, status: req.query.status || "ALL", search: req.query.search });
+      return res.status(200).json({ success: true, data, total: data.length });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_MANAGEMENT_LIST_FAILED", message: error.statusCode ? error.message : "Unable to load management definitions." });
+    }
+  });
+
+  router.post("/generate", requireMasterAdmin, async (req, res) => {
+    try {
+      const data = await service.generate({ ownerUserId: req.auth?.userId, instruction: req.body?.instruction, responseLanguage: req.body?.responseLanguage || "auto" });
+      return res.status(201).json({ success: true, message: "All 20 management definitions generated as drafts.", data });
+    } catch (error) {
+      logger?.warn?.("classification.management_generation.failed", { code: error.code || "AI_CLASSIFICATION_MANAGEMENT_GENERATION_FAILED", userId: req.auth?.userId });
+      return res.status(error.statusCode || 502).json({ success: false, code: error.code || "AI_CLASSIFICATION_MANAGEMENT_GENERATION_FAILED", message: error.statusCode ? error.message : "AI management generation failed. No definitions were saved." });
+    }
+  });
+
+  router.patch("/:managementKey/status", requireMasterAdmin, async (req, res) => {
+    try {
+      const data = await service.setStatus({ ownerUserId: req.auth?.userId, managementKey: req.params.managementKey, status: req.body?.status });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_MANAGEMENT_STATUS_FAILED", message: error.statusCode ? error.message : "Unable to update management status." });
+    }
+  });
+  return router;
+}
