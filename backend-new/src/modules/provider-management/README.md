@@ -42,6 +42,16 @@ The managed provider API now exposes Master Admin-only credential operations und
 
 Credential encryption uses the server-only 32-byte `ENCRYPTION_KEY` (64 hex characters or canonical 43-character base64url). This key is required for credential writes even when transport encryption is disabled. The key must remain stable and backed up securely; losing it makes stored credentials unrecoverable. Credentials are never returned by these endpoints.
 
+### Separate organization reporting credentials
+
+OpenAI and Anthropic reporting credentials have their own encrypted storage table, `ai_provider_reporting_credentials`; they do not share or overwrite the inference key columns in `ai_providers`. Master Admin manages them in the Provider Integration screen. The API is mounted under the existing Master Admin-only managed-model router:
+
+- `GET /api/v1/admin/provider-management/models/reporting-credentials/:providerSlug`
+- `PUT /api/v1/admin/provider-management/models/reporting-credentials/:providerSlug` with `{ "apiKey": "..." }`
+- `DELETE /api/v1/admin/provider-management/models/reporting-credentials/:providerSlug`
+
+Before enabling this feature, apply `src/modules/provider-management/migrations/001_create_ai_provider_reporting_credentials.sql` to the Prisma PostgreSQL database. This migration is deliberately not run automatically and does not alter existing tables or data. Credential writes require the stable server-only `ENCRYPTION_KEY` and Supabase audit storage; they fail closed if audit storage is unavailable. Database-stored reporting credentials take precedence over `OPENAI_ADMIN_API_KEY` / `ANTHROPIC_ADMIN_API_KEY` environment fallbacks. Keys are never returned by read APIs or written to audit metadata.
+
 ### Provider account usage and quota reporting
 
 The Master Admin-only endpoint `GET /api/v1/admin/provider-management/models/quota-summary` reports provider-owned account data where a documented reporting interface exists:
