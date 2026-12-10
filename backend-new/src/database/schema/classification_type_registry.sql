@@ -88,3 +88,70 @@ CREATE INDEX IF NOT EXISTS idx_classification_type_candidates_dimension
 CREATE INDEX IF NOT EXISTS idx_classification_type_candidates_duplicate
   ON classification_type_candidates (possible_duplicate_of)
   WHERE possible_duplicate_of IS NOT NULL;
+
+-- Initial broad discovery catalogue. All entries remain PENDING and are not
+-- promoted to classification_type_registry until reviewed.
+INSERT INTO classification_type_candidates
+  (candidate_name, candidate_key, description, proposed_dimension_key,
+   proposed_dimension_name, candidate_kind, source, review_status)
+SELECT seed.candidate_name, seed.candidate_key, seed.description,
+       seed.dimension_key, seed.dimension_name, seed.candidate_kind,
+       'SYSTEM', 'PENDING'
+FROM (VALUES
+  ('Occupation', 'occupation', 'A person''s recognized occupation or vocation.', 'WORK_IDENTITY', 'Work Identity', 'TYPE'),
+  ('Job Title', 'job_title', 'The named position held in an organization.', 'WORK_IDENTITY', 'Work Identity', 'TYPE'),
+  ('Seniority Level', 'seniority_level', 'A level of professional seniority or experience.', 'WORK_IDENTITY', 'Work Identity', 'TYPE'),
+  ('Employment Type', 'employment_type', 'The nature of an employment arrangement.', 'WORK_IDENTITY', 'Work Identity', 'TYPE'),
+  ('Team', 'team', 'A group or unit people work with.', 'WORK_IDENTITY', 'Work Identity', 'TYPE'),
+  ('Specialty', 'specialty', 'A focused professional specialization.', 'WORK_IDENTITY', 'Work Identity', 'TYPE'),
+  ('Knowledge Domain', 'knowledge_domain', 'A structured domain of knowledge.', 'CAPABILITIES', 'Capabilities', 'TYPE'),
+  ('Competency', 'competency', 'An integrated capability combining knowledge, skills and behavior.', 'CAPABILITIES', 'Capabilities', 'TYPE'),
+  ('Qualification', 'qualification', 'A formal or informal qualification held by a person.', 'CAPABILITIES', 'Capabilities', 'TYPE'),
+  ('Certification', 'certification', 'A credential awarded by an authorized body.', 'CAPABILITIES', 'Capabilities', 'TYPE'),
+  ('Experience Area', 'experience_area', 'An area in which practical experience has been gained.', 'CAPABILITIES', 'Capabilities', 'TYPE'),
+  ('Proficiency Level', 'proficiency_level', 'A level describing ability in a skill or tool.', 'CAPABILITIES', 'Capabilities', 'ATTRIBUTE'),
+  ('Tool Proficiency', 'tool_proficiency', 'A person''s proficiency level with a specific tool.', 'CAPABILITIES', 'Capabilities', 'RELATIONSHIP'),
+  ('Function', 'function', 'A business or organizational function performed by people.', 'WORK_NATURE', 'Work Nature', 'TYPE'),
+  ('Activity Type', 'activity_type', 'A reusable kind of human activity.', 'WORK_NATURE', 'Work Nature', 'TYPE'),
+  ('Task Type', 'task_type', 'A reusable classification of tasks.', 'WORK_NATURE', 'Work Nature', 'TYPE'),
+  ('Service Type', 'service_type', 'A category of service delivered.', 'WORK_NATURE', 'Work Nature', 'TYPE'),
+  ('Operation', 'operation', 'An operational unit of work.', 'WORK_NATURE', 'Work Nature', 'TYPE'),
+  ('Business Function', 'business_function', 'A function performed within a business.', 'WORK_NATURE', 'Work Nature', 'TYPE'),
+  ('Business Model', 'business_model', 'A pattern describing how an organization creates and delivers value.', 'WORK_CONTEXT', 'Work Context', 'TYPE'),
+  ('Organization Type', 'organization_type', 'A category describing an organization.', 'WORK_CONTEXT', 'Work Context', 'TYPE'),
+  ('Customer Type', 'customer_type', 'A category describing a customer or beneficiary.', 'WORK_CONTEXT', 'Work Context', 'TYPE'),
+  ('Stakeholder Type', 'stakeholder_type', 'A category describing a stakeholder in work.', 'WORK_CONTEXT', 'Work Context', 'TYPE'),
+  ('Work Setting', 'work_setting', 'The setting in which work is carried out.', 'WORK_CONTEXT', 'Work Context', 'CONTEXT_DIMENSION'),
+  ('Equipment', 'equipment', 'Physical equipment used to perform work.', 'WORK_CONTEXT', 'Work Context', 'TYPE'),
+  ('Platform', 'platform', 'A software or operational platform used in work.', 'WORK_CONTEXT', 'Work Context', 'TYPE'),
+  ('Deliverable', 'deliverable', 'A tangible or intangible output expected from work.', 'OUTCOMES', 'Outcomes', 'TYPE'),
+  ('Outcome', 'outcome', 'A result or effect produced by work.', 'OUTCOMES', 'Outcomes', 'TYPE'),
+  ('KPI', 'kpi', 'A measurable indicator of performance.', 'OUTCOMES', 'Outcomes', 'TYPE'),
+  ('Constraint', 'constraint', 'A limitation that affects how work can be performed.', 'OUTCOMES', 'Outcomes', 'TYPE'),
+  ('Priority Level', 'priority_level', 'A relative importance level assigned to work.', 'OUTCOMES', 'Outcomes', 'ATTRIBUTE'),
+  ('Collaboration Type', 'collaboration_type', 'A pattern of collaboration between people.', 'SOCIAL', 'Social Interaction', 'TYPE'),
+  ('Audience Type', 'audience_type', 'A category of people for whom work or communication is intended.', 'SOCIAL', 'Social Interaction', 'TYPE'),
+  ('Communication Mode', 'communication_mode', 'A mode used to communicate or coordinate work.', 'SOCIAL', 'Social Interaction', 'TYPE'),
+  ('Policy', 'policy', 'A rule or principle governing work.', 'GOVERNANCE', 'Governance', 'TYPE'),
+  ('Compliance Requirement', 'compliance_requirement', 'A requirement imposed by a regulatory or internal control framework.', 'GOVERNANCE', 'Governance', 'TYPE'),
+  ('Risk Category', 'risk_category', 'A category used to classify work-related risk.', 'GOVERNANCE', 'Governance', 'TYPE'),
+  ('Approval Type', 'approval_type', 'A category of approval required for an action or work item.', 'GOVERNANCE', 'Governance', 'TYPE'),
+  ('Access Classification', 'access_classification', 'A classification describing access sensitivity.', 'GOVERNANCE', 'Governance', 'TYPE'),
+  ('Program', 'program', 'A coordinated group of related projects or initiatives.', 'LIFECYCLE', 'Lifecycle', 'TYPE'),
+  ('Project Phase', 'project_phase', 'A phase in a project''s lifecycle.', 'LIFECYCLE', 'Lifecycle', 'TYPE'),
+  ('Milestone', 'milestone', 'A significant point or event in a work lifecycle.', 'LIFECYCLE', 'Lifecycle', 'TYPE'),
+  ('Event Type', 'event_type', 'A category of event relevant to work or activity.', 'LIFECYCLE', 'Lifecycle', 'TYPE'),
+  ('Recurrence Pattern', 'recurrence_pattern', 'How often an activity is planned to repeat.', 'TEMPORAL', 'Temporal Context', 'ATTRIBUTE'),
+  ('Duration Category', 'duration_category', 'A grouping for expected or actual activity duration.', 'TEMPORAL', 'Temporal Context', 'ATTRIBUTE'),
+  ('Shift', 'shift', 'A scheduled work period or shift.', 'TEMPORAL', 'Temporal Context', 'TYPE'),
+  ('Time Window', 'time_window', 'A time range in which work is planned or permitted.', 'TEMPORAL', 'Temporal Context', 'CONTEXT_DIMENSION'),
+  ('Work Location', 'work_location', 'A location or setting where work is performed.', 'WORK_CONTEXT', 'Work Context', 'CONTEXT_DIMENSION'),
+  ('Person-to-Team Membership', 'person_to_team_membership', 'A relationship connecting a person to a team.', 'WORK_IDENTITY', 'Work Identity', 'RELATIONSHIP'),
+  ('Skill-to-Profession Relationship', 'skill_to_profession_relationship', 'A relationship connecting a skill to a profession.', 'CAPABILITIES', 'Capabilities', 'RELATIONSHIP')
+) AS seed(candidate_name, candidate_key, description, dimension_key, dimension_name, candidate_kind)
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM classification_type_candidates existing
+  WHERE lower(existing.candidate_key) = lower(seed.candidate_key)
+    AND existing.candidate_kind = seed.candidate_kind
+);
