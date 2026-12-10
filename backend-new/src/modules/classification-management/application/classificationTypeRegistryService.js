@@ -1,3 +1,4 @@
+import { validateClassificationInput } from "../domain/classificationPolicy.js";
 const DIMENSION_KEY = /^[A-Z][A-Z0-9_]{1,79}$/;
 const TYPE_KEY = /^[a-z][a-z0-9_]{1,79}$/;
 const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);
@@ -7,7 +8,7 @@ function fail(message, code, statusCode = 400) {
 }
 function normalizeKey(value) {
   return String(value || "").trim().toLowerCase().normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    .replace(/[\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 }
 function cleanText(value, max = 4000) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
 function normalizeType(input = {}) {
@@ -37,7 +38,7 @@ function requireActor(ownerUserId) {
 function parseGeneratedTypes(reply) {
   const raw = typeof reply === "string" ? reply : reply?.reply;
   if (!raw) fail("AI returned an empty type catalogue.", "AI_EMPTY_CLASSIFICATION_TYPES", 502);
-  const cleaned = raw.trim().replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
+  const cleaned = raw.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
   let parsed;
   try { parsed = JSON.parse(cleaned); } catch { fail("AI returned malformed JSON. No classification types were saved.", "AI_INVALID_CLASSIFICATION_JSON", 502); }
   const types = Array.isArray(parsed) ? parsed : parsed?.types;
@@ -124,7 +125,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         `Generate up to ${safeCount} useful types.`,
         selectedDimensions.length ? `Prioritize these dimensions: ${selectedDimensions.join(", ")}.` : "Choose appropriate dimensions and cover work identity, capabilities, work nature, work context, outcomes, social interaction, governance and lifecycle where relevant.",
         instruction ? `Additional direction: ${cleanText(instruction, 1500)}` : "",
-      ].filter(Boolean).join("\\n");
+      ].filter(Boolean).join("\n");
       const generated = parseGeneratedTypes(await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" }));
       const saved = [];
       const skipped = [];
