@@ -60,7 +60,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const actor = requireActor(ownerUserId);
       const value = normalizeType(input);
       if (await repository.findByKey(value.type_key)) fail("A classification type with this code already exists.", "CLASSIFICATION_TYPE_DUPLICATE", 409);
-      return repository.create({ ...value, visibility_scope: "SYSTEM", owner_user_id: null, workspace_id: null, source: input.source === "AI" ? "AI" : "MANUAL", metadata_json: input.metadata_json && typeof input.metadata_json === "object" ? input.metadata_json : {}, created_by: actor, updated_by: actor, created_at: new Date(), updated_at: new Date(), archived_at: null });
+      return repository.create({ ...value, visibility_scope: "SYSTEM", owner_user_id: null, workspace_id: null, source: "MANUAL", metadata_json: input.metadata_json && typeof input.metadata_json === "object" ? input.metadata_json : {}, created_by: actor, updated_by: actor, created_at: new Date(), updated_at: new Date(), archived_at: null });
     },
     async update({ ownerUserId, id, input = {} } = {}) {
       const actor = requireActor(ownerUserId);
@@ -123,7 +123,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         "Only propose genuine reusable classification types. Do not output attributes, metrics, schedules, context fields, relationships, or task records as types.",
         "Use unique lowercase snake_case type_key values and uppercase snake_case dimension_key values. Do not include markdown fences or explanatory text.",
         `Generate up to ${safeCount} useful types.`,
-        selectedDimensions.length ? `Prioritize these dimensions: ${selectedDimensions.join(", ")}.` : "Choose appropriate dimensions and cover work identity, capabilities, work nature, work context, outcomes, social interaction, governance and lifecycle where relevant.",
+      ].filter(Boolean).join("\n");
         instruction ? `Additional direction: ${cleanText(instruction, 1500)}` : "",
       ].filter(Boolean).join("\n");
       const generated = parseGeneratedTypes(await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" }));
