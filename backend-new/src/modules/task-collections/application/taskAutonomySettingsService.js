@@ -1,6 +1,6 @@
 const ACTION_KEYS = Object.freeze([
-  "create", "update", "delete",
-  "createRequiresConfirmation", "updateRequiresConfirmation", "deleteRequiresConfirmation",
+  "create", "update", "delete", "generateStructure",
+  "createRequiresConfirmation", "updateRequiresConfirmation", "deleteRequiresConfirmation", "generateStructureRequiresConfirmation",
 ]);
 
 function invalid(message) {
