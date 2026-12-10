@@ -187,3 +187,37 @@ CREATE INDEX IF NOT EXISTS idx_classification_type_values_type_status
   ON classification_type_values (type_key, status);
 CREATE INDEX IF NOT EXISTS idx_classification_type_values_owner
   ON classification_type_values (owner_user_id, type_key, status);
+
+-- Register the existing dedicated classification tables as active type definitions.
+INSERT INTO classification_type_registry
+  (type_key, display_name, description, dimension_key, dimension_name, purpose,
+   value_model, supports_hierarchy, supports_relationships, visibility_scope, source, status)
+SELECT seed.type_key, seed.display_name, seed.description, seed.dimension_key, seed.dimension_name,
+       seed.purpose, 'ENTITY', true, true, 'SYSTEM', 'SYSTEM', 'ACTIVE'
+FROM (VALUES
+  ('professions','Profession','A recognized occupation or vocation.','WORK_IDENTITY','Work Identity','Classify a person's profession.'),
+  ('roles','Role','A function or position performed by a person.','WORK_IDENTITY','Work Identity','Classify responsibilities and organizational roles.'),
+  ('designations','Designation','A formal title assigned within an organization.','WORK_IDENTITY','Work Identity','Classify formal job designations.'),
+  ('skills','Skill','An ability developed through learning or practice.','CAPABILITIES','Capabilities','Classify practical skills.'),
+  ('expertise','Expertise','A specialized area of deep knowledge or capability.','CAPABILITIES','Capabilities','Classify areas of expertise.'),
+  ('categories','Category','A reusable grouping for work-related entities.','WORK_NATURE','Work Nature','Group related work concepts.'),
+  ('responsibilities','Responsibility','An area of work accountability.','WORK_NATURE','Work Nature','Classify responsibilities.'),
+  ('departments','Department','An organizational department or unit.','WORK_IDENTITY','Work Identity','Classify organizational departments.'),
+  ('businesses','Business','A business entity or business activity.','WORK_CONTEXT','Work Context','Classify businesses.'),
+  ('industries','Industry','An industry or economic sector.','WORK_CONTEXT','Work Context','Classify industries.'),
+  ('requirements','Requirement','A condition or capability required for work.','OUTCOMES','Outcomes','Classify requirements.'),
+  ('goals','Goal','A desired result or target.','OUTCOMES','Outcomes','Classify goals.'),
+  ('objectives','Objective','A measurable step toward a goal.','OUTCOMES','Outcomes','Classify objectives.'),
+  ('projects','Project','A temporary initiative with a defined outcome.','LIFECYCLE','Lifecycle','Classify projects.'),
+  ('clients','Client','A customer or recipient of work.','WORK_CONTEXT','Work Context','Classify clients.'),
+  ('processes','Process','A repeatable sequence of work activities.','WORK_NATURE','Work Nature','Classify processes.'),
+  ('workflows','Workflow','An orchestrated sequence of tasks or processes.','WORK_NATURE','Work Nature','Classify workflows.'),
+  ('locations','Location','A physical or virtual place where work occurs.','WORK_CONTEXT','Work Context','Classify work locations.'),
+  ('resources','Resource','An asset or resource used to perform work.','WORK_CONTEXT','Work Context','Classify resources.'),
+  ('tools','Tool','A tool or platform used to perform work.','CAPABILITIES','Capabilities','Classify work tools.')
+) AS seed(type_key, display_name, description, dimension_key, dimension_name, purpose)
+WHERE NOT EXISTS (
+  SELECT 1 FROM classification_type_registry existing
+  WHERE lower(existing.type_key) = lower(seed.type_key)
+    AND existing.visibility_scope = 'SYSTEM'
+);
