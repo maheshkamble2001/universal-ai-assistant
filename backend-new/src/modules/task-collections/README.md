@@ -122,7 +122,26 @@ Execution is deny-by-default and requires all of the following on every action:
 - The matching RBAC permission (`tasks.ai.create`, `tasks.ai.update` or `tasks.ai.delete`).
 - A durable `ATTEMPTED` audit event before the task mutation.
 
-The executor is exposed by `createTaskCollectionRuntime` only when an authorization service is injected. Until the authorization runtime passes its real authorization service into this runtime and a settings-management API/UI is provided, autonomous execution remains unavailable. Missing settings or authorization wiring must never be treated as permission.
+The executor is exposed by `createTaskCollectionRuntime` only when the real authorization service is injected from the identity runtime. Missing settings or authorization wiring must never be treated as permission.
+
+Authenticated user settings API:
+- `GET /task-collections/ai-autonomy/settings` — read the signed-in user's settings (a missing row returns disabled defaults).
+- `PATCH /task-collections/ai-autonomy/settings` — update only `enabled` and the supported boolean action switches. The authenticated user ID is always taken from the session; clients cannot choose another user's ID.
+
+Example body:
+```json
+{
+  "enabled": true,
+  "actions": {
+    "create": true,
+    "update": true,
+    "delete": false,
+    "deleteRequiresConfirmation": true
+  }
+}
+```
+
+Settings only express user intent; they do not grant RBAC permissions. The authorization database must also contain and assign `tasks.ai.create`, `tasks.ai.update` and/or `tasks.ai.delete` to the relevant role. Master Admin authorization follows the existing authorization service policy. The executor is available from the runtime for trusted Main AI orchestration; it is deliberately not exposed as a public client endpoint.
 
 Apply `src/database/schema/task_ai_autonomy_and_audit.sql` to Supabase PostgreSQL after `task_collections.sql` and `task_items.sql`. A missing settings row means autonomy is disabled. The audit table stores action metadata and outcomes, not raw AI prompts or task payloads.
 
