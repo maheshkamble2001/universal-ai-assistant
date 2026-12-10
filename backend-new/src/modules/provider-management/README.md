@@ -92,3 +92,15 @@ A model must also be enabled through `PATCH /api/v1/admin/provider-management/mo
 ### Provider activation audit history
 
 Provider activation/deactivation writes an immutable event to the existing Supabase `audit_logs` table (`entity_type=AI_PROVIDER`). Events include the acting user ID, provider ID/slug, action, previous state, new state and timestamp. No credential values are included. If Supabase audit storage is unavailable or the audit insert fails, the provider state change is rejected/rolled back; the API returns a 503 rather than silently changing activation without an audit trail. This integration only registers a Sequelize model and does not create or alter database schema.
+
+## Runtime model catalogue synchronization
+
+Master Admin can explicitly synchronize the installed runtime adapter catalogue into Managed AI Models with:
+
+- `POST /admin/provider-management/models/providers/:providerId/sync-runtime-models`
+- The provider slug must exactly match an installed runtime adapter ID.
+- Missing model records are created transactionally with runtime metadata (model ID, capability, modality, tier and catalogue status).
+- Existing provider/model keys are skipped without overwriting their configuration, enabled state or test history.
+- Newly created models remain disabled and untested. Synchronization does not create credentials, run connection tests, set defaults, or activate providers.
+- The operation is limited to 200 catalogue entries per request and requires provider/model tables on the same transaction-capable Prisma connection.
+
