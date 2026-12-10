@@ -1,0 +1,103 @@
+const DIMENSION_KEY = /^[A-Z][A-Z0-9_]{1,79}$/;
+const TYPE_KEY = /^[a-z][a-z0-9_]{1,79}$/;
+const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);
+
+function fail(message, code, statusCode = 400) {
+  throw Object.assign(new Error(message), { code, statusCode });
+}
+function normalizeKey(value) {
+  return String(value || "").trim().toLowerCase().normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+}
+function cleanText(value, max = 4000) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
+function normalizeType(input = {}) {
+  const displayName = cleanText(input.display_name ?? input.displayName, 150);
+  const typeKey = normalizeKey(input.type_key ?? input.typeKey ?? displayName);
+  const dimensionName = cleanText(input.dimension_name ?? input.dimensionName, 120);
+  const dimensionKey = cleanText(input.dimension_key ?? input.dimensionKey ?? normalizeKey(dimensionName).toUpperCase(), 80).toUpperCase();
+  if (displayName.length < 2 || !TYPE_KEY.test(typeKey)) fail("A valid type name and code are required.", "CLASSIFICATION_TYPE_INVALID");
+  if (dimensionName.length < 2 || !DIMENSION_KEY.test(dimensionKey)) fail("A valid dimension name and code are required.", "CLASSIFICATION_DIMENSION_INVALID");
+  const status = String(input.status || "DRAFT").toUpperCase();
+  if (!STATUSES.has(status)) fail("Status must be DRAFT, ACTIVE or ARCHIVED.", "CLASSIFICATION_TYPE_STATUS_INVALID");
+  return {
+    type_key: typeKey, display_name: displayName,
+    description: cleanText(input.description), dimension_key: dimensionKey, dimension_name: dimensionName,
+    purpose: cleanText(input.purpose), parent_type_key: cleanText(input.parent_type_key ?? input.parentTypeKey, 80) || null,
+    value_model: cleanText(input.value_model ?? input.valueModel, 40).toUpperCase() || "ENTITY",
+    supports_hierarchy: input.supports_hierarchy === true || input.supportsHierarchy === true,
+    supports_relationships: input.supports_relationships !== false && input.supportsRelationships !== false,
+    status,
+  };
+}
+function requireActor(ownerUserId) {
+  const id = Number(ownerUserId);
+  if (!Number.isSafeInteger(id) || id < 1) fail("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
+  return id;
+}
+function parseGeneratedTypes(reply) {
+  const raw = typeof reply === "string" ? reply : reply?.reply;
+  if (!raw) fail("AI returned an empty type catalogue.", "AI_EMPTY_CLASSIFICATION_TYPES", 502);
+  const cleaned = raw.trim().replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
+  let parsed;
+  try { parsed = JSON.parse(cleaned); } catch { fail("AI returned malformed JSON. No classification types were saved.", "AI_INVALID_CLASSIFICATION_JSON", 502); }
+  const types = Array.isArray(parsed) ? parsed : parsed?.types;
+  if (!Array.isArray(types) || types.length === 0 || types.length > 40) fail("AI must return between 1 and 40 classification types.", "AI_CLASSIFICATION_TYPES_INVALID", 502);
+  return types;
+}
+
+export function createClassificationTypeRegistryService({ repository, mainAIService } = {}) {
+  if (!repository) throw new TypeError("Classification type registry repository is required.");
+  return Object.freeze({
+    async list({ ownerUserId, page = 1, limit = 50, search = "", status = "ALL", dimension } = {}) {
+      requireActor(ownerUserId);
+      const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
+      const safeLimit = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 50));
+      if (!["DRAFT", "ACTIVE", "ARCHIVED", "ALL"].includes(status)) fail("Invalid registry status.", "CLASSIFICATION_TYPE_STATUS_INVALID");
+      return repository.list({ search: cleanText(search, 120), status, dimension: cleanText(dimension, 80).toUpperCase() || undefined, limit: safeLimit, offset: (safePage - 1) * safeLimit });
+    },
+    async create({ ownerUserId, input = {} } = {}) {
+      const actor = requireActor(ownerUserId);
+      const value = normalizeType(input);
+      if (await repository.findByKey(value.type_key)) fail("A classification type with this code already exists.", "CLASSIFICATION_TYPE_DUPLICATE", 409);
+      return repository.create({ ...value, visibility_scope: "SYSTEM", owner_user_id: null, workspace_id: null, source: input.source === "AI" ? "AI" : "MANUAL", metadata_json: input.metadata_json && typeof input.metadata_json === "object" ? input.metadata_json : {}, created_by: actor, updated_by: actor, created_at: new Date(), updated_at: new Date(), archived_at: null });
+    },
+    async update({ ownerUserId, id, input = {} } = {}) {
+      const actor = requireActor(ownerUserId);
+      const row = await repository.findById(id);
+      if (!row) fail("Classification type was not found.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
+      const current = row.get ? row.get({ plain: true }) : row;
+      const value = normalizeType({ ...current, ...input });
+      if (await repository.findByKey(value.type_key, id)) fail("A classification type with this code already exists.", "CLASSIFICATION_TYPE_DUPLICATE", 409);
+      return repository.update(row, { ...value, updated_by: actor, archived_at: value.status === "ARCHIVED" ? new Date() : null });
+    },
+    async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto" } = {}) {
+      const actor = requireActor(ownerUserId);
+      if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
+      const safeCount = Math.min(40, Math.max(1, Number.parseInt(count, 10) || 20));
+      const selectedDimensions = Array.isArray(dimensions) ? dimensions.map(item => cleanText(item, 120)).filter(Boolean).slice(0, 20) : [];
+      const prompt = [
+        "Generate a comprehensive, practical catalogue of classification TYPE definitions for a Human Activity Management system.",
+        "Return ONLY valid JSON in this exact shape: {\"types\":[{\"display_name\":string,\"type_key\":string,\"description\":string,\"dimension_name\":string,\"dimension_key\":string,\"purpose\":string,\"parent_type_key\":string|null,\"value_model\":\"ENTITY\"|\"ENUM\",\"supports_hierarchy\":boolean,\"supports_relationships\":boolean}]}",
+        "Only propose genuine reusable classification types. Do not output attributes, metrics, schedules, context fields, relationships, or task records as types.",
+        "Use unique lowercase snake_case type_key values and uppercase snake_case dimension_key values. Do not include markdown fences or explanatory text.",
+        `Generate up to ${safeCount} useful types.`,
+        selectedDimensions.length ? `Prioritize these dimensions: ${selectedDimensions.join(", ")}.` : "Choose appropriate dimensions and cover work identity, capabilities, work nature, work context, outcomes, social interaction, governance and lifecycle where relevant.",
+        instruction ? `Additional direction: ${cleanText(instruction, 1500)}` : "",
+      ].filter(Boolean).join("\\n");
+      const generated = parseGeneratedTypes(await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" }));
+      const saved = [];
+      const skipped = [];
+      for (const candidate of generated) {
+        try {
+          const value = normalizeType({ ...candidate, status: "DRAFT" });
+          if (await repository.findByKey(value.type_key)) { skipped.push({ type_key: value.type_key, reason: "ALREADY_EXISTS" }); continue; }
+          const row = await repository.create({ ...value, visibility_scope: "SYSTEM", owner_user_id: null, workspace_id: null, source: "AI", metadata_json: { generatedBy: "MAIN_AI" }, created_by: actor, updated_by: actor, created_at: new Date(), updated_at: new Date(), archived_at: null });
+          saved.push(row);
+        } catch (error) {
+          skipped.push({ type_key: normalizeKey(candidate?.type_key || candidate?.display_name), reason: error.code || "INVALID_GENERATED_TYPE" });
+        }
+      }
+      return { generatedCount: generated.length, savedCount: saved.length, skippedCount: skipped.length, types: saved, skipped };
+    },
+  });
+}
