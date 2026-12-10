@@ -49,3 +49,20 @@ The first API iteration is owner-scoped. Workspace membership and explicit share
 ## Database setup
 
 Apply `src/database/schema/task_collections.sql` to the Supabase PostgreSQL database before using these endpoints. Runtime model registration does not run `sync()`, `alter`, or implicit schema migrations. If the table is not installed or Supabase is unavailable, the API returns HTTP 503 and the rest of the backend continues to run.
+
+## Category and task type management
+
+Category and task type routes are mounted under the authenticated `/task-collections` prefix:
+
+- `GET /:collectionId/categories` — list built-in and custom categories; first access idempotently seeds the 15 built-in categories for that collection.
+- `POST /:collectionId/categories` — create a custom category.
+- `PATCH /:collectionId/categories/:categoryId` — update a custom category.
+- `DELETE /:collectionId/categories/:categoryId` — archive a custom category. Built-in categories cannot be changed or archived.
+- `GET /:collectionId/categories/:categoryId/task-types` — list task types in an active category.
+- `POST /:collectionId/categories/:categoryId/task-types` — create a custom task type.
+- `PATCH /:collectionId/categories/:categoryId/task-types/:taskTypeId` — update a custom task type.
+- `DELETE /:collectionId/categories/:categoryId/task-types/:taskTypeId` — archive a custom task type.
+
+Every operation verifies that the signed-in user owns the collection and that the selected category belongs to that collection. No workspace or cross-user access is inferred from a collection visibility value.
+
+Before enabling category/task-type endpoints, apply `src/database/schema/task_collection_taxonomy.sql` after `src/database/schema/task_collections.sql` to Supabase PostgreSQL. Model registration does not create or alter tables.
