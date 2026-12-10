@@ -1,7 +1,7 @@
 import { validateClassificationInput } from "../domain/classificationPolicy.js";
 const DIMENSION_KEY = /^[A-Z][A-Z0-9_]{1,79}$/;
 const TYPE_KEY = /^[a-z][a-z0-9_]{1,79}$/;
-const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);
+const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);\nconst LEGACY_TYPE_KEYS = new Set(["professions", "roles", "designations", "skills", "expertise", "categories", "responsibilities", "departments", "businesses", "industries", "requirements", "goals", "objectives", "projects", "clients", "processes", "workflows", "locations", "resources", "tools"]);
 
 function fail(message, code, statusCode = 400) {
   throw Object.assign(new Error(message), { code, statusCode });
@@ -75,7 +75,7 @@ function parseGeneratedTypes(response) {
   return types;
 }
 
-export function createClassificationTypeRegistryService({ repository, mainAIService } = {}) {
+export function createClassificationTypeRegistryService({ repository, mainAIService, legacyService = null } = {}) {
   if (!repository) throw new TypeError("Classification type registry repository is required.");
   return Object.freeze({
     async list({ ownerUserId, page = 1, limit = 50, search = "", status = "ALL", dimension } = {}) {
@@ -165,7 +165,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         `Generate exactly ${safeCount} distinct, non-duplicate records.`,
         "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
         instruction ? `Additional direction: ${cleanText(instruction, 1200)}` : "",
-      ].filter(Boolean).join("\\n");
+      ].filter(Boolean).join("\n");
       let response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main" });
       let parsed = extractJSONCandidate(extractAIText(response));
       let records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
@@ -175,14 +175,20 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
       }
       if (!Array.isArray(records) || !records.length || records.length > 100) fail("Main AI response could not be read as a record list. No records were saved.", "AI_INVALID_CLASSIFICATION_RECORDS", 502);
-      const existing = await repository.listValues({ typeKey: key, ownerUserId: actor, search: "", status: "ALL", limit: 1000, offset: 0 });
+      const legacy = LEGACY_TYPE_KEYS.has(key);
+      if (legacy && (!legacyService || typeof legacyService.createGenerated !== "function")) fail("Legacy classification data generation is not configured.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
+      const existing = legacy
+        ? await legacyService.list({ type: key, ownerUserId: actor, page: 1, limit: 100, search: "", status: "ALL" })
+        : await repository.listValues({ typeKey: key, ownerUserId: actor, search: "", status: "ALL", limit: 1000, offset: 0 });
       const known = new Set((existing.rows || []).map((row) => String(row.name || "").trim().toLowerCase()));
       const saved = []; const skipped = [];
       for (const candidate of records.slice(0, safeCount)) {
         const input = { name: cleanText(candidate?.name, 150), code: cleanText(candidate?.code, 80) || null, description: cleanText(candidate?.description, 1000) };
         const validation = validateClassificationInput(input);
         if (!validation.valid || known.has(input.name.toLowerCase())) { skipped.push({ name: input.name, reason: validation.valid ? "DUPLICATE" : validation.code }); continue; }
-        const row = await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "AI", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
+        const row = legacy
+          ? await legacyService.createGenerated({ type: key, input, ownerUserId: actor })
+          : await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "AI", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
         known.add(input.name.toLowerCase()); saved.push(row);
       }
       return { typeKey: key, generatedCount: records.length, savedCount: saved.length, skippedCount: skipped.length, records: saved, skipped };
