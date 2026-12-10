@@ -124,7 +124,32 @@ export function registerTaskCollectionModels(sequelize) {
     created_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "task_activity_logs", timestamps: false, freezeTableName: true });
 
-  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog });
+
+  const TaskAIAutonomySetting = sequelize.models.TaskAIAutonomySetting || sequelize.define("TaskAIAutonomySetting", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    user_id: { type: DataTypes.BIGINT, allowNull: false, unique: true },
+    enabled: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    actions: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "task_ai_autonomy_settings", timestamps: false, freezeTableName: true });
+
+  const TaskAIAuditLog = sequelize.models.TaskAIAuditLog || sequelize.define("TaskAIAuditLog", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    actor_user_id: { type: DataTypes.BIGINT, allowNull: false },
+    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_id: { type: DataTypes.BIGINT, allowNull: true },
+    action: { type: DataTypes.TEXT, allowNull: false },
+    source: { type: DataTypes.TEXT, allowNull: false },
+    request_id: { type: DataTypes.TEXT, allowNull: true },
+    permission: { type: DataTypes.TEXT, allowNull: false },
+    outcome: { type: DataTypes.TEXT, allowNull: false },
+    error_code: { type: DataTypes.TEXT, allowNull: true },
+    occurred_at: { type: DataTypes.TEXT, allowNull: false },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "task_ai_action_audit_logs", timestamps: false, freezeTableName: true });
+
+  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog , TaskAIAutonomySetting, TaskAIAuditLog });
   registry.set(sequelize, models);
   return models;
 }
