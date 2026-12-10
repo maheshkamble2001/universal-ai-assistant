@@ -50,7 +50,10 @@ export default function HumanActivityManagementPage() {
         return;
       }
 
-      const createdCount = Array.isArray(data.created) ? data.created.length : 0;\n      const skippedCount = Array.isArray(data.skipped) ? data.skipped.length : 0;\n      const failedCount = Array.isArray(data.failed) ? data.failed.length : 0;\n      setNotice(`AI generated ${createdCount} collection(s) in one request.${skippedCount ? ` Skipped ${skippedCount} duplicate(s).` : ""}${failedCount ? ` Failed: ${failedCount}.` : ""} Open any collection to generate its internal details separately.`);
+      const createdCount = Array.isArray(data.created) ? data.created.length : 0;
+      const skippedCount = Array.isArray(data.skipped) ? data.skipped.length : 0;
+      const failedCount = Array.isArray(data.failed) ? data.failed.length : 0;
+      setNotice(`AI generated ${createdCount} collection(s) in one request.${skippedCount ? ` Skipped ${skippedCount} duplicate(s).` : ""}${failedCount ? ` Failed: ${failedCount}.` : ""} Open any collection to generate its internal details separately.`);
       setAiInstruction("");
       setShowAIGenerator(false);
       await loadCollections();
