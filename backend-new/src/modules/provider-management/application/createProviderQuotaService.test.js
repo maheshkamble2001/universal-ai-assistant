@@ -211,6 +211,7 @@ test("paginates OpenAI organization cost reports and honors the selected 14-day 
   const result = await service.getSummary({ periodDays: 14 });
   assert.equal(requests.length, 2);
   assert.equal(requests[0].searchParams.get("limit"), "14");
+  assert.equal(requests[0].searchParams.get("end_time"), String(Math.floor(new Date("2026-12-09T10:00:00.000Z").getTime() / 1000)));
   assert.equal(requests[1].searchParams.get("page"), "cursor-two");
   assert.equal(result.periodDays, 14);
   assert.equal(result.providers[0].periodDays, 14);
