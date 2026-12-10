@@ -209,9 +209,34 @@ export function registerClassificationModels(supabase) {
     archived_at: { type: DataTypes.DATE, allowNull: true },
   }, { tableName: "classification_type_registry", timestamps: false, freezeTableName: true });
 
+  const ClassificationTypeCandidate = supabase.define("ClassificationTypeCandidate", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    candidate_name: { type: DataTypes.TEXT, allowNull: false },
+    candidate_key: { type: DataTypes.TEXT, allowNull: false },
+    description: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    proposed_dimension_key: { type: DataTypes.TEXT, allowNull: true },
+    proposed_dimension_name: { type: DataTypes.TEXT, allowNull: true },
+    candidate_kind: { type: DataTypes.TEXT, allowNull: false, defaultValue: "TYPE" },
+    purpose: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "MANUAL" },
+    source_reference: { type: DataTypes.TEXT, allowNull: true },
+    review_status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "PENDING" },
+    possible_duplicate_of: { type: DataTypes.BIGINT, allowNull: true },
+    overlap_notes: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    proposed_type_key: { type: DataTypes.TEXT, allowNull: true },
+    submitted_by: { type: DataTypes.BIGINT, allowNull: true },
+    reviewed_by: { type: DataTypes.BIGINT, allowNull: true },
+    review_notes: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    metadata_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    created_at: { type: DataTypes.DATE, allowNull: false },
+    updated_at: { type: DataTypes.DATE, allowNull: false },
+    reviewed_at: { type: DataTypes.DATE, allowNull: true },
+  }, { tableName: "classification_type_candidates", timestamps: false, freezeTableName: true });
+
   const models = Object.freeze({
     ...records,
     typeRegistry: ClassificationTypeRegistry,
+    typeCandidates: ClassificationTypeCandidate,
     relationships: ClassificationRelationship,
     aliases: ClassificationAlias,
     generationRuns: ClassificationGenerationRun,
