@@ -66,3 +66,16 @@ test("registry-driven value creation requires an active registered type", async 
   assert.equal(created.owner_user_id, 4);
   assert.equal(created.source, "MANUAL");
 });
+
+test("registry archive is a soft delete and preserves the definition", async () => {
+  const repository = repositoryMock();
+  const service = createClassificationTypeRegistryService({ repository });
+  const created = await service.create({ ownerUserId: 1, input: {
+    display_name: "Work Arrangement", type_key: "work_arrangement",
+    dimension_name: "Work Context", dimension_key: "WORK_CONTEXT",
+  } });
+  const archived = await service.archive({ ownerUserId: 1, id: created.id });
+  assert.equal(archived.status, "ARCHIVED");
+  assert.ok(archived.archived_at instanceof Date);
+  assert.equal(repository.rows.length, 1);
+});
