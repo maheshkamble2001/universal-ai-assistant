@@ -52,6 +52,7 @@ jobs:
         working-directory: backend-new
         run: |
           npm run test:main-ai
+          node --check scripts/verify-main-ai-runtime.mjs
           npm run test:ai-utilities
           npm run test:ai-provider-utilities
           npm run test:ai-provider-registry
