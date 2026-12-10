@@ -38,6 +38,7 @@ import {createProviderUsageTelemetry} from "../modules/provider-management/appli
 import {createProviderUsageTrackedRegistry} from "../modules/ai/application/createProviderUsageTrackedRegistry.js";
 import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/application/createChatAIDynamicTaskExecutor.js";
 import {createTaskCollectionRuntime} from "../modules/task-collections/infrastructure/createTaskCollectionRuntime.js";
+import {createClassificationRuntime} from "../modules/classification-management/infrastructure/createClassificationRuntime.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -209,6 +210,19 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    api.use("/task-collections",(_req,res)=>res.status(503).json({
     success:false,code:"TASK_COLLECTIONS_UNAVAILABLE",
     message:"Task Collections are temporarily unavailable because Supabase PostgreSQL is not connected or the task_collections table is not installed."
+   }));
+  }
+  try {
+   const supabase=databaseRuntime?.getSequelize?.("supabase");
+   if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
+   const classification=createClassificationRuntime({supabase,authenticate:identityRuntime.authenticate});
+   api.use("/classifications",classification.router);
+   logger?.info?.("classification_management.runtime.ready");
+  } catch(error) {
+   logger?.warn?.("classification_management.runtime.disabled",{code:error?.code||"CLASSIFICATION_RUNTIME_DISABLED"});
+   api.use("/classifications",(_req,res)=>res.status(503).json({
+    success:false,code:"CLASSIFICATION_MANAGEMENT_UNAVAILABLE",
+    message:"Classification Management is temporarily unavailable because Supabase is not connected or its schema is not installed."
    }));
   }
   api.use("/auth",identityRuntime.router);
