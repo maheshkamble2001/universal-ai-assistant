@@ -27,6 +27,15 @@ export function createClassificationTypeRegistryRouter({ authenticate, service, 
       return res.status(200).json({ success: true, data: result.rows, pagination: { page, limit, totalRecords: result.count, totalPages: Math.ceil(result.count / limit) } });
     } catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_VALUE_LIST_FAILED", message: error.statusCode ? error.message : "Unable to load classification records." }); }
   });
+  router.post("/:typeKey/records/generate", async (req, res) => {
+    try {
+      const data = await service.generateValues({ ownerUserId: req.auth?.userId, typeKey: req.params.typeKey, instruction: req.body?.instruction, count: req.body?.count, responseLanguage: req.body?.responseLanguage });
+      return res.status(200).json({ success: true, message: "Classification data generated.", data });
+    } catch (error) {
+      logger?.warn?.("classification.value_generation.failed", { code: error.code || "AI_CLASSIFICATION_GENERATION_FAILED", userId: req.auth?.userId, typeKey: req.params.typeKey });
+      return res.status(error.statusCode || 502).json({ success: false, code: error.code || "AI_CLASSIFICATION_GENERATION_FAILED", message: error.statusCode ? error.message : "AI classification data generation failed." });
+    }
+  });
   router.post("/:typeKey/records", async (req, res) => {
     try { return res.status(201).json({ success: true, data: await service.createValue({ ownerUserId: req.auth?.userId, typeKey: req.params.typeKey, input: req.body || {} }) }); }
     catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_VALUE_CREATE_FAILED", message: error.statusCode ? error.message : "Unable to create classification record." }); }
