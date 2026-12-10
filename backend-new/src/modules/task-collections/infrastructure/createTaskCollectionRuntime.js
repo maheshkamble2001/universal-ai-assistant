@@ -50,6 +50,46 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
   // Authenticate once at the module boundary; nested routers only define routes.
   const router = Router();
   router.use(authenticate);
+  router.get("/ai-autonomy/settings", async (req, res) => {
+    try {
+      const settings = await aiAutonomyRepository.getForUser(req.auth?.userId);
+      return res.status(200).json({
+        success: true,
+        data: settings || { enabled: false, actions: {} },
+      });
+    } catch (error) {
+      logger?.error?.("task.ai_autonomy.settings_read_failed", { code: error?.code || "SETTINGS_READ_FAILED" });
+      return res.status(500).json({ success: false, code: "AI_AUTONOMY_SETTINGS_READ_FAILED", message: "Unable to load AI autonomy settings." });
+    }
+  });
+  router.patch("/ai-autonomy/settings", async (req, res) => {
+    try {
+      const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+      const allowed = new Set(["enabled", "actions"]);
+      if (Object.keys(body).some(key => !allowed.has(key))) {
+        return res.status(400).json({ success: false, code: "AI_AUTONOMY_SETTINGS_INVALID", message: "Only enabled and actions settings can be updated." });
+      }
+      const current = await aiAutonomyRepository.getForUser(req.auth?.userId) || { enabled: false, actions: {} };
+      const enabled = Object.prototype.hasOwnProperty.call(body, "enabled") ? body.enabled : current.enabled;
+      if (typeof enabled !== "boolean") {
+        return res.status(400).json({ success: false, code: "AI_AUTONOMY_SETTINGS_INVALID", message: "enabled must be a boolean." });
+      }
+      const incoming = Object.prototype.hasOwnProperty.call(body, "actions") ? body.actions : current.actions;
+      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+        return res.status(400).json({ success: false, code: "AI_AUTONOMY_SETTINGS_INVALID", message: "actions must be an object." });
+      }
+      const actionKeys = ["create", "update", "delete", "createRequiresConfirmation", "updateRequiresConfirmation", "deleteRequiresConfirmation"];
+      if (Object.keys(incoming).some(key => !actionKeys.includes(key)) || actionKeys.some(key => Object.prototype.hasOwnProperty.call(incoming, key) && typeof incoming[key] !== "boolean")) {
+        return res.status(400).json({ success: false, code: "AI_AUTONOMY_SETTINGS_INVALID", message: "Only supported action switches with boolean values are accepted." });
+      }
+      const actions = { ...current.actions, ...incoming };
+      const saved = await aiAutonomyRepository.saveForUser(req.auth?.userId, { enabled, actions });
+      return res.status(200).json({ success: true, message: "AI autonomy settings saved.", data: { enabled: saved.enabled, actions: saved.actions } });
+    } catch (error) {
+      logger?.error?.("task.ai_autonomy.settings_write_failed", { code: error?.code || "SETTINGS_WRITE_FAILED" });
+      return res.status(500).json({ success: false, code: "AI_AUTONOMY_SETTINGS_WRITE_FAILED", message: "Unable to save AI autonomy settings." });
+    }
+  });
   router.use(createTaskCollectionRouter({ service }));
   router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
   router.use(createTaskRouter({ service: taskService }));
