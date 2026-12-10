@@ -160,6 +160,9 @@ export function createAITaskStructurePlanner({
       const generated = await mainAIService.generate({ message: prompt, responseLanguage: "auto", maxOutputTokens: 5000, thinkingLevel: "low", mode: "main" });
       const plan = normalizePlan(parsePlan(generated?.reply));
       if (plan.needsClarification) return { executed: false, needsClarification: true, question: plan.question };
+      if (existingNames.some((item) => String(item.name || "").trim().toLocaleLowerCase() === plan.collection.name.toLocaleLowerCase())) {
+        problem("A collection with this name already exists. Ask Main AI for a different collection name.", "AI_STRUCTURE_DUPLICATE_COLLECTION", 409);
+      }
 
       const attempt = { actorUserId: userId, collectionId: null, requestId: typeof requestId === "string" ? requestId.slice(0, 120) : null, outcome: "ATTEMPTED" };
       await audit(attempt);
