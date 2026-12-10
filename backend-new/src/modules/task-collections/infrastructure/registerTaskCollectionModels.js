@@ -8,12 +8,12 @@ export function registerTaskCollectionModels(sequelize) {
   if (cached) return cached;
 
   const TaskCollection = sequelize.models.TaskCollection || sequelize.define("TaskCollection", {
-    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
     name: { type: DataTypes.TEXT, allowNull: false },
     slug: { type: DataTypes.TEXT, allowNull: false, unique: true },
     description: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
-    owner_user_id: { type: DataTypes.INTEGER, allowNull: false },
-    workspace_id: { type: DataTypes.INTEGER, allowNull: true },
+    owner_user_id: { type: DataTypes.BIGINT, allowNull: false },
+    workspace_id: { type: DataTypes.BIGINT, allowNull: true },
     visibility: { type: DataTypes.TEXT, allowNull: false, defaultValue: "PRIVATE" },
     source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "MANUAL" },
     status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ACTIVE" },
