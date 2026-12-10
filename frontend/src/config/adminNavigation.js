@@ -216,6 +216,7 @@ export const adminNavigation = [
       planned("human-activity-variations", "Variations"),
       planned("human-activity-schedule", "Schedule & Context"),
       planned("human-activity-history", "Actual Activity History"),
+      { id: "human-activity-ai-autonomy", label: "AI Autonomy Settings", path: "/admin/human-activity/ai-autonomy", pageTitle: "AI Task Autonomy" },
       planned("human-activity-ai", "AI Suggestions"),
     ],
   },
