@@ -92,7 +92,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   } catch(error) {
    logger?.warn?.("provider_management.models.disabled",{code:error?.code||"PRISMA_UNAVAILABLE"});
   }
-  const credentialResolver=managedModels ? createProviderCredentialResolver({AIProvider:managedModels.AIProvider,encryptionKey:config.encryptionKey}) : null;
+  const credentialResolver=managedModels ? createProviderCredentialResolver({AIProvider:managedModels.AIProvider,AIProviderReportingCredential:managedModels.AIProviderReportingCredential,encryptionKey:config.encryptionKey}) : null;
   let providerActivationAudit=null;
   try {
    const supabase=databaseRuntime?.getSequelize?.("supabase");
