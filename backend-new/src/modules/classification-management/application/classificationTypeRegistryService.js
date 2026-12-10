@@ -70,6 +70,47 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (await repository.findByKey(value.type_key, id)) fail("A classification type with this code already exists.", "CLASSIFICATION_TYPE_DUPLICATE", 409);
       return repository.update(row, { ...value, updated_by: actor, archived_at: value.status === "ARCHIVED" ? new Date() : null });
     },
+    async listValues({ ownerUserId, typeKey, page = 1, limit = 50, search = "", status = "ACTIVE" } = {}) {
+      const actor = requireActor(ownerUserId);
+      const key = normalizeKey(typeKey);
+      const type = await repository.findByKey(key);
+      if (!type || type.status !== "ACTIVE") fail("Active classification type was not found.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
+      const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
+      const safeLimit = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 50));
+      if (!["ACTIVE", "ARCHIVED", "ALL"].includes(status)) fail("Invalid record status.", "CLASSIFICATION_VALUE_STATUS_INVALID");
+      return repository.listValues({ typeKey: key, ownerUserId: actor, search: cleanText(search, 120), status, limit: safeLimit, offset: (safePage - 1) * safeLimit });
+    },
+    async createValue({ ownerUserId, typeKey, input = {} } = {}) {
+      const actor = requireActor(ownerUserId);
+      const key = normalizeKey(typeKey);
+      const type = await repository.findByKey(key);
+      if (!type || type.status !== "ACTIVE") fail("Active classification type was not found.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
+      const validation = validateClassificationInput(input);
+      if (!validation.valid) fail(validation.message, validation.code);
+      if (validation.value.parent_id && !await repository.findParentValue({ typeKey: key, id: validation.value.parent_id, ownerUserId: actor })) fail("Parent record is not available in this classification type.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
+      return repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "MANUAL", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
+    },
+    async updateValue({ ownerUserId, typeKey, id, input = {} } = {}) {
+      const actor = requireActor(ownerUserId);
+      const key = normalizeKey(typeKey);
+      const row = await repository.findValue({ typeKey: key, id, ownerUserId: actor });
+      if (!row || row.visibility_scope === "SYSTEM") fail("Only your personal records can be updated.", "CLASSIFICATION_NOT_EDITABLE", 404);
+      const validation = validateClassificationInput(input, { partial: true });
+      if (!validation.valid) fail(validation.message, validation.code);
+      const values = { ...validation.value, updated_by: actor };
+      if (values.parent_id !== undefined && values.parent_id !== null) {
+        if (String(values.parent_id) === String(id)) fail("A record cannot be its own parent.", "CLASSIFICATION_PARENT_CYCLE");
+        if (!await repository.findParentValue({ typeKey: key, id: values.parent_id, ownerUserId: actor })) fail("Parent record is not available in this classification type.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
+      }
+      return repository.updateValue({ row, values });
+    },
+    async archiveValue({ ownerUserId, typeKey, id } = {}) {
+      const actor = requireActor(ownerUserId);
+      const key = normalizeKey(typeKey);
+      const row = await repository.findValue({ typeKey: key, id, ownerUserId: actor });
+      if (!row || row.visibility_scope === "SYSTEM") fail("Only your personal records can be archived.", "CLASSIFICATION_NOT_ARCHIVABLE", 404);
+      return repository.updateValue({ row, values: { status: "ARCHIVED", updated_by: actor } });
+    },
     async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto" } = {}) {
       const actor = requireActor(ownerUserId);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
