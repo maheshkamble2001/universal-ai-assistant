@@ -250,3 +250,33 @@ test("Main AI forwards auto routing without requiring the Main AI credential loc
   assert.equal(result.providerId, "deepseek");
   assert.equal(result.routing.fallbackUsed, true);
 });
+
+
+test("Main AI forwards all-provider mode and preserves orchestration metadata", async () => {
+  let routedRequest;
+  const orchestrator = {
+    execute: async (input) => {
+      routedRequest = input;
+      return {
+        provider: "Multi-provider consensus",
+        providerId: "all",
+        model: "model-a, model-b",
+        reply: "Combined response",
+        routing: { mode: input.mode, providersUsed: [{ providerId: "openai", modelKey: "gpt-4.1-mini" }] },
+      };
+    },
+  };
+  const service = createMainAIService({ env: {}, orchestrator });
+  const result = await service.generate({
+    message: "Compare two approaches",
+    mode: "all",
+    maxOutputTokens: 700,
+    thinkingLevel: "high",
+  });
+  assert.equal(routedRequest.mode, "all");
+  assert.equal(routedRequest.maxOutputTokens, 700);
+  assert.equal(routedRequest.thinkingLevel, "high");
+  assert.equal(result.providerId, "all");
+  assert.equal(result.routing.mode, "all");
+  assert.equal(result.routing.providersUsed[0].providerId, "openai");
+});
