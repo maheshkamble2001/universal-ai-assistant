@@ -56,6 +56,14 @@ export function createManagedRuntimeModelMapping({ models, runtimeRegistry } = {
       const providerEnabled = Number(provider?.is_enabled) === 1;
       const modelEnabled = Number(model.is_enabled) === 1;
       const tested = String(model.last_test_status || "").toLowerCase() === "passed";
+      let managedRuntimeMetadata = {};
+      try { managedRuntimeMetadata = JSON.parse(model.configuration_json || "{}")?.runtime || {}; } catch { managedRuntimeMetadata = {}; }
+      const managedCapability = String(managedRuntimeMetadata.capability || "").trim().toLowerCase() || null;
+      const runtimeCapability = String(runtimeModel?.capability || "").trim().toLowerCase() || null;
+      const managedModalities = Array.isArray(managedRuntimeMetadata.modality) ? managedRuntimeMetadata.modality.map((item) => String(item).trim().toLowerCase()) : [];
+      const runtimeModalities = Array.isArray(runtimeModel?.modality) ? runtimeModel.modality.map((item) => String(item).trim().toLowerCase()) : [];
+      const capabilityCompatible = (!managedCapability || !runtimeCapability || managedCapability === runtimeCapability)
+        && (!managedModalities.length || !runtimeModalities.length || managedModalities.some((item) => runtimeModalities.includes(item)));
       let status = "MAPPED_NOT_ELIGIBLE";
       let reason = "Model is mapped but is not enabled and successfully tested.";
       if (!provider) {
@@ -67,6 +75,9 @@ export function createManagedRuntimeModelMapping({ models, runtimeRegistry } = {
       } else if (!runtimeModel) {
         status = "RUNTIME_MODEL_MISSING";
         reason = "The exact managed model key is not present in the runtime adapter catalogue.";
+      } else if (!capabilityCompatible) {
+        status = "CAPABILITY_MISMATCH";
+        reason = "Managed model capability or modality does not match the installed runtime catalogue. Run a connection test after correcting the mapping.";
       } else if (UNAVAILABLE_STATUSES.has(runtimeModel.status)) {
         status = "RUNTIME_MODEL_UNAVAILABLE";
         reason = "The runtime catalogue marks this model as unavailable.";
@@ -93,6 +104,10 @@ export function createManagedRuntimeModelMapping({ models, runtimeRegistry } = {
         modelKey: String(model.model_key || ""),
         displayName: model.display_name || null,
         capability: runtimeModel?.capability || null,
+        managedCapability,
+        capabilityCompatible,
+        managedModalities,
+        runtimeModalities,
         runtimeModelId: runtimeModel?.modelId || null,
         providerEnabled,
         modelEnabled,
