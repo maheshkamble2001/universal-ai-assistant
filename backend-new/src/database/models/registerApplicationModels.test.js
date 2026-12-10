@@ -28,6 +28,11 @@ test("registers application models on their owning database connections", async 
     assert.equal(models.supabase.ApprovalRequest.sequelize, supabase);
     assert.equal(models.supabase.KnowledgeDocument.sequelize, supabase);
     assert.equal(models.supabase.StorageProviderAccount.sequelize, supabase);
+    assert.equal(models.supabase.classification.professions.sequelize, supabase);
+    assert.equal(models.supabase.classification.roles.sequelize, supabase);
+    assert.equal(models.supabase.classification.relationships.sequelize, supabase);
+    assert.equal(models.supabase.classification.aliases.sequelize, supabase);
+    assert.equal(models.supabase.classification.generationRuns.sequelize, supabase);
 
     assert.equal(models.neon.AuthSession.associations.user.target, models.neon.User);
     assert.equal(models.prisma.AIModel.associations.provider.target, models.prisma.AIProvider);
