@@ -1,3 +1,5 @@
+import { validateTaskContext } from "../domain/taskContextPolicy.js";
+
 function problem(message, code, statusCode) {
   throw Object.assign(new Error(message), { code, statusCode });
 }
@@ -70,6 +72,11 @@ function normalizePlan(value) {
       categoryName,
       taskTypeName,
       priority,
+      context: task.context == null ? null : (() => {
+        const validation = validateTaskContext(task.context);
+        if (!validation.valid) problem(validation.message, validation.code, 502);
+        return validation.value;
+      })(),
     };
   });
   const taskTitles = new Set();
@@ -96,12 +103,14 @@ export function createAITaskStructurePlanner({
   taskService,
   autonomySettingsRepository,
   auditRepository,
+  taskContextRepository = null,
   logger = null,
 } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") throw new TypeError("Main AI service is required.");
   if (!collectionService || typeof collectionService.create !== "function" || typeof collectionService.list !== "function" || typeof collectionService.archive !== "function") throw new TypeError("Collection service is required.");
   if (!taxonomyService || typeof taxonomyService.listCategories !== "function" || typeof taxonomyService.createCategory !== "function" || typeof taxonomyService.listTaskTypes !== "function" || typeof taxonomyService.createTaskType !== "function") throw new TypeError("Taxonomy service is required.");
   if (!taskService || typeof taskService.create !== "function") throw new TypeError("Task service is required.");
+  if (taskContextRepository && typeof taskContextRepository.createForTask !== "function") throw new TypeError("Task context repository must support createForTask.");
   if (!autonomySettingsRepository || typeof autonomySettingsRepository.getForUser !== "function") throw new TypeError("Autonomy settings repository is required.");
   if (!auditRepository || typeof auditRepository.record !== "function") throw new TypeError("Audit repository is required.");
 
@@ -139,9 +148,12 @@ export function createAITaskStructurePlanner({
       const prompt = [
         "You design a practical human activity management structure.",
         "Return exactly one JSON object and no markdown.",
-        "Generate one useful collection, 1-20 categories, up to 20 taskTypes per category, and 0-100 actionable tasks.",
+        "Generate one useful collection, 1-20 categories, up to 20 taskTypes per category, and 0-100 actionable tasks. Each task must also include a context object.",
         "Use concise, distinct names. Categories group broad areas; taskTypes describe repeatable kinds of work; tasks are concrete actions.",
         "Every task must reference categoryName and may reference taskTypeName that exists under that category.",
+        "For each task context, include: purpose (why the task is done), method (how it is done), plannedStartAt and plannedEndAt (when), timezone, locationType/locationName/locationAddress (where), recurrence (how often), customRecurrence when recurrence is CUSTOM, and estimatedDurationMinutes.",
+        "Do not invent exact dates, times, timezones, real-world locations or addresses. Use null for unknown planned dates/duration, empty strings for unknown text, locationType OTHER and recurrence NONE when not specified or reasonably inferable. Location is optional and must never be guessed as the user's current location.",
+        "Use only the supported locationType values HOME, OFFICE, ONSITE, REMOTE, OUTDOOR, OTHER and recurrence values NONE, DAILY, WEEKLY, MONTHLY, YEARLY, CUSTOM.",
         "Do not create duplicate names. Use PRIVATE visibility unless the user explicitly requests another supported visibility.",
         "If no specific user instruction is provided, automatically create a balanced starter collection for organizing everyday human activities across personal life, work, learning, health, household and responsibilities. Do not ask for API, provider, model or technical configuration details.",
         "If the user gives a specific collection name or goal, generate that collection focused on the stated goal.",
@@ -214,6 +226,13 @@ export function createAITaskStructurePlanner({
               source: "AI",
             },
           });
+          if (taskPlan.context && taskContextRepository) {
+            await taskContextRepository.createForTask({
+              collectionId: Number(collection.id),
+              taskId: Number(task.id),
+              values: taskPlan.context,
+            });
+          }
           createdTasks.push(task);
         }
         await audit({ ...attempt, collectionId: Number(collection.id), outcome: "SUCCEEDED" });
