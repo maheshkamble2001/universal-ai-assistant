@@ -94,7 +94,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
   });
   router.post("/ai-structures/generate", async (req, res) => {
     if (!aiTaskStructurePlanner) {
-      return res.status(503).json({ success: false, code: "AI_STRUCTURE_GENERATION_UNAVAILABLE", message: "AI structure generation is unavailable because Main AI is not ready." });
+      return res.status(503).json({ success: false, code: "AI_COLLECTION_GENERATION_UNAVAILABLE", message: "AI collection generation is unavailable because Main AI is not ready." });
     }
     try {
       const result = await aiTaskStructurePlanner.generate({
@@ -106,12 +106,11 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
     } catch (error) {
       const status = Number(error?.statusCode);
       const safeStatus = status >= 400 && status <= 599 ? status : 502;
-      logger?.warn?.("task.ai_structure_generation.failed", { code: error?.code || "AI_STRUCTURE_GENERATION_FAILED", userId: req.auth?.userId, partialCollectionId: error?.partialCollectionId || null });
+      logger?.warn?.("task.ai_collection_generation.failed", { code: error?.code || "AI_COLLECTION_GENERATION_FAILED", userId: req.auth?.userId, partialCollectionId: error?.partialCollectionId || null });
       return res.status(safeStatus).json({
         success: false,
-        code: error?.code || "AI_STRUCTURE_GENERATION_FAILED",
-        message: error?.message || "Main AI could not generate the collection structure.",
-        ...(error?.partialCollectionId ? { partialCollectionId: error.partialCollectionId } : {}),
+        code: error?.code || "AI_COLLECTION_GENERATION_FAILED",
+        message: error?.message || "Main AI could not generate the collection.",
       });
     }
   });
