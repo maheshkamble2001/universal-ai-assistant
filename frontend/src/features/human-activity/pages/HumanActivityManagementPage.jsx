@@ -33,14 +33,14 @@ export default function HumanActivityManagementPage() {
 
   async function generateCollectionWithAI(event) {
     event.preventDefault();
-    if (!aiInstruction.trim() || generatingAI) return;
+    if (generatingAI) return;
     setGeneratingAI(true);
     setError("");
     setNotice("");
     try {
       const result = await apiRequest("/task-collections/ai-structures/generate", {
         method: "POST",
-        body: { instruction: aiInstruction.trim() },
+        body: { instruction: aiInstruction.trim() || undefined },
       });
       if (!result?.success) throw new Error(result?.message || "Unable to generate the collection.");
 
@@ -115,22 +115,22 @@ export default function HumanActivityManagementPage() {
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-lg text-primary">✦</span>
               <div>
                 <h2 className="text-base font-semibold text-foreground">Generate Collection with Main AI</h2>
-                <p className="text-sm text-muted-foreground">Describe the human activities you want to organize. AI will build the collection structure here.</p>
+                <p className="text-sm text-muted-foreground">Optionally describe a specific collection. Leave this blank and AI will automatically decide what useful collection to create.</p>
               </div>
             </div>
           </div>
           <label className="block space-y-1.5 text-sm font-medium text-foreground">
-            What do you want to manage?
+            Specific collection (optional)
             <textarea value={aiInstruction} onChange={(event) => setAiInstruction(event.target.value)}
-              rows={5} maxLength={4000} required
-              placeholder="Example: Create a Software Development collection with categories for frontend, backend, testing and deployment. Add variations and practical tasks under each category."
+              rows={4} maxLength={4000}
+              placeholder="Example: Software Development, Personal Life, Business Operations... Or leave blank for automatic generation."
               className="w-full rounded-xl border border-border bg-background px-3 py-3 outline-none focus:border-primary" />
           </label>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-xl text-xs text-muted-foreground">Main AI generates the Collection, Categories, Variations (Task Types) and Tasks. Your AI autonomy settings still apply.</p>
-            <button type="submit" disabled={generatingAI || !aiInstruction.trim()}
+            <p className="max-w-xl text-xs text-muted-foreground">No API/provider/model details needed. Leave blank for automatic generation, or enter a specific collection goal. Autonomy settings still apply.</p>
+            <button type="submit" disabled={generatingAI}
               className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
-              {generatingAI ? "Generating..." : "✦ Generate Collection"}
+              {generatingAI ? "Generating..." : aiInstruction.trim() ? "✦ Generate Specific Collection" : "✦ Auto Generate Collection"}
             </button>
           </div>
         </form>
