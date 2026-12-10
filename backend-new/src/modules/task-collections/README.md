@@ -66,3 +66,25 @@ Category and task type routes are mounted under the authenticated `/task-collect
 Every operation verifies that the signed-in user owns the collection and that the selected category belongs to that collection. No workspace or cross-user access is inferred from a collection visibility value.
 
 Before enabling category/task-type endpoints, apply `src/database/schema/task_collection_taxonomy.sql` after `src/database/schema/task_collections.sql` to Supabase PostgreSQL. Model registration does not create or alter tables.
+
+## Task management
+
+Tasks are mounted under the authenticated `/task-collections` prefix:
+
+- `GET /:collectionId/tasks` — paginated list; supports `page`, `limit`, `search`, `status`, `priority`, and `categoryId`.
+- `POST /:collectionId/tasks` — create a task with a required category and optional task type.
+- `GET /:collectionId/tasks/:taskId` — retrieve a task.
+- `PATCH /:collectionId/tasks/:taskId` — partially update task details, category/type, priority, status, and due date.
+- `DELETE /:collectionId/tasks/:taskId` — soft archive a task.
+
+Task statuses: `TODO`, `IN_PROGRESS`, `BLOCKED`, `DONE`, `CANCELLED`.
+Priorities: `LOW`, `NORMAL`, `HIGH`, `URGENT`.
+Sources are assigned by trusted application flows; the manual HTTP API cannot claim an AI/import/integration source. Completing a task sets `completed_at`; reopening it clears that timestamp. All reads and writes verify ownership of the parent collection and ensure category/task-type IDs belong to the same collection.
+
+Apply SQL files to Supabase PostgreSQL in this order:
+
+1. `src/database/schema/task_collections.sql`
+2. `src/database/schema/task_collection_taxonomy.sql`
+3. `src/database/schema/task_items.sql`
+
+No Sequelize `sync()` or automatic schema alteration is performed.
