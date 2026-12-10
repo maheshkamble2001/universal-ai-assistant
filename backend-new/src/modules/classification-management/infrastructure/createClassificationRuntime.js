@@ -5,6 +5,9 @@ import { createClassificationRouter } from "../api/createClassificationRouter.js
 import { createClassificationTypeRegistryRepository } from "./classificationTypeRegistryRepository.js";
 import { createClassificationTypeRegistryService } from "../application/classificationTypeRegistryService.js";
 import { createClassificationTypeRegistryRouter } from "../api/createClassificationTypeRegistryRouter.js";
+import { createClassificationManagementRepository } from "./classificationManagementRepository.js";
+import { createClassificationManagementService } from "../application/classificationManagementService.js";
+import { createClassificationManagementRouter } from "../api/createClassificationManagementRouter.js";
 
 export function createClassificationRuntime({ supabase, authenticate, mainAIService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -14,6 +17,9 @@ export function createClassificationRuntime({ supabase, authenticate, mainAIServ
   const typeRegistryRepository = createClassificationTypeRegistryRepository({ Model: models.typeRegistry, ValuesModel: models.typeValues });
   const typeRegistryService = createClassificationTypeRegistryService({ repository: typeRegistryRepository, mainAIService, legacyService: service });
   const typeRegistryRouter = createClassificationTypeRegistryRouter({ authenticate, service: typeRegistryService, logger });
-  const router = createClassificationRouter({ authenticate, service, typeRegistryRouter });
-  return Object.freeze({ models, repository, service, typeRegistryRepository, typeRegistryService, router });
+  const managementRepository = createClassificationManagementRepository({ Model: models.managementRegistry });
+  const managementService = createClassificationManagementService({ repository: managementRepository, mainAIService });
+  const managementRouter = createClassificationManagementRouter({ authenticate, service: managementService, logger });
+  const router = createClassificationRouter({ authenticate, service, typeRegistryRouter, managementRouter });
+  return Object.freeze({ models, repository, service, typeRegistryRepository, typeRegistryService, managementRepository, managementService, router });
 }
