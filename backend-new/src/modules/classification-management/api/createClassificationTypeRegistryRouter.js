@@ -19,6 +19,26 @@ export function createClassificationTypeRegistryRouter({ authenticate, service, 
       return res.status(200).json({ success: true, data: result.rows, pagination: { page, limit, totalRecords: result.count, totalPages: Math.ceil(result.count / limit) } });
     } catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_TYPE_LIST_FAILED", message: error.statusCode ? error.message : "Unable to load classification types." }); }
   });
+  router.get("/:typeKey/records", async (req, res) => {
+    try {
+      const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+      const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+      const result = await service.listValues({ ownerUserId: req.auth?.userId, typeKey: req.params.typeKey, page, limit, search: req.query.search, status: req.query.status || "ACTIVE" });
+      return res.status(200).json({ success: true, data: result.rows, pagination: { page, limit, totalRecords: result.count, totalPages: Math.ceil(result.count / limit) } });
+    } catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_VALUE_LIST_FAILED", message: error.statusCode ? error.message : "Unable to load classification records." }); }
+  });
+  router.post("/:typeKey/records", async (req, res) => {
+    try { return res.status(201).json({ success: true, data: await service.createValue({ ownerUserId: req.auth?.userId, typeKey: req.params.typeKey, input: req.body || {} }) }); }
+    catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_VALUE_CREATE_FAILED", message: error.statusCode ? error.message : "Unable to create classification record." }); }
+  });
+  router.patch("/:typeKey/records/:id", async (req, res) => {
+    try { return res.status(200).json({ success: true, data: await service.updateValue({ ownerUserId: req.auth?.userId, typeKey: req.params.typeKey, id: req.params.id, input: req.body || {} }) }); }
+    catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_VALUE_UPDATE_FAILED", message: error.statusCode ? error.message : "Unable to update classification record." }); }
+  });
+  router.delete("/:typeKey/records/:id", async (req, res) => {
+    try { return res.status(200).json({ success: true, data: await service.archiveValue({ ownerUserId: req.auth?.userId, typeKey: req.params.typeKey, id: req.params.id }) }); }
+    catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_VALUE_ARCHIVE_FAILED", message: error.statusCode ? error.message : "Unable to archive classification record." }); }
+  });
   router.post("/generate", masterAdmin, async (req, res) => {
     try {
       const data = await service.generate({ ownerUserId: req.auth?.userId, instruction: req.body?.instruction, dimensions: req.body?.dimensions, count: req.body?.count, responseLanguage: req.body?.responseLanguage });
