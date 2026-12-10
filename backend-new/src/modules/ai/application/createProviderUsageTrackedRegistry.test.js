@@ -25,3 +25,37 @@ test("records rate-limit failures and rethrows the original error", async () => 
   assert.equal(records[0].success, false);
   assert.equal(records[0].statusCode, 429);
 });
+
+
+test("telemetry write failures never fail a successful provider response", async () => {
+  const expected = { reply: "Still available", usage: { inputTokens: 2, outputTokens: 3 } };
+  const warnings = [];
+  const tracked = createProviderUsageTrackedRegistry({
+    registry: { listModels: () => [], executeModel: async () => expected },
+    telemetry: { record: async () => { throw Object.assign(new Error("Redis unavailable"), { code: "ECONNREFUSED" }); } },
+    logger: { warn: (...args) => warnings.push(args) },
+  });
+  assert.equal(await tracked.executeModel("openai", "gpt-test"), expected);
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0][0], "provider.usage.telemetry_write_failed");
+  assert.equal(warnings[0][1].code, "ECONNREFUSED");
+});
+
+test("telemetry write failures do not replace the original provider failure", async () => {
+  const providerError = Object.assign(new Error("Provider timeout"), { status: 504, code: "PROVIDER_TIMEOUT" });
+  const tracked = createProviderUsageTrackedRegistry({
+    registry: { listModels: () => [], executeModel: async () => { throw providerError; } },
+    telemetry: { record: async () => { throw new Error("Redis unavailable"); } },
+    logger: { warn() {} },
+  });
+  await assert.rejects(tracked.executeModel("groq", "llama"), (error) => error === providerError);
+});
+
+test("forwards provider inventory so dynamically registered providers remain discoverable", () => {
+  const providers = [{ id: "custom-provider" }];
+  const tracked = createProviderUsageTrackedRegistry({
+    registry: { listModels: () => [], listProviders: () => providers, executeModel: async () => ({}) },
+    telemetry: { record: async () => true },
+  });
+  assert.deepEqual(tracked.listProviders(), providers);
+});
