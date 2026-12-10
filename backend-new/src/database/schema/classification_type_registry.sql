@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS classification_type_registry (
   visibility_scope TEXT NOT NULL DEFAULT 'SYSTEM'
     CHECK (visibility_scope IN ('SYSTEM', 'PERSONAL', 'WORKSPACE')),
   owner_user_id BIGINT NULL,
+  workspace_id BIGINT NULL,
   source TEXT NOT NULL DEFAULT 'SYSTEM'
     CHECK (source IN ('SYSTEM', 'MANUAL', 'AI', 'IMPORT')),
   status TEXT NOT NULL DEFAULT 'ACTIVE'
