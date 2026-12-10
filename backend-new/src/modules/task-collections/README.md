@@ -33,3 +33,19 @@ See domain/taskCategoryCatalog.js. Categories can be added, renamed, disabled an
 - task_ai_suggestions: AI proposals with confidence, evidence and review state.
 
 AI output is a proposal by default. Persisting or applying an AI suggestion must pass the same authorization and validation rules as a manual action.
+
+## Collection API
+
+Mounted under the authenticated API prefix at `/task-collections`:
+
+- `GET /` — list the signed-in user's collections; supports `page`, `limit`, `search`, and `status=ACTIVE|ARCHIVED|ALL`.
+- `POST /` — create a collection.
+- `GET /:id` — retrieve an owned collection.
+- `PATCH /:id` — update collection details.
+- `DELETE /:id` — archive the collection (soft delete; reversible by setting status to `ACTIVE`).
+
+The first API iteration is owner-scoped. Workspace membership and explicit share-recipient access are intentionally not inferred from the visibility field; those access flows will be added with their membership/share repositories.
+
+## Database setup
+
+Apply `src/database/schema/task_collections.sql` to the Supabase PostgreSQL database before using these endpoints. Runtime model registration does not run `sync()`, `alter`, or implicit schema migrations. If the table is not installed or Supabase is unavailable, the API returns HTTP 503 and the rest of the backend continues to run.
