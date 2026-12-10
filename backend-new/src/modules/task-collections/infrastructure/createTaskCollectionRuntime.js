@@ -54,9 +54,11 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
     : null;
   const aiTaskStructurePlanner = mainAIService
     ? createAITaskStructurePlanner({
-        mainAIService, collectionService: service, taxonomyService, taskService,
+        mainAIService,
+        collectionService: service,
         autonomySettingsRepository: aiAutonomyRepository,
-        auditRepository: aiAutonomyRepository, taskContextRepository, logger,
+        auditRepository: aiAutonomyRepository,
+        logger,
       })
     : null;
 
@@ -106,7 +108,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
     } catch (error) {
       const status = Number(error?.statusCode);
       const safeStatus = status >= 400 && status <= 599 ? status : 502;
-      logger?.warn?.("task.ai_collection_generation.failed", { code: error?.code || "AI_COLLECTION_GENERATION_FAILED", userId: req.auth?.userId, partialCollectionId: error?.partialCollectionId || null });
+      logger?.warn?.("task.ai_collection_generation.failed", { code: error?.code || "AI_COLLECTION_GENERATION_FAILED", userId: req.auth?.userId });
       return res.status(safeStatus).json({
         success: false,
         code: error?.code || "AI_COLLECTION_GENERATION_FAILED",
