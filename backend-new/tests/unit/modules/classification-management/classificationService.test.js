@@ -51,3 +51,43 @@ test("does not allow users to update or archive system records", async () => {
   await assert.rejects(() => service.update({ type: "roles", id: 1, ownerUserId: 7, input: { name: "Admin" } }), { code: "CLASSIFICATION_NOT_EDITABLE" });
   await assert.rejects(() => service.archive({ type: "roles", id: 1, ownerUserId: 7 }), { code: "CLASSIFICATION_NOT_ARCHIVABLE" });
 });
+
+test("collects manual type candidates as pending without promoting them", async () => {
+  const calls = [];
+  const repository = {
+    findCandidateByKey: async () => null,
+    createCandidate: async (values) => { calls.push(values); return { id: 12, ...values }; },
+    listCandidates: async (query) => ({ count: 0, rows: [], query }),
+  };
+  const service = createClassificationService({ repository });
+  const created = await service.createCandidate({
+    ownerUserId: 7,
+    input: { candidate_name: "  Knowledge Domain ", candidate_kind: "TYPE", proposed_dimension_key: "CAPABILITIES" },
+  });
+  assert.equal(created.candidate_key, "knowledge_domain");
+  assert.equal(created.review_status, "PENDING");
+  assert.equal(created.source, "MANUAL");
+  assert.equal(created.submitted_by, 7);
+  assert.equal(calls.length, 1);
+  const listed = await service.listCandidates({ ownerUserId: 7, kind: "TYPE", status: "PENDING" });
+  assert.equal(listed.count, 0);
+});
+
+test("rejects duplicate candidate keys and validates review merge targets", async () => {
+  const existing = { id: 3, candidate_key: "occupation", candidate_kind: "TYPE" };
+  const repository = {
+    findCandidateByKey: async () => existing,
+    findCandidate: async (id) => id === 3 ? existing : null,
+    createCandidate: async () => { throw new Error("must not create duplicate"); },
+    updateCandidate: async () => { throw new Error("must not review invalid target"); },
+  };
+  const service = createClassificationService({ repository });
+  await assert.rejects(
+    () => service.createCandidate({ ownerUserId: 7, input: { candidate_name: "Occupation" } }),
+    { code: "CLASSIFICATION_CANDIDATE_DUPLICATE", statusCode: 409 },
+  );
+  await assert.rejects(
+    () => service.reviewCandidate({ ownerUserId: 7, id: 3, input: { action: "MERGED", possible_duplicate_of: 3 } }),
+    { code: "CLASSIFICATION_CANDIDATE_MERGE_TARGET_REQUIRED" },
+  );
+});
