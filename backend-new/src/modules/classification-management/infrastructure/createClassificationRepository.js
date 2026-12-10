@@ -25,6 +25,18 @@ export function createClassificationRepository({ models } = {}) {
       return { count: Number(result.count), rows: result.rows.map(plain) };
     },
 
+    async listCandidatesForComparison({ excludeId, limit = 2000 } = {}) {
+      return (await models.typeCandidates.findAll({
+        where: {
+          id: { [Op.ne]: excludeId },
+          review_status: { [Op.in]: ["PENDING", "IN_REVIEW", "ACCEPTED"] },
+        },
+        attributes: ["id", "candidate_name", "candidate_key", "description", "candidate_kind", "proposed_dimension_key"],
+        order: [["id", "ASC"]],
+        limit: Math.min(2000, Math.max(1, Number(limit) || 2000)),
+      })).map(plain);
+    },
+
     async findCandidate(id) {
       return models.typeCandidates.findByPk(id);
     },
