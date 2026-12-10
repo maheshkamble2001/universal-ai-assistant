@@ -39,6 +39,36 @@ export function createClassificationService({ repository } = {}) {
       });
     },
 
+    async groupCandidates({ ownerUserId, status = "ALL", kind }) {
+      if (!Number.isSafeInteger(Number(ownerUserId)) || Number(ownerUserId) < 1) throw createClassificationError("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
+      if (!["PENDING", "IN_REVIEW", "ACCEPTED", "MERGED", "REJECTED", "ALL"].includes(status)) throw createClassificationError("Candidate review status is invalid.", "CLASSIFICATION_CANDIDATE_STATUS_INVALID");
+      if (kind && !["TYPE", "ATTRIBUTE", "CONTEXT_DIMENSION", "RELATIONSHIP"].includes(kind)) throw createClassificationError("Candidate kind is invalid.", "CLASSIFICATION_CANDIDATE_KIND_INVALID");
+      const rows = await repository.listCandidatesForGrouping({ status, kind, limit: 2000 });
+      const groups = new Map();
+      for (const candidate of rows) {
+        const key = candidate.proposed_dimension_key || "UNASSIGNED";
+        if (!groups.has(key)) groups.set(key, {
+          dimension_key: key,
+          dimension_name: candidate.proposed_dimension_name || (key === "UNASSIGNED" ? "Unassigned Dimension" : key.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase())),
+          total: 0,
+          counts_by_kind: { TYPE: 0, ATTRIBUTE: 0, CONTEXT_DIMENSION: 0, RELATIONSHIP: 0 },
+          counts_by_status: { PENDING: 0, IN_REVIEW: 0, ACCEPTED: 0, MERGED: 0, REJECTED: 0 },
+          candidates: [],
+        });
+        const group = groups.get(key);
+        group.total += 1;
+        if (group.counts_by_kind[candidate.candidate_kind] !== undefined) group.counts_by_kind[candidate.candidate_kind] += 1;
+        if (group.counts_by_status[candidate.review_status] !== undefined) group.counts_by_status[candidate.review_status] += 1;
+        group.candidates.push(candidate);
+      }
+      return {
+        groups: [...groups.values()].sort((a, b) => a.dimension_name.localeCompare(b.dimension_name)),
+        totalCandidates: rows.length,
+        truncated: rows.length >= 2000,
+        maxCandidates: 2000,
+      };
+    },
+
     async detectCandidateOverlaps({ ownerUserId, id, limit = 20 }) {
       if (!Number.isSafeInteger(Number(ownerUserId)) || Number(ownerUserId) < 1) throw createClassificationError("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
       const candidate = await repository.findCandidate(id);
