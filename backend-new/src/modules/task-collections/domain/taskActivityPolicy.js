@@ -10,11 +10,18 @@ export function validateTaskActivity(input = {}) {
   if (typeof note !== "string" || note.trim().length > 2000) {
     return { valid: false, code: "TASK_ACTIVITY_NOTE_INVALID", message: "Activity note must be text up to 2000 characters." };
   }
-  const occurredAt = input.occurredAt === undefined ? new Date().toISOString() : new Date(input.occurredAt).toISOString();
-  if (!Number.isFinite(new Date(occurredAt).getTime())) return { valid: false, code: "TASK_ACTIVITY_DATE_INVALID", message: "Activity timestamp is invalid." };
-  const locationName = input.locationName === undefined || input.locationName === null ? null : input.locationName.trim();
-  if (locationName !== null && (typeof input.locationName !== "string" || locationName.length > 160)) {
-    return { valid: false, code: "TASK_ACTIVITY_LOCATION_INVALID", message: "Activity location must be text up to 160 characters." };
+  let occurredAt = new Date().toISOString();
+  if (input.occurredAt !== undefined) {
+    const date = new Date(input.occurredAt);
+    if (!Number.isFinite(date.getTime())) return { valid: false, code: "TASK_ACTIVITY_DATE_INVALID", message: "Activity timestamp is invalid." };
+    occurredAt = date.toISOString();
+  }
+  let locationName = null;
+  if (input.locationName !== undefined && input.locationName !== null) {
+    if (typeof input.locationName !== "string" || input.locationName.trim().length > 160) {
+      return { valid: false, code: "TASK_ACTIVITY_LOCATION_INVALID", message: "Activity location must be text up to 160 characters." };
+    }
+    locationName = input.locationName.trim();
   }
   return { valid: true, value: { eventType, note: note.trim(), occurredAt, locationName } };
 }
