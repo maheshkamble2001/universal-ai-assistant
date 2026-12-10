@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Sequelize } from "sequelize";
-import { CLASSIFICATION_TYPES, registerClassificationModels } from "../../src/database/models/registerClassificationModels.js";
+import { CLASSIFICATION_TYPES, registerClassificationModels } from "../../../src/database/models/registerClassificationModels.js";
 
 test("registers every independent classification model without syncing schema", () => {
   const sequelize = new Sequelize("postgres://user:pass@localhost:5432/test", { logging: false });
