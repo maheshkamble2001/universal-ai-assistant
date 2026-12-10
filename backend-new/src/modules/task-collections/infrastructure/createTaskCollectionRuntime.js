@@ -19,6 +19,7 @@ import { createSequelizeTaskAIAutonomyRepository } from "./sequelizeTaskAIAutono
 import { createAITaskActionExecutor } from "../application/createAITaskActionExecutor.js";
 import { createTaskAutonomySettingsService } from "../application/taskAutonomySettingsService.js";
 import { createAITaskActionPlanner } from "../application/createAITaskActionPlanner.js";
+import { createAITaskStructurePlanner } from "../application/createAITaskStructurePlanner.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate, authorizationService = null, mainAIService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -51,6 +52,13 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
     : null;
   const aiTaskActionPlanner = mainAIService && aiTaskActionExecutor
     ? createAITaskActionPlanner({ mainAIService, taskService, taxonomyService, actionExecutor: aiTaskActionExecutor })
+    : null;
+  const aiTaskStructurePlanner = mainAIService && authorizationService
+    ? createAITaskStructurePlanner({
+        mainAIService, collectionService: service, taxonomyService, taskService,
+        autonomySettingsRepository: aiAutonomyRepository, authorizationService,
+        auditRepository: aiAutonomyRepository, logger,
+      })
     : null;
 
   // Authenticate once at the module boundary; nested routers only define routes.
@@ -85,6 +93,29 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
       return res.status(safeStatus).json({ success: false, code: error?.code || "AI_TASK_ACTION_FAILED", message: error?.message || "Main AI could not complete the task action." });
     }
   });
+  router.post("/ai-structures/generate", async (req, res) => {
+    if (!aiTaskStructurePlanner) {
+      return res.status(503).json({ success: false, code: "AI_STRUCTURE_GENERATION_UNAVAILABLE", message: "AI structure generation is unavailable because Main AI or authorization is not ready." });
+    }
+    try {
+      const result = await aiTaskStructurePlanner.generate({
+        instruction: req.body?.instruction,
+        actor: req.auth,
+        requestId: req.requestId || null,
+      });
+      return res.status(200).json({ success: true, data: result });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      const safeStatus = status >= 400 && status <= 599 ? status : 502;
+      logger?.warn?.("task.ai_structure_generation.failed", { code: error?.code || "AI_STRUCTURE_GENERATION_FAILED", userId: req.auth?.userId, partialCollectionId: error?.partialCollectionId || null });
+      return res.status(safeStatus).json({
+        success: false,
+        code: error?.code || "AI_STRUCTURE_GENERATION_FAILED",
+        message: error?.message || "Main AI could not generate the collection structure.",
+        ...(error?.partialCollectionId ? { partialCollectionId: error.partialCollectionId } : {}),
+      });
+    }
+  });
   router.patch("/ai-autonomy/settings", async (req, res) => {
     try {
       const data = await autonomySettingsService.update(req.auth?.userId, req.body);
@@ -106,7 +137,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
     taxonomyRepository, taxonomyService,
     taskRepository, taskService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner,
+    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner,
     router,
   });
 }
