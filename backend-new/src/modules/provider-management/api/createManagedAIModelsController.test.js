@@ -11,6 +11,7 @@ function setup() {
   const records = [modelRecord()];
   const transaction = { finished: false, async commit() { this.finished = "commit"; }, async rollback() { this.finished = "rollback"; } };
   const sequelize = { async transaction() { return transaction; } };
+  const testLogs = [];
   const providers = [{ id: 2, name: "Anthropic", slug: "anthropic", toJSON() { return { id: this.id, name: this.name, slug: this.slug }; } }];
   const models = {
     AIProvider: {
@@ -28,9 +29,9 @@ function setup() {
       findAndCountAll: async () => ({ rows: records, count: records.length }),
       create: async (data) => { const item = modelRecord({ ...data, id: 5 }); records.push(item); return item; },
     },
-    AIModelTestLog: { findAll: async () => [] },
+    AIModelTestLog: { findAll: async () => testLogs, create: async (data) => { const item = { id: testLogs.length + 1, ...data }; testLogs.push(item); return item; } },
   };
-  return { controller: createManagedAIModelsController({ models }), records, providers, transaction };
+  return { controller: createManagedAIModelsController({ models }), records, providers, transaction, models, testLogs };
 }
 
 test("lists persisted models with provider metadata and pagination", async () => {
@@ -439,4 +440,80 @@ test("runtime model sync rolls back when a model insert fails", async () => {
   });
   await assert.rejects(controller.syncRuntimeModels({ params: { providerId: "2" } }, res()), /insert failed/);
   assert.equal(transaction.finished, "rollback");
+});
+
+test("tests a runtime model connection, validates capabilities and persists a safe passing result", async () => {
+  const { models, records, testLogs } = setup();
+  records[0].configuration_json = JSON.stringify({ runtime: { capability: "chat-completion", modality: ["text"] } });
+  const runtimeRegistry = {
+    getModel: (providerId, modelKey) => {
+      assert.equal(providerId, "anthropic");
+      assert.equal(modelKey, "claude-haiku-5-5");
+      return { capability: "chat-completion", modality: ["text"] };
+    },
+    testModel: async () => ({ success: true, code: "CONNECTION_OK", latencyMs: 123, details: { apiKey: "must-not-be-returned" } }),
+  };
+  const controller = createManagedAIModelsController({ models, runtimeRegistry });
+  const response = res();
+  await controller.testModelConnection({ params: { modelId: "4" }, user: { id: 1 } }, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data.test.success, true);
+  assert.equal(response.body.data.capability.compatible, true);
+  assert.equal(records[0].last_test_status, "passed");
+  assert.equal(records[0].last_response_ms, 123);
+  assert.equal(testLogs.length, 1);
+  assert.equal(testLogs[0].success, 1);
+  assert.equal(testLogs[0].tested_by, 1);
+  assert.equal(JSON.stringify(response.body).includes("must-not-be-returned"), false);
+});
+
+test("blocks connection test when managed and runtime capabilities do not match", async () => {
+  const { models, records, testLogs } = setup();
+  records[0].configuration_json = JSON.stringify({ runtime: { capability: "embedding", modality: ["text"] } });
+  let runtimeTestCalled = false;
+  const controller = createManagedAIModelsController({
+    models,
+    runtimeRegistry: {
+      getModel: () => ({ capability: "chat-completion", modality: ["text"] }),
+      testModel: async () => { runtimeTestCalled = true; return { success: true, latencyMs: 10 }; },
+    },
+  });
+  const response = res();
+  await controller.testModelConnection({ params: { modelId: "4" } }, response);
+  assert.equal(response.body.data.test.code, "MODEL_CAPABILITY_MISMATCH");
+  assert.equal(response.body.data.test.success, false);
+  assert.equal(runtimeTestCalled, false);
+  assert.equal(records[0].last_test_status, "failed");
+  assert.equal(testLogs[0].success, 0);
+});
+
+test("records a failed connection test with classified provider error", async () => {
+  const { models, records, testLogs } = setup();
+  records[0].configuration_json = JSON.stringify({ runtime: { capability: "chat-completion" } });
+  const controller = createManagedAIModelsController({
+    models,
+    runtimeRegistry: {
+      getModel: () => ({ capability: "chat-completion", modality: ["text"] }),
+      testModel: async () => ({ success: false, code: "RATE_LIMITED", statusCode: 429, latencyMs: 55, message: "sensitive apiKey=do-not-store" }),
+    },
+  });
+  const response = res();
+  await controller.testModelConnection({ params: { modelId: "4" } }, response);
+  assert.equal(response.body.data.test.code, "RATE_LIMITED");
+  assert.equal(records[0].last_test_status, "failed");
+  assert.equal(testLogs[0].success, 0);
+  assert.equal(testLogs[0].message.includes("do-not-store"), false);
+});
+
+test("marks missing runtime models as failed without invoking provider API", async () => {
+  const { models, records, testLogs } = setup();
+  const controller = createManagedAIModelsController({
+    models,
+    runtimeRegistry: { getModel: () => null, testModel: async () => { throw new Error("must not run"); } },
+  });
+  const response = res();
+  await controller.testModelConnection({ params: { modelId: "4" } }, response);
+  assert.equal(response.body.data.test.code, "RUNTIME_MODEL_MISSING");
+  assert.equal(records[0].last_test_status, "failed");
+  assert.equal(testLogs.length, 1);
 });
