@@ -136,7 +136,8 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
             const synthesis = await invoke(mainCandidate, { ...input, messages: synthesisMessages });
             finalReply = synthesis.reply;
             aggregation = "main-ai-synthesis";
-          } catch {
+          } catch (error) {
+            synthesisFailure = safeFailure(error, mainCandidate.providerId);
             finalReply = successful.map((item) => `[${item.providerId}]\n${item.reply}`).join("\n\n");
           }
         } else {
