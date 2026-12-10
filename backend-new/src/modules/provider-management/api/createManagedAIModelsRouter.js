@@ -31,6 +31,7 @@ export function createManagedAIModelsRouter({ authenticate, models, encryptionKe
   router.post("/", controller.createModel);
   router.patch("/:modelId", controller.updateModel);
   router.patch("/:modelId/enabled", controller.setModelEnabled);
+  router.post("/:modelId/test", controller.testModelConnection);
   router.get("/:modelId/test-logs", controller.listTestLogs);
   return router;
 }
