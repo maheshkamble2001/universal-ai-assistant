@@ -28,6 +28,8 @@ export default function ClassificationManagementPage() {
   const [notice, setNotice] = useState("");
   const [generationCount, setGenerationCount] = useState("20");
   const [instruction, setInstruction] = useState("");
+  const [editingTypeId, setEditingTypeId] = useState(null);
+  const [typeForm, setTypeForm] = useState({ display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" });
 
   const activeTypes = useMemo(() => types.filter((item) => item.status === "ACTIVE"), [types]);
   const selectedType = useMemo(() => activeTypes.find((item) => item.type_key === type), [activeTypes, type]);
@@ -81,6 +83,36 @@ export default function ClassificationManagementPage() {
       await loadTypes();
     } catch (requestError) { setError(requestError.message || "AI type generation failed."); }
     finally { setGenerating(false); }
+  }
+
+  function startEditType(item) {
+    setEditingTypeId(item.id);
+    setTypeForm({ display_name: item.display_name || "", type_key: item.type_key || "", description: item.description || "", dimension_name: item.dimension_name || "", dimension_key: item.dimension_key || "", purpose: item.purpose || "" });
+  }
+
+  async function saveType(event) {
+    event.preventDefault();
+    if (!editingTypeId) return;
+    setError(""); setNotice("");
+    try {
+      const result = await apiRequest(`/classifications/types/${editingTypeId}`, { method: "PATCH", body: typeForm });
+      if (!result?.success) throw new Error(result?.message || "Unable to update classification type.");
+      setNotice("Classification type updated.");
+      setEditingTypeId(null);
+      await loadTypes();
+    } catch (requestError) { setError(requestError.message || "Unable to update classification type."); }
+  }
+
+  async function archiveType(item) {
+    if (!window.confirm(`Archive type "${item.display_name}"? New records will no longer be created under it.`)) return;
+    setError(""); setNotice("");
+    try {
+      const result = await apiRequest(`/classifications/types/${item.id}`, { method: "PATCH", body: { status: "ARCHIVED" } });
+      if (!result?.success) throw new Error(result?.message || "Unable to archive classification type.");
+      setNotice(`${item.display_name} archived.`);
+      if (type === item.type_key) setType("");
+      await loadTypes();
+    } catch (requestError) { setError(requestError.message || "Unable to archive classification type."); }
   }
 
   async function activateType(item) {
@@ -144,10 +176,18 @@ export default function ClassificationManagementPage() {
       <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Classification Type Registry</h2><p className="text-xs text-muted-foreground">AI-generated definitions are saved as drafts until activated.</p></div><select value={registryStatus} onChange={(event) => setRegistryStatus(event.target.value)} className="rounded-lg border border-border bg-background px-3 py-2 text-sm"><option value="ALL">All types</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></div>
         <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-          {types.map((item) => <article key={item.id} className="rounded-xl border border-border p-3"><div className="flex items-start justify-between gap-2"><div><h3 className="text-sm font-semibold text-foreground">{item.display_name}</h3><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name}</p></div><span className="rounded-full border border-border px-2 py-0.5 text-[10px]">{item.status}</span></div>{item.description && <p className="mt-2 text-xs text-muted-foreground">{item.description}</p>}{item.status === "DRAFT" && <button type="button" onClick={() => activateType(item)} className="mt-3 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Activate Type</button>}</article>)}
+          {types.map((item) => <article key={item.id} className="rounded-xl border border-border p-3"><div className="flex items-start justify-between gap-2"><div><h3 className="text-sm font-semibold text-foreground">{item.display_name}</h3><p className="text-xs text-muted-foreground">{item.type_key} · {item.dimension_name}</p></div><span className="rounded-full border border-border px-2 py-0.5 text-[10px]">{item.status}</span></div>{item.description && <p className="mt-2 text-xs text-muted-foreground">{item.description}</p>}<div className="mt-3 flex flex-wrap gap-2">{item.status === "DRAFT" && <button type="button" onClick={() => activateType(item)} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Activate</button>}{item.status !== "ARCHIVED" && <button type="button" onClick={() => startEditType(item)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold">Edit</button>}{item.status === "ACTIVE" && <button type="button" onClick={() => archiveType(item)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Archive</button>}</div></article>)}
           {!types.length && <p className="text-sm text-muted-foreground">No registry types found. Run the updated classification_type_registry.sql script, then generate types.</p>}
         </div>
       </section>
+
+      {editingTypeId && <form onSubmit={saveType} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
+        <div className="md:col-span-2"><h2 className="font-semibold text-foreground">Edit Classification Type</h2></div>
+        {[[ "display_name", "Type Name" ], [ "type_key", "Type Code" ], [ "dimension_name", "Dimension Name" ], [ "dimension_key", "Dimension Code" ]].map(([key, label]) => <label key={key} className="space-y-1 text-xs font-medium text-foreground">{label}<input required value={typeForm[key]} onChange={(event) => setTypeForm((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>)}
+        <label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Description<textarea rows={2} value={typeForm.description} onChange={(event) => setTypeForm((current) => ({ ...current, description: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
+        <label className="space-y-1 text-xs font-medium text-foreground md:col-span-2">Purpose<textarea rows={2} value={typeForm.purpose} onChange={(event) => setTypeForm((current) => ({ ...current, purpose: event.target.value }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm" /></label>
+        <div className="flex gap-2 md:col-span-2"><button type="submit" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Save Type</button><button type="button" onClick={() => setEditingTypeId(null)} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold">Cancel</button></div>
+      </form>}
 
       <section className="grid gap-4 rounded-2xl border border-border bg-card p-5 md:grid-cols-2">
         <label className="space-y-1.5 text-sm font-medium text-foreground">Active Classification Type
