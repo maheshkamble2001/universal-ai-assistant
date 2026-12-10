@@ -338,3 +338,23 @@ test("returns a controlled unavailable response when quota monitoring is not con
   assert.equal(response.statusCode, 503);
   assert.equal(response.body.code, "PROVIDER_QUOTA_UNAVAILABLE");
 });
+
+test("passes a validated and capped reporting period to the quota service", async () => {
+  const periods = [];
+  const quotaController = createManagedAIModelsController({
+    models: {
+      AIProvider: { findByPk: async () => null, findAll: async () => [] },
+      AIModel: { findByPk: async () => null, findAll: async () => [] },
+      AIModelTestLog: {},
+    },
+    quotaService: { getSummary: async ({ periodDays }) => { periods.push(periodDays); return { periodDays, providers: [] }; } },
+  });
+  const response = res();
+  await quotaController.getQuotaSummary({ query: { days: "60" } }, response);
+  assert.equal(response.body.data.periodDays, 30);
+  assert.deepEqual(periods, [30]);
+  const defaultResponse = res();
+  await quotaController.getQuotaSummary({ query: {} }, defaultResponse);
+  assert.equal(defaultResponse.body.data.periodDays, 7);
+  assert.deepEqual(periods, [30, 7]);
+});
