@@ -4,10 +4,10 @@ import { createManagedAIModelsController } from "./createManagedAIModelsControll
 import { createProviderCredentialController } from "./createProviderCredentialController.js";
 import { createProviderReportingCredentialController } from "./createProviderReportingCredentialController.js";
 
-export function createManagedAIModelsRouter({ authenticate, models, encryptionKey = null, auditLogger = null, auditModel = null, getHealthExecutionStatus = null, usageTelemetry = null, runtimeMapping = null, quotaService = null } = {}) {
+export function createManagedAIModelsRouter({ authenticate, models, encryptionKey = null, auditLogger = null, auditModel = null, getHealthExecutionStatus = null, usageTelemetry = null, runtimeMapping = null, quotaService = null, runtimeRegistry = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router();
-  const controller = createManagedAIModelsController({ models, auditLogger, auditModel, getHealthExecutionStatus, usageTelemetry, runtimeMapping, quotaService });
+  const controller = createManagedAIModelsController({ models, auditLogger, auditModel, getHealthExecutionStatus, usageTelemetry, runtimeMapping, quotaService, runtimeRegistry });
   const credentials = createProviderCredentialController({ models, encryptionKey, auditLogger });
   const reportingCredentials = createProviderReportingCredentialController({ model: models.AIProviderReportingCredential, encryptionKey, auditLogger });
   router.use(authenticate, createMasterAdminMiddleware());
@@ -16,6 +16,7 @@ export function createManagedAIModelsRouter({ authenticate, models, encryptionKe
   router.get("/usage-summary", controller.getUsageSummary);
   router.get("/quota-summary", controller.getQuotaSummary);
   router.get("/providers", controller.listProviders);
+  router.post("/providers/:providerId/sync-runtime-models", controller.syncRuntimeModels);
   router.post("/providers", controller.createProvider);
   router.patch("/providers/:providerId", controller.updateProvider);
   router.patch("/providers/:providerId/enabled", controller.setProviderEnabled);
