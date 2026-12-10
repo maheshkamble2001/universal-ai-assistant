@@ -159,3 +159,21 @@ A task definition and the real-world activity performed for it are separate reco
 Activity is recorded only through explicit user input or an authorized integration. The system does not silently track GPS, device usage, location or people. Location is optional and manually supplied. AI-generated task/context suggestions remain proposals until the user confirms them.
 
 Apply `src/database/schema/task_context_and_activity.sql` after `task_items.sql`. Sequelize model registration does not create or alter database tables. The new domain policies are covered by `taskContextPolicy.test.js` and `taskActivityPolicy.test.js`.
+
+
+## AI collection structure generation
+
+Main AI can generate a complete collection hierarchy from one natural-language instruction:
+
+- `POST /task-collections/ai-structures/generate` — accepts `{ "instruction": "..." }`; the authenticated actor is taken from the session.
+- The AI returns a strict structured plan for one Collection, 1-20 Categories, up to 20 Task Types per Category, and up to 100 Tasks.
+- Existing built-in categories and task types with matching names are reused. New categories and task types are created through the existing taxonomy service; tasks are created through the existing task service with `source=AI`.
+- The plan is validated before any database mutation. Unknown category/type references, duplicate names, unsupported priorities, and malformed JSON are rejected.
+- If the request is unclear, Main AI returns a clarification question and no records are written.
+- Execution requires the user's global autonomy switch, `actions.generateStructure=true`, and RBAC permission `task_collections.ai.generate`. The optional `generateStructureRequiresConfirmation=true` setting blocks autonomous execution.
+- An `ATTEMPTED` audit event is written before creating records. A success or failure event follows. If a later write fails after the collection has been created, the partial collection is soft-archived; no records are hard-deleted.
+- This workflow is sequential rather than a single cross-service database transaction. Operators should inspect the audit log if a database failure interrupts generation.
+
+Enable the `Generate complete collections` switch in `/settings/ai-autonomy`. Create the `task_collections.ai.generate` permission in Roles & Permissions and assign it to the intended role; Master Admin follows the existing authorization-service policy.
+
+For an already-installed Supabase schema, apply `src/database/schema/task_ai_structure_generation_migration.sql` after `task_ai_autonomy_and_audit.sql`. Fresh installations should use the updated `task_ai_autonomy_and_audit.sql`. This migration makes the audit `collection_id` nullable for the pre-creation attempt event and allows the `STRUCTURE_GENERATE` action. No existing task or collection data is deleted.
