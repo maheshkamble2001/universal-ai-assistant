@@ -67,6 +67,26 @@ test("registry-driven value creation requires an active registered type", async 
   assert.equal(created.source, "MANUAL");
 });
 
+test("AI data generation saves personal records under the selected active type", async () => {
+  const repository = repositoryMock();
+  const service = createClassificationTypeRegistryService({
+    repository,
+    mainAIService: { generate: async () => ({ reply: JSON.stringify({ records: [
+      { name: "JavaScript", code: "JS", description: "A programming language." },
+      { name: "TypeScript", code: "TS", description: "A typed JavaScript language." },
+    ] }) }) },
+  });
+  await service.create({ ownerUserId: 1, input: {
+    display_name: "Skill", type_key: "skill", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", status: "ACTIVE",
+  } });
+  const result = await service.generateValues({ ownerUserId: 7, typeKey: "skill", count: 2 });
+  assert.equal(result.generatedCount, 2);
+  assert.equal(result.savedCount, 2);
+  assert.equal(repository.values[0].type_key, "skill");
+  assert.equal(repository.values[0].owner_user_id, 7);
+  assert.equal(repository.values[0].source, "AI");
+});
+
 test("registry archive is a soft delete and preserves the definition", async () => {
   const repository = repositoryMock();
   const service = createClassificationTypeRegistryService({ repository });
