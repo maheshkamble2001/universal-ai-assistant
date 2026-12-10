@@ -5,12 +5,12 @@ const COLLECTION_SOURCES = new Set(["MANUAL", "AI", "IMPORT", "INTEGRATION"]);
 const COLLECTION_STATUSES = new Set(["ACTIVE", "ARCHIVED"]);
 
 export function normalizeCollectionName(value) {
-  return typeof value === "string" ? value.trim().replace(/\\s+/g, " ") : "";
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
 
 export function createCollectionSlugBase(value) {
   return normalizeCollectionName(value).toLowerCase().normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
