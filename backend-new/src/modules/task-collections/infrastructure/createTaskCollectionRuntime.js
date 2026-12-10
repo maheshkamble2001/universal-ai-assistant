@@ -83,6 +83,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, authorizat
     taxonomyRepository, taxonomyService,
     taskRepository, taskService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
+    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor,
     router,
   });
 }
