@@ -233,10 +233,32 @@ export function registerClassificationModels(supabase) {
     reviewed_at: { type: DataTypes.DATE, allowNull: true },
   }, { tableName: "classification_type_candidates", timestamps: false, freezeTableName: true });
 
+  const ClassificationTypeValue = supabase.define("ClassificationTypeValue", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    type_key: { type: DataTypes.TEXT, allowNull: false },
+    name: { type: DataTypes.TEXT, allowNull: false },
+    slug: { type: DataTypes.TEXT, allowNull: false },
+    code: { type: DataTypes.TEXT, allowNull: true },
+    description: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    parent_id: { type: DataTypes.BIGINT, allowNull: true },
+    visibility_scope: { type: DataTypes.TEXT, allowNull: false, defaultValue: "PERSONAL" },
+    owner_user_id: { type: DataTypes.BIGINT, allowNull: true },
+    workspace_id: { type: DataTypes.BIGINT, allowNull: true },
+    source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "MANUAL" },
+    created_by: { type: DataTypes.BIGINT, allowNull: true },
+    updated_by: { type: DataTypes.BIGINT, allowNull: true },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ACTIVE" },
+    attributes_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    created_at: { type: DataTypes.DATE, allowNull: false },
+    updated_at: { type: DataTypes.DATE, allowNull: false },
+    archived_at: { type: DataTypes.DATE, allowNull: true },
+  }, { tableName: "classification_type_values", timestamps: false, freezeTableName: true });
+
   const models = Object.freeze({
     ...records,
     typeRegistry: ClassificationTypeRegistry,
     typeCandidates: ClassificationTypeCandidate,
+    typeValues: ClassificationTypeValue,
     relationships: ClassificationRelationship,
     aliases: ClassificationAlias,
     generationRuns: ClassificationGenerationRun,
