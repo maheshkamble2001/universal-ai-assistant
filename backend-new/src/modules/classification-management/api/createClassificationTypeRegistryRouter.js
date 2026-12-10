@@ -52,6 +52,13 @@ export function createClassificationTypeRegistryRouter({ authenticate, service, 
     try { return res.status(201).json({ success: true, data: await service.create({ ownerUserId: req.auth?.userId, input: req.body || {} }) }); }
     catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_TYPE_CREATE_FAILED", message: error.statusCode ? error.message : "Unable to create classification type." }); }
   });
+  router.delete("/:id", masterAdmin, async (req, res) => {
+    try {
+      return res.status(200).json({ success: true, data: await service.archive({ ownerUserId: req.auth?.userId, id: req.params.id }) });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_TYPE_ARCHIVE_FAILED", message: error.statusCode ? error.message : "Unable to archive classification type." });
+    }
+  });
   router.patch("/:id", masterAdmin, async (req, res) => {
     try { return res.status(200).json({ success: true, data: await service.update({ ownerUserId: req.auth?.userId, id: req.params.id, input: req.body || {} }) }); }
     catch (error) { return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_TYPE_UPDATE_FAILED", message: error.statusCode ? error.message : "Unable to update classification type." }); }
