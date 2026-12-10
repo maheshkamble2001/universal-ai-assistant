@@ -32,7 +32,6 @@ test("confirmation-required actions cannot execute autonomously", () => {
   const result = evaluateTaskAutonomy({
     action: "DELETE",
     settings: { enabled: true, actions: { delete: true, deleteRequiresConfirmation: true } },
-    hasPermission: true,
   });
   assert.equal(result.allowed, false);
   assert.equal(result.code, "AI_TASK_CONFIRMATION_REQUIRED");
