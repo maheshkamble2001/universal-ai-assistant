@@ -235,7 +235,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         instruction ? `Additional design direction: ${cleanText(instruction, 1500)}` : "",
       ].filter(Boolean).join("\n");
       await reportProgress(15, "Preparing taxonomy design prompt");
-      let aiResponse = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main", onProgress });
+      let aiResponse = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main", onProgress: (update) => reportProgress(15 + Math.round((Number(update?.progress) || 0) * 0.55), update?.stage || "Generating Classification Types") });
       let generated;
       try { generated = parseGeneratedTypes(aiResponse); }
       catch (firstError) {
@@ -252,7 +252,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           extractAIText(aiResponse).slice(0, 12000),
         ].join("\n\n");
         await reportProgress(78, "Repairing Classification Types response");
-        aiResponse = await mainAIService.generate({ message: repairMessage, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main", onProgress });
+        aiResponse = await mainAIService.generate({ message: repairMessage, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main", onProgress: (update) => reportProgress(20 + Math.round((Number(update?.progress) || 0) * 0.55), update?.stage || "Repairing Classification Types") });
         generated = parseGeneratedTypes(aiResponse);
       }
       await reportProgress(90, "Validating and saving Classification Types");
