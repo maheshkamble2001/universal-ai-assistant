@@ -79,15 +79,21 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
     if (!aiTaskActionPlanner) {
       return res.status(503).json({ success: false, code: "AI_TASK_ACTIONS_UNAVAILABLE", message: "Main AI task actions are not available because Main AI is not ready." });
     }
+    const progressId = String(req.body?.progressId || "");
+    const reportable = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
     try {
+      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting AI task action", ownerUserId: req.auth?.userId });
       const result = await aiTaskActionPlanner.planAndExecute({
         instruction: req.body?.instruction,
         collectionId: req.body?.collectionId,
         actor: req.auth,
         requestId: req.requestId || null,
+        onProgress: reportable ? (update) => progressService.update(progressId, update) : undefined,
       });
+      if (reportable) await progressService.complete(progressId);
       return res.status(200).json({ success: true, data: result });
     } catch (error) {
+      if (reportable) { try { await progressService.fail(progressId, error?.message); } catch { /* ignore telemetry failures */ } }
       const status = Number(error?.statusCode);
       const safeStatus = status >= 400 && status <= 599 ? status : 502;
       logger?.warn?.("task.ai_action.failed", { code: error?.code || "AI_TASK_ACTION_FAILED", userId: req.auth?.userId });
