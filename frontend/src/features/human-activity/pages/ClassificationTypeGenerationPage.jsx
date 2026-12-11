@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
+import LoadingProgress from "../../../components/common/LoadingProgress";
 
 export default function ClassificationTypeGenerationPage() {
   const navigate = useNavigate();
@@ -45,6 +46,11 @@ export default function ClassificationTypeGenerationPage() {
         description="Use Main AI to discover reusable classification type definitions. Generated types are saved as DRAFT and require activation before record generation."
         actions={<Link to="/admin/human-activity/classifications" className="inline-flex items-center rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">Manage Classification Data</Link>} />
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+      {generating && (
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <LoadingProgress label="Generating classification types with Main AI" estimateSeconds={30} />
+        </div>
+      )}
       <form onSubmit={generateTypes} className="space-y-4 rounded-2xl border border-border bg-card p-5">
         <div><h2 className="font-semibold text-foreground">Generate New Classification Types</h2><p className="mt-1 text-sm text-muted-foreground">AI checks existing type keys and skips duplicates. Invalid output is not saved.</p></div>
         <div className="grid gap-4 md:grid-cols-2">
