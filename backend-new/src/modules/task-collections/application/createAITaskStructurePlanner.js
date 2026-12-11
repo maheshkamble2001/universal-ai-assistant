@@ -170,7 +170,7 @@ export function createAITaskStructurePlanner({
         userInstruction || "Generate the complete collection catalog for general human activity management.",
       ].join("\n\n");
 
-      const generationOptions = { responseLanguage: "auto", maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main" };
+      const generationOptions = { responseLanguage: "auto", maxOutputTokens: 8000, thinkingLevel: "medium", mode: "main" };
       await reportProgress(22, "Preparing Task Collection prompt");
       let generated = await mainAIService.generate({ message: prompt, ...generationOptions, onProgress: (update) => reportProgress(22 + Math.round((Number(update?.progress) || 0) * 0.5), update?.stage || "Generating Task Collections") });
       let parsed;
