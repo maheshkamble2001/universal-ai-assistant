@@ -3,6 +3,21 @@ const planned = (id, label) => ({ id, label, status: "PLANNED" });
 export const adminNavigation = [
   { id: "overview", label: "Overview", path: "/admin", icon: "◫", end: true, pageTitle: "Admin Overview", description: "Platform health and administration summary." },
   {
+    id: "human-activity-management", label: "Human Activity Management", icon: "◉",
+    children: [
+      { id: "human-activity-collections", label: "Task Collections", path: "/admin/human-activity", pageTitle: "Human Activity Management" },
+      { id: "human-activity-classification-types", label: "Classification Types", path: "/admin/human-activity/classification-types", pageTitle: "Classification Type Management" },
+      { id: "human-activity-classifications", label: "Management Collections", path: "/admin/human-activity/classifications", pageTitle: "Management Collections" },
+      planned("human-activity-categories", "Categories"),
+      planned("human-activity-variations", "Variations"),
+      planned("human-activity-schedule", "Schedule & Context"),
+      planned("human-activity-history", "Actual Activity History"),
+      { id: "human-activity-ai-autonomy", label: "AI Autonomy Settings", path: "/admin/human-activity/ai-autonomy", pageTitle: "AI Task Autonomy" },
+      planned("human-activity-ai", "AI Suggestions"),
+    ],
+  },
+
+  {
     id: "users-access", label: "User & Access Management", icon: "♙",
     children: [
       { id: "users", label: "Users", path: "/admin/users", pageTitle: "User Management" },
@@ -206,20 +221,6 @@ export const adminNavigation = [
       planned("page-visibility", "Page Visibility & Ordering"),
       planned("page-activity", "Page Activity"),
       planned("permission-review", "Access Reviews"),
-    ],
-  },
-  {
-    id: "human-activity-management", label: "Human Activity Management", icon: "◉",
-    children: [
-      { id: "human-activity-classifications", label: "Classification Management", path: "/admin/human-activity/classifications", pageTitle: "Classification Management" },
-      { id: "human-activity-classification-type-generation", label: "Classification Type Generation", path: "/admin/human-activity/classification-types/generate", pageTitle: "Classification Type Generation" },
-      { id: "human-activity-collections", label: "Collections", path: "/admin/human-activity", pageTitle: "Human Activity Management" },
-      planned("human-activity-categories", "Categories"),
-      planned("human-activity-variations", "Variations"),
-      planned("human-activity-schedule", "Schedule & Context"),
-      planned("human-activity-history", "Actual Activity History"),
-      { id: "human-activity-ai-autonomy", label: "AI Autonomy Settings", path: "/admin/human-activity/ai-autonomy", pageTitle: "AI Task Autonomy" },
-      planned("human-activity-ai", "AI Suggestions"),
     ],
   },
   {
