@@ -4,6 +4,7 @@ import {createTransportEncryption} from "../modules/transport-encryption/index.j
 import {createDecryptPayloadHandler} from "../modules/transport-encryption/api/createDecryptPayloadHandler.js";
 import {createApprovalRuntime} from "../modules/approvals/infrastructure/createApprovalRuntime.js";
 import {createNotificationRuntime} from "../modules/notifications/infrastructure/createNotificationRuntime.js";
+import {registerNotificationModels} from "../modules/notifications/infrastructure/registerNotificationModels.js";
 import {createMigrationRouter} from "../modules/databases/api/createMigrationRouter.js";
 import {createDatabaseManagementRouter} from "../modules/databases/api/createDatabaseManagementRouter.js";
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
@@ -73,7 +74,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   try{
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
-   const notifications=createNotificationRuntime({supabase,authenticate:identityRuntime.authenticate});
+   const notificationModels=registerNotificationModels(supabase);
+   const notifications=createNotificationRuntime({models:{supabase:notificationModels},authenticate:identityRuntime.authenticate});
    api.use("/admin/notifications",notifications.router);
    logger?.info?.("notifications.runtime.ready");
   }catch(error){
