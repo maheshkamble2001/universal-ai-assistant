@@ -102,6 +102,13 @@ export default function ClassificationManagementPage() {
     return value === "ARCHIVED" ? "INACTIVE" : value;
   }
 
+  function formatCreatedDate(value) {
+    if (!value) return "Created";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Created";
+    return new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "2-digit" }).format(date);
+  }
+
   const visibleManagements = managements.filter((item) => {
     const matchesStatus = status === "ALL" || String(item.status || "").toUpperCase() === status;
     const haystack = [item.display_name, item.management_key, item.definition, item.classification_type_name].filter(Boolean).join(" ").toLowerCase();
@@ -221,7 +228,7 @@ export default function ClassificationManagementPage() {
                     </td>
                     <td className="px-4 py-3 align-top">{item.classification_type_name || "—"}</td>
                     <td className="max-w-xl px-4 py-3 align-top text-muted-foreground">{item.definition || "—"}</td>
-                    <td className="px-4 py-3 align-top"><span className="inline-flex rounded-full border border-emerald-600/30 bg-emerald-600/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">Created</span></td>
+                    <td className="px-4 py-3 align-top text-xs text-muted-foreground">{formatCreatedDate(item.created_at || item.createdAt)}</td>
                     <td className="px-4 py-3 align-top">
                       <span className="inline-flex rounded-full border border-border px-2.5 py-1 text-xs font-medium text-foreground">{statusLabel(item.status)}</span>
                     </td>
