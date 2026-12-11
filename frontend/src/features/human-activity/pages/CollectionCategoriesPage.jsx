@@ -4,6 +4,7 @@ import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import LoadingProgress from "../../../components/common/LoadingProgress";
+import AIProgressIndicator from "../components/AIProgressIndicator";
 
 export default function CollectionCategoriesPage() {
   const { collectionId } = useParams();
@@ -18,6 +19,10 @@ export default function CollectionCategoriesPage() {
   const [categoryName, setCategoryName] = useState("");
   const [categoryDescription, setCategoryDescription] = useState("");
   const [typeDrafts, setTypeDrafts] = useState({});
+  const [aiInstruction, setAiInstruction] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiProgressId, setAiProgressId] = useState(null);
+  const [showAIForm, setShowAIForm] = useState(false);
 
   const loadPage = useCallback(async () => {
     setLoading(true);
@@ -61,6 +66,39 @@ export default function CollectionCategoriesPage() {
     }
   }
 
+  async function runAITaskAction(event) {
+    event.preventDefault();
+    const instruction = aiInstruction.trim();
+    if (!instruction || aiBusy) return;
+    setAiBusy(true);
+    const progressId = globalThis.crypto?.randomUUID?.() || null;
+    setAiProgressId(progressId);
+    setError("");
+    setNotice("");
+    try {
+      const result = await apiRequest("/task-collections/ai-actions", {
+        method: "POST",
+        body: { instruction, collectionId: Number(collectionId), progressId },
+      });
+      if (!result?.success) throw new Error(result?.message || "AI task action could not be completed.");
+      const data = result.data || {};
+      if (data.needsClarification) {
+        setNotice(data.question || "Please provide more details so AI can identify the task.");
+      } else if (data.executed) {
+        const action = String(data.action || "TASK").toUpperCase();
+        setNotice(action === "DELETE" ? "Task archived successfully. It has not been permanently deleted." : action === "UPDATE" ? "Task updated successfully." : "Task created successfully.");
+        setAiInstruction("");
+        await loadPage();
+      } else {
+        setNotice("AI did not make any changes. Please refine your instruction.");
+      }
+    } catch (requestError) {
+      setError(requestError.message || "AI task action failed.");
+    } finally {
+      setAiBusy(false);
+      setAiProgressId(null);
+    }
+  }
   async function createCategory(event) {
     event.preventDefault();
     if (!categoryName.trim() || saving) return;
@@ -116,6 +154,32 @@ export default function CollectionCategoriesPage() {
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
 
+      <section className="rounded-2xl border border-primary/30 bg-card p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-foreground">AI Task Assistant</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Describe a task in natural language. Main AI can create, update or archive a task in this collection.</p>
+          </div>
+          <button type="button" onClick={() => setShowAIForm((value) => !value)} className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary">
+            {showAIForm ? "Close Assistant" : "✦ Ask Main AI"}
+          </button>
+        </div>
+        {showAIForm && (
+          <form onSubmit={runAITaskAction} className="mt-4 space-y-3">
+            <label className="block space-y-1.5 text-sm font-medium text-foreground">
+              What should AI do?
+              <textarea value={aiInstruction} onChange={(event) => setAiInstruction(event.target.value)} required maxLength={8000} rows={3}
+                placeholder="Examples: Create a high-priority task to prepare the project proposal under Planning. Update the proposal due date to Friday. Archive the duplicate meeting task."
+                className="w-full rounded-xl border border-border bg-background px-3 py-3 outline-none focus:border-primary" />
+            </label>
+            <p className="text-xs text-muted-foreground">AI only acts within this collection. Create, Update and Delete/Archive are controlled by your existing AI Autonomy Settings. Delete uses soft archive; it does not permanently erase a task. If AI cannot identify the task or category safely, it will ask you for clarification.</p>
+            <div className="flex justify-end">
+              <button type="submit" disabled={aiBusy || !aiInstruction.trim()} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{aiBusy ? "AI is working..." : "Run Task Action"}</button>
+            </div>
+            <AIProgressIndicator active={aiBusy} progressId={aiProgressId} label="Main AI is planning and applying your task action" />
+          </form>
+        )}
+      </section>
       <form onSubmit={createCategory} className="grid gap-3 rounded-2xl border border-border bg-card p-5 md:grid-cols-[1fr_1.5fr_auto] md:items-end">
         <label className="space-y-1.5 text-sm font-medium text-foreground">
           New category
