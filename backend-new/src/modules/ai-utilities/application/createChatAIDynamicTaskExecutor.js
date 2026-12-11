@@ -44,8 +44,11 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
     async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low" } = {}) {
       if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel });
 
+      const taskPrompt = typeof prompt === "string" ? prompt.trim() : "";
+      if (!taskPrompt) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel });
+
       const history = Array.isArray(conversationMessages) ? conversationMessages : [];
-      const taskType = classify(prompt, history);
+      const taskType = classify(taskPrompt, history);
       const candidates = registry.listModels({ configuredOnly: true }).filter((model) =>
         ["chat-completion", "reasoning", "generation"].includes(model.capability)
         && !RESTRICTED.has(model.status));
