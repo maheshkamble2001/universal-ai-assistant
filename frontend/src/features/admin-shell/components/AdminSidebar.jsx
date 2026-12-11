@@ -24,15 +24,19 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
       Array.isArray(group.items) ? group.items : [],
     ),
   );
-  const menuOrder = settings.menuOrder?.length
+  const hasCustomMenuOrder = Boolean(settings.menuOrder?.length);
+  const menuOrder = hasCustomMenuOrder
     ? settings.menuOrder
     : adminNavigation.map((item) => item.id);
+  const groupOrder = ["Workspace", "People", "AI & Intelligence", "Knowledge & Data", "Platform", "Security & Governance", "Operations & Insights"];
   const visibleNavigation = [...adminNavigation]
     .filter(
       (section) =>
         !hiddenIds.includes(section.id) && !customItemIds.has(section.id),
     )
-    .sort((a, b) => menuOrder.indexOf(a.id) - menuOrder.indexOf(b.id))
+    .sort((a, b) => hasCustomMenuOrder
+      ? menuOrder.indexOf(a.id) - menuOrder.indexOf(b.id)
+      : groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group) || menuOrder.indexOf(a.id) - menuOrder.indexOf(b.id))
     .map((section) => ({
       ...section,
       children: section.children?.filter(
@@ -191,14 +195,6 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
         >
           ✕
         </button>
-      </div>
-
-      {/* ===== Section Label ===== */}
-      <div className="flex items-center gap-3 px-4 pb-2 pt-5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/70">
-          Workspace
-        </p>
-        <div className="h-px flex-1 bg-gradient-to-r from-border to-transparent" />
       </div>
 
       {/* ===== Navigation ===== */}
