@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAIProgressService } from "../../../../src/modules/ai/infrastructure/createAIProgressService.js";
+import { createAIProgressService } from "../../../../../src/modules/ai/infrastructure/createAIProgressService.js";
 
 function createRedisMock() {
   const values = new Map();
