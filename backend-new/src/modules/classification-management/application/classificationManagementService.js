@@ -71,6 +71,47 @@ export function createClassificationManagementService({ repository, typeRegistry
       return repository.list({ typeKey, status, search: clean(search, 120) });
     },
 
+    async getSummary({ ownerUserId } = {}) {
+      const actor = Number(ownerUserId);
+      if (!Number.isSafeInteger(actor) || actor < 1) fail("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
+      const [managementRows, typeResult] = await Promise.all([
+        repository.list({ status: "ALL" }),
+        typeRegistryRepository.list({ status: "ALL", limit: 1000, offset: 0 }),
+      ]);
+      const types = Array.isArray(typeResult) ? typeResult : (typeResult?.rows || []);
+      const summary = types.map((type) => {
+        const typeKey = type.type_key;
+        const rows = managementRows.filter((row) => row.type_key === typeKey);
+        const required = requiredForType(typeKey);
+        const existingKeys = new Set(rows.map((row) => row.management_key));
+        const targetCount = required.length ? required.length : null;
+        const remainingCount = targetCount === null
+          ? null
+          : required.filter((item) => !existingKeys.has(item.management_key)).length;
+        return {
+          type_key: typeKey,
+          classification_type_name: type.display_name,
+          classification_type_status: type.status,
+          target_count: targetCount,
+          created_count: rows.length,
+          remaining_count: remainingCount,
+          draft_count: rows.filter((row) => row.status === "DRAFT").length,
+          active_count: rows.filter((row) => row.status === "ACTIVE").length,
+          inactive_count: rows.filter((row) => row.status === "ARCHIVED").length,
+        };
+      });
+      return {
+        totals: {
+          classification_types: types.length,
+          management_collections: managementRows.length,
+          draft: managementRows.filter((row) => row.status === "DRAFT").length,
+          active: managementRows.filter((row) => row.status === "ACTIVE").length,
+          inactive: managementRows.filter((row) => row.status === "ARCHIVED").length,
+        },
+        by_type: summary,
+      };
+    },
+
     async generate({ ownerUserId, typeKey = null, instruction = "", responseLanguage = "auto" } = {}) {
       const actor = Number(ownerUserId);
       if (!Number.isSafeInteger(actor) || actor < 1) fail("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
