@@ -25,7 +25,7 @@
     "test:database-migrations": "node --test tests/unit/modules/databases/migrationPlanner.test.js tests/unit/modules/databases/migrationValueMapper.test.js tests/unit/modules/databases/migrationController.test.js tests/unit/modules/databases/migrationExecutor.test.js tests/unit/modules/databases/migrationSchemaBuilder.test.js",
     "test:encryption:e2e": "node scripts/encryption-smoke.mjs",
     "test:auth:e2e": "node scripts/auth-login-smoke.mjs",
-    "test:main-ai": "node --test tests/unit/modules/ai/application/createMainAIService.test.js tests/unit/modules/ai/application/createAIOrchestrator.test.js tests/unit/modules/ai/application/createGeminiPromptOptimizerExecutor.test.js tests/unit/modules/ai/api/createMainAIController.test.js tests/unit/modules/ai/providers/generateGoogleGeminiInteraction.test.js",
+    "test:main-ai": "node --test tests/unit/modules/ai/application/createMainAIService.test.js tests/unit/modules/ai/application/createAIOrchestrator.test.js tests/unit/modules/ai/application/createGeminiPromptOptimizerExecutor.test.js tests/unit/modules/ai/api/createMainAIController.test.js tests/unit/modules/ai/infrastructure/createAIProgressService.test.js tests/unit/modules/ai/providers/generateGoogleGeminiInteraction.test.js",
     "test:gemini-embedding-001": "node --test src/modules/ai/providers/google-gemini/models/gemini-embedding-001/setup.test.js",
     "test:gemini-4-hydrogen": "node --test src/modules/ai/providers/google-gemini/models/gemini-4-hydrogen/setup.test.js",
     "test:gemini-decision-1": "node --test src/modules/ai/providers/google-gemini/models/gemini-decision-1/setup.test.js",
