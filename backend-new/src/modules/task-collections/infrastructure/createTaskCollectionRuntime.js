@@ -101,7 +101,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
     try {
       const progressId = String(req.body?.progressId || "");
       const reportable = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
-      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting Task Collections generation" });
+      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting Task Collections generation", ownerUserId: req.auth?.userId });
       const result = await aiTaskStructurePlanner.generate({
         instruction: req.body?.instruction,
         actor: req.auth,
