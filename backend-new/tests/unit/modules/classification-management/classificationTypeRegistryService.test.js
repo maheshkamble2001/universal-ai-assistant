@@ -24,7 +24,7 @@ test("AI generation saves valid classification type definitions as drafts", asyn
   const repository = repositoryMock();
   const mainAIService = { generate: async () => ({ reply: JSON.stringify({ types: [
     { display_name: "Knowledge Domain", type_key: "knowledge_domain", description: "A domain of knowledge.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", purpose: "Classify knowledge domains." },
-    { display_name: "Competency", type_key: "competency", description: "A capability.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", purpose: "Classify competencies." },
+    { display_name: "Competency", type_key: "competency", description: "A defined capability used to perform a specific activity effectively.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", purpose: "Classify competencies." },
   ] }) }) };
   const service = createClassificationTypeRegistryService({ repository, mainAIService });
   const result = await service.generate({ ownerUserId: 1, count: 2 });
@@ -39,8 +39,8 @@ test("AI generation skips existing type keys and does not overwrite registry row
   const repository = repositoryMock();
   repository.rows.push({ id: 1, type_key: "skill", status: "ACTIVE" });
   const mainAIService = { generate: async () => ({ reply: JSON.stringify({ types: [
-    { display_name: "Skill", type_key: "skill", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
-    { display_name: "Certification", type_key: "certification", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
+    { display_name: "Skill", type_key: "skill", description: "A learned capability used to perform a task or activity effectively.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
+    { display_name: "Certification", type_key: "certification", description: "A formal recognition of demonstrated knowledge or capability.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
   ] }) }) };
   const service = createClassificationTypeRegistryService({ repository, mainAIService });
   const result = await service.generate({ ownerUserId: 1 });
@@ -60,7 +60,7 @@ test("registry-driven value creation requires an active registered type", async 
   const repository = repositoryMock();
   const service = createClassificationTypeRegistryService({ repository });
   await assert.rejects(() => service.createValue({ ownerUserId: 4, typeKey: "not_registered", input: { name: "Example" } }), { code: "CLASSIFICATION_TYPE_NOT_FOUND", statusCode: 404 });
-  await service.create({ ownerUserId: 1, input: { display_name: "Work Mode", type_key: "work_mode", dimension_name: "Work Context", dimension_key: "WORK_CONTEXT", status: "ACTIVE" } });
+  await service.create({ ownerUserId: 1, input: { display_name: "Work Mode", type_key: "work_mode", description: "A classification of the environment and arrangement in which work is performed.", dimension_name: "Work Context", dimension_key: "WORK_CONTEXT", status: "ACTIVE" } });
   const created = await service.createValue({ ownerUserId: 4, typeKey: "work_mode", input: { name: "Remote" } });
   assert.equal(created.type_key, "work_mode");
   assert.equal(created.owner_user_id, 4);
@@ -77,7 +77,7 @@ test("AI data generation saves personal records under the selected active type",
     ] }) }) },
   });
   await service.create({ ownerUserId: 1, input: {
-    display_name: "Skill", type_key: "skill", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", status: "ACTIVE",
+    display_name: "Skill", type_key: "skill", description: "A learned capability used to perform a task or activity effectively.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", status: "ACTIVE",
   } });
   const result = await service.generateValues({ ownerUserId: 7, typeKey: "skill", count: 2 });
   assert.equal(result.generatedCount, 2);
@@ -92,6 +92,7 @@ test("registry archive is a soft delete and preserves the definition", async () 
   const service = createClassificationTypeRegistryService({ repository });
   const created = await service.create({ ownerUserId: 1, input: {
     display_name: "Work Arrangement", type_key: "work_arrangement",
+    description: "A structured classification of how people arrange and perform work.",
     dimension_name: "Work Context", dimension_key: "WORK_CONTEXT",
   } });
   const archived = await service.archive({ ownerUserId: 1, id: created.id });
