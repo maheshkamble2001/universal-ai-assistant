@@ -35,14 +35,12 @@ export default function ClassificationManagementPage() {
     setLoading(true);
     setError("");
     try {
-      const targetTypes = typeKey === "ALL" ? types : types.filter((item) => item.type_key === typeKey);
-      const responses = await Promise.all(targetTypes.map(async (type) => {
-        const query = new URLSearchParams({ typeKey: type.type_key, status: "ALL" });
-        const result = await apiRequest(`/classifications/managements?${query.toString()}`);
-        if (!result?.success || !Array.isArray(result.data)) throw new Error(result?.message || `Unable to load collections for ${type.display_name}.`);
-        return result.data.map((item) => ({ ...item, classification_type_name: item.classification_type_name || type.display_name, classification_type_key: item.classification_type_key || type.type_key }));
-      }));
-      setManagements(responses.flat());
+      const query = new URLSearchParams({ status: "ALL" });
+      if (typeKey !== "ALL") query.set("typeKey", typeKey);
+      const result = await apiRequest(`/classifications/managements?${query.toString()}`);
+      if (!result?.success || !Array.isArray(result.data)) throw new Error(result?.message || "Unable to load Management Collections.");
+      const typeNames = new Map(types.map((type) => [type.type_key, type.display_name]));
+      setManagements(result.data.map((item) => ({ ...item, classification_type_name: item.classification_type_name || typeNames.get(item.type_key) || item.type_key, classification_type_key: item.type_key })));
     } catch (err) { setManagements([]); setError(err.message || "Unable to load Management Collections."); }
     finally { setLoading(false); }
   }, [types, typeKey]);
