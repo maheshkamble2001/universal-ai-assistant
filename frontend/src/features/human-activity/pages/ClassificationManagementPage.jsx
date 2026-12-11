@@ -4,6 +4,7 @@ import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import LoadingProgress from "../../../components/common/LoadingProgress";
+import AIProgressIndicator from "../components/AIProgressIndicator";
 
 const STATUS_OPTIONS = ["ALL", "DRAFT", "ACTIVE", "ARCHIVED"];
 
@@ -16,6 +17,7 @@ export default function ClassificationManagementPage() {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [progressId, setProgressId] = useState(null);
   const [actionKey, setActionKey] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -59,6 +61,8 @@ export default function ClassificationManagementPage() {
   async function generateManagements() {
     if (!typeKey || generating) return;
     setGenerating(true);
+    const nextProgressId = globalThis.crypto?.randomUUID?.() || null;
+    setProgressId(nextProgressId);
     setError("");
     setNotice("");
     try {
@@ -66,6 +70,7 @@ export default function ClassificationManagementPage() {
         method: "POST",
         body: {
           typeKey,
+          progressId: nextProgressId,
           responseLanguage: "auto",
           instruction: "Create globally reusable Management Collections directly related to human activities. Return only Management Name and Management Description. Do not generate actual records.",
         },
@@ -77,6 +82,7 @@ export default function ClassificationManagementPage() {
       setError(err.message || "Management Collection generation failed.");
     } finally {
       setGenerating(false);
+      setProgressId(null);
     }
   }
 
@@ -136,6 +142,8 @@ export default function ClassificationManagementPage() {
           </div>
         }
       />
+
+      <AIProgressIndicator active={generating} progressId={progressId} label="AI is generating Management Collections" />
 
       {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}<button type="button" onClick={() => setError("")} className="ml-3 underline">Dismiss</button></div>}
