@@ -57,3 +57,14 @@ test("AI progress service validates Redis and TTL configuration", () => {
   assert.throws(() => createAIProgressService(), /connected Redis client/);
   assert.throws(() => createAIProgressService({ redis: { get() {}, set() {} }, ttlSeconds: 10 }), /ttlSeconds/);
 });
+
+test("Redis write failures do not interrupt generation progress callbacks", async () => {
+  const redis = {
+    async get() { return null; },
+    async set() { throw new Error("Redis unavailable"); },
+  };
+  const service = createAIProgressService({ redis });
+  await assert.doesNotReject(service.update("c3f4a9b2-45a1-4d9e-8d6b-6dcb0a2f72ab", { progress: 20, stage: "Generating" }));
+  await assert.doesNotReject(service.complete("c3f4a9b2-45a1-4d9e-8d6b-6dcb0a2f72ab"));
+  await assert.doesNotReject(service.fail("c3f4a9b2-45a1-4d9e-8d6b-6dcb0a2f72ab", "failure"));
+});
