@@ -46,7 +46,7 @@ export function createAIProgressService({ redis, ttlSeconds = TTL_SECONDS } = {}
         stage: typeof patch.stage === "string" ? patch.stage.slice(0, 120) : undefined,
         status: "running",
         remainingSeconds: Number.isFinite(patch.remainingSeconds) ? Math.max(0, Math.ceil(patch.remainingSeconds)) : null,
-        ownerUserId: Number.isSafeInteger(Number(patch.ownerUserId)) && Number(patch.ownerUserId) > 0 ? Number(patch.ownerUserId) : undefined,
+        ...(Number.isSafeInteger(Number(patch.ownerUserId)) && Number(patch.ownerUserId) > 0 ? { ownerUserId: Number(patch.ownerUserId) } : {}),
       });
     },
     async complete(id) {
