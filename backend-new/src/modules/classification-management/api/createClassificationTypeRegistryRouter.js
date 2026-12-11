@@ -1,7 +1,7 @@
 import { Router } from "express";
 
 function masterAdmin(req, res, next) {
-  if (req.auth?.isMasterAdmin !== true && Number(req.auth?.roleId) !== 1) {
+  if (req.auth?.isMasterAdmin !== true || Number(req.auth?.roleId) !== 1) {
     return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only the Master Admin can manage the shared Classification Type Registry." });
   }
   return next();
