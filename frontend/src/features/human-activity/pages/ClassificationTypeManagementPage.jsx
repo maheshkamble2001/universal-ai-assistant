@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
+import LoadingProgress from "../../../components/common/LoadingProgress";
 
 const STATUS_OPTIONS = ["ALL", "DRAFT", "ACTIVE", "ARCHIVED"];
 
@@ -167,7 +168,7 @@ export default function ClassificationTypeManagementPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {loading ? <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">Loading Classification Types...</td></tr>
+              {loading ? <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground"><LoadingProgress label="Loading Classification Types" estimateSeconds={6} compact /></td></tr>
                 : types.length === 0 ? <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No Classification Types found.</td></tr>
                 : types.map((item) => {
                   const busy = actionId === item.id;
