@@ -22,6 +22,7 @@ function setup({
     mainAIService: {
       async generate(config) {
         calls.aiConfigs.push(config);
+        await config.onProgress?.({ progress: 55, stage: "Generating collection catalog" });
         return { reply };
       },
     },
@@ -189,4 +190,23 @@ test("does not create anything when every suggested collection already exists", 
   assert.equal(result.created.length, 0);
   assert.equal(result.skipped.length, 2);
   assert.equal(calls.create.length, 0);
+});
+
+test("reports Task Collection generation progress and ignores telemetry errors", async () => {
+  const { planner } = setup();
+  const updates = [];
+  const result = await planner.generate({
+    actor: { userId: 8 },
+    onProgress: async (update) => updates.push(update),
+  });
+  assert.equal(result.created.length, 2);
+  assert.ok(updates.some((update) => update.stage === "Preparing Task Collections generation"));
+  assert.ok(updates.some((update) => update.stage === "Generating collection catalog"));
+  assert.ok(updates.some((update) => update.stage === "Saving Task Collections"));
+  const resilient = setup().planner;
+  const second = await resilient.generate({
+    actor: { userId: 8 },
+    onProgress: async () => { throw new Error("progress unavailable"); },
+  });
+  assert.equal(second.created.length, 2);
 });
