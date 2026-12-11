@@ -6,6 +6,13 @@ function positiveInteger(value, fallback, max) {
 export function createAdminNotificationsController({ notificationService } = {}) {
   if (!notificationService) throw new TypeError("A notification service is required.");
   return Object.freeze({
+    async deliveryHealth(_req, res, next) {
+      try {
+        const result = await notificationService.getDeliveryHealth();
+        return res.status(200).json({ success: true, data: result });
+      } catch (error) { return next(error); }
+    },
+
     async list(req, res, next) {
       try {
         const page = positiveInteger(req.query.page, 1, 1000000);
