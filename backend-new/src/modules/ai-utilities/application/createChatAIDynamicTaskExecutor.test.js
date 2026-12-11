@@ -40,3 +40,44 @@ test("dynamic mode falls back to the existing executor when every provider fails
   });
   assert.deepEqual(await executor.execute({ prompt: "hello" }), { reply: "fallback reply" });
 });
+
+
+test("dynamic mode forwards the current user prompt and conversation history to the selected model", async () => {
+  let received;
+  const executor = createChatAIDynamicTaskExecutor({
+    fallbackExecutor: { execute: async () => ({ reply: "fallback" }) },
+    registry: {
+      listModels: () => [{
+        providerId: "anthropic",
+        key: "claude-haiku",
+        modelId: "claude-haiku-5-5",
+        capability: "chat-completion",
+        configured: true,
+        tier: "economy",
+        status: "AVAILABLE",
+      }],
+      executeModel: async (_providerId, _key, input) => {
+        received = input;
+        return { reply: "dynamic response", provider: "Anthropic", model: "claude-haiku-5-5" };
+      },
+    },
+    enabled: true,
+  });
+
+  const result = await executor.execute({
+    prompt: "Please explain this JavaScript function.",
+    conversationMessages: [
+      { role: "user", content: "I am building an application." },
+      { role: "assistant", content: "I can help with the application." },
+    ],
+    responseLanguage: "en",
+  });
+
+  assert.equal(result.reply, "dynamic response");
+  assert.deepEqual(received.messages, [
+    { role: "system", content: "Reply in English." },
+    { role: "user", content: "I am building an application." },
+    { role: "assistant", content: "I can help with the application." },
+    { role: "user", content: "Please explain this JavaScript function." },
+  ]);
+});
