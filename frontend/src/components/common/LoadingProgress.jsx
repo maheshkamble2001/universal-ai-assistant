@@ -9,11 +9,19 @@ export default function LoadingProgress({
   estimateSeconds = 10,
   tone = "light",
   compact = false,
+  progress = null,
+  stage = "",
+  remainingSeconds: reportedRemainingSeconds = null,
 }) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const estimate = Math.max(1, Number(estimateSeconds) || 10);
-  const percentage = Math.min(95, Math.round((elapsedSeconds / estimate) * 100));
-  const remainingSeconds = Math.max(0, estimate - elapsedSeconds);
+  const hasReportedProgress = Number.isFinite(progress);
+  const percentage = hasReportedProgress
+    ? Math.min(100, Math.max(0, Math.round(progress)))
+    : Math.min(95, Math.round((elapsedSeconds / estimate) * 100));
+  const remainingSeconds = Number.isFinite(reportedRemainingSeconds)
+    ? Math.max(0, Math.ceil(reportedRemainingSeconds))
+    : Math.max(0, estimate - elapsedSeconds);
   const isDark = tone === "dark";
 
   useEffect(() => {
@@ -31,7 +39,7 @@ export default function LoadingProgress({
   return (
     <div className={compact ? "w-full space-y-1.5" : "w-full max-w-md space-y-2"}>
       <div className="flex items-center justify-between gap-3 text-xs">
-        <span className={isDark ? "font-medium text-gray-200" : "font-medium text-foreground"}>{label}</span>
+        <span className={isDark ? "font-medium text-gray-200" : "font-medium text-foreground"}>{stage || label}</span>
         <span className={muted + " tabular-nums"}>{percentage}%</span>
       </div>
       <div
@@ -47,10 +55,14 @@ export default function LoadingProgress({
       <div className={"flex items-center justify-between gap-2 text-[11px] " + muted}>
         <span>Elapsed: {elapsedSeconds}s</span>
         <span className="text-right">
-          {elapsedSeconds >= estimate ? "Taking longer than usual…" : `Approx. ${remainingSeconds}s remaining`}
+          {hasReportedProgress
+            ? Number.isFinite(reportedRemainingSeconds) ? `Approx. ${remainingSeconds}s remaining` : "Live progress from server"
+            : elapsedSeconds >= estimate ? "Taking longer than usual…" : `Approx. ${remainingSeconds}s remaining`}
         </span>
       </div>
-      <p className={"text-[10px] " + muted}>Estimated by elapsed time; actual completion may vary.</p>
+      <p className={"text-[10px] " + muted}>
+        {hasReportedProgress ? "Progress reported by the server." : "Estimated by elapsed time; actual completion may vary."}
+      </p>
     </div>
   );
 }
