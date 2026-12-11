@@ -112,7 +112,9 @@ export function createClassificationManagementService({ repository, typeRegistry
       };
     },
 
-    async generate({ ownerUserId, typeKey = null, instruction = "", responseLanguage = "auto" } = {}) {
+    async generate({ ownerUserId, typeKey = null, instruction = "", responseLanguage = "auto", onProgress = null } = {}) {
+      const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
+      await reportProgress(5, "Preparing Management Collections");
       const actor = Number(ownerUserId);
       if (!Number.isSafeInteger(actor) || actor < 1) fail("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
@@ -128,6 +130,7 @@ export function createClassificationManagementService({ repository, typeRegistry
       }
       if (!types.length) fail("No active Classification Types are available for Management Collection generation.", "CLASSIFICATION_TYPES_NOT_FOUND", 409);
 
+      await reportProgress(15, "Checking existing Management Collections");
       const existingRows = await repository.list({ status: "ALL" });
       const existingKeys = new Set(existingRows.map((row) => row.management_key));
       const requestedTypes = types.map((type) => ({
@@ -157,13 +160,15 @@ export function createClassificationManagementService({ repository, typeRegistry
         `Write descriptions in language: ${responseLanguage}.`,
       ].filter(Boolean).join("\n");
 
-      const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main" });
+      await reportProgress(22, "Preparing Management Collection prompt");
+      const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main", onProgress });
       const parsed = parseJSON(response);
       const generated = parsed?.managements;
       if (!Array.isArray(generated) || generated.length < expectedRequired.length || generated.length > 100) {
         fail("Main AI returned an invalid Management Collection list. Nothing was saved.", "AI_INVALID_CLASSIFICATION_MANAGEMENTS", 502);
       }
 
+      await reportProgress(88, "Validating generated collections and duplicates");
       const typeByKey = new Map(types.map((type) => [type.type_key, type]));
       const requiredByKey = new Map(expectedRequired.map((item) => [item.management_key, item]));
       const seenKeys = new Set();
@@ -193,7 +198,9 @@ export function createClassificationManagementService({ repository, typeRegistry
 
       const duplicates = normalized.filter((item) => existingKeys.has(item.management_key)).map((item) => item.management_key);
       if (duplicates.length) fail(`Management Collections already exist: ${duplicates.join(", ")}. No rows were saved.`, "CLASSIFICATION_MANAGEMENT_ALREADY_EXISTS", 409);
+      await reportProgress(95, "Saving Management Collections");
       const saved = normalized.length ? await repository.createMany(normalized) : [];
+      await reportProgress(98, "Finalizing Management Collections");
       return { typeCount: types.length, generatedCount: generated.length, savedCount: saved.length, status: "DRAFT", managements: saved };
     },
 
