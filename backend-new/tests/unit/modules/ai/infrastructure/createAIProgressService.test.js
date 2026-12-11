@@ -22,8 +22,10 @@ test("AI progress service stores, updates and completes progress in Redis", asyn
   const service = createAIProgressService({ redis });
   const id = "a3f4a9b2-45a1-4d9e-8d6b-6dcb0a2f72ab";
 
-  await service.update(id, { progress: 12, stage: "Validating request" });
+  await service.update(id, { progress: 12, stage: "Validating request", ownerUserId: 101 });
   const running = await service.get(id);
+  assert.equal(await service.get(id, 202), null);
+  assert.equal((await service.get(id, 101)).ownerUserId, 101);
   assert.equal(running.progress, 12);
   assert.equal(running.stage, "Validating request");
   assert.equal(running.status, "running");
