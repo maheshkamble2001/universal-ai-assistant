@@ -90,3 +90,37 @@ test("routes authenticated chat requests through Chat AI utility service when co
   assert.equal(received.responseLanguage, "mr");
   assert.deepEqual(received.conversationMessages, [{ role: "user", content: "Previous context" }]);
 });
+
+
+test("applies the authenticated AI Profile and persists the completed chat turn", async () => {
+  let utilityInput;
+  let persisted;
+  const controller = createMainAIController({
+    mainAIService: { getStatus: () => ({}), generate: async () => ({}) },
+    chatAIUtilityService: {
+      execute: async (input) => {
+        utilityInput = input;
+        return { result: { reply: "Profile response", provider: "Anthropic", model: "claude-haiku" } };
+      },
+    },
+    chatDataService: {
+      getProfile: async (userId, profileId) => ({
+        id: profileId, provider_slug: "anthropic", model: "claude-haiku",
+        system_instructions: "Be concise.",
+      }),
+      appendTurn: async (input) => { persisted = input; },
+    },
+  });
+  const res = responseRecorder();
+  await controller.chat({
+    auth: { userId: 7, roleId: 2 },
+    body: { message: "Hello", profileId: 4, conversationId: 9, conversationMessages: [] },
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(utilityInput.profileInstructions, "Be concise.");
+  assert.equal(utilityInput.preferredProviderId, "anthropic");
+  assert.equal(utilityInput.preferredModelKey, "claude-haiku");
+  assert.equal(persisted.userId, 7);
+  assert.equal(persisted.conversationId, 9);
+  assert.equal(persisted.assistant.reply, "Profile response");
+});
