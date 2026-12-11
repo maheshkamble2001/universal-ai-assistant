@@ -4,10 +4,10 @@ const TYPE_KEY = /^[a-z][a-z0-9_]{1,79}$/;
 const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);
 const LEGACY_TYPE_KEYS = new Set(["professions", "roles", "designations", "skills", "expertise", "categories", "responsibilities", "departments", "businesses", "industries", "requirements", "goals", "objectives", "projects", "clients", "processes", "workflows", "locations", "resources", "tools"]);
 const REQUIRED_TOP_LEVEL_TYPES = [
-  { display_name: "Human Identity Classification", type_key: "human_identity_classification", dimension_name: "Human Identity", dimension_key: "HUMAN_IDENTITY" },
-  { display_name: "Work Classification", type_key: "work_classification", dimension_name: "Work", dimension_key: "WORK" },
-  { display_name: "Purpose & Requirement Classification", type_key: "purpose_requirement_classification", dimension_name: "Purpose & Requirement", dimension_key: "PURPOSE_REQUIREMENT" },
-  { display_name: "Execution Classification", type_key: "execution_classification", dimension_name: "Execution", dimension_key: "EXECUTION" },
+  { display_name: "Human Identity Classification", type_key: "human_identity", dimension_name: "Human Identity", dimension_key: "HUMAN_IDENTITY" },
+  { display_name: "Work Classification", type_key: "work", dimension_name: "Work", dimension_key: "WORK" },
+  { display_name: "Purpose & Requirement Classification", type_key: "purpose_requirement", dimension_name: "Purpose & Requirement", dimension_key: "PURPOSE_REQUIREMENT" },
+  { display_name: "Execution Classification", type_key: "execution", dimension_name: "Execution", dimension_key: "EXECUTION" },
 ];
 
 function fail(message, code, statusCode = 400) {
@@ -208,7 +208,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const prompt = [
         "Act as a global Human Activity Management taxonomy architect.",
         "Design top-level Classification Types that can organize human tasks across all countries, professions, industries, employment types, self-employment, household activities, education, public service, volunteering, and personal life.",
-        "The user has explicitly selected FOUR REQUIRED foundation Classification Types. You MUST include all four in every successful response, with these exact display_name and type_key values: Human Identity Classification (human_identity_classification); Work Classification (work_classification); Purpose & Requirement Classification (purpose_requirement_classification); Execution Classification (execution_classification).",
+        "The user has explicitly selected FOUR REQUIRED foundation Classification Types. You MUST include all four in every successful response, with these exact display_name and type_key values: Human Identity Classification (human_identity); Work Classification (work); Purpose & Requirement Classification (purpose_requirement); Execution Classification (execution).",
         "Do NOT omit, rename, merge, replace, or treat these four as optional examples. They are the permanent foundation of this taxonomy.",
         "In addition to those four required types, independently discover and generate other broad, useful top-level Classification Types at the same abstraction level wherever the global human-task domain needs them. The additional types must complement the four foundations, not duplicate or overlap them.",
         "Study the complete human-task domain across all countries, professions, industries, employment types, self-employment, household activities, education, public service, volunteering, and personal life.",
@@ -231,8 +231,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         if (firstError.code !== "AI_INVALID_CLASSIFICATION_JSON") throw firstError;
         const repairMessage = [
           "The previous response was not valid JSON. Repair it as a globally useful Human Activity Management top-level Classification Type catalogue.",
-          'Return ONLY this JSON structure: {"types":[{"display_name":"Human Identity Classification","type_key":"human_identity_classification","description":"...","dimension_name":"Human Identity","dimension_key":"HUMAN_IDENTITY","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true}]}',
-          "The repaired response MUST include all four foundation types with exact names and keys: Human Identity Classification (human_identity_classification), Work Classification (work_classification), Purpose & Requirement Classification (purpose_requirement_classification), and Execution Classification (execution_classification).",
+          'Return ONLY this JSON structure: {"types":[{"display_name":"Human Identity Classification","type_key":"human_identity","description":"...","dimension_name":"Human Identity","dimension_key":"HUMAN_IDENTITY","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true}]}',
+          "The repaired response MUST include all four foundation types with exact names and keys: Human Identity Classification (human_identity), Work Classification (work), Purpose & Requirement Classification (purpose_requirement), and Execution Classification (execution).",
           "Also include any additional, globally useful, non-overlapping top-level types discovered in the original request. Do not omit or replace the four foundations.",
           "Do not include Management Records such as Profession, Role, Skill, Goal, Project, Process, Location, Resource, or Tool as top-level types. Do not include actual tasks, schedules, logs, attributes, or sample values.",
           "Do not add markdown, comments, or explanatory text. Every type must have all required fields and a unique type_key and dimension_key.",
