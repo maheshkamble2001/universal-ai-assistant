@@ -46,7 +46,7 @@ export function createClassificationTypeRegistryRouter({ authenticate, service, 
     const progressId = String(req.body?.progressId || "");
     const reportable = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
     try {
-      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting classification record generation" });
+      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting classification record generation", ownerUserId: req.auth?.userId });
       const data = await service.generateValues({
         ownerUserId: req.auth?.userId, typeKey: req.params.typeKey, instruction: req.body?.instruction,
         count: req.body?.count, responseLanguage: req.body?.responseLanguage,
@@ -76,7 +76,7 @@ export function createClassificationTypeRegistryRouter({ authenticate, service, 
     const progressId = String(req.body?.progressId || "");
     const reportable = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
     try {
-      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting Classification Types generation" });
+      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting Classification Types generation", ownerUserId: req.auth?.userId });
       const data = await service.generate({
         ownerUserId: req.auth?.userId, instruction: req.body?.instruction, dimensions: req.body?.dimensions,
         count: req.body?.count, responseLanguage: req.body?.responseLanguage,
