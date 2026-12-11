@@ -178,7 +178,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         instruction ? `Additional direction: ${cleanText(instruction, 1200)}` : "",
       ].filter(Boolean).join("\n");
       await reportProgress(18, "Preparing classification records prompt");
-      let response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main", onProgress });
+      let response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main", onProgress: (update) => reportProgress(18 + Math.round((Number(update?.progress) || 0) * 0.55), update?.stage || "Generating classification data") });
       let parsed = extractJSONCandidate(extractAIText(response));
       let records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
       if (!Array.isArray(records) || !records.length) {
