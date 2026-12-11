@@ -197,21 +197,24 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
     async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto" } = {}) {
       const actor = requireActor(ownerUserId);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
+      const safeCount = Math.min(40, Math.max(1, Number.parseInt(count, 10) || 12));
+      const selectedDimensions = Array.isArray(dimensions) ? dimensions.map(item => cleanText(item, 120)).filter(Boolean).slice(0, 20) : [];
       const prompt = [
-        "You are defining the FOUR top-level Classification Types for a Human Activity Management system.",
-        "Generate exactly these four Classification Types, once each, in the exact order shown:",
-        "1. Human Identity Classification (type_key: human_identity_classification, dimension_name: Human Identity, dimension_key: HUMAN_IDENTITY)",
-        "2. Work Classification (type_key: work_classification, dimension_name: Work, dimension_key: WORK)",
-        "3. Purpose & Requirement Classification (type_key: purpose_requirement_classification, dimension_name: Purpose & Requirement, dimension_key: PURPOSE_REQUIREMENT)",
-        "4. Execution Classification (type_key: execution_classification, dimension_name: Execution, dimension_key: EXECUTION)",
-        "Do not invent, rename, omit, merge, split, or add any other Classification Type. These four are the only top-level types required.",
-        'Return ONLY valid JSON in this exact shape: {"types":[{"display_name":"...","type_key":"...","description":"...","dimension_name":"...","dimension_key":"...","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":false,"supports_relationships":true}]}',
-        "Each item must be a complete definition of its corresponding top-level type. Keep descriptions and purposes clear, meaningful, and specific.",
-        "Use the exact type_key, dimension_name, and dimension_key values specified above. parent_type_key must be null for all four because these are top-level types.",
-        "Do not output Management Records such as Profession, Role, Designation, Skill, Expertise, Category, Responsibility, Department, Business, Industry, Requirement, Goal, Objective, Project, Client, Process, Workflow, Location, Resource, or Tool. Those belong to a later Classification Management stage, not this generation.",
-        "Do not output attributes, metrics, schedules, task context fields, relationships, task records, examples, or additional classification types.",
+        "Act as a global Human Activity Management taxonomy architect.",
+        "Design top-level Classification Types that can organize human tasks across all countries, professions, industries, employment types, self-employment, household activities, education, public service, volunteering, and personal life.",
+        "The following are REFERENCE EXAMPLES of the desired abstraction level and naming style, not a fixed mandatory list: Human Identity Classification; Work Classification; Purpose & Requirement Classification; Execution Classification.",
+        "Study the complete human-task domain and independently decide which top-level classification dimensions are genuinely necessary. You may propose these examples, equivalent concepts, or other well-justified top-level types. Do not force exactly these four if the domain needs a different, more complete set.",
+        `Generate up to ${safeCount} high-value, distinct top-level Classification Types (at least 1). Prefer a small, complete, non-overlapping taxonomy over unnecessary categories.`,
+        "A Classification Type must be a broad, reusable organizing dimension that can contain many Management Records. It must describe a major aspect of human tasks, not one individual value or record.",
+        "Examples of acceptable broad dimensions include human identity and capability, work/activity nature, purpose and outcomes, execution and methods, context and environment, resources and tools, time and scheduling, collaboration and stakeholders, governance and constraints, and lifecycle or performance. Include only dimensions that are genuinely useful and avoid splitting closely related concepts without a strong reason.",
+        "Do NOT treat Profession, Role, Designation, Skill, Expertise, Category, Responsibility, Department, Business, Industry, Requirement, Goal, Objective, Project, Client, Process, Workflow, Location, Resource, or Tool as top-level Classification Types. These are examples of Management Records that belong inside suitable Classification Types at the next management stage.",
+        "Do not generate actual task records, task descriptions, schedules, activity logs, attributes, metrics, or sample values. This request is ONLY for the top-level Classification Type definitions.",
+        "Avoid duplicate, synonymous, overlapping, overly narrow, technology-specific, or profession-specific types. Types must be reusable globally across human activities.",
+        "For every type provide a meaningful display_name, unique lowercase snake_case type_key, concise description, dimension_name, matching uppercase snake_case dimension_key, purpose, parent_type_key (null for top-level types), value_model (ENTITY or ENUM), supports_hierarchy, and supports_relationships.",
+        'Return ONLY valid JSON in this exact shape: {"types":[{"display_name":"...","type_key":"...","description":"...","dimension_name":"...","dimension_key":"...","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true}]}',
         "Do not include markdown fences, comments, or explanatory text outside the JSON object.",
-        instruction ? `Additional direction may refine descriptions only; it must not change the four required types: ${cleanText(instruction, 1500)}` : "",
+        selectedDimensions.length ? `Prioritize these requested dimensions where relevant, but do not create duplicates: ${selectedDimensions.join(", ")}.` : "",
+        instruction ? `Additional design direction: ${cleanText(instruction, 1500)}` : "",
       ].filter(Boolean).join("\n");
       let aiResponse = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" });
       let generated;
@@ -219,9 +222,11 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       catch (firstError) {
         if (firstError.code !== "AI_INVALID_CLASSIFICATION_JSON") throw firstError;
         const repairMessage = [
-          "Your previous response was not valid JSON. Repair it and return ONLY valid JSON containing exactly the four required Classification Types.",
-          'Required shape: {"types":[{"display_name":"Human Identity Classification","type_key":"human_identity_classification","description":"...","dimension_name":"Human Identity","dimension_key":"HUMAN_IDENTITY","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true},{"display_name":"Work Classification","type_key":"work_classification","description":"...","dimension_name":"Work","dimension_key":"WORK","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true},{"display_name":"Purpose & Requirement Classification","type_key":"purpose_requirement_classification","description":"...","dimension_name":"Purpose & Requirement","dimension_key":"PURPOSE_REQUIREMENT","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true},{"display_name":"Execution Classification","type_key":"execution_classification","description":"...","dimension_name":"Execution","dimension_key":"EXECUTION","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true}]}',
-          "Do not add, remove, rename, or reorder the four required types. Do not include Management Records or any other types. Do not add markdown, comments, or explanation.",
+          "The previous response was not valid JSON. Repair it as a globally useful Human Activity Management top-level Classification Type catalogue.",
+          'Return ONLY this JSON structure: {"types":[{"display_name":"Human Identity Classification","type_key":"human_identity_classification","description":"...","dimension_name":"Human Identity","dimension_key":"HUMAN_IDENTITY","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true}]}',
+          "The example object illustrates the required fields and abstraction level only. It is NOT a fixed required list. Preserve the original request to propose a suitable, non-overlapping set of broad top-level types; the four examples are references, not mandatory or exhaustive.",
+          "Do not include Management Records such as Profession, Role, Skill, Goal, Project, Process, Location, Resource, or Tool as top-level types. Do not include actual tasks, schedules, logs, attributes, or sample values.",
+          "Do not add markdown, comments, or explanatory text. Every type must have all required fields and a unique type_key and dimension_key.",
           "Previous response to repair:",
           extractAIText(aiResponse).slice(0, 12000),
         ].join("\n\n");
