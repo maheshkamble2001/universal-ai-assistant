@@ -25,45 +25,30 @@ function validObject(value) { return value !== null && typeof value === "object"
 function clean(value, max = 5000) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
 
 function normalizeGeneratedManagement(item, type, actorId, expected = null) {
-  const managementKey = clean(item.management_key, 120).toLowerCase();
-  const displayName = clean(item.display_name, 180);
-  const definition = clean(item.definition);
-  const purpose = clean(item.purpose);
-  const aiInstructions = clean(item.ai_instructions, 12000);
-  const humanRelevance = clean(item.human_activity_relevance, 1200);
-  if (!KEY_PATTERN.test(managementKey) || displayName.length < 3 || definition.length < 40 ||
-      purpose.length < 20 || aiInstructions.length < 80 || humanRelevance.length < 30) {
-    fail("AI returned incomplete or invalid Human Activity Management metadata. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_INCOMPLETE", 502);
+  const displayName = clean(item.management_name, 180);
+  const description = clean(item.management_description, 4000);
+  const managementKey = expected?.management_key || `${type.type_key}_${displayName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`.slice(0, 120);
+  if (!KEY_PATTERN.test(managementKey) || displayName.length < 3 || description.length < 20) {
+    fail("AI must return a valid Management Name and Management Description. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_INCOMPLETE", 502);
   }
-  if (expected && (managementKey !== expected.management_key || displayName !== expected.display_name)) {
-    fail(`AI changed the required management definition ${expected.management_key}. Nothing was saved.`, "AI_CLASSIFICATION_MANAGEMENT_REQUIRED_ITEM_INVALID", 502);
-  }
-  if (!validObject(item.scope) ||
-      !Array.isArray(item.scope.in_scope) || item.scope.in_scope.length < 1 ||
-      !Array.isArray(item.scope.out_of_scope) || item.scope.out_of_scope.length < 1 ||
-      !Array.isArray(item.attributes) || item.attributes.length < 3 ||
-      !item.attributes.every(validObject) ||
-      !Array.isArray(item.relationships) || item.relationships.length < 1 ||
-      !item.relationships.every(validObject) ||
-      !validObject(item.generation_rules) || Object.keys(item.generation_rules).length < 1 ||
-      !validObject(item.validation_rules) || Object.keys(item.validation_rules).length < 1) {
-    fail(`AI generated invalid metadata for ${displayName}. Nothing was saved.`, "AI_CLASSIFICATION_MANAGEMENT_METADATA_INVALID", 502);
+  if (expected && displayName !== expected.display_name) {
+    fail(`AI changed the required Management Name ${expected.display_name}. Nothing was saved.`, "AI_CLASSIFICATION_MANAGEMENT_REQUIRED_ITEM_INVALID", 502);
   }
   return {
     management_key: managementKey,
     type_key: type.type_key,
     display_name: displayName,
-    definition,
-    purpose,
-    scope_json: item.scope,
-    attributes_json: item.attributes,
-    relationships_json: item.relationships,
-    generation_rules_json: item.generation_rules,
-    validation_rules_json: item.validation_rules,
-    ai_instructions: aiInstructions,
+    definition: description,
+    purpose: description,
+    scope_json: {},
+    attributes_json: [],
+    relationships_json: [],
+    generation_rules_json: {},
+    validation_rules_json: {},
+    ai_instructions: "",
     source: "AI",
     status: "DRAFT",
-    metadata_json: { schema_version: 3, generated_by: "MAIN_AI", human_activity_relevance: humanRelevance },
+    metadata_json: { schema_version: 4, generated_by: "MAIN_AI" },
     created_by: actorId,
     updated_by: actorId,
     created_at: new Date(),
@@ -115,28 +100,23 @@ export function createClassificationManagementService({ repository, typeRegistry
       }));
       const expectedRequired = requestedTypes.flatMap((type) => type.required_managements);
       const prompt = [
-        "You are a global Human Activity Management taxonomy architect. Design MANAGEMENT COLLECTION DEFINITIONS under the supplied, already-registered Classification Types.",
-        "This task is ONLY to define management collections/domains. Do not generate classification types, individual record values, people, tasks, schedules, activity logs, or sample records.",
-        "EVERY collection must directly classify a human-related concept, human capability, human activity, human intention, human responsibility, human interaction, human context, or the conditions/resources that people use while performing activities.",
-        "The system is global: cover paid employment, self-employment, business, education, household work, caregiving, community service, volunteering, public service, creative work, and personal life. Do not assume every human activity happens inside a company.",
-        "Do not create collections that are only about software systems, machines, products, abstract technical infrastructure, or business entities without a clear human-activity relationship. Tools and resources are valid only as things people use for human activities.",
-        "For the four foundation Classification Types, preserve these five original Management Collections exactly whenever they are missing. Do not rename, omit, merge, or replace them:",
-        JSON.stringify(CLASSIFICATION_MANAGEMENT_CATALOG),
-        "Additional Classification Types are dynamic. For every supplied type without a fixed catalogue, discover the appropriate human-related management collections from its purpose and definition. Generate only collections that genuinely belong under that type. Do not force the same five collections onto every type.",
-        "For every supplied type, generate at least one new collection if it has no existing collection; for a broad type, generate a small complete set (normally 2-6). Avoid creating duplicates of the existing_management_keys supplied for each type.",
-        "Every management_key must be globally unique, lowercase snake_case, and for additional/dynamic types must be prefixed with the type_key plus underscore. For the original 20 fixed collections, preserve their existing keys exactly.",
-        "Do not reuse a collection under unrelated Classification Types. Do not create synonymous, overlapping, excessively narrow, profession-specific, or technology-vendor-specific collections.",
-        "Return ONLY valid JSON in this shape: {\"managements\":[{\"type_key\":\"...\",\"management_key\":\"...\",\"display_name\":\"... Management\",\"definition\":\"...\",\"purpose\":\"...\",\"human_activity_relevance\":\"Explain the direct relationship to human activity\",\"scope\":{\"in_scope\":[\"...\"],\"out_of_scope\":[\"...\"]},\"attributes\":[{\"key\":\"...\",\"label\":\"...\",\"description\":\"...\",\"data_type\":\"...\",\"required\":false}],\"relationships\":[{\"target_management_key\":\"...\",\"relationship\":\"...\",\"description\":\"...\"}],\"generation_rules\":{\"...\":\"...\"},\"validation_rules\":{\"...\":\"...\"},\"ai_instructions\":\"Detailed instructions for generating high-quality human-related records later\"}]}",
-        "Each definition must include: precise definition and purpose; clear in-scope/out-of-scope boundaries; at least 3 meaningful attributes; at least 1 relevant relationship (use another collection key when known, otherwise explain a valid relationship to human activity); generation rules; duplicate and quality validation rules; and detailed dedicated AI instructions for later record generation.",
-        "Do not generate actual attribute values. Attributes describe the schema of future human-related records.",
-        "Registered Classification Types and their existing collections:",
-        JSON.stringify(requestedTypes),
-        expectedRequired.length ? "The following original collections are mandatory in this response because they do not yet exist: " + JSON.stringify(expectedRequired) : "All original fixed collections for the selected types already exist; do not recreate them. Focus on missing, useful additional collections only.",
-        instruction ? `Additional direction from the administrator: ${clean(instruction, 2000)}` : "",
-        `Language for explanatory metadata: ${responseLanguage}.`,
-      ].filter(Boolean).join("\n");
+        "You design names and short descriptions for Management Collections in a global Human Activity Management system.",
+        "For each supplied Classification Type, identify the Management Collections that belong under it.",
+        "Every Management Collection must be directly relevant to people, human identity, capabilities, work, responsibilities, intentions, activities, interactions, or the context in which people perform activities.",
+        "Return ONLY valid JSON in exactly this shape: {\\"managements\\":[{\\"type_key\\":\\"registered_type_key\\",\\"management_name\\":\\"Clear concise name\\",\\"management_description\\":\\"Clear description of what this management collection organizes and why it belongs to this Classification Type.\\"}]}",
+        "Only return these three fields per collection: type_key, management_name, management_description. Do not return management_key, purpose, scope, attributes, relationships, rules, AI instructions, metadata, or actual records.",
+        "For the original four foundation Classification Types, preserve the existing 20 Management Collection names exactly as specified in this catalogue. Generate a useful description for each missing collection:",
+        JSON.stringify(CLASSIFICATION_MANAGEMENT_CATALOG.map(({ type_key, management_key, display_name }) => ({ type_key, management_key, management_name: display_name }))),
+        "For other registered Classification Types, create only suitable, non-overlapping Management Collections. Do not force the foundation collection names onto unrelated types. Usually suggest 2-5 collections for a broad type and fewer for a narrow type.",
+        "Avoid duplicate or synonymous names within a Classification Type and avoid software/system-only domains unless they clearly describe something people use in human activities.",
+        "Registered Classification Types and existing collection names:",
+        JSON.stringify(requestedTypes.map(({ type_key, display_name, description, purpose, existing_management_keys }) => ({ type_key, display_name, description, purpose, existing_management_keys }))),
+        expectedRequired.length ? "Mandatory original collections still missing: " + JSON.stringify(expectedRequired.map(({ type_key, management_key, display_name }) => ({ type_key, management_key, management_name: display_name }))) : "All required original foundation collection names already exist. Do not recreate them; add only useful missing collections for the selected types.",
+        instruction ? `Additional administrator direction: ${clean(instruction, 2000)}` : "",
+        `Write descriptions in language: ${responseLanguage}.`,
+      ].filter(Boolean).join("\\n");
 
-      const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 18000, thinkingLevel: "medium", mode: "main" });
+      const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 7000, thinkingLevel: "medium", mode: "main" });
       const parsed = parseJSON(response);
       const generated = parsed?.managements;
       if (!Array.isArray(generated) || generated.length < expectedRequired.length || generated.length > 100) {
@@ -157,7 +137,7 @@ export function createClassificationManagementService({ repository, typeRegistry
           fail("Dynamic Management Collection keys must be prefixed by their Classification Type key. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_KEY_INVALID", 502);
         }
         if (seenKeys.has(managementKey)) fail("AI returned duplicate Management Collection keys. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_DUPLICATE", 502);
-        const normalizedName = clean(item?.display_name, 180).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        const normalizedName = clean(item?.management_name, 180).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         if (seenNames.has(`${key}:${normalizedName}`)) fail("AI returned duplicate Management Collection names. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_DUPLICATE", 502);
         seenKeys.add(managementKey);
         seenNames.add(`${key}:${normalizedName}`);
@@ -176,7 +156,7 @@ export function createClassificationManagementService({ repository, typeRegistry
       const duplicates = normalized.filter((item) => existingKeys.has(item.management_key)).map((item) => item.management_key);
       if (duplicates.length) fail(`Management Collections already exist: ${duplicates.join(", ")}. No rows were saved.`, "CLASSIFICATION_MANAGEMENT_ALREADY_EXISTS", 409);
       const saved = normalized.length ? await repository.createMany(normalized) : [];
-      return { typeCount: types.length, generatedCount: generated.length, savedCount: saved.length, skippedExistingCount: existingKeys.size, status: "DRAFT", managements: saved };
+      return { typeCount: types.length, generatedCount: generated.length, savedCount: saved.length, status: "DRAFT", managements: saved };
     },
 
     async setStatus({ ownerUserId, managementKey, status } = {}) {
