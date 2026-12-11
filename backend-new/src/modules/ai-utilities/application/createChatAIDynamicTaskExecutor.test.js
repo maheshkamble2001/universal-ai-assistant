@@ -81,3 +81,38 @@ test("dynamic mode forwards the current user prompt and conversation history to 
     { role: "user", content: "Please explain this JavaScript function." },
   ]);
 });
+
+
+test("selected AI Profile pins provider and model instead of ranking other providers", async () => {
+  const calls = [];
+  const executor = createChatAIDynamicTaskExecutor({
+    fallbackExecutor: { execute: async () => ({ reply: "must not fallback" }) },
+    registry: {
+      listModels: () => [
+        { providerId: "anthropic", key: "claude-haiku", capability: "chat-completion", tier: "premium", status: "AVAILABLE" },
+        { providerId: "groq", key: "llama", capability: "chat-completion", tier: "free", status: "AVAILABLE" },
+      ],
+      executeModel: async (providerId, key) => { calls.push(providerId + ":" + key); return { reply: "profile reply" }; },
+    },
+    enabled: true,
+  });
+  const result = await executor.execute({
+    prompt: "Hello",
+    preferredProviderId: "anthropic",
+    preferredModelKey: "claude-haiku",
+  });
+  assert.deepEqual(calls, ["anthropic:claude-haiku"]);
+  assert.equal(result.reply, "profile reply");
+});
+
+test("selected AI Profile does not silently fall back when its provider is unavailable", async () => {
+  const executor = createChatAIDynamicTaskExecutor({
+    fallbackExecutor: { execute: async () => ({ reply: "incorrect fallback" }) },
+    registry: { listModels: () => [], executeModel: async () => ({ reply: "unused" }) },
+    enabled: true,
+  });
+  await assert.rejects(
+    executor.execute({ prompt: "Hello", preferredProviderId: "anthropic", preferredModelKey: "claude-haiku" }),
+    { code: "AI_PROFILE_MODEL_UNAVAILABLE", statusCode: 503 },
+  );
+});
