@@ -133,7 +133,9 @@ export function createAITaskStructurePlanner({
   }
 
   return Object.freeze({
-    async generate({ instruction, actor, requestId = null } = {}) {
+    async generate({ instruction, actor, requestId = null, onProgress = null } = {}) {
+      const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
+      await reportProgress(5, "Preparing Task Collections generation");
       const userId = Number(actor?.userId);
       if (!Number.isSafeInteger(userId) || userId <= 0) problem("An authenticated user is required.", "AUTHENTICATION_REQUIRED", 401);
       if (instruction != null && (typeof instruction !== "string" || instruction.trim().length > 8000)) {
@@ -148,6 +150,7 @@ export function createAITaskStructurePlanner({
         problem("Collection generation requires confirmation and cannot run autonomously.", "AI_STRUCTURE_CONFIRMATION_REQUIRED", 409);
       }
 
+      await reportProgress(15, "Checking existing Task Collections");
       const existingRows = await listAllActiveCollections(userId);
       const existingNames = existingRows.map((item) => String(item.name || ""));
       const prompt = [
@@ -168,14 +171,17 @@ export function createAITaskStructurePlanner({
       ].join("\n\n");
 
       const generationOptions = { responseLanguage: "auto", maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main" };
-      let generated = await mainAIService.generate({ message: prompt, ...generationOptions });
+      await reportProgress(22, "Preparing Task Collection prompt");
+      let generated = await mainAIService.generate({ message: prompt, ...generationOptions, onProgress });
       let parsed;
       try {
         parsed = parseCollections(generated);
       } catch (error) {
         if (error?.code !== "AI_COLLECTION_MALFORMED") throw error;
+        await reportProgress(78, "Repairing AI response format");
         generated = await mainAIService.generate({
           ...generationOptions,
+          onProgress,
           message: [
             "Your previous response was not valid JSON. Regenerate the complete collection catalog.",
             "Return exactly one JSON object containing a non-empty collections array. Each item must contain name, description, visibility only.",
@@ -190,6 +196,7 @@ export function createAITaskStructurePlanner({
         return { executed: false, needsClarification: true, question: parsed.question, created: [], skipped: [] };
       }
 
+      await reportProgress(88, "Checking duplicate Task Collections");
       const knownNames = new Set(existingNames.map(collectionKey));
       const uniqueCollections = [];
       const skipped = [];
@@ -207,6 +214,7 @@ export function createAITaskStructurePlanner({
       }
 
       const safeRequestId = typeof requestId === "string" ? requestId.slice(0, 120) : null;
+      await reportProgress(94, "Saving Task Collections");
       const created = [];
       const failed = [];
       for (const collectionInput of uniqueCollections) {
@@ -232,6 +240,7 @@ export function createAITaskStructurePlanner({
           }
         }
       }
+      await reportProgress(98, "Finalizing Task Collections");
       return { executed: created.length > 0, created, skipped, failed, requestedCount: parsed.collections.length };
     },
   });
