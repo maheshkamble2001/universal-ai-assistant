@@ -463,7 +463,7 @@ export default function ChatPage() {
               {t("chat-login-save")}
             </div>
           ) : historyLoading ? (
-            <p className="p-3 text-sm text-gray-400">{t("chat-loading")}</p>
+            <div className="p-3"><LoadingProgress label={t("chat-loading")} estimateSeconds={5} tone="dark" compact /></div>
           ) : conversations.length === 0 ? (
             <p className="p-3 text-sm text-gray-500">
               {t("chat-empty")}
@@ -554,6 +554,10 @@ export default function ChatPage() {
                 </option>
               ))}
             </select>
+
+            {loggedIn && profilesLoading && (
+              <div className="mt-2"><LoadingProgress label="Loading AI profiles" estimateSeconds={5} tone="dark" compact /></div>
+            )}
 
             {!loggedIn && (
               <p className="mt-1 text-xs text-gray-500">
