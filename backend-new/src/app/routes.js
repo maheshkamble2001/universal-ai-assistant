@@ -212,9 +212,27 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     prisma:databaseRuntime.getSequelize("prisma"),
     supabase:databaseRuntime.getSequelize("supabase")
    });
+   // User Settings is an independent module: its availability must not depend
+   // on Chat Data service initialization.
+   try {
+    const userSettingsService=createUserSettingsService({models:chatModels.supabase});
+    api.use("/user-settings",createUserSettingsRouter({
+     authenticate:identityRuntime.authenticate,
+     userSettingsService
+    }));
+    logger?.info?.("user_settings.runtime.ready");
+   } catch(userSettingsError) {
+    logger?.warn?.("user_settings.runtime.disabled",{
+     code:userSettingsError?.code||"USER_SETTINGS_RUNTIME_INIT_FAILED",
+     message:userSettingsError?.message
+    });
+    api.use("/user-settings",(_req,res)=>res.status(503).json({
+     success:false,
+     code:"USER_SETTINGS_RUNTIME_INIT_FAILED",
+     message:"User Settings could not initialize. Check the Supabase user_settings and user_settings_history tables and backend startup logs."
+    }));
+   }
    chatDataService=createChatDataService({models:chatModels});
-   const userSettingsService=createUserSettingsService({models:chatModels.supabase});
-   api.use("/user-settings",createUserSettingsRouter({authenticate:identityRuntime.authenticate,userSettingsService}));
    api.use("/ai",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService}));
    logger?.info?.("chat_data.runtime.ready");
   } catch(error) {
