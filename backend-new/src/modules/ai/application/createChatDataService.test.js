@@ -17,7 +17,7 @@ function model(records = []) {
       return row;
     },
     async destroy({ where }) {
-      const matching = rows.filter((item) => Object.entries(where).every(([key, value]) => item[key] === value));
+      const matching = rows.filter((item) => Object.entries(where).every(([key, value]) => Array.isArray(value) ? value.includes(item[key]) : item[key] === value));
       for (const item of matching) rows.splice(rows.indexOf(item), 1);
       return matching.length;
     },
@@ -74,4 +74,30 @@ test("rejects unavailable profiles and attempts to change a conversation profile
     userId: 7, conversationId: conversation.id, profileId: null,
     userMessage: "Hello", assistant: { reply: "Hi" },
   }), { code: "CONVERSATION_PROFILE_MISMATCH" });
+});
+
+
+test("exports only the authenticated user's conversations and messages", async () => {
+  const { service } = setup();
+  const owned = await service.createConversation({ userId: 7 });
+  await service.appendTurn({ userId: 7, conversationId: owned.id, userMessage: "Question", assistant: { reply: "Answer", provider: "Anthropic", model: "claude-haiku" } });
+  const other = await service.createConversation({ userId: 8 });
+  await service.appendTurn({ userId: 8, conversationId: other.id, userMessage: "Private", assistant: { reply: "Private reply" } });
+  const exported = await service.exportConversations(7);
+  assert.equal(exported.conversationCount, 1);
+  assert.equal(exported.messageCount, 2);
+  assert.equal(exported.conversations[0].messages[0].content, "Question");
+});
+
+test("deletes all and only the authenticated user's chat history", async () => {
+  const { service, models } = setup();
+  const owned = await service.createConversation({ userId: 7 });
+  await service.appendTurn({ userId: 7, conversationId: owned.id, userMessage: "Mine", assistant: { reply: "Mine too" } });
+  const other = await service.createConversation({ userId: 8 });
+  await service.appendTurn({ userId: 8, conversationId: other.id, userMessage: "Theirs", assistant: { reply: "Theirs too" } });
+  const result = await service.deleteAllConversations(7);
+  assert.deepEqual(result, { deletedConversationCount: 1, deletedMessageCount: 2 });
+  assert.equal(models.supabase.Conversation.rows.length, 1);
+  assert.equal(models.supabase.Conversation.rows[0].user_id, 8);
+  assert.equal(models.supabase.Message.rows.length, 2);
 });
