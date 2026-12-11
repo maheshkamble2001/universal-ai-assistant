@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
@@ -8,6 +9,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   }
 
   const router = Router();
+  const chatLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "CHAT_RATE_LIMITED", message: "Too many chat requests. Please try again later." } });
   const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService });
 
   // Keep the profile endpoint available under the primary /ai router as well.
@@ -35,6 +37,6 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
 
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
-  router.post("/chat", authenticate, controller.chat);
+  router.post("/chat", chatLimiter, authenticate, controller.chat);
   return router;
 }
