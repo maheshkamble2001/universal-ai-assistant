@@ -1,3 +1,5 @@
+import LoadingProgress from "./LoadingProgress";
+
 export default function RouteLoadingFallback() {
   return (
     <main
@@ -5,12 +7,8 @@ export default function RouteLoadingFallback() {
       role="status"
       aria-live="polite"
     >
-      <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-        <span
-          className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600"
-          aria-hidden="true"
-        />
-        <span className="text-sm font-medium">Loading page...</span>
+      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
+        <LoadingProgress label="Loading page" estimateSeconds={5} />
       </div>
     </main>
   );
