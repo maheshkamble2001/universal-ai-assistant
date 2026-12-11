@@ -18,7 +18,7 @@ export function createAIProgressService({ redis, ttlSeconds = TTL_SECONDS } = {}
     const next = {
       ...current,
       ...patch,
-      progress: Math.min(100, Math.max(0, Math.round(Number(patch.progress ?? current.progress) || 0))),
+      progress: Math.max(current.progress || 0, Math.min(100, Math.max(0, Math.round(Number(patch.progress ?? current.progress) || 0)))),
       updatedAt: new Date().toISOString(),
     };
     await redis.set(key(id), JSON.stringify(next), "EX", ttlSeconds);
