@@ -116,7 +116,7 @@ export function createClassificationManagementService({ repository, typeRegistry
         `Write descriptions in language: ${responseLanguage}.`,
       ].filter(Boolean).join("\n");
 
-      const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 7000, thinkingLevel: "medium", mode: "main" });
+      const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main" });
       const parsed = parseJSON(response);
       const generated = parsed?.managements;
       if (!Array.isArray(generated) || generated.length < expectedRequired.length || generated.length > 100) {
