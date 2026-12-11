@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
+import LoadingProgress from "../../../components/common/LoadingProgress";
 
 const STATUS_OPTIONS = ["ALL", "DRAFT", "ACTIVE", "ARCHIVED"];
 
@@ -217,7 +218,7 @@ export default function ClassificationManagementPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {loading ? <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Loading Management Collections...</td></tr>
+              {loading ? <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground"><LoadingProgress label="Loading Management Collections" estimateSeconds={8} compact /></td></tr>
                 : visibleManagements.length === 0 ? <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">{managements.length ? "No collections match the selected filters." : "No Management Collections have been created yet."}</td></tr>
                 : visibleManagements.map((item) => {
                   const busy = actionKey === item.management_key;
