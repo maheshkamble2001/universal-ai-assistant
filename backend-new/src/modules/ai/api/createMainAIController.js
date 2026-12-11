@@ -1,3 +1,5 @@
+import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
+
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
     throw new TypeError("Main AI service is required.");
@@ -53,6 +55,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         const data = chatAIUtilityService
           ? (await chatAIUtilityService.execute({
+            scope: AI_UTILITY_SCOPES.CHAT,
             utilityKey: "intent-understanding",
             actor: req.auth,
             input: message,
