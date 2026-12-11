@@ -22,7 +22,7 @@ import { createAITaskActionPlanner } from "../application/createAITaskActionPlan
 import { createAITaskStructurePlanner } from "../application/createAITaskStructurePlanner.js";
 import { createSequelizeTaskContextRepository } from "./sequelizeTaskContextRepository.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, mainAIService = null, logger = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, mainAIService = null, progressService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const repository = createSequelizeTaskCollectionRepository(models);
@@ -99,13 +99,22 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
       return res.status(503).json({ success: false, code: "AI_COLLECTION_GENERATION_UNAVAILABLE", message: "AI collection generation is unavailable because Main AI is not ready." });
     }
     try {
+      const progressId = String(req.body?.progressId || "");
+      const reportable = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
+      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting Task Collections generation" });
       const result = await aiTaskStructurePlanner.generate({
         instruction: req.body?.instruction,
         actor: req.auth,
         requestId: req.requestId || null,
+        onProgress: reportable ? (update) => progressService.update(progressId, update) : undefined,
       });
+      if (reportable) await progressService.complete(progressId);
       return res.status(200).json({ success: true, data: result });
     } catch (error) {
+      const progressId = String(req.body?.progressId || "");
+      if (progressService && /^[0-9a-f-]{36}$/i.test(progressId)) {
+        try { await progressService.fail(progressId, error?.message); } catch { /* ignore telemetry failures */ }
+      }
       const status = Number(error?.statusCode);
       const safeStatus = status >= 400 && status <= 599 ? status : 502;
       logger?.warn?.("task.ai_collection_generation.failed", { code: error?.code || "AI_COLLECTION_GENERATION_FAILED", userId: req.auth?.userId });
