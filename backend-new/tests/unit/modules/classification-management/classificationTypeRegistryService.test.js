@@ -118,7 +118,7 @@ test("AI generation retries once to repair malformed JSON before saving", async 
   const mainAIService = { generate: async () => {
     calls += 1;
     if (calls === 1) return { reply: "This is not JSON." };
-    return { text: '{"types":[{"display_name":"Work Setting","type_key":"work_setting","description":"Where work happens.","dimension_name":"Work Context","dimension_key":"WORK_CONTEXT","purpose":"Classify work settings."}]}' };
+    return { text: '{"types":[{"display_name":"Work Setting","type_key":"work_setting","description":"A classification of the physical or digital environment where work happens.","dimension_name":"Work Context","dimension_key":"WORK_CONTEXT","purpose":"Classify work settings."}]}' };
   } };
   const service = createClassificationTypeRegistryService({ repository, mainAIService });
   const result = await service.generate({ ownerUserId: 1, count: 1 });
