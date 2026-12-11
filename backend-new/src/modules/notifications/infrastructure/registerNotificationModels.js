@@ -15,5 +15,12 @@ export function registerNotificationModels(sequelize) {
     entity_id: { type: DataTypes.TEXT, allowNull: true }, outcome: { type: DataTypes.TEXT, allowNull: false, defaultValue: "SUCCESS" },
     metadata_json: { type: DataTypes.TEXT, allowNull: false, defaultValue: "{}" }, created_at: { type: DataTypes.TEXT, allowNull: false },
   });
-  return Object.freeze({ AdminNotification, AuditLog });
+  const AdminNotificationPreference = define("AdminNotificationPreference", "admin_notification_preferences", {
+    user_id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+    notification_type: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
+    is_enabled: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    muted_until: { type: DataTypes.TEXT, allowNull: true },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  });
+  return Object.freeze({ AdminNotification, AuditLog, AdminNotificationPreference });
 }
