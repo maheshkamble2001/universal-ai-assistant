@@ -352,6 +352,14 @@ export default function AdminNotificationsPanel() {
         <p role="status" className="text-sm text-slate-500">Loading notification center...</p>
       ) : (
         <>
+          {health?.available === false ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4" role="status">
+              <h3 className="text-sm font-semibold text-amber-900">Delivery tracking is not configured</h3>
+              <p className="mt-2 text-sm text-amber-800">{health.message || "No delivery-status source is configured, so delivery metrics are unavailable."}</p>
+              <p className="mt-2 text-xs text-amber-800">Current storage supports in-app notifications and audit history only. Retry controls are disabled until a real delivery queue is identified and connected.</p>
+            </div>
+          ) : (
+            <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               ["Pending", counts.pending],
@@ -513,6 +521,9 @@ export default function AdminNotificationsPanel() {
                 {busy === "recover-exhausted" ? "Recovering..." : `Manually recover selected (${selectedExhaustedIds.length})`}
               </button>
             </div>
+          )}
+
+            </>
           )}
 
           <div className="border-t border-slate-200 pt-5">
