@@ -7,6 +7,7 @@ export const adminNavigation = [
       { id: "human-activity-collections", label: "Task Collections", path: "/admin/human-activity", pageTitle: "Human Activity Management" },
       { id: "human-activity-classification-types", label: "Classification Types", path: "/admin/human-activity/classification-types", pageTitle: "Classification Type Management" },
       { id: "human-activity-classifications", label: "Management Collections", path: "/admin/human-activity/classifications", pageTitle: "Management Collections" },
+      { id: "human-activity-professions", label: "Profession Management", path: "/admin/human-activity/professions", pageTitle: "Profession Management" },
       planned("human-activity-categories", "Categories"),
       planned("human-activity-variations", "Variations"),
       planned("human-activity-schedule", "Schedule & Context"),
