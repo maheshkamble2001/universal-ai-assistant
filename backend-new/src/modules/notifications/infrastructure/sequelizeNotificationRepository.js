@@ -30,8 +30,11 @@ export function createSequelizeNotificationRepository({ AdminNotification, Audit
         AdminNotificationPreference.findAll({ where: { user_id: userId }, raw: true }),
       ]);
       const byType = new Map(saved.map(row => [row.notification_type, row]));
-      return types.map(row => {
-        const type = row.notification_type;
+      const notificationTypes = new Set([
+        ...types.map(row => row.notification_type),
+        ...saved.map(row => row.notification_type),
+      ]);
+      return [...notificationTypes].sort().map(type => {
         const preference = byType.get(type);
         return {
           notificationType: type,
