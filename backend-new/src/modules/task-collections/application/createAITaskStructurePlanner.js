@@ -172,7 +172,7 @@ export function createAITaskStructurePlanner({
 
       const generationOptions = { responseLanguage: "auto", maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main" };
       await reportProgress(22, "Preparing Task Collection prompt");
-      let generated = await mainAIService.generate({ message: prompt, ...generationOptions, onProgress });
+      let generated = await mainAIService.generate({ message: prompt, ...generationOptions, onProgress: (update) => reportProgress(22 + Math.round((Number(update?.progress) || 0) * 0.5), update?.stage || "Generating Task Collections") });
       let parsed;
       try {
         parsed = parseCollections(generated);
@@ -181,7 +181,7 @@ export function createAITaskStructurePlanner({
         await reportProgress(78, "Repairing AI response format");
         generated = await mainAIService.generate({
           ...generationOptions,
-          onProgress,
+          onProgress: (update) => reportProgress(22 + Math.round((Number(update?.progress) || 0) * 0.5), update?.stage || "Repairing Task Collections"),
           message: [
             "Your previous response was not valid JSON. Regenerate the complete collection catalog.",
             "Return exactly one JSON object containing a non-empty collections array. Each item must contain name, description, visibility only.",
