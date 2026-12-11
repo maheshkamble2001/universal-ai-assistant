@@ -219,9 +219,9 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       catch (firstError) {
         if (firstError.code !== "AI_INVALID_CLASSIFICATION_JSON") throw firstError;
         const repairMessage = [
-          "Your previous response was not valid JSON. Repair it and return ONLY valid JSON.",
-          'Required shape: {"types":[{"display_name":"Example","type_key":"example","description":"...","dimension_name":"Work Context","dimension_key":"WORK_CONTEXT","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":false,"supports_relationships":true}]}',
-          "Do not add markdown, comments, or explanation. Return only complete type definitions.",
+          "Your previous response was not valid JSON. Repair it and return ONLY valid JSON containing exactly the four required Classification Types.",
+          'Required shape: {"types":[{"display_name":"Human Identity Classification","type_key":"human_identity_classification","description":"...","dimension_name":"Human Identity","dimension_key":"HUMAN_IDENTITY","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true},{"display_name":"Work Classification","type_key":"work_classification","description":"...","dimension_name":"Work","dimension_key":"WORK","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true},{"display_name":"Purpose & Requirement Classification","type_key":"purpose_requirement_classification","description":"...","dimension_name":"Purpose & Requirement","dimension_key":"PURPOSE_REQUIREMENT","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true},{"display_name":"Execution Classification","type_key":"execution_classification","description":"...","dimension_name":"Execution","dimension_key":"EXECUTION","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true}]}',
+          "Do not add, remove, rename, or reorder the four required types. Do not include Management Records or any other types. Do not add markdown, comments, or explanation.",
           "Previous response to repair:",
           extractAIText(aiResponse).slice(0, 12000),
         ].join("\n\n");
