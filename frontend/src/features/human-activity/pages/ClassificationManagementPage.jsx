@@ -116,9 +116,7 @@ export default function ClassificationManagementPage() {
             <Link to="/admin/human-activity/classification-types" className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted">
               Manage Classification Types
             </Link>
-            <Link to="/admin/human-activity/classification-types/generate" className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted">
-              Generate Classification Type
-            </Link>
+
             <button type="button" onClick={generateManagements} disabled={!selectedType || generating} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
               {generating ? "Generating..." : "✦ Generate Collections"}
             </button>
