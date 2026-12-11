@@ -41,18 +41,21 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
   }
 
   return Object.freeze({
-    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low" } = {}) {
-      if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel });
+    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low", onProgress = null } = {}) {
+      const reportProgress = async (progress, stage) => { if (typeof onProgress === "function") { try { await onProgress({ progress, stage }); } catch { /* progress is best-effort */ } } };
+      if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
 
       const taskPrompt = typeof prompt === "string" ? prompt.trim() : "";
-      if (!taskPrompt) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel });
+      if (!taskPrompt) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
+      await reportProgress(12, "Understanding chat request");
 
       const history = Array.isArray(conversationMessages) ? conversationMessages : [];
       const taskType = classify(taskPrompt, history);
+      await reportProgress(28, "Selecting a suitable AI model");
       const candidates = registry.listModels({ configuredOnly: true }).filter((model) =>
         ["chat-completion", "reasoning", "generation"].includes(model.capability)
         && !RESTRICTED.has(model.status));
-      if (!candidates.length) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel });
+      if (!candidates.length) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
 
       let usageSummary = null;
       try { usageSummary = await telemetry?.getSummary?.({ days: 7 }); } catch { /* ranking continues without telemetry */ }
@@ -83,7 +86,8 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
           failures.push({ providerId: candidate.providerId, modelKey: candidate.key, statusCode: safeStatus(error), code: error?.status === 429 || error?.statusCode === 429 ? "RATE_LIMITED" : String(error?.code || "PROVIDER_FAILED").slice(0, 80) });
         }
       }
-      return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel });
+      await reportProgress(90, "Using Main AI fallback");
+      return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
     },
   });
 }
