@@ -5,12 +5,13 @@ import { createAdminNotificationsRouter } from "../api/createAdminNotificationsR
 
 export function createNotificationRuntime({ models, authenticate } = {}) {
   const supabaseModels = models?.supabase;
-  if (!supabaseModels?.AdminNotification || !supabaseModels?.AuditLog || typeof authenticate !== "function") {
+  if (!supabaseModels?.AdminNotification || !supabaseModels?.AuditLog || !supabaseModels?.AdminNotificationPreference || typeof authenticate !== "function") {
     throw new TypeError("Registered Supabase notification/audit models and authentication middleware are required.");
   }
   const repository = createSequelizeNotificationRepository({
     AdminNotification: supabaseModels.AdminNotification,
     AuditLog: supabaseModels.AuditLog,
+    AdminNotificationPreference: supabaseModels.AdminNotificationPreference,
   });
   const service = createNotificationService({ repository });
   const controller = createAdminNotificationsController({ notificationService: service });
