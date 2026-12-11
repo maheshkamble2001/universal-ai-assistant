@@ -38,6 +38,23 @@ export function createChatDataRouter({ authenticate, chatDataService } = {}) {
     } catch (error) { return respondError(res, error); }
   });
 
+  router.get("/conversations/export", authenticate, async (req, res) => {
+    try {
+      const data = await chatDataService.exportConversations(req.auth.userId);
+      return res.status(200).json({ success: true, message: "Your chat data export is ready.", data });
+    } catch (error) { return respondError(res, error); }
+  });
+
+  router.delete("/conversations", authenticate, async (req, res) => {
+    if (req.body?.confirm !== "DELETE_MY_CHAT_HISTORY") {
+      return res.status(400).json({ success: false, code: "CHAT_DELETE_CONFIRMATION_REQUIRED", message: "Explicit confirmation is required to delete your chat history." });
+    }
+    try {
+      const data = await chatDataService.deleteAllConversations(req.auth.userId);
+      return res.status(200).json({ success: true, message: "Your chat history was deleted.", data });
+    } catch (error) { return respondError(res, error); }
+  });
+
   router.delete("/conversations/:id", authenticate, async (req, res) => {
     try {
       const id = Number(req.params.id);
