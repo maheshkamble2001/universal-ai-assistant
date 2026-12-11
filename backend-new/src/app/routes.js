@@ -261,6 +261,13 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
   if(identityRuntime.adminWorkspacesRouter)api.use("/admin/workspaces",identityRuntime.adminWorkspacesRouter);
  }else{
+  // Keep AI URLs discoverable when auth dependencies are unavailable.
+  // Never expose chat without authentication; return an actionable runtime error instead of 404.
+  api.use("/ai",(_req,res)=>res.status(503).json({
+   success:false,
+   code:"AI_AUTH_RUNTIME_UNAVAILABLE",
+   message:"AI APIs are not available because the authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new."
+  }));
   api.use("/database-migration",(_req,res)=>res.status(503).json({success:false,message:"Database migration API is unavailable because authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new.",code:"MIGRATION_RUNTIME_UNAVAILABLE"}));
  }
  app.use(API_PREFIX,api);
