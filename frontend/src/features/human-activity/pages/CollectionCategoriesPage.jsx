@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
+import LoadingProgress from "../../../components/common/LoadingProgress";
 
 export default function CollectionCategoriesPage() {
   const { collectionId } = useParams();
@@ -130,7 +131,9 @@ export default function CollectionCategoriesPage() {
       </form>
 
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Loading categories...</div>
+        <div className="rounded-2xl border border-border bg-card p-8">
+          <LoadingProgress label="Loading collection categories" estimateSeconds={7} />
+        </div>
       ) : categories.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No categories found in this collection.</div>
       ) : (
