@@ -197,16 +197,21 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
     async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto" } = {}) {
       const actor = requireActor(ownerUserId);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
-      const safeCount = Math.min(20, Math.max(1, Number.parseInt(count, 10) || 8));
-      const selectedDimensions = Array.isArray(dimensions) ? dimensions.map(item => cleanText(item, 120)).filter(Boolean).slice(0, 20) : [];
       const prompt = [
-        "Generate a concise, practical list of reusable classification types for a Human Activity Management system.",
-        "Return ONLY valid JSON in this exact shape: {\"types\":[{\"display_name\":string,\"type_key\":string,\"description\":string,\"dimension_name\":string,\"dimension_key\":string,\"purpose\":string,\"parent_type_key\":string|null,\"value_model\":\"ENTITY\"|\"ENUM\",\"supports_hierarchy\":boolean,\"supports_relationships\":boolean}]}",
-        "Each item must be a complete type definition. Do not output attributes, metrics, schedules, context fields, relationships, or task records as types.",
-        "Use unique lowercase snake_case type_key values and uppercase snake_case dimension_key values. Do not include markdown fences or explanatory text.",
-        `Generate exactly ${safeCount} concise type definitions. Keep each description and purpose under 20 words.`,
-        selectedDimensions.length ? `Prioritize these dimensions: ${selectedDimensions.join(", ")}.` : "Choose appropriate dimensions and cover work identity, capabilities, work nature, work context, outcomes, social interaction, governance and lifecycle where relevant.",
-        instruction ? `Additional direction: ${cleanText(instruction, 1500)}` : "",
+        "You are defining the FOUR top-level Classification Types for a Human Activity Management system.",
+        "Generate exactly these four Classification Types, once each, in the exact order shown:",
+        "1. Human Identity Classification (type_key: human_identity_classification, dimension_name: Human Identity, dimension_key: HUMAN_IDENTITY)",
+        "2. Work Classification (type_key: work_classification, dimension_name: Work, dimension_key: WORK)",
+        "3. Purpose & Requirement Classification (type_key: purpose_requirement_classification, dimension_name: Purpose & Requirement, dimension_key: PURPOSE_REQUIREMENT)",
+        "4. Execution Classification (type_key: execution_classification, dimension_name: Execution, dimension_key: EXECUTION)",
+        "Do not invent, rename, omit, merge, split, or add any other Classification Type. These four are the only top-level types required.",
+        'Return ONLY valid JSON in this exact shape: {"types":[{"display_name":"...","type_key":"...","description":"...","dimension_name":"...","dimension_key":"...","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":false,"supports_relationships":true}]}',
+        "Each item must be a complete definition of its corresponding top-level type. Keep descriptions and purposes clear, meaningful, and specific.",
+        "Use the exact type_key, dimension_name, and dimension_key values specified above. parent_type_key must be null for all four because these are top-level types.",
+        "Do not output Management Records such as Profession, Role, Designation, Skill, Expertise, Category, Responsibility, Department, Business, Industry, Requirement, Goal, Objective, Project, Client, Process, Workflow, Location, Resource, or Tool. Those belong to a later Classification Management stage, not this generation.",
+        "Do not output attributes, metrics, schedules, task context fields, relationships, task records, examples, or additional classification types.",
+        "Do not include markdown fences, comments, or explanatory text outside the JSON object.",
+        instruction ? `Additional direction may refine descriptions only; it must not change the four required types: ${cleanText(instruction, 1500)}` : "",
       ].filter(Boolean).join("\n");
       let aiResponse = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" });
       let generated;
