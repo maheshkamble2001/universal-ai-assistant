@@ -163,3 +163,34 @@ test("reports Classification Type generation stages and tolerates progress callb
   });
   assert.equal(resilientResult.savedCount, 1);
 });
+
+test("reports classification record generation progress", async () => {
+  const repository = repositoryMock();
+  await repository.create({
+    owner_user_id: 1,
+    display_name: "Skill",
+    type_key: "skill",
+    dimension_name: "Capabilities",
+    dimension_key: "CAPABILITIES",
+    status: "ACTIVE",
+  });
+  const mainAIService = {
+    generate: async (args) => {
+      await args.onProgress?.({ progress: 52, stage: "Generating classification records" });
+      return { reply: JSON.stringify({ records: [
+        { name: "JavaScript", code: "JS", description: "A programming language." },
+      ] }) };
+    },
+  };
+  const service = createClassificationTypeRegistryService({ repository, mainAIService });
+  const updates = [];
+  const result = await service.generateValues({
+    ownerUserId: 7,
+    typeKey: "skill",
+    count: 1,
+    onProgress: async (update) => updates.push(update),
+  });
+  assert.equal(result.savedCount, 1);
+  assert.ok(updates.some((update) => update.stage === "Validating classification type"));
+  assert.ok(updates.some((update) => update.stage === "Generating classification records"));
+});
