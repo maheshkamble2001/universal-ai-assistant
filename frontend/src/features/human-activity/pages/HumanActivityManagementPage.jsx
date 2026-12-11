@@ -4,6 +4,7 @@ import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import LoadingProgress from "../../../components/common/LoadingProgress";
+import AIProgressIndicator from "../components/AIProgressIndicator";
 
 export default function HumanActivityManagementPage() {
   const [collections, setCollections] = useState([]);
@@ -15,6 +16,7 @@ export default function HumanActivityManagementPage() {
   const [showAIGenerator, setShowAIGenerator] = useState(false);
   const [aiInstruction, setAiInstruction] = useState("");
   const [generatingAI, setGeneratingAI] = useState(false);
+  const [progressId, setProgressId] = useState(null);
   const [form, setForm] = useState({ name: "", description: "", visibility: "PRIVATE" });
 
   const loadCollections = useCallback(async () => {
@@ -36,12 +38,14 @@ export default function HumanActivityManagementPage() {
     event.preventDefault();
     if (generatingAI) return;
     setGeneratingAI(true);
+    const nextProgressId = globalThis.crypto?.randomUUID?.() || null;
+    setProgressId(nextProgressId);
     setError("");
     setNotice("");
     try {
       const result = await apiRequest("/task-collections/ai-structures/generate", {
         method: "POST",
-        body: { instruction: aiInstruction.trim() || undefined },
+        body: { instruction: aiInstruction.trim() || undefined, progressId: nextProgressId },
       });
       if (!result?.success) throw new Error(result?.message || "Unable to generate the collection.");
 
@@ -64,6 +68,7 @@ export default function HumanActivityManagementPage() {
       setError(requestError.message || "Unable to generate the collection.");
     } finally {
       setGeneratingAI(false);
+      setProgressId(null);
     }
   }
 
@@ -137,7 +142,7 @@ export default function HumanActivityManagementPage() {
               {generatingAI ? "Generating..." : aiInstruction.trim() ? "✦ Generate Collections for Scope" : "✦ Generate All Collections"}
             </button>
           </div>
-          {generatingAI && <div className="rounded-xl border border-border bg-background p-4"><LoadingProgress label="AI is generating Human Activity Collections" estimateSeconds={40} /></div>}
+          <AIProgressIndicator active={generatingAI} progressId={progressId} label="AI is generating Human Activity Collections" />
         </form>
       )}
 
