@@ -2,7 +2,7 @@ import { Router } from "express";
 
 function requireMasterAdmin(req, res, next) {
   if (req.auth?.isMasterAdmin !== true || Number(req.auth?.roleId) !== 1) {
-    return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only the Master Admin can generate or activate shared management definitions." });
+    return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only the Master Admin can generate or change shared management collection status." });
   }
   return next();
 }
@@ -36,7 +36,7 @@ export function createClassificationManagementRouter({ authenticate, service, lo
       const data = await service.setStatus({ ownerUserId: req.auth?.userId, managementKey: req.params.managementKey, status: req.body?.status });
       return res.status(200).json({ success: true, data });
     } catch (error) {
-      return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_MANAGEMENT_STATUS_FAILED", message: error.statusCode ? error.message : "Unable to update management status." });
+      return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_MANAGEMENT_STATUS_FAILED", message: error.statusCode ? error.message : "Unable to update management collection status." });
     }
   });
   return router;
