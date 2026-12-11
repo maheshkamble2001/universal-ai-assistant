@@ -84,7 +84,7 @@ function parseGeneratedTypes(response) {
   return types;
 }
 
-export function createClassificationTypeRegistryService({ repository, mainAIService, legacyService = null } = {}) {
+export function createClassificationTypeRegistryService({ repository, mainAIService, legacyService = null, managementRepository = null } = {}) {
   if (!repository) throw new TypeError("Classification type registry repository is required.");
   return Object.freeze({
     async list({ ownerUserId, page = 1, limit = 50, search = "", status = "ALL", dimension } = {}) {
@@ -165,13 +165,18 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const actor = requireActor(ownerUserId);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
       const key = normalizeKey(typeKey);
-      const type = await repository.findByKey(key);
-      if (!type || type.status !== "ACTIVE") fail("Activate this classification type before generating its data.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
+      const legacy = LEGACY_TYPE_KEYS.has(key);
+      const type = legacy
+        ? await managementRepository?.findByKey(key)
+        : await repository.findByKey(key);
+      if (!type || type.status !== "ACTIVE") {
+        fail(legacy ? "Activate this Management Collection before generating its records." : "Activate this classification type before generating its data.", legacy ? "CLASSIFICATION_MANAGEMENT_NOT_ACTIVE" : "CLASSIFICATION_TYPE_NOT_FOUND", 404);
+      }
       const safeCount = Math.min(50, Math.max(1, Number.parseInt(count, 10) || 15));
       const prompt = [
-        "Generate useful, realistic records for the selected Human Activity Management classification type.",
-        `Classification type: ${type.display_name} ( ${key} ).`,
-        `Purpose: ${cleanText(type.purpose || type.description || "Classify reusable values under this type.", 500)}`,
+        "Generate useful, realistic records for the selected Human Activity Management collection.",
+        `Management collection: ${type.display_name || key} ( ${key} ).`,
+        `Purpose: ${cleanText(type.purpose || type.definition || type.description || "Classify reusable values under this management collection.", 500)}`,
         "Return ONLY valid JSON in this exact shape: {\"records\":[{\"name\":\"...\",\"code\":\"optional short code\",\"description\":\"...\"}]}",
         `Generate exactly ${safeCount} distinct, non-duplicate records.`,
         "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
@@ -189,7 +194,6 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       }
       if (!Array.isArray(records) || !records.length || records.length > 100) fail("Main AI response could not be read as a record list. No records were saved.", "AI_INVALID_CLASSIFICATION_RECORDS", 502);
       await reportProgress(90, "Checking duplicates and saving records");
-      const legacy = LEGACY_TYPE_KEYS.has(key);
       if (legacy && (!legacyService || typeof legacyService.createGenerated !== "function")) fail("Legacy classification data generation is not configured.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
       const existing = legacy
         ? await legacyService.list({ type: key, ownerUserId: actor, page: 1, limit: 100, search: "", status: "ALL" })
