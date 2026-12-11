@@ -102,6 +102,7 @@ export function createMainAIService({
 
   return Object.freeze({
     async getStatus() {
+      await reportProgress(48, "Preparing AI provider");
       const config = resolveMainAIConfig({ env });
       let configured = config.configured;
       let credentialSource = config.credentialSource;
@@ -131,7 +132,13 @@ export function createMainAIService({
       maxOutputTokens = MAX_OUTPUT_TOKENS,
       thinkingLevel = "medium",
       mode = "main",
+      onProgress = null,
     } = {}) {
+      const reportProgress = async (progress, stage) => {
+        if (typeof onProgress !== "function") return;
+        try { await onProgress({ progress, stage }); } catch { /* progress telemetry must not interrupt AI generation */ }
+      };
+      await reportProgress(8, "Validating request");
       if (typeof message !== "string" || !message.trim()) {
         throw createMainAIError("message is required.", "AI_MESSAGE_REQUIRED", 400);
       }
@@ -147,6 +154,7 @@ export function createMainAIService({
       let taskPrompt = prompt;
       let promptOptimization = null;
       if (promptOptimizerService) {
+        await reportProgress(18, "Optimizing prompt");
         const optimized = await promptOptimizerService.optimize({
           task: prompt,
           language: responseLanguage,
@@ -166,6 +174,7 @@ export function createMainAIService({
         };
       }
 
+      await reportProgress(32, "Preparing conversation context");
       const language = Object.hasOwn(LANGUAGE_INSTRUCTIONS, responseLanguage) ? responseLanguage : "auto";
       const history = normalizeConversation(conversationMessages);
       const messages = [
@@ -176,12 +185,15 @@ export function createMainAIService({
 
       if (orchestrator) {
         try {
+          await reportProgress(48, "Selecting AI provider");
+          await reportProgress(62, "Generating AI response");
           const routed = await orchestrator.execute({
             mode,
             messages,
             maxOutputTokens,
             thinkingLevel: safeThinkingLevel,
           });
+          await reportProgress(94, "Processing AI response");
           return Object.freeze({ ...routed, promptOptimization });
         } catch (error) {
           if (error?.statusCode && error?.code) throw error;
@@ -236,7 +248,9 @@ export function createMainAIService({
             effort: safeThinkingLevel,
             signal: controller.signal,
           });
+        await reportProgress(62, "Generating AI response");
         const rawResponse = await Promise.race([invoke, timeout]);
+        await reportProgress(94, "Processing AI response");
         const response = generateInteraction
           ? {
             text: typeof rawResponse?.text === "string" ? rawResponse.text.trim() : "",
