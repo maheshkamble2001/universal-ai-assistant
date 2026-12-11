@@ -33,6 +33,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const progressId = String(req.body?.progressId || "");
       const canReportProgress = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
       try {
+        const selectedProfile = chatDataService && req.body?.profileId
+          ? await chatDataService.getProfile(req.auth?.userId, req.body.profileId)
+          : null;
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         const data = chatAIUtilityService
           ? (await chatAIUtilityService.execute({
@@ -42,6 +45,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             conversationMessages: req.body?.conversationMessages ?? [],
             responseLanguage: req.body?.responseLanguage ?? "auto",
             onProgress: canReportProgress ? (update) => progressService.update(progressId, { ...update, ownerUserId: req.auth?.userId }) : undefined,
+            profileInstructions: selectedProfile?.system_instructions || "",
+            preferredProviderId: selectedProfile?.provider_slug || null,
+            preferredModelKey: selectedProfile?.model || null,
           })).result
           : await mainAIService.generate({
           message: req.body?.message,
