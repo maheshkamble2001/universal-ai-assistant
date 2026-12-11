@@ -41,6 +41,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             input: req.body?.message,
             conversationMessages: req.body?.conversationMessages ?? [],
             responseLanguage: req.body?.responseLanguage ?? "auto",
+            onProgress: canReportProgress ? (update) => progressService.update(progressId, { ...update, ownerUserId: req.auth?.userId }) : undefined,
           })).result
           : await mainAIService.generate({
           message: req.body?.message,
