@@ -348,7 +348,13 @@ export default function ChatPage() {
       let activeConversationId = conversationId;
 
       if (token && !activeConversationId) {
-        activeConversationId = await createConversation(token, selectedProfileId);
+        try {
+          activeConversationId = await createConversation(token, selectedProfileId);
+        } catch (historyError) {
+          // Chat generation remains available even when conversation persistence is not mounted.
+          console.warn("Chat history is unavailable; continuing without persistence:", historyError);
+          activeConversationId = null;
+        }
       }
 
       const progressId = globalThis.crypto?.randomUUID?.();
@@ -377,6 +383,10 @@ export default function ChatPage() {
           conversationId: token && activeConversationId ? activeConversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
+          conversationMessages: messages
+            .filter((item) => (item.role === "user" || item.role === "assistant") && item.content !== initialMessage.content)
+            .slice(-20)
+            .map(({ role, content }) => ({ role, content })),
           progressId,
         },
       });
