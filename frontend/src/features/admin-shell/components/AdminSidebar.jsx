@@ -88,7 +88,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
     <aside
       data-density={settings.density}
       data-sidebar-position={isRight ? "right" : "left"}
-      className={`admin-sidebar fixed inset-y-0 z-50 flex w-64 flex-col bg-card/95 backdrop-blur-xl transition-transform duration-300 md:translate-x-0 ${
+      className={`admin-sidebar fixed inset-y-0 z-50 flex w-64 flex-col border-border bg-card transition-transform duration-300 md:translate-x-0 ${
         isRight
           ? "right-0 border-l border-border/60 shadow-[-8px_0_24px_-12px_rgba(0,0,0,0.18)]"
           : "left-0 border-r border-border/60 shadow-[8px_0_24px_-12px_rgba(0,0,0,0.18)]"
@@ -141,15 +141,15 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
       `}</style>
 
       {/* ===== Brand Header ===== */}
-      <div className="admin-sidebar-header relative flex items-center gap-3 overflow-hidden border-b border-border/60 px-4 py-4">
+      <div className="admin-sidebar-header relative flex items-center gap-3 overflow-hidden border-b border-border px-4 py-4">
         {/* decorative glow — pointer-events-none + inset-0 + -z-10 so it never shifts layout */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-accent/10 via-transparent to-transparent"
+          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-emerald-700/10 via-transparent to-transparent"
         />
 
         {/* Logo mark — fixed square, no flex-shrink, centered content */}
-        <div className="admin-brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent/60 shadow-md shadow-accent/20 ring-1 ring-white/10">
+        <div className="admin-brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-800 shadow-sm ring-1 ring-emerald-700/20">
           <svg
             viewBox="0 0 48 48"
             className="h-6 w-6 text-accent-foreground"
@@ -194,9 +194,9 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
       </div>
 
       {/* ===== Section Label ===== */}
-      <div className="flex items-center gap-3 px-4 pb-2 pt-6">
+      <div className="flex items-center gap-3 px-4 pb-2 pt-5">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/70">
-          {t("platform-management")}
+          Workspace
         </p>
         <div className="h-px flex-1 bg-gradient-to-r from-border to-transparent" />
       </div>
@@ -204,21 +204,21 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
       {/* ===== Navigation ===== */}
       <nav
         aria-label="Admin navigation"
-        className="admin-sidebar-scroll flex-1 space-y-0.5 overflow-y-auto px-3 pb-4"
+        className="admin-sidebar-scroll flex-1 space-y-1 overflow-y-auto px-3 pb-4"
       >
         <NavLink
           to="/chat"
           onClick={onClose}
           className={({ isActive }) =>
-            `admin-nav-link group relative mb-2 flex items-center gap-3 rounded-xl border border-primary/20 px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${
+            `admin-nav-link group relative mb-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
               isActive
-                ? "is-active bg-primary/15 text-primary shadow-sm"
-                : "bg-primary/5 text-foreground hover:bg-primary/10"
+                ? "is-active bg-emerald-800 text-white shadow-sm"
+                : "text-foreground hover:bg-emerald-700/10 hover:text-emerald-800 dark:hover:text-emerald-300"
             }`}
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg" aria-hidden="true">✦</span>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-700/10 text-lg" aria-hidden="true">✦</span>
           <span className="flex-1 truncate">AI Chat</span>
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">Open</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">Open</span>
         </NavLink>
         {visibleNavigation.map((section) => {
           const expanded = expandedSections.includes(section.id);
@@ -234,8 +234,8 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                 className={({ isActive }) =>
                   `admin-nav-link group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
                     isActive
-                      ? "is-active bg-accent/90 text-accent-foreground shadow-sm shadow-accent/20"
-                      : "text-muted-foreground hover:translate-x-0.5 hover:bg-background hover:text-foreground"
+                      ? "is-active bg-emerald-800 text-white shadow-sm"
+                      : "text-muted-foreground hover:bg-emerald-700/10 hover:text-emerald-800 dark:hover:text-emerald-300"
                   }`
                 }
               >
@@ -262,7 +262,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                 onClick={() => toggleSection(section.id)}
                 className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-all duration-200 ${
                   sectionIsActive
-                    ? "bg-accent/10 text-accent-foreground"
+                    ? "bg-emerald-700/10 text-emerald-800 dark:text-emerald-300"
                     : "text-foreground hover:bg-background"
                 }`}
               >
@@ -306,7 +306,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                           className={({ isActive }) =>
                             `group/sub relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-all duration-150 ${
                               isActive
-                                ? "bg-accent/15 font-semibold text-accent-foreground"
+                                ? "bg-emerald-700/10 font-semibold text-emerald-800 dark:text-emerald-300"
                                 : "text-muted-foreground hover:translate-x-0.5 hover:bg-background hover:text-foreground"
                             }`
                           }
@@ -400,7 +400,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
       </nav>
 
       {/* ===== Footer ===== */}
-      <div className="border-t border-border/60 p-4">
+      <div className="border-t border-border p-4">
         <div className="mb-3 rounded-xl border border-border/60 bg-gradient-to-br from-background to-background/40 p-3 shadow-sm">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm">
