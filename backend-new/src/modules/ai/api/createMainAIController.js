@@ -1,4 +1,4 @@
-export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null } = {}) {
+export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
     throw new TypeError("Main AI service is required.");
   }
@@ -52,6 +52,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           mode: req.body?.mode ?? "main",
           onProgress: canReportProgress ? (update) => progressService.update(progressId, update) : undefined,
         });
+        if (chatDataService && req.auth?.userId && req.body?.conversationId) {
+          await chatDataService.appendTurn({
+            userId: req.auth.userId,
+            conversationId: req.body.conversationId,
+            profileId: req.body?.profileId ?? null,
+            userMessage: req.body?.message,
+            assistant: data,
+          });
+        }
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
