@@ -113,6 +113,9 @@ export default function ClassificationManagementPage() {
         description="Manage human-related collections under each Classification Type."
         actions={
           <div className="flex flex-wrap gap-2">
+            <Link to="/admin/human-activity/classification-types" className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted">
+              Manage Classification Types
+            </Link>
             <Link to="/admin/human-activity/classification-types/generate" className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted">
               Generate Classification Type
             </Link>
