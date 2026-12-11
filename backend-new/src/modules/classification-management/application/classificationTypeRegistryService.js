@@ -159,7 +159,9 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (!row || row.visibility_scope === "SYSTEM") fail("Only your personal records can be archived.", "CLASSIFICATION_NOT_ARCHIVABLE", 404);
       return repository.updateValue({ row, values: { status: "ARCHIVED", updated_by: actor } });
     },
-    async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto" } = {}) {
+    async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto", onProgress = null } = {}) {
+      const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
+      await reportProgress(8, "Validating classification type");
       const actor = requireActor(ownerUserId);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
       const key = normalizeKey(typeKey);
@@ -175,15 +177,18 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
         instruction ? `Additional direction: ${cleanText(instruction, 1200)}` : "",
       ].filter(Boolean).join("\n");
-      let response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main" });
+      await reportProgress(18, "Preparing classification records prompt");
+      let response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main", onProgress });
       let parsed = extractJSONCandidate(extractAIText(response));
       let records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
       if (!Array.isArray(records) || !records.length) {
-        response = await mainAIService.generate({ message: `Repair this into ONLY valid JSON with shape {"records":[{"name":"...","code":"...","description":"..."}]}. Return no markdown or explanation.\\n\\n${extractAIText(response).slice(0, 10000)}`, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main" });
+        await reportProgress(78, "Repairing AI response format");
+        response = await mainAIService.generate({ message: `Repair this into ONLY valid JSON with shape {"records":[{"name":"...","code":"...","description":"..."}]}. Return no markdown or explanation.\\n\\n${extractAIText(response).slice(0, 10000)}`, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main", onProgress });
         parsed = extractJSONCandidate(extractAIText(response));
         records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
       }
       if (!Array.isArray(records) || !records.length || records.length > 100) fail("Main AI response could not be read as a record list. No records were saved.", "AI_INVALID_CLASSIFICATION_RECORDS", 502);
+      await reportProgress(90, "Checking duplicates and saving records");
       const legacy = LEGACY_TYPE_KEYS.has(key);
       if (legacy && (!legacyService || typeof legacyService.createGenerated !== "function")) fail("Legacy classification data generation is not configured.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
       const existing = legacy
@@ -200,9 +205,12 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           : await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "AI", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
         known.add(input.name.toLowerCase()); saved.push(row);
       }
+      await reportProgress(97, "Finalizing classification records");
       return { typeKey: key, generatedCount: records.length, savedCount: saved.length, skippedCount: skipped.length, records: saved, skipped };
     },
-    async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto" } = {}) {
+    async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto", onProgress = null } = {}) {
+      const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
+      await reportProgress(5, "Preparing Classification Types generation");
       const actor = requireActor(ownerUserId);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
       const safeCount = Math.min(40, Math.max(REQUIRED_TOP_LEVEL_TYPES.length, Number.parseInt(count, 10) || 12));
@@ -226,7 +234,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         selectedDimensions.length ? `Prioritize these requested dimensions where relevant, but do not create duplicates: ${selectedDimensions.join(", ")}.` : "",
         instruction ? `Additional design direction: ${cleanText(instruction, 1500)}` : "",
       ].filter(Boolean).join("\n");
-      let aiResponse = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" });
+      await reportProgress(15, "Preparing taxonomy design prompt");
+      let aiResponse = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main", onProgress });
       let generated;
       try { generated = parseGeneratedTypes(aiResponse); }
       catch (firstError) {
@@ -242,9 +251,11 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           "Previous response to repair:",
           extractAIText(aiResponse).slice(0, 12000),
         ].join("\n\n");
-        aiResponse = await mainAIService.generate({ message: repairMessage, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main" });
+        await reportProgress(78, "Repairing Classification Types response");
+        aiResponse = await mainAIService.generate({ message: repairMessage, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main", onProgress });
         generated = parseGeneratedTypes(aiResponse);
       }
+      await reportProgress(90, "Validating and saving Classification Types");
       const saved = [];
       const skipped = [];
       for (const candidate of generated) {
@@ -257,6 +268,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           skipped.push({ type_key: normalizeKey(candidate?.type_key || candidate?.display_name), reason: error.code || "INVALID_GENERATED_TYPE" });
         }
       }
+      await reportProgress(97, "Finalizing Classification Types");
       return { generatedCount: generated.length, savedCount: saved.length, skippedCount: skipped.length, types: saved, skipped };
     },
   });
