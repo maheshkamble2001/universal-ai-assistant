@@ -113,3 +113,18 @@ test("preserves dynamic routing metadata returned by a Chat-only executor", asyn
   assert.equal(result.result.routing.mode, "chat-dynamic");
   assert.equal(result.result.routing.selectedProvider, "example");
 });
+
+
+test("forwards chat generation progress callbacks to the task executor", async () => {
+  const executor = createExecutor();
+  const service = createAIUtilityService({ taskExecutor: executor });
+  const onProgress = async () => {};
+  await service.execute({
+    scope: AI_UTILITY_SCOPES.CHAT,
+    utilityKey: "intent-understanding",
+    actor: { userId: 2, roleId: 2 },
+    input: "Help me",
+    onProgress,
+  });
+  assert.equal(executor.calls[0].onProgress, onProgress);
+});
