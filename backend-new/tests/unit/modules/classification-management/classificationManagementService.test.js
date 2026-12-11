@@ -6,17 +6,8 @@ import { createClassificationManagementService } from "../../../../src/modules/c
 function makeDefinition(item) {
   return {
     type_key: item.type_key,
-    management_key: item.management_key,
-    display_name: item.display_name,
-    definition: `${item.display_name} defines the domain, boundaries and governed records used to organize human work in a consistent and reusable way.`,
-    purpose: `Provide a consistent way to manage ${item.display_name.toLowerCase()} across human tasks.`,
-    human_activity_relevance: `${item.display_name} directly supports the people, capabilities and activities involved in completing human tasks.`,
-    scope: { in_scope: ["Core human activity concepts", "Reusable human-related records"], out_of_scope: ["Unrelated technical infrastructure"] },
-    attributes: [{ key: "name", required: true }, { key: "description", required: true }, { key: "status", required: true }],
-    relationships: [{ target: "related_management", type: "contextual" }],
-    generation_rules: { count: 10, require_unique_names: true, generate_descriptions: true },
-    validation_rules: { required_fields: ["name", "description"], reject_duplicates: true },
-    ai_instructions: `Generate valid and reusable human-related records for ${item.display_name}. Follow the scope, include required attributes, preserve relationships, reject duplicates, and return structured JSON only.`,
+    management_name: item.display_name,
+    management_description: `${item.display_name} organizes a clearly defined human-related domain and explains the people, capabilities or activities covered by this Management Collection.`,
   };
 }
 
@@ -69,23 +60,16 @@ test("generates human-related management collections for an additional registere
   const type = { type_key: "time_scheduling", display_name: "Time & Scheduling Classification", description: "Human time context", purpose: "Organize when people perform activities", status: "ACTIVE" };
   const item = {
     type_key: type.type_key,
-    management_key: "time_scheduling_shift_pattern",
-    display_name: "Shift Pattern Management",
-    definition: "Defines recurring patterns that describe when people are expected or available to perform human activities across different contexts.",
-    purpose: "Organize human availability and recurring work periods.",
-    human_activity_relevance: "This collection represents when people are available and how human activities are arranged over time.",
-    scope: { in_scope: ["Human availability", "Recurring work periods"], out_of_scope: ["Machine execution schedules"] },
-    attributes: [{ key: "name" }, { key: "start_time" }, { key: "end_time" }],
-    relationships: [{ target_management_key: "human_identity_profession", relationship: "availability_for" }],
-    generation_rules: { require_unique_names: true },
-    validation_rules: { reject_overlaps: true },
-    ai_instructions: "Generate human-centered shift patterns with clear time boundaries, applicable contexts, and duplicate checks. Do not generate machine-only schedules or actual task logs.",
+    management_name: "Shift Pattern Management",
+    management_description: "Organizes recurring time patterns that describe when people are available or expected to perform human activities across different work and life contexts.",
   };
   const service = serviceFor(repository, [item], [type]);
   const result = await service.generate({ ownerUserId: 1, typeKey: type.type_key });
   assert.equal(result.savedCount, 1);
   assert.equal(repository.rows[0].type_key, type.type_key);
   assert.equal(repository.rows[0].status, "DRAFT");
+  assert.equal(repository.rows[0].display_name, "Shift Pattern Management");
+  assert.match(repository.rows[0].definition, /recurring time patterns/);
 });
 
 test("malformed or incomplete AI output saves no management definitions", async () => {
