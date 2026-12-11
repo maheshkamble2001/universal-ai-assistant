@@ -3,6 +3,7 @@ import { secureApiRequest } from "../../../lib/secureTransport.js";
 import useTheme from "../../../hooks/useTheme";
 import { Link, useLocation } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
+import LoadingProgress from "../../../components/common/LoadingProgress";
 
 export default function ChatPage() {
   const { settings } = useTheme();
@@ -659,8 +660,8 @@ export default function ChatPage() {
                   AI
                 </div>
 
-                <div className="chat-thinking rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 text-sm text-gray-400">
-                  AI is thinking...
+                <div className="chat-thinking w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3">
+                  <LoadingProgress label="AI is preparing your response" estimateSeconds={15} tone="dark" />
                 </div>
               </div>
             )}
