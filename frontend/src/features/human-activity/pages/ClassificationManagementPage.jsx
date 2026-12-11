@@ -8,7 +8,8 @@ const STATUS_OPTIONS = ["ALL", "DRAFT", "ACTIVE", "ARCHIVED"];
 
 export default function ClassificationManagementPage() {
   const [types, setTypes] = useState([]);
-  const [typeKey, setTypeKey] = useState("");
+  const [typeKey, setTypeKey] = useState("ALL");
+  const [searchText, setSearchText] = useState("");
   const [status, setStatus] = useState("ALL");
   const [managements, setManagements] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -26,30 +27,25 @@ export default function ClassificationManagementPage() {
     const rows = Array.isArray(result.data) ? result.data : [];
     setTypes(rows);
     const active = rows.filter((item) => String(item.status || "").toUpperCase() === "ACTIVE");
-    setTypeKey((current) => active.some((item) => item.type_key === current) ? current : (active[0]?.type_key || ""));
+    setTypeKey((current) => current === "ALL" || active.some((item) => item.type_key === current) ? current : "ALL");
   }, []);
 
   const loadManagements = useCallback(async () => {
-    if (!typeKey) {
-      setManagements([]);
-      return;
-    }
+    if (types.length === 0) { setManagements([]); return; }
     setLoading(true);
     setError("");
     try {
-      const query = new URLSearchParams({ typeKey, status });
-      const result = await apiRequest(`/classifications/managements?${query.toString()}`);
-      if (!result?.success || !Array.isArray(result.data)) {
-        throw new Error(result?.message || "Unable to load Management Collections.");
-      }
-      setManagements(result.data);
-    } catch (err) {
-      setManagements([]);
-      setError(err.message || "Unable to load Management Collections.");
-    } finally {
-      setLoading(false);
-    }
-  }, [typeKey, status]);
+      const targetTypes = typeKey === "ALL" ? types : types.filter((item) => item.type_key === typeKey);
+      const responses = await Promise.all(targetTypes.map(async (type) => {
+        const query = new URLSearchParams({ typeKey: type.type_key, status: "ALL" });
+        const result = await apiRequest(`/classifications/managements?${query.toString()}`);
+        if (!result?.success || !Array.isArray(result.data)) throw new Error(result?.message || `Unable to load collections for ${type.display_name}.`);
+        return result.data.map((item) => ({ ...item, classification_type_name: item.classification_type_name || type.display_name, classification_type_key: item.classification_type_key || type.type_key }));
+      }));
+      setManagements(responses.flat());
+    } catch (err) { setManagements([]); setError(err.message || "Unable to load Management Collections."); }
+    finally { setLoading(false); }
+  }, [types, typeKey]);
 
   useEffect(() => {
     loadTypes().catch((err) => setError(err.message || "Unable to load Classification Types."));
@@ -106,6 +102,12 @@ export default function ClassificationManagementPage() {
     return value === "ARCHIVED" ? "INACTIVE" : value;
   }
 
+  const visibleManagements = managements.filter((item) => {
+    const matchesStatus = status === "ALL" || String(item.status || "").toUpperCase() === status;
+    const haystack = [item.display_name, item.management_key, item.definition, item.classification_type_name].filter(Boolean).join(" ").toLowerCase();
+    return matchesStatus && haystack.includes(searchText.trim().toLowerCase());
+  });
+
   return (
     <AdminPageContainer>
       <PageHeader
@@ -131,13 +133,17 @@ export default function ClassificationManagementPage() {
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}<button type="button" onClick={() => setError("")} className="ml-3 underline">Dismiss</button></div>}
 
       <section className="rounded-xl border border-border bg-card p-4">
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px] md:items-end">
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_220px] md:items-end">
           <label className="block space-y-1.5 text-sm font-medium text-foreground">
             Classification Type
             <select value={typeKey} onChange={(event) => setTypeKey(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5">
-              <option value="">Select Classification Type</option>
+              <option value="ALL">All Classification Types</option>
               {activeTypes.map((item) => <option key={item.id} value={item.type_key}>{item.display_name}</option>)}
             </select>
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">
+            Search Management
+            <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search name, key, description..." className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
           </label>
           <label className="block space-y-1.5 text-sm font-medium text-foreground">
             Status
@@ -151,10 +157,10 @@ export default function ClassificationManagementPage() {
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-base font-semibold text-foreground">{selectedType?.display_name || "Management Collections"}</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">Name, description, status and available actions.</p>
+            <h2 className="text-base font-semibold text-foreground">{selectedType?.display_name || "All Management Collections"}</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">Complete directory of created Management Collections, grouped by Classification Type.</p>
           </div>
-          <span className="text-xs text-muted-foreground">{managements.length} collection{managements.length === 1 ? "" : "s"}</span>
+          <span className="text-xs text-muted-foreground">{visibleManagements.length} of {managements.length} collections</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -162,22 +168,26 @@ export default function ClassificationManagementPage() {
             <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-semibold">Management Collection</th>
+                <th className="px-4 py-3 font-semibold">Classification Type</th>
                 <th className="px-4 py-3 font-semibold">Description</th>
+                <th className="px-4 py-3 font-semibold">Creation</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {loading ? <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">Loading Management Collections...</td></tr>
-                : managements.length === 0 ? <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">{typeKey ? "No Management Collections found for this Classification Type." : "Select a Classification Type to view its collections."}</td></tr>
-                : managements.map((item) => {
+              {loading ? <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Loading Management Collections...</td></tr>
+                : visibleManagements.length === 0 ? <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">{managements.length ? "No collections match the selected filters." : "No Management Collections have been created yet."}</td></tr>
+                : visibleManagements.map((item) => {
                   const busy = actionKey === item.management_key;
                   return <tr key={item.management_key} className="hover:bg-muted/30">
                     <td className="px-4 py-3 align-top">
                       <p className="font-semibold text-foreground">{item.display_name}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{item.management_key}</p>
                     </td>
+                    <td className="px-4 py-3 align-top">{item.classification_type_name || "—"}</td>
                     <td className="max-w-xl px-4 py-3 align-top text-muted-foreground">{item.definition || "—"}</td>
+                    <td className="px-4 py-3 align-top"><span className="inline-flex rounded-full border border-emerald-600/30 bg-emerald-600/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">Created</span></td>
                     <td className="px-4 py-3 align-top">
                       <span className="inline-flex rounded-full border border-border px-2.5 py-1 text-xs font-medium text-foreground">{statusLabel(item.status)}</span>
                     </td>
