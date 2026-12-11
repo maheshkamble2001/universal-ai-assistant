@@ -3,6 +3,7 @@ import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import LoadingProgress from "../../../components/common/LoadingProgress";
+import AIProgressIndicator from "../components/AIProgressIndicator";
 
 const EMPTY_FORM = { name: "", code: "", description: "" };
 
@@ -18,6 +19,11 @@ export default function ProfessionManagementPage() {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showAIForm, setShowAIForm] = useState(false);
+  const [aiInstruction, setAIInstruction] = useState("");
+  const [aiCount, setAICount] = useState(15);
+  const [aiBusy, setAIBusy] = useState(false);
+  const [aiProgressId, setAIProgressId] = useState("");
 
   const loadProfessions = useCallback(async () => {
     setLoading(true);
@@ -79,6 +85,39 @@ export default function ProfessionManagementPage() {
     }
   }
 
+
+  async function generateProfessions(event) {
+    event.preventDefault();
+    if (aiBusy) return;
+    const progressId = globalThis.crypto?.randomUUID?.() || "";
+    setAIProgressId(progressId);
+    setAIBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await apiRequest("/classifications/types/professions/records/generate", {
+        method: "POST",
+        body: {
+          instruction: aiInstruction.trim(),
+          count: Math.min(50, Math.max(1, Number(aiCount) || 15)),
+          responseLanguage: "auto",
+          ...(progressId ? { progressId } : {}),
+        },
+      });
+      if (!result?.success || !result.data) throw new Error(result?.message || "AI profession generation failed.");
+      const { savedCount = 0, skippedCount = 0, generatedCount = 0 } = result.data;
+      setNotice(`AI reviewed ${generatedCount} suggestions: ${savedCount} saved and ${skippedCount} skipped (including duplicates or invalid entries).`);
+      setAIInstruction("");
+      setShowAIForm(false);
+      await loadProfessions();
+    } catch (err) {
+      setError(err.message || "AI profession generation failed.");
+    } finally {
+      setAIBusy(false);
+      setAIProgressId("");
+    }
+  }
+
   async function archiveProfession(item) {
     if (busyId !== null) return;
     setBusyId(item.id);
@@ -128,6 +167,32 @@ export default function ProfessionManagementPage() {
 
       {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+
+      <section className="rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-foreground">AI Profession Assistant</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Generate profession suggestions, validate them, and skip existing duplicates automatically.</p>
+          </div>
+          <button type="button" onClick={() => setShowAIForm((value) => !value)} disabled={aiBusy} className="rounded-lg border border-border px-3 py-2 text-sm font-medium disabled:opacity-50">
+            {showAIForm ? "Close AI Generator" : "Generate with AI"}
+          </button>
+        </div>
+        {showAIForm && <form onSubmit={generateProfessions} className="mt-4 grid gap-3 md:grid-cols-[1fr_140px_auto]">
+          <label className="space-y-1.5 text-sm font-medium">
+            Instructions (optional)
+            <input value={aiInstruction} onChange={(event) => setAIInstruction(event.target.value)} maxLength={1200} placeholder="e.g. Include healthcare, technology and skilled trades..." className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">
+            Number of suggestions
+            <input type="number" min="1" max="50" value={aiCount} onChange={(event) => setAICount(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <div className="flex items-end">
+            <button type="submit" disabled={aiBusy} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{aiBusy ? "Generating..." : "Start Generation"}</button>
+          </div>
+        </form>}
+        <AIProgressIndicator progressId={aiProgressId} active={aiBusy} label="Generating and validating profession suggestions" />
+      </section>
 
       {showForm && (
         <section className="rounded-xl border border-border bg-card p-4">
