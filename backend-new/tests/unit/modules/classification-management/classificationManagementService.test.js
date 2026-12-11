@@ -102,3 +102,43 @@ test("existing fixed collections are excluded from AI generation and are not dup
   assert.equal(repository.rows.filter((row) => row.management_key === "profession").length, 1);
   assert.equal(repository.rows.length, 20);
 });
+
+
+test("management creation summary reports required, created and status counts by type", async () => {
+  const repository = repositoryMock();
+  repository.rows.push(
+    { management_key: "profession", type_key: "human_identity", status: "ACTIVE" },
+    { management_key: "role", type_key: "human_identity", status: "DRAFT" },
+    { management_key: "designation", type_key: "human_identity", status: "ARCHIVED" },
+    { management_key: "custom_item", type_key: "time_scheduling", status: "DRAFT" },
+  );
+  const customType = {
+    type_key: "time_scheduling",
+    display_name: "Time & Scheduling Classification",
+    description: "Human time context",
+    purpose: "Organize when people perform activities",
+    status: "ACTIVE",
+  };
+  const service = serviceFor(repository, [], [
+    ...["human_identity", "work", "purpose_requirement", "execution"].map((key) => ({
+      type_key: key, display_name: key, description: "Human activity domain", purpose: "Organize human activity management", status: "ACTIVE",
+    })),
+    customType,
+  ]);
+  const result = await service.getSummary({ ownerUserId: 1 });
+  const identity = result.by_type.find((item) => item.type_key === "human_identity");
+  const custom = result.by_type.find((item) => item.type_key === "time_scheduling");
+  assert.deepEqual({
+    target: identity.target_count,
+    created: identity.created_count,
+    remaining: identity.remaining_count,
+    draft: identity.draft_count,
+    active: identity.active_count,
+    inactive: identity.inactive_count,
+  }, { target: 5, created: 3, remaining: 2, draft: 1, active: 1, inactive: 1 });
+  assert.equal(custom.target_count, null);
+  assert.equal(custom.remaining_count, null);
+  assert.equal(custom.created_count, 1);
+  assert.equal(result.totals.management_collections, 4);
+  assert.equal(result.totals.inactive, 1);
+});
