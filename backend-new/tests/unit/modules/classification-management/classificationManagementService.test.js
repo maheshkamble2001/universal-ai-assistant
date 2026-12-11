@@ -92,10 +92,13 @@ test("duplicate management keys are rejected before any database write", async (
   assert.equal(repository.rows.length, 0);
 });
 
-test("existing management definitions prevent duplicate overwrite", async () => {
+test("existing fixed collections are excluded from AI generation and are not duplicated", async () => {
   const repository = repositoryMock();
   repository.rows.push({ management_key: "profession", type_key: "human_identity" });
-  const service = serviceFor(repository, CLASSIFICATION_MANAGEMENT_CATALOG.map(makeDefinition));
-  await assert.rejects(() => service.generate({ ownerUserId: 1 }), { code: "CLASSIFICATION_MANAGEMENT_ALREADY_EXISTS", statusCode: 409 });
-  assert.equal(repository.rows.length, 1);
+  const remaining = CLASSIFICATION_MANAGEMENT_CATALOG.filter((item) => item.management_key !== "profession").map(makeDefinition);
+  const service = serviceFor(repository, remaining);
+  const result = await service.generate({ ownerUserId: 1 });
+  assert.equal(result.savedCount, 19);
+  assert.equal(repository.rows.filter((row) => row.management_key === "profession").length, 1);
+  assert.equal(repository.rows.length, 20);
 });
