@@ -220,13 +220,22 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
           <span className="flex-1 truncate">AI Chat</span>
           <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">Open</span>
         </NavLink>
-        {visibleNavigation.map((section) => {
+        {visibleNavigation.map((section, index) => {
+          const showGroupHeading = index === 0 || visibleNavigation[index - 1]?.group !== section.group;
+          const groupHeading = showGroupHeading ? (
+            <div className="flex items-center gap-3 px-2 pb-1 pt-5 first:pt-2">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground/65">{section.group || "Administration"}</p>
+              <div className="h-px flex-1 bg-border/70" />
+            </div>
+          ) : null;
           const expanded = expandedSections.includes(section.id);
           const sectionIsActive = activeSection?.id === section.id;
 
           if (section.path) {
             return (
-              <NavLink
+              <div key={section.id}>
+                {groupHeading}
+                <NavLink
                 key={section.id}
                 to={section.path}
                 end={section.end}
@@ -249,12 +258,14 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                 <span className="flex-1 truncate">
                   {menuLabel(section.id, section.label)}
                 </span>
-              </NavLink>
+                </NavLink>
+              </div>
             );
           }
 
           return (
-            <section key={section.id} className="space-y-0.5">
+            <section key={section.id}>
+              {groupHeading} className="space-y-0.5">
               <button
                 type="button"
                 aria-expanded={expanded}
