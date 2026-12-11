@@ -41,7 +41,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
   }
 
   return Object.freeze({
-    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low", onProgress = null } = {}) {
+    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low", onProgress = null, preferredProviderId = null, preferredModelKey = null } = {}) {
       const reportProgress = async (progress, stage) => { if (typeof onProgress === "function") { try { await onProgress({ progress, stage }); } catch { /* progress is best-effort */ } } };
       if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
 
@@ -59,7 +59,14 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
 
       let usageSummary = null;
       try { usageSummary = await telemetry?.getSummary?.({ days: 7 }); } catch { /* ranking continues without telemetry */ }
-      const ranked = rankCandidates(candidates, usageSummary, taskType);
+      const eligibleCandidates = candidates.filter((model) =>
+        (!preferredProviderId || model.providerId === preferredProviderId)
+        && (!preferredModelKey || model.key === preferredModelKey)
+      );
+      if ((preferredProviderId || preferredModelKey) && !eligibleCandidates.length) {
+        throw Object.assign(new Error("The selected AI Profile provider/model is not currently available."), { code: "AI_PROFILE_MODEL_UNAVAILABLE", statusCode: 503 });
+      }
+      const ranked = rankCandidates(eligibleCandidates, usageSummary, taskType);
       const language = responseLanguage === "mr" ? "Reply in Marathi."
         : responseLanguage === "hi" ? "Reply in Hindi."
           : responseLanguage === "en" ? "Reply in English."
