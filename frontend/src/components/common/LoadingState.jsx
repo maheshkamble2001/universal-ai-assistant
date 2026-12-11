@@ -1,14 +1,18 @@
+import LoadingProgress from "./LoadingProgress";
+
 export default function LoadingState({
   message = "Loading...",
+  estimateSeconds = 8,
 }) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-32 items-center justify-center gap-3 rounded-2xl border border-border bg-card px-5 py-8 text-sm text-muted-foreground"
+      className="flex min-h-32 items-center justify-center rounded-2xl border border-border bg-card px-5 py-8"
     >
-      <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary" />
-      {message}
+      <div className="w-full max-w-md">
+        <LoadingProgress label={message} estimateSeconds={estimateSeconds} />
+      </div>
     </div>
   );
 }
