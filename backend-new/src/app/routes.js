@@ -43,8 +43,7 @@ import {createProviderUsageTrackedRegistry} from "../modules/ai/application/crea
 import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/application/createChatAIDynamicTaskExecutor.js";
 import {createTaskCollectionRuntime} from "../modules/task-collections/infrastructure/createTaskCollectionRuntime.js";
 import {createClassificationRuntime} from "../modules/classification-management/infrastructure/createClassificationRuntime.js";
-import {createUserSettingsService} from "../modules/user-settings/application/createUserSettingsService.js";
-import {createUserSettingsRouter} from "../modules/user-settings/api/createUserSettingsRouter.js";
+import {createUserSettingsRuntime} from "../modules/user-settings/infrastructure/createUserSettingsRuntime.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -215,11 +214,11 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    // User Settings is an independent module: its availability must not depend
    // on Chat Data service initialization.
    try {
-    const userSettingsService=createUserSettingsService({models:chatModels.supabase});
-    api.use("/user-settings",createUserSettingsRouter({
-     authenticate:identityRuntime.authenticate,
-     userSettingsService
-    }));
+    const userSettings=createUserSettingsRuntime({
+     models:chatModels.supabase,
+     authenticate:identityRuntime.authenticate
+    });
+    api.use("/user-settings",userSettings.router);
     logger?.info?.("user_settings.runtime.ready");
    } catch(userSettingsError) {
     logger?.warn?.("user_settings.runtime.disabled",{
