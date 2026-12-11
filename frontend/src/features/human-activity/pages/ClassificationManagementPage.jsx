@@ -12,6 +12,7 @@ export default function ClassificationManagementPage() {
   const [searchText, setSearchText] = useState("");
   const [status, setStatus] = useState("ALL");
   const [managements, setManagements] = useState([]);
+  const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [actionKey, setActionKey] = useState("");
@@ -41,7 +42,8 @@ export default function ClassificationManagementPage() {
       if (!result?.success || !Array.isArray(result.data)) throw new Error(result?.message || "Unable to load Management Collections.");
       const typeNames = new Map(types.map((type) => [type.type_key, type.display_name]));
       setManagements(result.data.map((item) => ({ ...item, classification_type_name: item.classification_type_name || typeNames.get(item.type_key) || item.type_key, classification_type_key: item.type_key })));
-    } catch (err) { setManagements([]); setError(err.message || "Unable to load Management Collections."); }
+      setSummary(result.summary || null);
+    } catch (err) { setManagements([]); setSummary(null); setError(err.message || "Unable to load Management Collections."); }
     finally { setLoading(false); }
   }, [types, typeKey]);
 
@@ -151,6 +153,40 @@ export default function ClassificationManagementPage() {
           </label>
         </div>
       </section>
+
+      {summary && (
+        <section className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold text-foreground">Creation Summary</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">Saved collections by Classification Type. Inactive collections are included in Created because they remain stored.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 border-b border-border p-4 sm:grid-cols-5">
+            <div><p className="text-xs text-muted-foreground">Total Created</p><p className="text-xl font-semibold">{summary.totals?.management_collections ?? 0}</p></div>
+            <div><p className="text-xs text-muted-foreground">Draft</p><p className="text-xl font-semibold">{summary.totals?.draft ?? 0}</p></div>
+            <div><p className="text-xs text-muted-foreground">Active</p><p className="text-xl font-semibold">{summary.totals?.active ?? 0}</p></div>
+            <div><p className="text-xs text-muted-foreground">Inactive</p><p className="text-xl font-semibold">{summary.totals?.inactive ?? 0}</p></div>
+            <div><p className="text-xs text-muted-foreground">Classification Types</p><p className="text-xl font-semibold">{summary.totals?.classification_types ?? 0}</p></div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-sm">
+              <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"><tr>
+                <th className="px-4 py-2.5 font-semibold">Classification Type</th><th className="px-4 py-2.5 font-semibold">Required</th><th className="px-4 py-2.5 font-semibold">Created</th><th className="px-4 py-2.5 font-semibold">Remaining</th><th className="px-4 py-2.5 font-semibold">Draft / Active / Inactive</th>
+              </tr></thead>
+              <tbody className="divide-y divide-border">
+                {(summary.by_type || []).map((item) => (
+                  <tr key={item.type_key} className="hover:bg-muted/30">
+                    <td className="px-4 py-2.5 font-medium">{item.classification_type_name}</td>
+                    <td className="px-4 py-2.5">{item.target_count ?? "Flexible"}</td>
+                    <td className="px-4 py-2.5">{item.created_count}</td>
+                    <td className="px-4 py-2.5">{item.remaining_count ?? "—"}</td>
+                    <td className="px-4 py-2.5 tabular-nums">{item.draft_count} / {item.active_count} / {item.inactive_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
