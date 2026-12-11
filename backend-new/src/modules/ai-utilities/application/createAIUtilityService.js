@@ -42,7 +42,7 @@ export function createAIUtilityService({ taskExecutor } = {}) {
       return getAIUtilityCatalog(scope);
     },
 
-    async execute({ scope, utilityKey, actor, input, conversationMessages = [], responseLanguage = "auto", mode = "main", onProgress = null } = {}) {
+    async execute({ scope, utilityKey, actor, input, conversationMessages = [], responseLanguage = "auto", mode = "main", onProgress = null, profileInstructions = "", preferredProviderId = null, preferredModelKey = null } = {}) {
       const definition = getAIUtilityDefinition(scope, utilityKey);
       if (!definition) throw utilityError("Unknown utility for the requested scope.", "AI_UTILITY_NOT_FOUND", 404);
       assertActor(scope, actor);
@@ -68,6 +68,7 @@ export function createAIUtilityService({ taskExecutor } = {}) {
         `Purpose: ${definition.description}`,
         "Specialized instructions:",
         definition.instruction,
+        ...(profileInstructions ? ["Active AI Profile instructions:", profileInstructions] : []),
         "User task and supplied context:",
         input.trim(),
         "Execution boundaries:",
@@ -87,6 +88,8 @@ export function createAIUtilityService({ taskExecutor } = {}) {
         mode: selectedMode,
         actor: { userId: Number(actor.userId), roleId: Number(actor.roleId) },
         onProgress,
+        preferredProviderId,
+        preferredModelKey,
       });
       if (!result || typeof result.reply !== "string" || !result.reply.trim()) {
         throw utilityError("The selected AI task executor returned an empty result.", "AI_UTILITY_EMPTY_RESULT", 502);
