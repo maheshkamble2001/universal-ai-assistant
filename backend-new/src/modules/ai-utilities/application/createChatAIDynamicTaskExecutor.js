@@ -43,6 +43,9 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
   return Object.freeze({
     async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low", onProgress = null, preferredProviderId = null, preferredModelKey = null } = {}) {
       const reportProgress = async (progress, stage) => { if (typeof onProgress === "function") { try { await onProgress({ progress, stage }); } catch { /* progress is best-effort */ } } };
+      if (!enabled && (preferredProviderId || preferredModelKey)) {
+        throw Object.assign(new Error("Selected AI Profiles require Chat AI dynamic model selection to be enabled."), { code: "AI_PROFILE_ROUTING_DISABLED", statusCode: 503 });
+      }
       if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
 
       const taskPrompt = typeof prompt === "string" ? prompt.trim() : "";
@@ -55,7 +58,10 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
       const candidates = registry.listModels({ configuredOnly: true }).filter((model) =>
         ["chat-completion", "reasoning", "generation"].includes(model.capability)
         && !RESTRICTED.has(model.status));
-      if (!candidates.length) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
+      if (!candidates.length) {
+        if (preferredProviderId || preferredModelKey) throw Object.assign(new Error("The selected AI Profile provider/model is not currently available."), { code: "AI_PROFILE_MODEL_UNAVAILABLE", statusCode: 503 });
+        return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
+      }
 
       let usageSummary = null;
       try { usageSummary = await telemetry?.getSummary?.({ days: 7 }); } catch { /* ranking continues without telemetry */ }
@@ -95,6 +101,9 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
         } catch (error) {
           failures.push({ providerId: candidate.providerId, modelKey: candidate.key, statusCode: safeStatus(error), code: error?.status === 429 || error?.statusCode === 429 ? "RATE_LIMITED" : String(error?.code || "PROVIDER_FAILED").slice(0, 80) });
         }
+      }
+      if (preferredProviderId || preferredModelKey) {
+        throw Object.assign(new Error("The selected AI Profile provider/model failed. Choose another profile or try again later."), { code: "AI_PROFILE_PROVIDER_FAILED", statusCode: 502 });
       }
       await reportProgress(90, "Using Main AI fallback");
       return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
