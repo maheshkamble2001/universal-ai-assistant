@@ -15,9 +15,11 @@ const SESSION_REQUIRED_CODE = 'CRYPTO_SESSION_REQUIRED';
 let activeSession = null;
 let sessionPromise = null;
 const FRONTEND_ENCRYPTION_ENABLED = (() => {
-  const value = String(import.meta.env?.VITE_ENCRYPTION_ENABLED ?? 'false').trim().toLowerCase();
+  // Match backend-new's intended secure-by-default transport configuration.
+  // Set VITE_ENCRYPTION_ENABLED=false only when ENCRYPTION_ENABLED=false on the backend.
+  const value = String(import.meta.env?.VITE_ENCRYPTION_ENABLED ?? 'true').trim().toLowerCase();
   if (value === 'true') return true;
-  if (value === 'false' || value === '') return false;
+  if (value === 'false') return false;
   throw new Error('VITE_ENCRYPTION_ENABLED must be either true or false.');
 })();
 
