@@ -1,3 +1,5 @@
+import LoadingProgress from "./LoadingProgress";
+
 export default function DataTable({
   columns = [],
   data = [],
@@ -37,7 +39,7 @@ export default function DataTable({
                 role="status"
                 className="px-5 py-12 text-center text-sm text-muted-foreground"
               >
-                Loading records...
+                <div className="mx-auto max-w-sm"><LoadingProgress label="Loading records" estimateSeconds={7} /></div>
               </td>
             </tr>
           ) : error ? (
