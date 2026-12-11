@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
@@ -14,6 +13,12 @@ export default function ClassificationTypeManagementPage() {
   const [actionId, setActionId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showGenerator, setShowGenerator] = useState(false);
+  const [count, setCount] = useState("20");
+  const [instruction, setInstruction] = useState("");
+  const [dimensions, setDimensions] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const [generationResult, setGenerationResult] = useState(null);
 
   const loadTypes = useCallback(async () => {
     setLoading(true);
@@ -55,6 +60,30 @@ export default function ClassificationTypeManagementPage() {
     }
   }
 
+  async function generateTypes(event) {
+    event.preventDefault();
+    if (generating) return;
+    setGenerating(true);
+    setError("");
+    setNotice("");
+    setGenerationResult(null);
+    try {
+      const dimensionList = dimensions.split(",").map((item) => item.trim()).filter(Boolean);
+      const response = await apiRequest("/classifications/types/generate", {
+        method: "POST",
+        body: { count: Number(count), instruction: instruction.trim(), dimensions: dimensionList, responseLanguage: "auto" },
+      });
+      if (!response?.success) throw new Error(response?.message || "Classification Type generation failed.");
+      setGenerationResult(response.data || {});
+      setNotice("Classification Type generation completed. Newly generated Types are saved as DRAFT.");
+      await loadTypes();
+    } catch (err) {
+      setError(err.message || "Classification Type generation failed.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
   const statusLabel = (value) => value === "ARCHIVED" ? "INACTIVE" : value;
 
   return (
@@ -64,9 +93,9 @@ export default function ClassificationTypeManagementPage() {
         description="Manage the shared top-level Classification Types used by Human Activity Management."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link to="/admin/human-activity/classification-types/generate" className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
-              ✦ Generate Types
-            </Link>
+            <button type="button" onClick={() => { setShowGenerator((value) => !value); setGenerationResult(null); }} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+              ✦ {showGenerator ? "Close Generator" : "Generate Types"}
+            </button>
             <button type="button" onClick={loadTypes} disabled={loading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50">
               Refresh
             </button>
@@ -76,6 +105,31 @@ export default function ClassificationTypeManagementPage() {
 
       {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}<button type="button" onClick={() => setError("")} className="ml-3 underline">Dismiss</button></div>}
+
+      {showGenerator && <form onSubmit={generateTypes} className="space-y-4 rounded-xl border border-border bg-card p-4">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Generate Classification Types</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Main AI discovers reusable human-activity Classification Types. Existing Types are checked to prevent duplicates.</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">Number of Types
+            <input type="number" min="1" max="50" required value={count} onChange={(event) => setCount(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">Dimensions (optional)
+            <input value={dimensions} onChange={(event) => setDimensions(event.target.value)} maxLength={1000} placeholder="Professional, Personal, Business" className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+        </div>
+        <label className="block space-y-1.5 text-sm font-medium text-foreground">Additional instruction (optional)
+          <textarea rows={3} maxLength={4000} value={instruction} onChange={(event) => setInstruction(event.target.value)} placeholder="Describe the human activity domain or Classification Types to discover..." className="w-full rounded-lg border border-border bg-background px-3 py-3" />
+        </label>
+        <div className="flex justify-end">
+          <button type="submit" disabled={generating || Number(count) < 1 || Number(count) > 50} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating ? "Generating..." : "Generate Classification Types"}</button>
+        </div>
+        {generationResult && <div className="rounded-lg bg-muted/50 p-3 text-sm">
+          <p className="font-semibold">Generation result</p>
+          <p className="mt-1 text-muted-foreground">{generationResult.createdCount ?? generationResult.savedCount ?? generationResult.created?.length ?? generationResult.types?.length ?? 0} saved · {generationResult.skippedCount ?? generationResult.skipped?.length ?? 0} skipped. New Types are DRAFT.</p>
+        </div>}
+      </form>}
 
       <section className="rounded-xl border border-border bg-card p-4">
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px] md:items-end">
