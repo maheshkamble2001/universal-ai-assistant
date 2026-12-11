@@ -86,7 +86,7 @@ test("malformed or incomplete AI output saves no management definitions", async 
 test("duplicate management keys are rejected before any database write", async () => {
   const repository = repositoryMock();
   const managements = CLASSIFICATION_MANAGEMENT_CATALOG.map(makeDefinition);
-  managements[1].management_key = managements[0].management_key;
+  managements[1].management_name = managements[0].management_name;
   const service = serviceFor(repository, managements);
   await assert.rejects(() => service.generate({ ownerUserId: 1 }), { code: "AI_CLASSIFICATION_MANAGEMENT_DUPLICATE", statusCode: 502 });
   assert.equal(repository.rows.length, 0);
