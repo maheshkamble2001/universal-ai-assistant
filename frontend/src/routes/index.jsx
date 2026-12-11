@@ -13,6 +13,7 @@ const HumanActivityManagementPage = lazy(() => import("../features/human-activit
 const CollectionCategoriesPage = lazy(() => import("../features/human-activity/pages/CollectionCategoriesPage"));
 const ClassificationManagementPage = lazy(() => import("../features/human-activity/pages/ClassificationManagementPage"));
 const ProfessionManagementPage = lazy(() => import("../features/human-activity/pages/ProfessionManagementPage"));
+const ClassificationCollectionManagementPage = lazy(() => import("../features/human-activity/pages/ClassificationCollectionManagementPage"));
 const ClassificationTypeManagementPage = lazy(() => import("../features/human-activity/pages/ClassificationTypeManagementPage"));
 const ClassificationTypeGenerationPage = lazy(() => import("../features/human-activity/pages/ClassificationTypeGenerationPage"));
 const TaskAIAutonomySettingsPage = lazy(() => import("../features/human-activity/pages/TaskAIAutonomySettingsPage"));
@@ -70,6 +71,25 @@ export default function AppRoutes() {
           <Route path="human-activity" element={<HumanActivityManagementPage />} />
           <Route path="human-activity/classifications" element={<ClassificationManagementPage />} />
           <Route path="human-activity/professions" element={<ProfessionManagementPage />} />
+          <Route path="human-activity/role" element={<ClassificationCollectionManagementPage managementKey="role" />} />
+          <Route path="human-activity/designation" element={<ClassificationCollectionManagementPage managementKey="designation" />} />
+          <Route path="human-activity/skill" element={<ClassificationCollectionManagementPage managementKey="skill" />} />
+          <Route path="human-activity/expertise" element={<ClassificationCollectionManagementPage managementKey="expertise" />} />
+          <Route path="human-activity/category" element={<ClassificationCollectionManagementPage managementKey="category" />} />
+          <Route path="human-activity/responsibility" element={<ClassificationCollectionManagementPage managementKey="responsibility" />} />
+          <Route path="human-activity/department" element={<ClassificationCollectionManagementPage managementKey="department" />} />
+          <Route path="human-activity/business" element={<ClassificationCollectionManagementPage managementKey="business" />} />
+          <Route path="human-activity/industry" element={<ClassificationCollectionManagementPage managementKey="industry" />} />
+          <Route path="human-activity/requirement" element={<ClassificationCollectionManagementPage managementKey="requirement" />} />
+          <Route path="human-activity/goal" element={<ClassificationCollectionManagementPage managementKey="goal" />} />
+          <Route path="human-activity/objective" element={<ClassificationCollectionManagementPage managementKey="objective" />} />
+          <Route path="human-activity/project" element={<ClassificationCollectionManagementPage managementKey="project" />} />
+          <Route path="human-activity/client" element={<ClassificationCollectionManagementPage managementKey="client" />} />
+          <Route path="human-activity/process" element={<ClassificationCollectionManagementPage managementKey="process" />} />
+          <Route path="human-activity/workflow" element={<ClassificationCollectionManagementPage managementKey="workflow" />} />
+          <Route path="human-activity/location" element={<ClassificationCollectionManagementPage managementKey="location" />} />
+          <Route path="human-activity/resource" element={<ClassificationCollectionManagementPage managementKey="resource" />} />
+          <Route path="human-activity/tool" element={<ClassificationCollectionManagementPage managementKey="tool" />} />
           <Route path="human-activity/classification-types" element={<ClassificationTypeManagementPage />} />
           <Route path="human-activity/classification-types/generate" element={<ClassificationTypeGenerationPage />} />
           <Route path="human-activity/collections/:collectionId" element={<CollectionCategoriesPage />} />
