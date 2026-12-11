@@ -53,3 +53,40 @@ test("forwards Main AI routing mode, output token budget, and thinking level", a
   assert.equal(received.maxOutputTokens, 900);
   assert.equal(received.thinkingLevel, "high");
 });
+
+
+test("routes authenticated chat requests through Chat AI utility service when configured", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async () => { throw new Error("Legacy Main AI path should not be used."); },
+    },
+    chatAIUtilityService: {
+      execute: async (input) => {
+        received = input;
+        return {
+          utility: { key: "intent-understanding", scope: "CHAT" },
+          result: { reply: "Dynamic Chat AI response", provider: "Anthropic Claude", model: "claude-haiku-5-5" },
+        };
+      },
+    },
+  });
+  const res = responseRecorder();
+  await controller.chat({
+    auth: { userId: 42, roleId: 2 },
+    body: {
+      message: "Hello",
+      responseLanguage: "mr",
+      conversationMessages: [{ role: "user", content: "Previous context" }],
+    },
+  }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.reply, "Dynamic Chat AI response");
+  assert.equal(received.utilityKey, "intent-understanding");
+  assert.equal(received.actor.userId, 42);
+  assert.equal(received.input, "Hello");
+  assert.equal(received.responseLanguage, "mr");
+  assert.deepEqual(received.conversationMessages, [{ role: "user", content: "Previous context" }]);
+});
