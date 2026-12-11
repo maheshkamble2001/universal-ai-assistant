@@ -31,6 +31,13 @@ export function createChatDataService({ models } = {}) {
   }
 
   return Object.freeze({
+    async getProfile(userId, profileId) {
+      const profile = await getAuthorizedProfile(Number(profileId), userId);
+      if (!profile) throw httpError("AI Profile not found or unavailable.", "AI_PROFILE_UNAVAILABLE", 404);
+      const provider = await prisma.AIProvider.findByPk(profile.provider_id);
+      return { ...profile, provider_slug: plain(provider).slug };
+    },
+
     async listProfiles(userId) {
       const workspaces = await neon.Workspace.findAll({ where: { owner_user_id: userId }, attributes: ["id"] });
       const memberships = await neon.WorkspaceMember.findAll({ where: { user_id: userId }, attributes: ["workspace_id"] });
