@@ -1,4 +1,4 @@
-export function createMainAIController({ mainAIService } = {}) {
+export function createMainAIController({ mainAIService, progressService = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
     throw new TypeError("Main AI service is required.");
   }
@@ -6,21 +6,34 @@ export function createMainAIController({ mainAIService } = {}) {
   return Object.freeze({
     async status(_req, res) {
       try {
-        return res.status(200).json({
-          success: true,
-          data: await mainAIService.getStatus(),
-        });
+        return res.status(200).json({ success: true, data: await mainAIService.getStatus() });
       } catch {
-        return res.status(503).json({
-          success: false,
-          message: "Main AI status is temporarily unavailable.",
-          code: "AI_STATUS_UNAVAILABLE",
-        });
+        return res.status(503).json({ success: false, message: "Main AI status is temporarily unavailable.", code: "AI_STATUS_UNAVAILABLE" });
+      }
+    },
+
+    async progress(req, res) {
+      const progressId = String(req.params?.progressId || "");
+      if (!/^[0-9a-f-]{36}$/i.test(progressId)) {
+        return res.status(400).json({ success: false, code: "AI_PROGRESS_ID_INVALID", message: "A valid progress ID is required." });
+      }
+      if (!progressService) {
+        return res.status(503).json({ success: false, code: "AI_PROGRESS_UNAVAILABLE", message: "AI progress reporting is unavailable." });
+      }
+      try {
+        const data = await progressService.get(progressId);
+        if (!data) return res.status(404).json({ success: false, code: "AI_PROGRESS_NOT_FOUND", message: "Progress was not found or has expired." });
+        return res.status(200).json({ success: true, data });
+      } catch {
+        return res.status(503).json({ success: false, code: "AI_PROGRESS_UNAVAILABLE", message: "AI progress is temporarily unavailable." });
       }
     },
 
     async chat(req, res) {
+      const progressId = String(req.body?.progressId || "");
+      const canReportProgress = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
       try {
+        if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running" });
         const data = await mainAIService.generate({
           message: req.body?.message,
           conversationMessages: req.body?.conversationMessages ?? [],
@@ -28,21 +41,17 @@ export function createMainAIController({ mainAIService } = {}) {
           maxOutputTokens: req.body?.maxOutputTokens,
           thinkingLevel: req.body?.thinkingLevel,
           mode: req.body?.mode ?? "main",
+          onProgress: canReportProgress ? (update) => progressService.update(progressId, update) : undefined,
         });
-        return res.status(200).json({
-          success: true,
-          message: "Main AI response generated successfully.",
-          data,
-        });
+        if (canReportProgress) await progressService.complete(progressId);
+        return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
+        if (canReportProgress) {
+          try { await progressService.fail(progressId, error?.message || "AI request failed."); } catch { /* progress reporting must not mask the AI error */ }
+        }
         const status = Number(error?.statusCode);
         const safeStatus = status >= 400 && status <= 599 ? status : 502;
-        return res.status(safeStatus).json({
-          success: false,
-          message: error?.message || "Main AI could not complete the request.",
-          code: error?.code || "AI_REQUEST_FAILED",
-          requestId: req.requestId || null,
-        });
+        return res.status(safeStatus).json({ success: false, message: error?.message || "Main AI could not complete the request.", code: error?.code || "AI_REQUEST_FAILED", requestId: req.requestId || null });
       }
     },
   });
