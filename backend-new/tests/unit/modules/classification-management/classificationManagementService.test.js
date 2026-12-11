@@ -38,7 +38,7 @@ function serviceFor(repository, managements, types) {
   return createClassificationManagementService({
     repository,
     typeRegistryRepository: typeRegistryMock(types),
-    mainAIService: { generate: async () => ({ reply: JSON.stringify({ managements }) }) },
+    mainAIService: { generate: async (args) => { await args.onProgress?.({ progress: 60, stage: "Generating Management Collections" }); return { reply: JSON.stringify({ managements }) }; } },
   });
 }
 
@@ -141,4 +141,26 @@ test("management creation summary reports required, created and status counts by
   assert.equal(custom.created_count, 1);
   assert.equal(result.totals.management_collections, 4);
   assert.equal(result.totals.inactive, 1);
+});
+
+test("reports Management Collection generation stages without blocking on telemetry failures", async () => {
+  const repository = repositoryMock();
+  const service = serviceFor(repository, CLASSIFICATION_MANAGEMENT_CATALOG.map(makeDefinition));
+  const updates = [];
+  const result = await service.generate({
+    ownerUserId: 1,
+    onProgress: async (update) => updates.push(update),
+  });
+  assert.equal(result.savedCount, 20);
+  assert.ok(updates.some((update) => update.stage === "Preparing Management Collections"));
+  assert.ok(updates.some((update) => update.stage === "Generating Management Collections"));
+  assert.ok(updates.some((update) => update.stage === "Saving Management Collections"));
+
+  const resilientRepository = repositoryMock();
+  const resilientService = serviceFor(resilientRepository, CLASSIFICATION_MANAGEMENT_CATALOG.map(makeDefinition));
+  const resilientResult = await resilientService.generate({
+    ownerUserId: 1,
+    onProgress: async () => { throw new Error("progress unavailable"); },
+  });
+  assert.equal(resilientResult.savedCount, 20);
 });
