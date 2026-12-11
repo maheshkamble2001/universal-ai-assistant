@@ -9,8 +9,8 @@ function mapRecovery(row) {
   const ids = m.notificationIds ?? m.notification_ids ?? m.recoveredNotificationIds ?? m.ids ?? [];
   return { id: v.id, actorUserId: v.actor_user_id ?? null, actorName: m.actorName ?? m.actor_name ?? m.adminName ?? (v.actor_user_id ? `Admin #${v.actor_user_id}` : "System"), notificationIds: Array.isArray(ids) ? ids : [], reason: m.reason ?? m.recoveryReason ?? m.recovery_reason ?? "", createdAt: v.created_at, action: v.action };
 }
-export function createSequelizeNotificationRepository({ AdminNotification, AuditLog } = {}) {
-  if (!AdminNotification || !AuditLog) throw new TypeError("Supabase notification and audit models are required.");
+export function createSequelizeNotificationRepository({ AdminNotification, AuditLog, AdminNotificationPreference } = {}) {
+  if (!AdminNotification || !AuditLog || !AdminNotificationPreference) throw new TypeError("Supabase notification, preference and audit models are required.");
   return Object.freeze({
     async listNotifications({ userId, page, pageSize, status, type, search }) {
       const where = { user_id: userId };
@@ -23,6 +23,31 @@ export function createSequelizeNotificationRepository({ AdminNotification, Audit
         AdminNotification.count({ where: { user_id: userId, is_read: 0 } }),
       ]);
       return { items: result.rows.map(mapNotification), total: Number(result.count), unreadCount: Number(unreadCount) };
+    },
+    async listPreferences({ userId }) {
+      const [types, saved] = await Promise.all([
+        AdminNotification.findAll({ attributes: ["notification_type"], group: ["notification_type"], raw: true }),
+        AdminNotificationPreference.findAll({ where: { user_id: userId }, raw: true }),
+      ]);
+      const byType = new Map(saved.map(row => [row.notification_type, row]));
+      return types.map(row => {
+        const type = row.notification_type;
+        const preference = byType.get(type);
+        return {
+          notificationType: type,
+          enabled: preference ? Number(preference.is_enabled) === 1 || preference.is_enabled === true : true,
+          mutedUntil: preference?.muted_until || null,
+        };
+      });
+    },
+    async updatePreference({ userId, notificationType, enabled, mutedUntil }) {
+      const now = new Date().toISOString();
+      const [row, created] = await AdminNotificationPreference.findOrCreate({
+        where: { user_id: userId, notification_type: notificationType },
+        defaults: { user_id: userId, notification_type: notificationType, is_enabled: enabled ? 1 : 0, muted_until: mutedUntil, updated_at: now },
+      });
+      if (!created) await row.update({ is_enabled: enabled ? 1 : 0, muted_until: mutedUntil, updated_at: now });
+      return this.listPreferences({ userId });
     },
     async listRecoveryHistory({ page, limit, search }) {
       const where = { action: { [Op.iLike]: "%recover%" }, entity_type: { [Op.iLike]: "%notification%" } };
