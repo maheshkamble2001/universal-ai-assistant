@@ -31,7 +31,9 @@ export function createAITaskActionPlanner({ mainAIService, taskService, taxonomy
   if (!taxonomyService || typeof taxonomyService.listCategories !== "function") throw new TypeError("Task taxonomy service is required.");
   if (!actionExecutor || typeof actionExecutor.execute !== "function") throw new TypeError("AI task action executor is required.");
   return Object.freeze({
-    async planAndExecute({ instruction, collectionId, actor, requestId = null } = {}) {
+    async planAndExecute({ instruction, collectionId, actor, requestId = null, onProgress = null } = {}) {
+      const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* ignore progress errors */ } };
+      await reportProgress(5, "Validating task action request");
       if (typeof instruction !== "string" || !instruction.trim() || instruction.trim().length > 8000) {
         problem("instruction must contain 1 to 8000 characters.", "VALIDATION_ERROR", 400);
       }
@@ -41,6 +43,7 @@ export function createAITaskActionPlanner({ mainAIService, taskService, taxonomy
       if (!Number.isSafeInteger(collection) || collection <= 0) problem("A valid collectionId is required.", "VALIDATION_ERROR", 400);
 
       // Candidate records are loaded through the owner-scoped service, never by raw model queries.
+      await reportProgress(18, "Loading your tasks and active categories");
       const taskResult = await taskService.list({
         collectionId: collection, ownerUserId: userId, page: 1, limit: 100, status: "ALL",
       });
@@ -53,6 +56,7 @@ export function createAITaskActionPlanner({ mainAIService, taskService, taxonomy
         priority: task.priority,
       }));
 
+      await reportProgress(30, "Preparing task action instructions");
       const prompt = [
         "You are the structured task-action planner for a personal task management system.",
         "Interpret the user's instruction and return exactly one JSON object, with no markdown or extra text.",
@@ -78,7 +82,9 @@ export function createAITaskActionPlanner({ mainAIService, taskService, taxonomy
         maxOutputTokens: 900,
         thinkingLevel: "low",
         mode: "main",
+        onProgress: (update) => reportProgress(35 + Math.round((Number(update?.progress) || 0) * 0.45), update?.stage || "AI is planning the task action"),
       });
+      await reportProgress(84, "Validating AI task action");
       const plan = parseStructuredAction(generated.reply);
       if (plan.needsClarification === true) {
         if (typeof plan.question !== "string" || !plan.question.trim()) problem("Main AI requested clarification without a question.", "AI_TASK_ACTION_INVALID", 502);
@@ -96,7 +102,8 @@ export function createAITaskActionPlanner({ mainAIService, taskService, taxonomy
       }
       if (action === "CREATE" && taskId !== null) problem("CREATE actions cannot target an existing task.", "AI_TASK_ACTION_INVALID", 502);
 
-      return actionExecutor.execute({
+      await reportProgress(92, "Applying the approved task change");
+      const result = await actionExecutor.execute({
         action,
         actor,
         collectionId: collection,
@@ -104,6 +111,8 @@ export function createAITaskActionPlanner({ mainAIService, taskService, taxonomy
         input,
         requestId,
       });
+      await reportProgress(98, "Finalizing task action");
+      return result;
     },
   });
 }
