@@ -66,7 +66,7 @@ export default function ClassificationManagementPage() {
         method: "PATCH", body: { status: nextStatus },
       });
       if (!result?.success) throw new Error(result?.message || "Unable to update management collection.");
-      setNotice(`${item.display_name} ${nextStatus.toLowerCase()}.`);
+      setNotice(`${item.display_name} ${nextStatus === "ARCHIVED" ? "deactivated" : "reactivated"}.`);
       await loadManagements();
     } catch (err) { setError(err.message || "Unable to update management collection."); }
   }
@@ -128,10 +128,12 @@ export default function ClassificationManagementPage() {
         {managementLoading ? <p className="p-5 text-center text-sm text-muted-foreground">Loading management collections...</p>
           : managements.length === 0 ? <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No Management Collections yet for this type.</p>
           : <div className="grid gap-3 md:grid-cols-2">{managements.map((item) => <article key={item.management_key} className="rounded-xl border border-border p-4">
-              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="text-sm font-semibold text-foreground">{item.display_name}</h3><p className="mt-1 text-xs text-muted-foreground">{item.management_key}</p></div><span className="rounded-full border border-border px-2 py-1 text-[10px] text-muted-foreground">{item.status}</span></div>
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="text-sm font-semibold text-foreground">{item.display_name}</h3><p className="mt-1 text-xs text-muted-foreground">{item.management_key}</p></div><span className="rounded-full border border-border px-2 py-1 text-[10px] text-muted-foreground">{item.status === "ARCHIVED" ? "INACTIVE" : item.status}</span></div>
               <p className="mt-2 text-sm text-muted-foreground">{item.definition}</p>
               {item.status === "DRAFT" && <button type="button" onClick={() => updateManagementStatus(item, "ACTIVE")} className="mt-3 rounded-lg border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary">Activate</button>}
-              {item.status === "ACTIVE" && <button type="button" onClick={() => updateManagementStatus(item, "ARCHIVED")} className="mt-3 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Archive</button>}
+              {item.status === "ACTIVE" && <button type="button" onClick={() => updateManagementStatus(item, "ARCHIVED")} className="mt-3 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Deactivate</button>}
+              {item.status === "ARCHIVED" && <button type="button" onClick={() => updateManagementStatus(item, "ACTIVE")} className="mt-3 rounded-lg border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary">Reactivate</button>}
+              {item.status === "DRAFT" && <button type="button" onClick={() => updateManagementStatus(item, "ARCHIVED")} className="mt-3 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive">Deactivate</button>}
             </article>)}</div>}
       </section>
 
