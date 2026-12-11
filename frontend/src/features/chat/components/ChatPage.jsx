@@ -377,6 +377,7 @@ export default function ChatPage() {
           conversationId: token && activeConversationId ? activeConversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
+          progressId,
         },
       });
       if (result?.success !== true) {
