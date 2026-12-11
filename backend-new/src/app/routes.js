@@ -9,6 +9,9 @@ import {createDatabaseManagementRouter} from "../modules/databases/api/createDat
 import {createInfrastructureRouter} from "../modules/infrastructure/api/createInfrastructureRouter.js";
 import {createPromptProviderSetupRouter} from "../modules/ai/api/createPromptProviderSetupRouter.js";
 import {createMainAIRouter} from "../modules/ai/api/createMainAIRouter.js";
+import {createChatDataRouter} from "../modules/ai/api/createChatDataRouter.js";
+import {createChatDataService} from "../modules/ai/application/createChatDataService.js";
+import {registerApplicationModels} from "../database/models/registerApplicationModels.js";
 import {createMainAIService} from "../modules/ai/application/createMainAIService.js";
 import {createAIProgressService} from "../modules/ai/infrastructure/createAIProgressService.js";
 import {createAIOrchestrator} from "../modules/ai/application/createAIOrchestrator.js";
@@ -200,7 +203,22 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
   const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,promptOptimizerService,enabled:config.chatAIDynamicModelSelection});
   const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor});
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService}));
+  let chatDataService=null;
+  try {
+   const chatModels=registerApplicationModels({
+    neon:databaseRuntime.getSequelize("neon"),
+    prisma:databaseRuntime.getSequelize("prisma"),
+    supabase:databaseRuntime.getSequelize("supabase")
+   });
+   chatDataService=createChatDataService({models:chatModels});
+   api.use("/ai",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService}));
+   logger?.info?.("chat_data.runtime.ready");
+  } catch(error) {
+   logger?.warn?.("chat_data.runtime.disabled",{code:error?.code||"CHAT_DATA_RUNTIME_DISABLED",message:error?.message});
+   api.use("/ai/profiles",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"AI Profiles are temporarily unavailable because one or more databases are disconnected."}));
+   api.use("/ai/conversations",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"Chat history is temporarily unavailable because one or more databases are disconnected."}));
+  }
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
