@@ -24,6 +24,10 @@ export function createAIProgressService({ redis, ttlSeconds = TTL_SECONDS } = {}
     await redis.set(key(id), JSON.stringify(next), "EX", ttlSeconds);
     return next;
   }
+  async function safeWrite(id, patch) {
+    try { return await write(id, patch); }
+    catch { return null; } // Progress is telemetry; Redis outages must never block AI work.
+  }
   async function get(id) {
     const raw = await redis.get(key(id));
     if (!raw) return null;
@@ -34,7 +38,7 @@ export function createAIProgressService({ redis, ttlSeconds = TTL_SECONDS } = {}
     get,
     update(id, patch = {}) {
       if (!patch || typeof patch !== "object") throw new TypeError("Progress update must be an object.");
-      return write(id, {
+      return safeWrite(id, {
         progress: patch.progress,
         stage: typeof patch.stage === "string" ? patch.stage.slice(0, 120) : undefined,
         status: "running",
@@ -42,10 +46,10 @@ export function createAIProgressService({ redis, ttlSeconds = TTL_SECONDS } = {}
       });
     },
     async complete(id) {
-      return write(id, { progress: 100, stage: "Completed", status: "completed", remainingSeconds: 0 });
+      return safeWrite(id, { progress: 100, stage: "Completed", status: "completed", remainingSeconds: 0 });
     },
     async fail(id, message) {
-      return write(id, { stage: "Failed", status: "failed", error: String(message || "AI request failed.").slice(0, 240), remainingSeconds: null });
+      return safeWrite(id, { stage: "Failed", status: "failed", error: String(message || "AI request failed.").slice(0, 240), remainingSeconds: null });
     },
   });
 }
