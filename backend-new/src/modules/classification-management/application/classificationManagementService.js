@@ -161,7 +161,7 @@ export function createClassificationManagementService({ repository, typeRegistry
       ].filter(Boolean).join("\n");
 
       await reportProgress(22, "Preparing Management Collection prompt");
-      const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main", onProgress });
+      const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main", onProgress: (update) => reportProgress(22 + Math.round((Number(update?.progress) || 0) * 0.5), update?.stage || "Generating Management Collections") });
       const parsed = parseJSON(response);
       const generated = parsed?.managements;
       if (!Array.isArray(generated) || generated.length < expectedRequired.length || generated.length > 100) {
