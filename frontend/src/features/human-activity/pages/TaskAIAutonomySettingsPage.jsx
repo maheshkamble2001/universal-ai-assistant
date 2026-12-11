@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
+import LoadingProgress from "../../../components/common/LoadingProgress";
 
 const ACTIONS = [
   { key: "create", title: "Create tasks", description: "Allow Main AI to create a new task in a collection." },
@@ -74,7 +75,9 @@ export default function TaskAIAutonomySettingsPage() {
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
 
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Loading autonomy settings...</div>
+        <div className="rounded-2xl border border-border bg-card p-8">
+          <LoadingProgress label="Loading AI autonomy settings" estimateSeconds={5} />
+        </div>
       ) : (
         <div className="max-w-3xl space-y-5">
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
