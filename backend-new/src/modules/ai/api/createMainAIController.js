@@ -30,6 +30,20 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
     },
 
     async chat(req, res) {
+      const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+      if (!message || message.length > 4000) {
+        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Message is required and must not exceed 4000 characters." });
+      }
+      const responseLanguage = req.body?.responseLanguage ?? "auto";
+      if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
+        return res.status(400).json({ success: false, code: "CHAT_LANGUAGE_INVALID", message: "Supported response languages are auto, en, mr and hi." });
+      }
+      if (req.body?.conversationId !== undefined && req.body?.conversationId !== null) {
+        const conversationId = Number(req.body.conversationId);
+        if (!Number.isSafeInteger(conversationId) || conversationId < 1) {
+          return res.status(400).json({ success: false, code: "CONVERSATION_ID_INVALID", message: "Invalid conversation ID." });
+        }
+      }
       const progressId = String(req.body?.progressId || "");
       const canReportProgress = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
       try {
@@ -41,9 +55,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           ? (await chatAIUtilityService.execute({
             utilityKey: "intent-understanding",
             actor: req.auth,
-            input: req.body?.message,
+            input: message,
             conversationMessages: req.body?.conversationMessages ?? [],
-            responseLanguage: req.body?.responseLanguage ?? "auto",
+            responseLanguage,
             onProgress: canReportProgress ? (update) => progressService.update(progressId, { ...update, ownerUserId: req.auth?.userId }) : undefined,
             profileInstructions: selectedProfile?.system_instructions || "",
             preferredProviderId: selectedProfile?.provider_slug || null,
@@ -63,7 +77,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: req.body?.profileId ?? null,
-            userMessage: req.body?.message,
+            userMessage: message,
             assistant: data,
           });
         }
