@@ -5,7 +5,7 @@ import { createAITaskActionPlanner } from "../../../../src/modules/task-collecti
 function setup(reply) {
   const calls = [];
   const planner = createAITaskActionPlanner({
-    mainAIService: { async generate(args) { calls.push({ type: "generate", args }); return { reply }; } },
+    mainAIService: { async generate(args) { calls.push({ type: "generate", args }); await args.onProgress?.({ progress: 55, stage: "Generating response" }); return { reply }; } },
     taskService: { async list(args) { calls.push({ type: "list", args }); return { rows: [{ id: 17, title: "Prepare report", status: "TODO", priority: "NORMAL" }] }; } },
     taxonomyService: { async listCategories(args) { calls.push({ type: "categories", args }); return [{ id: 4, name: "Professional", description: "Work tasks" }]; } },
     actionExecutor: { async execute(args) { calls.push({ type: "execute", args }); return { executed: true, action: args.action }; } },
@@ -51,4 +51,30 @@ test("planner rejects malformed structured model output", async () => {
     planner.planAndExecute({ instruction: "Create a task", collectionId: 3, actor: { userId: 8, roleId: 2 } }),
     error => error.code === "AI_TASK_ACTION_MALFORMED",
   );
+});
+
+test("planner reports progress through validation, AI planning and task execution", async () => {
+  const { planner } = setup(JSON.stringify({ action: "CREATE", taskId: null, input: { title: "Prepare proposal", categoryId: 4 } }));
+  const updates = [];
+  await planner.planAndExecute({
+    instruction: "Create a proposal task",
+    collectionId: 3,
+    actor: { userId: 8, roleId: 2 },
+    onProgress: async (update) => updates.push(update),
+  });
+  assert.ok(updates.some((update) => update.stage === "Validating task action request"));
+  assert.ok(updates.some((update) => update.stage === "Generating response"));
+  assert.ok(updates.some((update) => update.stage === "Applying the approved task change"));
+  assert.ok(updates.at(-1).progress >= updates[0].progress);
+});
+
+test("progress callback failures do not interrupt task action execution", async () => {
+  const { planner } = setup(JSON.stringify({ action: "CREATE", taskId: null, input: { title: "Prepare proposal", categoryId: 4 } }));
+  const result = await planner.planAndExecute({
+    instruction: "Create a proposal task",
+    collectionId: 3,
+    actor: { userId: 8, roleId: 2 },
+    onProgress: async () => { throw new Error("telemetry unavailable"); },
+  });
+  assert.equal(result.executed, true);
 });
