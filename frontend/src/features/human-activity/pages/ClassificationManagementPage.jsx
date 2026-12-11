@@ -136,7 +136,7 @@ export default function ClassificationManagementPage() {
             Classification Type
             <select value={typeKey} onChange={(event) => setTypeKey(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5">
               <option value="ALL">All Classification Types</option>
-              {activeTypes.map((item) => <option key={item.id} value={item.type_key}>{item.display_name}</option>)}
+              {types.map((item) => <option key={item.id} value={item.type_key}>{item.display_name}{String(item.status || "").toUpperCase() !== "ACTIVE" ? " (Inactive)" : ""}</option>)}
             </select>
           </label>
           <label className="block space-y-1.5 text-sm font-medium text-foreground">
