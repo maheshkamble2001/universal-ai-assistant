@@ -21,15 +21,17 @@ function cleanText(value, max = 4000) { return typeof value === "string" ? value
 function normalizeType(input = {}) {
   const displayName = cleanText(input.display_name ?? input.displayName, 150);
   const typeKey = normalizeKey(input.type_key ?? input.typeKey ?? displayName);
+  const description = cleanText(input.description, 1000);
   const dimensionName = cleanText(input.dimension_name ?? input.dimensionName, 120);
   const dimensionKey = cleanText(input.dimension_key ?? input.dimensionKey ?? normalizeKey(dimensionName).toUpperCase(), 80).toUpperCase();
   if (displayName.length < 2 || !TYPE_KEY.test(typeKey)) fail("A valid type name and code are required.", "CLASSIFICATION_TYPE_INVALID");
+  if (description.length < 20) fail("A meaningful Classification Type description of at least 20 characters is required.", "CLASSIFICATION_TYPE_DESCRIPTION_REQUIRED");
   if (dimensionName.length < 2 || !DIMENSION_KEY.test(dimensionKey)) fail("A valid dimension name and code are required.", "CLASSIFICATION_DIMENSION_INVALID");
   const status = String(input.status || "DRAFT").toUpperCase();
   if (!STATUSES.has(status)) fail("Status must be DRAFT, ACTIVE or ARCHIVED.", "CLASSIFICATION_TYPE_STATUS_INVALID");
   return {
     type_key: typeKey, display_name: displayName,
-    description: cleanText(input.description), dimension_key: dimensionKey, dimension_name: dimensionName,
+    description, dimension_key: dimensionKey, dimension_name: dimensionName,
     purpose: cleanText(input.purpose), parent_type_key: cleanText(input.parent_type_key ?? input.parentTypeKey, 80) || null,
     value_model: cleanText(input.value_model ?? input.valueModel, 40).toUpperCase() || "ENTITY",
     supports_hierarchy: input.supports_hierarchy === true || input.supportsHierarchy === true,
@@ -218,7 +220,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         "Do NOT treat Profession, Role, Designation, Skill, Expertise, Category, Responsibility, Department, Business, Industry, Requirement, Goal, Objective, Project, Client, Process, Workflow, Location, Resource, or Tool as top-level Classification Types. These are examples of Management Records that belong inside suitable Classification Types at the next management stage.",
         "Do not generate actual task records, task descriptions, schedules, activity logs, attributes, metrics, or sample values. This request is ONLY for the top-level Classification Type definitions.",
         "Avoid duplicate, synonymous, overlapping, overly narrow, technology-specific, or profession-specific types. Types must be reusable globally across human activities.",
-        "For every type provide a meaningful display_name, unique lowercase snake_case type_key, concise description, dimension_name, matching uppercase snake_case dimension_key, purpose, parent_type_key (null for top-level types), value_model (ENTITY or ENUM), supports_hierarchy, and supports_relationships.",
+        "For every type, generate BOTH a clear display_name and a meaningful, non-empty description (at least 1-2 complete sentences explaining what the type classifies, what belongs inside it, and its boundary). Never leave description blank, generic, or repeat the type name only. Also provide a unique lowercase snake_case type_key, dimension_name, matching uppercase snake_case dimension_key, purpose, parent_type_key (null for top-level types), value_model (ENTITY or ENUM), supports_hierarchy, and supports_relationships.",
         'Return ONLY valid JSON in this exact shape: {"types":[{"display_name":"...","type_key":"...","description":"...","dimension_name":"...","dimension_key":"...","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true}]}',
         "Do not include markdown fences, comments, or explanatory text outside the JSON object.",
         selectedDimensions.length ? `Prioritize these requested dimensions where relevant, but do not create duplicates: ${selectedDimensions.join(", ")}.` : "",
@@ -234,7 +236,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           'Return ONLY this JSON structure: {"types":[{"display_name":"Human Identity Classification","type_key":"human_identity","description":"...","dimension_name":"Human Identity","dimension_key":"HUMAN_IDENTITY","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true}]}',
           "The repaired response MUST include all four foundation types with exact names and keys: Human Identity Classification (human_identity), Work Classification (work), Purpose & Requirement Classification (purpose_requirement), and Execution Classification (execution).",
           "Also include any additional, globally useful, non-overlapping top-level types discovered in the original request. Do not omit or replace the four foundations.",
-          "Do not include Management Records such as Profession, Role, Skill, Goal, Project, Process, Location, Resource, or Tool as top-level types. Do not include actual tasks, schedules, logs, attributes, or sample values.",
+          "Every Classification Type MUST include a useful, non-empty description of at least 1-2 complete sentences explaining its meaning, what it classifies, and its scope. Do not leave descriptions blank or generic.",
+      "Do not include Management Records such as Profession, Role, Skill, Goal, Project, Process, Location, Resource, or Tool as top-level types. Do not include actual tasks, schedules, logs, attributes, or sample values.",
           "Do not add markdown, comments, or explanatory text. Every type must have all required fields and a unique type_key and dimension_key.",
           "Previous response to repair:",
           extractAIText(aiResponse).slice(0, 12000),
