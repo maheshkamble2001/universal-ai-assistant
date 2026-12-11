@@ -125,3 +125,41 @@ test("AI generation retries once to repair malformed JSON before saving", async 
   assert.equal(result.savedCount, 1);
   assert.equal(repository.rows[0].type_key, "work_setting");
 });
+
+test("reports Classification Type generation stages and tolerates progress callback failures", async () => {
+  const repository = repositoryMock();
+  const mainAIService = {
+    generate: async (args) => {
+      await args.onProgress?.({ progress: 58, stage: "Generating Classification Types" });
+      return { reply: JSON.stringify({ types: [
+        { display_name: "Work Pattern", type_key: "work_pattern", description: "A recurring work pattern.", dimension_name: "Work Nature", dimension_key: "WORK_NATURE", purpose: "Classify recurring work." },
+      ] }) };
+    },
+  };
+  const service = createClassificationTypeRegistryService({ repository, mainAIService });
+  const updates = [];
+  const result = await service.generate({
+    ownerUserId: 1,
+    count: 1,
+    onProgress: async (update) => updates.push(update),
+  });
+  assert.equal(result.savedCount, 1);
+  assert.ok(updates.some((update) => update.stage === "Preparing Classification Types generation"));
+  assert.ok(updates.some((update) => update.stage === "Generating Classification Types"));
+
+  const resilient = createClassificationTypeRegistryService({
+    repository: repositoryMock(),
+    mainAIService: { generate: async (args) => {
+      await args.onProgress?.({ progress: 50, stage: "Generating" });
+      return { reply: JSON.stringify({ types: [
+        { display_name: "Work Pattern", type_key: "work_pattern", description: "A recurring work pattern.", dimension_name: "Work Nature", dimension_key: "WORK_NATURE", purpose: "Classify recurring work." },
+      ] }) };
+    } },
+  });
+  const resilientResult = await resilient.generate({
+    ownerUserId: 1,
+    count: 1,
+    onProgress: async () => { throw new Error("progress unavailable"); },
+  });
+  assert.equal(resilientResult.savedCount, 1);
+});
