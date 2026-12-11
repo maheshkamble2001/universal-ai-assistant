@@ -23,8 +23,8 @@ export function createClassificationManagementRouter({ authenticate, service, lo
 
   router.post("/generate", requireMasterAdmin, async (req, res) => {
     try {
-      const data = await service.generate({ ownerUserId: req.auth?.userId, instruction: req.body?.instruction, responseLanguage: req.body?.responseLanguage || "auto" });
-      return res.status(201).json({ success: true, message: "All 20 management definitions generated as drafts.", data });
+      const data = await service.generate({ ownerUserId: req.auth?.userId, typeKey: req.body?.typeKey || req.query.typeKey || null, instruction: req.body?.instruction, responseLanguage: req.body?.responseLanguage || "auto" });
+      return res.status(201).json({ success: true, message: "Human-related Management Collections generated as drafts for the selected Classification Types.", data });
     } catch (error) {
       logger?.warn?.("classification.management_generation.failed", { code: error.code || "AI_CLASSIFICATION_MANAGEMENT_GENERATION_FAILED", userId: req.auth?.userId });
       return res.status(error.statusCode || 502).json({ success: false, code: error.code || "AI_CLASSIFICATION_MANAGEMENT_GENERATION_FAILED", message: error.statusCode ? error.message : "AI management generation failed. No definitions were saved." });
