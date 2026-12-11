@@ -114,7 +114,7 @@ export function createClassificationManagementService({ repository, typeRegistry
         expectedRequired.length ? "Mandatory original collections still missing: " + JSON.stringify(expectedRequired.map(({ type_key, management_key, display_name }) => ({ type_key, management_key, management_name: display_name }))) : "All required original foundation collection names already exist. Do not recreate them; add only useful missing collections for the selected types.",
         instruction ? `Additional administrator direction: ${clean(instruction, 2000)}` : "",
         `Write descriptions in language: ${responseLanguage}.`,
-      ].filter(Boolean).join("\\n");
+      ].filter(Boolean).join("\n");
 
       const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 7000, thinkingLevel: "medium", mode: "main" });
       const parsed = parseJSON(response);
@@ -131,13 +131,10 @@ export function createClassificationManagementService({ repository, typeRegistry
         const key = clean(item?.type_key, 120).toLowerCase();
         const type = typeByKey.get(key);
         if (!type) fail("AI returned a Management Collection for an unknown Classification Type. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_UNKNOWN_TYPE", 502);
-        const managementKey = clean(item?.management_key, 120).toLowerCase();
-        const expected = requiredByKey.get(managementKey) || null;
-        if (!expected && !managementKey.startsWith(`${key}_`)) {
-          fail("Dynamic Management Collection keys must be prefixed by their Classification Type key. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_KEY_INVALID", 502);
-        }
-        if (seenKeys.has(managementKey)) fail("AI returned duplicate Management Collection keys. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_DUPLICATE", 502);
         const normalizedName = clean(item?.management_name, 180).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        const expected = expectedRequired.find((entry) => entry.type_key === key && entry.display_name.toLowerCase() === normalizedName) || null;
+        const managementKey = expected?.management_key || `${key}_${normalizedName.replace(/ /g, "_")}`.slice(0, 120);
+        if (seenKeys.has(managementKey)) fail("AI returned duplicate Management Collection names. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_DUPLICATE", 502);
         if (seenNames.has(`${key}:${normalizedName}`)) fail("AI returned duplicate Management Collection names. Nothing was saved.", "AI_CLASSIFICATION_MANAGEMENT_DUPLICATE", 502);
         seenKeys.add(managementKey);
         seenNames.add(`${key}:${normalizedName}`);
