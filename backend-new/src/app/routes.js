@@ -10,6 +10,7 @@ import {createInfrastructureRouter} from "../modules/infrastructure/api/createIn
 import {createPromptProviderSetupRouter} from "../modules/ai/api/createPromptProviderSetupRouter.js";
 import {createMainAIRouter} from "../modules/ai/api/createMainAIRouter.js";
 import {createMainAIService} from "../modules/ai/application/createMainAIService.js";
+import {createAIProgressService} from "../modules/ai/infrastructure/createAIProgressService.js";
 import {createAIOrchestrator} from "../modules/ai/application/createAIOrchestrator.js";
 import {createDefaultAIProviderRegistry} from "../modules/ai/infrastructure/createDefaultAIProviderRegistry.js";
 import {createGeminiPromptOptimizerExecutor} from "../modules/ai/application/createGeminiPromptOptimizerExecutor.js";
@@ -189,12 +190,17 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   // so it cannot recurse and always runs before the task model is resolved.
   const promptOptimizerExecutor=createGeminiPromptOptimizerExecutor({logger});
   const promptOptimizerService=createPromptOptimizerService({taskExecutor:promptOptimizerExecutor,logger});
+  let aiProgressService=null;
+  if(redis) {
+   try { aiProgressService=createAIProgressService({redis}); }
+   catch(error) { logger?.warn?.("ai.progress.disabled",{code:error?.code||"AI_PROGRESS_INIT_FAILED"}); }
+  }
   const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator});
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
   const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,promptOptimizerService,enabled:config.chatAIDynamicModelSelection});
   const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor});
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService}));
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,progressService:aiProgressService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
