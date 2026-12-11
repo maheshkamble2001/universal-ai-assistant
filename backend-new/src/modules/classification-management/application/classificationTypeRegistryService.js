@@ -183,7 +183,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       let records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
       if (!Array.isArray(records) || !records.length) {
         await reportProgress(78, "Repairing AI response format");
-        response = await mainAIService.generate({ message: `Repair this into ONLY valid JSON with shape {"records":[{"name":"...","code":"...","description":"..."}]}. Return no markdown or explanation.\\n\\n${extractAIText(response).slice(0, 10000)}`, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main", onProgress });
+        response = await mainAIService.generate({ message: `Repair this into ONLY valid JSON with shape {"records":[{"name":"...","code":"...","description":"..."}]}. Return no markdown or explanation.\\n\\n${extractAIText(response).slice(0, 10000)}`, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main", onProgress: (update) => reportProgress(18 + Math.round((Number(update?.progress) || 0) * 0.55), update?.stage || "Repairing classification data") });
         parsed = extractJSONCandidate(extractAIText(response));
         records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
       }
