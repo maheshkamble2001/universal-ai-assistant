@@ -28,11 +28,14 @@ export function createAIProgressService({ redis, ttlSeconds = TTL_SECONDS } = {}
     try { return await write(id, patch); }
     catch { return null; } // Progress is telemetry; Redis outages must never block AI work.
   }
-  async function get(id) {
+  async function get(id, ownerUserId = null) {
     const raw = await redis.get(key(id));
     if (!raw) return null;
-    try { return JSON.parse(raw); }
-    catch { await redis.del?.(key(id)); return null; }
+    try {
+      const record = JSON.parse(raw);
+      if (ownerUserId != null && Number(record?.ownerUserId) !== Number(ownerUserId)) return null;
+      return record;
+    } catch { await redis.del?.(key(id)); return null; }
   }
   return Object.freeze({
     get,
@@ -43,6 +46,7 @@ export function createAIProgressService({ redis, ttlSeconds = TTL_SECONDS } = {}
         stage: typeof patch.stage === "string" ? patch.stage.slice(0, 120) : undefined,
         status: "running",
         remainingSeconds: Number.isFinite(patch.remainingSeconds) ? Math.max(0, Math.ceil(patch.remainingSeconds)) : null,
+        ownerUserId: Number.isSafeInteger(Number(patch.ownerUserId)) && Number(patch.ownerUserId) > 0 ? Number(patch.ownerUserId) : undefined,
       });
     },
     async complete(id) {
