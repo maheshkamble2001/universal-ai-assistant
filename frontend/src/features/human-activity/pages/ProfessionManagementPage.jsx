@@ -1,0 +1,216 @@
+import { useCallback, useEffect, useState } from "react";
+import { apiRequest } from "../../../lib/apiClient";
+import AdminPageContainer from "../../../components/common/AdminPageContainer";
+import PageHeader from "../../../components/common/PageHeader";
+import LoadingProgress from "../../../components/common/LoadingProgress";
+
+const EMPTY_FORM = { name: "", code: "", description: "" };
+
+export default function ProfessionManagementPage() {
+  const [items, setItems] = useState([]);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("ACTIVE");
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [editingId, setEditingId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadProfessions = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const query = new URLSearchParams({ page: "1", limit: "100", status });
+      if (search.trim()) query.set("search", search.trim());
+      const result = await apiRequest(`/classifications/professions?${query.toString()}`);
+      if (!result?.success || !Array.isArray(result.data)) {
+        throw new Error(result?.message || "Unable to load professions.");
+      }
+      setItems(result.data);
+    } catch (err) {
+      setError(err.message || "Unable to load professions.");
+    } finally {
+      setLoading(false);
+    }
+  }, [search, status]);
+
+  useEffect(() => { loadProfessions(); }, [loadProfessions]);
+
+  function openCreate() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setShowForm(true);
+    setError("");
+    setNotice("");
+  }
+
+  function openEdit(item) {
+    setEditingId(item.id);
+    setForm({ name: item.name || "", code: item.code || "", description: item.description || "" });
+    setShowForm(true);
+    setError("");
+    setNotice("");
+  }
+
+  async function saveProfession(event) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await apiRequest(
+        editingId ? `/classifications/professions/${editingId}` : "/classifications/professions",
+        { method: editingId ? "PATCH" : "POST", body: form },
+      );
+      if (!result?.success) throw new Error(result?.message || "Unable to save profession.");
+      setNotice(editingId ? "Profession updated successfully." : "Profession created successfully.");
+      setShowForm(false);
+      setEditingId(null);
+      setForm(EMPTY_FORM);
+      await loadProfessions();
+    } catch (err) {
+      setError(err.message || "Unable to save profession.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function archiveProfession(item) {
+    if (busyId !== null) return;
+    setBusyId(item.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await apiRequest(`/classifications/professions/${item.id}`, { method: "DELETE" });
+      if (!result?.success) throw new Error(result?.message || "Unable to archive profession.");
+      setNotice(`${item.name} archived. It has not been permanently deleted.`);
+      await loadProfessions();
+    } catch (err) {
+      setError(err.message || "Unable to archive profession.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function reactivateProfession(item) {
+    setBusyId(item.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await apiRequest(`/classifications/professions/${item.id}`, {
+        method: "PATCH", body: { status: "ACTIVE" },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to reactivate profession.");
+      setNotice(`${item.name} reactivated.`);
+      await loadProfessions();
+    } catch (err) {
+      setError(err.message || "Unable to reactivate profession.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <AdminPageContainer>
+      <PageHeader
+        title="Profession Management"
+        description="Maintain the global profession catalogue used to describe people's professional identities."
+        actions={
+          <button type="button" onClick={openCreate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+            + Add Profession
+          </button>
+        }
+      />
+
+      {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
+      {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+
+      {showForm && (
+        <section className="rounded-xl border border-border bg-card p-4">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="font-semibold text-foreground">{editingId ? "Edit Profession" : "Create Profession"}</h2>
+            <button type="button" onClick={() => setShowForm(false)} className="text-sm text-muted-foreground hover:text-foreground">Cancel</button>
+          </div>
+          <form onSubmit={saveProfession} className="grid gap-4 md:grid-cols-2">
+            <label className="space-y-1.5 text-sm font-medium">
+              Profession Name *
+              <input required minLength={2} maxLength={150} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="e.g. Software Developer" className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+            </label>
+            <label className="space-y-1.5 text-sm font-medium">
+              Code (optional)
+              <input maxLength={120} value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))} placeholder="e.g. SWD" className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+            </label>
+            <label className="space-y-1.5 text-sm font-medium md:col-span-2">
+              Description
+              <textarea rows={3} maxLength={4000} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder="Describe this profession and its typical scope..." className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+            </label>
+            <div className="flex justify-end gap-2 md:col-span-2">
+              <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button>
+              <button type="submit" disabled={saving || form.name.trim().length < 2} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+                {saving ? "Saving..." : editingId ? "Save Changes" : "Create Profession"}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      <section className="rounded-xl border border-border bg-card p-4">
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
+          <label className="space-y-1.5 text-sm font-medium">
+            Search Professions
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, code or description..." className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">
+            Status
+            <select value={status} onChange={(event) => setStatus(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5">
+              <option value="ACTIVE">Active</option>
+              <option value="ARCHIVED">Inactive</option>
+              <option value="ALL">All</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <div>
+            <h2 className="font-semibold text-foreground">Profession Directory</h2>
+            <p className="text-xs text-muted-foreground">Personal entries are private to their owner; system entries are shared.</p>
+          </div>
+          <span className="text-xs text-muted-foreground">{items.length} records</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-sm">
+            <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+              <tr><th className="px-4 py-3">Profession</th><th className="px-4 py-3">Code</th><th className="px-4 py-3">Description</th><th className="px-4 py-3">Source</th><th className="px-4 py-3">Actions</th></tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {loading ? <tr><td colSpan={5} className="px-4 py-10 text-center"><LoadingProgress label="Loading professions" estimateSeconds={8} compact /></td></tr>
+                : items.length === 0 ? <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No professions found. Add the first profession to begin.</td></tr>
+                : items.map((item) => (
+                  <tr key={item.id} className="hover:bg-muted/30">
+                    <td className="px-4 py-3 font-medium text-foreground">{item.name}<p className="mt-1 text-xs text-muted-foreground">{item.slug}</p></td>
+                    <td className="px-4 py-3">{item.code || "—"}</td>
+                    <td className="max-w-lg px-4 py-3 text-muted-foreground">{item.description || "—"}</td>
+                    <td className="px-4 py-3 text-xs">{item.visibility_scope === "SYSTEM" ? "System" : item.source || "Manual"}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-2">
+                        {item.visibility_scope !== "SYSTEM" && item.status !== "ARCHIVED" && <button type="button" onClick={() => openEdit(item)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Edit</button>}
+                        {item.visibility_scope !== "SYSTEM" && item.status !== "ARCHIVED" && <button type="button" disabled={busyId === item.id} onClick={() => archiveProfession(item)} className="rounded-md border border-border px-2.5 py-1.5 text-xs text-destructive disabled:opacity-50">{busyId === item.id ? "Working..." : "Archive"}</button>}
+                        {item.visibility_scope !== "SYSTEM" && item.status === "ARCHIVED" && <button type="button" disabled={busyId === item.id} onClick={() => reactivateProfession(item)} className="rounded-md border border-border px-2.5 py-1.5 text-xs disabled:opacity-50">{busyId === item.id ? "Working..." : "Reactivate"}</button>}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <p className="text-xs text-muted-foreground">Archiving is reversible. Profession records are never permanently deleted from this screen.</p>
+    </AdminPageContainer>
+  );
+}
