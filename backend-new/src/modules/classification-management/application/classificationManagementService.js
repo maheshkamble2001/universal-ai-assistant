@@ -103,7 +103,7 @@ export function createClassificationManagementService({ repository, typeRegistry
         "You design names and short descriptions for Management Collections in a global Human Activity Management system.",
         "For each supplied Classification Type, identify the Management Collections that belong under it.",
         "Every Management Collection must be directly relevant to people, human identity, capabilities, work, responsibilities, intentions, activities, interactions, or the context in which people perform activities.",
-        "Return ONLY valid JSON in exactly this shape: {\\"managements\\":[{\\"type_key\\":\\"registered_type_key\\",\\"management_name\\":\\"Clear concise name\\",\\"management_description\\":\\"Clear description of what this management collection organizes and why it belongs to this Classification Type.\\"}]}",
+        `Return ONLY valid JSON in exactly this shape: {"managements":[{"type_key":"registered_type_key","management_name":"Clear concise name","management_description":"Clear description of what this management collection organizes and why it belongs to this Classification Type."}]}` ,
         "Only return these three fields per collection: type_key, management_name, management_description. Do not return management_key, purpose, scope, attributes, relationships, rules, AI instructions, metadata, or actual records.",
         "For the original four foundation Classification Types, preserve the existing 20 Management Collection names exactly as specified in this catalogue. Generate a useful description for each missing collection:",
         JSON.stringify(CLASSIFICATION_MANAGEMENT_CATALOG.map(({ type_key, management_key, display_name }) => ({ type_key, management_key, management_name: display_name }))),
