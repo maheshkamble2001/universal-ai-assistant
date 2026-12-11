@@ -15,7 +15,8 @@ export function createClassificationManagementRouter({ authenticate, service, lo
   router.get("/", async (req, res) => {
     try {
       const data = await service.list({ ownerUserId: req.auth?.userId, typeKey: req.query.typeKey, status: req.query.status || "ALL", search: req.query.search });
-      return res.status(200).json({ success: true, data, total: data.length });
+      const summary = await service.getSummary({ ownerUserId: req.auth?.userId });
+      return res.status(200).json({ success: true, data, total: data.length, summary });
     } catch (error) {
       return res.status(error.statusCode || 500).json({ success: false, code: error.code || "CLASSIFICATION_MANAGEMENT_LIST_FAILED", message: error.statusCode ? error.message : "Unable to load management definitions." });
     }
