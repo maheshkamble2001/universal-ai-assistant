@@ -102,7 +102,6 @@ export function createMainAIService({
 
   return Object.freeze({
     async getStatus() {
-      await reportProgress(48, "Preparing AI provider");
       const config = resolveMainAIConfig({ env });
       let configured = config.configured;
       let credentialSource = config.credentialSource;
