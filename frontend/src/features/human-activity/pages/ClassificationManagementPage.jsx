@@ -4,12 +4,6 @@ import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 
-const LEGACY_TYPES = new Set([
-  "professions", "roles", "designations", "skills", "expertise", "categories",
-  "responsibilities", "departments", "businesses", "industries", "requirements",
-  "goals", "objectives", "projects", "clients", "processes", "workflows",
-  "locations", "resources", "tools",
-]);
 const EMPTY_TYPE_FORM = { display_name: "", type_key: "", description: "", dimension_name: "", dimension_key: "", purpose: "" };
 
 export default function ClassificationManagementPage() {
