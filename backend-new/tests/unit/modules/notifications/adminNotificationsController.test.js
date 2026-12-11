@@ -75,3 +75,57 @@ test("delivery health reports unavailable tracking without inventing zero counts
   assert.equal(res.body.data.status, "NOT_CONFIGURED");
   assert.equal("counts" in res.body.data, false);
 });
+
+
+test("notification preferences are scoped to the authenticated user", async () => {
+  let received;
+  const controller = createAdminNotificationsController({ notificationService: {
+    async listPreferences(options) {
+      received = options;
+      return [{ notificationType: "SECURITY", enabled: true, mutedUntil: null }];
+    },
+  } });
+  const res = response();
+  await controller.listPreferences({ auth: { userId: 23 } }, res, error => { throw error; });
+  assert.deepEqual(received, { userId: 23 });
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.data[0].notificationType, "SECURITY");
+});
+
+test("notification preference update validates input and persists for authenticated user", async () => {
+  let received;
+  const controller = createAdminNotificationsController({ notificationService: {
+    async updatePreference(options) {
+      received = options;
+      return [{ notificationType: "SECURITY", enabled: false, mutedUntil: null }];
+    },
+  } });
+  const res = response();
+  await controller.updatePreference({
+    auth: { userId: 23 },
+    params: { notificationType: "SECURITY" },
+    body: { enabled: false, mutedUntil: null },
+  }, res, error => { throw error; });
+  assert.deepEqual(received, {
+    userId: 23, notificationType: "SECURITY", enabled: false, mutedUntil: null,
+  });
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.data[0].enabled, false);
+});
+
+test("notification preference update rejects invalid enabled and mutedUntil values", async () => {
+  const controller = createAdminNotificationsController({ notificationService: {
+    async updatePreference() { throw new Error("Should not be called."); },
+  } });
+  const invalidEnabled = response();
+  await controller.updatePreference({
+    auth: { userId: 23 }, params: { notificationType: "SECURITY" }, body: { enabled: "false" },
+  }, invalidEnabled, error => { throw error; });
+  assert.equal(invalidEnabled.statusCode, 400);
+
+  const invalidDate = response();
+  await controller.updatePreference({
+    auth: { userId: 23 }, params: { notificationType: "SECURITY" }, body: { enabled: true, mutedUntil: "not-a-date" },
+  }, invalidDate, error => { throw error; });
+  assert.equal(invalidDate.statusCode, 400);
+});
