@@ -200,7 +200,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
   const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,promptOptimizerService,enabled:config.chatAIDynamicModelSelection});
   const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor});
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,progressService:aiProgressService}));
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
