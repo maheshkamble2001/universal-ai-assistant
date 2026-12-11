@@ -4,6 +4,7 @@ import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import LoadingProgress from "../../../components/common/LoadingProgress";
+import AIProgressIndicator from "../components/AIProgressIndicator";
 
 const STATUS_OPTIONS = ["ALL", "DRAFT", "ACTIVE", "ARCHIVED"];
 
@@ -20,6 +21,7 @@ export default function ClassificationTypeManagementPage() {
   const [instruction, setInstruction] = useState("");
   const [dimensions, setDimensions] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [progressId, setProgressId] = useState(null);
   const [generationResult, setGenerationResult] = useState(null);
 
   const loadTypes = useCallback(async () => {
@@ -66,6 +68,8 @@ export default function ClassificationTypeManagementPage() {
     event.preventDefault();
     if (generating) return;
     setGenerating(true);
+    const nextProgressId = globalThis.crypto?.randomUUID?.() || null;
+    setProgressId(nextProgressId);
     setError("");
     setNotice("");
     setGenerationResult(null);
@@ -73,7 +77,7 @@ export default function ClassificationTypeManagementPage() {
       const dimensionList = dimensions.split(",").map((item) => item.trim()).filter(Boolean);
       const response = await apiRequest("/classifications/types/generate", {
         method: "POST",
-        body: { count: Number(count), instruction: instruction.trim(), dimensions: dimensionList, responseLanguage: "auto" },
+        body: { count: Number(count), instruction: instruction.trim(), dimensions: dimensionList, responseLanguage: "auto", progressId: nextProgressId },
       });
       if (!response?.success) throw new Error(response?.message || "Classification Type generation failed.");
       setGenerationResult(response.data || {});
@@ -83,6 +87,7 @@ export default function ClassificationTypeManagementPage() {
       setError(err.message || "Classification Type generation failed.");
     } finally {
       setGenerating(false);
+      setProgressId(null);
     }
   }
 
@@ -127,7 +132,7 @@ export default function ClassificationTypeManagementPage() {
         <div className="flex justify-end">
           <button type="submit" disabled={generating || Number(count) < 1 || Number(count) > 50} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating ? "Generating..." : "Generate Classification Types"}</button>
         </div>
-        {generating && <div className="rounded-lg border border-border bg-background p-4"><LoadingProgress label="AI is generating Classification Types" estimateSeconds={30} /></div>}
+        <AIProgressIndicator active={generating} progressId={progressId} label="AI is generating Classification Types" />
         {generationResult && <div className="rounded-lg bg-muted/50 p-3 text-sm">
           <p className="font-semibold">Generation result</p>
           <p className="mt-1 text-muted-foreground">{generationResult.createdCount ?? generationResult.savedCount ?? generationResult.created?.length ?? generationResult.types?.length ?? 0} saved · {generationResult.skippedCount ?? generationResult.skipped?.length ?? 0} skipped. New Types are DRAFT.</p>
