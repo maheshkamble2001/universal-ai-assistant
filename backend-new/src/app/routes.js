@@ -43,6 +43,8 @@ import {createProviderUsageTrackedRegistry} from "../modules/ai/application/crea
 import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/application/createChatAIDynamicTaskExecutor.js";
 import {createTaskCollectionRuntime} from "../modules/task-collections/infrastructure/createTaskCollectionRuntime.js";
 import {createClassificationRuntime} from "../modules/classification-management/infrastructure/createClassificationRuntime.js";
+import {createUserSettingsService} from "../modules/user-settings/application/createUserSettingsService.js";
+import {createUserSettingsRouter} from "../modules/user-settings/api/createUserSettingsRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -211,10 +213,13 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     supabase:databaseRuntime.getSequelize("supabase")
    });
    chatDataService=createChatDataService({models:chatModels});
+   const userSettingsService=createUserSettingsService({models:chatModels.supabase});
+   api.use("/user-settings",createUserSettingsRouter({authenticate:identityRuntime.authenticate,userSettingsService}));
    api.use("/ai",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService}));
    logger?.info?.("chat_data.runtime.ready");
   } catch(error) {
    logger?.warn?.("chat_data.runtime.disabled",{code:error?.code||"CHAT_DATA_RUNTIME_DISABLED",message:error?.message});
+   api.use("/user-settings",(_req,res)=>res.status(503).json({success:false,code:"USER_SETTINGS_UNAVAILABLE",message:"User settings are temporarily unavailable because the Supabase settings database runtime could not initialize."}));
    api.use("/ai/profiles",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"AI Profiles are temporarily unavailable because one or more databases are disconnected."}));
    api.use("/ai/conversations",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"Chat history is temporarily unavailable because one or more databases are disconnected."}));
   }
@@ -266,6 +271,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   // Register the Chat endpoint explicitly even when auth dependencies are offline.
   // This makes POST /api/ai/chat discoverable and returns a clear runtime error,
   // rather than allowing the request to fall through to the global 404 handler.
+  api.use("/user-settings",(_req,res)=>res.status(503).json({success:false,code:"USER_SETTINGS_AUTH_RUNTIME_UNAVAILABLE",message:"User settings are unavailable until the authentication runtime is ready. Check Neon, Redis and JWT configuration, then restart backend-new."}));
   api.post("/ai/chat",(_req,res)=>res.status(503).json({
    success:false,
    code:"AI_AUTH_RUNTIME_UNAVAILABLE",
