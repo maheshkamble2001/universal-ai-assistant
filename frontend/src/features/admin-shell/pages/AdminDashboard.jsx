@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminNotificationsPanel from "../../../components/admin/AdminNotificationsPanel";
+import LoadingProgress from "../../../components/common/LoadingProgress";
 
 const modules = [
   { title: "Users", description: "Review registered accounts, invitations and account status.", path: "/admin/users", icon: Users, category: "Access", accent: "emerald" },
@@ -133,6 +134,7 @@ export default function AdminDashboard() {
             </button>
           </div>
         </div>
+        {loading && <div className="relative mt-6 max-w-md rounded-xl border border-white/10 bg-white/[0.06] p-4"><LoadingProgress label="Loading administration dashboard" estimateSeconds={6} tone="dark" /></div>}
         <div className="relative mt-8 grid grid-cols-1 gap-3 border-t border-white/10 pt-6 sm:grid-cols-3">
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.045] p-4">
             <p className="text-xs text-slate-400">Management modules</p>
