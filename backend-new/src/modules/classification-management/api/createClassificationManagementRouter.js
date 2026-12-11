@@ -26,7 +26,7 @@ export function createClassificationManagementRouter({ authenticate, service, pr
     const progressId = String(req.body?.progressId || "");
     const reportable = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
     try {
-      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting Management Collections generation" });
+      if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting Management Collections generation", ownerUserId: req.auth?.userId });
       const data = await service.generate({
         ownerUserId: req.auth?.userId, typeKey: req.body?.typeKey || req.query.typeKey || null,
         instruction: req.body?.instruction, responseLanguage: req.body?.responseLanguage || "auto",
