@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
+import LoadingProgress from "../../../components/common/LoadingProgress";
 
 export default function HumanActivityManagementPage() {
   const [collections, setCollections] = useState([]);
@@ -136,6 +137,7 @@ export default function HumanActivityManagementPage() {
               {generatingAI ? "Generating..." : aiInstruction.trim() ? "✦ Generate Collections for Scope" : "✦ Generate All Collections"}
             </button>
           </div>
+          {generatingAI && <div className="rounded-xl border border-border bg-background p-4"><LoadingProgress label="AI is generating Human Activity Collections" estimateSeconds={40} /></div>}
         </form>
       )}
 
@@ -188,7 +190,7 @@ export default function HumanActivityManagementPage() {
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Loading collections...</div>
+          <div className="rounded-2xl border border-border bg-card p-6"><LoadingProgress label="Loading Human Activity Collections" estimateSeconds={7} /></div>
         ) : collections.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-2xl">▤</div>
