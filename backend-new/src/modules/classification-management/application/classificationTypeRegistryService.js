@@ -195,10 +195,20 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (!Array.isArray(records) || !records.length || records.length > 100) fail("Main AI response could not be read as a record list. No records were saved.", "AI_INVALID_CLASSIFICATION_RECORDS", 502);
       await reportProgress(90, "Checking duplicates and saving records");
       if (legacy && (!legacyService || typeof legacyService.createGenerated !== "function")) fail("Legacy classification data generation is not configured.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
-      const existing = legacy
-        ? await legacyService.list({ type: key, ownerUserId: actor, page: 1, limit: 100, search: "", status: "ALL" })
-        : await repository.listValues({ typeKey: key, ownerUserId: actor, search: "", status: "ALL", limit: 1000, offset: 0 });
-      const known = new Set((existing.rows || []).map((row) => String(row.name || "").trim().toLowerCase()));
+      let existingRows = [];
+      if (legacy) {
+        // Legacy classification listing is capped at 100 rows per request.
+        // Scan its pages so duplicate detection is not limited to the first page.
+        for (let page = 1; page <= 100; page += 1) {
+          const existing = await legacyService.list({ type: key, ownerUserId: actor, page, limit: 100, search: "", status: "ALL" });
+          existingRows.push(...(existing.rows || []));
+          if (existingRows.length >= Number(existing.count || 0) || !existing.rows?.length) break;
+        }
+      } else {
+        const existing = await repository.listValues({ typeKey: key, ownerUserId: actor, search: "", status: "ALL", limit: 1000, offset: 0 });
+        existingRows = existing.rows || [];
+      }
+      const known = new Set(existingRows.map((row) => String(row.name || "").trim().toLowerCase()));
       const saved = []; const skipped = [];
       for (const candidate of records.slice(0, safeCount)) {
         const input = { name: cleanText(candidate?.name, 150), code: cleanText(candidate?.code, 80) || null, description: cleanText(candidate?.description, 1000) };
