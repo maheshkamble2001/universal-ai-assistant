@@ -21,7 +21,7 @@ export function createMainAIController({ mainAIService, progressService = null }
         return res.status(503).json({ success: false, code: "AI_PROGRESS_UNAVAILABLE", message: "AI progress reporting is unavailable." });
       }
       try {
-        const data = await progressService.get(progressId);
+        const data = await progressService.get(progressId, req.auth?.userId);
         if (!data) return res.status(404).json({ success: false, code: "AI_PROGRESS_NOT_FOUND", message: "Progress was not found or has expired." });
         return res.status(200).json({ success: true, data });
       } catch {
@@ -33,7 +33,7 @@ export function createMainAIController({ mainAIService, progressService = null }
       const progressId = String(req.body?.progressId || "");
       const canReportProgress = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
       try {
-        if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running" });
+        if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         const data = await mainAIService.generate({
           message: req.body?.message,
           conversationMessages: req.body?.conversationMessages ?? [],
