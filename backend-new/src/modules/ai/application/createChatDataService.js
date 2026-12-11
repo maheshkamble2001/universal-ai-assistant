@@ -104,6 +104,52 @@ export function createChatDataService({ models } = {}) {
       return true;
     },
 
+    async exportConversations(userId) {
+      const conversations = await supabase.Conversation.findAll({
+        where: { user_id: Number(userId) },
+        order: [["created_at", "ASC"], ["id", "ASC"]],
+      });
+      const output = [];
+      for (const item of conversations) {
+        const conversation = plain(item);
+        const messages = await supabase.Message.findAll({
+          where: { conversation_id: conversation.id, role: ["user", "assistant"] },
+          order: [["id", "ASC"]],
+        });
+        output.push({
+          ...conversation,
+          messages: messages.map((message) => {
+            const value = plain(message);
+            return {
+              role: value.role,
+              content: value.content,
+              provider: value.provider ?? null,
+              model: value.model ?? null,
+              createdAt: value.created_at ?? null,
+            };
+          }),
+        });
+      }
+      return {
+        exportedAt: new Date().toISOString(),
+        conversationCount: output.length,
+        messageCount: output.reduce((total, item) => total + item.messages.length, 0),
+        conversations: output,
+      };
+    },
+
+    async deleteAllConversations(userId) {
+      const conversations = await supabase.Conversation.findAll({
+        where: { user_id: Number(userId) },
+        attributes: ["id"],
+      });
+      const ids = conversations.map((item) => plain(item).id);
+      if (!ids.length) return { deletedConversationCount: 0, deletedMessageCount: 0 };
+      const deletedMessageCount = await supabase.Message.destroy({ where: { conversation_id: ids } });
+      const deletedConversationCount = await supabase.Conversation.destroy({ where: { id: ids, user_id: Number(userId) } });
+      return { deletedConversationCount, deletedMessageCount };
+    },
+
     async deleteConversation(userId, conversationId) {
       const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
       if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
