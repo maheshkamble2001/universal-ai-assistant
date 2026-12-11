@@ -53,3 +53,25 @@ test("repository errors are forwarded to Express error handler", async () => {
   await controller.recoveryHistory({ query: {} }, response(), error => errors.push(error.message));
   assert.deepEqual(errors, ["database unavailable", "database unavailable"]);
 });
+
+
+test("delivery health reports unavailable tracking without inventing zero counts", async () => {
+  const controller = createAdminNotificationsController({ notificationService: {
+    async getDeliveryHealth() {
+      return {
+        available: false,
+        status: "NOT_CONFIGURED",
+        code: "NOTIFICATION_DELIVERY_TRACKING_NOT_CONFIGURED",
+        message: "No delivery tracking source is configured.",
+        trackingSource: null,
+      };
+    },
+  } });
+  const res = response();
+  await controller.deliveryHealth({}, res, error => { throw error; });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.data.available, false);
+  assert.equal(res.body.data.status, "NOT_CONFIGURED");
+  assert.equal("counts" in res.body.data, false);
+});
