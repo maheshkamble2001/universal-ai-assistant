@@ -1,4 +1,4 @@
-export function createMainAIController({ mainAIService, progressService = null } = {}) {
+export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
     throw new TypeError("Main AI service is required.");
   }
@@ -34,7 +34,15 @@ export function createMainAIController({ mainAIService, progressService = null }
       const canReportProgress = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
       try {
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
-        const data = await mainAIService.generate({
+        const data = chatAIUtilityService
+          ? (await chatAIUtilityService.execute({
+            utilityKey: "intent-understanding",
+            actor: req.auth,
+            input: req.body?.message,
+            conversationMessages: req.body?.conversationMessages ?? [],
+            responseLanguage: req.body?.responseLanguage ?? "auto",
+          })).result
+          : await mainAIService.generate({
           message: req.body?.message,
           conversationMessages: req.body?.conversationMessages ?? [],
           responseLanguage: req.body?.responseLanguage ?? "auto",
