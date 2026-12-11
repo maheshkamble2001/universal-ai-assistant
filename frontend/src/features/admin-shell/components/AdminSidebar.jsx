@@ -236,7 +236,6 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
               <div key={section.id}>
                 {groupHeading}
                 <NavLink
-                key={section.id}
                 to={section.path}
                 end={section.end}
                 onClick={onClose}
@@ -264,8 +263,8 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
           }
 
           return (
-            <section key={section.id}>
-              {groupHeading} className="space-y-0.5">
+            <section key={section.id} className="space-y-0.5">
+              {groupHeading}
               <button
                 type="button"
                 aria-expanded={expanded}
