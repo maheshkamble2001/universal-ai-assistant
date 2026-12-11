@@ -70,7 +70,10 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
         { role: "user", content: taskPrompt },
       ];
       const failures = [];
-      for (const candidate of ranked) {
+      await reportProgress(45, "Preparing provider request");
+      for (let candidateIndex = 0; candidateIndex < ranked.length; candidateIndex += 1) {
+        const candidate = ranked[candidateIndex];
+        await reportProgress(55 + Math.round((candidateIndex / ranked.length) * 30), `Generating with ${candidate.providerId}`);
         try {
           const result = await registry.executeModel(candidate.providerId, candidate.key, {
             messages, maxOutputTokens, thinkingLevel,
