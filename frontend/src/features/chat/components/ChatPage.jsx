@@ -17,6 +17,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([initialMessage]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [aiProgress, setAiProgress] = useState(null);
   const [error, setError] = useState("");
   const [providerInfo, setProviderInfo] = useState(null);
 
@@ -339,12 +340,33 @@ export default function ChatPage() {
     setError("");
     setMessages((previous) => [...previous, { role: "user", content: message }]);
     setLoading(true);
+    setAiProgress(null);
+    let progressPollTimer = null;
+    let progressPollInFlight = false;
 
     try {
       let activeConversationId = conversationId;
 
       if (token && !activeConversationId) {
         activeConversationId = await createConversation(token, selectedProfileId);
+      }
+
+      const progressId = globalThis.crypto?.randomUUID?.();
+      if (progressId) {
+        setAiProgress({ progress: 3, stage: "Starting AI request" });
+        const pollProgress = async () => {
+          if (progressPollInFlight) return;
+          progressPollInFlight = true;
+          try {
+            const progressResult = await secureApiRequest(`/ai/progress/${progressId}`, { token });
+            if (progressResult?.success === true && progressResult.data) {
+              setAiProgress(progressResult.data);
+            }
+          } catch { /* polling is best-effort; the chat response remains authoritative */ }
+          finally { progressPollInFlight = false; }
+        };
+        void pollProgress();
+        progressPollTimer = window.setInterval(pollProgress, 900);
       }
 
       const result = await secureApiRequest("/ai/chat", {
@@ -384,6 +406,8 @@ export default function ChatPage() {
     } catch (err) {
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
+      if (progressPollTimer) window.clearInterval(progressPollTimer);
+      setAiProgress(null);
       setLoading(false);
       inputRef.current?.focus();
     }
@@ -665,7 +689,7 @@ export default function ChatPage() {
                 </div>
 
                 <div className="chat-thinking w-full max-w-sm rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3">
-                  <LoadingProgress label="AI is preparing your response" estimateSeconds={15} tone="dark" />
+                  <LoadingProgress label="AI is preparing your response" estimateSeconds={15} tone="dark" progress={aiProgress?.progress ?? null} stage={aiProgress?.stage ?? ""} remainingSeconds={aiProgress?.remainingSeconds ?? null} />
                 </div>
               </div>
             )}
