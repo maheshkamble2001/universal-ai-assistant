@@ -3,6 +3,12 @@ const DIMENSION_KEY = /^[A-Z][A-Z0-9_]{1,79}$/;
 const TYPE_KEY = /^[a-z][a-z0-9_]{1,79}$/;
 const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);
 const LEGACY_TYPE_KEYS = new Set(["professions", "roles", "designations", "skills", "expertise", "categories", "responsibilities", "departments", "businesses", "industries", "requirements", "goals", "objectives", "projects", "clients", "processes", "workflows", "locations", "resources", "tools"]);
+const REQUIRED_TOP_LEVEL_TYPES = [
+  { display_name: "Human Identity Classification", type_key: "human_identity_classification", dimension_name: "Human Identity", dimension_key: "HUMAN_IDENTITY" },
+  { display_name: "Work Classification", type_key: "work_classification", dimension_name: "Work", dimension_key: "WORK" },
+  { display_name: "Purpose & Requirement Classification", type_key: "purpose_requirement_classification", dimension_name: "Purpose & Requirement", dimension_key: "PURPOSE_REQUIREMENT" },
+  { display_name: "Execution Classification", type_key: "execution_classification", dimension_name: "Execution", dimension_key: "EXECUTION" },
+];
 
 function fail(message, code, statusCode = 400) {
   throw Object.assign(new Error(message), { code, statusCode });
@@ -197,14 +203,16 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
     async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto" } = {}) {
       const actor = requireActor(ownerUserId);
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
-      const safeCount = Math.min(40, Math.max(1, Number.parseInt(count, 10) || 12));
+      const safeCount = Math.min(40, Math.max(REQUIRED_TOP_LEVEL_TYPES.length, Number.parseInt(count, 10) || 12));
       const selectedDimensions = Array.isArray(dimensions) ? dimensions.map(item => cleanText(item, 120)).filter(Boolean).slice(0, 20) : [];
       const prompt = [
         "Act as a global Human Activity Management taxonomy architect.",
         "Design top-level Classification Types that can organize human tasks across all countries, professions, industries, employment types, self-employment, household activities, education, public service, volunteering, and personal life.",
-        "The following are REFERENCE EXAMPLES of the desired abstraction level and naming style, not a fixed mandatory list: Human Identity Classification; Work Classification; Purpose & Requirement Classification; Execution Classification.",
-        "Study the complete human-task domain and independently decide which top-level classification dimensions are genuinely necessary. You may propose these examples, equivalent concepts, or other well-justified top-level types. Do not force exactly these four if the domain needs a different, more complete set.",
-        `Generate up to ${safeCount} high-value, distinct top-level Classification Types (at least 1). Prefer a small, complete, non-overlapping taxonomy over unnecessary categories.`,
+        "The user has explicitly selected FOUR REQUIRED foundation Classification Types. You MUST include all four in every successful response, with these exact display_name and type_key values: Human Identity Classification (human_identity_classification); Work Classification (work_classification); Purpose & Requirement Classification (purpose_requirement_classification); Execution Classification (execution_classification).",
+        "Do NOT omit, rename, merge, replace, or treat these four as optional examples. They are the permanent foundation of this taxonomy.",
+        "In addition to those four required types, independently discover and generate other broad, useful top-level Classification Types at the same abstraction level wherever the global human-task domain needs them. The additional types must complement the four foundations, not duplicate or overlap them.",
+        "Study the complete human-task domain across all countries, professions, industries, employment types, self-employment, household activities, education, public service, volunteering, and personal life.",
+        `Generate between 4 and ${safeCount} high-value, distinct top-level Classification Types. The first four required types are mandatory; use the remaining capacity for additional well-justified types. Prefer a small, complete, non-overlapping taxonomy over unnecessary categories.`,
         "A Classification Type must be a broad, reusable organizing dimension that can contain many Management Records. It must describe a major aspect of human tasks, not one individual value or record.",
         "Examples of acceptable broad dimensions include human identity and capability, work/activity nature, purpose and outcomes, execution and methods, context and environment, resources and tools, time and scheduling, collaboration and stakeholders, governance and constraints, and lifecycle or performance. Include only dimensions that are genuinely useful and avoid splitting closely related concepts without a strong reason.",
         "Do NOT treat Profession, Role, Designation, Skill, Expertise, Category, Responsibility, Department, Business, Industry, Requirement, Goal, Objective, Project, Client, Process, Workflow, Location, Resource, or Tool as top-level Classification Types. These are examples of Management Records that belong inside suitable Classification Types at the next management stage.",
@@ -224,7 +232,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         const repairMessage = [
           "The previous response was not valid JSON. Repair it as a globally useful Human Activity Management top-level Classification Type catalogue.",
           'Return ONLY this JSON structure: {"types":[{"display_name":"Human Identity Classification","type_key":"human_identity_classification","description":"...","dimension_name":"Human Identity","dimension_key":"HUMAN_IDENTITY","purpose":"...","parent_type_key":null,"value_model":"ENTITY","supports_hierarchy":true,"supports_relationships":true}]}',
-          "The example object illustrates the required fields and abstraction level only. It is NOT a fixed required list. Preserve the original request to propose a suitable, non-overlapping set of broad top-level types; the four examples are references, not mandatory or exhaustive.",
+          "The repaired response MUST include all four foundation types with exact names and keys: Human Identity Classification (human_identity_classification), Work Classification (work_classification), Purpose & Requirement Classification (purpose_requirement_classification), and Execution Classification (execution_classification).",
+          "Also include any additional, globally useful, non-overlapping top-level types discovered in the original request. Do not omit or replace the four foundations.",
           "Do not include Management Records such as Profession, Role, Skill, Goal, Project, Process, Location, Resource, or Tool as top-level types. Do not include actual tasks, schedules, logs, attributes, or sample values.",
           "Do not add markdown, comments, or explanatory text. Every type must have all required fields and a unique type_key and dimension_key.",
           "Previous response to repair:",
