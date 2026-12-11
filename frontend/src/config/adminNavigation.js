@@ -1,9 +1,8 @@
 const planned = (id, label) => ({ id, label, status: "PLANNED" });
 
 export const adminNavigation = [
-  { id: "overview", label: "Overview", path: "/admin", icon: "◫", end: true, pageTitle: "Admin Overview", description: "Platform health and administration summary." },
-  {
-    id: "human-activity-management", label: "Human Activity Management", icon: "◉",
+  { group: "Workspace", id: "overview", label: "Overview", path: "/admin", icon: "◫", end: true, pageTitle: "Admin Overview", description: "Platform health and administration summary." },
+  { group: "Workspace", id: "human-activity-management", label: "Human Activity Management", icon: "◉",
     children: [
       { id: "human-activity-collections", label: "Task Collections", path: "/admin/human-activity", pageTitle: "Human Activity Management" },
       { id: "human-activity-classification-types", label: "Classification Types", path: "/admin/human-activity/classification-types", pageTitle: "Classification Type Management" },
@@ -17,8 +16,7 @@ export const adminNavigation = [
     ],
   },
 
-  {
-    id: "users-access", label: "User & Access Management", icon: "♙",
+  { group: "People", id: "users-access", label: "User & Access Management", icon: "♙",
     children: [
       { id: "users", label: "Users", path: "/admin/users", pageTitle: "User Management" },
       { id: "roles", label: "Roles & Permissions", path: "/admin/roles", pageTitle: "Roles & Permissions" },
@@ -30,8 +28,7 @@ export const adminNavigation = [
       planned("user-support", "User Support"),
     ],
   },
-  {
-    id: "provider-management", label: "Provider Management", icon: "✧",
+  { group: "AI & Intelligence", id: "provider-management", label: "Provider Management", icon: "✧",
     children: [
       { id: "provider-management-dashboard", label: "Overview", path: "/admin/provider-management", pageTitle: "Provider Management" },
       { id: "provider-registry-management", label: "Providers", path: "/admin/provider-management/providers", pageTitle: "Providers" },
@@ -41,8 +38,7 @@ export const adminNavigation = [
       { id: "provider-operations", label: "Testing & Health", path: "/admin/provider-management/operations", pageTitle: "Provider Testing & Health" },
     ],
   },
-  {
-    id: "ai-management", label: "AI Management", icon: "✳",
+  { group: "AI & Intelligence", id: "ai-management", label: "AI Management", icon: "✳",
     children: [
       planned("setup-capabilities", "Setup Capabilities"),
       planned("ai-models", "Models Management"),
@@ -57,8 +53,7 @@ export const adminNavigation = [
       { id: "management-utilities", label: "Management Utilities", path: "/admin/management-utilities", pageTitle: "AI Management Utilities" },
     ],
   },
-  {
-    id: "feature-capability", label: "Feature & Capability Management", icon: "◇",
+  { group: "Platform", id: "feature-capability", label: "Feature & Capability Management", icon: "◇",
     children: [
       { id: "feature-catalogue", label: "Feature Catalogue", path: "/admin/features", pageTitle: "Feature Catalogue" },
       planned("feature-access", "Feature Access"),
@@ -66,8 +61,7 @@ export const adminNavigation = [
       planned("feature-versions", "Feature Versions"),
     ],
   },
-  {
-    id: "knowledge", label: "Knowledge Management", icon: "▤",
+  { group: "Knowledge & Data", id: "knowledge", label: "Knowledge Management", icon: "▤",
     children: [
       { id: "knowledge-library", label: "Knowledge Library", path: "/admin/knowledge", pageTitle: "Knowledge Library" },
       planned("knowledge-sources", "Knowledge Sources"),
@@ -86,8 +80,7 @@ export const adminNavigation = [
       planned("data-lifecycle", "Data Lifecycle"),
     ],
   },
-  {
-    id: "security", label: "Security Management", icon: "⚿",
+  { group: "Security & Governance", id: "security", label: "Security Management", icon: "⚿",
     children: [
       { id: "security-settings", label: "Security Overview", path: "/admin/security", pageTitle: "Security Overview" },
       { id: "encryption-manager", label: "Encryption Manager", path: "/admin/security/encryption", pageTitle: "Encryption Manager" },
@@ -101,8 +94,7 @@ export const adminNavigation = [
       planned("incident-management", "Security Incidents"),
     ],
   },
-  {
-    id: "approvals", label: "Approval & Request Management", icon: "✓",
+  { group: "Security & Governance", id: "approvals", label: "Approval & Request Management", icon: "✓",
     children: [
       { id: "approval-center", label: "Approval Center", path: "/admin/approvals", pageTitle: "Approval Center" },
       { id: "requests", label: "Requests", path: "/admin/requests", pageTitle: "Requests" },
@@ -110,8 +102,7 @@ export const adminNavigation = [
       planned("deployment-approvals", "Deployment Approvals"),
     ],
   },
-  {
-    id: "plugins", label: "Plugin & Integration Management", icon: "⌘",
+  { group: "Platform", id: "plugins", label: "Plugin & Integration Management", icon: "⌘",
     children: [
       planned("plugin-marketplace", "Plugin Marketplace"),
       planned("connected-integrations", "Connected Integrations"),
@@ -123,8 +114,7 @@ export const adminNavigation = [
       planned("api-integrations", "API Integrations"),
     ],
   },
-  {
-    id: "ai-operations", label: "AI Operations Management", icon: "◉",
+  { group: "AI & Intelligence", id: "ai-operations", label: "AI Operations Management", icon: "◉",
     children: [
       { id: "ai-operations-center", label: "Operations Center", path: "/admin/ai-operations", pageTitle: "AI Operations Center" },
       planned("ai-queue", "Queue Management"),
@@ -132,8 +122,7 @@ export const adminNavigation = [
       planned("ai-performance", "Performance Monitoring"),
     ],
   },
-  {
-    id: "diagnostics-evaluation", label: "Diagnostics & Evaluation Management", icon: "⌕",
+  { group: "AI & Intelligence", id: "diagnostics-evaluation", label: "Diagnostics & Evaluation Management", icon: "⌕",
     children: [
       { id: "diagnostics", label: "Diagnostics", path: "/admin/diagnostics", pageTitle: "Diagnostics" },
       { id: "ai-evaluation", label: "Evaluation Overview", path: "/admin/ai-evaluation", pageTitle: "AI Evaluation & Benchmark" },
@@ -143,8 +132,7 @@ export const adminNavigation = [
       planned("quality-reports", "Quality Reports"),
     ],
   },
-  {
-    id: "notifications", label: "Notification Management", icon: "♧",
+  { group: "Operations & Insights", id: "notifications", label: "Notification Management", icon: "♧",
     children: [
       planned("notification-center", "Notification Center"),
       planned("notification-templates", "Templates"),
@@ -153,16 +141,14 @@ export const adminNavigation = [
       planned("notification-retention", "Retention Settings"),
     ],
   },
-  {
-    id: "dependencies", label: "Dependency Intelligence", icon: "⌘",
+  { group: "Operations & Insights", id: "dependencies", label: "Dependency Intelligence", icon: "⌘",
     children: [
       planned("dependency-inventory", "Dependency Inventory"),
       planned("dependency-vulnerabilities", "Vulnerability Monitoring"),
       planned("dependency-updates", "Update Recommendations"),
     ],
   },
-  {
-    id: "database-management", label: "Database Management", icon: "▤",
+  { group: "Knowledge & Data", id: "database-management", label: "Database Management", icon: "▤",
     children: [
       { id: "database-overview", label: "Overview", path: "/admin/databases", pageTitle: "Database Overview" },
       { id: "database-inventory", label: "Database Inventory", path: "/admin/databases/inventory", pageTitle: "Database Inventory" },
@@ -172,8 +158,7 @@ export const adminNavigation = [
       { id: "database-migration-history", label: "Migration History", path: "/admin/databases/migration-history", pageTitle: "Migration History" },
     ],
   },
-  {
-    id: "backup-recovery", label: "Backup & Disaster Recovery", icon: "▣",
+  { group: "Knowledge & Data", id: "backup-recovery", label: "Backup & Disaster Recovery", icon: "▣",
     children: [
       { id: "system-operations", label: "System Monitoring", path: "/admin/system-operations", pageTitle: "System Monitoring" },
       planned("platform-metrics", "Platform Metrics"),
@@ -184,8 +169,7 @@ export const adminNavigation = [
       planned("backup-schedules", "Backup Schedules"),
     ],
   },
-  {
-    id: "audit", label: "Audit & Activity Management", icon: "≡",
+  { group: "Security & Governance", id: "audit", label: "Audit & Activity Management", icon: "≡",
     children: [
       { id: "audit-logs", label: "Audit Logs", path: "/admin/audit-logs", pageTitle: "Audit Logs" },
       planned("user-activity", "User Activity"),
@@ -193,8 +177,7 @@ export const adminNavigation = [
       planned("configuration-history", "Configuration History"),
     ],
   },
-  {
-    id: "system-config", label: "System Configuration Management", icon: "⚙",
+  { group: "Operations & Insights", id: "system-config", label: "System Configuration Management", icon: "⚙",
     children: [
       planned("general-settings", "General Settings"),
       planned("language-settings", "Language & Voice"),
@@ -202,8 +185,7 @@ export const adminNavigation = [
       planned("storage-settings", "Storage Configuration"),
     ],
   },
-  {
-    id: "reports", label: "Reports & Analytics Management", icon: "▥",
+  { group: "Operations & Insights", id: "reports", label: "Reports & Analytics Management", icon: "▥",
     children: [
       planned("usage-reports", "Usage Reports"),
       planned("cost-reports", "Cost Reports"),
@@ -211,8 +193,7 @@ export const adminNavigation = [
       planned("system-reports", "System Health Reports"),
     ],
   },
-  {
-    id: "page-management", label: "Page & Navigation Management", icon: "▦",
+  { group: "Operations & Insights", id: "page-management", label: "Page & Navigation Management", icon: "▦",
     children: [
       { id: "page-management-catalogue", label: "Page Catalogue", path: "/admin/page-management", pageTitle: "Page Management" },
       { id: "design-system", label: "Admin Design System", path: "/admin/design-system", pageTitle: "Admin Design System" },
@@ -223,8 +204,7 @@ export const adminNavigation = [
       planned("permission-review", "Access Reviews"),
     ],
   },
-  {
-    id: "workflow-automation", label: "Workflow & Automation Management", icon: "⇄",
+  { group: "Platform", id: "workflow-automation", label: "Workflow & Automation Management", icon: "⇄",
     children: [
       planned("workflow-builder", "Workflow Builder"),
       planned("task-management", "Task Management"),
@@ -235,8 +215,7 @@ export const adminNavigation = [
       planned("failed-task-recovery", "Failed Task Recovery"),
     ],
   },
-  {
-    id: "business-finance", label: "Business & Finance Management", icon: "₹",
+  { group: "Operations & Insights", id: "business-finance", label: "Business & Finance Management", icon: "₹",
     children: [
       planned("subscription-management", "Subscription Management"),
       planned("plan-management", "Free & Pro Plans"),
@@ -247,8 +226,7 @@ export const adminNavigation = [
       planned("license-management", "License Management"),
     ],
   },
-  {
-    id: "governance-compliance", label: "Governance & Compliance Management", icon: "⚖",
+  { group: "Security & Governance", id: "governance-compliance", label: "Governance & Compliance Management", icon: "⚖",
     children: [
       planned("approval-policies", "Approval Policies"),
       planned("compliance-center", "Compliance Center"),
@@ -258,8 +236,7 @@ export const adminNavigation = [
       planned("release-management", "Version & Release Management"),
     ],
   },
-  {
-    id: "personal-development", label: "Personal Development Management", icon: "✧",
+  { group: "People", id: "personal-development", label: "Personal Development Management", icon: "✧",
     children: [
       planned("development-programs", "Development Programs"),
       planned("skills-management", "Skills Management"),
@@ -269,8 +246,7 @@ export const adminNavigation = [
       planned("habits-management", "Habits & Goals"),
     ],
   },
-  {
-    id: "marketplace-developer-tools", label: "Marketplace & Developer Tools", icon: "⌘",
+  { group: "Platform", id: "marketplace-developer-tools", label: "Marketplace & Developer Tools", icon: "⌘",
     children: [
       planned("marketplace-catalogue", "Marketplace Catalogue"),
       planned("micro-products", "Micro Products"),
@@ -280,8 +256,7 @@ export const adminNavigation = [
       planned("free-paid-products", "Free & Pro Products"),
     ],
   },
-  {
-    id: "desktop-app-management", label: "Desktop Application Management", icon: "▣",
+  { group: "Platform", id: "desktop-app-management", label: "Desktop Application Management", icon: "▣",
     children: [
       planned("desktop-app-overview", "Desktop App Overview"),
       planned("desktop-builds", "Build Management"),
