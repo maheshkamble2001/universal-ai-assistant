@@ -27,9 +27,13 @@ function requiredString(value, field, max = 160) {
   return value.trim();
 }
 
-export function createSqliteSyncService({ models, encryptionKey, now = () => new Date() } = {}) {
+export function createSqliteSyncService({ models, encryptionKey, allowedTables, now = () => new Date() } = {}) {
   const SyncDevice = models?.SyncDevice;
   const SyncEvent = models?.SyncEvent;
+  const tableAllowlist = new Map(Object.entries(allowedTables || {}).map(([source, tables]) => [
+    source,
+    new Set(Array.isArray(tables) ? tables : []),
+  ]));
   if (!SyncDevice || !SyncEvent) {
     throw new TypeError("Sync models and a configured encryption key are required.");
   }
@@ -100,6 +104,9 @@ export function createSqliteSyncService({ models, encryptionKey, now = () => new
         const sourceDatabase = requiredString(event?.sourceDatabase, "sourceDatabase", 80);
         const tableName = requiredString(event?.tableName, "tableName", 120);
         const operation = requiredString(event?.operation, "operation", 10).toUpperCase();
+        if (!tableAllowlist.get(sourceDatabase)?.has(tableName)) {
+          throw Object.assign(new Error("The requested source database/table is not registered for synchronization."), { code: "SQLITE_SYNC_VALIDATION_FAILED", statusCode: 400 });
+        }
         if (!["INSERT", "UPDATE", "UPSERT", "DELETE"].includes(operation)) {
           throw Object.assign(new Error("Unsupported sync operation."), { code: "SQLITE_SYNC_VALIDATION_FAILED", statusCode: 400 });
         }
