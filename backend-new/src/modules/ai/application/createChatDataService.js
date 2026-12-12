@@ -76,7 +76,14 @@ export function createChatDataService({ models, activityService = null } = {}) {
       const conversation = await supabase.Conversation.create({
         user_id: Number(userId), title: "New Chat", profile_id: selectedProfileId, created_at: now, updated_at: now,
       });
-      return plain(conversation);
+      const created = plain(conversation);
+      if (activityService?.record) await activityService.record({
+        actorUserId: userId, actorType: "USER", module: "AI",
+        action: "ai.chat.conversation.created", entityType: "conversation",
+        entityId: created.id, outcome: "SUCCESS",
+        details: { profileId: selectedProfileId },
+      });
+      return created;
     },
 
     async listConversations(userId) {
@@ -257,12 +264,19 @@ export function createChatDataService({ models, activityService = null } = {}) {
           }),
         });
       }
-      return {
+      const result = {
         exportedAt: new Date().toISOString(),
         conversationCount: output.length,
         messageCount: output.reduce((total, item) => total + item.messages.length, 0),
         conversations: output,
       };
+      if (activityService?.record) await activityService.record({
+        actorUserId: userId, actorType: "USER", module: "AI",
+        action: "ai.chat.conversations.exported", entityType: "conversation_export",
+        outcome: "SUCCESS",
+        details: { conversationCount: result.conversationCount, messageCount: result.messageCount },
+      });
+      return result;
     },
 
     async deleteAllConversations(userId) {
@@ -273,15 +287,36 @@ export function createChatDataService({ models, activityService = null } = {}) {
       const ids = conversations.map((item) => plain(item).id);
       if (!ids.length) return { deletedConversationCount: 0, deletedMessageCount: 0 };
       const deletedMessageCount = await supabase.Message.destroy({ where: { conversation_id: ids } });
+      if (activityService?.record && deletedMessageCount > 0) await activityService.record({
+        actorUserId: userId, actorType: "USER", module: "AI",
+        action: "ai.chat.messages.bulk_deleted", entityType: "message",
+        outcome: "SUCCESS", details: { deletedCount: deletedMessageCount, conversationCount: ids.length },
+      });
       const deletedConversationCount = await supabase.Conversation.destroy({ where: { id: ids, user_id: Number(userId) } });
+      if (activityService?.record && deletedConversationCount > 0) await activityService.record({
+        actorUserId: userId, actorType: "USER", module: "AI",
+        action: "ai.chat.conversations.bulk_deleted", entityType: "conversation",
+        outcome: "SUCCESS", details: { deletedCount: deletedConversationCount },
+      });
       return { deletedConversationCount, deletedMessageCount };
     },
 
     async deleteConversation(userId, conversationId) {
       const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
       if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
-      await supabase.Message.destroy({ where: { conversation_id: Number(conversationId) } });
+      const deletedMessageCount = await supabase.Message.destroy({ where: { conversation_id: Number(conversationId) } });
+      if (activityService?.record && deletedMessageCount > 0) await activityService.record({
+        actorUserId: userId, actorType: "USER", module: "AI",
+        action: "ai.chat.messages.deleted", entityType: "message",
+        entityId: conversationId, outcome: "SUCCESS",
+        details: { deletedCount: deletedMessageCount, conversationId: Number(conversationId) },
+      });
       await conversation.destroy();
+      if (activityService?.record) await activityService.record({
+        actorUserId: userId, actorType: "USER", module: "AI",
+        action: "ai.chat.conversation.deleted", entityType: "conversation",
+        entityId: conversationId, outcome: "SUCCESS",
+      });
       return true;
     },
   });
