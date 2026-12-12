@@ -86,3 +86,53 @@ test("rejects cross-user user records and never deletes an existing row", async 
     assert.equal(sqliteConnection.prepare("SELECT name FROM users WHERE id = 7").get().name, "Keep me");
   } finally { await sequelize.close(); sqliteConnection.close(); }
 });
+
+test("lists pending conflicts and applies an explicitly selected remote-wins resolution", async () => {
+  const { sqliteConnection, sequelize, engine } = setup();
+  try {
+    sqliteConnection.prepare("INSERT INTO users (id, name, email) VALUES (7, 'Local value', NULL)").run();
+    engine.applyPage({ userId: 7, deviceId: "device-a", events: [{
+      cursor: "7", eventId: "event-resolve-remote", sourceDatabase: "neon", tableName: "users", operation: "UPDATE",
+      payloadHash: "hash-remote", primaryKey: { id: 7 }, record: { id: 7, name: "Remote value", email: "remote@example.test" },
+    }], nextCursor: "7" });
+    const [conflict] = engine.listConflicts({ userId: 7 });
+    assert.equal(conflict.conflict_reason, "LOCAL_ROW_DIVERGED");
+    const result = engine.resolveConflict({ userId: 7, conflictId: conflict.conflict_id, strategy: "REMOTE_WINS" });
+    assert.equal(result.status, "REMOTE_WINS");
+    assert.deepEqual(sqliteConnection.prepare("SELECT * FROM users WHERE id = 7").get(),
+      { id: 7, name: "Remote value", email: "remote@example.test" });
+    assert.equal(engine.listConflicts({ userId: 7 }).length, 0);
+  } finally { await sequelize.close(); sqliteConnection.close(); }
+});
+
+test("local-wins resolution preserves local data and prevents a second conflicting decision", async () => {
+  const { sqliteConnection, sequelize, engine } = setup();
+  try {
+    sqliteConnection.prepare("INSERT INTO users (id, name, email) VALUES (7, 'Keep local', NULL)").run();
+    engine.applyPage({ userId: 7, deviceId: "device-a", events: [{
+      cursor: "8", eventId: "event-resolve-local", sourceDatabase: "neon", tableName: "users", operation: "UPDATE",
+      payloadHash: "hash-local", primaryKey: { id: 7 }, record: { id: 7, name: "Remote value", email: null },
+    }], nextCursor: "8" });
+    const [conflict] = engine.listConflicts({ userId: 7 });
+    assert.equal(engine.resolveConflict({ userId: 7, conflictId: conflict.conflict_id, strategy: "LOCAL_WINS" }).status, "LOCAL_WINS");
+    assert.equal(sqliteConnection.prepare("SELECT name FROM users WHERE id = 7").get().name, "Keep local");
+    assert.equal(engine.listConflicts({ userId: 7 }).length, 0);
+    assert.throws(() => engine.resolveConflict({ userId: 7, conflictId: conflict.conflict_id, strategy: "REMOTE_WINS" }),
+      { code: "SQLITE_SYNC_CONFLICT_ALREADY_RESOLVED" });
+  } finally { await sequelize.close(); sqliteConnection.close(); }
+});
+
+test("does not expose or resolve another user's conflicts", async () => {
+  const { sqliteConnection, sequelize, engine } = setup();
+  try {
+    sqliteConnection.prepare("INSERT INTO users (id, name, email) VALUES (7, 'Local', NULL)").run();
+    engine.applyPage({ userId: 7, deviceId: "device-a", events: [{
+      cursor: "9", eventId: "event-private-conflict", sourceDatabase: "neon", tableName: "users", operation: "UPDATE",
+      payloadHash: "hash-private", primaryKey: { id: 7 }, record: { id: 7, name: "Remote", email: null },
+    }], nextCursor: "9" });
+    const [conflict] = engine.listConflicts({ userId: 7 });
+    assert.equal(engine.listConflicts({ userId: 8 }).length, 0);
+    assert.throws(() => engine.resolveConflict({ userId: 8, conflictId: conflict.conflict_id, strategy: "REMOTE_WINS" }),
+      { code: "SQLITE_SYNC_CONFLICT_NOT_FOUND" });
+  } finally { await sequelize.close(); sqliteConnection.close(); }
+});
