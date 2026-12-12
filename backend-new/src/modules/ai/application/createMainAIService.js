@@ -166,7 +166,7 @@ export function createMainAIService({
         throw createMainAIError("message, image or document is required.", "AI_MESSAGE_REQUIRED", 400);
       }
       if (documents.length > 5 || documents.some((item) => typeof item?.text !== "string" || !item.text.trim())) throw createMainAIError("Document input is invalid.", "AI_DOCUMENT_INVALID", 400);
-      const documentContext = documents.map((item, index) => `\\n\\n--- Document ${index + 1}: ${String(item.fileName || "document").slice(0, 120)} ---\\n${item.text}`).join("");
+      const documentContext = documents.map((item, index) => `\n\n--- Document ${index + 1}: ${String(item.fileName || "document").slice(0, 120)} ---\n${item.text}`).join("");
       const basePrompt = typeof message === "string" && message.trim() ? message.trim() : images.length ? "Please analyze the attached images." : "Please analyze the attached documents and summarize their important details.";
       const prompt = `${basePrompt}${documentContext}`;
       if (images.length > 20) throw createMainAIError("A maximum of 20 images is supported per message.", "AI_IMAGE_COUNT_INVALID", 400);
