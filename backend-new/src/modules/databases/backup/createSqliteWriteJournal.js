@@ -96,7 +96,7 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
       const payloadJson = json(input.payload);
       const values = {
         idempotencyKey, primaryDatabase, tableName, operation,
-        recordKey: input.recordKey == null ? null : String(input.recordKey),
+        recordKey: input.recordKey == null ? null : (typeof input.recordKey === "object" ? JSON.stringify(input.recordKey) : String(input.recordKey)),
         payloadJson: cipher ? cipher.encrypt(payloadJson, "journal.payload_json") : payloadJson, createdAt, updatedAt: createdAt,
       };
       const result = insert.run(values);
