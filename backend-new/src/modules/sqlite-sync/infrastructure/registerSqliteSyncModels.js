@@ -24,7 +24,7 @@ export function registerSqliteSyncModels(supabase) {
     revoked_at: { type: DataTypes.TEXT, allowNull: true },
   });
 
-  const SyncEvent = define("SqliteSyncEvent", "sqlite_sync_events", {
+  const SyncEvent = define("SqliteSyncEvent", "app_sqlite_sync_events", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
     event_id: { type: DataTypes.TEXT, allowNull: false },
     device_id: { type: DataTypes.TEXT, allowNull: false },
