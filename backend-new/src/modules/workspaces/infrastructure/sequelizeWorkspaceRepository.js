@@ -32,7 +32,7 @@ export function createSequelizeWorkspaceRepository({ sequelize, Workspace, Works
       const slugBase = name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "workspace";
       const now = new Date().toISOString();
-      const buildResult = async (workspace, owner, memberCount = 1) => ({
+      const buildResult = (workspace, owner, memberCount = 1) => ({
         id: workspace.id, name: workspace.name, slug: workspace.slug, owner_user_id: workspace.owner_user_id,
         owner_name: owner?.full_name ?? null, owner_email: owner?.email ?? null,
         member_count: memberCount, created_at: workspace.created_at, updated_at: workspace.updated_at,
@@ -59,7 +59,7 @@ export function createSequelizeWorkspaceRepository({ sequelize, Workspace, Works
       const fallbackWorkspace = { id: fallbackId, name, slug: fallbackSlug, owner_user_id: ownerUserId, created_at: now, updated_at: now };
       const fallbackMember = { workspace_id: fallbackId, user_id: ownerUserId, membership_role: "OWNER", created_at: now };
       const result = await databaseRuntime.executeWriteWithBackup({
-        primaryDatabase, operation: "create-workspace-with-owner", writeOperation: "BATCH_INSERT",
+        primaryDatabase, operation: "create-workspace-with-owner", writeOperation: "INSERT",
         tableName: "workspaces", recordKey: "workspace:" + fallbackId,
         idempotencyKey: "workspace:create:" + fallbackId,
         payload: { __sqliteBatch: true, records: [
