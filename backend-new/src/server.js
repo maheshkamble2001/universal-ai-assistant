@@ -34,6 +34,7 @@ async function start() {
   let cacheService = null;
   let workerManager = null;
   let sqliteBackupSyncRuntime = null;
+  let sqliteMirrorSnapshotRetryTimer = null;
 
   const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
   const sqliteDatabasePath = process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH
@@ -138,12 +139,25 @@ async function start() {
         hookedDatabases: mirrorStatus.hookedDatabases, hookedModels: mirrorStatus.hookedModels,
         payloadEncryption: "AES-256-GCM",
       });
-      void mirrorStatus.bootstrapExistingRows({ batchSize: 200 }).then((snapshot) => {
+      let snapshotAttempts = 0;
+      const runMirrorSnapshot = async () => {
+        snapshotAttempts += 1;
+        const snapshot = await mirrorStatus.bootstrapExistingRows({ batchSize: 200 });
         logger.info("database.sqlite.model_mirror.snapshot.completed", {
           scanned: snapshot.scanned, mirrored: snapshot.mirrored,
           skipped: snapshot.skipped, failedModels: snapshot.failedModels,
+          attempt: snapshotAttempts,
         });
-      }).catch((error) => {
+        if (snapshot.failedModels > 0 && snapshotAttempts < 20) {
+          sqliteMirrorSnapshotRetryTimer = setTimeout(() => {
+            void runMirrorSnapshot().catch((error) => logger.warn("database.sqlite.model_mirror.snapshot.retry_failed", {
+              code: error?.code || "SQLITE_SNAPSHOT_FAILED", message: error?.message,
+            }));
+          }, Math.min(snapshotAttempts * 60000, 300000));
+          sqliteMirrorSnapshotRetryTimer.unref?.();
+        }
+      };
+      void runMirrorSnapshot().catch((error) => {
         logger.warn("database.sqlite.model_mirror.snapshot.failed", {
           code: error?.code || "SQLITE_SNAPSHOT_FAILED", message: error?.message,
         });
@@ -197,6 +211,7 @@ async function start() {
     server.close(async (error) => {
       if (error) { logger.error("server.shutdown.failed", { message: error.message }); process.exitCode = 1; }
       try {
+        if (sqliteMirrorSnapshotRetryTimer) clearTimeout(sqliteMirrorSnapshotRetryTimer);
         sqliteBackupSyncRuntime?.close();
         identityRuntime?.syncAccessTokens?.clear();
         await Promise.all([databaseRuntime.close(), queueManager?.close(), workerManager?.close(), redisConnection?.close()]);
