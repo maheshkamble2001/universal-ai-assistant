@@ -29,7 +29,7 @@ export function createSequelizeWorkspaceRepository({ sequelize, Workspace, Works
       return { count: Number(result.count), rows };
     },
     async create({ name, ownerUserId }) {
-      const slugBase = name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+      const slugBase = name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "workspace";
       const now = new Date().toISOString();
       const buildResult = async (workspace, owner, memberCount = 1) => ({
