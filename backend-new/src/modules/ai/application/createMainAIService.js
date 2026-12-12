@@ -129,6 +129,7 @@ export function createMainAIService({
       message,
       image = null,
       images: suppliedImages = null,
+      documents: suppliedDocuments = [],
       conversationMessages = [],
       responseLanguage = "auto",
       maxOutputTokens = MAX_OUTPUT_TOKENS,
@@ -160,10 +161,14 @@ export function createMainAIService({
       };
       await reportProgress(8, "Validating request");
       const images = Array.isArray(suppliedImages) ? suppliedImages : image ? [image] : [];
-      if ((typeof message !== "string" || !message.trim()) && images.length === 0) {
-        throw createMainAIError("message or image is required.", "AI_MESSAGE_REQUIRED", 400);
+      const documents = Array.isArray(suppliedDocuments) ? suppliedDocuments : [];
+      if ((typeof message !== "string" || !message.trim()) && images.length === 0 && documents.length === 0) {
+        throw createMainAIError("message, image or document is required.", "AI_MESSAGE_REQUIRED", 400);
       }
-      const prompt = typeof message === "string" && message.trim() ? message.trim() : "Please analyze the attached images and describe their important details.";
+      if (documents.length > 5 || documents.some((item) => typeof item?.text !== "string" || !item.text.trim())) throw createMainAIError("Document input is invalid.", "AI_DOCUMENT_INVALID", 400);
+      const documentContext = documents.map((item, index) => `\\n\\n--- Document ${index + 1}: ${String(item.fileName || "document").slice(0, 120)} ---\\n${item.text}`).join("");
+      const basePrompt = typeof message === "string" && message.trim() ? message.trim() : images.length ? "Please analyze the attached images." : "Please analyze the attached documents and summarize their important details.";
+      const prompt = `${basePrompt}${documentContext}`;
       if (images.length > 20) throw createMainAIError("A maximum of 20 images is supported per message.", "AI_IMAGE_COUNT_INVALID", 400);
       let totalImageBytes = 0;
       const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
@@ -186,7 +191,7 @@ export function createMainAIService({
 
       let taskPrompt = prompt;
       let promptOptimization = null;
-      if (promptOptimizerService && images.length === 0) {
+      if (promptOptimizerService && images.length === 0 && documents.length === 0) {
         await reportProgress(18, "Optimizing prompt");
         await recordChatEvent("ai.chat.prompt.optimization_started", "STARTED", { useAI: prompt.length >= 1200 });
         let optimized;
