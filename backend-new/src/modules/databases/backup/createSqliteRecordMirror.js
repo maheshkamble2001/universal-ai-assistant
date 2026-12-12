@@ -177,9 +177,16 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
       const key = typeof input.recordKey === "object" && input.recordKey !== null
         ? input.recordKey
         : primary.length === 1 ? { [primary[0].name]: input.recordKey } : null;
-      const result = remove({ ...input, recordKey: key });
+      if (!key) throw new TypeError("Composite primary keys require an object recordKey.");
       const normalizedKey = Object.fromEntries(primary.map((column) => [column.name, sqliteValue(key[column.name])]));
-      enqueueChange({ sourceDatabase, tableName: input.tableName, operation: "DELETE", primaryKey: normalizedKey, record: null, ownerUserId });
+      const where = primary.map((column) => identifier(column.name, "primary key") + " = ?").join(" AND ");
+      const before = sqlite.prepare("SELECT * FROM " + table + " WHERE " + where)
+        .get(...primary.map((column) => normalizedKey[column.name]));
+      const result = remove({ ...input, recordKey: key });
+      enqueueChange({
+        sourceDatabase, tableName: input.tableName, operation: "DELETE",
+        primaryKey: normalizedKey, record: before || input.expectedRecord || null, ownerUserId,
+      });
       return result;
     })();
   }
