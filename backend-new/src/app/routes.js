@@ -243,9 +243,9 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   let chatDataService=null;
   try {
    const chatModels=registerApplicationModels({
-    neon:databaseRuntime.getSequelize("neon"),
-    prisma:databaseRuntime.getSequelize("prisma"),
-    supabase:databaseRuntime.getSequelize("supabase")
+    neon:databaseRuntime.getConfiguredSequelize("neon"),
+    prisma:databaseRuntime.getConfiguredSequelize("prisma"),
+    supabase:databaseRuntime.getConfiguredSequelize("supabase")
    });
    // User Settings is an independent module: its availability must not depend
    // on Chat Data service initialization.
@@ -267,7 +267,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
      message:"User Settings could not initialize. Check the Supabase user_settings and user_settings_history tables and backend startup logs."
     }));
    }
-   chatDataService=createChatDataService({models:chatModels});
+   chatDataService=createChatDataService({models:chatModels,databaseRuntime,sqliteConnection});
    api.use("/ai",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService}));
    logger?.info?.("chat_data.runtime.ready");
   } catch(error) {
