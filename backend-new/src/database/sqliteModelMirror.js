@@ -243,5 +243,5 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
   }
 
   logger?.info?.("database.sqlite.model_mirror.installed", { hookedDatabases, hookedModels });
-  return Object.freeze({ deviceId, hookedDatabases, hookedModels });
+  return Object.freeze({ deviceId: legacyDeviceId, hookedDatabases, hookedModels });
 }
