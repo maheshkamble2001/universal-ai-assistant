@@ -1,17 +1,15 @@
 import {createSqliteWriteJournal} from "../backup/createSqliteWriteJournal.js";
+import {createSqliteRecordMirror} from "../backup/createSqliteRecordMirror.js";
 import {DatabaseConnectionManager} from "./connectionManager.js";
 import {registerDefaultDatabaseAdapters} from "../infrastructure/adapters/adapterRegistry.js";
 import {createDatabaseFailoverExecutor} from "./createDatabaseFailoverExecutor.js";
 
-/**
- * Application-level lifecycle for independently configured SQL databases.
- * Credentials remain inside adapter closures and are never returned by status APIs.
- */
 export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null,closeOwnedSqliteConnection=false}={}) {
   if(!Array.isArray(definitions)) throw new TypeError("Database definitions must be an array.");
   registerDefaultDatabaseAdapters(manager,{sqliteConnection,closeOwnedSqliteConnection});
   const failoverExecutor=createDatabaseFailoverExecutor({databaseRuntime:{getAdapter:(id)=>manager.getConnection(id)},logger});
   const backupJournal = sqliteConnection ? createSqliteWriteJournal({ sqlite: sqliteConnection }) : null;
+  const recordMirror = sqliteConnection ? createSqliteRecordMirror({ sqlite: sqliteConnection }) : null;
   let initialized=false;
   async function initialize() {
     if(initialized) return manager.listConnections();
@@ -28,9 +26,7 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
     getAdapter(id){return manager.getConnection(id);},
     executeWithFailover(options){return failoverExecutor.execute(options);},
     async executeWriteWithBackup(options = {}) {
-      if (!backupJournal) {
-        throw Object.assign(new Error("SQLite durable backup journal is unavailable."), { code: "SQLITE_BACKUP_JOURNAL_UNAVAILABLE" });
-      }
+      if (!backupJournal) throw Object.assign(new Error("SQLite durable backup journal is unavailable."), { code: "SQLITE_BACKUP_JOURNAL_UNAVAILABLE" });
       const intent = backupJournal.recordIntent({
         idempotencyKey: options.idempotencyKey,
         primaryDatabase: options.primaryDatabase,
@@ -49,6 +45,13 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         throw error;
       }
     },
+    mirrorRecord(input) {
+      if (!recordMirror) throw Object.assign(new Error("SQLite record mirror is unavailable."), { code: "SQLITE_RECORD_MIRROR_UNAVAILABLE" });
+      return input?.operation === "DELETE"
+        ? recordMirror.remove({ tableName: input.tableName, recordKey: input.recordKey })
+        : recordMirror.upsert({ tableName: input?.tableName, record: input?.record });
+    },
+    getRecordMirror(){return recordMirror;},
     getBackupJournal(){return backupJournal;},
     getSequelize(id){return manager.getSequelize(id);},
     async check(id){return manager.testConnection(id);},
