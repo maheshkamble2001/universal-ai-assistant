@@ -195,6 +195,18 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
     })();
   }
 
+  function upsertAndQueueBatch(inputs = []) {
+    if (!Array.isArray(inputs) || !inputs.length) throw new TypeError("A non-empty mirror batch is required.");
+    return sqlite.transaction(() => inputs.map(({ sourceDatabase, ownerUserId, ...input }) => {
+      const result = upsert(input);
+      const { columns } = tableMetadata(sqlite, input.tableName);
+      const primary = columns.filter((column) => column.pk > 0).sort((a, b) => a.pk - b.pk);
+      const key = Object.fromEntries(primary.map((column) => [column.name, sqliteValue(input.record[column.name])]));
+      enqueueChange({ sourceDatabase, tableName: input.tableName, operation: "UPSERT", primaryKey: key, record: input.record, ownerUserId });
+      return result;
+    }))();
+  }
+
   function removeAndQueue({ sourceDatabase, ownerUserId, ...input } = {}) {
     return sqlite.transaction(() => {
       const { table, columns } = tableMetadata(sqlite, input.tableName);
@@ -220,6 +232,7 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
     upsert(input) { return sqlite.transaction(() => upsert(input))(); },
     remove(input) { return sqlite.transaction(() => remove(input))(); },
     upsertAndQueue,
+    upsertAndQueueBatch,
     removeAndQueue,
     get,
   });
