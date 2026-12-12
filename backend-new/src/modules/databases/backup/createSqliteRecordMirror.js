@@ -159,6 +159,18 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
       .run(...primaryKeys.map((key) => sqliteValue(recordKey[key.name])));
   }
 
+  function get({ tableName, recordKey } = {}) {
+    const { table, columns } = tableMetadata(sqlite, tableName);
+    const primary = columns.filter((column) => column.pk > 0).sort((a, b) => a.pk - b.pk);
+    const key = typeof recordKey === "object" && recordKey !== null
+      ? recordKey
+      : primary.length === 1 ? { [primary[0].name]: recordKey } : null;
+    if (!key) throw new TypeError("A complete primary key is required to read a SQLite mirror row.");
+    const where = primary.map((column) => identifier(column.name, "primary key") + " = ?").join(" AND ");
+    return sqlite.prepare("SELECT * FROM " + table + " WHERE " + where)
+      .get(...primary.map((column) => sqliteValue(key[column.name])));
+  }
+
   function upsertAndQueue({ sourceDatabase, ownerUserId, ...input } = {}) {
     return sqlite.transaction(() => {
       const result = upsert(input);
@@ -196,5 +208,6 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
     remove(input) { return sqlite.transaction(() => remove(input))(); },
     upsertAndQueue,
     removeAndQueue,
+    get,
   });
 }
