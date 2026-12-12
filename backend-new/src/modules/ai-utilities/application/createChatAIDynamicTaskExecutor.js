@@ -3,8 +3,12 @@ const TIER_COST = Object.freeze({ free: 0, economy: 1, "low-cost": 1, low_cost: 
 
 function classify(prompt, history) {
   const text = [prompt, ...history.map((item) => item.content)].join("\n").toLowerCase();
-  if (/\b(code|coding|debug|refactor|javascript|typescript|python|sql|api|function|compile)\b/.test(text)) return "coding";
-  if (/\b(analy[sz]e|reason|architecture|compare|evaluate|strategy|trade-?off|investigate)\b/.test(text)) return "reasoning";
+  const codingIntent = /\b(code|coding|debug|refactor|javascript|typescript|python|sql|api|function|compile)\b/.test(text)
+    || ["कोड", "प्रोग्राम", "बग", "दुरुस्त", "फंक्शन", "एपीआय", "एपीआई", "डेटाबेस", "क्वेरी", "डिबग"].some((term) => text.includes(term));
+  if (codingIntent) return "coding";
+  const reasoningIntent = /\b(analy[sz]e|reason|architecture|compare|evaluate|strategy|trade-?off|investigate)\b/.test(text)
+    || ["विश्लेषण", "तुलना", "आर्किटेक्चर", "समजावून", "स्पष्टीकरण", "रणनीती", "मूल्यमापन", "कसे काम", "का होते"].some((term) => text.includes(term));
+  if (reasoningIntent) return "reasoning";
   return "general";
 }
 
