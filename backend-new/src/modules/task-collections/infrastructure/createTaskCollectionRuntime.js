@@ -110,7 +110,6 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
       const progressId = String(req.body?.progressId || "");
       const reportable = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
       if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting Task Collections generation", ownerUserId: req.auth?.userId });
-      if (activityService?.record) await activityService.record({ actorUserId: req.auth?.userId, actorType: "AI", module: "HUMAN_ACTIVITY", action: "task.collection.structure_generation_started", entityType: "task_collection_generation", outcome: "STARTED", requestId: req.requestId || null });
       const result = await aiTaskStructurePlanner.generate({
         instruction: req.body?.instruction,
         actor: req.auth,
@@ -127,7 +126,6 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
       }
       const status = Number(error?.statusCode);
       const safeStatus = status >= 400 && status <= 599 ? status : 502;
-      if (activityService?.record) await activityService.record({ actorUserId: req.auth?.userId, actorType: "AI", module: "HUMAN_ACTIVITY", action: "task.collection.structure_generation_failed", entityType: "task_collection_generation", outcome: "FAILURE", requestId: req.requestId || null, details: { code: error?.code || "AI_COLLECTION_GENERATION_FAILED" } });
       logger?.warn?.("task.ai_collection_generation.failed", { code: error?.code || "AI_COLLECTION_GENERATION_FAILED", userId: req.auth?.userId });
       return res.status(safeStatus).json({
         success: false,
