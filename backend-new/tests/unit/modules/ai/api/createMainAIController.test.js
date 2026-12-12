@@ -293,6 +293,27 @@ test("extracts safe ZIP developer project archives and excludes secrets", async 
   assert.doesNotMatch(archive.text, /SECRET=do-not-send|ignored dependency/);
 });
 
+test("rejects ZIP archives whose local and central file names disagree", async () => {
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async () => ({ reply: "Should not reach the model" }),
+    },
+  });
+  const zip = createStoredZip([["project/src/index.js", "export const answer = 42;"]]);
+  zip[30] = "x".charCodeAt(0);
+  const res = responseRecorder();
+  await controller.chat({
+    body: {
+      message: "Analyze this ZIP project",
+      developerProjects: [{ fileName: "project.zip", dataUrl: `data:application/zip;base64,${zip.toString("base64")}` }],
+    },
+    requestId: "req-project-zip-header-mismatch",
+  }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "CHAT_DEVELOPER_ZIP_HEADER_MISMATCH");
+});
+
 test("extracts safe TAR and TAR.GZ developer project archives", async () => {
   let received;
   const controller = createMainAIController({
