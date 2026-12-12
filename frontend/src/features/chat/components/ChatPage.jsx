@@ -1331,12 +1331,6 @@ export default function ChatPage() {
               <button type="button" onClick={() => setSelectedMhtml(null)} disabled={loading} className="px-2 text-gray-400" aria-label="Remove MHTML web archive">×</button>
             </div>
           )}
-          {selectedMhtml && (
-            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-teal-700/60 bg-teal-950/10 p-2">
-              <span aria-hidden="true">🗃️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedMhtml.fileName} · {(selectedMhtml.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
-              <button type="button" onClick={() => setSelectedMhtml(null)} disabled={loading} className="px-2 text-gray-400" aria-label="Remove MHTML web archive">×</button>
-            </div>
-          )}
           {selectedEbook && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-emerald-700/60 bg-emerald-950/10 p-2">
               <span aria-hidden="true">📚</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedEbook.fileName} · {(selectedEbook.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
