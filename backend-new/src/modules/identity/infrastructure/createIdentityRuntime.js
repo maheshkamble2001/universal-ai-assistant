@@ -15,6 +15,7 @@ import { createSequelizePermissionRepository } from "../../authorization/infrast
 import { createAuthorizationRouter } from "../../authorization/api/createAuthorizationRouter.js";
 import { createWorkspaceRuntime } from "../../workspaces/infrastructure/createWorkspaceRuntime.js";
 import bcrypt from "bcrypt";
+import { createInMemoryAccessTokenRegistry } from "./inMemoryAccessTokenRegistry.js";
 export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400 } = {}) {
   if (!supabase || !redis) throw new TypeError("Supabase and Redis must be connected to enable authentication.");
   const models = registerAuthModels(supabase);
@@ -23,12 +24,20 @@ export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret,
   const sessionStore = createRedisSessionStore({ redis });
   const tokenService = createJwtTokenService({ secret: jwtSecret });
   const authService = createAuthService({ userRepository, sessionRepository, sessionStore, passwordVerifier: verifyPassword, tokenService, sessionTtlSeconds });
-  const authenticate = createAuthMiddleware({ tokenService, sessionStore, sessionRepository });
+  const syncAccessTokens = createInMemoryAccessTokenRegistry();
+  const authenticate = createAuthMiddleware({
+    tokenService, sessionStore, sessionRepository,
+    onAuthenticated: (entry) => syncAccessTokens.set(entry),
+  });
   const userService = createUserService({ repository: userRepository, passwordHasher: password => bcrypt.hash(password, 12) });
   const permissionRepository = createSequelizePermissionRepository(models);
   const authorizationService = createAuthorizationService({ permissionRepository });
   const authorizationRouter = createAuthorizationRouter({ authorizationService, authenticate });
-  const identityRouter = createIdentityRouter({ authService, userService, authenticate });
+  const identityRouter = createIdentityRouter({
+    authService, userService, authenticate,
+    onSessionRevoked: (sessionId) => syncAccessTokens.revokeSession(sessionId),
+    onOtherSessionsRevoked: (userId, currentSessionId) => syncAccessTokens.revokeOtherSessions(userId, currentSessionId),
+  });
   const identityController = createIdentityController({ authService, userService });
   const adminUsersRouter = createAdminUsersRouter({ authenticate, authorizationService, identityController });
   const workspaceModels = neon ? registerAuthModels(neon) : null;
@@ -37,6 +46,7 @@ export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret,
     : null;
   return Object.freeze({
     models, userService, authService, authenticate, authorizationService,
+    syncAccessTokens,
     router: identityRouter, authorizationRouter, adminUsersRouter,
     adminWorkspacesRouter: workspaceRuntime?.router || null, workspaceRuntime,
     getSessionStats: async () => {
