@@ -21,6 +21,24 @@ function plain(instance) {
   return instance?.get ? instance.get({ plain: true }) : instance;
 }
 
+function resolveOwnerUserId(name, row, sqliteConnection) {
+  const candidates = name === "users"
+    ? [row.id]
+    : [row.user_id, row.owner_user_id, row.created_by, row.created_by_user_id];
+  for (const value of candidates) {
+    const id = Number(value);
+    if (Number.isSafeInteger(id) && id > 0) return id;
+  }
+  if (name === "messages" && Number.isSafeInteger(Number(row.conversation_id))) {
+    const conversation = sqliteConnection.prepare(
+      "SELECT user_id FROM conversations WHERE id = ?"
+    ).get(Number(row.conversation_id));
+    const id = Number(conversation?.user_id);
+    if (Number.isSafeInteger(id) && id > 0) return id;
+  }
+  return null;
+}
+
 function scheduleAfterCommit(options, callback) {
   if (options?.transaction && typeof options.transaction.afterCommit === "function") {
     options.transaction.afterCommit(callback);
@@ -48,6 +66,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     CREATE TABLE IF NOT EXISTS app_backup_sync_queue (
       event_id TEXT PRIMARY KEY NOT NULL,
       device_id TEXT NOT NULL,
+      owner_user_id INTEGER,
       source_database TEXT NOT NULL,
       table_name TEXT NOT NULL,
       operation TEXT NOT NULL CHECK (operation IN ('UPSERT', 'DELETE')),
@@ -65,12 +84,31 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       ON app_backup_sync_queue(source_database, table_name, operation, primary_key_json, ifnull(row_json, ''));
   `);
 
-  const deviceId = sqliteConnection.prepare(
+  const queueColumns = sqliteConnection.pragma("table_info(app_backup_sync_queue)");
+  if (!queueColumns.some((column) => column.name === "owner_user_id")) {
+    sqliteConnection.exec("ALTER TABLE app_backup_sync_queue ADD COLUMN owner_user_id INTEGER");
+  }
+  const legacyDeviceId = sqliteConnection.prepare(
     "SELECT value FROM app_backup_metadata WHERE key = ?"
   ).get("device_id")?.value || randomUUID();
   sqliteConnection.prepare(
     "INSERT OR IGNORE INTO app_backup_metadata (key, value) VALUES (?, ?)"
-  ).run("device_id", deviceId);
+  ).run("device_id", legacyDeviceId);
+  function deviceIdForUser(userId) {
+    if (!userId) return legacyDeviceId;
+    const key = "device_id:user:" + userId;
+    const existing = sqliteConnection.prepare(
+      "SELECT value FROM app_backup_metadata WHERE key = ?"
+    ).get(key)?.value;
+    if (existing) return existing;
+    const value = randomUUID();
+    sqliteConnection.prepare(
+      "INSERT OR IGNORE INTO app_backup_metadata (key, value) VALUES (?, ?)"
+    ).run(key, value);
+    return sqliteConnection.prepare(
+      "SELECT value FROM app_backup_metadata WHERE key = ?"
+    ).get(key).value;
+  }
 
   const installed = new WeakSet();
   let hookedModels = 0;
@@ -102,9 +140,11 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     }
 
     const now = new Date().toISOString();
+    const ownerUserId = resolveOwnerUserId(name, row, sqliteConnection);
     const event = {
       event_id: randomUUID(),
-      device_id: deviceId,
+      device_id: deviceIdForUser(ownerUserId),
+      owner_user_id: ownerUserId,
       source_database: databaseId,
       table_name: name,
       operation,
@@ -149,10 +189,10 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       }
       sqliteConnection.prepare(`
         INSERT OR IGNORE INTO app_backup_sync_queue
-          (event_id, device_id, source_database, table_name, operation, primary_key_json,
+          (event_id, device_id, owner_user_id, source_database, table_name, operation, primary_key_json,
            row_json, sync_status, attempts, last_error, created_at, delivered_at)
         VALUES
-          (@event_id, @device_id, @source_database, @table_name, @operation, @primary_key_json,
+          (@event_id, @device_id, @owner_user_id, @source_database, @table_name, @operation, @primary_key_json,
            @row_json, @sync_status, @attempts, @last_error, @created_at, @delivered_at)
       `).run(event);
     })();
