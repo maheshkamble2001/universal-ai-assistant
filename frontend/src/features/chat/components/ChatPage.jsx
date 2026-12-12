@@ -22,6 +22,7 @@ export default function ChatPage() {
   const [selectedDeveloperProject, setSelectedDeveloperProject] = useState(null);
   const [selectedDeveloperFiles, setSelectedDeveloperFiles] = useState([]);
   const [selectedAudio, setSelectedAudio] = useState(null);
+  const [selectedVideo, setSelectedVideo] = useState(null);
   const [audioRecording, setAudioRecording] = useState(false);
   const imageInputRef = useRef(null);
   const documentInputRef = useRef(null);
@@ -29,6 +30,7 @@ export default function ChatPage() {
   const developerProjectInputRef = useRef(null);
   const developerFilesInputRef = useRef(null);
   const audioInputRef = useRef(null);
+  const videoInputRef = useRef(null);
   const audioRecorderRef = useRef(null);
   const audioStreamRef = useRef(null);
   const audioChunksRef = useRef([]);
@@ -453,6 +455,30 @@ export default function ChatPage() {
     event.target.value = "";
   }
 
+  function addVideoFile(file) {
+    if (!file) return;
+    const allowedTypes = new Set(["video/mp4", "video/webm", "video/quicktime", "video/x-msvideo", "video/x-matroska"]);
+    const mimeType = String(file.type || "").split(";")[0].toLowerCase();
+    if (!allowedTypes.has(mimeType)) { setError("Choose an MP4, WEBM, MOV, AVI or MKV video file."); return; }
+    if (file.size > 10 * 1024 * 1024) { setError("Video file must be 10 MB or smaller."); return; }
+    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0);
+    if (otherBytes + file.size > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") { setError("Unable to read video file."); return; }
+      setSelectedVideo({ dataUrl: reader.result, fileName: file.name || "video", sizeBytes: file.size, mimeType });
+      setError("");
+    };
+    reader.onerror = () => setError("Unable to read video file.");
+    reader.readAsDataURL(file);
+  }
+
+  function handleVideoSelection(event) {
+    addVideoFile(event.target.files?.[0]);
+    event.target.value = "";
+  }
+
+
   async function toggleAudioRecording() {
     if (audioRecording) {
       audioRecorderRef.current?.stop?.();
@@ -579,7 +605,7 @@ export default function ChatPage() {
   function handleImageDrop(event) {
     event.preventDefault();
     setImageDragActive(false);
-    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); addDeveloperFiles(event.dataTransfer?.files); addDeveloperProjectFile(event.dataTransfer?.files); addAudioFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("audio/"))); }
+    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); addDeveloperFiles(event.dataTransfer?.files); addDeveloperProjectFile(event.dataTransfer?.files); addAudioFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("audio/"))); addVideoFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("video/"))); }
   }
 
   function handleNewChat() {
@@ -594,6 +620,7 @@ export default function ChatPage() {
     setSelectedDeveloperProject(null);
     setSelectedDeveloperFiles([]);
     setSelectedAudio(null);
+    setSelectedVideo(null);
     setError("");
     setProviderInfo(null);
     inputRef.current?.focus();
@@ -656,7 +683,8 @@ export default function ChatPage() {
     const developerProjectToSend = selectedDeveloperProject;
     const developerFilesToSend = selectedDeveloperFiles;
     const audioToSend = selectedAudio;
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0 && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend) || loading || audioRecording) return;
+    const videoToSend = selectedVideo;
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0 && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend) || loading || audioRecording) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -720,6 +748,7 @@ export default function ChatPage() {
           developerProjects: developerProjectToSend ? [{ dataUrl: developerProjectToSend.dataUrl, fileName: developerProjectToSend.fileName }] : undefined,
           developerFiles: developerFilesToSend.length ? developerFilesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           audio: audioToSend ? { dataUrl: audioToSend.dataUrl, fileName: audioToSend.fileName } : undefined,
+          video: videoToSend ? { dataUrl: videoToSend.dataUrl, fileName: videoToSend.fileName } : undefined,
           conversationId: token && activeConversationId ? activeConversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
@@ -761,6 +790,7 @@ export default function ChatPage() {
       if (developerProjectToSend) setSelectedDeveloperProject(developerProjectToSend);
       if (developerFilesToSend.length) setSelectedDeveloperFiles(developerFilesToSend);
       if (audioToSend) setSelectedAudio(audioToSend);
+      if (videoToSend) setSelectedVideo(videoToSend);
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
       if (progressPollTimer) window.clearInterval(progressPollTimer);
@@ -1110,6 +1140,12 @@ export default function ChatPage() {
 
         {/* Input */}
         <footer className="chat-divider chat-footer border-t p-4 md:px-8">
+          {selectedVideo && (
+            <div className="mx-auto mb-3 flex max-w-3xl items-center justify-between gap-3 rounded-xl border border-violet-700/60 bg-violet-950/20 p-3 text-sm text-violet-200">
+              <span className="truncate">🎬 {selectedVideo.fileName} · {(selectedVideo.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
+              <button type="button" onClick={() => setSelectedVideo(null)} disabled={loading} aria-label="Remove video">×</button>
+            </div>
+          )}
           {selectedAudio && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center justify-between gap-3 rounded-xl border border-cyan-700/60 bg-cyan-950/20 p-3 text-sm text-cyan-200">
               <span className="truncate">🎵 {selectedAudio.fileName} · {(selectedAudio.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
@@ -1173,11 +1209,13 @@ export default function ChatPage() {
             <input ref={developerProjectInputRef} type="file" accept=".zip,application/zip" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project ZIP" />
             <input ref={developerFilesInputRef} type="file" multiple accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.php,.rb,.html,.css,.scss,.vue,.svelte,.json,.xml,.yaml,.yml,.toml,.ini,.sql,.prisma,.graphql,.sh,.ps1,.bat,.md,.mdx,.txt,.gitignore,.dockerignore,.properties,.gradle,.kt,.swift,.dart,.ipynb,Dockerfile,Makefile" onChange={handleDeveloperFilesSelection} className="hidden" aria-label="Choose developer source files" />
             <input ref={audioInputRef} type="file" accept="audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/aac,audio/flac" onChange={handleAudioSelection} className="hidden" aria-label="Choose audio file" />
+            <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska" onChange={handleVideoSelection} className="hidden" aria-label="Choose video file" />
             <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleImageSelection} className="hidden" aria-label="Take a photo" />
             <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Choose images" aria-label="Choose images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
             <button type="button" onClick={() => documentInputRef.current?.click()} disabled={loading} title="Attach PDF, DOCX or TXT" aria-label="Attach documents" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📄</button>
             <button type="button" onClick={() => spreadsheetInputRef.current?.click()} disabled={loading} title="Attach CSV or XLSX" aria-label="Attach spreadsheets" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📊</button>
             <button type="button" onClick={() => audioInputRef.current?.click()} disabled={loading || audioRecording} title="Attach audio for transcription" aria-label="Attach audio file" className="rounded-xl border border-cyan-700 px-3 py-3 text-sm text-cyan-300 hover:bg-cyan-950/40 disabled:opacity-40">🎵</button>
+            <button type="button" onClick={() => videoInputRef.current?.click()} disabled={loading} title="Attach video for analysis" aria-label="Attach video file" className="rounded-xl border border-violet-700 px-3 py-3 text-sm text-violet-300 hover:bg-violet-950/40 disabled:opacity-40">🎬</button>
             <button type="button" onClick={toggleAudioRecording} disabled={loading} aria-pressed={audioRecording} title={audioRecording ? "Stop audio recording" : "Record audio"} aria-label={audioRecording ? "Stop audio recording" : "Record audio"} className={`rounded-xl border px-3 py-3 text-sm ${audioRecording ? "border-red-500 bg-red-500/15 text-red-300" : "border-cyan-700 text-cyan-300 hover:bg-cyan-950/40"} disabled:opacity-40`}>{audioRecording ? "■" : "🎙"}</button>
             <button type="button" onClick={() => developerFilesInputRef.current?.click()} disabled={loading || audioRecording} title="Attach code and configuration files" aria-label="Attach developer source files" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">{"</>"}</button>
             <button type="button" onClick={() => developerProjectInputRef.current?.click()} disabled={loading} title="Analyze a developer project ZIP" aria-label="Attach developer project ZIP" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">🗂️</button>
@@ -1218,14 +1256,14 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0 && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio)}
+              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0 && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo)}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Attach images, documents, spreadsheets, audio or developer files · Audio: 10 MB max. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Attach images, documents, spreadsheets, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
