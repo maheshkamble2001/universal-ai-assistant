@@ -22,6 +22,7 @@ import { createQueueManager } from "./core/queues/createQueueManager.js";
 import { createCacheService } from "./core/cache/createCacheService.js";
 import { createQueueWorkerManager } from "./core/queues/createQueueWorkerManager.js";
 import { initializeApplicationSqliteSchema } from "./database/ensureApplicationSqliteSchema.js";
+import { createSqliteBackupSyncRuntime } from "./database/createSqliteBackupSyncRuntime.js";
 
 async function start() {
   const config = loadConfig();
@@ -31,6 +32,7 @@ async function start() {
   let queueManager = null;
   let cacheService = null;
   let workerManager = null;
+  let sqliteBackupSyncRuntime = null;
 
   const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
   const sqliteDatabasePath = process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH
@@ -121,6 +123,28 @@ async function start() {
   }
 
   const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager, sqliteConnection });
+  if (config.sqliteSyncApiUrl) {
+    if (sqliteConnection && identityRuntime?.syncAccessTokens && config.encryptionEnabled && config.encryptionKey) {
+      try {
+        sqliteBackupSyncRuntime = createSqliteBackupSyncRuntime({
+          sqliteConnection,
+          apiBaseUrl: config.sqliteSyncApiUrl,
+          tokenRegistry: identityRuntime.syncAccessTokens,
+          encryptionContext: config.encryptionContext,
+          logger,
+        });
+        logger.info("database.sqlite.backup.sync_runtime.ready", { intervalMs: 15000, authentication: "active-user-session-only" });
+      } catch (error) {
+        logger.warn("database.sqlite.backup.sync_runtime.disabled", { code: error?.code || "SQLITE_SYNC_RUNTIME_INIT_FAILED", message: error.message });
+      }
+    } else {
+      logger.warn("database.sqlite.backup.sync_runtime.disabled", {
+        reason: !sqliteConnection ? "SQLITE_UNAVAILABLE" : !identityRuntime ? "IDENTITY_RUNTIME_UNAVAILABLE" : !config.encryptionEnabled || !config.encryptionKey ? "TRANSPORT_ENCRYPTION_NOT_CONFIGURED" : "AUTH_TOKEN_REGISTRY_UNAVAILABLE",
+      });
+    }
+  } else {
+    logger.info("database.sqlite.backup.sync_runtime.not_configured", { env: "SQLITE_SYNC_API_URL" });
+  }
   const server = app.listen(config.port, config.host, () => logger.info("server.started", { host: config.host, port: config.port, environment: config.nodeEnv }));
 
   let closing = false;
@@ -130,7 +154,11 @@ async function start() {
     logger.info("server.shutdown.started", { signal });
     server.close(async (error) => {
       if (error) { logger.error("server.shutdown.failed", { message: error.message }); process.exitCode = 1; }
-      try { await Promise.all([databaseRuntime.close(), queueManager?.close(), workerManager?.close(), redisConnection?.close()]); }
+      try {
+        sqliteBackupSyncRuntime?.close();
+        identityRuntime?.syncAccessTokens?.clear();
+        await Promise.all([databaseRuntime.close(), queueManager?.close(), workerManager?.close(), redisConnection?.close()]);
+      }
       catch (shutdownError) { logger.error("infrastructure.shutdown.failed", { message: shutdownError.message }); process.exitCode = 1; }
     });
   }
