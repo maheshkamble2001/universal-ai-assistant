@@ -133,7 +133,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const providerQuotaService=managedModels && credentialResolver
    ? createProviderQuotaService({models:managedModels,credentialResolver,rateLimitTelemetry:providerRateLimitTelemetry})
    : null;
-  const usageTrackedAIProviderRegistry=createProviderUsageTrackedRegistry({registry:aiProviderRegistry,telemetry:providerUsageTelemetry});
+  const usageTrackedAIProviderRegistry=createProviderUsageTrackedRegistry({registry:aiProviderRegistry,telemetry:providerUsageTelemetry,activityService,logger});
   const getHealthExecutionStatus=typeof queueManager?.getProviderHealthExecutionStatus==="function" ? ()=>queueManager.getProviderHealthExecutionStatus() : null;
   // Recurring provider checks are isolated on their own BullMQ queue. If Redis is
   // unavailable, the rest of the API remains operational and scheduled checks stay disabled.
