@@ -50,7 +50,7 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
   registerDefaultDatabaseAdapters(manager,{sqliteConnection,closeOwnedSqliteConnection});
   const failoverExecutor=createDatabaseFailoverExecutor({databaseRuntime:{getAdapter:(id)=>manager.getConnection(id)},logger});
   const backupJournal = sqliteConnection ? createSqliteWriteJournal({ sqlite: sqliteConnection, encryptionKey }) : null;
-  const recordMirror = sqliteConnection ? createSqliteRecordMirror({ sqlite: sqliteConnection }) : null;
+  const recordMirror = sqliteConnection ? createSqliteRecordMirror({ sqlite: sqliteConnection, encryptionKey }) : null;
   let initialized=false;
   async function initialize() {
     if(initialized) return manager.listConnections();
@@ -87,9 +87,9 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
           try {
             const mirrorOperation = String(mirror.operation || options.writeOperation || "").toUpperCase();
             if (mirrorOperation === "DELETE") {
-              recordMirror.remove({ tableName: options.tableName, recordKey: mirror.recordKey || options.recordKey });
+              recordMirror.removeAndQueue({ tableName: options.tableName, recordKey: mirror.recordKey || options.recordKey, sourceDatabase: options.primaryDatabase, ownerUserId: mirror.ownerUserId || options.ownerUserId });
             } else if (["INSERT", "UPDATE", "UPSERT"].includes(mirrorOperation)) {
-              recordMirror.upsert({ tableName: options.tableName, record: mirror.record });
+              recordMirror.upsertAndQueue({ tableName: options.tableName, record: mirror.record, sourceDatabase: options.primaryDatabase, ownerUserId: mirror.ownerUserId || options.ownerUserId });
             } else {
               throw Object.assign(new Error("A valid SQLite mirror operation and record are required."), {
                 code: "SQLITE_MIRROR_PAYLOAD_INVALID",
