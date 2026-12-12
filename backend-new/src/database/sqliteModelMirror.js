@@ -1,0 +1,191 @@
+import { randomUUID } from "node:crypto";
+
+const quote = (value) => "\"" + String(value).replaceAll('"', '""') + "\"";
+
+function tableName(model) {
+  const value = model.getTableName();
+  return typeof value === "string" ? value : value.tableName;
+}
+
+function encode(value) {
+  if (value === undefined) return null;
+  if (value === null) return null;
+  if (value instanceof Date) return value.toISOString();
+  if (Buffer.isBuffer(value)) return value;
+  if (typeof value === "boolean") return value ? 1 : 0;
+  if (typeof value === "object") return JSON.stringify(value);
+  return value;
+}
+
+function plain(instance) {
+  return instance?.get ? instance.get({ plain: true }) : instance;
+}
+
+function scheduleAfterCommit(options, callback) {
+  if (options?.transaction && typeof options.transaction.afterCommit === "function") {
+    options.transaction.afterCommit(callback);
+    return;
+  }
+  return callback();
+}
+
+/**
+ * Mirrors successful Sequelize model mutations into the local SQLite copy.
+ * The mirror and its sync queue event are committed together in SQLite.
+ * This is a post-primary-commit mirror, not a distributed atomic transaction.
+ */
+export function installSqliteModelMirror({ sqliteConnection, sequelizeConnections = [], logger = console } = {}) {
+  if (!sqliteConnection || typeof sqliteConnection.prepare !== "function" || typeof sqliteConnection.transaction !== "function") {
+    throw new TypeError("A writable better-sqlite3 connection is required.");
+  }
+
+  sqliteConnection.exec(`
+    CREATE TABLE IF NOT EXISTS sqlite_backup_metadata (
+      key TEXT PRIMARY KEY NOT NULL,
+      value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sqlite_backup_sync_queue (
+      event_id TEXT PRIMARY KEY NOT NULL,
+      device_id TEXT NOT NULL,
+      source_database TEXT NOT NULL,
+      table_name TEXT NOT NULL,
+      operation TEXT NOT NULL CHECK (operation IN ('UPSERT', 'DELETE')),
+      primary_key_json TEXT NOT NULL,
+      row_json TEXT,
+      sync_status TEXT NOT NULL DEFAULT 'PENDING',
+      attempts INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT,
+      created_at TEXT NOT NULL,
+      delivered_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_sqlite_backup_sync_queue_pending
+      ON sqlite_backup_sync_queue(sync_status, created_at);
+  `);
+
+  const deviceId = sqliteConnection.prepare(
+    "SELECT value FROM sqlite_backup_metadata WHERE key = ?"
+  ).get("device_id")?.value || randomUUID();
+  sqliteConnection.prepare(
+    "INSERT OR IGNORE INTO sqlite_backup_metadata (key, value) VALUES (?, ?)"
+  ).run("device_id", deviceId);
+
+  const installed = new WeakSet();
+  let hookedModels = 0;
+  let hookedDatabases = 0;
+
+  function persist(model, databaseId, operation, instance) {
+    const name = tableName(model);
+    const attributes = model.getAttributes();
+    const columns = sqliteConnection.pragma("table_info(" + quote(name) + ")");
+    const available = new Set(columns.map((column) => column.name));
+    if (!available.size) throw new Error("SQLite mirror table is missing: " + name);
+
+    const primary = Object.entries(attributes)
+      .filter(([, attribute]) => attribute.primaryKey)
+      .map(([key, attribute]) => ({ key, field: attribute.field || key }));
+    if (!primary.length) throw new Error("SQLite mirror requires a primary key: " + name);
+
+    const raw = plain(instance) || {};
+    const row = {};
+    for (const [key, attribute] of Object.entries(attributes)) {
+      const field = attribute.field || key;
+      if (available.has(field) && Object.hasOwn(raw, key)) row[field] = encode(raw[key]);
+    }
+    const keyValues = {};
+    for (const key of primary) {
+      const value = Object.hasOwn(raw, key.key) ? raw[key.key] : raw[key.field];
+      if (value === undefined || value === null) throw new Error("Missing primary key " + key.field + " for " + name);
+      keyValues[key.field] = encode(value);
+    }
+
+    const now = new Date().toISOString();
+    const event = {
+      event_id: randomUUID(),
+      device_id: deviceId,
+      source_database: databaseId,
+      table_name: name,
+      operation,
+      primary_key_json: JSON.stringify(keyValues),
+      row_json: operation === "DELETE" ? null : JSON.stringify(row),
+      sync_status: "PENDING",
+      attempts: 0,
+      last_error: null,
+      created_at: now,
+      delivered_at: null,
+    };
+
+    sqliteConnection.transaction(() => {
+      if (operation === "DELETE") {
+        const where = primary.map((key) => quote(key.field) + " = ?").join(" AND ");
+        sqliteConnection.prepare("DELETE FROM " + quote(name) + " WHERE " + where)
+          .run(...primary.map((key) => keyValues[key.field]));
+      } else {
+        const fields = Object.keys(row);
+        if (!fields.length) throw new Error("No compatible columns to mirror for " + name);
+        const updates = fields.filter((field) => !primary.some((key) => key.field === field));
+        const conflict = primary.map((key) => quote(key.field)).join(", ");
+        const action = updates.length
+          ? "DO UPDATE SET " + updates.map((field) => quote(field) + " = excluded." + quote(field)).join(", ")
+          : "DO NOTHING";
+        const sql = "INSERT INTO " + quote(name) + " (" + fields.map(quote).join(", ") + ") VALUES (" +
+          fields.map(() => "?").join(", ") + ") ON CONFLICT (" + conflict + ") " + action;
+        sqliteConnection.prepare(sql).run(...fields.map((field) => row[field]));
+      }
+      sqliteConnection.prepare(`
+        INSERT INTO sqlite_backup_sync_queue
+          (event_id, device_id, source_database, table_name, operation, primary_key_json,
+           row_json, sync_status, attempts, last_error, created_at, delivered_at)
+        VALUES
+          (@event_id, @device_id, @source_database, @table_name, @operation, @primary_key_json,
+           @row_json, @sync_status, @attempts, @last_error, @created_at, @delivered_at)
+      `).run(event);
+    })();
+  }
+
+  for (const entry of sequelizeConnections) {
+    const databaseId = entry.id;
+    const sequelize = entry.sequelize;
+    if (!databaseId || !sequelize?.models) continue;
+    hookedDatabases += 1;
+    for (const model of Object.values(sequelize.models)) {
+      if (!model || installed.has(model) || typeof model.addHook !== "function") continue;
+      installed.add(model);
+      hookedModels += 1;
+
+      for (const hook of ["afterCreate", "afterUpdate"]) {
+        model.addHook(hook, (instance, options = {}) => scheduleAfterCommit(
+          options, () => persist(model, databaseId, "UPSERT", instance),
+        ));
+      }
+      model.addHook("afterDestroy", (instance, options = {}) => scheduleAfterCommit(
+        options, () => persist(model, databaseId, "DELETE", instance),
+      ));
+      model.addHook("afterUpsert", (values, options = {}) => scheduleAfterCommit(
+        options, () => persist(model, databaseId, "UPSERT", values),
+      ));
+      model.addHook("afterBulkCreate", (instances, options = {}) => scheduleAfterCommit(
+        options, () => instances.forEach((instance) => persist(model, databaseId, "UPSERT", instance)),
+      ));
+      model.addHook("afterBulkUpdate", async (options = {}) => {
+        const apply = async () => {
+          const rows = await model.findAll({ where: options.where });
+          for (const row of rows) persist(model, databaseId, "UPSERT", row);
+        };
+        return scheduleAfterCommit(options, apply);
+      });
+      model.addHook("beforeBulkDestroy", async (options = {}) => {
+        options.__sqliteBackupRows = await model.findAll({
+          where: options.where,
+          transaction: options.transaction,
+        });
+      });
+      model.addHook("afterBulkDestroy", (options = {}) => scheduleAfterCommit(
+        options,
+        () => (options.__sqliteBackupRows || []).forEach((instance) => persist(model, databaseId, "DELETE", instance)),
+      ));
+    }
+  }
+
+  logger?.info?.("database.sqlite.model_mirror.installed", { hookedDatabases, hookedModels });
+  return Object.freeze({ deviceId, hookedDatabases, hookedModels });
+}
