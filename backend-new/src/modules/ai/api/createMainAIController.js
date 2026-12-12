@@ -499,6 +499,30 @@ async function extractEmailAttachmentContent(attachment) {
         }
         text = rows.join("\n");
       }
+    } else if (extension === ".xlsx" && bytes.subarray(0, 2).toString("ascii") === "PK") {
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(bytes);
+      const rows = [];
+      let rowCount = 0;
+      for (const worksheet of workbook.worksheets.slice(0, 20)) {
+        rows.push("[Sheet: " + worksheet.name + "]");
+        worksheet.eachRow({ includeEmpty: false }, (row) => {
+          rowCount += 1;
+          if (rowCount > 5000) throw Object.assign(new Error("Email spreadsheet attachment exceeds the 5,000 row limit."), { code: "CHAT_EMAIL_ATTACHMENT_ROWS_TOO_MANY", statusCode: 413 });
+          const values = row.values.slice(1, 101).map((value) => {
+            if (value === null || value === undefined) return "";
+            if (typeof value === "object") {
+              if ("text" in value) return String(value.text ?? "");
+              if ("result" in value) return String(value.result ?? "");
+              if ("richText" in value) return value.richText.map((part) => part.text || "").join("");
+              return JSON.stringify(value);
+            }
+            return String(value);
+          });
+          rows.push(values.join("\t"));
+        });
+      }
+      text = rows.join("\n"); metadata = { sheetCount: Math.min(workbook.worksheets.length, 20), rowCount };
     } else if (extension === ".json") {
       const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
       const inspected = inspectStructuredJson(value);
