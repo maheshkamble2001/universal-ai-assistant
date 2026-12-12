@@ -18,8 +18,10 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [selectedImages, setSelectedImages] = useState([]);
   const [selectedDocuments, setSelectedDocuments] = useState([]);
+  const [selectedSpreadsheets, setSelectedSpreadsheets] = useState([]);
   const imageInputRef = useRef(null);
   const documentInputRef = useRef(null);
+  const spreadsheetInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const cameraVideoRef = useRef(null);
   const cameraStreamRef = useRef(null);
@@ -342,6 +344,29 @@ export default function ChatPage() {
     addDocumentFiles(event.target.files);
     event.target.value = "";
   }
+  function addSpreadsheetFiles(fileList) {
+    const files = Array.from(fileList || []).filter((file) => file && /\.(csv|xlsx)$/i.test(file.name || ""));
+    if (!files.length) return;
+    const allowed = new Set(["text/csv", "application/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
+    if (files.some((file) => !allowed.has(file.type))) { setError("Choose CSV or XLSX spreadsheets."); return; }
+    if (selectedSpreadsheets.length + files.length > 5) { setError("A maximum of 5 spreadsheets can be attached to one message."); return; }
+    const currentBytes = selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0);
+    const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
+    if (files.some((file) => file.size > 10 * 1024 * 1024)) { setError("Each spreadsheet must be 10 MB or smaller."); return; }
+    if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) > 40 * 1024 * 1024) { setError("Spreadsheets must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
+    Promise.all(files.map((file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name, mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read spreadsheet."));
+      reader.onerror = () => reject(new Error("Unable to read spreadsheet."));
+      reader.readAsDataURL(file);
+    }))).then((loaded) => { setSelectedSpreadsheets((previous) => [...previous, ...loaded]); setError(""); })
+      .catch(() => setError("Unable to read one or more spreadsheets. Please try again."));
+  }
+
+  function handleSpreadsheetSelection(event) {
+    addSpreadsheetFiles(event.target.files);
+    event.target.value = "";
+  }
 
   async function openCamera() {
     setCameraError("");
@@ -422,7 +447,7 @@ export default function ChatPage() {
   function handleImageDrop(event) {
     event.preventDefault();
     setImageDragActive(false);
-    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); }
+    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); }
   }
 
   function handleNewChat() {
@@ -433,6 +458,7 @@ export default function ChatPage() {
     setInput("");
     setSelectedImages([]);
     setSelectedDocuments([]);
+    setSelectedSpreadsheets([]);
     setError("");
     setProviderInfo(null);
     inputRef.current?.focus();
@@ -491,7 +517,8 @@ export default function ChatPage() {
     const message = input.trim();
     const imagesToSend = selectedImages;
     const documentsToSend = selectedDocuments;
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0) || loading) return;
+    const spreadsheetsToSend = selectedSpreadsheets;
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0) || loading) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -502,8 +529,9 @@ export default function ChatPage() {
     setInput("");
     setSelectedImages([]);
     setSelectedDocuments([]);
+    setSelectedSpreadsheets([]);
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
+    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -547,6 +575,7 @@ export default function ChatPage() {
           message,
           images: imagesToSend.length ? imagesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           documents: documentsToSend.length ? documentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          spreadsheets: spreadsheetsToSend.length ? spreadsheetsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           conversationId: token && activeConversationId ? activeConversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
@@ -584,6 +613,7 @@ export default function ChatPage() {
     } catch (err) {
       if (imagesToSend.length) setSelectedImages(imagesToSend);
       if (documentsToSend.length) setSelectedDocuments(documentsToSend);
+      if (spreadsheetsToSend.length) setSelectedSpreadsheets(spreadsheetsToSend);
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
       if (progressPollTimer) window.clearInterval(progressPollTimer);
@@ -933,6 +963,17 @@ export default function ChatPage() {
 
         {/* Input */}
         <footer className="chat-divider chat-footer border-t p-4 md:px-8">
+          {selectedSpreadsheets.length > 0 && (
+            <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2">
+              {selectedSpreadsheets.map((spreadsheet, index) => (
+                <div key={`${spreadsheet.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
+                  <span aria-hidden="true">📊</span><span className="max-w-40 truncate text-xs text-gray-300">{spreadsheet.fileName}</span>
+                  <button type="button" onClick={() => setSelectedSpreadsheets((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} className="px-2 text-gray-400" aria-label={`Remove spreadsheet ${index + 1}`}>×</button>
+                </div>
+              ))}
+              <span className="text-xs text-gray-500">{selectedSpreadsheets.length}/5 · {(selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
+            </div>
+          )}
           {selectedDocuments.length > 0 && (
             <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2">
               {selectedDocuments.map((document, index) => (
@@ -962,9 +1003,11 @@ export default function ChatPage() {
           >
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
             <input ref={documentInputRef} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" multiple onChange={handleDocumentSelection} className="hidden" aria-label="Choose documents" />
+            <input ref={spreadsheetInputRef} type="file" accept=".csv,.xlsx,text/csv,application/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onChange={handleSpreadsheetSelection} className="hidden" aria-label="Choose spreadsheets" />
             <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleImageSelection} className="hidden" aria-label="Take a photo" />
             <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Choose images" aria-label="Choose images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
             <button type="button" onClick={() => documentInputRef.current?.click()} disabled={loading} title="Attach PDF, DOCX or TXT" aria-label="Attach documents" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📄</button>
+            <button type="button" onClick={() => spreadsheetInputRef.current?.click()} disabled={loading} title="Attach CSV or XLSX" aria-label="Attach spreadsheets" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📊</button>
             <button type="button" onClick={openCamera} disabled={loading} title="Open live camera" aria-label="Open live camera" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📷</button>
             <textarea
               ref={inputRef}
@@ -1002,14 +1045,14 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0)}
+              disabled={loading || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0)}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Attach images or PDF/DOCX/TXT documents, take a photo, drag and drop, or paste images · Up to 20 images (5 MB each, 40 MB total) · 5 documents (10 MB each, 20 MB total).</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Attach images, PDF/DOCX/TXT documents or CSV/XLSX spreadsheets · Drag and drop files or paste images · Up to 20 images, 5 documents and 5 spreadsheets. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
