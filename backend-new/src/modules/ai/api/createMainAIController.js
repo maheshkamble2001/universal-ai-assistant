@@ -89,7 +89,7 @@ function extractPresentationPptx(zipBuffer) {
       if (!mimeType) { skippedImageCount += 1; continue; }
       if (images.length >= maxImages || bytes.length > 5 * 1024 * 1024 || extractedImageBytes + bytes.length > maxImageBytes) { skippedImageCount += 1; continue; }
       const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.slice(6);
-      images.push({ mimeType, data: bytes.toString("base64"), fileName: mediaMatch[1].replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100) || `presentation-image-${images.length+1}.${extension}`, sizeBytes: bytes.length });
+      images.push({ mimeType, data: bytes.toString("base64"), fileName: `presentation-image-${images.length+1}.${extension}`, sizeBytes: bytes.length });
       extractedImageBytes += bytes.length;
       continue;
     }
@@ -700,7 +700,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           }
           extracted.skippedImageCount += omittedPresentationImages;
           if (totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + presentation.sizeBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) throw Object.assign(new Error("PPTX images and all other attachments together exceed the 40 MB limit."), { code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", statusCode: 413 });
-          presentation.metrics = { ...extracted, extractedImageCount: acceptedPresentationImages.length - Math.max(0, acceptedPresentationImages.length - images.filter((item) => item.source === "presentation").length) };
+          presentation.metrics = { ...extracted, extractedImageCount: images.filter((item) => item.source === "presentation").length };
           await recordPresentationEvent("ai.chat.presentation.extracted", "SUCCESS", { fileName: presentation.fileName, slideCount: extracted.slideCount, notesCount: extracted.notesCount, mediaCount: extracted.mediaCount, extractedImageCount: images.filter((item) => item.source === "presentation").length, skippedImageCount: extracted.skippedImageCount, extractedImageBytes: extracted.extractedImageBytes, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
         } catch (error) {
           await recordPresentationEvent("ai.chat.presentation.extraction_failed", "FAILURE", { fileName: presentation.fileName, code: error?.code || "CHAT_PRESENTATION_EXTRACTION_FAILED" });
@@ -799,7 +799,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           ? await mainAIService.generate({
             message,
             images,
-            documents: [...documents, ...spreadsheets, ...structuredData, ...(presentation?.text ? [{ fileName: presentation.fileName, mimeType: "text/plain", text: presentation.text, inputType: "presentation" }] : []), ...developerProjects, ...developerFiles, ...(audioTranscriptDocument ? [audioTranscriptDocument] : []), ...(videoAnalysisDocument ? [videoAnalysisDocument] : []), ...(websiteAnalysisDocument ? [websiteAnalysisDocument] : [])],
+            documents: [...documents, ...spreadsheets, ...structuredData, ...(presentation ? [{ fileName: presentation.fileName, mimeType: "text/plain", text: presentation.text || "No readable slide text was extracted. Analyze the embedded presentation images as visual slide content.", inputType: "presentation" }] : []), ...developerProjects, ...developerFiles, ...(audioTranscriptDocument ? [audioTranscriptDocument] : []), ...(videoAnalysisDocument ? [videoAnalysisDocument] : []), ...(websiteAnalysisDocument ? [websiteAnalysisDocument] : [])],
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
