@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { gzipSync } from "node:zlib";
 import { createMainAIController } from "../../../../../src/modules/ai/api/createMainAIController.js";
 
 function createStoredZip(entries) {
@@ -28,6 +29,31 @@ function createStoredZip(entries) {
   end.writeUInt16LE(entries.length, 10); end.writeUInt32LE(centralDirectory.length, 12);
   end.writeUInt32LE(localOffset, 16);
   return Buffer.concat([...localParts, centralDirectory, end]);
+}
+
+function createTar(entries) {
+  const blocks = [];
+  for (const [name, content] of entries) {
+    const data = Buffer.from(content), header = Buffer.alloc(512);
+    header.write(name, 0, 100, "utf8");
+    header.write("0000644\0", 100, 8, "ascii");
+    header.write("0000000\0", 108, 8, "ascii");
+    header.write("0000000\0", 116, 8, "ascii");
+    header.write(data.length.toString(8).padStart(11, "0") + "\0", 124, 12, "ascii");
+    header.write("00000000000\0", 136, 12, "ascii");
+    header.fill(32, 148, 156);
+    header[156] = 48;
+    header.write("ustar\0", 257, 6, "ascii");
+    header.write("00", 263, 2, "ascii");
+    let checksum = 0;
+    for (const byte of header) checksum += byte;
+    header.write(checksum.toString(8).padStart(6, "0") + "\0 ", 148, 8, "ascii");
+    blocks.push(header, data);
+    const padding = (512 - (data.length % 512)) % 512;
+    if (padding) blocks.push(Buffer.alloc(padding));
+  }
+  blocks.push(Buffer.alloc(1024));
+  return Buffer.concat(blocks);
 }
 
 function responseRecorder() {
@@ -211,5 +237,34 @@ test("extracts OpenDocument text and spreadsheet content", async () => {
   assert.equal(res.statusCode, 200);
   assert.match(received.documents.find((item) => item.fileName === "notes.odt").text, /Document heading/);
   assert.match(received.documents.find((item) => item.fileName === "people.ods").text, /Mahesh\s+Developer/);
+});
+test("extracts safe TAR and TAR.GZ developer project archives", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { received = input; return { reply: "Archive analyzed" }; },
+    },
+  });
+  const tar = createTar([
+    ["project/src/index.js", "export const answer = 42;"],
+    ["project/.env", "SECRET=do-not-send"],
+    ["project/node_modules/pkg/index.js", "ignored dependency"],
+  ]);
+  const res = responseRecorder();
+
+  await controller.chat({
+    body: {
+      message: "Analyze this project archive",
+      developerProjects: [{ fileName: "project.tar.gz", dataUrl: `data:application/gzip;base64,${gzipSync(tar).toString("base64")}` }],
+    },
+    requestId: "req-project-tar",
+  }, res);
+
+  assert.equal(res.statusCode, 200);
+  const archive = received.documents.find((item) => item.fileName === "project.tar.gz");
+  assert.match(archive.text, /project\/src\/index\.js/);
+  assert.match(archive.text, /export const answer = 42/);
+  assert.doesNotMatch(archive.text, /SECRET=do-not-send|ignored dependency/);
 });
 
