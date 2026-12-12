@@ -32,7 +32,7 @@ function setup() {
 test("updates a user profile through SQLite when the primary database is offline", async () => {
   const { sqlite, calls, User, databaseRuntime } = setup();
   try {
-    const repository = createSequelizeUserRepository({ User, databaseRuntime, sqliteConnection: sqlite, primaryDatabase: "supabase" });
+    const repository = createSequelizeUserRepository({ User, databaseRuntime, sqliteConnection: sqlite, primaryDatabase: "neon" });
     assert.equal(await repository.updateProfile(8, { name: "Updated User" }), true);
     assert.equal(sqlite.prepare("SELECT full_name FROM users WHERE id = 8").get().full_name, "Updated User");
     assert.equal(calls.length, 1);
@@ -53,7 +53,7 @@ test("updates a user profile through SQLite when the primary database is offline
 test("updates a user's active status through SQLite and protects Master Admin rows", async () => {
   const { sqlite, calls, User, databaseRuntime } = setup();
   try {
-    const repository = createSequelizeUserRepository({ User, databaseRuntime, sqliteConnection: sqlite, primaryDatabase: "supabase" });
+    const repository = createSequelizeUserRepository({ User, databaseRuntime, sqliteConnection: sqlite, primaryDatabase: "neon" });
     assert.equal(await repository.setActiveStatus(8, false), true);
     assert.equal(sqlite.prepare("SELECT is_active FROM users WHERE id = 8").get().is_active, 0);
     assert.equal(await repository.setActiveStatus(1, false), false);
