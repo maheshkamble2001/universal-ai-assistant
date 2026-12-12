@@ -88,6 +88,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
 
     async listConversations(userId) {
       const conversations = await supabase.Conversation.findAll({ where: { user_id: Number(userId) }, order: [["updated_at", "DESC"], ["id", "DESC"]], limit: 100 });
+      if (activityService?.record) await activityService.record({ actorUserId: userId, actorType: "USER", module: "AI", action: "ai.chat.conversations.listed", entityType: "conversation_list", outcome: "SUCCESS", details: { resultCount: conversations.length } });
       const output = [];
       for (const item of conversations) {
         const conversation = plain(item);
@@ -102,6 +103,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
       if (!item) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
       const conversation = plain(item);
       const messages = await supabase.Message.findAll({ where: { conversation_id: conversation.id }, order: [["id", "ASC"]] });
+      if (activityService?.record) await activityService.record({ actorUserId: userId, actorType: "USER", module: "AI", action: "ai.chat.conversation.opened", entityType: "conversation", entityId: conversation.id, outcome: "SUCCESS", details: { messageCount: messages.length } });
       return { conversation, messages: messages.map(plain) };
     },
 
