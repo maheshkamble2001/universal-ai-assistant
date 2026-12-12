@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS app_sqlite_sync_devices (
 CREATE INDEX IF NOT EXISTS idx_app_sqlite_sync_devices_user_status
   ON app_sqlite_sync_devices (user_id, status);
 
-CREATE TABLE IF NOT EXISTS sqlite_sync_events (
+CREATE TABLE IF NOT EXISTS app_sqlite_sync_events (
   id BIGSERIAL PRIMARY KEY,
   event_id TEXT NOT NULL,
   device_id TEXT NOT NULL REFERENCES app_sqlite_sync_devices(device_id),
@@ -31,11 +31,11 @@ CREATE TABLE IF NOT EXISTS sqlite_sync_events (
   received_at TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'RECEIVED'
     CHECK (status IN ('RECEIVED', 'APPLIED', 'CONFLICT', 'REJECTED')),
-  CONSTRAINT uq_sqlite_sync_events_device_event UNIQUE (device_id, event_id)
+  CONSTRAINT uq_app_sqlite_sync_events_device_event UNIQUE (device_id, event_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_sqlite_sync_events_user_received
-  ON sqlite_sync_events (user_id, received_at);
+CREATE INDEX IF NOT EXISTS idx_app_sqlite_sync_events_user_received
+  ON app_sqlite_sync_events (user_id, received_at);
 
-CREATE INDEX IF NOT EXISTS idx_sqlite_sync_events_device_status
-  ON sqlite_sync_events (device_id, status, received_at);
+CREATE INDEX IF NOT EXISTS idx_app_sqlite_sync_events_device_status
+  ON app_sqlite_sync_events (device_id, status, received_at);
