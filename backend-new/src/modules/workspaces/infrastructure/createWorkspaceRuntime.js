@@ -3,7 +3,7 @@ import { createSequelizeWorkspaceRepository } from "./sequelizeWorkspaceReposito
 import { createWorkspaceService } from "../application/workspaceService.js";
 import { createWorkspaceRouter } from "../api/createWorkspaceRouter.js";
 export function createWorkspaceRuntime({ neon, userModel, authenticate, authorizationService } = {}) {
-  if (!neon || typeof authenticate !== "function" || !authorizationService) throw new TypeError("Neon, authentication and authorization dependencies are required.");
+  if (!neon || typeof authenticate !== "function" || !authorizationService) throw new TypeError("Supabase, authentication and authorization dependencies are required.");
   const User = userModel || neon.models.User;
   const models = registerWorkspaceModels(neon, { User });
   const repository = createSequelizeWorkspaceRepository({ sequelize: neon, ...models, User });
