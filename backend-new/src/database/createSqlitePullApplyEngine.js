@@ -140,8 +140,11 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
   function validateOwner(userId, record, table) {
     if (table === "users") return Number(record?.id) === userId;
     const ownerFields = ["user_id", "owner_user_id", "created_by", "created_by_user_id"];
-    const present = ownerFields.filter((field) => Object.hasOwn(record || {}, field));
-    if (present.some((field) => Number(record[field]) !== userId)) return false;
+    const present = ownerFields
+      .filter((field) => Object.hasOwn(record || {}, field))
+      .map((field) => Number(record[field]))
+      .filter((value) => Number.isSafeInteger(value) && value > 0);
+    if (present.some((value) => value !== userId)) return false;
     if (present.length) return true;
     if (table === "messages" && Number.isSafeInteger(Number(record?.conversation_id))) {
       const owner = sqliteConnection.prepare("SELECT user_id FROM conversations WHERE id = ?").get(Number(record.conversation_id));
