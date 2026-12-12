@@ -52,7 +52,7 @@ export function createSqliteBackupSyncRuntime({
     logger,
   });
   const pullEngine = modelsBySource
-    ? createPullEngine({ sqliteConnection, modelsBySource })
+    ? createPullEngine({ sqliteConnection, modelsBySource, encryptionKey })
     : null;
 
   async function runOnce() {
