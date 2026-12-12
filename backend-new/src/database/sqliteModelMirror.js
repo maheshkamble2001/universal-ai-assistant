@@ -112,6 +112,13 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
   }
 
   const cipher = payloadCipher || (encryptionKey ? createSqlitePayloadCipher({ encryptionKey }) : null);
+  if (cipher) {
+    const legacyRows = sqliteConnection.prepare("SELECT event_id, row_json FROM app_backup_sync_queue WHERE row_json IS NOT NULL").all();
+    const migratePayload = sqliteConnection.prepare("UPDATE app_backup_sync_queue SET row_json = ? WHERE event_id = ?");
+    sqliteConnection.transaction(() => {
+      for (const row of legacyRows) if (!cipher.isEncrypted(row.row_json)) migratePayload.run(cipher.encrypt(row.row_json, "queue.row_json"), row.event_id);
+    })();
+  }
   const installed = new WeakSet();
   let hookedModels = 0;
   let hookedDatabases = 0;
