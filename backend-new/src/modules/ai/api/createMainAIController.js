@@ -884,6 +884,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordEmailEvent("ai.chat.email.extraction_started", "STARTED", { fileName });
         try {
           const extracted = extractEmlMessage(bytes);
+          if (totalExtractedChars + extracted.text.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_EML_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += extracted.text.length;
           email = { fileName, mimeType: "message/rfc822", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "email" };
           await recordEmailEvent("ai.chat.email.extracted", "SUCCESS", { fileName, subjectPresent: Boolean(extracted.subject), attachmentCount: extracted.attachmentCount, extractableAttachmentCount: extracted.attachments.length, mimePartCount: extracted.partCount, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
         } catch (error) {
@@ -913,6 +915,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordOutlookMsgEvent("ai.chat.outlook_msg.extraction_started", "STARTED", { fileName });
         try {
           const extracted = extractOutlookMsg(bytes);
+          if (totalExtractedChars + extracted.text.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_MSG_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += extracted.text.length;
           outlookMsg = { fileName, mimeType: "application/vnd.ms-outlook", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "outlook_msg" };
           await recordOutlookMsgEvent("ai.chat.outlook_msg.extracted", "SUCCESS", { fileName, subjectPresent: Boolean(extracted.subject), recipientCount: extracted.recipientCount, attachmentCount: extracted.attachmentCount, attachmentMetadataBytes: extracted.attachmentMetadataBytes, extractedAttachmentCount: extracted.attachments.length, extractedAttachmentBytes: extracted.extractedAttachmentBytes, extractedCharacters: extracted.extractedCharacters });
         } catch (error) {
