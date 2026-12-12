@@ -1430,6 +1430,12 @@ export default function ChatPage() {
               <button type="button" onClick={() => setSelectedPst(null)} disabled={loading} className="px-2 text-gray-400" aria-label="Remove Outlook PST mailbox">×</button>
             </div>
           )}
+          {selectedMbox && (
+            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-rose-700/60 bg-rose-950/10 p-2">
+              <span aria-hidden="true">📬</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedMbox.fileName} · {(selectedMbox.sizeBytes / (1024 * 1024)).toFixed(1)} MB · MBOX mailbox</span>
+              <button type="button" onClick={() => setSelectedMbox(null)} disabled={loading} className="px-2 text-gray-400" aria-label="Remove MBOX mailbox">×</button>
+            </div>
+          )}
           {selectedOutlookMsg && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-orange-700/60 bg-orange-950/10 p-2">
               <span aria-hidden="true">📨</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedOutlookMsg.fileName} · {(selectedOutlookMsg.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
