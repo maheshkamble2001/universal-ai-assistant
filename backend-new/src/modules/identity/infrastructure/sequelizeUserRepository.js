@@ -1,7 +1,7 @@
 import { Op } from "sequelize";
 import { normalizeEmail, USER_ROLES } from "../domain/userPolicy.js";
 
-export function createSequelizeUserRepository({ User } = {}) {
+export function createSequelizeUserRepository({ User, databaseRuntime = null, sqliteConnection = null, primaryDatabase = "neon" } = {}) {
   if (!User || typeof User.findOne !== "function" || typeof User.create !== "function" || typeof User.findByPk !== "function") {
     throw new TypeError("A registered Sequelize User model is required.");
   }
@@ -19,12 +19,52 @@ export function createSequelizeUserRepository({ User } = {}) {
       return User.create({ full_name: name.trim(), email: normalizeEmail(email), password_hash, role_id: USER_ROLES.USER, is_master_admin: 0, is_active: 1, created_at: now, updated_at: now });
     },
     async updateProfile(id, { name }) {
-      const [updated] = await User.update({ full_name: name, updated_at: new Date().toISOString() }, { where: { id, role_id: { [Op.ne]: USER_ROLES.MASTER_ADMIN }, is_master_admin: 0 } });
-      return updated > 0;
+      const values = { full_name: name, updated_at: new Date().toISOString() };
+      const where = { id, role_id: { [Op.ne]: USER_ROLES.MASTER_ADMIN }, is_master_admin: 0 };
+      if (!databaseRuntime || !sqliteConnection) {
+        const [updated] = await User.update(values, { where });
+        return updated > 0;
+      }
+      const current = await User.findByPk(id, { raw: true });
+      if (!current || Number(current.role_id) === USER_ROLES.MASTER_ADMIN || Number(current.is_master_admin) === 1) return false;
+      const record = { ...current, ...values };
+      const result = await databaseRuntime.executeWriteWithBackup({
+        primaryDatabase, operation: "update-user-profile", writeOperation: "UPDATE",
+        tableName: "users", recordKey: id, idempotencyKey: "user-profile:" + id + ":" + values.updated_at,
+        payload: record,
+        executePrimary: () => User.update(values, { where }),
+        executeSqliteFallback: () => {
+          const changed = sqliteConnection.prepare("UPDATE users SET full_name = ?, updated_at = ? WHERE id = ? AND role_id != ? AND is_master_admin = 0")
+            .run(values.full_name, values.updated_at, id, USER_ROLES.MASTER_ADMIN);
+          return [changed.changes];
+        },
+        mirror: (data) => Number(data?.[0]) > 0 ? { operation: "UPDATE", record, ownerUserId: id } : null,
+      });
+      return Number(result.data?.[0]) > 0;
     },
     async setActiveStatus(id, isActive) {
-      const [updated] = await User.update({ is_active: isActive ? 1 : 0, updated_at: new Date().toISOString() }, { where: { id, role_id: { [Op.ne]: USER_ROLES.MASTER_ADMIN }, is_master_admin: 0 } });
-      return updated > 0;
+      const values = { is_active: isActive ? 1 : 0, updated_at: new Date().toISOString() };
+      const where = { id, role_id: { [Op.ne]: USER_ROLES.MASTER_ADMIN }, is_master_admin: 0 };
+      if (!databaseRuntime || !sqliteConnection) {
+        const [updated] = await User.update(values, { where });
+        return updated > 0;
+      }
+      const current = await User.findByPk(id, { raw: true });
+      if (!current || Number(current.role_id) === USER_ROLES.MASTER_ADMIN || Number(current.is_master_admin) === 1) return false;
+      const record = { ...current, ...values };
+      const result = await databaseRuntime.executeWriteWithBackup({
+        primaryDatabase, operation: "set-user-active-status", writeOperation: "UPDATE",
+        tableName: "users", recordKey: id, idempotencyKey: "user-status:" + id + ":" + values.updated_at,
+        payload: record,
+        executePrimary: () => User.update(values, { where }),
+        executeSqliteFallback: () => {
+          const changed = sqliteConnection.prepare("UPDATE users SET is_active = ?, updated_at = ? WHERE id = ? AND role_id != ? AND is_master_admin = 0")
+            .run(values.is_active, values.updated_at, id, USER_ROLES.MASTER_ADMIN);
+          return [changed.changes];
+        },
+        mirror: (data) => Number(data?.[0]) > 0 ? { operation: "UPDATE", record, ownerUserId: id } : null,
+      });
+      return Number(result.data?.[0]) > 0;
     },
     async list({ limit = 25, offset = 0, search = "", role = "all", status = "all" } = {}) {
       const where = {};
