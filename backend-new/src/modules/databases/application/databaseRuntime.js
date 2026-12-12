@@ -6,9 +6,9 @@ import {createDatabaseFailoverExecutor} from "./createDatabaseFailoverExecutor.j
  * Application-level lifecycle for independently configured SQL databases.
  * Credentials remain inside adapter closures and are never returned by status APIs.
  */
-export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null}={}) {
+export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null,closeOwnedSqliteConnection=false}={}) {
   if(!Array.isArray(definitions)) throw new TypeError("Database definitions must be an array.");
-  registerDefaultDatabaseAdapters(manager,{sqliteConnection});
+  registerDefaultDatabaseAdapters(manager,{sqliteConnection,closeOwnedSqliteConnection});
   const failoverExecutor=createDatabaseFailoverExecutor({databaseRuntime:{getAdapter:(id)=>manager.getConnection(id)},logger});
   let initialized=false;
   async function initialize() {
