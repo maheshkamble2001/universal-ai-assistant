@@ -255,8 +255,8 @@ test("replays journal entries automatically through the registered Sequelize tab
     await runtime.executeWriteWithBackup({
       primaryDatabase: "supabase", operation: "create-message", writeOperation: "INSERT",
       tableName: "messages", recordKey: "fallback-3", idempotencyKey: "fallback-request-3",
-      payload: { id: "fallback-3", content: "automatic replay" },
-      mirror: { operation: "INSERT", record: { id: "fallback-3", content: "automatic replay" } },
+      payload: { id: "fallback-3", content: "automatic replay" }, ownerUserId: 12,
+      mirror: { operation: "INSERT", record: { id: "fallback-3", content: "automatic replay" }, ownerUserId: 12 },
       async executePrimary() { throw new Error("primary callback must not run"); },
       async executeSqliteFallback() { return { id: "fallback-3" }; },
     });
