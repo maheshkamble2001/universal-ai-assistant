@@ -1211,6 +1211,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       const emailAttachmentDocuments = [], emailAttachmentImages = [], emailAttachmentRecords = [];
       let emailAttachmentImageBytes = 0, emailAttachmentTextCharacters = 0;
+      const maxEmailAttachmentDocuments = Math.max(0, 22 - documents.length - htmlDocuments.length - Number(Boolean(ebook)) - Number(Boolean(mhtml)) - Number(Boolean(email)) - Number(Boolean(outlookMsg)) - spreadsheets.length - structuredData.length - Number(Boolean(presentation)) - developerProjects.length - developerFiles.length - Number(Boolean(audio)) - Number(Boolean(video)) - Number(Boolean(website)));
       const emailAttachmentInputs = [
         ...(email?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "email" })),
         ...(outlookMsg?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "outlook_msg" })),
@@ -1236,7 +1237,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           emailAttachmentRecords.push({ sourceType, fileName, kind: "image", sizeBytes: extracted.sizeBytes });
           await recordEmailAttachmentEvent(sourceType, "extracted", "SUCCESS", { ...details, extractedType: "image", extractedBytes: extracted.sizeBytes });
         } else if (extracted.status === "document") {
-          if (totalExtractedChars + emailAttachmentTextCharacters + extracted.text.length > 100_000 || emailAttachmentDocuments.length >= 10) {
+          if (totalExtractedChars + emailAttachmentTextCharacters + extracted.text.length > 100_000 || emailAttachmentDocuments.length >= maxEmailAttachmentDocuments) {
             await recordEmailAttachmentEvent(sourceType, "extraction_skipped", "FAILURE", { ...details, code: "EMAIL_ATTACHMENT_TEXT_LIMIT" });
             continue;
           }
@@ -1285,6 +1286,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         emailAttachmentImageBytes += attachmentImage.sizeBytes;
       }
       documents.push(...emailAttachmentDocuments);
+      totalExtractedChars += emailAttachmentTextCharacters;
       const combinedAttachmentBytes = totalImageBytes - emailAttachmentImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0);
       if (combinedAttachmentBytes > 40 * 1024 * 1024) {
         if (htmlDocuments.length) for (const item of htmlDocuments) await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { fileName: item.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", totalAttachmentBytes: combinedAttachmentBytes });
