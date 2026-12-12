@@ -107,6 +107,10 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
     const currentNumber = Number(current);
     const pageCursor = Number(cursorText);
     if (pageCursor < currentNumber) throw Object.assign(new Error("Sync cursor cannot move backwards."), { code: "SQLITE_SYNC_CURSOR_REGRESSION" });
+    const lastEventCursor = events.length ? Number(events[events.length - 1]?.cursor) : currentNumber;
+    if (!Number.isSafeInteger(lastEventCursor) || pageCursor !== lastEventCursor) {
+      throw Object.assign(new Error("The page cursor must match the last event cursor."), { code: "SQLITE_SYNC_PAGE_CURSOR_INVALID" });
+    }
 
     let applied = 0, conflicts = 0, duplicates = 0;
     const run = sqliteConnection.transaction(() => {
