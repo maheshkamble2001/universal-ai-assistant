@@ -131,3 +131,35 @@ test("requires the configured transport encryption context to match the server c
   );
   transport.close();
 });
+
+
+test("pulls encrypted sync pages using the authenticated owner's registered device", async () => {
+  const { fetchImpl, requests } = createEncryptedServerFetch({
+    onRequest(url, body, options) {
+      assert.equal(options.headers.authorization, "Bearer access-token");
+      if (url.endsWith("/devices/register")) return { deviceId: body.deviceId, status: "ACTIVE" };
+      assert.equal(url.endsWith("/events/pull"), true);
+      assert.deepEqual(body, { deviceId: "device-2", cursor: "12", limit: 25 });
+      return {
+        events: [{ cursor: "13", eventId: "event-13", record: { title: "synced" } }],
+        nextCursor: "13",
+        hasMore: false,
+      };
+    },
+  });
+  const transport = createSqliteSyncHttpTransport({
+    apiBaseUrl: "https://api.example.test/api",
+    getAccessToken: async ({ userId }) => {
+      assert.equal(userId, 7);
+      return "access-token";
+    },
+    encryptionContext: ENCRYPTION_CONTEXT,
+    fetchImpl,
+  });
+  const result = await transport.pullEvents({ userId: 7, deviceId: "device-2", cursor: "12", limit: 25 });
+  assert.equal(requests.at(-1).url, "https://api.example.test/api/sqlite-sync/events/pull");
+  assert.deepEqual(result.events[0].record, { title: "synced" });
+  assert.equal(result.nextCursor, "13");
+  assert.equal(result.hasMore, false);
+  transport.close();
+});
