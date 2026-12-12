@@ -10,7 +10,7 @@ if (!ENCRYPTION_CONTEXT || new TextEncoder().encode(ENCRYPTION_CONTEXT).byteLeng
 const HKDF_INFO = new TextEncoder().encode(ENCRYPTION_CONTEXT);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const MAX_ENCRYPTED_JSON_BYTES = 1024 * 1024;
+const MAX_ENCRYPTED_JSON_BYTES = 56 * 1024 * 1024;
 const SESSION_REQUIRED_CODE = 'CRYPTO_SESSION_REQUIRED';
 let activeSession = null;
 let sessionPromise = null;
