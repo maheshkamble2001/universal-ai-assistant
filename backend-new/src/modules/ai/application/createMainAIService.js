@@ -127,7 +127,7 @@ export function createMainAIService({
 
     async generate({
       message,
-      image = null,
+      image = null,\n      images: suppliedImages = null,
       conversationMessages = [],
       responseLanguage = "auto",
       maxOutputTokens = MAX_OUTPUT_TOKENS,
@@ -158,18 +158,21 @@ export function createMainAIService({
         } catch { /* audit must not interrupt AI generation */ }
       };
       await reportProgress(8, "Validating request");
-      if ((typeof message !== "string" || !message.trim()) && !image) {
+      const images = Array.isArray(suppliedImages) ? suppliedImages : image ? [image] : [];\n      if ((typeof message !== "string" || !message.trim()) && images.length === 0) {
         throw createMainAIError("message or image is required.", "AI_MESSAGE_REQUIRED", 400);
       }
       const prompt = typeof message === "string" && message.trim() ? message.trim() : "Please analyze this image and describe its important details.";
-      if (image) {
-        const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
-        if (!allowedTypes.has(image.mimeType) || typeof image.data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) {
-          throw createMainAIError("The image input is invalid or uses an unsupported format.", "AI_IMAGE_INVALID", 400);
+      if (images.length > 20) throw createMainAIError("A maximum of 20 images is supported per message.", "AI_IMAGE_COUNT_INVALID", 400);
+      let totalImageBytes = 0;
+      const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+      for (const imageItem of images) {
+        if (!allowedTypes.has(imageItem?.mimeType) || typeof imageItem?.data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(imageItem.data)) {
+          throw createMainAIError("An image input is invalid or uses an unsupported format.", "AI_IMAGE_INVALID", 400);
         }
-        if (Buffer.byteLength(image.data, "base64") > 5 * 1024 * 1024) {
-          throw createMainAIError("Images must be 5 MB or smaller.", "AI_IMAGE_TOO_LARGE", 413);
-        }
+        const imageBytes = Buffer.byteLength(imageItem.data, "base64");
+        if (!imageBytes || imageBytes > 5 * 1024 * 1024) throw createMainAIError("Each image must be 5 MB or smaller.", "AI_IMAGE_TOO_LARGE", 413);
+        totalImageBytes += imageBytes;
+        if (totalImageBytes > 40 * 1024 * 1024) throw createMainAIError("All attached images together must be 40 MB or smaller.", "AI_IMAGES_TOTAL_TOO_LARGE", 413);
       }
       if (prompt.length > 20_000) {
         throw createMainAIError("message must be 20,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
@@ -181,7 +184,7 @@ export function createMainAIService({
 
       let taskPrompt = prompt;
       let promptOptimization = null;
-      if (promptOptimizerService && !image) {
+      if (promptOptimizerService && images.length === 0) {
         await reportProgress(18, "Optimizing prompt");
         await recordChatEvent("ai.chat.prompt.optimization_started", "STARTED", { useAI: prompt.length >= 1200 });
         let optimized;
@@ -218,10 +221,10 @@ export function createMainAIService({
       await reportProgress(32, "Preparing conversation context");
       const language = Object.hasOwn(LANGUAGE_INSTRUCTIONS, responseLanguage) ? responseLanguage : "auto";
       const history = normalizeConversation(conversationMessages);
-      const userContent = image
+      const userContent = images.length
         ? [
           { type: "text", text: taskPrompt },
-          { type: "image", source: { type: "base64", media_type: image.mimeType, data: image.data } },
+          ...images.map((imageItem) => ({ type: "image", source: { type: "base64", media_type: imageItem.mimeType, data: imageItem.data } })),
         ]
         : taskPrompt;
       const messages = [
