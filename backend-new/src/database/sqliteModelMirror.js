@@ -3,6 +3,16 @@ import { randomUUID } from "node:crypto";
 
 const quote = (value) => "\"" + String(value).replaceAll('"', '""') + "\"";
 
+const EXCLUDED_TABLES = new Set([
+  "app_sqlite_sync_devices", "app_sqlite_sync_events",
+  "app_backup_sync_queue", "app_backup_sync_inbox", "app_backup_sync_cursors",
+  "app_backup_sync_conflicts", "app_backup_metadata",
+]);
+function shouldMirror(model) {
+  const name = tableName(model);
+  return !EXCLUDED_TABLES.has(name) && !name.startsWith("SequelizeMeta");
+}
+
 function tableName(model) {
   const value = model.getTableName();
   return typeof value === "string" ? value : value.tableName;
@@ -178,8 +188,8 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
         event.sync_status = "CONFLICT";
         event.last_error = "LOCAL_ROW_ALREADY_EXISTS; existing SQLite data was preserved for reconciliation.";
       }
-      if (event.sync_status === "CONFLICT") {
-        // Preserve legacy/local rows until an explicit reconciliation resolves the conflict.
+      if (existingLocalRow && event.sync_status === "CONFLICT") {
+        // Preserve an existing local row until an explicit reconciliation resolves the conflict.
       } else if (operation === "DELETE") {
         // Keep the local snapshot untouched until the delete tombstone is reconciled.
       } else {
@@ -213,7 +223,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     if (!databaseId || !sequelize?.models) continue;
     hookedDatabases += 1;
     for (const model of Object.values(sequelize.models)) {
-      if (!model || installed.has(model) || typeof model.addHook !== "function") continue;
+      if (!model || !shouldMirror(model) || installed.has(model) || typeof model.addHook !== "function") continue;
       installed.add(model);
       hookedModels += 1;
 
@@ -251,6 +261,54 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     }
   }
 
+  async function bootstrapExistingRows({ batchSize = 200, maxRowsPerModel = 100000 } = {}) {
+    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 1000) throw new TypeError("Snapshot batchSize must be between 1 and 1000.");
+    if (!Number.isInteger(maxRowsPerModel) || maxRowsPerModel < 1) throw new TypeError("maxRowsPerModel must be a positive integer.");
+    let scanned = 0, mirrored = 0, skipped = 0, failedModels = 0;
+    const modelResults = [];
+    for (const entry of sequelizeConnections) {
+      const databaseId = entry.id;
+      const sequelize = entry.sequelize;
+      for (const model of Object.values(sequelize?.models || {})) {
+        if (!model || !shouldMirror(model) || typeof model.findAll !== "function") continue;
+        const attributes = model.getAttributes();
+        const primary = Object.entries(attributes).filter(([, attribute]) => attribute.primaryKey);
+        if (!primary.length) { skipped += 1; continue; }
+        const order = primary.map(([name]) => [name, "ASC"]);
+        let offset = 0, modelScanned = 0, modelMirrored = 0;
+        try {
+          while (modelScanned < maxRowsPerModel) {
+            const rows = await model.findAll({
+              limit: Math.min(batchSize, maxRowsPerModel - modelScanned),
+              offset,
+              order,
+              raw: false,
+            });
+            if (!rows.length) break;
+            for (const row of rows) {
+              persist(model, databaseId, "UPSERT", row);
+              modelMirrored += 1;
+            }
+            modelScanned += rows.length;
+            offset += rows.length;
+            if (rows.length < batchSize) break;
+          }
+          scanned += modelScanned;
+          mirrored += modelMirrored;
+          modelResults.push({ databaseId, table: tableName(model), scanned: modelScanned, mirrored: modelMirrored });
+        } catch (error) {
+          failedModels += 1;
+          logger?.warn?.("database.sqlite.model_mirror.snapshot_model_failed", {
+            databaseId, table: tableName(model), code: error?.code || "SQLITE_SNAPSHOT_MODEL_FAILED",
+            message: error?.message,
+          });
+          modelResults.push({ databaseId, table: tableName(model), failed: true, scanned: modelScanned });
+        }
+      }
+    }
+    return { scanned, mirrored, skipped, failedModels, models: modelResults };
+  }
+
   logger?.info?.("database.sqlite.model_mirror.installed", { hookedDatabases, hookedModels });
-  return Object.freeze({ deviceId: legacyDeviceId, hookedDatabases, hookedModels });
+  return Object.freeze({ deviceId: legacyDeviceId, hookedDatabases, hookedModels, bootstrapExistingRows });
 }
