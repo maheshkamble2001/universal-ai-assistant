@@ -172,12 +172,24 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
   let initialized=false;
   async function initialize() {
     if(initialized) return manager.listConnections();
-    for(const definition of definitions) manager.addConnection(definition);
+    const configuredDefinitions = [...definitions];
+    // Register the injected existing SQLite connection as a managed backup
+    // adapter so failover can retrieve it through the same connection manager.
+    if (sqliteConnection && !configuredDefinitions.some(({ id }) => String(id).toLowerCase() === "sqlite")) {
+      configuredDefinitions.push({
+        id: "sqlite",
+        name: "SQLite Backup",
+        type: "sqlite",
+        role: "backup",
+        config: { connection: sqliteConnection },
+      });
+    }
+    for (const definition of configuredDefinitions) manager.addConnection(definition);
     initialized=true;
-    const results=await Promise.allSettled(definitions.map(({id})=>manager.connect(id)));
+    const results=await Promise.allSettled(configuredDefinitions.map(({id})=>manager.connect(id)));
     return results.map((result,index)=>result.status==="fulfilled"
       ? result.value
-      : {id:definitions[index].id,status:"DISCONNECTED",lastErrorCode:result.reason?.code||"DATABASE_STARTUP_FAILED"});
+      : {id:configuredDefinitions[index].id,status:"DISCONNECTED",lastErrorCode:result.reason?.code||"DATABASE_STARTUP_FAILED"});
   }
   return Object.freeze({
     async initialize(){return initialize();},
