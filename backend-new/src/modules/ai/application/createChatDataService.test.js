@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
-import Database from "better-sqlite3";
 import { createChatDataService } from "./createChatDataService.js";
 
 function model(records = []) {
