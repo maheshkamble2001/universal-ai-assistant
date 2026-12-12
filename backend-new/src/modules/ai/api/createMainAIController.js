@@ -1493,30 +1493,35 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       let totalDeveloperProjectBytes = 0;
       for (const [index, item] of rawDeveloperProjects.entries()) {
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:application\/zip;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/zip|application\/x-tar|application\/gzip);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
         const fileName = String(item?.fileName || `developer-project-${index + 1}.zip`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
-        if (!match || !/\.zip$/i.test(fileName)) {
+        const lowerName = fileName.toLowerCase();
+        const archiveType = lowerName.endsWith(".tar.gz") ? "tar.gz" : lowerName.endsWith(".tgz") ? "tar.gz" : lowerName.endsWith(".tar") ? "tar" : lowerName.endsWith(".zip") ? "zip" : "";
+        if (!match || !archiveType) {
           await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, code: "CHAT_DEVELOPER_PROJECT_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TYPE_INVALID", message: "Upload a ZIP project archive." });
+          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TYPE_INVALID", message: "Upload a ZIP, TAR or TAR.GZ project archive. 7Z is not supported yet." });
         }
-        const encoded = match[1], zipBytes = Buffer.from(encoded, "base64");
-        totalDeveloperProjectBytes += zipBytes.length;
-        if (!zipBytes.length || zipBytes.toString("base64") !== encoded || zipBytes.length > 15 * 1024 * 1024 || totalDeveloperProjectBytes > 15 * 1024 * 1024) {
-          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, sizeBytes: zipBytes.length, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE", message: "Project ZIP must be 15 MB or smaller." });
+        const mimeType = match[1], encoded = match[2], archiveBytes = Buffer.from(encoded, "base64");
+        totalDeveloperProjectBytes += archiveBytes.length;
+        if (!archiveBytes.length || archiveBytes.toString("base64") !== encoded || archiveBytes.length > 15 * 1024 * 1024 || totalDeveloperProjectBytes > 15 * 1024 * 1024) {
+          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, sizeBytes: archiveBytes.length, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE", message: "Project archives must be 15 MB or smaller." });
         }
-        if (zipBytes.subarray(0, 4).toString("hex") !== "504b0304" && zipBytes.subarray(0, 4).toString("hex") !== "504b0506") {
-          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID", message: "The uploaded file is not a valid ZIP archive." });
+        const validZip = archiveType === "zip" && (archiveBytes.subarray(0, 4).toString("hex") === "504b0304" || archiveBytes.subarray(0, 4).toString("hex") === "504b0506");
+        const validTar = archiveType === "tar" && archiveBytes.length >= 512 && archiveBytes.subarray(257, 262).toString("ascii") === "ustar";
+        const validGzip = archiveType === "tar.gz" && archiveBytes.subarray(0, 2).toString("hex") === "1f8b";
+        if (!(validZip || validTar || validGzip)) {
+          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID", message: "The uploaded file signature does not match ZIP, TAR or TAR.GZ." });
         }
         await recordDeveloperEvent("ai.chat.developer_project.received", "SUCCESS", { inputType: "developer_project_zip", fileName, sizeBytes: zipBytes.length });
         await recordDeveloperEvent("ai.chat.developer_project.validated", "SUCCESS", { inputType: "developer_project_zip", fileName, sizeBytes: zipBytes.length });
         await recordDeveloperEvent("ai.chat.developer_project.extraction_started", "STARTED", { fileName });
         try {
-          const extracted = extractDeveloperProjectZip(zipBytes);
+          const extracted = archiveType === "zip" ? extractDeveloperProjectZip(archiveBytes) : extractDeveloperProjectTar(archiveBytes, archiveType === "tar.gz");
           if (totalExtractedChars + extracted.text.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted files exceed the 100,000 character limit."), { code: "CHAT_DEVELOPER_PROJECT_TEXT_TOO_LARGE", statusCode: 413 });
           totalExtractedChars += extracted.text.length;
-          developerProjects.push({ fileName, mimeType: "application/zip", text: extracted.text, sizeBytes: zipBytes.length, includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries, expandedBytes: extracted.expandedBytes, inputType: "developer_project" });
+          developerProjects.push({ fileName, mimeType, text: extracted.text, sizeBytes: archiveBytes.length, includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries, expandedBytes: extracted.expandedBytes, inputType: "developer_project", archiveType });
           await recordDeveloperEvent("ai.chat.developer_project.extracted", "SUCCESS", { fileName, includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.text.length });
         } catch (error) {
           await recordDeveloperEvent("ai.chat.developer_project.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_DEVELOPER_PROJECT_EXTRACTION_FAILED" });
