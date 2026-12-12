@@ -42,7 +42,7 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     return existing.models;
   }
 
-  // Neon: identity, authorization, sessions and workspaces.
+  // Supabase PostgreSQL: identity, authorization, sessions and workspaces.
   const User = defineModel(neon, "User", "users", {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     full_name: { type: DataTypes.TEXT, allowNull: false },
@@ -139,8 +139,8 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
   if (!User.associations.sessions) User.hasMany(AuthSession, { foreignKey: "user_id", as: "sessions", constraints: false });
   if (!AuthSession.associations.user) AuthSession.belongsTo(User, { foreignKey: "user_id", as: "user", constraints: false });
 
-  // Prisma PostgreSQL: provider catalogue, models, test history and profiles.
-  // created_by and AIProfile.workspace_id are Neon IDs, not cross-DB relations.
+  // Supabase PostgreSQL: provider catalogue, models, test history and profiles.
+  // created_by and AIProfile.workspace_id remain scalar user/workspace identifiers.
   const AIProvider = defineModel(prisma, "AIProvider", "ai_providers", {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     name: { type: DataTypes.TEXT, allowNull: false },
@@ -196,9 +196,8 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     updated_at: { type: DataTypes.TEXT, allowNull: false },
   });
 
-  // Provider Registry: keep registry catalogue/version history on the same
-  // Prisma connection as provider and model records. User IDs are external
-  // Neon identifiers and intentionally have no Sequelize association here.
+  // Provider Registry catalogue/version history shares the Supabase connection
+  // with provider and model records. User IDs remain scalar identifiers.
   const ProviderRegistry = defineModel(prisma, "ProviderRegistry", "provider_registry", {
     id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
     owner_user_id: { type: DataTypes.INTEGER, allowNull: true },
@@ -337,8 +336,7 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     AIProfile.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
   }
 
-  // Supabase PostgreSQL: audit history is stored independently from
-  // Neon identity and is linked by scalar actor_user_id only.
+  // Supabase PostgreSQL: audit history uses scalar actor_user_id references.
   const AuditLog = defineModel(supabase, "AuditLog", "audit_logs", {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     actor_user_id: { type: DataTypes.INTEGER, allowNull: true },
@@ -351,7 +349,7 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
   });
 
   // Supabase PostgreSQL: conversations and messages. user_id/profile_id remain
-  // external IDs (Neon/Prisma respectively); only conversation_id is local.
+  // scalar identifiers; conversation_id is the local message relationship.
   const Conversation = defineModel(supabase, "Conversation", "conversations", {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     user_id: { type: DataTypes.INTEGER, allowNull: false },
@@ -372,7 +370,7 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
   });
 
   // Supabase PostgreSQL: approvals, settings, knowledge, storage,
-  // notifications and audit history. All user/actor IDs are external Neon IDs.
+  // notifications and audit history. User/actor IDs remain scalar identifiers.
   const ApprovalRequest = defineModel(supabase, "ApprovalRequest", "approval_requests", {
     id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
     request_type: { type: DataTypes.TEXT, allowNull: false },
@@ -588,8 +586,8 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
 
   GroundingReportSchedule.hasMany(GroundingReportRun, { foreignKey: "schedule_id", as: "runs" });
   GroundingReportRun.belongsTo(GroundingReportSchedule, { foreignKey: "schedule_id", as: "schedule" });
-  ApprovalRequest.hasMany(ApprovalEvent, { foreignKey: "approval_request_id", as: "events", constraints: false });
-  ApprovalEvent.belongsTo(ApprovalRequest, { foreignKey: "approval_request_id", as: "request", constraints: false });
+  if (!ApprovalRequest.associations.events) ApprovalRequest.hasMany(ApprovalEvent, { foreignKey: "approval_request_id", as: "events", constraints: false });
+  if (!ApprovalEvent.associations.request) ApprovalEvent.belongsTo(ApprovalRequest, { foreignKey: "approval_request_id", as: "request", constraints: false });
   KnowledgeDocument.hasMany(KnowledgeDocumentVersion, { foreignKey: "document_id", as: "versions" });
   KnowledgeDocumentVersion.belongsTo(KnowledgeDocument, { foreignKey: "document_id", as: "document" });
   KnowledgeDocumentVersion.hasMany(KnowledgeChunk, { foreignKey: "version_id", as: "chunks" });
