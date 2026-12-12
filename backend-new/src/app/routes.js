@@ -208,8 +208,6 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,promptOptimizerService,enabled:config.chatAIDynamicModelSelection});
   const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor});
   let chatDataService=null;
-  // Chat history belongs to Supabase and must not be coupled to Neon/Prisma
-  // availability. Register only the two Supabase-owned chat models here.
   try {
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
@@ -232,34 +230,31 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    },{tableName:"messages",timestamps:false,freezeTableName:true});
    if(!Conversation.associations.messages)Conversation.hasMany(Message,{foreignKey:"conversation_id",as:"messages"});
    if(!Message.associations.conversation)Message.belongsTo(Conversation,{foreignKey:"conversation_id",as:"conversation"});
-   chatDataService=createChatDataService({models:{supabase:{Conversation,Message}}});
-   api.use("/ai",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService}));
-   logger?.info?.("chat_data.conversations.runtime.ready");
-  } catch(error) {
-   logger?.warn?.("chat_data.conversations.runtime.disabled",{code:error?.code||"CHAT_CONVERSATIONS_RUNTIME_DISABLED",message:error?.message});
-   api.use("/ai/conversations",(_req,res)=>res.status(503).json({
-    success:false,code:"CHAT_CONVERSATIONS_UNAVAILABLE",
-    message:"Chat history is temporarily unavailable because the Supabase chat database could not initialize."
-   }));
-  }
 
-  // AI Profiles remain on Prisma and require Neon workspace authorization.
-  try {
+   let chatModels={supabase:{Conversation,Message}};
    const neon=databaseRuntime?.getSequelize?.("neon");
    const prisma=databaseRuntime?.getSequelize?.("prisma");
-   if(!neon||!prisma)throw Object.assign(new Error("Neon workspace or Prisma profile database is unavailable."),{code:"PROFILE_DATABASE_UNAVAILABLE"});
-   const chatModels=registerApplicationModels({
-    neon,prisma,
-    supabase:databaseRuntime.getSequelize("supabase")
-   });
-   const profileService=createChatDataService({models:chatModels});
-   api.use("/ai/profiles",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService:profileService}));
-   logger?.info?.("chat_data.profiles.runtime.ready");
+   if(neon&&prisma) {
+    chatModels=registerApplicationModels({neon,prisma,supabase});
+   } else {
+    logger?.warn?.("chat_data.profiles.runtime.disabled",{
+     code:"PROFILE_DATABASE_UNAVAILABLE",
+     neonAvailable:Boolean(neon),prismaAvailable:Boolean(prisma)
+    });
+   }
+   chatDataService=createChatDataService({models:chatModels});
+   api.use("/ai",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService}));
+   logger?.info?.("chat_data.conversations.runtime.ready");
+   if(neon&&prisma)logger?.info?.("chat_data.profiles.runtime.ready");
   } catch(error) {
-   logger?.warn?.("chat_data.profiles.runtime.disabled",{code:error?.code||"CHAT_PROFILES_RUNTIME_DISABLED",message:error?.message});
+   logger?.warn?.("chat_data.runtime.disabled",{code:error?.code||"CHAT_DATA_RUNTIME_DISABLED",message:error?.message});
    api.use("/ai/profiles",(_req,res)=>res.status(503).json({
     success:false,code:"AI_PROFILES_UNAVAILABLE",
     message:"AI Profiles are temporarily unavailable because Neon workspace access and Prisma profile databases are required."
+   }));
+   api.use("/ai/conversations",(_req,res)=>res.status(503).json({
+    success:false,code:"CHAT_CONVERSATIONS_UNAVAILABLE",
+    message:"Chat history is temporarily unavailable because the Supabase chat database could not initialize."
    }));
   }
 
