@@ -1634,10 +1634,19 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(400).json({ success: false, code: "CHAT_VIDEO_TYPE_INVALID", message: "Upload a supported MP4, WEBM, MOV, AVI or MKV video." });
         }
         const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
-        const signature =
-          ((mimeType === "video/mp4" || mimeType === "video/quicktime") && bytes.subarray(4, 8).toString("ascii") === "ftyp") ||
-          ((mimeType === "video/webm" || mimeType === "video/x-matroska") && bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) ||
-          (mimeType === "video/x-msvideo" && bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "AVI ");
+        const signature = (() => {
+          if (mimeType === "video/mp4" || mimeType === "video/quicktime") {
+            return bytes.subarray(4, 8).toString("ascii") === "ftyp";
+          }
+          if (mimeType === "video/webm" || mimeType === "video/x-matroska") {
+            return bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+          }
+          if (mimeType === "video/x-msvideo") {
+            return bytes.subarray(0, 4).toString("ascii") === "RIFF"
+              && bytes.subarray(8, 12).toString("ascii") === "AVI ";
+          }
+          return false;
+        })();
         if (!bytes.length || bytes.toString("base64") !== encoded || !signature) {
           await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_VIDEO_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_VIDEO_SIGNATURE_INVALID", message: "Video content does not match its declared file type." });
