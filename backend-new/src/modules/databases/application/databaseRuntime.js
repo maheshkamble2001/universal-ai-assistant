@@ -118,7 +118,7 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
           const mirrorOperation = String(mirror.operation || options.writeOperation || "").toUpperCase();
           if (mirrorOperation === "DELETE") {
             recordMirror.remove({ tableName: options.tableName, recordKey: mirror.recordKey || options.recordKey });
-          } else if (mirrorOperation === "INSERT" || mirrorOperation === "UPDATE") {
+          } else if (["INSERT", "UPDATE", "UPSERT"].includes(mirrorOperation)) {
             recordMirror.upsert({ tableName: options.tableName, record: mirror.record });
           } else {
             throw Object.assign(new Error("A valid SQLite mirror operation and record are required."), {
