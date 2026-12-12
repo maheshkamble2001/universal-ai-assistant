@@ -205,6 +205,9 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
             const latest = sqliteConversation(current.id, userId);
             if (!latest) throw httpError("Conversation not found in local backup.", "CONVERSATION_NOT_FOUND", 404);
             if ((latest.profile_id ?? null) !== requestedProfileId) throw httpError("Conversation profile changed in local backup.", "CONVERSATION_PROFILE_MISMATCH", 409);
+            if (latest.updated_at !== current.updated_at || latest.title !== current.title) {
+              throw httpError("Conversation changed in local backup; retry the message to avoid overwriting newer data.", "CONVERSATION_CHANGED", 409);
+            }
             sqliteConnection.prepare("UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND user_id = ?")
               .run(updatedConversation.title, now, current.id, Number(userId));
             sqliteConnection.prepare("INSERT INTO messages (id, conversation_id, role, content, provider, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
@@ -328,6 +331,9 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
           return sqliteConnection.transaction(() => {
             const latest = sqliteConversation(current.id, userId);
             if (!latest) throw httpError("Conversation not found in local backup.", "CONVERSATION_NOT_FOUND", 404);
+            if (latest.updated_at !== current.updated_at || latest.title !== current.title) {
+              throw httpError("Conversation changed in local backup; retry deletion to avoid deleting newer data.", "CONVERSATION_CHANGED", 409);
+            }
             const latestMessages = sqliteMessages(current.id);
             sqliteConnection.prepare("DELETE FROM messages WHERE conversation_id = ?").run(current.id);
             sqliteConnection.prepare("DELETE FROM conversations WHERE id = ? AND user_id = ?").run(current.id, Number(userId));
