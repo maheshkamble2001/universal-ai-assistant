@@ -27,6 +27,28 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
     statuses(){return manager.listConnections();},
     getAdapter(id){return manager.getConnection(id);},
     executeWithFailover(options){return failoverExecutor.execute(options);},
+    async executeWriteWithBackup(options = {}) {
+      if (!backupJournal) {
+        throw Object.assign(new Error("SQLite durable backup journal is unavailable."), { code: "SQLITE_BACKUP_JOURNAL_UNAVAILABLE" });
+      }
+      const intent = backupJournal.recordIntent({
+        idempotencyKey: options.idempotencyKey,
+        primaryDatabase: options.primaryDatabase,
+        tableName: options.tableName,
+        operation: options.writeOperation,
+        recordKey: options.recordKey,
+        payload: options.payload,
+      });
+      try {
+        const result = await failoverExecutor.execute(options);
+        if (result.mode === "primary") backupJournal.markApplied(options.idempotencyKey);
+        else backupJournal.markFailed(options.idempotencyKey, { errorCode: result.fallbackReason || "PRIMARY_UNAVAILABLE" });
+        return { ...result, journalId: intent.id, journalStatus: result.mode === "primary" ? "APPLIED" : "PENDING" };
+      } catch (error) {
+        backupJournal.markFailed(options.idempotencyKey, { errorCode: error?.code || "DATABASE_WRITE_FAILED" });
+        throw error;
+      }
+    },
     getBackupJournal(){return backupJournal;},
     getSequelize(id){return manager.getSequelize(id);},
     async check(id){return manager.testConnection(id);},
