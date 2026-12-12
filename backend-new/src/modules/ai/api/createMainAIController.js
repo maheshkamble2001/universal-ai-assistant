@@ -424,9 +424,9 @@ function extractOutlookMsg(fileBuffer) {
   if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length < 512 || !fileBuffer.subarray(0, 8).equals(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]))) {
     throw Object.assign(new Error("The file is not a valid Outlook MSG compound document."), { code: "CHAT_MSG_SIGNATURE_INVALID" });
   }
-  let info;
+  let info, reader;
   try {
-    const reader = new MsgReader(fileBuffer);
+    reader = new MsgReader(fileBuffer);
     info = reader.getFileData();
   } catch {
     throw Object.assign(new Error("The Outlook MSG file is malformed or could not be parsed."), { code: "CHAT_MSG_PARSE_FAILED" });
@@ -441,18 +441,17 @@ function extractOutlookMsg(fileBuffer) {
   }).filter(Boolean);
   const attachments = Array.isArray(info.attachments) ? info.attachments : [];
   if (attachments.length > MAX_ATTACHMENTS) throw Object.assign(new Error("Outlook email contains more than 100 attachments."), { code: "CHAT_MSG_ATTACHMENTS_TOO_MANY", statusCode: 413 });
-  let attachmentMetadataBytes = 0;
+  let attachmentMetadataBytes = 0, extractedAttachmentBytes = 0;
   const attachmentLines = [], extractedAttachments = [];
   for (let index = 0; index < attachments.length; index += 1) {
     const item = attachments[index], fileName = safeText(item?.fileName || item?.fileNameShort || "unnamed attachment", 180).replace(/[\\/]/g, "_");
     const contentLength = Number(item?.contentLength || 0);
     if (Number.isFinite(contentLength) && contentLength > 0) attachmentMetadataBytes += contentLength;
     attachmentLines.push("Attachment " + (index + 1) + ": " + fileName + " (" + (Number.isFinite(contentLength) ? contentLength : 0) + " bytes)");
-    if (extractedAttachments.length >= 10) continue;
-    if (Number.isFinite(contentLength) && contentLength > 5 * 1024 * 1024) continue;
+    if (extractedAttachments.length >= 10 || (Number.isFinite(contentLength) && (contentLength > 5 * 1024 * 1024 || extractedAttachmentBytes + contentLength > 15 * 1024 * 1024))) continue;
     try {
       const attachment = reader.getAttachment(item), content = attachment?.content;
-      if (content && content.byteLength <= 5 * 1024 * 1024) extractedAttachments.push({ fileName, mimeType: "application/octet-stream", bytes: Buffer.from(content) });
+      if (content && content.byteLength <= 5 * 1024 * 1024 && extractedAttachmentBytes + content.byteLength <= 15 * 1024 * 1024) { const bytes = Buffer.from(content); extractedAttachments.push({ fileName, mimeType: "application/octet-stream", bytes }); extractedAttachmentBytes += bytes.length; }
     } catch { /* unreadable MSG attachments remain listed as metadata only */ }
   }
   if (attachmentMetadataBytes > MAX_ATTACHMENT_METADATA_BYTES) throw Object.assign(new Error("Outlook email attachment metadata exceeds the 20 MB aggregate limit."), { code: "CHAT_MSG_ATTACHMENTS_TOO_LARGE", statusCode: 413 });
@@ -470,8 +469,6 @@ function extractOutlookMsg(fileBuffer) {
   ];
   const text = [...fields.filter(Boolean), ...attachmentLines, "Email body:", bodyText].join("\n");
   if (text.length > 100_000) throw Object.assign(new Error("Extracted Outlook email text exceeds the 100,000 character limit."), { code: "CHAT_MSG_TEXT_TOO_LARGE", statusCode: 413 });
-  const extractedAttachmentBytes = extractedAttachments.reduce((sum, item) => sum + item.bytes.length, 0);
-  if (extractedAttachmentBytes > 15 * 1024 * 1024) throw Object.assign(new Error("Outlook email attachments exceed the 15 MB extraction limit."), { code: "CHAT_MSG_ATTACHMENTS_TOO_LARGE", statusCode: 413 });
   return { text, subject, attachmentCount: attachments.length, attachments: extractedAttachments, recipientCount: recipients.length, attachmentMetadataBytes, extractedAttachmentBytes, extractedCharacters: text.length };
 }
 
@@ -1238,7 +1235,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           emailAttachmentRecords.push({ sourceType, fileName, kind: "image", sizeBytes: extracted.sizeBytes });
           await recordEmailAttachmentEvent(sourceType, "extracted", "SUCCESS", { ...details, extractedType: "image", extractedBytes: extracted.sizeBytes });
         } else if (extracted.status === "document") {
-          if (emailAttachmentTextCharacters + extracted.text.length > 100_000 || emailAttachmentDocuments.length >= 10) {
+          if (totalExtractedChars + emailAttachmentTextCharacters + extracted.text.length > 100_000 || emailAttachmentDocuments.length >= 10) {
             await recordEmailAttachmentEvent(sourceType, "extraction_skipped", "FAILURE", { ...details, code: "EMAIL_ATTACHMENT_TEXT_LIMIT" });
             continue;
           }
