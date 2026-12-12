@@ -16,7 +16,7 @@ function setup() {
   const insert = sqliteConnection.prepare(`
     INSERT INTO app_backup_sync_queue
       (event_id, device_id, owner_user_id, source_database, table_name, operation, primary_key_json, row_json, created_at)
-    VALUES (?, 'device-1', 1, 'neon', 'users', 'UPSERT', '{"id":1}', '{"id":1,"name":"A"}', '2026-12-12T00:00:00.000Z')
+    VALUES (?, ?, ?, 'neon', 'users', 'UPSERT', '{"id":1}', '{"id":1,"name":"A"}', '2026-12-12T00:00:00.000Z')
   `);
   return { sqliteConnection, insert };
 }
@@ -32,8 +32,8 @@ test("does not claim synchronization when no remote transport is configured", as
 test("delivers acknowledged events and preserves remote conflicts", async () => {
   const { sqliteConnection, insert } = setup();
   try {
-    insert.run("event-1");
-    insert.run("event-2");
+    insert.run("event-1", "device-1", 1);
+    insert.run("event-2", "device-1", 1);
     let sent;
     const worker = createSqliteBackupSyncWorker({
       sqliteConnection,
@@ -52,10 +52,33 @@ test("delivers acknowledged events and preserves remote conflicts", async () => 
   } finally { sqliteConnection.close(); }
 });
 
+
+test("never mixes different user owners or device identities in one batch", async () => {
+  const { sqliteConnection, insert } = setup();
+  try {
+    insert.run("user-one-event", "device-user-one", 1);
+    insert.run("user-two-event", "device-user-two", 2);
+    let sent;
+    const worker = createSqliteBackupSyncWorker({
+      sqliteConnection,
+      transport: { async sendBatch(payload) {
+        sent = payload;
+        return { acceptedEventIds: ["user-one-event"], conflicts: [] };
+      } },
+      now: () => new Date("2026-12-12T00:01:00.000Z"),
+    });
+    const result = await worker.runOnce();
+    assert.equal(sent.deviceId, "device-user-one");
+    assert.deepEqual(sent.events.map((event) => event.eventId), ["user-one-event"]);
+    assert.equal(result.delivered, 1);
+    assert.equal(sqliteConnection.prepare("SELECT sync_status FROM app_backup_sync_queue WHERE event_id = ?").get("user-two-event").sync_status, "PENDING");
+  } finally { sqliteConnection.close(); }
+});
+
 test("retries failed acknowledgements and moves exhausted events to dead letter", async () => {
   const { sqliteConnection, insert } = setup();
   try {
-    insert.run("event-1");
+    insert.run("event-1", "device-1", 1);
     const worker = createSqliteBackupSyncWorker({
       sqliteConnection,
       transport: { async sendBatch() { throw new Error("network offline"); } },
