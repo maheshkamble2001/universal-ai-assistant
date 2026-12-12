@@ -1516,8 +1516,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID", message: "The uploaded file signature does not match ZIP, TAR or TAR.GZ." });
         }
-        await recordDeveloperEvent("ai.chat.developer_project.received", "SUCCESS", { inputType: "developer_project_archive", fileName, sizeBytes: zipBytes.length });
-        await recordDeveloperEvent("ai.chat.developer_project.validated", "SUCCESS", { inputType: "developer_project_archive", fileName, sizeBytes: zipBytes.length });
+        await recordDeveloperEvent("ai.chat.developer_project.received", "SUCCESS", { inputType: "developer_project_archive", fileName, sizeBytes: archiveBytes.length });
+        await recordDeveloperEvent("ai.chat.developer_project.validated", "SUCCESS", { inputType: "developer_project_archive", fileName, sizeBytes: archiveBytes.length });
         await recordDeveloperEvent("ai.chat.developer_project.extraction_started", "STARTED", { fileName });
         try {
           const extracted = archiveType === "zip" ? extractDeveloperProjectZip(archiveBytes) : extractDeveloperProjectTar(archiveBytes, archiveType === "tar.gz");
