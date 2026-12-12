@@ -6,6 +6,7 @@ import csvParser from "csv-parser";
 import { Readable } from "node:stream";
 import { inflateRawSync } from "node:zlib";
 import { SaxesParser } from "saxes";
+import MsgReader from "@kenjiuno/msgreader";
 
 function inspectStructuredJson(value) {
   const forbidden = new Set(["__proto__", "prototype", "constructor"]), stack = [{ value, depth: 1 }];
@@ -412,6 +413,53 @@ function extractEmlMessage(fileBuffer) {
   const text = [...fields.filter(Boolean), ...attachmentLines, "Email body:", bodyText].join("\n");
   if (text.length > 100_000) throw Object.assign(new Error("Extracted email text exceeds the 100,000 character limit."), { code: "CHAT_EML_TEXT_TOO_LARGE", statusCode: 413 });
   return { text, subject: decodeHeaderWords(headers.subject || "").slice(0, 500), attachmentCount: parsed.attachments.length, partCount, expandedBytes, extractedCharacters: text.length };
+}
+
+function extractOutlookMsg(fileBuffer) {
+  const MAX_ATTACHMENTS = 100, MAX_ATTACHMENT_METADATA_BYTES = 20 * 1024 * 1024;
+  if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length < 512 || !fileBuffer.subarray(0, 8).equals(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]))) {
+    throw Object.assign(new Error("The file is not a valid Outlook MSG compound document."), { code: "CHAT_MSG_SIGNATURE_INVALID" });
+  }
+  let info;
+  try {
+    const reader = new MsgReader(fileBuffer);
+    info = reader.getFileData();
+  } catch {
+    throw Object.assign(new Error("The Outlook MSG file is malformed or could not be parsed."), { code: "CHAT_MSG_PARSE_FAILED" });
+  }
+  if (!info || info.dataType !== "msg") throw Object.assign(new Error("The file does not contain a supported Outlook message."), { code: "CHAT_MSG_FORMAT_INVALID" });
+  const safeText = (value, max = 4000) => typeof value === "string" ? value.replace(/\u0000/g, "").replace(/[\r\n]+/g, " ").trim().slice(0, max) : "";
+  const stripHtml = (html) => html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|template|noscript|iframe|object|embed|svg|canvas|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ").replace(/<(?:script|style|template|noscript|iframe|object|embed|svg|canvas|head)\b[^>]*\/?>/gi, " ").replace(/<br\b[^>]*>|<\/(?:p|div|section|article|main|li|h[1-6]|tr|td|th|blockquote)\s*>/gi, "\n").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
+  const sender = [safeText(info.senderName, 300), safeText(info.senderEmail, 320)].filter(Boolean).join(" <") + (info.senderName && info.senderEmail ? ">" : "");
+  const recipients = (Array.isArray(info.recipients) ? info.recipients : []).slice(0, MAX_ATTACHMENTS).map((item) => {
+    const name = safeText(item?.name, 320), email = safeText(item?.email, 320), type = safeText(item?.recipType, 20).toUpperCase();
+    return [type || "RECIPIENT", name || email].filter(Boolean).join(": ");
+  }).filter(Boolean);
+  const attachments = Array.isArray(info.attachments) ? info.attachments : [];
+  if (attachments.length > MAX_ATTACHMENTS) throw Object.assign(new Error("Outlook email contains more than 100 attachments."), { code: "CHAT_MSG_ATTACHMENTS_TOO_MANY", statusCode: 413 });
+  let attachmentMetadataBytes = 0;
+  const attachmentLines = attachments.map((item, index) => {
+    const fileName = safeText(item?.fileName || item?.fileNameShort || "unnamed attachment", 180).replace(/[\\/]/g, "_");
+    const contentLength = Number(item?.contentLength || 0);
+    if (Number.isFinite(contentLength) && contentLength > 0) attachmentMetadataBytes += contentLength;
+    return "Attachment " + (index + 1) + ": " + fileName + " (" + (Number.isFinite(contentLength) ? contentLength : 0) + " bytes)";
+  });
+  if (attachmentMetadataBytes > MAX_ATTACHMENT_METADATA_BYTES) throw Object.assign(new Error("Outlook email attachment metadata exceeds the 20 MB aggregate limit."), { code: "CHAT_MSG_ATTACHMENTS_TOO_LARGE", statusCode: 413 });
+  const subject = safeText(info.subject, 500);
+  const body = typeof info.body === "string" ? info.body : "";
+  const bodyHtml = typeof info.bodyHTML === "string" ? stripHtml(info.bodyHTML) : "";
+  const bodyText = (body.trim() || bodyHtml).trim();
+  if (!bodyText) throw Object.assign(new Error("No readable Outlook email body was found. Attachments are listed but are not opened in this step."), { code: "CHAT_MSG_EMPTY" });
+  const date = safeText(info.clientSubmitTime || info.messageDeliveryTime || info.creationTime || info.lastModificationTime, 120);
+  const fields = [
+    sender ? "From: " + sender : "",
+    recipients.length ? "Recipients: " + recipients.join("; ") : "",
+    subject ? "Subject: " + subject : "",
+    date ? "Date: " + date : "",
+  ];
+  const text = [...fields.filter(Boolean), ...attachmentLines, "Email body:", bodyText].join("\n");
+  if (text.length > 100_000) throw Object.assign(new Error("Extracted Outlook email text exceeds the 100,000 character limit."), { code: "CHAT_MSG_TEXT_TOO_LARGE", statusCode: 413 });
+  return { text, subject, attachmentCount: attachments.length, recipientCount: recipients.length, attachmentMetadataBytes, extractedCharacters: text.length };
 }
 
 const DEVELOPER_TEXT_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cs", ".go", ".rs", ".php", ".rb", ".html", ".css", ".scss", ".vue", ".svelte", ".json", ".xml", ".yaml", ".yml", ".toml", ".ini", ".sql", ".prisma", ".graphql", ".sh", ".bash", ".ps1", ".bat", ".md", ".mdx", ".txt", ".gitignore", ".dockerignore", ".editorconfig", ".npmrc", ".nvmrc", ".properties", ".gradle", ".kt", ".swift", ".dart", ".ipynb"]);
