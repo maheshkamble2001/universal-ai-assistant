@@ -938,11 +938,12 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordDocumentEvent("ai.chat.document.received", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
         await recordDocumentEvent("ai.chat.document.validated", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
         await recordDocumentEvent("ai.chat.document.text_extraction_started", "STARTED", { fileName, mimeType });
-        let extractedText = "", pageCount = null;
+        let extractedText = "", pageCount = null, browserTextProvided = false;
         try {
           if (isPdf) {
             const parsed = await pdfParse(bytes, { max: 0 });
             const clientExtractedText = typeof item?.extractedText === "string" ? item.extractedText.trim() : "";
+            browserTextProvided = Boolean(clientExtractedText);
             if (clientExtractedText.length > 50_000) throw Object.assign(new Error("Client-extracted PDF text exceeds the 50,000 character limit."), { code: "CHAT_PDF_OCR_TEXT_TOO_LARGE", statusCode: 413 });
             extractedText = clientExtractedText || parsed.text || "";
             pageCount = parsed.numpages ?? null;
@@ -974,7 +975,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           }
           totalExtractedChars += extractedText.length;
           documents.push({ fileName, mimeType, text: extractedText, sizeBytes: bytes.length, pageCount });
-          await recordDocumentEvent("ai.chat.document.text_extracted", "SUCCESS", { fileName, mimeType, extractedCharacters: extractedText.length, pageCount });
+          await recordDocumentEvent("ai.chat.document.text_extracted", "SUCCESS", { fileName, mimeType, extractedCharacters: extractedText.length, pageCount, browserTextProvided });
         } catch (error) {
           await recordDocumentEvent("ai.chat.document.text_extraction_failed", "FAILURE", { fileName, mimeType, code: error?.code || "CHAT_DOCUMENT_EXTRACTION_FAILED" });
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DOCUMENT_EXTRACTION_FAILED", message: error?.message || "Unable to extract text from this document." });
