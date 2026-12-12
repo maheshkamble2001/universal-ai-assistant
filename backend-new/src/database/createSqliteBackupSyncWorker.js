@@ -23,6 +23,9 @@ export function createSqliteBackupSyncWorker({
 
   const columns = sqliteConnection.pragma("table_info(app_backup_sync_queue)");
   if (!columns.length) throw Object.assign(new Error("SQLite backup sync queue is not initialized."), { code: "SQLITE_BACKUP_QUEUE_NOT_INITIALIZED" });
+  if (!columns.some((column) => column.name === "owner_user_id")) {
+    sqliteConnection.exec("ALTER TABLE app_backup_sync_queue ADD COLUMN owner_user_id INTEGER");
+  }
   if (!columns.some((column) => column.name === "next_retry_at")) {
     sqliteConnection.exec("ALTER TABLE app_backup_sync_queue ADD COLUMN next_retry_at TEXT");
   }
