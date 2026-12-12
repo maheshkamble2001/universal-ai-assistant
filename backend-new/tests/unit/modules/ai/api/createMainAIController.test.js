@@ -238,6 +238,33 @@ test("extracts OpenDocument text and spreadsheet content", async () => {
   assert.match(received.documents.find((item) => item.fileName === "notes.odt").text, /Document heading/);
   assert.match(received.documents.find((item) => item.fileName === "people.ods").text, /Mahesh\s+Developer/);
 });
+test("preserves relative paths for source files uploaded from a project folder", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { received = input; return { reply: "Folder analyzed" }; },
+    },
+  });
+  const source = Buffer.from("export const total = (a, b) => a + b;").toString("base64");
+  const res = responseRecorder();
+  await controller.chat({
+    body: {
+      message: "Review this folder",
+      developerFiles: [{
+        fileName: "math.js",
+        relativePath: "src/utils/math.js",
+        dataUrl: `data:application/octet-stream;base64,${source}`,
+      }],
+    },
+    requestId: "req-developer-folder",
+  }, res);
+  assert.equal(res.statusCode, 200);
+  const file = received.documents.find((item) => item.inputType === "developer_file");
+  assert.equal(file.fileName, "src/utils/math.js");
+  assert.match(file.text, /total = \(a, b\)/);
+});
+
 test("extracts safe TAR and TAR.GZ developer project archives", async () => {
   let received;
   const controller = createMainAIController({
