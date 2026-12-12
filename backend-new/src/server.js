@@ -138,6 +138,16 @@ async function start() {
         hookedDatabases: mirrorStatus.hookedDatabases, hookedModels: mirrorStatus.hookedModels,
         payloadEncryption: "AES-256-GCM",
       });
+      void mirrorStatus.bootstrapExistingRows({ batchSize: 200 }).then((snapshot) => {
+        logger.info("database.sqlite.model_mirror.snapshot.completed", {
+          scanned: snapshot.scanned, mirrored: snapshot.mirrored,
+          skipped: snapshot.skipped, failedModels: snapshot.failedModels,
+        });
+      }).catch((error) => {
+        logger.warn("database.sqlite.model_mirror.snapshot.failed", {
+          code: error?.code || "SQLITE_SNAPSHOT_FAILED", message: error?.message,
+        });
+      });
     } catch (error) {
       logger.warn("database.sqlite.model_mirror.disabled", {
         code: error?.code || "SQLITE_MODEL_MIRROR_INIT_FAILED", message: error.message,
