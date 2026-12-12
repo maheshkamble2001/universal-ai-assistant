@@ -1,6 +1,7 @@
 import { Op } from "sequelize";
 
 export function createSequelizeAuthSessionRepository({AuthSession, databaseRuntime = null, sqliteConnection = null, primaryDatabase = "neon"}={}) {
+  const isOffline = (error) => ["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "DATABASE_UNAVAILABLE"].includes(error?.original?.code || error?.parent?.code || error?.code);
   if (!AuthSession || typeof AuthSession.create !== "function" || typeof AuthSession.update !== "function" || typeof AuthSession.findOne !== "function") {
     throw new TypeError("A registered Sequelize AuthSession model is required.");
   }
@@ -24,25 +25,39 @@ export function createSequelizeAuthSessionRepository({AuthSession, databaseRunti
     },
 
     async findActive(id, userId) {
-      return AuthSession.findOne({
-        where: { id, user_id: userId, is_active: 1 },
-        attributes: ["id", "user_id", "expires_at"],
-        raw: true,
-      });
+      try {
+        return await AuthSession.findOne({
+          where: { id, user_id: userId, is_active: 1 },
+          attributes: ["id", "user_id", "expires_at"],
+          raw: true,
+        });
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        return sqliteConnection.prepare("SELECT id, user_id, expires_at FROM auth_sessions WHERE id = ? AND user_id = ? AND is_active = 1").get(id, userId) || null;
+      }
     },
 
     async countActive() {
-      return AuthSession.count({ where: { is_active: 1 } });
+      try { return await AuthSession.count({ where: { is_active: 1 } }); }
+      catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        return sqliteConnection.prepare("SELECT COUNT(*) AS count FROM auth_sessions WHERE is_active = 1").get().count;
+      }
     },
 
     async listActiveForUser(userId) {
-      return AuthSession.findAll({
-        where: { user_id: userId, is_active: 1 },
-        attributes: ["id", "created_at", "expires_at"],
-        order: [["created_at", "DESC"]],
-        limit: 50,
-        raw: true,
-      });
+      try {
+        return await AuthSession.findAll({
+          where: { user_id: userId, is_active: 1 },
+          attributes: ["id", "created_at", "expires_at"],
+          order: [["created_at", "DESC"]],
+          limit: 50,
+          raw: true,
+        });
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        return sqliteConnection.prepare("SELECT id, created_at, expires_at FROM auth_sessions WHERE user_id = ? AND is_active = 1 ORDER BY created_at DESC LIMIT 50").all(userId);
+      }
     },
 
     async revoke(id, revokedAt) {
