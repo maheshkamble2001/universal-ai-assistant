@@ -30,6 +30,18 @@ export function createInMemoryAccessTokenRegistry({ now = () => Date.now() } = {
     return selected?.accessToken || null;
   }
 
+  function getAuthenticatedUserIds() {
+    const users = new Set();
+    for (const [sessionId, entry] of sessions) {
+      if (entry.expiresAt <= now()) {
+        sessions.delete(sessionId);
+        continue;
+      }
+      users.add(entry.userId);
+    }
+    return [...users];
+  }
+
   function revokeSession(sessionId) {
     return sessions.delete(sessionId);
   }
@@ -50,5 +62,5 @@ export function createInMemoryAccessTokenRegistry({ now = () => Date.now() } = {
     sessions.clear();
   }
 
-  return Object.freeze({ set, getAccessToken, revokeSession, revokeOtherSessions, clear });
+  return Object.freeze({ set, getAccessToken, getAuthenticatedUserIds, revokeSession, revokeOtherSessions, clear });
 }
