@@ -271,3 +271,52 @@ test("replays journal entries automatically through the registered Sequelize tab
     sqlite.close();
   }
 });
+
+
+test("does not overwrite a remote row changed since a local fallback update", async () => {
+  const manager = new DatabaseConnectionManager();
+  const sequelize = new Sequelize("postgres://schema:only@127.0.0.1/schema", { dialect: "postgres", logging: false });
+  const Message = sequelize.define("JournalReplayConflictMessage", {
+    id: { type: DataTypes.STRING, primaryKey: true },
+    content: DataTypes.TEXT,
+  }, { tableName: "messages", timestamps: false });
+  Message.findOne = async () => ({ id: "m-1", content: "changed remotely" });
+  let updateCalled = false;
+  Message.update = async () => { updateCalled = true; };
+  let offline = true;
+  manager.registerAdapter("postgres", () => ({
+    async connect() {
+      if (offline) throw Object.assign(new Error("database offline"), { code: "ECONNREFUSED" });
+    },
+    async close() {},
+    getSequelize() { return sequelize; },
+  }));
+  const sqlite = new Database(":memory:");
+  sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
+  sqlite.prepare("INSERT INTO messages (id, content) VALUES ('m-1', 'before')").run();
+  const runtime = createDatabaseRuntime({
+    manager, sqliteConnection: sqlite,
+    definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
+  });
+  try {
+    await runtime.initialize();
+    await runtime.executeWriteWithBackup({
+      primaryDatabase: "supabase", operation: "update-message", writeOperation: "UPDATE",
+      tableName: "messages", recordKey: "m-1", idempotencyKey: "fallback-update-conflict",
+      payload: { id: "m-1", content: "local update" }, ownerUserId: 6,
+      mirror: { operation: "UPDATE", record: { id: "m-1", content: "local update" }, ownerUserId: 6 },
+      async executePrimary() { throw new Error("primary callback must not run"); },
+      async executeSqliteFallback() { return { id: "m-1" }; },
+    });
+    offline = false;
+    await manager.connect("supabase");
+    const replay = await runtime.replayPendingWrites();
+    assert.equal(replay.conflicts, 1);
+    assert.equal(updateCalled, false);
+    assert.equal(runtime.getBackupJournal().get("fallback-update-conflict").status, "CONFLICT");
+  } finally {
+    await runtime.close();
+    await sequelize.close();
+    sqlite.close();
+  }
+});
