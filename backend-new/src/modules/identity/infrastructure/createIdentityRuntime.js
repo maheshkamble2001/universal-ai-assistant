@@ -16,10 +16,10 @@ import { createAuthorizationRouter } from "../../authorization/api/createAuthori
 import { createWorkspaceRuntime } from "../../workspaces/infrastructure/createWorkspaceRuntime.js";
 import bcrypt from "bcrypt";
 import { createInMemoryAccessTokenRegistry } from "./inMemoryAccessTokenRegistry.js";
-export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400 } = {}) {
+export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400, databaseRuntime = null, sqliteConnection = null } = {}) {
   if (!supabase || !redis) throw new TypeError("Supabase and Redis must be connected to enable authentication.");
   const models = registerAuthModels(supabase);
-  const userRepository = createSequelizeUserRepository({ User: models.User });
+  const userRepository = createSequelizeUserRepository({ User: models.User, databaseRuntime, sqliteConnection, primaryDatabase: "supabase" });
   const sessionRepository = createSequelizeAuthSessionRepository({ AuthSession: models.AuthSession });
   const sessionStore = createRedisSessionStore({ redis });
   const tokenService = createJwtTokenService({ secret: jwtSecret });
