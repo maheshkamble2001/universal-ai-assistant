@@ -40,6 +40,16 @@ export function createProviderUsageTrackedRegistry({ registry, telemetry, activi
     executeModel: async (providerId, modelKey, input = {}) => {
       const startedAt = now();
       const actorUserId = input.actorUserId ?? input.userId ?? null;
+      if (input.chatAIActivity === true) await auditSafely({
+        actorUserId,
+        actorType: "AI",
+        module: "AI",
+        action: "ai.provider.model.selected",
+        entityType: "ai_model_selection",
+        outcome: "SUCCESS",
+        requestId: input.requestId ?? null,
+        details: { providerId, modelKey },
+      });
       try {
         const result = await registry.executeModel(providerId, modelKey, input);
         const latencyMs = Math.max(0, now() - startedAt);
