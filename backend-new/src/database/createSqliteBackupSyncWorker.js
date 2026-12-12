@@ -42,7 +42,13 @@ export function createSqliteBackupSyncWorker({
     WHERE sync_status = 'PENDING'
       AND owner_user_id IS NOT NULL
       AND (next_retry_at IS NULL OR next_retry_at <= ?)
-    ORDER BY created_at ASC, event_id ASC
+    ORDER BY CASE table_name
+      WHEN 'users' THEN 0
+      WHEN 'workspaces' THEN 1
+      WHEN 'conversations' THEN 2
+      WHEN 'messages' THEN 3
+      ELSE 10
+    END ASC, created_at ASC, event_id ASC
     LIMIT ?
   `);
   const markDelivered = sqliteConnection.prepare(`
