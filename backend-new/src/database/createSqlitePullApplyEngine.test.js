@@ -16,7 +16,7 @@ function setup() {
     name: { type: DataTypes.TEXT, allowNull: false },
     email: { type: DataTypes.TEXT, allowNull: true },
   }, { tableName: "users", timestamps: false });
-  const engine = createSqlitePullApplyEngine({ sqliteConnection, modelsBySource: { neon: { User } } });
+  const engine = createSqlitePullApplyEngine({ sqliteConnection, modelsBySource: { neon: { User } }, encryptionKey: testEncryptionKey });
   return { sqliteConnection, sequelize, engine };
 }
 
@@ -139,5 +139,29 @@ test("does not expose or resolve another user's conflicts", async () => {
     assert.equal(engine.listConflicts({ userId: 8 }).length, 0);
     assert.throws(() => engine.resolveConflict({ userId: 8, conflictId: conflict.conflict_id, strategy: "REMOTE_WINS" }),
       { code: "SQLITE_SYNC_CONFLICT_NOT_FOUND" });
+  } finally { await sequelize.close(); sqliteConnection.close(); }
+});
+
+
+test("registers nested model groups for remote pull application", async () => {
+  const sqliteConnection = new Database(":memory:");
+  sqliteConnection.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT)");
+  const sequelize = new Sequelize("postgres://schema:only@127.0.0.1/schema", { dialect: "postgres", logging: false });
+  const User = sequelize.define("NestedPullUser", {
+    id: { type: DataTypes.INTEGER, primaryKey: true },
+    name: { type: DataTypes.TEXT, allowNull: false },
+    email: { type: DataTypes.TEXT, allowNull: true },
+  }, { tableName: "users", timestamps: false });
+  const engine = createSqlitePullApplyEngine({
+    sqliteConnection, encryptionKey: testEncryptionKey,
+    modelsBySource: { supabase: { taskCollections: { identity: { User } } } },
+  });
+  try {
+    const result = engine.applyPage({ userId: 21, deviceId: "nested-device", events: [{
+      cursor: "1", eventId: "nested-model-event", sourceDatabase: "supabase", tableName: "users", operation: "UPSERT",
+      primaryKey: { id: 21 }, record: { id: 21, name: "Nested", email: null },
+    }], nextCursor: "1" });
+    assert.equal(result.applied, 1);
+    assert.equal(sqliteConnection.prepare("SELECT name FROM users WHERE id = 21").get().name, "Nested");
   } finally { await sequelize.close(); sqliteConnection.close(); }
 });
