@@ -90,3 +90,27 @@ test("migrates existing plaintext journal payloads without losing replay data", 
     assert.deepEqual(encrypted.get("legacy-journal-1").payload, { id: 5, name: "Legacy" });
   } finally { sqlite.close(); }
 });
+
+
+test("updates an encrypted pending journal payload after the primary returns generated identifiers", () => {
+  const sqlite = new Database(":memory:");
+  const encryptionKey = Buffer.alloc(32, 42);
+  const journal = createSqliteWriteJournal({ sqlite, encryptionKey });
+  try {
+    journal.recordIntent({
+      idempotencyKey: "generated-record",
+      primaryDatabase: "neon",
+      tableName: "workspaces",
+      operation: "INSERT",
+      recordKey: "pending",
+      payload: { __sqliteBatch: true, records: [{ tableName: "workspaces", record: { id: -1 } }] },
+    });
+    journal.updatePayload("generated-record", {
+      __sqliteBatch: true,
+      records: [{ tableName: "workspaces", record: { id: 901, slug: "created-online" } }],
+    });
+    const stored = sqlite.prepare("SELECT payload_json FROM app_write_journal WHERE idempotency_key = ?").get("generated-record");
+    assert.equal(createSqlitePayloadCipher({ encryptionKey }).isEncrypted(stored.payload_json), true);
+    assert.deepEqual(journal.get("generated-record").payload.records[0].record, { id: 901, slug: "created-online" });
+  } finally { sqlite.close(); }
+});
