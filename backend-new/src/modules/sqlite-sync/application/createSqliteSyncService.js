@@ -30,10 +30,19 @@ function requiredString(value, field, max = 160) {
 export function createSqliteSyncService({ models, encryptionKey, now = () => new Date() } = {}) {
   const SyncDevice = models?.SyncDevice;
   const SyncEvent = models?.SyncEvent;
-  if (!SyncDevice || !SyncEvent || typeof encryptionKey !== "string" || encryptionKey.length < 16) {
+  if (!SyncDevice || !SyncEvent) {
     throw new TypeError("Sync models and a configured encryption key are required.");
   }
-  const dataKey = createHash("sha256").update(encryptionKey, "utf8").digest();
+  // loadConfig() supplies the canonical 32-byte AES-256 key as a Buffer.
+  // Keep string support for isolated tests/legacy callers, but never stringify a Buffer.
+  let dataKey;
+  if (Buffer.isBuffer(encryptionKey) && encryptionKey.length === 32) {
+    dataKey = Buffer.from(encryptionKey);
+  } else if (typeof encryptionKey === "string" && encryptionKey.length >= 16) {
+    dataKey = createHash("sha256").update(encryptionKey, "utf8").digest();
+  } else {
+    throw new TypeError("Sync models and a valid 32-byte encryption key are required.");
+  }
 
   async function registerDevice({ userId, deviceId, deviceName = null } = {}) {
     if (!Number.isSafeInteger(Number(userId)) || Number(userId) <= 0) {
@@ -91,7 +100,7 @@ export function createSqliteSyncService({ models, encryptionKey, now = () => new
         const sourceDatabase = requiredString(event?.sourceDatabase, "sourceDatabase", 80);
         const tableName = requiredString(event?.tableName, "tableName", 120);
         const operation = requiredString(event?.operation, "operation", 10).toUpperCase();
-        if (!["INSERT", "UPDATE", "DELETE"].includes(operation)) {
+        if (!["INSERT", "UPDATE", "UPSERT", "DELETE"].includes(operation)) {
           throw Object.assign(new Error("Unsupported sync operation."), { code: "SQLITE_SYNC_VALIDATION_FAILED", statusCode: 400 });
         }
         if (!event?.primaryKey || typeof event.primaryKey !== "object" || Array.isArray(event.primaryKey)) {
