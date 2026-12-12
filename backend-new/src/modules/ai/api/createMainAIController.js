@@ -7,6 +7,9 @@ import { Readable } from "node:stream";
 import { inflateRawSync } from "node:zlib";
 import { SaxesParser } from "saxes";
 import MsgReader from "@kenjiuno/msgreader";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import * as PSTExtractor from "pst-extractor";
 
 function inspectStructuredJson(value) {
@@ -555,6 +558,87 @@ function extractOutlookPst(fileBuffer) {
   catch { throw Object.assign(new Error("The Outlook PST mailbox could not be traversed safely."), { code: "CHAT_PST_TRAVERSAL_FAILED" }); }
   if (!messages.length) throw Object.assign(new Error("No readable email messages were found in this PST archive."), { code: "CHAT_PST_EMPTY" });
   return { text: messages.map((item, index) => "===== EMAIL " + (index + 1) + " =====\n" + item.text).join("\n\n"), messages, attachments, messageCount: messages.length, scannedMessages, skippedItems, extractedAttachmentBytes, extractedTextCharacters, truncated: scannedMessages > messages.length || messages.length >= MAX_MESSAGES || extractedTextCharacters >= MAX_TEXT };
+}
+
+async function extractPstArchive(fileBuffer) {
+  if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length < 512 || fileBuffer.subarray(0, 4).toString("ascii") !== "!BDN") {
+    throw Object.assign(new Error("The file does not contain a supported Outlook PST archive signature."), { code: "CHAT_PST_SIGNATURE_INVALID" });
+  }
+  const tempDirectory = await mkdtemp(join(tmpdir(), "chat-ai-pst-"));
+  const tempFile = join(tempDirectory, "mailbox.pst");
+  let pstFile = null;
+  const MAX_MESSAGES = 50, MAX_FOLDERS = 1000, MAX_FOLDER_DEPTH = 20, MAX_ATTACHMENTS = 10, MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+  let folderCount = 0, availableMessageCount = 0, processedMessageCount = 0, attachmentCount = 0, attachmentBytes = 0, extractedCharacters = 0, truncated = false;
+  const messageTexts = [], attachments = [];
+  try {
+    await writeFile(tempFile, fileBuffer, { mode: 0o600, flag: "wx" });
+    const [{ openPstFile }, { convertToMsg }] = await Promise.all([
+      import("@hiraokahypertools/pst-extractor"),
+      import("@hiraokahypertools/pst_to_msg"),
+    ]);
+    pstFile = await openPstFile(tempFile);
+    const rootFolder = await pstFile.getRootFolder();
+    async function walkFolder(folder, folderPath, depth) {
+      if (depth > MAX_FOLDER_DEPTH) { truncated = true; return; }
+      folderCount += 1;
+      if (folderCount > MAX_FOLDERS) { truncated = true; return; }
+      const folderName = String(folder?.displayName || "Folder").replace(/[\r\n]/g, " ").slice(0, 120);
+      const currentPath = folderPath ? folderPath + "/" + folderName : folderName;
+      const emailCount = Number(await folder.getEmailCount());
+      if (Number.isFinite(emailCount) && emailCount > 0) {
+        availableMessageCount += emailCount;
+        for (let index = 0; index < emailCount; index += 1) {
+          if (processedMessageCount >= MAX_MESSAGES) { truncated = true; return; }
+          try {
+            const message = await folder.getEmail(index);
+            const msgBuffer = Buffer.from(await convertToMsg(message, pstFile));
+            const parsed = extractOutlookMsg(msgBuffer);
+            const remaining = 100_000 - extractedCharacters;
+            if (remaining <= 0) { truncated = true; return; }
+            const safeText = parsed.text.slice(0, remaining);
+            messageTexts.push("===== MAILBOX FOLDER: " + currentPath + " | MESSAGE " + (index + 1) + " =====\n" + safeText);
+            extractedCharacters += safeText.length;
+            processedMessageCount += 1;
+            attachmentCount += parsed.attachmentCount;
+            for (const attachment of parsed.attachments) {
+              if (attachments.length >= MAX_ATTACHMENTS || attachmentBytes + attachment.bytes.length > MAX_ATTACHMENT_BYTES) { truncated = true; continue; }
+              attachments.push(attachment);
+              attachmentBytes += attachment.bytes.length;
+            }
+            if (safeText.length < parsed.text.length) { truncated = true; return; }
+          } catch {
+            processedMessageCount += 1;
+            messageTexts.push("===== MAILBOX FOLDER: " + currentPath + " | MESSAGE " + (index + 1) + " =====\n[This email could not be parsed and was skipped.]");
+          }
+        }
+      }
+      const subFolderCount = Number(await folder.getSubFolderCount());
+      for (let index = 0; index < subFolderCount; index += 1) {
+        if (processedMessageCount >= MAX_MESSAGES || folderCount >= MAX_FOLDERS) { truncated = true; return; }
+        const subFolder = await folder.getSubFolder(index);
+        await walkFolder(subFolder, currentPath, depth + 1);
+      }
+    }
+    await walkFolder(rootFolder, "", 0);
+    if (!processedMessageCount) throw Object.assign(new Error("No readable email messages were found in this Outlook PST archive."), { code: "CHAT_PST_NO_EMAILS" });
+    return {
+      text: messageTexts.join("\n\n"),
+      folderCount: Math.min(folderCount, MAX_FOLDERS),
+      availableMessageCount,
+      processedMessageCount,
+      attachmentCount,
+      attachments,
+      extractedAttachmentBytes: attachmentBytes,
+      extractedCharacters,
+      truncated: truncated || availableMessageCount > processedMessageCount,
+    };
+  } catch (error) {
+    if (error?.code?.startsWith?.("CHAT_PST_")) throw error;
+    throw Object.assign(new Error("The Outlook PST archive could not be read. It may be damaged, unsupported, or use an unsupported encoding."), { code: "CHAT_PST_PARSE_FAILED", cause: error });
+  } finally {
+    try { await pstFile?.close?.(); } catch { /* close best-effort */ }
+    await rm(tempDirectory, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 function validateEmailOfficeZipArchive(zipBuffer) {
