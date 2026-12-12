@@ -47,7 +47,7 @@ test("creates workspace and owner membership atomically in SQLite when Neon is o
     assert.ok(created.id < 0, "offline workspace IDs use a negative namespace to avoid colliding with server-generated positive IDs");
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM workspaces").get().count, 1);
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM workspace_members").get().count, 1);
-    assert.equal(calls[0].writeOperation, "BATCH_INSERT");
+    assert.equal(calls[0].writeOperation, "INSERT");
     assert.equal(calls[0].payload.__sqliteBatch, true);
     assert.equal(calls[0].payload.records.length, 2);
     assert.deepEqual(calls[0].resolvedMirrors.map(item => item.tableName), ["workspaces", "workspace_members"]);
