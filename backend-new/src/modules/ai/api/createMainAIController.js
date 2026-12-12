@@ -45,43 +45,32 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         } catch { /* validation logging must not affect request handling */ }
       };
-      const hasImageInput = req.body?.image !== undefined && req.body?.image !== null;
-      const imageInput = hasImageInput && req.body.image && typeof req.body.image === "object" ? req.body.image : null;
-      let image = null;
-      if (hasImageInput && !imageInput) {
-        await recordImageValidationFailure("CHAT_IMAGE_INVALID");
-        return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "The image input is invalid." });
+      const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
+      const hasImageInput = req.body?.images !== undefined || req.body?.image !== undefined;
+      const images = [];
+      const MAX_IMAGES = 20, MAX_IMAGE_BYTES = 5 * 1024 * 1024, MAX_TOTAL_IMAGE_BYTES = 40 * 1024 * 1024;
+      if (hasImageInput && (!Array.isArray(rawImages) || rawImages.length < 1 || rawImages.length > MAX_IMAGES)) {
+        await recordImageValidationFailure("CHAT_IMAGE_COUNT_INVALID");
+        return res.status(400).json({ success: false, code: "CHAT_IMAGE_COUNT_INVALID", message: "Attach between 1 and 20 images." });
       }
-      if (imageInput) {
-        const match = typeof imageInput.dataUrl === "string"
-          ? imageInput.dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/)
-          : null;
-        if (!match) { await recordImageValidationFailure("CHAT_IMAGE_INVALID"); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Upload a valid JPEG, PNG, WEBP or GIF image." }); }
+      let totalImageBytes = 0;
+      for (let index = 0; index < rawImages.length; index += 1) {
+        const imageInput = rawImages[index];
+        const match = typeof imageInput?.dataUrl === "string" ? imageInput.dataUrl.match(/^data:(image\\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        if (!match) { await recordImageValidationFailure("CHAT_IMAGE_INVALID"); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Upload valid JPEG, PNG, WEBP or GIF images." }); }
         const imageBytes = Buffer.from(match[2], "base64");
-        if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) {
-          await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]);
-          return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "The image data is malformed." });
-        }
-        if (imageBytes.length > 5 * 1024 * 1024) {
-          await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]);
-          return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Images must be 5 MB or smaller." });
-        }
-        const signatureMatches = match[1] === "image/jpeg"
-          ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
-          : match[1] === "image/png"
-            ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
-            : match[1] === "image/gif"
-              ? ["GIF87a", "GIF89a"].includes(imageBytes.subarray(0, 6).toString("ascii"))
-              : imageBytes.subarray(0, 4).toString("ascii") === "RIFF" && imageBytes.subarray(8, 12).toString("ascii") === "WEBP";
-        if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "The image content does not match its declared file type." }); }
-        image = {
-          mimeType: match[1],
-          data: match[2],
-          fileName: String(imageInput.fileName || "image").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120),
-          sizeBytes: imageBytes.length,
-        };
+        if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
+        if (imageBytes.length > MAX_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Each image must be 5 MB or smaller." }); }
+        totalImageBytes += imageBytes.length;
+        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached images together must be 40 MB or smaller." }); }
+        const signatureMatches = match[1] === "image/jpeg" ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
+          : match[1] === "image/png" ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
+          : match[1] === "image/gif" ? ["GIF87a","GIF89a"].includes(imageBytes.subarray(0,6).toString("ascii"))
+          : imageBytes.subarray(0,4).toString("ascii")==="RIFF" && imageBytes.subarray(8,12).toString("ascii")==="WEBP";
+        if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
+        images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
-      if ((!message && !image) || message.length > 4000) {
+      if ((!message && images.length === 0) || message.length > 4000) {
         return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
@@ -117,17 +106,13 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const requestStartedAt = Date.now();
       try {
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
-          prompt: message || (image ? "[Image attached]" : ""),
+          prompt: message || (images.length ? "[Images attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
         });
-        if (image) {
-          await audit("ai.chat.image.received", "SUCCESS", {
-            inputType: "image", fileName: image.fileName, mimeType: image.mimeType, sizeBytes: image.sizeBytes,
-          });
-          await audit("ai.chat.image.validated", "SUCCESS", {
-            inputType: "image", mimeType: image.mimeType, sizeBytes: image.sizeBytes, maxSizeBytes: 5 * 1024 * 1024,
-          });
+        for (const [index, imageItem] of images.entries()) {
+          await audit("ai.chat.image.received", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
+          await audit("ai.chat.image.validated", "SUCCESS", { inputType: "image", imageIndex: index + 1, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes, maxSizeBytes: MAX_IMAGE_BYTES });
         }
         let effectiveProfileId = req.body?.profileId ?? null;
         let conversationMessages = req.body?.conversationMessages ?? [];
@@ -159,13 +144,11 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           model: selectedProfile.model || null,
         });
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
-        if (image) await audit("ai.chat.image.analysis_started", "STARTED", {
-          inputType: "image", mimeType: image.mimeType, sizeBytes: image.sizeBytes,
-        });
-        const data = image
+        if (images.length) await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageCount: images.length, totalSizeBytes: totalImageBytes });
+        const data = images.length
           ? await mainAIService.generate({
             message,
-            image,
+            images,
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
@@ -203,10 +186,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           requestId,
         });
         aiResponseGenerated = true;
-        if (image) await audit("ai.chat.image.analysis_completed", "SUCCESS", {
-          inputType: "image", provider: data?.provider ?? null, model: data?.model ?? null,
-          usage: data?.usage ?? null, durationMs: Date.now() - requestStartedAt,
-        });
+        if (images.length) await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageCount: images.length, totalSizeBytes: totalImageBytes, provider: data?.provider ?? null, model: data?.model ?? null, usage: data?.usage ?? null, durationMs: Date.now() - requestStartedAt });
         if (data?.provider || data?.model) await audit("ai.provider.model.used", "SUCCESS", {
           provider: data.provider ?? null,
           model: data.model ?? null,
@@ -225,16 +205,14 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: `${message}${image ? `${message ? "\n" : ""}[Image attached: ${image.fileName}]` : ""}`,
+            userMessage: `${message}${images.length ? `${message ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}`,
             assistant: data,
           });
         }
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
-        if (image && !aiResponseGenerated) await audit("ai.chat.image.analysis_failed", "FAILURE", {
-          inputType: "image", mimeType: image.mimeType, code: error?.code || "AI_IMAGE_ANALYSIS_FAILED",
-        });
+        if (images.length && !aiResponseGenerated) await audit("ai.chat.image.analysis_failed", "FAILURE", { inputType: "image", imageCount: images.length, totalSizeBytes: totalImageBytes, code: error?.code || "AI_IMAGE_ANALYSIS_FAILED" });
         await audit(aiResponseGenerated ? "ai.chat.response.persistence_failed" : "ai.chat.response.failed", "FAILURE", { code: error?.code || "AI_REQUEST_FAILED", statusCode: error?.statusCode ?? null, durationMs: Date.now() - requestStartedAt, message: error?.message || "Chat AI request failed." });
         if (canReportProgress) {
           try { await progressService.fail(progressId, error?.message || "AI request failed."); } catch { /* progress reporting must not mask the AI error */ }
