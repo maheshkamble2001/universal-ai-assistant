@@ -784,6 +784,7 @@ export default function ChatPage() {
     setSelectedImages([]);
     setSelectedDocuments([]);
     setSelectedHtmlDocuments([]);
+    setSelectedEbook(null);
     setSelectedSpreadsheets([]);
     setSelectedStructuredData([]);
     setSelectedPresentation(null);
