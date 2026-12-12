@@ -24,7 +24,6 @@ export default function ChatPage() {
   const [selectedEmail, setSelectedEmail] = useState(null);
   const [selectedOutlookMsg, setSelectedOutlookMsg] = useState(null);
   const [selectedPst, setSelectedPst] = useState(null);
-  const [selectedPst, setSelectedPst] = useState(null);
   const [selectedSpreadsheets, setSelectedSpreadsheets] = useState([]);
   const [selectedStructuredData, setSelectedStructuredData] = useState([]);
   const [selectedPresentation, setSelectedPresentation] = useState(null);
@@ -41,7 +40,6 @@ export default function ChatPage() {
   const mhtmlInputRef = useRef(null);
   const emailInputRef = useRef(null);
   const outlookMsgInputRef = useRef(null);
-  const pstInputRef = useRef(null);
   const pstInputRef = useRef(null);
   const spreadsheetInputRef = useRef(null);
   const structuredDataInputRef = useRef(null);
@@ -458,35 +456,6 @@ export default function ChatPage() {
     reader.readAsDataURL(file);
   }
   function handleOutlookMsgSelection(event) { addOutlookMsgFile(event.target.files); event.target.value = ""; }
-  function addPstArchiveFile(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\.pst$/i.test(file.name || ""));
-    if (!files.length) return;
-    if (files.length > 1 || selectedPst) { setError("Attach one Outlook PST mailbox archive at a time. Remove the current archive before replacing it."); return; }
-    const file = files[0];
-    if (file.size > 20 * 1024 * 1024) { setError("An Outlook PST archive must be 20 MB or smaller."); return; }
-    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0)
-      + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0)
-      + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0)
-      + (selectedEbook?.sizeBytes || 0) + (selectedMhtml?.sizeBytes || 0)
-      + (selectedEmail?.sizeBytes || 0) + (selectedOutlookMsg?.sizeBytes || 0)
-      + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0)
-      + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0)
-      + (selectedPresentation?.sizeBytes || 0)
-      + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0)
-      + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0);
-    if (otherBytes + file.size > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") { setError("Unable to read Outlook PST archive."); return; }
-      const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, "data:application/vnd.ms-outlook-pst;base64,");
-      setSelectedPst({ dataUrl, fileName: file.name, sizeBytes: file.size });
-      setError("");
-    };
-    reader.onerror = () => setError("Unable to read Outlook PST archive.");
-    reader.readAsDataURL(file);
-  }
-  function handlePstSelection(event) { addPstArchiveFile(event.target.files); event.target.value = ""; }
-
   function addPstFile(fileList) {
     const files = Array.from(fileList || []).filter((file) => file && /\.pst$/i.test(file.name || ""));
     if (!files.length) return;
@@ -870,7 +839,6 @@ export default function ChatPage() {
     const emailToSend = selectedEmail;
     const outlookMsgToSend = selectedOutlookMsg;
     const pstToSend = selectedPst;
-    const pstToSend = selectedPst;
     const spreadsheetsToSend = selectedSpreadsheets;
     const structuredDataToSend = selectedStructuredData;
     const presentationToSend = selectedPresentation;
@@ -905,7 +873,7 @@ export default function ChatPage() {
     setSelectedVideo(null);
     setWebsiteUrl("");
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
+    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -954,7 +922,6 @@ export default function ChatPage() {
           mhtml: mhtmlToSend ? { dataUrl: mhtmlToSend.dataUrl, fileName: mhtmlToSend.fileName } : undefined,
           email: emailToSend ? { dataUrl: emailToSend.dataUrl, fileName: emailToSend.fileName } : undefined,
           outlookMsg: outlookMsgToSend ? { dataUrl: outlookMsgToSend.dataUrl, fileName: outlookMsgToSend.fileName } : undefined,
-          pst: pstToSend ? { dataUrl: pstToSend.dataUrl, fileName: pstToSend.fileName } : undefined,
           pst: pstToSend ? { dataUrl: pstToSend.dataUrl, fileName: pstToSend.fileName } : undefined,
           spreadsheets: spreadsheetsToSend.length ? spreadsheetsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           structuredData: structuredDataToSend.length ? structuredDataToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
@@ -1006,7 +973,6 @@ export default function ChatPage() {
       if (mhtmlToSend) setSelectedMhtml(mhtmlToSend);
       if (emailToSend) setSelectedEmail(emailToSend);
       if (outlookMsgToSend) setSelectedOutlookMsg(outlookMsgToSend);
-      if (pstToSend) setSelectedPst(pstToSend);
       if (pstToSend) setSelectedPst(pstToSend);
       if (spreadsheetsToSend.length) setSelectedSpreadsheets(spreadsheetsToSend);
       if (structuredDataToSend.length) setSelectedStructuredData(structuredDataToSend);
