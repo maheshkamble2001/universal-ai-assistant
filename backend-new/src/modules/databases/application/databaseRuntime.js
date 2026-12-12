@@ -51,7 +51,7 @@ async function replayWithRegisteredModel(manager, entry) {
     if (!expectedRecord || !recordsEqual(existing, expectedRecord)) {
       throw Object.assign(new Error("Remote row changed since the local delete was recorded; automatic deletion was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
     }
-    await model.destroy({ where, individualHooks: true, force: true });
+    await model.destroy({ where, individualHooks: true });
     return { operation: "DELETE", tableName: entry.table_name };
   }
 
