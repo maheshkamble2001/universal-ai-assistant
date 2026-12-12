@@ -279,12 +279,13 @@ export function createMainAIService({
       let timeoutHandle;
       try {
         const timeout = new Promise((_, reject) => {
+          const requestTimeoutMs = images.length ? Math.max(timeoutMs, 180_000) : timeoutMs;
           timeoutHandle = setTimeout(() => {
             const error = new Error("Anthropic request timed out.");
             error.name = "TimeoutError";
             controller.abort(error);
             reject(error);
-          }, timeoutMs);
+          }, requestTimeoutMs);
         });
         const invoke = generateInteraction
           ? generateInteraction({
