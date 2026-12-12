@@ -16,7 +16,7 @@ export function createClassificationRuntime({ supabase, authenticate, mainAIServ
   const service = createClassificationService({ repository });
   const typeRegistryRepository = createClassificationTypeRegistryRepository({ Model: models.typeRegistry, ValuesModel: models.typeValues });
   const managementRepository = createClassificationManagementRepository({ Model: models.managementRegistry });
-  const typeRegistryService = createClassificationTypeRegistryService({ repository: typeRegistryRepository, mainAIService, legacyService: service, managementRepository });
+  const typeRegistryService = createClassificationTypeRegistryService({ repository: typeRegistryRepository, mainAIService, legacyService: service, managementRepository, activityService });
   const typeRegistryRouter = createClassificationTypeRegistryRouter({ authenticate, service: typeRegistryService, progressService, logger });
   const managementService = createClassificationManagementService({ repository: managementRepository, typeRegistryRepository, mainAIService, activityService });
   const managementRouter = createClassificationManagementRouter({ authenticate, service: managementService, progressService, logger });
