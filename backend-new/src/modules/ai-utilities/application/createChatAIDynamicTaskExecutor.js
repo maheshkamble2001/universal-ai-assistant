@@ -64,7 +64,11 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
         ["chat-completion", "reasoning", "generation"].includes(model.capability)
         && !RESTRICTED.has(model.status));
       if (!candidates.length) {
-        if (preferredProviderId || preferredModelKey) throw Object.assign(new Error("The selected AI Profile provider/model is not currently available."), { code: "AI_PROFILE_MODEL_UNAVAILABLE", statusCode: 503 });
+        if (preferredProviderId || preferredModelKey) {
+          await audit("ai.provider.model.selection_failed", "FAILURE", { taskType, reason: "PREFERRED_MODEL_UNAVAILABLE" });
+          throw Object.assign(new Error("The selected AI Profile provider/model is not currently available."), { code: "AI_PROFILE_MODEL_UNAVAILABLE", statusCode: 503 });
+        }
+        await audit("ai.provider.fallback.used", "SUCCESS", { taskType, failedAttempts: 0, reason: "NO_CONFIGURED_CHAT_MODELS" });
         return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
       }
 
@@ -75,6 +79,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
         && (!preferredModelKey || model.key === preferredModelKey)
       );
       if ((preferredProviderId || preferredModelKey) && !eligibleCandidates.length) {
+        await audit("ai.provider.model.selection_failed", "FAILURE", { taskType, reason: "PREFERRED_MODEL_NOT_ELIGIBLE" });
         throw Object.assign(new Error("The selected AI Profile provider/model is not currently available."), { code: "AI_PROFILE_MODEL_UNAVAILABLE", statusCode: 503 });
       }
       const ranked = rankCandidates(eligibleCandidates, usageSummary, taskType);
