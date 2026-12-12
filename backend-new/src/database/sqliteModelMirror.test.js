@@ -115,3 +115,25 @@ test("excludes central sync infrastructure models from hooks and initial snapsho
     sqlite.close();
   }
 });
+
+
+test("retries a failed initial snapshot table without rescanning completed tables", async () => {
+  const { sqlite, sequelize, User, result } = await setup();
+  try {
+    let attempts = 0;
+    User.findAll = async () => {
+      attempts += 1;
+      if (attempts === 1) throw Object.assign(new Error("database temporarily unavailable"), { code: "DB_OFFLINE" });
+      return [{ id: 31, name: "Recovered row" }];
+    };
+    const first = await result.bootstrapExistingRows({ batchSize: 10 });
+    assert.equal(first.failedModels, 1);
+    const second = await result.bootstrapExistingRows({ batchSize: 10 });
+    assert.equal(second.failedModels, 0);
+    assert.equal(attempts, 2);
+    assert.deepEqual(sqlite.prepare("SELECT id, name FROM users").get(), { id: 31, name: "Recovered row" });
+  } finally {
+    await sequelize.close();
+    sqlite.close();
+  }
+});
