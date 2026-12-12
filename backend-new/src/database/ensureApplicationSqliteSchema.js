@@ -42,7 +42,8 @@ function createTableSql(model) {
     const auto = attribute.autoIncrement && primary.length === 1;
     if (auto && sqliteType(attribute) === "INTEGER") {
       pieces.push("PRIMARY KEY AUTOINCREMENT");
-    } else if (!attribute.allowNull && !attribute.primaryKey) {
+    } else if (!attribute.allowNull) {
+      // SQLite rowid tables can otherwise permit NULL in non-INTEGER primary keys.
       pieces.push("NOT NULL");
     }
     const fallback = defaultSql(attribute);
