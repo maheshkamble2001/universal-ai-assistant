@@ -1,25 +1,72 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createEcdhSessionMaterial, encryptJson, decryptJson } from "../modules/transport-encryption/infrastructure/cryptoPrimitives.js";
 import { createSqliteSyncHttpTransport } from "./createSqliteSyncHttpTransport.js";
 
-test("registers a device then sends normalized queue events with bearer authentication", async () => {
+const ENCRYPTION_CONTEXT = "universal-ai-assistant:transport:v1";
+
+function createEncryptedServerFetch({ onRequest = () => ({}) } = {}) {
   const requests = [];
+  const sessions = new Map();
+  const fetchImpl = async (url, options) => {
+    requests.push({ url, options });
+    if (url.endsWith("/crypto/session")) {
+      const { clientPublicKey } = JSON.parse(options.body);
+      const material = createEcdhSessionMaterial(clientPublicKey, {
+        info: Buffer.from(ENCRYPTION_CONTEXT, "utf8"),
+      });
+      const sessionId = `session-${sessions.size + 1}`;
+      sessions.set(sessionId, Buffer.from(material.sessionKey));
+      material.sessionKey.fill(0);
+      return {
+        ok: true,
+        status: 201,
+        async json() {
+          return { success: true, data: {
+            sessionId,
+            serverPublicKey: material.serverPublicKey,
+            salt: material.salt,
+            expiresAt: Date.now() + 300000,
+          } };
+        },
+      };
+    }
+
+    const sessionId = options.headers["x-crypto-session-id"];
+    const key = sessions.get(sessionId);
+    assert.ok(key, "request must reference a valid crypto session");
+    const requestPayload = JSON.parse(options.body);
+    const requestBody = decryptJson(requestPayload, key);
+    const responseBody = onRequest(url, requestBody, options);
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return encryptJson({ success: true, data: responseBody }, key);
+      },
+    };
+  };
+  return { fetchImpl, requests };
+}
+
+test("registers a device and sends encrypted events with bearer and crypto-session authentication", async () => {
+  const { fetchImpl, requests } = createEncryptedServerFetch({
+    onRequest(url, body, options) {
+      assert.equal(options.headers.authorization, "Bearer access-token");
+      if (url.endsWith("/devices/register")) {
+        assert.equal(body.deviceName, "Development laptop");
+        return { deviceId: "device-1", status: "ACTIVE" };
+      }
+      assert.equal(body.events[0].operation, "UPSERT");
+      return { acceptedEventIds: ["event-1"], conflicts: [] };
+    },
+  });
   const transport = createSqliteSyncHttpTransport({
     apiBaseUrl: "https://api.example.test/api",
     getAccessToken: async () => "access-token",
     deviceName: "Development laptop",
-    fetchImpl: async (url, options) => {
-      requests.push({ url, options, body: JSON.parse(options.body) });
-      return {
-        ok: true,
-        status: 200,
-        async json() {
-          return { success: true, data: url.endsWith("/events/batch")
-            ? { acceptedEventIds: ["event-1"], conflicts: [] }
-            : { deviceId: "device-1", status: "ACTIVE" } };
-        },
-      };
-    },
+    encryptionContext: ENCRYPTION_CONTEXT,
+    fetchImpl,
   });
 
   const result = await transport.sendBatch({
@@ -30,31 +77,35 @@ test("registers a device then sends normalized queue events with bearer authenti
     }],
   });
 
-  assert.equal(requests.length, 2);
-  assert.equal(requests[0].url, "https://api.example.test/api/sqlite-sync/devices/register");
-  assert.equal(requests[0].body.deviceName, "Development laptop");
-  assert.equal(requests[1].url, "https://api.example.test/api/sqlite-sync/events/batch");
-  assert.equal(requests[1].options.headers.authorization, "Bearer access-token");
-  assert.equal(requests[1].body.events[0].operation, "UPSERT");
+  assert.equal(requests.length, 3);
+  assert.equal(requests[0].url, "https://api.example.test/api/crypto/session");
+  assert.equal(requests[1].url, "https://api.example.test/api/sqlite-sync/devices/register");
+  assert.equal(requests[2].url, "https://api.example.test/api/sqlite-sync/events/batch");
+  assert.ok(requests[1].options.headers["x-crypto-session-id"]);
   assert.deepEqual(result, { acceptedEventIds: ["event-1"], conflicts: [] });
+  transport.close();
 });
 
-test("does not re-register the same device for every batch", async () => {
-  let registrations = 0;
+test("reuses an unexpired crypto session and does not re-register the same device", async () => {
+  const { fetchImpl, requests } = createEncryptedServerFetch({
+    onRequest(url) {
+      return url.endsWith("/events/batch")
+        ? { acceptedEventIds: ["e"], conflicts: [] }
+        : { deviceId: "device-1", status: "ACTIVE" };
+    },
+  });
   const transport = createSqliteSyncHttpTransport({
     apiBaseUrl: "https://api.example.test/api",
     getAccessToken: async () => "token",
-    fetchImpl: async (url) => {
-      if (url.endsWith("/devices/register")) registrations += 1;
-      return { ok: true, status: 200, async json() {
-        return { success: true, data: { acceptedEventIds: ["e"], conflicts: [] } };
-      } };
-    },
+    encryptionContext: ENCRYPTION_CONTEXT,
+    fetchImpl,
   });
   const payload = { deviceId: "device-1", events: [{ eventId: "e" }] };
   await transport.sendBatch(payload);
   await transport.sendBatch(payload);
-  assert.equal(registrations, 1);
+  assert.equal(requests.filter((item) => item.url.endsWith("/crypto/session")).length, 1);
+  assert.equal(requests.filter((item) => item.url.endsWith("/devices/register")).length, 1);
+  transport.close();
 });
 
 test("rejects non-HTTPS remote endpoints", () => {
@@ -63,4 +114,19 @@ test("rejects non-HTTPS remote endpoints", () => {
     getAccessToken: async () => "token",
     fetchImpl: async () => ({}),
   }), /requires HTTPS/);
+});
+
+test("requires the configured transport encryption context to match the server context", async () => {
+  const { fetchImpl } = createEncryptedServerFetch();
+  const transport = createSqliteSyncHttpTransport({
+    apiBaseUrl: "https://api.example.test/api",
+    getAccessToken: async () => "token",
+    encryptionContext: "wrong-context",
+    fetchImpl,
+  });
+  await assert.rejects(
+    transport.sendBatch({ deviceId: "device-1", events: [{ eventId: "e" }] }),
+    /decrypt|Invalid encrypted/i,
+  );
+  transport.close();
 });
