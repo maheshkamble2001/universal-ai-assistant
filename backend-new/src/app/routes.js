@@ -52,12 +52,15 @@ import { createSqliteSyncRouter } from "../modules/sqlite-sync/api/createSqliteS
 import { createSqlitePullApplyEngine } from "../database/createSqlitePullApplyEngine.js";
 
 
+const SQLITE_SYNC_INTERNAL_TABLES = new Set(["app_sqlite_sync_devices", "app_sqlite_sync_events"]);
+
 function collectRegisteredTableNames(value, result = new Set(), seen = new Set()) {
  if (!value || (typeof value !== "object" && typeof value !== "function") || seen.has(value)) return result;
  seen.add(value);
  if (typeof value.getAttributes === "function" && typeof value.getTableName === "function") {
   const table = value.getTableName();
-  result.add(typeof table === "string" ? table : table.tableName);
+  const tableName = typeof table === "string" ? table : table.tableName;
+  if (!SQLITE_SYNC_INTERNAL_TABLES.has(tableName)) result.add(tableName);
   return result;
  }
  for (const child of Object.values(value)) collectRegisteredTableNames(child, result, seen);
