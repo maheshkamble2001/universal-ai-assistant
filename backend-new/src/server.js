@@ -129,11 +129,26 @@ async function start() {
   const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager, sqliteConnection });
   if (sqliteConnection && config.encryptionKey) {
     try {
-      const sequelizeConnections = ["neon", "prisma", "supabase"]
-        .map((id) => ({ id, sequelize: databaseRuntime.getSequelize(id) }))
-        .filter((entry) => entry.sequelize);
+      const expectedMirrorDatabaseIds = ["neon", "prisma", "supabase"]
+        .filter((id) => config.databaseConnections.some((definition) => definition.id === id && definition.enabled !== false));
+      const getAvailableSequelizeConnections = () => {
+        const available = [];
+        for (const id of expectedMirrorDatabaseIds) {
+          try {
+            const sequelize = databaseRuntime.getSequelize(id);
+            if (sequelize) available.push({ id, sequelize });
+          } catch (error) {
+            logger.warn("database.sqlite.model_mirror.source_unavailable", {
+              databaseId: id, code: error?.code || "DATABASE_UNAVAILABLE",
+            });
+          }
+        }
+        return available;
+      };
+      const sequelizeConnections = getAvailableSequelizeConnections();
       const mirrorStatus = installSqliteModelMirror({
-        sqliteConnection, sequelizeConnections, encryptionKey: config.encryptionKey, logger,
+        sqliteConnection, sequelizeConnections, getSequelizeConnections: getAvailableSequelizeConnections,
+        encryptionKey: config.encryptionKey, logger,
       });
       logger.info("database.sqlite.model_mirror.ready", {
         hookedDatabases: mirrorStatus.hookedDatabases, hookedModels: mirrorStatus.hookedModels,
@@ -148,7 +163,7 @@ async function start() {
           skipped: snapshot.skipped, failedModels: snapshot.failedModels,
           attempt: snapshotAttempts,
         });
-        if (snapshot.failedModels > 0 && snapshotAttempts < 20) {
+        if ((snapshot.failedModels > 0 || snapshot.availableDatabases < expectedMirrorDatabaseIds.length) && snapshotAttempts < 20) {
           sqliteMirrorSnapshotRetryTimer = setTimeout(() => {
             void runMirrorSnapshot().catch((error) => logger.warn("database.sqlite.model_mirror.snapshot.retry_failed", {
               code: error?.code || "SQLITE_SNAPSHOT_FAILED", message: error?.message,
