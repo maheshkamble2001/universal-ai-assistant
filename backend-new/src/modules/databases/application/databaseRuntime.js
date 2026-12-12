@@ -9,23 +9,40 @@ function modelTableName(model) {
   return typeof value === "string" ? value : value.tableName;
 }
 
+function normalizeModelRecord(model, record) {
+  if (!record || typeof record !== "object" || Array.isArray(record)) return record;
+  const attributes = model.getAttributes();
+  const byField = new Map(Object.entries(attributes).map(([name, attribute]) => [attribute.field || name, name]));
+  const normalized = {};
+  for (const [key, value] of Object.entries(record)) {
+    const name = Object.hasOwn(attributes, key) ? key : byField.get(key);
+    if (!name) throw Object.assign(new Error("Journal record contains a field outside the registered model."), { code: "SQLITE_REPLAY_FIELD_INVALID" });
+    normalized[name] = value;
+  }
+  return normalized;
+}
+
 function replayRecordKey(model, recordKey) {
   const primary = Object.entries(model.getAttributes()).filter(([, attribute]) => attribute.primaryKey);
   if (!primary.length) throw Object.assign(new Error("Replay model has no primary key."), { code: "SQLITE_REPLAY_MODEL_INVALID" });
   let parsed;
   try { parsed = JSON.parse(recordKey); } catch { parsed = recordKey; }
-  const where = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? parsed
-    : primary.length === 1 ? { [primary[0][0]]: parsed } : null;
+  const normalized = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? normalizeModelRecord(model, parsed)
+    : parsed;
+  const where = normalized && typeof normalized === "object"
+    ? normalized
+    : primary.length === 1 ? { [primary[0][0]]: normalized } : null;
   if (!where || primary.some(([name]) => where[name] === undefined || where[name] === null)) {
     throw Object.assign(new Error("Journal record key does not match the model primary key."), { code: "SQLITE_REPLAY_RECORD_KEY_INVALID" });
   }
   return where;
 }
 
-function recordsEqual(left, right) {
+function recordsEqual(model, left, right) {
   if (!left || !right) return false;
-  return Object.entries(right).every(([key, value]) => {
+  const normalized = normalizeModelRecord(model, right);
+  return Object.entries(normalized).every(([key, value]) => {
     const actual = left.get ? left.get(key) : left[key];
     const normalize = (item) => item instanceof Date ? item.toISOString() : item;
     return JSON.stringify(normalize(actual)) === JSON.stringify(normalize(value));
@@ -41,14 +58,16 @@ async function replayWithRegisteredModel(manager, entry) {
 
   const payload = entry.payload;
   const wrapped = payload && typeof payload === "object" && payload.__sqliteReplay === true;
-  const record = wrapped ? payload.record : payload;
-  const expectedRecord = wrapped ? payload.expectedRecord : null;
+  const rawRecord = wrapped ? payload.record : payload;
+  const rawExpectedRecord = wrapped ? payload.expectedRecord : null;
+  const record = rawRecord && typeof rawRecord === "object" ? normalizeModelRecord(model, rawRecord) : rawRecord;
+  const expectedRecord = rawExpectedRecord ? normalizeModelRecord(model, rawExpectedRecord) : null;
 
   if (entry.operation === "DELETE") {
     const where = replayRecordKey(model, entry.record_key);
     const existing = await model.findOne({ where, paranoid: false });
     if (!existing) return { operation: "DELETE", tableName: entry.table_name, alreadyAbsent: true };
-    if (!expectedRecord || !recordsEqual(existing, expectedRecord)) {
+    if (!expectedRecord || !recordsEqual(model, existing, expectedRecord)) {
       throw Object.assign(new Error("Remote row changed since the local delete was recorded; automatic deletion was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
     }
     await model.destroy({ where, individualHooks: true });
@@ -66,7 +85,7 @@ async function replayWithRegisteredModel(manager, entry) {
   const existing = await model.findOne({ where, paranoid: false });
   if (entry.operation === "INSERT") {
     if (existing) {
-      if (recordsEqual(existing, record)) return { operation: "INSERT", tableName: entry.table_name, alreadyApplied: true };
+      if (recordsEqual(model, existing, record)) return { operation: "INSERT", tableName: entry.table_name, alreadyApplied: true };
       throw Object.assign(new Error("A different remote row already uses this primary key; automatic overwrite was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
     }
     await model.create(record, { hooks: true });
