@@ -13,6 +13,26 @@ export function createChatDataRouter({ authenticate, chatDataService } = {}) {
   if (typeof authenticate !== "function" || !chatDataService) throw new TypeError("Chat data router dependencies are required.");
   const router = Router();
 
+
+  router.get("/admin/activity", authenticate, async (req, res) => {
+    if (Number(req.auth?.roleId) !== 1 || req.auth?.isMasterAdmin !== true) {
+      return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Master Admin access is required." });
+    }
+    try {
+      const limit = Math.min(250, Math.max(1, Number.parseInt(req.query?.limit, 10) || 100));
+      const userId = req.query?.userId ? Number(req.query.userId) : null;
+      if (userId !== null && (!Number.isSafeInteger(userId) || userId < 1)) {
+        return res.status(400).json({ success: false, code: "AI_ACTIVITY_USER_ID_INVALID", message: "Invalid user filter." });
+      }
+      const data = await chatDataService.listAdminAIActivity({
+        limit,
+        userId,
+        search: typeof req.query?.search === "string" ? req.query.search.slice(0, 200) : "",
+      });
+      return res.status(200).json({ success: true, data });
+    } catch (error) { return respondError(res, error); }
+  });
+
   router.get("/profiles", authenticate, async (req, res) => {
     try { return res.status(200).json({ success: true, data: await chatDataService.listProfiles(req.auth.userId) }); }
     catch (error) { return respondError(res, error); }
