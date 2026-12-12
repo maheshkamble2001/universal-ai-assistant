@@ -144,7 +144,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           model: selectedProfile.model || null,
         });
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
-        if (images.length) await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageCount: images.length, totalSizeBytes: totalImageBytes });
+        for (const [index, imageItem] of images.entries()) {
+          await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
+        }
         const data = images.length
           ? await mainAIService.generate({
             message,
@@ -186,7 +188,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           requestId,
         });
         aiResponseGenerated = true;
-        if (images.length) await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageCount: images.length, totalSizeBytes: totalImageBytes, provider: data?.provider ?? null, model: data?.model ?? null, usage: data?.usage ?? null, durationMs: Date.now() - requestStartedAt });
+        for (const [index, imageItem] of images.entries()) {
+          await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+        }
         if (data?.provider || data?.model) await audit("ai.provider.model.used", "SUCCESS", {
           provider: data.provider ?? null,
           model: data.model ?? null,
@@ -212,7 +216,11 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
-        if (images.length && !aiResponseGenerated) await audit("ai.chat.image.analysis_failed", "FAILURE", { inputType: "image", imageCount: images.length, totalSizeBytes: totalImageBytes, code: error?.code || "AI_IMAGE_ANALYSIS_FAILED" });
+        if (images.length && !aiResponseGenerated) {
+          for (const [index, imageItem] of images.entries()) {
+            await audit("ai.chat.image.analysis_failed", "FAILURE", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, code: error?.code || "AI_IMAGE_ANALYSIS_FAILED" });
+          }
+        }
         await audit(aiResponseGenerated ? "ai.chat.response.persistence_failed" : "ai.chat.response.failed", "FAILURE", { code: error?.code || "AI_REQUEST_FAILED", statusCode: error?.statusCode ?? null, durationMs: Date.now() - requestStartedAt, message: error?.message || "Chat AI request failed." });
         if (canReportProgress) {
           try { await progressService.fail(progressId, error?.message || "AI request failed."); } catch { /* progress reporting must not mask the AI error */ }
