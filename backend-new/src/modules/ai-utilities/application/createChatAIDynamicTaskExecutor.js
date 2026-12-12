@@ -54,7 +54,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
       if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress, chatAIActivity: true, actorUserId: actor?.userId ?? null, requestId });
 
       const taskPrompt = typeof prompt === "string" ? prompt.trim() : "";
-      if (!taskPrompt) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
+      if (!taskPrompt) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress, chatAIActivity: true, actorUserId: actor?.userId ?? null, requestId });
       await reportProgress(12, "Understanding chat request");
 
       const history = Array.isArray(conversationMessages) ? conversationMessages : [];
@@ -69,7 +69,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
           throw Object.assign(new Error("The selected AI Profile provider/model is not currently available."), { code: "AI_PROFILE_MODEL_UNAVAILABLE", statusCode: 503 });
         }
         await audit("ai.provider.fallback.used", "SUCCESS", { taskType, failedAttempts: 0, reason: "NO_CONFIGURED_CHAT_MODELS" });
-        return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
+        return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress, chatAIActivity: true, actorUserId: actor?.userId ?? null, requestId });
       }
 
       let usageSummary = null;
@@ -118,7 +118,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
       }
       await audit("ai.provider.fallback.used", "SUCCESS", { taskType, failedAttempts: failures.length, reason: "ALL_CANDIDATES_FAILED" });
       await reportProgress(90, "Using Main AI fallback");
-      return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
+      return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress, chatAIActivity: true, actorUserId: actor?.userId ?? null, requestId });
     },
   });
 }
