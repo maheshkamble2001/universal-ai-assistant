@@ -7,6 +7,7 @@ import { Readable } from "node:stream";
 import { inflateRawSync } from "node:zlib";
 import { SaxesParser } from "saxes";
 import MsgReader from "@kenjiuno/msgreader";
+import * as PSTExtractor from "pst-extractor";
 
 function inspectStructuredJson(value) {
   const forbidden = new Set(["__proto__", "prototype", "constructor"]), stack = [{ value, depth: 1 }];
@@ -471,6 +472,89 @@ function extractOutlookMsg(fileBuffer) {
   const text = [...fields.filter(Boolean), ...attachmentLines, "Email body:", bodyText || "[No readable email body; analyze supported attachments only.]"].join("\n");
   if (text.length > 100_000) throw Object.assign(new Error("Extracted Outlook email text exceeds the 100,000 character limit."), { code: "CHAT_MSG_TEXT_TOO_LARGE", statusCode: 413 });
   return { text, subject, attachmentCount: attachments.length, attachments: extractedAttachments, recipientCount: recipients.length, attachmentMetadataBytes, extractedAttachmentBytes, extractedCharacters: text.length };
+}
+
+function extractOutlookPst(fileBuffer) {
+  const MAX_MESSAGES = 50, MAX_ATTACHMENTS = 10, MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024, MAX_TEXT = 100_000, MAX_DEPTH = 12;
+  if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length < 514 || fileBuffer.subarray(0, 4).toString("ascii") !== "!BDN") {
+    throw Object.assign(new Error("The file is not a valid Outlook PST mailbox archive."), { code: "CHAT_PST_SIGNATURE_INVALID" });
+  }
+  const PSTFile = PSTExtractor.PSTFile || PSTExtractor.default?.PSTFile;
+  if (typeof PSTFile !== "function") throw Object.assign(new Error("The Outlook PST parser is unavailable."), { code: "CHAT_PST_PARSER_UNAVAILABLE", statusCode: 503 });
+  let pst;
+  try { pst = new PSTFile(fileBuffer); }
+  catch { throw Object.assign(new Error("The Outlook PST file is encrypted, corrupt, incomplete or uses an unsupported format."), { code: "CHAT_PST_PARSE_FAILED" }); }
+  const safe = (value, max = 500) => typeof value === "string" ? value.replace(/\u0000/g, "").replace(/[\r\n]+/g, " ").trim().slice(0, max) : "";
+  const messages = [], attachments = [];
+  let extractedTextCharacters = 0, extractedAttachmentBytes = 0, scannedMessages = 0, skippedItems = 0;
+  const collectAttachment = (item) => {
+    const fileName = safe(item?.longFilename || item?.filename || "pst-attachment", 180).replace(/[\\/]/g, "_");
+    const mimeType = safe(item?.mimeTag, 120) || "application/octet-stream";
+    const sizeBytes = Number(item?.filesize || item?.size || 0);
+    if (!fileName || !Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > 5 * 1024 * 1024 || attachments.length >= MAX_ATTACHMENTS || extractedAttachmentBytes + sizeBytes > MAX_ATTACHMENT_BYTES) return null;
+    const stream = item.fileInputStream;
+    if (!stream || typeof stream.readCompletely !== "function") return null;
+    const bytes = Buffer.alloc(sizeBytes);
+    stream.readCompletely(bytes);
+    if (bytes.length !== sizeBytes) return null;
+    extractedAttachmentBytes += bytes.length;
+    return { fileName, mimeType, bytes };
+  };
+  const walk = (folder, pathParts = [], depth = 0) => {
+    if (!folder || depth > MAX_DEPTH || messages.length >= MAX_MESSAGES) return;
+    const folderName = safe(folder.displayName, 120);
+    const folderPath = [...pathParts, folderName].filter(Boolean).join("/");
+    if (folder.hasSubfolders) {
+      let children = [];
+      try { children = folder.getSubFolders() || []; } catch { children = []; }
+      for (const child of children.slice(0, 100)) {
+        if (messages.length >= MAX_MESSAGES) break;
+        walk(child, [...pathParts, folderName].filter(Boolean), depth + 1);
+      }
+    }
+    const count = Math.max(0, Math.min(Number(folder.contentCount) || 0, 100_000));
+    for (let index = 0; index < count && messages.length < MAX_MESSAGES; index += 1) {
+      let item;
+      try { item = folder.getNextChild(); } catch { skippedItems += 1; continue; }
+      if (!item) break;
+      scannedMessages += 1;
+      if (typeof item.getAttachment !== "function" || typeof item.body !== "string" && typeof item.subject !== "string") { skippedItems += 1; continue; }
+      const subject = safe(item.subject, 500), senderName = safe(item.senderName, 250), senderEmail = safe(item.senderEmailAddress, 320);
+      const header = [
+        "Folder: " + folderPath,
+        senderName || senderEmail ? "From: " + [senderName, senderEmail].filter(Boolean).join(" <") + (senderName && senderEmail ? ">" : "") : "",
+        safe(item.displayTo, 1000) ? "To: " + safe(item.displayTo, 1000) : "",
+        safe(item.displayCC, 1000) ? "CC: " + safe(item.displayCC, 1000) : "",
+        subject ? "Subject: " + subject : "",
+        item.clientSubmitTime instanceof Date && !Number.isNaN(item.clientSubmitTime.getTime()) ? "Date: " + item.clientSubmitTime.toISOString() : "",
+      ].filter(Boolean);
+      let body = safe(item.body, MAX_TEXT);
+      const attachmentCount = Math.max(0, Math.min(Number(item.numberOfAttachments) || 0, 100));
+      const attachmentLines = [];
+      for (let attachmentIndex = 0; attachmentIndex < attachmentCount; attachmentIndex += 1) {
+        try {
+          const attachment = item.getAttachment(attachmentIndex);
+          const fileName = safe(attachment?.longFilename || attachment?.filename || "unnamed attachment", 180).replace(/[\\/]/g, "_");
+          const sizeBytes = Number(attachment?.filesize || attachment?.size || 0);
+          attachmentLines.push("Attachment: " + fileName + " (" + (Number.isFinite(sizeBytes) ? sizeBytes : 0) + " bytes)");
+          if (attachments.length < MAX_ATTACHMENTS) {
+            const extracted = collectAttachment(attachment);
+            if (extracted) attachments.push({ ...extracted, messageIndex: messages.length + 1, folderPath, subject });
+          }
+        } catch { skippedItems += 1; }
+      }
+      const messageText = [...header, ...attachmentLines, "Email body:", body || "[No readable body text.]"].join("\n");
+      const remaining = MAX_TEXT - extractedTextCharacters;
+      if (remaining <= 0) break;
+      const boundedText = messageText.length > remaining ? messageText.slice(0, remaining) : messageText;
+      extractedTextCharacters += boundedText.length;
+      messages.push({ folderPath, subject, sender: senderName || senderEmail, text: boundedText, attachmentCount });
+    }
+  };
+  try { walk(pst.getRootFolder()); }
+  catch { throw Object.assign(new Error("The Outlook PST mailbox could not be traversed safely."), { code: "CHAT_PST_TRAVERSAL_FAILED" }); }
+  if (!messages.length) throw Object.assign(new Error("No readable email messages were found in this PST archive."), { code: "CHAT_PST_EMPTY" });
+  return { text: messages.map((item, index) => "===== EMAIL " + (index + 1) + " =====\n" + item.text).join("\n\n"), messages, attachments, messageCount: messages.length, scannedMessages, skippedItems, extractedAttachmentBytes, extractedTextCharacters, truncated: scannedMessages > messages.length || messages.length >= MAX_MESSAGES || extractedTextCharacters >= MAX_TEXT };
 }
 
 function validateEmailOfficeZipArchive(zipBuffer) {
