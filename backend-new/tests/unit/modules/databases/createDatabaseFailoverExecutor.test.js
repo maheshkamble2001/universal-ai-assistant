@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDatabaseFailoverExecutor, isTransientDatabaseFailure } from "../../../src/modules/databases/application/createDatabaseFailoverExecutor.js";
+import { createDatabaseFailoverExecutor, isTransientDatabaseFailure } from "../../../../src/modules/databases/application/createDatabaseFailoverExecutor.js";
 
 function runtime({ primary = {}, sqlite = {} } = {}) {
   return {
