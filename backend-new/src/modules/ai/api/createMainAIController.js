@@ -52,6 +52,26 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         const selectedProfile = chatDataService && req.body?.profileId
           ? await chatDataService.getProfile(req.auth?.userId, req.body.profileId)
           : null;
+        let conversationMessages = req.body?.conversationMessages ?? [];
+        if (chatDataService && req.body?.conversationId) {
+          const storedConversation = await chatDataService.getConversation(req.auth.userId, req.body.conversationId);
+          const storedProfileId = storedConversation.conversation?.profile_id ?? null;
+          const requestedProfileId = req.body?.profileId ? Number(req.body.profileId) : null;
+          if (storedProfileId !== requestedProfileId) {
+            return res.status(409).json({
+              success: false,
+              code: "CONVERSATION_PROFILE_MISMATCH",
+              message: "This conversation is linked to a different AI Profile. Start a new conversation to change profiles.",
+            });
+          }
+          // Prefer server-owned history over client-supplied context. Only the
+          // latest turns are sent to the model to keep context bounded and trusted.
+          conversationMessages = storedConversation.messages
+            .filter((item) => item?.role === "user" || item?.role === "assistant")
+            .filter((item) => typeof item?.content === "string" && item.content.trim())
+            .slice(-20)
+            .map((item) => ({ role: item.role, content: item.content }));
+        }
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         const data = chatAIUtilityService
           ? (await chatAIUtilityService.execute({
@@ -59,7 +79,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             utilityKey: "intent-understanding",
             actor: req.auth,
             input: message,
-            conversationMessages: req.body?.conversationMessages ?? [],
+            conversationMessages,
             responseLanguage,
             onProgress: canReportProgress ? (update) => progressService.update(progressId, { ...update, ownerUserId: req.auth?.userId }) : undefined,
             profileInstructions: selectedProfile?.system_instructions || "",
@@ -68,7 +88,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           })).result
           : await mainAIService.generate({
           message: req.body?.message,
-          conversationMessages: req.body?.conversationMessages ?? [],
+          conversationMessages,
           responseLanguage: req.body?.responseLanguage ?? "auto",
           maxOutputTokens: req.body?.maxOutputTokens,
           thinkingLevel: req.body?.thinkingLevel,
