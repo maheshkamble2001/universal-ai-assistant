@@ -96,8 +96,8 @@ async function start() {
   const supabaseStatus = databaseRuntime.statuses().find((item) => item.id === "supabase" && item.status === "CONNECTED");
   if (supabaseStatus && redisConnection && config.jwtSecret) {
     try {
-      const neonWorkspaceStatus = databaseRuntime.statuses().find((item) => item.id === "neon" && item.status === "CONNECTED");
-      identityRuntime = createIdentityRuntime({ supabase: databaseRuntime.getSequelize("supabase"), neon: neonWorkspaceStatus ? databaseRuntime.getSequelize("neon") : null, redis: redisConnection.client, jwtSecret: config.jwtSecret });
+      const supabase = databaseRuntime.getSequelize("supabase");
+      identityRuntime = createIdentityRuntime({ supabase, neon: supabase, redis: redisConnection.client, jwtSecret: config.jwtSecret });
       logger.info("identity.runtime.ready", { database: "supabase" });
     } catch (error) {
       logger.error("identity.runtime.disabled", { code: error?.code || "IDENTITY_RUNTIME_FAILED", message: error.message });
