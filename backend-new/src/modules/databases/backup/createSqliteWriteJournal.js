@@ -78,6 +78,7 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
         applied_at = CASE WHEN @status = 'APPLIED' THEN @updatedAt ELSE applied_at END
     WHERE idempotency_key = @idempotencyKey
   `);
+  const updatePayload = sqlite.prepare("UPDATE app_write_journal SET payload_json = ?, updated_at = ? WHERE idempotency_key = ?");
   const listPending = sqlite.prepare(`
     SELECT * FROM app_write_journal WHERE status = 'PENDING'
     ORDER BY id ASC LIMIT ?
@@ -109,6 +110,14 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
         });
       }
       return { ...row, inserted: result.changes === 1 };
+    },
+    updatePayload(idempotencyKey, payload) {
+      const key = required(idempotencyKey, "idempotencyKey");
+      const payloadJson = json(payload);
+      const stored = cipher ? cipher.encrypt(payloadJson, "journal.payload_json") : payloadJson;
+      const result = updatePayload.run(stored, now(), key);
+      if (!result.changes) throw Object.assign(new Error("Journal entry was not found."), { code: "SQLITE_JOURNAL_ENTRY_NOT_FOUND" });
+      return getByKey.get(key);
     },
     markApplied(idempotencyKey) {
       const key = required(idempotencyKey, "idempotencyKey");
