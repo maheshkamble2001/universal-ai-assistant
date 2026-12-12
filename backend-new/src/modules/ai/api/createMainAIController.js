@@ -125,15 +125,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           mode: req.body?.mode ?? "main",
           onProgress: canReportProgress ? (update) => progressService.update(progressId, update) : undefined,
         });
-        if (chatDataService && req.auth?.userId && req.body?.conversationId) {
-          await chatDataService.appendTurn({
-            userId: req.auth.userId,
-            conversationId: req.body.conversationId,
-            profileId: effectiveProfileId,
-            userMessage: message,
-            assistant: data,
-          });
-        }
         if (data?.provider || data?.model) await audit("ai.provider.model.used", "SUCCESS", {
           provider: data.provider ?? null,
           model: data.model ?? null,
@@ -146,6 +137,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           usage: data?.usage ?? null,
           conversationId: req.body?.conversationId ?? null,
         });
+        if (chatDataService && req.auth?.userId && req.body?.conversationId) {
+          await chatDataService.appendTurn({
+            userId: req.auth.userId,
+            conversationId: req.body.conversationId,
+            profileId: effectiveProfileId,
+            userMessage: message,
+            assistant: data,
+          });
+        }
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
