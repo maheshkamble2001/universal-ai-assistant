@@ -82,6 +82,7 @@ async function start() {
     definitions: databaseDefinitions,
     logger,
     sqliteConnection,
+    encryptionKey: config.encryptionKey,
     closeOwnedSqliteConnection: true,
   });
   const databaseResults = await databaseRuntime.initialize();
