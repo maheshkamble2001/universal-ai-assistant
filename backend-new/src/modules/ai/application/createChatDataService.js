@@ -113,15 +113,26 @@ export function createChatDataService({ models, activityService = null } = {}) {
       if (activityService?.record) {
         await activityService.record({
           actorUserId: userId,
-          actorType: "AI",
+          actorType: "USER",
           module: "AI",
-          action: "ai.chat.turn.completed",
+          action: "ai.chat.prompt.submitted",
           entityType: "conversation",
           entityId: current.id,
           outcome: "SUCCESS",
           details: {
-            initiatedByUserId: userId,
             prompt: userMessage,
+            profileId: requestedProfileId,
+          },
+        });
+        await activityService.record({
+          actorUserId: userId,
+          actorType: "AI",
+          module: "AI",
+          action: "ai.chat.response.generated",
+          entityType: "conversation",
+          entityId: current.id,
+          outcome: "SUCCESS",
+          details: {
             response: assistant.reply,
             provider: assistant.provider ?? null,
             model: assistant.model ?? null,
