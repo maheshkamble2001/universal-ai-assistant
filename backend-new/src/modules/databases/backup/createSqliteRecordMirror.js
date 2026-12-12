@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { createSqlitePayloadCipher } from "../../../database/createSqlitePayloadCipher.js";
 function identifier(value, label) {
   const name = String(value ?? "").trim();
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
@@ -33,9 +35,75 @@ function tableMetadata(sqlite, tableName) {
  * The caller must pass the exact owning table and primary-key values.
  * No schema is inferred or created here; schema initialization is separate.
  */
-export function createSqliteRecordMirror({ sqlite } = {}) {
+export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payloadCipher = null } = {}) {
   if (!sqlite || typeof sqlite.prepare !== "function" || typeof sqlite.transaction !== "function") {
     throw new TypeError("A better-sqlite3 connection is required.");
+  }
+
+  const cipher = payloadCipher || (encryptionKey ? createSqlitePayloadCipher({ encryptionKey }) : null);
+
+  function ensureSyncQueue() {
+    sqlite.exec(`
+      CREATE TABLE IF NOT EXISTS app_backup_metadata (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS app_backup_sync_queue (
+        event_id TEXT PRIMARY KEY NOT NULL, device_id TEXT NOT NULL, owner_user_id INTEGER,
+        source_database TEXT NOT NULL, table_name TEXT NOT NULL,
+        operation TEXT NOT NULL CHECK (operation IN ('UPSERT', 'DELETE')),
+        primary_key_json TEXT NOT NULL, row_json TEXT, sync_status TEXT NOT NULL DEFAULT 'PENDING',
+        attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT, created_at TEXT NOT NULL, delivered_at TEXT
+      );
+    `);
+    const columns = sqlite.pragma("table_info(app_backup_sync_queue)");
+    if (!columns.some((column) => column.name === "owner_user_id")) sqlite.exec("ALTER TABLE app_backup_sync_queue ADD COLUMN owner_user_id INTEGER");
+    if (!columns.some((column) => column.name === "next_retry_at")) sqlite.exec("ALTER TABLE app_backup_sync_queue ADD COLUMN next_retry_at TEXT");
+  }
+
+  function deviceIdForUser(ownerUserId) {
+    ensureSyncQueue();
+    const key = ownerUserId ? "device_id:user:" + ownerUserId : "device_id";
+    const existing = sqlite.prepare("SELECT value FROM app_backup_metadata WHERE key = ?").get(key)?.value;
+    if (existing) return existing;
+    const value = randomUUID();
+    sqlite.prepare("INSERT OR IGNORE INTO app_backup_metadata (key, value) VALUES (?, ?)").run(key, value);
+    return sqlite.prepare("SELECT value FROM app_backup_metadata WHERE key = ?").get(key).value;
+  }
+
+  function resolveOwner(tableName, record, explicitOwner) {
+    const explicit = Number(explicitOwner);
+    if (Number.isSafeInteger(explicit) && explicit > 0) return explicit;
+    if (tableName === "users") {
+      const userId = Number(record?.id);
+      return Number.isSafeInteger(userId) && userId > 0 ? userId : null;
+    }
+    for (const field of ["user_id", "owner_user_id", "created_by", "created_by_user_id"]) {
+      const userId = Number(record?.[field]);
+      if (Number.isSafeInteger(userId) && userId > 0) return userId;
+    }
+    if (tableName === "messages" && Number.isSafeInteger(Number(record?.conversation_id))) {
+      const userId = Number(sqlite.prepare("SELECT user_id FROM conversations WHERE id = ?").get(Number(record.conversation_id))?.user_id);
+      return Number.isSafeInteger(userId) && userId > 0 ? userId : null;
+    }
+    return null;
+  }
+
+  function enqueueChange({ sourceDatabase, tableName, operation, primaryKey, record, ownerUserId }) {
+    if (typeof sourceDatabase !== "string" || !sourceDatabase.trim()) throw new TypeError("sourceDatabase is required to queue a SQLite fallback change.");
+    ensureSyncQueue();
+    const owner = resolveOwner(tableName, record || {}, ownerUserId);
+    const now = new Date().toISOString();
+    const rowJson = record == null ? null : JSON.stringify(record, (_key, value) => typeof value === "bigint" ? value.toString() : value);
+    const protectedRow = rowJson == null ? null : (cipher ? cipher.encrypt(rowJson, "queue.row_json") : rowJson);
+    sqlite.prepare(`
+      INSERT OR IGNORE INTO app_backup_sync_queue
+        (event_id, device_id, owner_user_id, source_database, table_name, operation,
+         primary_key_json, row_json, sync_status, attempts, last_error, created_at, delivered_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL)
+    `).run(
+      randomUUID(), deviceIdForUser(owner), owner, sourceDatabase, tableName, operation,
+      JSON.stringify(primaryKey), protectedRow, owner ? "PENDING" : "CONFLICT",
+      owner ? null : "SYNC_OWNER_UNRESOLVED; fallback change is retained locally.",
+      now,
+    );
   }
 
   function upsert({ tableName, record } = {}) {
@@ -81,8 +149,35 @@ export function createSqliteRecordMirror({ sqlite } = {}) {
       .run(...primaryKeys.map((key) => sqliteValue(recordKey[key.name])));
   }
 
+  function upsertAndQueue({ sourceDatabase, ownerUserId, ...input } = {}) {
+    return sqlite.transaction(() => {
+      const result = upsert(input);
+      const { table, columns } = tableMetadata(sqlite, input.tableName);
+      const primary = columns.filter((column) => column.pk > 0).sort((a, b) => a.pk - b.pk);
+      const key = Object.fromEntries(primary.map((column) => [column.name, sqliteValue(input.record[column.name])]));
+      enqueueChange({ sourceDatabase, tableName: input.tableName, operation: "UPSERT", primaryKey: key, record: input.record, ownerUserId });
+      return result;
+    })();
+  }
+
+  function removeAndQueue({ sourceDatabase, ownerUserId, ...input } = {}) {
+    return sqlite.transaction(() => {
+      const { table, columns } = tableMetadata(sqlite, input.tableName);
+      const primary = columns.filter((column) => column.pk > 0).sort((a, b) => a.pk - b.pk);
+      const key = typeof input.recordKey === "object" && input.recordKey !== null
+        ? input.recordKey
+        : primary.length === 1 ? { [primary[0].name]: input.recordKey } : null;
+      const result = remove({ ...input, recordKey: key });
+      const normalizedKey = Object.fromEntries(primary.map((column) => [column.name, sqliteValue(key[column.name])]));
+      enqueueChange({ sourceDatabase, tableName: input.tableName, operation: "DELETE", primaryKey: normalizedKey, record: null, ownerUserId });
+      return result;
+    })();
+  }
+
   return Object.freeze({
     upsert(input) { return sqlite.transaction(() => upsert(input))(); },
     remove(input) { return sqlite.transaction(() => remove(input))(); },
+    upsertAndQueue,
+    removeAndQueue,
   });
 }
