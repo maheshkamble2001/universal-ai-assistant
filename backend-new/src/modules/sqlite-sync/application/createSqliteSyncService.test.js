@@ -30,7 +30,7 @@ function models() {
 
 test("registers a device to the authenticated user and rejects cross-user reuse", async () => {
   const m = models();
-  const service = createSqliteSyncService({ models: m, encryptionKey: Buffer.alloc(32, 7), now: () => new Date("2026-12-12T00:00:00.000Z") });
+  const service = createSqliteSyncService({ models: m, allowedTables: { neon: ["users"] }, encryptionKey: Buffer.alloc(32, 7), now: () => new Date("2026-12-12T00:00:00.000Z") });
   await service.registerDevice({ userId: 7, deviceId: "device-a", deviceName: "Laptop" });
   await assert.rejects(
     () => service.registerDevice({ userId: 8, deviceId: "device-a" }),
@@ -40,7 +40,7 @@ test("registers a device to the authenticated user and rejects cross-user reuse"
 
 test("stores unique event payloads encrypted and acknowledges idempotent retries", async () => {
   const m = models();
-  const service = createSqliteSyncService({ models: m, encryptionKey: "a-secure-test-encryption-key" });
+  const service = createSqliteSyncService({ models: m, allowedTables: { neon: ["users"] }, encryptionKey: "a-secure-test-encryption-key" });
   await service.registerDevice({ userId: 7, deviceId: "device-a" });
   const event = {
     eventId: "event-1", sourceDatabase: "neon", tableName: "users", operation: "UPSERT",
@@ -60,7 +60,7 @@ test("stores unique event payloads encrypted and acknowledges idempotent retries
 
 test("rejects unregistered devices and flags event id reuse with changed payload", async () => {
   const m = models();
-  const service = createSqliteSyncService({ models: m, encryptionKey: "a-secure-test-encryption-key" });
+  const service = createSqliteSyncService({ models: m, allowedTables: { neon: ["users"] }, encryptionKey: "a-secure-test-encryption-key" });
   const event = { eventId: "event-1", sourceDatabase: "neon", tableName: "users", operation: "INSERT", primaryKey: { id: 1 }, record: { name: "A" } };
   await assert.rejects(
     () => service.receiveBatch({ userId: 7, deviceId: "device-a", events: [event] }),
@@ -70,4 +70,29 @@ test("rejects unregistered devices and flags event id reuse with changed payload
   const result = await service.receiveBatch({ userId: 7, deviceId: "device-a", events: [event, { ...event, record: { name: "B" } }] });
   assert.deepEqual(result.acceptedEventIds, ["event-1"]);
   assert.deepEqual(result.conflicts, [{ eventId: "event-1", reason: "IDEMPOTENCY_KEY_PAYLOAD_MISMATCH" }]);
+});
+
+
+test("rejects unregistered source databases and tables without storing their payloads", async () => {
+  const m = models();
+  const service = createSqliteSyncService({
+    models: m,
+    allowedTables: { neon: ["users"] },
+    encryptionKey: Buffer.alloc(32, 9),
+  });
+  await service.registerDevice({ userId: 7, deviceId: "device-a" });
+  const result = await service.receiveBatch({
+    userId: 7,
+    deviceId: "device-a",
+    events: [
+      { eventId: "bad-table", sourceDatabase: "neon", tableName: "admin_secrets", operation: "UPSERT", primaryKey: { id: 1 }, record: { secret: "x" } },
+      { eventId: "bad-source", sourceDatabase: "unknown-db", tableName: "users", operation: "UPSERT", primaryKey: { id: 2 }, record: { name: "x" } },
+    ],
+  });
+  assert.deepEqual(result.acceptedEventIds, []);
+  assert.deepEqual(result.conflicts, [
+    { eventId: "bad-table", reason: "SQLITE_SYNC_VALIDATION_FAILED" },
+    { eventId: "bad-source", reason: "SQLITE_SYNC_VALIDATION_FAILED" },
+  ]);
+  assert.equal(m.events.rows.length, 0);
 });
