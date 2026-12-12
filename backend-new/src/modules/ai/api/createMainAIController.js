@@ -476,7 +476,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         } catch { /* audit must not affect Chat AI response */ }
       };
-      if (totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) > 40 * 1024 * 1024) {
+      if (totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) {
         if (audio) await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName: audio.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE" });
         if (video) await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName: video.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE" });
         return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
