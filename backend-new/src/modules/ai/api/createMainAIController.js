@@ -1448,14 +1448,16 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const rawDeveloperFiles = Array.isArray(req.body?.developerFiles) ? req.body.developerFiles : [];
       const developerFiles = [];
       const DEVELOPER_FILE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cs", ".go", ".rs", ".php", ".rb", ".html", ".css", ".scss", ".vue", ".svelte", ".json", ".xml", ".yaml", ".yml", ".toml", ".ini", ".sql", ".prisma", ".graphql", ".sh", ".bash", ".ps1", ".bat", ".md", ".mdx", ".txt", ".gitignore", ".dockerignore", ".editorconfig", ".npmrc", ".nvmrc", ".properties", ".gradle", ".kt", ".swift", ".dart", ".ipynb"]);
-      if (req.body?.developerFiles !== undefined && (!Array.isArray(rawDeveloperFiles) || rawDeveloperFiles.length < 1 || rawDeveloperFiles.length > 10)) {
+      if (req.body?.developerFiles !== undefined && (!Array.isArray(rawDeveloperFiles) || rawDeveloperFiles.length < 1 || rawDeveloperFiles.length > 50)) {
         await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { code: "CHAT_DEVELOPER_FILE_COUNT_INVALID" });
-        return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_FILE_COUNT_INVALID", message: "Attach between 1 and 10 developer files." });
+        return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_FILE_COUNT_INVALID", message: "Attach between 1 and 50 developer files." });
       }
       let totalDeveloperFileBytes = 0;
       for (const [index, item] of rawDeveloperFiles.entries()) {
         const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:application\/octet-stream;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
         const fileName = String(item?.fileName || `source-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        const rawRelativePath = typeof item?.relativePath === "string" ? item.relativePath.replace(/\\/g, "/") : fileName;
+        const safeRelativePath = rawRelativePath.split("/").filter(Boolean).every((part) => part !== "." && part !== ".." && /^[a-zA-Z0-9._@+ -]{1,100}$/.test(part)) && !rawRelativePath.startsWith("/") && !/^[a-zA-Z]:/.test(rawRelativePath) ? rawRelativePath.slice(0, 240) : fileName;
         const lowerName = fileName.toLowerCase();
         const extension = lowerName.startsWith(".") && !lowerName.slice(1).includes(".") ? lowerName : lowerName.includes(".") ? lowerName.slice(lowerName.lastIndexOf(".")) : "";
         const isSecret = /^\.env(?!\.example$|\.sample$|\.template$)/i.test(fileName) || /(^|[-_.])(secret|credential|password|private[-_.]?key)([-_.]|$)/i.test(fileName) || /\.(pem|key|p12|pfx|keystore|jks)$/i.test(fileName);
@@ -1465,9 +1467,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
         const encoded = match[1], bytes = Buffer.from(encoded, "base64");
         totalDeveloperFileBytes += bytes.length;
-        if (!bytes.length || bytes.toString("base64") !== encoded || bytes.length > 2 * 1024 * 1024 || totalDeveloperFileBytes > 10 * 1024 * 1024) {
+        if (!bytes.length || bytes.toString("base64") !== encoded || bytes.length > 2 * 1024 * 1024 || totalDeveloperFileBytes > 20 * 1024 * 1024) {
           await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_DEVELOPER_FILE_TOO_LARGE" });
-          return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_FILE_TOO_LARGE", message: "Each developer file must be 2 MB or smaller and all developer files together must be 10 MB or smaller." });
+          return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_FILE_TOO_LARGE", message: "Each developer file must be 2 MB or smaller and all developer files together must be 20 MB or smaller." });
         }
         await recordDeveloperFileEvent("ai.chat.developer_file.received", "SUCCESS", { inputType: "developer_file", fileName, sizeBytes: bytes.length });
         await recordDeveloperFileEvent("ai.chat.developer_file.validated", "SUCCESS", { inputType: "developer_file", fileName, sizeBytes: bytes.length });
@@ -1478,7 +1480,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           const text = sourceText.slice(0, 80_000);
           if (totalExtractedChars + text.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted source text exceeds the 100,000 character limit."), { code: "CHAT_DEVELOPER_FILE_TEXT_TOO_LARGE", statusCode: 413 });
           totalExtractedChars += text.length;
-          developerFiles.push({ fileName, mimeType: "application/octet-stream", text, sizeBytes: bytes.length, inputType: "developer_file" });
+          developerFiles.push({ fileName: safeRelativePath, mimeType: "application/octet-stream", text, sizeBytes: bytes.length, inputType: "developer_file" });
           await recordDeveloperFileEvent("ai.chat.developer_file.extracted", "SUCCESS", { fileName, extractedCharacters: text.length });
         } catch (error) {
           await recordDeveloperFileEvent("ai.chat.developer_file.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_DEVELOPER_FILE_EXTRACTION_FAILED" });
