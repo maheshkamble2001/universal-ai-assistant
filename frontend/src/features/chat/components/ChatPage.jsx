@@ -343,7 +343,9 @@ export default function ChatPage() {
             : "Unable to access the camera. Check browser permissions and try again.";
       // If live camera access is blocked or unavailable, offer the browser's native camera picker.
       if (["NotAllowedError", "NotFoundError", "NotReadableError", "SecurityError"].includes(cameraAccessError?.name)) {
+        setCameraOpen(false);
         cameraInputRef.current?.click();
+        return;
       }
       setCameraError(reason);
       setCameraOpen(true);
