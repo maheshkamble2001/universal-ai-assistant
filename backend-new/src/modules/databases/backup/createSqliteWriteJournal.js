@@ -1,3 +1,4 @@
+import { createSqlitePayloadCipher } from "../../../database/createSqlitePayloadCipher.js";
 const STATUSES = Object.freeze(["PENDING", "APPLIED", "CONFLICT", "DEAD"]);
 
 function required(value, label) {
@@ -17,7 +18,7 @@ function json(value) {
  * writes and tracks acknowledgement/replay state. It deliberately does not
  * guess model-specific SQL for replay; callers provide the owning adapter.
  */
-export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOString() } = {}) {
+export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOString(), encryptionKey = null, payloadCipher = null } = {}) {
   if (!sqlite || typeof sqlite.prepare !== "function" || typeof sqlite.exec !== "function") {
     throw new TypeError("A better-sqlite3 connection is required.");
   }
@@ -44,6 +45,22 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
     CREATE INDEX IF NOT EXISTS idx_app_write_journal_target
       ON app_write_journal(primary_database, table_name, record_key);
   `);
+
+  const cipher = payloadCipher || (encryptionKey ? createSqlitePayloadCipher({ encryptionKey }) : null);
+  if (cipher) {
+    const legacyRows = sqlite.prepare("SELECT id, payload_json FROM app_write_journal").all();
+    const migrate = sqlite.prepare("UPDATE app_write_journal SET payload_json = ? WHERE id = ?");
+    sqlite.transaction(() => {
+      for (const row of legacyRows) if (!cipher.isEncrypted(row.payload_json)) {
+        migrate.run(cipher.encrypt(row.payload_json, "journal.payload_json"), row.id);
+      }
+    })();
+  }
+
+  function decodePayload(value) {
+    const raw = cipher ? cipher.decrypt(value, "journal.payload_json") : value;
+    return JSON.parse(raw);
+  }
 
   const insert = sqlite.prepare(`
     INSERT INTO app_write_journal
@@ -76,15 +93,16 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
         throw new TypeError("operation must be INSERT, UPDATE, or DELETE.");
       }
       const createdAt = now();
+      const payloadJson = json(input.payload);
       const values = {
         idempotencyKey, primaryDatabase, tableName, operation,
         recordKey: input.recordKey == null ? null : String(input.recordKey),
-        payloadJson: json(input.payload), createdAt, updatedAt: createdAt,
+        payloadJson: cipher ? cipher.encrypt(payloadJson, "journal.payload_json") : payloadJson, createdAt, updatedAt: createdAt,
       };
       const result = insert.run(values);
       const row = getByKey.get(idempotencyKey);
       if (row.primary_database !== primaryDatabase || row.table_name !== tableName ||
-          row.operation !== operation || row.payload_json !== values.payloadJson) {
+          row.operation !== operation || decodePayload(row.payload_json) && JSON.stringify(decodePayload(row.payload_json)) !== JSON.stringify(input.payload ?? null)) {
         throw Object.assign(new Error("Idempotency key was already used for a different database operation."), {
           code: "SQLITE_JOURNAL_IDEMPOTENCY_CONFLICT",
         });
@@ -112,11 +130,11 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
     },
     listPending({ limit = 100 } = {}) {
       const safeLimit = Math.max(1, Math.min(1000, Number.isInteger(limit) ? limit : 100));
-      return listPending.all(safeLimit).map((row) => ({ ...row, payload: JSON.parse(row.payload_json) }));
+      return listPending.all(safeLimit).map((row) => ({ ...row, payload: decodePayload(row.payload_json) }));
     },
     get(idempotencyKey) {
       const row = getByKey.get(required(idempotencyKey, "idempotencyKey"));
-      return row ? { ...row, payload: JSON.parse(row.payload_json) } : null;
+      return row ? { ...row, payload: decodePayload(row.payload_json) } : null;
     },
     getPendingCount() {
       return sqlite.prepare("SELECT COUNT(*) AS count FROM app_write_journal WHERE status = 'PENDING'").get().count;
