@@ -214,6 +214,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           model: selectedProfile.model || null,
         });
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
+        for (const document of documents) await audit("ai.chat.document.analysis_started", "STARTED", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
         }
