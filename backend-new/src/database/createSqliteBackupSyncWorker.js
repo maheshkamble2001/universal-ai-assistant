@@ -1,3 +1,4 @@
+import { createSqlitePayloadCipher } from "./createSqlitePayloadCipher.js";
 import { setTimeout as delay } from "node:timers/promises";
 
 function parseJson(value, field) {
@@ -15,6 +16,8 @@ export function createSqliteBackupSyncWorker({
   now = () => new Date(),
   isUserAuthenticated = () => true,
   logger = console,
+  encryptionKey = null,
+  payloadCipher = null,
 } = {}) {
   if (!sqliteConnection?.prepare || !sqliteConnection?.pragma) {
     throw new TypeError("A writable SQLite connection is required.");
@@ -31,6 +34,7 @@ export function createSqliteBackupSyncWorker({
     sqliteConnection.exec("ALTER TABLE app_backup_sync_queue ADD COLUMN next_retry_at TEXT");
   }
 
+  const cipher = payloadCipher || (encryptionKey ? createSqlitePayloadCipher({ encryptionKey }) : null);
   const selectPending = sqliteConnection.prepare(`
     SELECT event_id, device_id, owner_user_id, source_database, table_name, operation,
            primary_key_json, row_json, attempts, created_at
@@ -68,7 +72,7 @@ export function createSqliteBackupSyncWorker({
       tableName: row.table_name,
       operation: row.operation,
       primaryKey: parseJson(row.primary_key_json, "primary_key"),
-      record: row.row_json === null ? null : parseJson(row.row_json, "row"),
+      record: row.row_json === null ? null : parseJson(cipher ? cipher.decrypt(row.row_json, "queue.row_json") : row.row_json, "row"),
       createdAt: row.created_at,
     };
   }
