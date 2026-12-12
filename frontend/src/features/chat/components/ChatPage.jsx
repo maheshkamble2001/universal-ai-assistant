@@ -776,7 +776,7 @@ export default function ChatPage() {
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
           >
-            <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose an image" />
+            <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
             <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Attach up to 20 images" aria-label="Attach up to 20 images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
             <textarea
               ref={inputRef}
@@ -820,6 +820,7 @@ export default function ChatPage() {
             </button>
           </form>
 
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Up to 20 images · 5 MB per image · 40 MB total.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
