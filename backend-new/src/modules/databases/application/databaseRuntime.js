@@ -2,7 +2,7 @@ import {DatabaseConnectionManager} from "./connectionManager.js";
 import {registerDefaultDatabaseAdapters} from "../infrastructure/adapters/adapterRegistry.js";
 
 /**
- * Application-level lifecycle for independently configured SQL databases.
+ * Application-level lifecycle for the single Supabase application database.
  * Credentials remain inside adapter closures and are never returned by status APIs.
  */
 export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null}={}) {
@@ -31,7 +31,7 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
     getAdapter(id){return manager.getConnection(resolveApplicationDatabase(id));},
     getConnection(id){return manager.getConnection(resolveApplicationDatabase(id));},
     getSequelize(id){return manager.getSequelize(resolveApplicationDatabase(id));},
-    async check(id){return manager.testConnection(id);},
+    async check(id){return manager.testConnection(resolveApplicationDatabase(id));},
     async close(){return manager.closeAll();}
   });
 }
