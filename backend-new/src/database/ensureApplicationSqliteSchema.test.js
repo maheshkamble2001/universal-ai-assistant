@@ -32,6 +32,12 @@ test("creates all registered application tables additively and is repeatable", a
     assert.ok(tables.has("ai_models"));
     assert.ok(tables.has("classification_type_values"));
     assert.ok(tables.has("classification_management_registry"));
+    assert.ok(tables.has("task_collections"));
+    assert.ok(tables.has("tasks"));
+    assert.ok(tables.has("task_contexts"));
+    assert.ok(tables.has("ai_provider_reporting_credentials"));
+    assert.ok(tables.has("provider_registry"));
+    assert.ok(tables.has("admin_notifications"));
     assert.equal(second.addedColumns.length, 0);
     assert.equal(second.tableCount, first.tableCount);
   } finally {
