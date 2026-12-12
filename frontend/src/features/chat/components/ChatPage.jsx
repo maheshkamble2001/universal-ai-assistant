@@ -369,7 +369,7 @@ export default function ChatPage() {
     event.target.value = "";
   }
   function addHtmlDocumentFiles(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\\.(html?|xhtml)$/i.test(file.name || ""));
+    const files = Array.from(fileList || []).filter((file) => file && /\.(html?|xhtml)$/i.test(file.name || ""));
     if (!files.length) return;
     if (selectedHtmlDocuments.length + files.length > 5) { setError("A maximum of 5 HTML web documents can be attached to one message."); return; }
     if (files.some((file) => file.type && !["text/html", "application/xhtml+xml"].includes(file.type))) { setError("Choose HTML, HTM or XHTML web documents."); return; }
@@ -379,7 +379,7 @@ export default function ChatPage() {
     if (otherBytes + currentBytes + incomingBytes > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
-      const mimeType = /\\.xhtml$/i.test(file.name) ? "application/xhtml+xml" : "text/html";
+      const mimeType = /\.xhtml$/i.test(file.name) ? "application/xhtml+xml" : "text/html";
       reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`), fileName: file.name, mimeType, sizeBytes: file.size }) : reject(new Error("Unable to read HTML document."));
       reader.onerror = () => reject(new Error("Unable to read HTML document."));
       reader.readAsDataURL(file);
@@ -1293,7 +1293,7 @@ export default function ChatPage() {
                   <button type="button" onClick={() => setSelectedDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} className="px-2 text-gray-400" aria-label={`Remove document ${index + 1}`}>×</button>
                 </div>
               ))}
-              <span className="text-xs text-gray-500">{selectedDocuments.length}/5 · {(selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
+              <span className="text-xs text-gray-500">{selectedDocuments.length}/5 · {(selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
             </div>
           )}
           {selectedImages.length > 0 && (
