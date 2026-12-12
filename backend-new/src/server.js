@@ -23,6 +23,7 @@ import { createCacheService } from "./core/cache/createCacheService.js";
 import { createQueueWorkerManager } from "./core/queues/createQueueWorkerManager.js";
 import { initializeApplicationSqliteSchema, registerSqliteBackupModels } from "./database/ensureApplicationSqliteSchema.js";
 import { createSqliteBackupSyncRuntime } from "./database/createSqliteBackupSyncRuntime.js";
+import { installSqliteModelMirror } from "./database/sqliteModelMirror.js";
 
 async function start() {
   const config = loadConfig();
@@ -125,6 +126,26 @@ async function start() {
   }
 
   const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager, sqliteConnection });
+  if (sqliteConnection && config.encryptionKey) {
+    try {
+      const sequelizeConnections = ["neon", "prisma", "supabase"]
+        .map((id) => ({ id, sequelize: databaseRuntime.getSequelize(id) }))
+        .filter((entry) => entry.sequelize);
+      const mirrorStatus = installSqliteModelMirror({
+        sqliteConnection, sequelizeConnections, encryptionKey: config.encryptionKey, logger,
+      });
+      logger.info("database.sqlite.model_mirror.ready", {
+        hookedDatabases: mirrorStatus.hookedDatabases, hookedModels: mirrorStatus.hookedModels,
+        payloadEncryption: "AES-256-GCM",
+      });
+    } catch (error) {
+      logger.warn("database.sqlite.model_mirror.disabled", {
+        code: error?.code || "SQLITE_MODEL_MIRROR_INIT_FAILED", message: error.message,
+      });
+    }
+  } else if (sqliteConnection) {
+    logger.warn("database.sqlite.model_mirror.disabled", { reason: "ENCRYPTION_KEY_REQUIRED_FOR_LOCAL_PAYLOAD_ENCRYPTION" });
+  }
   if (config.sqliteSyncApiUrl) {
     if (sqliteConnection && identityRuntime?.syncAccessTokens && config.encryptionEnabled && config.encryptionKey) {
       try {
@@ -133,6 +154,7 @@ async function start() {
           apiBaseUrl: config.sqliteSyncApiUrl,
           tokenRegistry: identityRuntime.syncAccessTokens,
           encryptionContext: config.encryptionContext,
+          encryptionKey: config.encryptionKey,
           modelsBySource: sqliteBackupModels ? {
             ...sqliteBackupModels,
             supabase: {
