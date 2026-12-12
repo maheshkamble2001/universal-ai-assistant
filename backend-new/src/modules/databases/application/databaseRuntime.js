@@ -152,7 +152,15 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         payload: journalPayload,
       });
       try {
-        const result = await failoverExecutor.execute(options);
+        const result = await failoverExecutor.execute({
+          ...options,
+          executeSqliteFallback: async (...args) => {
+            if (!encryptionKey) throw Object.assign(new Error("Encrypted SQLite fallback requires ENCRYPTION_KEY."), {
+              code: "SQLITE_BACKUP_ENCRYPTION_REQUIRED",
+            });
+            return options.executeSqliteFallback(...args);
+          },
+        });
         const mirror = typeof options.mirror === "function"
           ? options.mirror(result.data, result.mode)
           : options.mirror;
