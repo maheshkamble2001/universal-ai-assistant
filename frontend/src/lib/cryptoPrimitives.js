@@ -1,4 +1,4 @@
-const MAX_ENCRYPTED_JSON_BYTES = 1024 * 1024;
+const MAX_ENCRYPTED_JSON_BYTES = 8 * 1024 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
