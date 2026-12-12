@@ -66,7 +66,7 @@ function readPresentationSlideImageReferences(xml) {
       const id = attr("Id"), target = attr("Target"), mode = attr("TargetMode");
       if (id) relationships.set(id, { target, external: String(mode).toLowerCase() === "external" });
     }
-    if (tag.local === "cNvPr") altTexts.push(String(attr("descr") || attr("title") || "").replace(/[\\r\\n]+/g, " ").slice(0, 300));
+    if (tag.local === "cNvPr") altTexts.push(String(attr("descr") || attr("title") || "").replace(/[\r\n]+/g, " ").slice(0, 300));
     if (tag.local === "blip") {
       const embed = attrs.find((item) => item.local === "embed")?.value;
       if (embed) imageRefs.push({ relationshipId: embed, altText: altTexts[altTexts.length - 1] || "" });
@@ -78,7 +78,7 @@ function readPresentationSlideImageReferences(xml) {
   return { relationships, imageRefs };
 }
 function resolvePresentationMediaTarget(target) {
-  if (typeof target !== "string" || !target || target.startsWith("/") || target.includes("\\\\") || /^[a-z]+:/i.test(target) || target.includes("?") || target.includes("#")) return null;
+  if (typeof target !== "string" || !target || target.startsWith("/") || target.includes("\\") || /^[a-z]+:/i.test(target) || target.includes("?") || target.includes("#")) return null;
   const parts = ["ppt", "slides"];
   for (const segment of target.split("/")) {
     if (!segment || segment === ".") continue;
@@ -86,7 +86,7 @@ function resolvePresentationMediaTarget(target) {
     else parts.push(segment);
   }
   const resolved = parts.join("/");
-  return /^ppt\\/media\\/[^/]+$/i.test(resolved) ? resolved : null;
+  return /^ppt\/media\/[^/]+$/i.test(resolved) ? resolved : null;
 }
 function extractPresentationPptx(zipBuffer) {
   const maxEntries = 500, maxEntryBytes = 5 * 1024 * 1024, maxExpandedBytes = 40 * 1024 * 1024, maxImages = 10, maxImageBytes = 15 * 1024 * 1024;
@@ -117,7 +117,7 @@ function extractPresentationPptx(zipBuffer) {
     expandedBytes += bytes.length;
     if (mediaMatch) { mediaEntries.set(rawName, bytes); continue; }
     const xml = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) throw Object.assign(new Error("PPTX XML external declarations are not allowed."), { code: "CHAT_PRESENTATION_XML_UNSAFE" });
+    if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) throw Object.assign(new Error("PPTX XML external declarations are not allowed."), { code: "CHAT_PRESENTATION_XML_UNSAFE" });
     if (relsMatch) slideRelationshipFiles.set(Number(relsMatch[1]), xml);
     else (slideMatch ? slides : notes).push({ number: Number((slideMatch || notesMatch)[1]), xml });
   }
@@ -146,8 +146,8 @@ function extractPresentationPptx(zipBuffer) {
     }
   }
   const sections = []; let extractedCharacters = 0;
-  for (const slide of slides) { const values = readPresentationXmlText(slide.xml), section = `\\n\\n===== SLIDE ${slide.number} =====\\n${values.join(" | ")}`; extractedCharacters += section.length; sections.push(section); }
-  for (const note of notes) { const values = readPresentationXmlText(note.xml).filter((value)=>!/^\d+$/.test(value)); if (values.length) { const section = `\\n\\n===== SPEAKER NOTES ${note.number} =====\\n${values.join(" | ")}`; extractedCharacters += section.length; sections.push(section); } }
+  for (const slide of slides) { const values = readPresentationXmlText(slide.xml), section = `\n\n===== SLIDE ${slide.number} =====\n${values.join(" | ")}`; extractedCharacters += section.length; sections.push(section); }
+  for (const note of notes) { const values = readPresentationXmlText(note.xml).filter((value)=>!/^\d+$/.test(value)); if (values.length) { const section = `\n\n===== SPEAKER NOTES ${note.number} =====\n${values.join(" | ")}`; extractedCharacters += section.length; sections.push(section); } }
   if (!extractedCharacters && images.length === 0) throw Object.assign(new Error("No readable slide text, speaker notes or supported images were found in this presentation."), { code: "CHAT_PRESENTATION_NO_TEXT" });
   if (extractedCharacters > 100_000) throw Object.assign(new Error("Presentation text exceeds the 100,000 character limit."), { code: "CHAT_PRESENTATION_TEXT_TOO_LARGE", statusCode: 413 });
   return { text: sections.join("").slice(0,100_000), slideCount: slides.length, notesCount: notes.length, mediaCount, images, extractedImageBytes, skippedImageCount, expandedBytes, extractedCharacters };
@@ -744,9 +744,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             await recordPresentationEvent("ai.chat.presentation.image_extracted", "SUCCESS", { fileName: presentation.fileName, imageIndex: imageIndex + 1, slideNumber: embeddedImage.slideNumber, altText: embeddedImage.altText || null, imageFileName: embeddedImage.fileName, mimeType: embeddedImage.mimeType, sizeBytes: embeddedImage.sizeBytes });
           }
           extracted.skippedImageCount += omittedPresentationImages;
-          const presentationImageManifest = images.filter((item) => item.source === "presentation").map((item, index) => `Slide ${item.slideNumber}: embedded image ${index + 1}${item.altText ? ` (description: ${item.altText})` : ""}.`).join("\\n");
+          const presentationImageManifest = images.filter((item) => item.source === "presentation").map((item, index) => `Slide ${item.slideNumber}: embedded image ${index + 1}${item.altText ? ` (description: ${item.altText})` : ""}.`).join("\n");
           if (presentationImageManifest) {
-            const manifestSection = `\\n\\n===== SLIDE IMAGE REFERENCES =====\\n${presentationImageManifest}`;
+            const manifestSection = `\n\n===== SLIDE IMAGE REFERENCES =====\n${presentationImageManifest}`;
             if (presentation.text.length + manifestSection.length > 100_000) throw Object.assign(new Error("Presentation text and image references exceed the 100,000 character limit."), { code: "CHAT_PRESENTATION_TEXT_TOO_LARGE", statusCode: 413 });
             presentation.text += manifestSection;
           }
