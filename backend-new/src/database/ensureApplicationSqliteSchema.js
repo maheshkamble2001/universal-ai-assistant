@@ -5,6 +5,7 @@ import { registerProviderRegistryModels } from "../modules/provider-registry/inf
 import { registerTaskCollectionModels } from "../modules/task-collections/infrastructure/registerTaskCollectionModels.js";
 import { registerNotificationModels } from "../modules/notifications/infrastructure/registerNotificationModels.js";
 import { registerSqliteSyncModels } from "../modules/sqlite-sync/infrastructure/registerSqliteSyncModels.js";
+import { registerWorkspaceModels } from "../modules/workspaces/infrastructure/registerWorkspaceModels.js";
 
 const quote = (value) => `"${String(value).replaceAll('"', '""')}"`;
 
@@ -107,13 +108,14 @@ export function registerSqliteBackupModels() {
   const supabase = new Sequelize("postgres://schema:only@127.0.0.1/schema", options);
   try {
     const application = registerApplicationModels({ neon, prisma, supabase });
+    const workspace = registerWorkspaceModels(neon, { User: application.neon.User });
     const managedAI = registerAIModelManagementModels(prisma);
     const providerRegistry = registerProviderRegistryModels(prisma);
     const taskCollections = registerTaskCollectionModels(supabase);
     const notifications = registerNotificationModels(supabase);
     const sqliteSync = registerSqliteSyncModels(supabase);
     return {
-      neon: application.neon,
+      neon: { ...application.neon, ...workspace },
       prisma: { ...application.prisma, ...managedAI, ...providerRegistry },
       supabase: { ...application.supabase, taskCollections, notifications, sqliteSync },
     };
