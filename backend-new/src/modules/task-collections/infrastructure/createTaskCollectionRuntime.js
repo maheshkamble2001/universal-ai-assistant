@@ -22,11 +22,11 @@ import { createAITaskActionPlanner } from "../application/createAITaskActionPlan
 import { createAITaskStructurePlanner } from "../application/createAITaskStructurePlanner.js";
 import { createSequelizeTaskContextRepository } from "./sequelizeTaskContextRepository.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, mainAIService = null, progressService = null, logger = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, mainAIService = null, progressService = null, activityService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const repository = createSequelizeTaskCollectionRepository(models);
-  const service = createTaskCollectionService({ repository });
+  const service = createTaskCollectionService({ repository, activityService });
   const taxonomyRepository = createSequelizeTaskTaxonomyRepository(models);
   const taxonomyService = createTaskTaxonomyService({ repository: taxonomyRepository });
   const taskRepository = createSequelizeTaskRepository(models);
@@ -91,11 +91,13 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
         onProgress: reportable ? (update) => progressService.update(progressId, update) : undefined,
       });
       if (reportable) await progressService.complete(progressId);
+      if (activityService?.record) await activityService.record({ actorUserId: req.auth?.userId, actorType: "AI", module: "HUMAN_ACTIVITY", action: "task.ai_action.executed", entityType: "task_action", outcome: "SUCCESS", requestId: req.requestId || null, details: { collectionId: req.body?.collectionId ?? null } });
       return res.status(200).json({ success: true, data: result });
     } catch (error) {
       if (reportable) { try { await progressService.fail(progressId, error?.message); } catch { /* ignore telemetry failures */ } }
       const status = Number(error?.statusCode);
       const safeStatus = status >= 400 && status <= 599 ? status : 502;
+      if (activityService?.record) await activityService.record({ actorUserId: req.auth?.userId, actorType: "AI", module: "HUMAN_ACTIVITY", action: "task.ai_action.failed", entityType: "task_action", outcome: "FAILURE", requestId: req.requestId || null, details: { code: error?.code || "AI_TASK_ACTION_FAILED", collectionId: req.body?.collectionId ?? null } });
       logger?.warn?.("task.ai_action.failed", { code: error?.code || "AI_TASK_ACTION_FAILED", userId: req.auth?.userId });
       return res.status(safeStatus).json({ success: false, code: error?.code || "AI_TASK_ACTION_FAILED", message: error?.message || "Main AI could not complete the task action." });
     }
@@ -115,6 +117,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
         onProgress: reportable ? (update) => progressService.update(progressId, update) : undefined,
       });
       if (reportable) await progressService.complete(progressId);
+      if (activityService?.record) await activityService.record({ actorUserId: req.auth?.userId, actorType: "AI", module: "HUMAN_ACTIVITY", action: "task.collection.structure_generated", entityType: "task_collection_generation", outcome: "SUCCESS", requestId: req.requestId || null, details: { generatedCount: result?.generatedCount ?? null, savedCount: result?.savedCount ?? null } });
       return res.status(200).json({ success: true, data: result });
     } catch (error) {
       const progressId = String(req.body?.progressId || "");
