@@ -153,9 +153,11 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
       });
       try {
         const result = await failoverExecutor.execute(options);
+        const mirror = typeof options.mirror === "function"
+          ? options.mirror(result.data, result.mode)
+          : options.mirror;
         if (result.mode !== "primary") {
           backupJournal.markFailed(options.idempotencyKey, { errorCode: result.fallbackReason || "PRIMARY_UNAVAILABLE" });
-          const mirror = options.mirror;
           if (!mirror || typeof mirror !== "object") {
             return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "MISSING" };
           }
