@@ -7,7 +7,7 @@ function normalizeBaseUrl(value) {
   if (url.protocol !== "https:" && !localHttp) {
     throw new TypeError("SQLite sync transport requires HTTPS (HTTP is allowed only for localhost development).");
   }
-  return url.toString().replace(/\\/$/, "");
+  return url.toString().replace(/\/$/, "");
 }
 
 async function readResponse(response) {
