@@ -805,7 +805,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
       }
       const recordEmailEvent = async (action, outcome, details = {}) => {
-        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.email.received", "ai.chat.email.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* email audit must never interrupt Chat AI */ }
       };
       const rawEmail = req.body?.email;
@@ -834,7 +834,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
       }
       const recordOutlookMsgEvent = async (action, outcome, details = {}) => {
-        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.outlook_msg.received", "ai.chat.outlook_msg.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* Outlook MSG audit must never interrupt Chat AI */ }
       };
       const rawOutlookMsg = req.body?.outlookMsg;
@@ -1400,7 +1400,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           conversationId: req.body?.conversationId ?? null,
         });
         for (const [index, imageItem] of images.entries()) {
-          await audit("ai.chat.image.received", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
+          await audit("ai.chat.image.received", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes, source: imageItem.source || "user", emailSourceType: imageItem.emailSourceType || null });
           await audit("ai.chat.image.validated", "SUCCESS", { inputType: "image", imageIndex: index + 1, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes, maxSizeBytes: MAX_IMAGE_BYTES });
         }
         let effectiveProfileId = req.body?.profileId ?? null;
@@ -1506,7 +1506,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_completed", "SUCCESS", { inputType: "developer_project_zip", fileName: project.fileName, includedFiles: project.includedFiles, skippedEntries: project.skippedEntries, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_completed", "SUCCESS", { inputType: "developer_file", fileName: file.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const [index, imageItem] of images.entries()) {
-          await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+          await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, source: imageItem.source || "user", emailSourceType: imageItem.emailSourceType || null, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         }
         if (audio) await recordAudioEvent("ai.chat.audio.analysis_completed", "SUCCESS", { fileName: audio.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         if (video) await recordVideoEvent("ai.chat.video.claude_analysis_completed", "SUCCESS", { fileName: video.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
