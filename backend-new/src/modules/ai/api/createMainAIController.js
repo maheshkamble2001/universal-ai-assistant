@@ -420,6 +420,51 @@ function extractEmlMessage(fileBuffer) {
   return { text, subject: decodeHeaderWords(headers.subject || "").slice(0, 500), attachmentCount: attachments.length, attachments, partCount, expandedBytes, extractedCharacters: text.length };
 }
 
+function extractMboxArchive(fileBuffer) {
+  const MAX_MESSAGES = 50, MAX_ATTACHMENTS = 10, MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024, MAX_TEXT = 100_000, MAX_EXPANDED_BYTES = 20 * 1024 * 1024;
+  if (!Buffer.isBuffer(fileBuffer) || !fileBuffer.length || fileBuffer.length > 15 * 1024 * 1024) throw Object.assign(new Error("MBOX archive is empty or exceeds the 15 MB limit."), { code: "CHAT_MBOX_SIZE_INVALID", statusCode: 413 });
+  const raw = fileBuffer.toString("latin1"), separator = /^From [^\r\n]*\r?$/gm, boundaries = [];
+  let match;
+  while ((match = separator.exec(raw)) !== null) {
+    boundaries.push({ index: match.index, end: separator.lastIndex });
+    if (boundaries.length > 5000) throw Object.assign(new Error("MBOX archive contains more than 5,000 message separators."), { code: "CHAT_MBOX_MESSAGES_TOO_MANY", statusCode: 413 });
+  }
+  if (!boundaries.length || boundaries[0].index !== 0) throw Object.assign(new Error("The file is not a supported Unix MBOX mailbox archive."), { code: "CHAT_MBOX_FORMAT_INVALID" });
+  const messages = [], attachments = [];
+  let extractedCharacters = 0, expandedBytes = 0, attachmentBytes = 0, skippedMessages = 0;
+  const availableMessageCount = boundaries.length;
+  for (let index = 0; index < Math.min(boundaries.length, MAX_MESSAGES); index += 1) {
+    const start = boundaries[index].end;
+    const end = index + 1 < boundaries.length ? boundaries[index + 1].index : raw.length;
+    const source = raw.slice(start, end).replace(/^\r?\n/, "").replace(/(?:\r?\n)+$/, "");
+    if (!source.trim()) { skippedMessages += 1; continue; }
+    try {
+      const parsed = extractEmlMessage(Buffer.from(source, "latin1"));
+      expandedBytes += parsed.expandedBytes;
+      if (expandedBytes > MAX_EXPANDED_BYTES) throw Object.assign(new Error("MBOX decoded content exceeds the 20 MB expanded limit."), { code: "CHAT_MBOX_EXPANSION_LIMIT", statusCode: 413 });
+      const remaining = MAX_TEXT - extractedCharacters;
+      if (remaining <= 0) break;
+      const boundedText = parsed.text.slice(0, remaining);
+      messages.push(boundedText);
+      extractedCharacters += boundedText.length;
+      for (const attachment of parsed.attachments) {
+        if (attachments.length >= MAX_ATTACHMENTS || attachment.bytes.length > 5 * 1024 * 1024 || attachmentBytes + attachment.bytes.length > MAX_ATTACHMENT_BYTES) continue;
+        attachments.push(attachment);
+        attachmentBytes += attachment.bytes.length;
+      }
+      if (boundedText.length < parsed.text.length) break;
+    } catch (error) {
+      if (Number(error?.statusCode) === 413) throw error;
+      skippedMessages += 1;
+    }
+  }
+  if (!messages.length) throw Object.assign(new Error("No readable email messages were found in this MBOX archive."), { code: "CHAT_MBOX_EMPTY" });
+  const truncated = availableMessageCount > messages.length || extractedCharacters >= MAX_TEXT;
+  const truncationNote = truncated ? "\n\n[MBOX extraction was bounded: up to 50 readable emails and 10 supported attachments. The full mailbox may contain additional content.]" : "";
+  const text = messages.map((item, index) => "===== MBOX EMAIL " + (index + 1) + " =====\n" + item).join("\n\n").slice(0, Math.max(0, MAX_TEXT - truncationNote.length)) + truncationNote;
+  return { text, messages: messages.length, availableMessageCount, attachments, attachmentCount: attachments.length, extractedAttachmentBytes: attachmentBytes, extractedCharacters: text.length, skippedMessages, expandedBytes, truncated };
+}
+
 function extractOutlookMsg(fileBuffer) {
   const MAX_ATTACHMENTS = 100, MAX_ATTACHMENT_METADATA_BYTES = 20 * 1024 * 1024;
   if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length < 512 || !fileBuffer.subarray(0, 8).equals(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]))) {
