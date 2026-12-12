@@ -297,7 +297,7 @@ function extractMhtmlArchive(fileBuffer) {
   let html;
   try { html = new TextDecoder(selected.charset, { fatal: true }).decode(selected.bytes); }
   catch { throw Object.assign(new Error("MHTML HTML page uses an unsupported or invalid character encoding."), { code: "CHAT_MHTML_ENCODING_INVALID" }); }
-  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(html)) throw Object.assign(new Error("MHTML HTML page contains prohibited document declarations."), { code: "CHAT_MHTML_HTML_UNSAFE" });
+  if (/<!\s*ENTITY\b/i.test(html)) throw Object.assign(new Error("MHTML HTML page contains prohibited entity declarations."), { code: "CHAT_MHTML_HTML_UNSAFE" });
   const decodeEntities = (value) => value.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|amp|lt|gt|quot|apos|nbsp);/gi, (entity, token) => {
     const named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
     if (token[0] !== "#") return named[token.toLowerCase()] ?? entity;
