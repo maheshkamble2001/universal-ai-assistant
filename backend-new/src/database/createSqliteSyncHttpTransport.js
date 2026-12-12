@@ -203,8 +203,35 @@ export function createSqliteSyncHttpTransport({
     };
   }
 
+
+  async function pullEvents({ userId, deviceId, cursor = "0", limit = 50 } = {}) {
+    if (!Number.isSafeInteger(Number(userId)) || Number(userId) <= 0) {
+      throw Object.assign(new Error("An owner userId is required for SQLite synchronization."), {
+        code: "SQLITE_SYNC_OWNER_REQUIRED",
+      });
+    }
+    if (typeof deviceId !== "string" || !deviceId.trim()) throw new TypeError("A deviceId is required for SQLite synchronization.");
+    const token = await getAccessToken({ userId: Number(userId) });
+    if (typeof token !== "string" || !token.trim()) {
+      throw Object.assign(new Error("An authenticated access token is required for SQLite synchronization."), {
+        code: "SQLITE_SYNC_AUTH_REQUIRED",
+      });
+    }
+    if (registeredDeviceId !== deviceId) {
+      await post("/devices/register", token, { deviceId, deviceName });
+      registeredDeviceId = deviceId;
+    }
+    const data = await post("/events/pull", token, { deviceId, cursor: String(cursor), limit });
+    return {
+      events: Array.isArray(data.events) ? data.events : [],
+      nextCursor: typeof data.nextCursor === "string" ? data.nextCursor : String(cursor),
+      hasMore: data.hasMore === true,
+    };
+  }
+
   return Object.freeze({
     sendBatch,
+    pullEvents,
     close() {
       session?.key?.fill(0);
       session = null;
