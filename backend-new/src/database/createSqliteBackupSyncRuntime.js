@@ -23,6 +23,7 @@ export function createSqliteBackupSyncRuntime({
   apiBaseUrl,
   tokenRegistry,
   encryptionContext,
+  encryptionKey = null,
   modelsBySource = null,
   intervalMs = 15000,
   logger = console,
@@ -46,6 +47,7 @@ export function createSqliteBackupSyncRuntime({
   const worker = createWorker({
     sqliteConnection,
     transport,
+    encryptionKey,
     isUserAuthenticated: ({ userId }) => Boolean(tokenRegistry.getAccessToken({ userId })),
     logger,
   });
