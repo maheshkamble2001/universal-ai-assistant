@@ -459,7 +459,7 @@ function extractOutlookMsg(fileBuffer) {
   const body = typeof info.body === "string" ? info.body : "";
   const bodyHtml = typeof info.bodyHTML === "string" ? stripHtml(info.bodyHTML) : "";
   const bodyText = (body.trim() || bodyHtml).trim();
-  if (!bodyText) throw Object.assign(new Error("No readable Outlook email body was found. Attachments are listed but are not opened in this step."), { code: "CHAT_MSG_EMPTY" });
+  if (!bodyText) throw Object.assign(new Error("No readable Outlook email body was found. Supported attachments can still be analyzed only when the message body is available."), { code: "CHAT_MSG_EMPTY" });
   const date = safeText(info.clientSubmitTime || info.messageDeliveryTime || info.creationTime || info.lastModificationTime, 120);
   const fields = [
     sender ? "From: " + sender : "",
@@ -826,7 +826,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try {
           const extracted = extractEmlMessage(bytes);
           email = { fileName, mimeType: "message/rfc822", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "email" };
-          await recordEmailEvent("ai.chat.email.extracted", "SUCCESS", { fileName, subjectPresent: Boolean(extracted.subject), attachmentCount: extracted.attachmentCount, mimePartCount: extracted.partCount, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
+          await recordEmailEvent("ai.chat.email.extracted", "SUCCESS", { fileName, subjectPresent: Boolean(extracted.subject), attachmentCount: extracted.attachmentCount, extractableAttachmentCount: extracted.attachments.length, mimePartCount: extracted.partCount, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
         } catch (error) {
           await recordEmailEvent("ai.chat.email.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_EML_EXTRACTION_FAILED" });
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_EML_EXTRACTION_FAILED", message: error?.message || "Unable to extract this email message." });
@@ -855,7 +855,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try {
           const extracted = extractOutlookMsg(bytes);
           outlookMsg = { fileName, mimeType: "application/vnd.ms-outlook", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "outlook_msg" };
-          await recordOutlookMsgEvent("ai.chat.outlook_msg.extracted", "SUCCESS", { fileName, subjectPresent: Boolean(extracted.subject), recipientCount: extracted.recipientCount, attachmentCount: extracted.attachmentCount, attachmentMetadataBytes: extracted.attachmentMetadataBytes, extractedCharacters: extracted.extractedCharacters });
+          await recordOutlookMsgEvent("ai.chat.outlook_msg.extracted", "SUCCESS", { fileName, subjectPresent: Boolean(extracted.subject), recipientCount: extracted.recipientCount, attachmentCount: extracted.attachmentCount, attachmentMetadataBytes: extracted.attachmentMetadataBytes, extractedAttachmentCount: extracted.attachments.length, extractedAttachmentBytes: extracted.extractedAttachmentBytes, extractedCharacters: extracted.extractedCharacters });
         } catch (error) {
           await recordOutlookMsgEvent("ai.chat.outlook_msg.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_MSG_EXTRACTION_FAILED" });
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_MSG_EXTRACTION_FAILED", message: error?.message || "Unable to extract this Outlook MSG email." });
@@ -1243,6 +1243,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           emailAttachmentDocuments.push({ fileName: extracted.fileName, mimeType: extracted.mimeType, text: extracted.text, sizeBytes: extracted.sizeBytes, inputType: "email_attachment", sourceType, metadata: extracted.metadata });
           emailAttachmentRecords.push({ sourceType, fileName, kind: "document", extractedCharacters: extracted.text.length });
           await recordEmailAttachmentEvent(sourceType, "extracted", "SUCCESS", { ...details, extractedType: "document", extractedCharacters: extracted.text.length });
+        } else if (extracted.status === "failed") {
+          await recordEmailAttachmentEvent(sourceType, "extraction_failed", "FAILURE", { ...details, code: extracted.reason || "EMAIL_ATTACHMENT_EXTRACTION_FAILED" });
         } else {
           await recordEmailAttachmentEvent(sourceType, "extraction_skipped", "FAILURE", { ...details, code: extracted.reason || "EMAIL_ATTACHMENT_UNSUPPORTED" });
         }
