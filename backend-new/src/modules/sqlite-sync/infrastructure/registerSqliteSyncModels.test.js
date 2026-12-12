@@ -10,9 +10,9 @@ test("registers sync device and event models on Supabase without syncing tables"
   try {
     const models = registerSqliteSyncModels(supabase);
     assert.equal(models.SyncDevice.sequelize, supabase);
-    assert.equal(models.SyncDevice.tableName, "sqlite_sync_devices");
+    assert.equal(models.SyncDevice.tableName, "app_sqlite_sync_devices");
     assert.equal(models.SyncEvent.sequelize, supabase);
-    assert.equal(models.SyncEvent.tableName, "sqlite_sync_events");
+    assert.equal(models.SyncEvent.tableName, "app_sqlite_sync_events");
     assert.equal(models.SyncEvent.rawAttributes.payload_ciphertext.allowNull, false);
     assert.equal(models.SyncEvent.rawAttributes.payload_iv.allowNull, false);
     assert.equal(models.SyncEvent.rawAttributes.payload_auth_tag.allowNull, false);
