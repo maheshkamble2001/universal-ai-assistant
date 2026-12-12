@@ -414,7 +414,7 @@ export default function ChatPage() {
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
           conversationMessages: messages
-            .filter((item) => (item.role === "user" || item.role === "assistant") && item.content !== initialMessage.content)
+            .filter((item) => (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.trim() && item.content !== initialMessage.content)
             .slice(-20)
             .map(({ role, content }) => ({ role, content })),
           progressId,
