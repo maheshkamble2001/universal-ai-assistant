@@ -197,6 +197,9 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
             return options.executeSqliteFallback(...args);
           },
         });
+        if (typeof options.resolveJournalPayload === "function") {
+          backupJournal.updatePayload(options.idempotencyKey, options.resolveJournalPayload(result.data, result.mode));
+        }
         const mirrorValue = typeof options.mirror === "function"
           ? options.mirror(result.data, result.mode)
           : options.mirror;
