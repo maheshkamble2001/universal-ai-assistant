@@ -7,7 +7,7 @@ export function createMainAITaskExecutor({ mainAIService } = {}) {
   }
 
   return Object.freeze({
-    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low", mode = "main", onProgress = null } = {}) {
+    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low", mode = "main", onProgress = null, chatAIActivity = false, actorUserId = null, requestId = null } = {}) {
       const result = await mainAIService.generate({
         message: prompt,
         conversationMessages,
@@ -16,6 +16,9 @@ export function createMainAITaskExecutor({ mainAIService } = {}) {
         thinkingLevel,
         mode,
         onProgress,
+        chatAIActivity,
+        actorUserId,
+        requestId,
       });
       return {
         reply: result.reply,
