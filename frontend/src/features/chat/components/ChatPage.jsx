@@ -654,7 +654,7 @@ export default function ChatPage() {
     const developerProjectToSend = selectedDeveloperProject;
     const developerFilesToSend = selectedDeveloperFiles;
     const audioToSend = selectedAudio;
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0 && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend) || loading) return;
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0 && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend) || loading || audioRecording) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -1216,7 +1216,7 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0 && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio)}
+              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0 && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio)}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
