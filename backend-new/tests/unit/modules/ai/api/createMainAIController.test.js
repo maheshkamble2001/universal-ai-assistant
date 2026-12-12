@@ -378,6 +378,7 @@ test("excludes TAR symbolic links from extracted developer project files", async
   const tar = createTar([
     ["src/index.js", "export const safe = true;"],
     ["src/secret-link.js", "../.env", "2"],
+    ["src/secret-hardlink.js", "../.env", "1"],
   ]);
   const res = responseRecorder();
   await controller.chat({
