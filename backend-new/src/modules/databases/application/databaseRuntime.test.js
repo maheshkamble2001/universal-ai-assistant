@@ -320,3 +320,38 @@ test("does not overwrite a remote row changed since a local fallback update", as
     sqlite.close();
   }
 });
+
+
+test("resolves a result-dependent mirror record after the primary write", async () => {
+  const manager = new DatabaseConnectionManager();
+  manager.registerAdapter("postgres", () => ({ async connect() {}, async close() {} }));
+  const sqlite = new Database(":memory:");
+  sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
+  const runtime = createDatabaseRuntime({
+    manager, sqliteConnection: sqlite,
+    definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
+  });
+  try {
+    await runtime.initialize();
+    let mirrorInput;
+    const result = await runtime.executeWriteWithBackup({
+      primaryDatabase: "supabase", operation: "insert-message", writeOperation: "INSERT",
+      tableName: "messages", recordKey: "dynamic-1", idempotencyKey: "dynamic-mirror-1",
+      payload: { content: "from returned row" },
+      async executePrimary() { return { id: "dynamic-1", content: "from returned row" }; },
+      async executeSqliteFallback() { throw new Error("fallback should not run"); },
+      mirror: (data, mode) => {
+        mirrorInput = { data, mode };
+        return { operation: "INSERT", record: data };
+      },
+    });
+    assert.equal(result.journalStatus, "APPLIED");
+    assert.deepEqual(mirrorInput, { data: { id: "dynamic-1", content: "from returned row" }, mode: "primary" });
+    assert.deepEqual(sqlite.prepare("SELECT * FROM messages WHERE id = 'dynamic-1'").get(), {
+      id: "dynamic-1", content: "from returned row",
+    });
+  } finally {
+    await runtime.close();
+    sqlite.close();
+  }
+});
