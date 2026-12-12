@@ -185,6 +185,7 @@ function extractEpubArchive(zipBuffer) {
     if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) throw Object.assign(new Error("EPUB XML external declarations are not allowed."), { code: "CHAT_EPUB_XML_UNSAFE" });
     return xml;
   };
+  if (entries.get("mimetype")?.toString("utf8").trim() !== "application/epub+zip") throw Object.assign(new Error("EPUB mimetype marker is missing or invalid."), { code: "CHAT_EPUB_MIMETYPE_INVALID" });
   const containerXml = readXml("META-INF/container.xml");
   let opfPath = "", xmlError = null;
   const containerParser = new SaxesParser({ xmlns: true });
@@ -254,7 +255,7 @@ function extractMhtmlArchive(fileBuffer) {
   const boundaryValue = boundary[1] || boundary[2];
   if (!boundaryValue || boundaryValue.length > 200 || /[\r\n]/.test(boundaryValue)) throw Object.assign(new Error("MHTML boundary is invalid."), { code: "CHAT_MHTML_INVALID" });
   const marker = "--" + boundaryValue, parts = raw.slice(headerEnd).split(marker), parsed = [];
-  let expandedBytes = 0;
+  let expandedBytes = 0, partCount = 0;
   const decodeQuotedPrintable = (value) => {
     const normalized = value.replace(/=\r?\n/g, "");
     const bytes = [];
@@ -266,6 +267,8 @@ function extractMhtmlArchive(fileBuffer) {
   };
   for (const part of parts.slice(1)) {
     if (part.startsWith("--")) break;
+    partCount += 1;
+    if (partCount > maxParts) throw Object.assign(new Error("MHTML contains more than 100 MIME parts."), { code: "CHAT_MHTML_PARTS_TOO_MANY", statusCode: 413 });
     const cleanPart = part.replace(/^\r?\n/, ""), splitAt = cleanPart.search(/\r?\n\r?\n/);
     if (splitAt < 0) continue;
     const headers = cleanPart.slice(0, splitAt).replace(/\r\n[ \t]+/g, " ").replace(/\n[ \t]+/g, " "), body = cleanPart.slice(splitAt).replace(/^\r?\n\r?\n/, "").replace(/\r?\n$/, "");
@@ -286,7 +289,6 @@ function extractMhtmlArchive(fileBuffer) {
     if (bytes.length > maxPartBytes || expandedBytes + bytes.length > maxExpandedBytes) throw Object.assign(new Error("MHTML expanded content exceeds the safe size limit."), { code: "CHAT_MHTML_EXPANSION_LIMIT", statusCode: 413 });
     expandedBytes += bytes.length;
     parsed.push({ bytes, charset, contentId });
-    if (parsed.length > maxParts) throw Object.assign(new Error("MHTML contains more than 100 MIME parts."), { code: "CHAT_MHTML_PARTS_TOO_MANY", statusCode: 413 });
   }
   if (!parsed.length) throw Object.assign(new Error("MHTML archive contains no HTML page."), { code: "CHAT_MHTML_NO_HTML" });
   const rootId = contentType.match(/start\s*=\s*(?:"<([^>]+)>"|<([^>]+)>)/i);
