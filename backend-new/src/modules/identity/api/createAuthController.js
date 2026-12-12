@@ -1,4 +1,4 @@
-export function createAuthController({authService}={}){
+export function createAuthController({authService,onSessionRevoked=null,onOtherSessionsRevoked=null}={}){
  if(!authService||typeof authService.login!=="function"||typeof authService.logout!=="function")throw new TypeError("An authentication service is required.");
  return Object.freeze({
   async login(req,res,next){
@@ -12,6 +12,7 @@ export function createAuthController({authService}={}){
     const sessionId=req.auth?.sessionId;
     if(!sessionId)return res.status(401).json({success:false,message:"Authentication is required.",code:"AUTHENTICATION_REQUIRED"});
     await authService.logout(sessionId);
+    onSessionRevoked?.(sessionId);
     return res.status(200).json({success:true,message:"Logout successful.",data:{loggedOut:true}});
    }catch(error){return next(error);}
   },
@@ -24,6 +25,7 @@ export function createAuthController({authService}={}){
   async revokeOtherSessions(req,res,next){
    try{
     const result=await authService.revokeOtherSessions(req.auth.userId,req.auth.sessionId);
+    onOtherSessionsRevoked?.(req.auth.userId,req.auth.sessionId);
     return res.status(200).json({success:true,message:"All other active sessions have been revoked.",data:result});
    }catch(error){return next(error);}
   }
