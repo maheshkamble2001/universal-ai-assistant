@@ -49,29 +49,30 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const progressId = String(req.body?.progressId || "");
       const canReportProgress = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
       try {
-        const selectedProfile = chatDataService && req.body?.profileId
-          ? await chatDataService.getProfile(req.auth?.userId, req.body.profileId)
-          : null;
+        let effectiveProfileId = req.body?.profileId ?? null;
         let conversationMessages = req.body?.conversationMessages ?? [];
         if (chatDataService && req.body?.conversationId) {
           const storedConversation = await chatDataService.getConversation(req.auth.userId, req.body.conversationId);
           const storedProfileId = storedConversation.conversation?.profile_id ?? null;
-          const requestedProfileId = req.body?.profileId ? Number(req.body.profileId) : null;
-          if (storedProfileId !== requestedProfileId) {
+          if (req.body?.profileId !== undefined && (req.body.profileId ? Number(req.body.profileId) : null) !== storedProfileId) {
             return res.status(409).json({
               success: false,
               code: "CONVERSATION_PROFILE_MISMATCH",
               message: "This conversation is linked to a different AI Profile. Start a new conversation to change profiles.",
             });
           }
-          // Prefer server-owned history over client-supplied context. Only the
-          // latest turns are sent to the model to keep context bounded and trusted.
+          effectiveProfileId = storedProfileId;
+          // Prefer server-owned history over client-supplied context. Bound both
+          // turn count and message size before sending context to a model provider.
           conversationMessages = storedConversation.messages
             .filter((item) => item?.role === "user" || item?.role === "assistant")
             .filter((item) => typeof item?.content === "string" && item.content.trim())
             .slice(-20)
-            .map((item) => ({ role: item.role, content: item.content }));
+            .map((item) => ({ role: item.role, content: item.content.slice(-8000) }));
         }
+        const selectedProfile = chatDataService && effectiveProfileId
+          ? await chatDataService.getProfile(req.auth?.userId, effectiveProfileId)
+          : null;
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         const data = chatAIUtilityService
           ? (await chatAIUtilityService.execute({
@@ -99,7 +100,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await chatDataService.appendTurn({
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
-            profileId: req.body?.profileId ?? null,
+            profileId: effectiveProfileId,
             userMessage: message,
             assistant: data,
           });
