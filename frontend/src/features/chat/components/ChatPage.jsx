@@ -19,9 +19,11 @@ export default function ChatPage() {
   const [selectedImages, setSelectedImages] = useState([]);
   const [selectedDocuments, setSelectedDocuments] = useState([]);
   const [selectedSpreadsheets, setSelectedSpreadsheets] = useState([]);
+  const [selectedDeveloperProject, setSelectedDeveloperProject] = useState(null);
   const imageInputRef = useRef(null);
   const documentInputRef = useRef(null);
   const spreadsheetInputRef = useRef(null);
+  const developerProjectInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const cameraVideoRef = useRef(null);
   const cameraStreamRef = useRef(null);
@@ -307,7 +309,7 @@ export default function ChatPage() {
     const currentBytes = selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (files.some((file) => file.size > 5 * 1024 * 1024)) { setError("Each image must be 5 MB or smaller."); return; }
-    if (currentBytes + incomingBytes + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) > 40 * 1024 * 1024) { setError("All attached images and documents together must be 40 MB or smaller."); return; }
+    if (currentBytes + incomingBytes + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("All attached images and documents together must be 40 MB or smaller."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name || "pasted-image", mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read image."));
@@ -330,7 +332,7 @@ export default function ChatPage() {
     const currentBytes = selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (files.some((file) => file.size > 10 * 1024 * 1024)) { setError("Each document must be 10 MB or smaller."); return; }
-    if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) > 40 * 1024 * 1024) { setError("Documents must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
+    if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("Documents must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name, mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read document."));
@@ -353,7 +355,7 @@ export default function ChatPage() {
     const currentBytes = selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (files.some((file) => file.size > 10 * 1024 * 1024)) { setError("Each spreadsheet must be 10 MB or smaller."); return; }
-    if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) > 40 * 1024 * 1024) { setError("Spreadsheets must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
+    if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("Spreadsheets must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name, mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read spreadsheet."));
@@ -365,6 +367,29 @@ export default function ChatPage() {
 
   function handleSpreadsheetSelection(event) {
     addSpreadsheetFiles(event.target.files);
+    event.target.value = "";
+  }
+  function addDeveloperProjectFile(fileList) {
+    const files = Array.from(fileList || []).filter((file) => file && /\.zip$/i.test(file.name || ""));
+    if (!files.length) return;
+    if (files.length > 1 || selectedDeveloperProject) { setError("Attach one project ZIP at a time. Remove the current ZIP before replacing it."); return; }
+    const file = files[0];
+    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0);
+    if (file.size > 15 * 1024 * 1024) { setError("Project ZIP must be 15 MB or smaller."); return; }
+    if (file.size + otherBytes > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") { setError("Unable to read project ZIP."); return; }
+      const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, "data:application/zip;base64,");
+      setSelectedDeveloperProject({ dataUrl, fileName: file.name, sizeBytes: file.size });
+      setError("");
+    };
+    reader.onerror = () => setError("Unable to read project ZIP. Please try again.");
+    reader.readAsDataURL(file);
+  }
+
+  function handleDeveloperProjectSelection(event) {
+    addDeveloperProjectFile(event.target.files);
     event.target.value = "";
   }
 
@@ -447,7 +472,7 @@ export default function ChatPage() {
   function handleImageDrop(event) {
     event.preventDefault();
     setImageDragActive(false);
-    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); }
+    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); addDeveloperProjectFile(event.dataTransfer?.files); }
   }
 
   function handleNewChat() {
@@ -459,6 +484,7 @@ export default function ChatPage() {
     setSelectedImages([]);
     setSelectedDocuments([]);
     setSelectedSpreadsheets([]);
+    setSelectedDeveloperProject(null);
     setError("");
     setProviderInfo(null);
     inputRef.current?.focus();
@@ -518,7 +544,8 @@ export default function ChatPage() {
     const imagesToSend = selectedImages;
     const documentsToSend = selectedDocuments;
     const spreadsheetsToSend = selectedSpreadsheets;
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0) || loading) return;
+    const developerProjectToSend = selectedDeveloperProject;
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0 && !developerProjectToSend) || loading) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -530,8 +557,9 @@ export default function ChatPage() {
     setSelectedImages([]);
     setSelectedDocuments([]);
     setSelectedSpreadsheets([]);
+    setSelectedDeveloperProject(null);
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
+    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -576,6 +604,7 @@ export default function ChatPage() {
           images: imagesToSend.length ? imagesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           documents: documentsToSend.length ? documentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           spreadsheets: spreadsheetsToSend.length ? spreadsheetsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          developerProjects: developerProjectToSend ? [{ dataUrl: developerProjectToSend.dataUrl, fileName: developerProjectToSend.fileName }] : undefined,
           conversationId: token && activeConversationId ? activeConversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
@@ -614,6 +643,7 @@ export default function ChatPage() {
       if (imagesToSend.length) setSelectedImages(imagesToSend);
       if (documentsToSend.length) setSelectedDocuments(documentsToSend);
       if (spreadsheetsToSend.length) setSelectedSpreadsheets(spreadsheetsToSend);
+      if (developerProjectToSend) setSelectedDeveloperProject(developerProjectToSend);
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
       if (progressPollTimer) window.clearInterval(progressPollTimer);
@@ -963,6 +993,13 @@ export default function ChatPage() {
 
         {/* Input */}
         <footer className="chat-divider chat-footer border-t p-4 md:px-8">
+          {selectedDeveloperProject && (
+            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-indigo-700/60 bg-indigo-950/20 p-3">
+              <span aria-hidden="true">🗂️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedDeveloperProject.fileName}</span>
+              <span className="text-xs text-gray-500">{(selectedDeveloperProject.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
+              <button type="button" onClick={() => setSelectedDeveloperProject(null)} disabled={loading} className="px-2 text-gray-400" aria-label="Remove project ZIP">×</button>
+            </div>
+          )}
           {selectedSpreadsheets.length > 0 && (
             <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2">
               {selectedSpreadsheets.map((spreadsheet, index) => (
@@ -1004,10 +1041,12 @@ export default function ChatPage() {
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
             <input ref={documentInputRef} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" multiple onChange={handleDocumentSelection} className="hidden" aria-label="Choose documents" />
             <input ref={spreadsheetInputRef} type="file" accept=".csv,.xlsx,text/csv,application/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onChange={handleSpreadsheetSelection} className="hidden" aria-label="Choose spreadsheets" />
+            <input ref={developerProjectInputRef} type="file" accept=".zip,application/zip" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project ZIP" />
             <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleImageSelection} className="hidden" aria-label="Take a photo" />
             <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Choose images" aria-label="Choose images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
             <button type="button" onClick={() => documentInputRef.current?.click()} disabled={loading} title="Attach PDF, DOCX or TXT" aria-label="Attach documents" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📄</button>
             <button type="button" onClick={() => spreadsheetInputRef.current?.click()} disabled={loading} title="Attach CSV or XLSX" aria-label="Attach spreadsheets" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📊</button>
+            <button type="button" onClick={() => developerProjectInputRef.current?.click()} disabled={loading} title="Analyze a developer project ZIP" aria-label="Attach developer project ZIP" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">🗂️</button>
             <button type="button" onClick={openCamera} disabled={loading} title="Open live camera" aria-label="Open live camera" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📷</button>
             <textarea
               ref={inputRef}
@@ -1045,14 +1084,14 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0)}
+              disabled={loading || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0 && !selectedDeveloperProject)}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Attach images, PDF/DOCX/TXT documents or CSV/XLSX spreadsheets · Drag and drop files or paste images · Up to 20 images, 5 documents and 5 spreadsheets. Combined attachment limit: 40 MB.</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Attach images, documents, spreadsheets or a developer project ZIP · ZIP: 15 MB max, 300 files scanned, source/dependency folders and secrets excluded. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
