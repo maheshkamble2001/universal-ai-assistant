@@ -431,11 +431,12 @@ export default function ChatPage() {
   function addAudioFile(file) {
     if (!file) return;
     const allowedTypes = new Set(["audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/ogg", "audio/aac", "audio/flac"]);
-    if (!allowedTypes.has(file.type)) { setError("Choose a WEBM, MP4, MP3, WAV, OGG, AAC or FLAC audio file."); return; }
+    const sourceMimeType = String(file.type || "").split(";")[0].toLowerCase();
+    if (!allowedTypes.has(sourceMimeType)) { setError("Choose a WEBM, MP4, MP3, WAV, OGG, AAC or FLAC audio file."); return; }
     if (file.size > 10 * 1024 * 1024) { setError("Audio file must be 10 MB or smaller."); return; }
     const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0);
     if (otherBytes + file.size > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
-    const mimeType = file.type.startsWith("audio/webm") ? "audio/webm" : file.type === "audio/x-wav" ? "audio/wav" : file.type;
+    const mimeType = sourceMimeType === "audio/x-wav" ? "audio/wav" : sourceMimeType;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result !== "string") { setError("Unable to read audio file."); return; }
@@ -479,8 +480,9 @@ export default function ChatPage() {
       recorder.onerror = () => { setError("Audio recording failed. Please try again."); setAudioRecording(false); };
       recorder.onstop = () => {
         const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        const normalizedType = blob.type.startsWith("audio/webm") ? "audio/webm" : blob.type.startsWith("audio/mp4") ? "audio/mp4" : blob.type;
-        const recording = new File([blob], `voice-recording-${Date.now()}.${normalizedType === "audio/mp4" ? "mp4" : "webm"}`, { type: normalizedType });
+        const rawRecordedType = String(blob.type || "audio/webm").split(";")[0].toLowerCase();
+        const normalizedType = rawRecordedType;
+        const recording = new File([blob], `voice-recording-${Date.now()}.${normalizedType === "audio/mp4" ? "mp4" : normalizedType === "audio/ogg" ? "ogg" : normalizedType === "audio/mpeg" ? "mp3" : "webm"}`, { type: normalizedType });
         if (recording.size) addAudioFile(recording);
         else setError("No audio was captured. Please try again.");
         audioStreamRef.current?.getTracks?.().forEach((track) => track.stop());
