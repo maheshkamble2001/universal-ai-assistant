@@ -68,6 +68,7 @@ test("never mixes different user owners or device identities in one batch", asyn
       now: () => new Date("2026-12-12T00:01:00.000Z"),
     });
     const result = await worker.runOnce();
+    assert.equal(sent.userId, 1);
     assert.equal(sent.deviceId, "device-user-one");
     assert.deepEqual(sent.events.map((event) => event.eventId), ["user-one-event"]);
     assert.equal(result.delivered, 1);
