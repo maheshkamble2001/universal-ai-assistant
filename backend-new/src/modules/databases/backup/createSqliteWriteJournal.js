@@ -23,7 +23,7 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
   }
 
   sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS sqlite_write_journal (
+    CREATE TABLE IF NOT EXISTS app_write_journal (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       idempotency_key TEXT NOT NULL UNIQUE,
       primary_database TEXT NOT NULL,
@@ -39,30 +39,30 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
       updated_at TEXT NOT NULL,
       applied_at TEXT
     );
-    CREATE INDEX IF NOT EXISTS idx_sqlite_write_journal_status_created
-      ON sqlite_write_journal(status, created_at);
-    CREATE INDEX IF NOT EXISTS idx_sqlite_write_journal_target
-      ON sqlite_write_journal(primary_database, table_name, record_key);
+    CREATE INDEX IF NOT EXISTS idx_app_write_journal_status_created
+      ON app_write_journal(status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_app_write_journal_target
+      ON app_write_journal(primary_database, table_name, record_key);
   `);
 
   const insert = sqlite.prepare(`
-    INSERT INTO sqlite_write_journal
+    INSERT INTO app_write_journal
       (idempotency_key, primary_database, table_name, operation, record_key,
        payload_json, status, created_at, updated_at)
     VALUES (@idempotencyKey, @primaryDatabase, @tableName, @operation, @recordKey,
        @payloadJson, 'PENDING', @createdAt, @updatedAt)
     ON CONFLICT(idempotency_key) DO NOTHING
   `);
-  const getByKey = sqlite.prepare("SELECT * FROM sqlite_write_journal WHERE idempotency_key = ?");
+  const getByKey = sqlite.prepare("SELECT * FROM app_write_journal WHERE idempotency_key = ?");
   const updateState = sqlite.prepare(`
-    UPDATE sqlite_write_journal
+    UPDATE app_write_journal
     SET status = @status, attempts = attempts + @incrementAttempts,
         last_error_code = @errorCode, updated_at = @updatedAt,
         applied_at = CASE WHEN @status = 'APPLIED' THEN @updatedAt ELSE applied_at END
     WHERE idempotency_key = @idempotencyKey
   `);
   const listPending = sqlite.prepare(`
-    SELECT * FROM sqlite_write_journal WHERE status = 'PENDING'
+    SELECT * FROM app_write_journal WHERE status = 'PENDING'
     ORDER BY id ASC LIMIT ?
   `);
 
@@ -119,7 +119,7 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
       return row ? { ...row, payload: JSON.parse(row.payload_json) } : null;
     },
     getPendingCount() {
-      return sqlite.prepare("SELECT COUNT(*) AS count FROM sqlite_write_journal WHERE status = 'PENDING'").get().count;
+      return sqlite.prepare("SELECT COUNT(*) AS count FROM app_write_journal WHERE status = 'PENDING'").get().count;
     },
   });
 }
