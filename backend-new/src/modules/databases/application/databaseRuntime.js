@@ -153,16 +153,16 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         try {
           adapter = manager.getConnection(entry.primary_database);
         } catch (error) {
-          backupJournal.markFailed(entry.idempotency_key, {
-            errorCode: error?.code || "DATABASE_UNAVAILABLE",
-            status: isTransientDatabaseFailure(error)
-              ? (entry.attempts + 1 >= maxAttempts ? "DEAD" : "PENDING")
-              : "CONFLICT",
-          });
           if (isTransientDatabaseFailure(error)) {
-            if (entry.attempts + 1 >= maxAttempts) dead += 1;
-            else retried += 1;
-          } else conflicts += 1;
+            // An offline primary is not a failed replay attempt; keep the durable
+            // entry untouched so a later reconnect can replay it.
+            retried += 1;
+          } else {
+            backupJournal.markFailed(entry.idempotency_key, {
+              errorCode: error?.code || "DATABASE_UNAVAILABLE", status: "CONFLICT",
+            });
+            conflicts += 1;
+          }
           continue;
         }
         try {
