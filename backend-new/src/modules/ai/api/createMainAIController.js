@@ -1211,6 +1211,46 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordVideoEvent("ai.chat.video.received", "SUCCESS", { inputType: "video", fileName, mimeType, sizeBytes: bytes.length });
         await recordVideoEvent("ai.chat.video.validated", "SUCCESS", { inputType: "video", fileName, mimeType, sizeBytes: bytes.length });
       }
+      const emailAttachmentDocuments = [], emailAttachmentImages = [], emailAttachmentRecords = [];
+      let emailAttachmentImageBytes = 0, emailAttachmentTextCharacters = 0;
+      const emailAttachmentInputs = [
+        ...(email?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "email" })),
+        ...(outlookMsg?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "outlook_msg" })),
+      ].slice(0, 10);
+      const recordEmailAttachmentEvent = async (sourceType, action, outcome, details = {}) => {
+        const prefix = sourceType === "outlook_msg" ? "ai.chat.outlook_msg.attachment." : "ai.chat.email.attachment.";
+        const writer = sourceType === "outlook_msg" ? recordOutlookMsgEvent : recordEmailEvent;
+        await writer(prefix + action, outcome, details);
+      };
+      for (const [index, attachment] of emailAttachmentInputs.entries()) {
+        const sourceType = attachment.sourceType, fileName = String(attachment.fileName || "email-attachment").slice(0, 120);
+        const details = { attachmentIndex: index + 1, fileName, mimeType: attachment.mimeType || "application/octet-stream", sizeBytes: attachment.bytes?.length || 0 };
+        await recordEmailAttachmentEvent(sourceType, "received", "SUCCESS", details);
+        await recordEmailAttachmentEvent(sourceType, "validated", "SUCCESS", details);
+        await recordEmailAttachmentEvent(sourceType, "extraction_started", "STARTED", details);
+        const extracted = await extractEmailAttachmentContent(attachment);
+        if (extracted.status === "image") {
+          if (emailAttachmentImages.length >= 10 || emailAttachmentImageBytes + extracted.sizeBytes > 15 * 1024 * 1024) {
+            await recordEmailAttachmentEvent(sourceType, "extraction_skipped", "FAILURE", { ...details, code: "EMAIL_ATTACHMENT_IMAGE_LIMIT" });
+            continue;
+          }
+          emailAttachmentImages.push({ ...extracted, sourceType });
+          emailAttachmentImageBytes += extracted.sizeBytes;
+          emailAttachmentRecords.push({ sourceType, fileName, kind: "image", sizeBytes: extracted.sizeBytes });
+          await recordEmailAttachmentEvent(sourceType, "extracted", "SUCCESS", { ...details, extractedType: "image", extractedBytes: extracted.sizeBytes });
+        } else if (extracted.status === "document") {
+          if (emailAttachmentTextCharacters + extracted.text.length > 100_000 || emailAttachmentDocuments.length >= 10) {
+            await recordEmailAttachmentEvent(sourceType, "extraction_skipped", "FAILURE", { ...details, code: "EMAIL_ATTACHMENT_TEXT_LIMIT" });
+            continue;
+          }
+          emailAttachmentTextCharacters += extracted.text.length;
+          emailAttachmentDocuments.push({ fileName: extracted.fileName, mimeType: extracted.mimeType, text: extracted.text, sizeBytes: extracted.sizeBytes, inputType: "email_attachment", sourceType, metadata: extracted.metadata });
+          emailAttachmentRecords.push({ sourceType, fileName, kind: "document", extractedCharacters: extracted.text.length });
+          await recordEmailAttachmentEvent(sourceType, "extracted", "SUCCESS", { ...details, extractedType: "document", extractedCharacters: extracted.text.length });
+        } else {
+          await recordEmailAttachmentEvent(sourceType, "extraction_skipped", "FAILURE", { ...details, code: extracted.reason || "EMAIL_ATTACHMENT_UNSUPPORTED" });
+        }
+      }
       const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
       const hasImageInput = req.body?.images !== undefined || req.body?.image !== undefined;
       const images = [];
@@ -1236,7 +1276,16 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
         images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
-      const combinedAttachmentBytes = totalImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0);
+      for (const attachmentImage of emailAttachmentImages) {
+        if (images.length >= MAX_IMAGES || totalImageBytes + attachmentImage.sizeBytes > MAX_TOTAL_IMAGE_BYTES) {
+          await recordEmailAttachmentEvent(attachmentImage.sourceType, "analysis_skipped", "FAILURE", { fileName: attachmentImage.fileName, code: "EMAIL_ATTACHMENT_IMAGE_LIMIT" });
+          continue;
+        }
+        images.push({ mimeType: attachmentImage.mimeType, data: attachmentImage.data, fileName: attachmentImage.fileName, sizeBytes: attachmentImage.sizeBytes, source: "email_attachment", emailSourceType: attachmentImage.sourceType });
+        totalImageBytes += attachmentImage.sizeBytes;
+      }
+      documents.push(...emailAttachmentDocuments);
+      const combinedAttachmentBytes = totalImageBytes - emailAttachmentImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0);
       if (combinedAttachmentBytes > 40 * 1024 * 1024) {
         if (htmlDocuments.length) for (const item of htmlDocuments) await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { fileName: item.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", totalAttachmentBytes: combinedAttachmentBytes });
         return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
@@ -1273,7 +1322,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         } catch { /* audit must not affect Chat AI response */ }
       };
-      if (totalImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) {
+      if (totalImageBytes - emailAttachmentImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) {
         if (audio) await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName: audio.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE" });
         if (video) await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName: video.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE" });
         return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
