@@ -33,8 +33,26 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
 
     async chat(req, res) {
       const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
-      if (!message || message.length > 4000) {
-        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Message is required and must not exceed 4000 characters." });
+      const imageInput = req.body?.image && typeof req.body.image === "object" ? req.body.image : null;
+      let image = null;
+      if (imageInput) {
+        const match = typeof imageInput.dataUrl === "string"
+          ? imageInput.dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/)
+          : null;
+        if (!match) return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Upload a valid JPEG, PNG, WEBP or GIF image." });
+        const imageBytes = Buffer.from(match[2], "base64");
+        if (!imageBytes.length || imageBytes.length > 5 * 1024 * 1024) {
+          return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Images must be 5 MB or smaller." });
+        }
+        image = {
+          mimeType: match[1],
+          data: match[2],
+          fileName: String(imageInput.fileName || "image").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120),
+          sizeBytes: imageBytes.length,
+        };
+      }
+      if ((!message && !image) || message.length > 4000) {
+        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
       if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
@@ -55,7 +73,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try {
           await activityService.record({
             actorUserId,
-            actorType: action === "ai.chat.prompt.submitted" || action === "ai.chat.profile.selected" ? "USER" : "AI",
+            actorType: ["ai.chat.prompt.submitted", "ai.chat.profile.selected", "ai.chat.image.received", "ai.chat.image.validated"].includes(action) ? "USER" : "AI",
             module: "AI",
             action,
             entityType: "chat_request",
@@ -71,10 +89,18 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const requestStartedAt = Date.now();
       try {
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
-          prompt: message,
+          prompt: message || (image ? "[Image attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
         });
+        if (image) {
+          await audit("ai.chat.image.received", "SUCCESS", {
+            inputType: "image", fileName: image.fileName, mimeType: image.mimeType, sizeBytes: image.sizeBytes,
+          });
+          await audit("ai.chat.image.validated", "SUCCESS", {
+            inputType: "image", mimeType: image.mimeType, sizeBytes: image.sizeBytes, maxSizeBytes: 5 * 1024 * 1024,
+          });
+        }
         let effectiveProfileId = req.body?.profileId ?? null;
         let conversationMessages = req.body?.conversationMessages ?? [];
         if (chatDataService && req.body?.conversationId) {
@@ -105,7 +131,24 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           model: selectedProfile.model || null,
         });
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
-        const data = chatAIUtilityService
+        if (image) await audit("ai.chat.image.analysis_started", "STARTED", {
+          inputType: "image", mimeType: image.mimeType, sizeBytes: image.sizeBytes,
+        });
+        const data = image
+          ? await mainAIService.generate({
+            message,
+            image,
+            conversationMessages,
+            responseLanguage,
+            maxOutputTokens: req.body?.maxOutputTokens,
+            thinkingLevel: req.body?.thinkingLevel,
+            mode: "main",
+            onProgress: canReportProgress ? (update) => progressService.update(progressId, update) : undefined,
+            chatAIActivity: true,
+            actorUserId,
+            requestId,
+          })
+          : chatAIUtilityService
           ? (await chatAIUtilityService.execute({
             scope: AI_UTILITY_SCOPES.CHAT,
             utilityKey: "intent-understanding",
@@ -132,6 +175,10 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           requestId,
         });
         aiResponseGenerated = true;
+        if (image) await audit("ai.chat.image.analysis_completed", "SUCCESS", {
+          inputType: "image", provider: data?.provider ?? null, model: data?.model ?? null,
+          usage: data?.usage ?? null, durationMs: Date.now() - requestStartedAt,
+        });
         if (data?.provider || data?.model) await audit("ai.provider.model.used", "SUCCESS", {
           provider: data.provider ?? null,
           model: data.model ?? null,
@@ -150,13 +197,16 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: message,
+            userMessage: `${message}${image ? `${message ? "\n" : ""}[Image attached: ${image.fileName}]` : ""}`,
             assistant: data,
           });
         }
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
+        if (image && !aiResponseGenerated) await audit("ai.chat.image.analysis_failed", "FAILURE", {
+          inputType: "image", mimeType: image.mimeType, code: error?.code || "AI_IMAGE_ANALYSIS_FAILED",
+        });
         await audit(aiResponseGenerated ? "ai.chat.response.persistence_failed" : "ai.chat.response.failed", "FAILURE", { code: error?.code || "AI_REQUEST_FAILED", statusCode: error?.statusCode ?? null, durationMs: Date.now() - requestStartedAt, message: error?.message || "Chat AI request failed." });
         if (canReportProgress) {
           try { await progressService.fail(progressId, error?.message || "AI request failed."); } catch { /* progress reporting must not mask the AI error */ }
