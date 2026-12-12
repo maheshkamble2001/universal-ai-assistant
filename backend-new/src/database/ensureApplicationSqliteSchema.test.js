@@ -5,6 +5,10 @@ import { Sequelize } from "sequelize";
 import { registerApplicationModels } from "./models/registerApplicationModels.js";
 import { ensureApplicationSqliteSchema } from "./ensureApplicationSqliteSchema.js";
 import { registerSqliteSyncModels } from "../modules/sqlite-sync/infrastructure/registerSqliteSyncModels.js";
+import { registerAIModelManagementModels } from "../modules/provider-management/infrastructure/registerAIModelManagementModels.js";
+import { registerProviderRegistryModels } from "../modules/provider-registry/infrastructure/registerProviderRegistryModels.js";
+import { registerTaskCollectionModels } from "../modules/task-collections/infrastructure/registerTaskCollectionModels.js";
+import { registerNotificationModels } from "../modules/notifications/infrastructure/registerNotificationModels.js";
 
 function models() {
   const options = { logging: false, dialect: "postgres" };
@@ -12,7 +16,19 @@ function models() {
   const prisma = new Sequelize("postgres://schema:only@127.0.0.1/schema", options);
   const supabase = new Sequelize("postgres://schema:only@127.0.0.1/schema", options);
   return {
-    groups: (() => { const application = registerApplicationModels({ neon, prisma, supabase }); return { ...application, supabase: { ...application.supabase, sqliteSync: registerSqliteSyncModels(supabase) } }; })(),
+    groups: (() => {
+      const application = registerApplicationModels({ neon, prisma, supabase });
+      return {
+        ...application,
+        prisma: { ...application.prisma, ...registerAIModelManagementModels(prisma), ...registerProviderRegistryModels(prisma) },
+        supabase: {
+          ...application.supabase,
+          taskCollections: registerTaskCollectionModels(supabase),
+          notifications: registerNotificationModels(supabase),
+          sqliteSync: registerSqliteSyncModels(supabase),
+        },
+      };
+    })(),
     close: () => Promise.all([neon.close(), prisma.close(), supabase.close()]),
   };
 }
