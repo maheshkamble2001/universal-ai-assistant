@@ -93,6 +93,16 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
     const now = new Date().toISOString();
     const rowJson = record == null ? null : JSON.stringify(record, (_key, value) => typeof value === "bigint" ? value.toString() : value);
     const protectedRow = rowJson == null ? null : (cipher ? cipher.encrypt(rowJson, "queue.row_json") : rowJson);
+    const primaryKeyJson = JSON.stringify(primaryKey);
+    const priorEvents = sqlite.prepare(`
+      SELECT row_json FROM app_backup_sync_queue
+      WHERE source_database = ? AND table_name = ? AND operation = ? AND primary_key_json = ?
+    `).all(sourceDatabase, tableName, operation, primaryKeyJson);
+    const duplicate = priorEvents.some((row) => {
+      const previous = row.row_json == null ? null : (cipher ? cipher.decrypt(row.row_json, "queue.row_json") : row.row_json);
+      return previous === rowJson;
+    });
+    if (duplicate) return;
     sqlite.prepare(`
       INSERT OR IGNORE INTO app_backup_sync_queue
         (event_id, device_id, owner_user_id, source_database, table_name, operation,
@@ -100,7 +110,7 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL)
     `).run(
       randomUUID(), deviceIdForUser(owner), owner, sourceDatabase, tableName, operation,
-      JSON.stringify(primaryKey), protectedRow, owner ? "PENDING" : "CONFLICT",
+      primaryKeyJson, protectedRow, owner ? "PENDING" : "CONFLICT",
       owner ? null : "SYNC_OWNER_UNRESOLVED; fallback change is retained locally.",
       now,
     );
