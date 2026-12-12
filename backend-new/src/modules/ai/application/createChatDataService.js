@@ -165,11 +165,17 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
       const fallbackUserMessage = { id: databaseRuntime && sqliteConnection ? offlineId("messages") : null, conversation_id: Number(current.id), role: "user", content: userMessage, provider: null, model: null, created_at: now };
       const fallbackAssistantMessage = { id: databaseRuntime && sqliteConnection ? offlineId("messages") : null, conversation_id: Number(current.id), role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: now };
       if (!databaseRuntime || !sqliteConnection) {
-        await supabase.Message.sequelize.transaction(async (transaction) => {
-          await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, created_at: now }, { transaction });
-          await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: now }, { transaction });
-          await conversation.update({ title: updatedConversation.title, updated_at: now }, { transaction });
-        });
+        if (typeof supabase.Message.sequelize?.transaction === "function") {
+          await supabase.Message.sequelize.transaction(async (transaction) => {
+            await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, created_at: now }, { transaction });
+            await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: now }, { transaction });
+            await conversation.update({ title: updatedConversation.title, updated_at: now }, { transaction });
+          });
+        } else {
+          await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, created_at: now });
+          await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: now });
+          await conversation.update({ title: updatedConversation.title, updated_at: now });
+        }
         return true;
       }
       const fallbackRecords = [
@@ -307,10 +313,15 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
       }
       if (!current) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
       if (!databaseRuntime || !sqliteConnection) {
-        await supabase.Message.sequelize.transaction(async (transaction) => {
-          await supabase.Message.destroy({ where: { conversation_id: Number(conversationId) }, transaction });
-          await supabase.Conversation.destroy({ where: { id: Number(conversationId), user_id: Number(userId) }, transaction });
-        });
+        if (typeof supabase.Message.sequelize?.transaction === "function") {
+          await supabase.Message.sequelize.transaction(async (transaction) => {
+            await supabase.Message.destroy({ where: { conversation_id: Number(conversationId) }, transaction });
+            await supabase.Conversation.destroy({ where: { id: Number(conversationId), user_id: Number(userId) }, transaction });
+          });
+        } else {
+          await supabase.Message.destroy({ where: { conversation_id: Number(conversationId) } });
+          await supabase.Conversation.destroy({ where: { id: Number(conversationId), user_id: Number(userId) } });
+        }
         return true;
       }
       const fallbackRecords = [
