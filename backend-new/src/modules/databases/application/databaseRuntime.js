@@ -71,14 +71,29 @@ async function replayWithRegisteredModel(manager, entry) {
         }
         const where = Object.fromEntries(primary.map(([name]) => [name, record[name]]));
         const existing = await model.findOne({ where, transaction, paranoid: false });
-        if (existing) {
-          if (!recordsEqual(model, existing, record)) {
-            throw Object.assign(new Error("A different remote row already uses a batch replay primary key."), { code: "SQLITE_REPLAY_CONFLICT" });
+        const itemOperation = String(item.operation || "INSERT").toUpperCase();
+        if (itemOperation === "INSERT") {
+          if (existing) {
+            if (!recordsEqual(model, existing, record)) {
+              throw Object.assign(new Error("A different remote row already uses a batch replay primary key."), { code: "SQLITE_REPLAY_CONFLICT" });
+            }
+            results.push({ tableName: item.tableName, alreadyApplied: true });
+          } else {
+            await model.create(record, { transaction, hooks: true });
+            results.push({ tableName: item.tableName, created: true });
           }
-          results.push({ tableName: item.tableName, alreadyApplied: true });
+        } else if (itemOperation === "UPDATE") {
+          const expected = item.expectedRecord ? normalizeModelRecord(model, item.expectedRecord) : null;
+          if (!existing || (!recordsEqual(model, existing, record) && (!expected || !recordsEqual(model, existing, expected)))) {
+            throw Object.assign(new Error("Remote batch row changed since the local update; automatic overwrite was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
+          }
+          if (recordsEqual(model, existing, record)) results.push({ tableName: item.tableName, alreadyApplied: true });
+          else {
+            await model.update(record, { where, transaction, individualHooks: true });
+            results.push({ tableName: item.tableName, updated: true });
+          }
         } else {
-          await model.create(record, { transaction, hooks: true });
-          results.push({ tableName: item.tableName, created: true });
+          throw Object.assign(new Error("Unsupported batch replay operation."), { code: "SQLITE_REPLAY_OPERATION_INVALID" });
         }
       }
       return { operation: "INSERT_BATCH", results };
