@@ -94,8 +94,8 @@ async function replayWithRegisteredModel(manager, entry) {
 
   if (entry.operation === "UPDATE") {
     if (!existing) throw Object.assign(new Error("The remote row no longer exists; automatic update was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
-    if (recordsEqual(existing, record)) return { operation: "UPDATE", tableName: entry.table_name, alreadyApplied: true };
-    if (!expectedRecord || !recordsEqual(existing, expectedRecord)) {
+    if (recordsEqual(model, existing, record)) return { operation: "UPDATE", tableName: entry.table_name, alreadyApplied: true };
+    if (!expectedRecord || !recordsEqual(model, existing, expectedRecord)) {
       throw Object.assign(new Error("Remote row changed since the local update was recorded; automatic overwrite was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
     }
     await model.update(record, { where, individualHooks: true });
