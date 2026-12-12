@@ -181,8 +181,8 @@ export function createMainAIService({
         totalImageBytes += imageBytes;
         if (totalImageBytes > 40 * 1024 * 1024) throw createMainAIError("All attached images together must be 40 MB or smaller.", "AI_IMAGES_TOTAL_TOO_LARGE", 413);
       }
-      if (prompt.length > 20_000) {
-        throw createMainAIError("message must be 20,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
+      if (prompt.length > (documents.length ? 120_000 : 20_000)) {
+        throw createMainAIError(documents.length ? "Message and extracted document text must not exceed 120,000 characters." : "message must be 20,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
       }
       if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 4000) {
         throw createMainAIError("maxOutputTokens must be an integer between 64 and 4000.", "AI_INVALID_TOKEN_BUDGET", 400);
