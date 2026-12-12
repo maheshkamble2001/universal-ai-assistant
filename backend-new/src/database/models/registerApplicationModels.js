@@ -8,7 +8,8 @@ function assertSequelizeInstance(connection, key) {
 }
 
 function defineModel(connection, modelName, tableName, attributes) {
-  return connection.define(modelName, attributes, {
+  // Reuse module-owned models instead of replacing their Sequelize instances.
+  return connection.models[modelName] || connection.define(modelName, attributes, {
     tableName,
     timestamps: false,
     freezeTableName: true,
