@@ -128,6 +128,9 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
     executeWithFailover(options){return failoverExecutor.execute(options);},
     async executeWriteWithBackup(options = {}) {
       if (!backupJournal) throw Object.assign(new Error("SQLite durable backup journal is unavailable."), { code: "SQLITE_BACKUP_JOURNAL_UNAVAILABLE" });
+      if (typeof options.executePrimary !== "function" || typeof options.executeSqliteFallback !== "function") {
+        throw new TypeError("Both primary and SQLite fallback write handlers are required.");
+      }
       const writeOperation = String(options.writeOperation || "").toUpperCase();
       let expectedRecord = options.expectedRecord || options.mirror?.expectedRecord || null;
       if (!expectedRecord && ["UPDATE", "DELETE"].includes(writeOperation) && recordMirror) {
