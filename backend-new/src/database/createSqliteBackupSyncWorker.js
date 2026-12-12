@@ -13,6 +13,7 @@ export function createSqliteBackupSyncWorker({
   baseRetryMs = 5_000,
   maxRetryMs = 60 * 60 * 1000,
   now = () => new Date(),
+  isUserAuthenticated = () => true,
   logger = console,
 } = {}) {
   if (!sqliteConnection?.prepare || !sqliteConnection?.pragma) {
@@ -82,7 +83,9 @@ export function createSqliteBackupSyncWorker({
       return { status: "disabled", reason: "SYNC_TRANSPORT_NOT_CONFIGURED", selected: 0, delivered: 0, conflicts: 0, retried: 0, dead: 0 };
     }
     const timestamp = now().toISOString();
-    const candidates = selectPending.all(timestamp, batchSize);
+    const candidates = selectPending.all(timestamp, batchSize).filter((row) =>
+      typeof isUserAuthenticated !== "function" || isUserAuthenticated({ userId: row.owner_user_id }) === true
+    );
     if (!candidates.length) return { status: "idle", selected: 0, delivered: 0, conflicts: 0, retried: 0, dead: 0 };
     // One authenticated account/device per request. Never mix users in a batch.
     const firstOwner = candidates[0].owner_user_id;
