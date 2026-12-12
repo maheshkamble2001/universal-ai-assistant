@@ -172,3 +172,22 @@ test("attaches hooks and snapshots a database that reconnects after startup", as
     sqlite.close();
   }
 });
+
+
+test("records an encrypted pre-delete baseline while preserving the local row for reconciliation", async () => {
+  const { sqlite, sequelize, User } = await setup();
+  try {
+    await User.runHooks("afterCreate", { id: 51, name: "Before delete" }, {});
+    await User.runHooks("afterDestroy", { id: 51, name: "Before delete" }, {});
+    const events = sqlite.prepare("SELECT operation, row_json FROM app_backup_sync_queue ORDER BY rowid").all();
+    assert.equal(events.length, 2);
+    assert.equal(events[1].operation, "DELETE");
+    const cipher = createSqlitePayloadCipher({ encryptionKey: testEncryptionKey });
+    assert.equal(cipher.isEncrypted(events[1].row_json), true);
+    assert.deepEqual(JSON.parse(cipher.decrypt(events[1].row_json)), { id: 51, name: "Before delete" });
+    assert.deepEqual(sqlite.prepare("SELECT id, name FROM users WHERE id = 51").get(), { id: 51, name: "Before delete" });
+  } finally {
+    await sequelize.close();
+    sqlite.close();
+  }
+});
