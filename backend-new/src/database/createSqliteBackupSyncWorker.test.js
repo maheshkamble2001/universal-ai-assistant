@@ -1,3 +1,4 @@
+import { createSqlitePayloadCipher } from "./createSqlitePayloadCipher.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
@@ -112,5 +113,24 @@ test("retries failed acknowledgements and moves exhausted events to dead letter"
     assert.equal(row.attempts, 1);
     assert.equal(row.last_error, "network offline");
     assert.equal(row.next_retry_at, null);
+  } finally { sqliteConnection.close(); }
+});
+
+test("decrypts encrypted local queue payloads only when constructing the outbound event", async () => {
+  const { sqliteConnection, insert } = setup();
+  try {
+    const key = Buffer.alloc(32, 9);
+    const cipher = createSqlitePayloadCipher({ encryptionKey: key });
+    const encrypted = cipher.encrypt(JSON.stringify({ id: 1, name: "Sensitive" }), "queue.row_json");
+    sqliteConnection.prepare("UPDATE app_backup_sync_queue SET row_json = ?").run(encrypted);
+    let sent;
+    const worker = createSqliteBackupSyncWorker({
+      sqliteConnection, encryptionKey: key,
+      transport: { async sendBatch(payload) { sent = payload; return { acceptedEventIds: ["event-1"], conflicts: [] }; } },
+    });
+    const result = await worker.runOnce();
+    assert.equal(result.delivered, 1);
+    assert.deepEqual(sent.events[0].record, { id: 1, name: "Sensitive" });
+    assert.equal(sqliteConnection.prepare("SELECT row_json FROM app_backup_sync_queue").get().row_json, encrypted);
   } finally { sqliteConnection.close(); }
 });
