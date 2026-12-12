@@ -4,6 +4,7 @@ import useTheme from "../../../hooks/useTheme";
 import { Link, useLocation } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
 import LoadingProgress from "../../../components/common/LoadingProgress";
+import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
 
 export default function ChatPage() {
   const { settings } = useTheme();
@@ -369,19 +370,24 @@ export default function ChatPage() {
     if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0) + (selectedMhtml?.sizeBytes || 0) + (selectedEmail?.sizeBytes || 0) + (selectedOutlookMsg?.sizeBytes || 0) + (selectedPst?.sizeBytes || 0) + (selectedMbox?.sizeBytes || 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("Documents must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result !== "string") return reject(new Error("Unable to read document."));
-        const extension = String(file.name || "").split(".").pop().toLowerCase();
-        const mimeType = extension === "pdf" ? "application/pdf"
-          : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          : extension === "rtf" ? "application/rtf" : extension === "odt" ? "application/vnd.oasis.opendocument.text" : "text/plain";
-        const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`);
-        resolve({ dataUrl, fileName: file.name, mimeType, sizeBytes: file.size });
+      reader.onload = async () => {
+        try {
+          if (typeof reader.result !== "string") return reject(new Error("Unable to read document."));
+          const extension = String(file.name || "").split(".").pop().toLowerCase();
+          const mimeType = extension === "pdf" ? "application/pdf"
+            : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            : extension === "rtf" ? "application/rtf" : extension === "odt" ? "application/vnd.oasis.opendocument.text" : "text/plain";
+          const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`);
+          const extractedText = extension === "pdf" ? await extractPdfText(file, { ocrLanguages: "eng+hin+mar" }) : null;
+          resolve({ dataUrl, fileName: file.name, mimeType, sizeBytes: file.size, ...(extractedText ? { extractedText } : {}) });
+        } catch (error) {
+          reject(error);
+        }
       };
       reader.onerror = () => reject(new Error("Unable to read document."));
       reader.readAsDataURL(file);
     }))).then((loaded) => { setSelectedDocuments((previous) => [...previous, ...loaded]); setError(""); })
-      .catch(() => setError("Unable to read one or more documents. Please try again."));
+      .catch((error) => setError(error?.message || "Unable to read one or more documents. Please try again."));
   }
 
   function handleDocumentSelection(event) {
