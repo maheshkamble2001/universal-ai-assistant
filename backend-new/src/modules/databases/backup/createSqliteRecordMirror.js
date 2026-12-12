@@ -76,6 +76,10 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
     if (Number.isSafeInteger(explicit) && explicit > 0) {
       if (recordOwners.some((userId) => userId !== explicit)) return null;
       if (tableName === "users" && Number(record?.id) !== explicit) return null;
+      if (tableName === "messages" && Number.isSafeInteger(Number(record?.conversation_id))) {
+        const conversationOwner = Number(sqlite.prepare("SELECT user_id FROM conversations WHERE id = ?").get(Number(record.conversation_id))?.user_id);
+        if (Number.isSafeInteger(conversationOwner) && conversationOwner !== explicit) return null;
+      }
       return explicit;
     }
     if (tableName === "users") {
