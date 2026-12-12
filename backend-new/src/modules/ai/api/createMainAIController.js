@@ -747,6 +747,11 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
         images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
+      const combinedAttachmentBytes = totalImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0);
+      if (combinedAttachmentBytes > 40 * 1024 * 1024) {
+        if (htmlDocuments.length) for (const item of htmlDocuments) await recordHtmlDocumentEvent("ai.chat.html_document.validation_failed", "FAILURE", { fileName: item.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", totalAttachmentBytes: combinedAttachmentBytes });
+        return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
+      }
       if ((!message && images.length === 0 && documents.length === 0 && htmlDocuments.length === 0 && spreadsheets.length === 0 && structuredData.length === 0 && !presentation && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website) || message.length > 4000) {
         return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, HTML web document, spreadsheet, JSON/XML file, PPTX presentation, audio, video, website URL or developer project ZIP. Messages must not exceed 4000 characters." });
       }
@@ -806,7 +811,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             if (presentation.text.length + manifestSection.length > 100_000) throw Object.assign(new Error("Presentation text and image references exceed the 100,000 character limit."), { code: "CHAT_PRESENTATION_TEXT_TOO_LARGE", statusCode: 413 });
             presentation.text += manifestSection;
           }
-          if (totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + presentation.sizeBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) throw Object.assign(new Error("PPTX images and all other attachments together exceed the 40 MB limit."), { code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", statusCode: 413 });
+          if (totalImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + presentation.sizeBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) throw Object.assign(new Error("PPTX images and all other attachments together exceed the 40 MB limit."), { code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", statusCode: 413 });
           presentation.metrics = { ...extracted, extractedImageCount: images.filter((item) => item.source === "presentation").length };
           await recordPresentationEvent("ai.chat.presentation.extracted", "SUCCESS", { fileName: presentation.fileName, slideCount: extracted.slideCount, notesCount: extracted.notesCount, mediaCount: extracted.mediaCount, extractedImageCount: images.filter((item) => item.source === "presentation").length, skippedImageCount: extracted.skippedImageCount, extractedImageBytes: extracted.extractedImageBytes, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
         } catch (error) {
