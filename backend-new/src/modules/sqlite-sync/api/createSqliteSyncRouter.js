@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { createSqliteSyncService } from "../application/createSqliteSyncService.js";
 
-export function createSqliteSyncRouter({ models, authenticate, encryptionKey, encryptionEnabled = false, logger = null } = {}) {
+export function createSqliteSyncRouter({ models, authenticate, encryptionKey, allowedTables, encryptionEnabled = false, logger = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Authentication middleware is required.");
   const router = Router();
   if (!encryptionEnabled) {
@@ -13,7 +13,7 @@ export function createSqliteSyncRouter({ models, authenticate, encryptionKey, en
     return router;
   }
 
-  const service = createSqliteSyncService({ models, encryptionKey });
+  const service = createSqliteSyncService({ models, encryptionKey, allowedTables });
   router.use(authenticate);
 
   router.post("/devices/register", async (req, res, next) => {
