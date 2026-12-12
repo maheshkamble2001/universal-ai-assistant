@@ -409,7 +409,7 @@ export default function ChatPage() {
   function handleStructuredDataSelection(event) { addStructuredDataFiles(event.target.files); event.target.value = ""; }
 
   function addPresentationFile(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\\.pptx$/i.test(file.name || ""));
+    const files = Array.from(fileList || []).filter((file) => file && /\.pptx$/i.test(file.name || ""));
     if (!files.length) return;
     if (files.length > 1 || selectedPresentation) { setError("Attach one PPTX presentation at a time. Remove the current presentation before replacing it."); return; }
     const file = files[0], mimeType = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
