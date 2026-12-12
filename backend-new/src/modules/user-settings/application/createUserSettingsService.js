@@ -52,17 +52,11 @@ export function createUserSettingsService({ models } = {}) {
           current_settings_json: serialized, created_at: now,
         }, { transaction });
         if (AuditLog) {
-          for (const settingKey of changedKeys) {
-            await AuditLog.create({
-              actor_user_id: id,
-              action: "user.settings.preference.updated",
-              entity_type: "user_setting",
-              entity_id: String(id) + ":" + settingKey,
-              outcome: "SUCCESS",
-              metadata_json: JSON.stringify({ version, settingKey }),
-              created_at: now,
-            }, { transaction });
-          }
+          await AuditLog.create({
+            actor_user_id: id, action: "USER_SETTINGS_UPDATED", entity_type: "USER_SETTINGS",
+            entity_id: String(id), outcome: "SUCCESS",
+            metadata_json: JSON.stringify({ version, changedKeys }), created_at: now,
+          }, { transaction });
         }
         return { preferences: next, version, updatedAt: now, changedKeys };
       };
