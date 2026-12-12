@@ -367,6 +367,26 @@ test("rejects TAR archives with invalid header checksums", async () => {
   assert.equal(res.body.code, "CHAT_DEVELOPER_TAR_CHECKSUM_INVALID");
 });
 
+test("rejects TAR archives containing Windows drive-qualified paths", async () => {
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async () => ({ reply: "Should not reach the model" }),
+    },
+  });
+  const tar = createTar([["C:\\outside.js", "export const unsafe = true;"]]);
+  const res = responseRecorder();
+  await controller.chat({
+    body: {
+      message: "Analyze this TAR project",
+      developerProjects: [{ fileName: "project.tar", dataUrl: `data:application/x-tar;base64,${tar.toString("base64")}` }],
+    },
+    requestId: "req-project-tar-windows-path",
+  }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "CHAT_DEVELOPER_TAR_PATH_INVALID");
+});
+
 test("rejects TAR project archives containing parent-directory traversal paths", async () => {
   const controller = createMainAIController({
     mainAIService: {
