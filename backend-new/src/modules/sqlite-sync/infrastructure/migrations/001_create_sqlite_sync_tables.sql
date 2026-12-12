@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS app_sqlite_sync_events (
   user_id INTEGER NOT NULL,
   source_database TEXT NOT NULL,
   table_name TEXT NOT NULL,
-  operation TEXT NOT NULL CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE')),
+  operation TEXT NOT NULL CHECK (operation IN ('INSERT', 'UPDATE', 'UPSERT', 'DELETE')),
   primary_key_json TEXT NOT NULL,
   payload_ciphertext TEXT NOT NULL,
   payload_iv TEXT NOT NULL,
