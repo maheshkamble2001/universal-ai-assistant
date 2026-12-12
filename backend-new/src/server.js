@@ -38,8 +38,9 @@ async function start() {
   let sqliteConnection = null;
   if (existsSync(sqliteDatabasePath)) {
     try {
-      sqliteConnection = new Database(sqliteDatabasePath, { readonly: true, fileMustExist: true });
-      logger.info("database.sqlite.backup.ready", { mode: "read-only-schema-inspection" });
+      sqliteConnection = new Database(sqliteDatabasePath, { readonly: false, fileMustExist: true, timeout: 5000 });
+      sqliteConnection.pragma("foreign_keys = ON");
+      logger.info("database.sqlite.backup.ready", { mode: "read-write-fallback-store" });
     } catch (error) {
       logger.warn("database.sqlite.backup.unavailable", { code: error?.code || "SQLITE_OPEN_FAILED" });
     }
@@ -51,7 +52,7 @@ async function start() {
     ...config.databaseConnections,
     ...(sqliteConnection ? [{
       id: "sqlite",
-      name: "SQLite Backup",
+      name: "SQLite Central Backup",
       type: "sqlite",
       role: "backup",
       enabled: true,
