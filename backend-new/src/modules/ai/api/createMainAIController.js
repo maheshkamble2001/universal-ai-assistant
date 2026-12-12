@@ -400,7 +400,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         let parsedUrl;
         try { parsedUrl = new URL(String(rawWebsiteUrl).trim()); } catch { parsedUrl = null; }
         const host = parsedUrl?.hostname?.toLowerCase() || "";
-        const blockedHost = !host || !host.includes(".") || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") || /^\d+(?:\.\d+){3}$/.test(host) || host.includes(":");
+        const blockedHost = !host || !host.includes(".") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") || host.endsWith(".lan") || host.endsWith(".home.arpa") || host.endsWith(".onion") || host.endsWith(".corp") || /^\d+(?:\.\d+){3}$/.test(host) || host.includes(":");
         if (!parsedUrl || parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password || parsedUrl.port || blockedHost || parsedUrl.toString().length > 2048) {
           await recordWebsiteEvent("ai.chat.website.validation_failed", "FAILURE", { code: "CHAT_WEBSITE_URL_INVALID", host: host || null });
           return res.status(400).json({ success: false, code: "CHAT_WEBSITE_URL_INVALID", message: "Enter a valid public HTTPS website URL (maximum 2048 characters). Private or local addresses are not supported." });
