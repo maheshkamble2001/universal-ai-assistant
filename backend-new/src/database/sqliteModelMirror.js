@@ -280,12 +280,21 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     if (!Number.isInteger(maxRowsPerModel) || maxRowsPerModel < 1) throw new TypeError("maxRowsPerModel must be a positive integer.");
     let scanned = 0, mirrored = 0, skipped = 0, failedModels = 0;
     const modelResults = [];
+    const snapshotCandidates = [];
     for (const entry of sequelizeConnections) {
-      const databaseId = entry.id;
-      const sequelize = entry.sequelize;
-      for (const model of Object.values(sequelize?.models || {})) {
-        if (!model || !shouldMirror(model) || typeof model.findAll !== "function") continue;
-        const attributes = model.getAttributes();
+      for (const model of Object.values(entry.sequelize?.models || {})) {
+        if (model && shouldMirror(model) && typeof model.findAll === "function") {
+          snapshotCandidates.push({ databaseId: entry.id, model });
+        }
+      }
+    }
+    const snapshotPriority = { users: 0, workspaces: 1, conversations: 2, messages: 3 };
+    snapshotCandidates.sort((left, right) =>
+      (snapshotPriority[tableName(left.model)] ?? 10) - (snapshotPriority[tableName(right.model)] ?? 10)
+    );
+    for (const candidate of snapshotCandidates) {
+      const { databaseId, model } = candidate;
+      const attributes = model.getAttributes();
         const primary = Object.entries(attributes).filter(([, attribute]) => attribute.primaryKey);
         if (!primary.length) { skipped += 1; continue; }
         const order = primary.map(([name]) => [name, "ASC"]);
