@@ -51,7 +51,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
       if (!enabled && (preferredProviderId || preferredModelKey)) {
         throw Object.assign(new Error("Selected AI Profiles require Chat AI dynamic model selection to be enabled."), { code: "AI_PROFILE_ROUTING_DISABLED", statusCode: 503 });
       }
-      if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
+      if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress, chatAIActivity: true, actorUserId: actor?.userId ?? null, requestId });
 
       const taskPrompt = typeof prompt === "string" ? prompt.trim() : "";
       if (!taskPrompt) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
