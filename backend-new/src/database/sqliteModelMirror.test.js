@@ -137,3 +137,38 @@ test("retries a failed initial snapshot table without rescanning completed table
     sqlite.close();
   }
 });
+
+
+test("attaches hooks and snapshots a database that reconnects after startup", async () => {
+  const sqlite = new Database(":memory:");
+  sqlite.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL)");
+  const sequelize = new Sequelize("postgres://schema:only@127.0.0.1/schema", { dialect: "postgres", logging: false });
+  const User = sequelize.define("ReconnectMirrorUser", {
+    id: { type: DataTypes.INTEGER, primaryKey: true },
+    name: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "users", timestamps: false });
+  User.findAll = async () => [{ id: 44, name: "Back online" }];
+  let connected = false;
+  const result = installSqliteModelMirror({
+    sqliteConnection: sqlite,
+    sequelizeConnections: [],
+    getSequelizeConnections: () => connected ? [{ id: "neon", sequelize }] : [],
+    encryptionKey: testEncryptionKey,
+    logger: { info() {} },
+  });
+  try {
+    const offline = await result.bootstrapExistingRows();
+    assert.equal(offline.availableDatabases, 0);
+    assert.equal(result.hookedModels, 0);
+    connected = true;
+    const online = await result.bootstrapExistingRows();
+    assert.equal(online.availableDatabases, 1);
+    assert.equal(result.hookedModels, 1);
+    assert.deepEqual(sqlite.prepare("SELECT id, name FROM users").get(), { id: 44, name: "Back online" });
+    await User.runHooks("afterCreate", { id: 45, name: "Hook attached" }, {});
+    assert.equal(sqlite.prepare("SELECT name FROM users WHERE id = 45").get().name, "Hook attached");
+  } finally {
+    await sequelize.close();
+    sqlite.close();
+  }
+});
