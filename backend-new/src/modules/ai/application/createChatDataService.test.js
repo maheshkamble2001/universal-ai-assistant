@@ -296,3 +296,24 @@ test("deletes an owned conversation and its messages atomically in SQLite during
     await assert.rejects(service.deleteConversation(8, -61), { code: "CONVERSATION_NOT_FOUND" });
   } finally { sqlite.close(); }
 });
+
+
+test("lists and exports only the authenticated user's SQLite chat history during a Supabase outage", async () => {
+  const sqlite = setupSqliteChat();
+  const { models } = setup();
+  models.supabase.Conversation.findAll = async () => { throw Object.assign(new Error("Supabase offline"), { code: "ECONNREFUSED" }); };
+  try {
+    sqlite.prepare("INSERT INTO conversations VALUES (?, ?, ?, ?, ?, ?)").run(-71, 7, "My offline chat", null, "2026-12-12T00:00:00.000Z", "2026-12-12T00:00:00.000Z");
+    sqlite.prepare("INSERT INTO conversations VALUES (?, ?, ?, ?, ?, ?)").run(-72, 8, "Other user's chat", null, "2026-12-12T00:00:00.000Z", "2026-12-12T00:00:00.000Z");
+    sqlite.prepare("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)").run(-73, -71, "user", "My private question", null, null, "2026-12-12T00:00:01.000Z");
+    sqlite.prepare("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)").run(-74, -72, "user", "Not yours", null, null, "2026-12-12T00:00:01.000Z");
+    const service = createChatDataService({ models, sqliteConnection: sqlite });
+    const listed = await service.listConversations(7);
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0].last_message, "My private question");
+    const exported = await service.exportConversations(7);
+    assert.equal(exported.conversationCount, 1);
+    assert.equal(exported.messageCount, 1);
+    assert.equal(exported.conversations[0].messages[0].content, "My private question");
+  } finally { sqlite.close(); }
+});
