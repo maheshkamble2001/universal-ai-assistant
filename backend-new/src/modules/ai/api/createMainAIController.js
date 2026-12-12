@@ -842,7 +842,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         const fileName = String(item?.fileName || `document-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
         if (!match) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_TYPE_INVALID", message: "Upload PDF, DOCX or TXT documents only." });
+          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_TYPE_INVALID", message: "Upload PDF, DOCX, TXT, RTF, Markdown, LOG, YAML, SQL or LaTeX documents only." });
         }
         const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
         if (!bytes.length || bytes.toString("base64") !== encoded) {
@@ -875,15 +875,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             extractedText = parsed.value || "";
           } else if (isRtf) {
             extractedText = bytes.toString("latin1")
-              .replace(/\\\\'[0-9a-f]{2}/gi, (value) => String.fromCharCode(Number.parseInt(value.slice(2), 16)))
-              .replace(/\\\\u(-?\\d+)\\??/g, (_match, value) => String.fromCharCode((Number(value) + 65536) % 65536))
-              .replace(/\\\\(par|line)\\b ?/gi, "\\n")
-              .replace(/\\\\tab\\b ?/gi, "\\t")
-              .replace(/\\\\[a-zA-Z]+-?\\d* ?/g, "")
-              .replace(/\\\\([\\\\{}])/g, "$1")
+              .replace(/\\'[0-9a-f]{2}/gi, (value) => String.fromCharCode(Number.parseInt(value.slice(2), 16)))
+              .replace(/\\u(-?\d+)\??/g, (_match, value) => String.fromCharCode((Number(value) + 65536) % 65536))
+              .replace(/\\(par|line)\b ?/gi, "\n")
+              .replace(/\\tab\b ?/gi, "\t")
+              .replace(/\\([\\{}])/g, "$1")
+              .replace(/\\[a-zA-Z]+-?\d* ?/g, "")
               .replace(/[{}]/g, "")
-              .replace(/\\\\~/g, " ")
-              .replace(/\\\\-/g, "")
+              .replace(/\\~/g, " ")
+              .replace(/\\-/g, "")
               .trim();
           } else {
             extractedText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
