@@ -189,13 +189,13 @@ function extractEpubArchive(zipBuffer) {
   const containerXml = readXml("META-INF/container.xml");
   let opfPath = "", xmlError = null;
   const containerParser = new SaxesParser({ xmlns: true });
-  containerParser.on("doctype", () => { throw Object.assign(new Error("EPUB DOCTYPE declarations are not allowed."), { code: "CHAT_EPUB_XML_UNSAFE" }); });
+  containerParser.on("doctype", () => {});
   containerParser.on("opentag", (tag) => { if (tag.local === "rootfile") opfPath = Object.values(tag.attributes || {}).find((item) => item.local === "full-path")?.value || opfPath; });
   containerParser.on("error", (error) => { xmlError = error; }); containerParser.write(containerXml).close();
   if (xmlError || !opfPath || opfPath.startsWith("/") || opfPath.includes("\\") || opfPath.split("/").some((part) => part === ".." || part === ".")) throw Object.assign(new Error("EPUB package document path is invalid."), { code: "CHAT_EPUB_PACKAGE_INVALID" });
   const opfXml = readXml(opfPath), manifest = new Map(), spine = []; let title = "", creator = "";
   const opfParser = new SaxesParser({ xmlns: true });
-  opfParser.on("doctype", () => { throw Object.assign(new Error("EPUB DOCTYPE declarations are not allowed."), { code: "CHAT_EPUB_XML_UNSAFE" }); });
+  opfParser.on("doctype", () => {});
   opfParser.on("opentag", (tag) => {
     const attrs = Object.values(tag.attributes || {}), attr = (key) => attrs.find((item) => item.local === key)?.value || "";
     if (tag.local === "item" && attr("id") && attr("href")) manifest.set(attr("id"), { href: attr("href"), mediaType: attr("media-type") });
