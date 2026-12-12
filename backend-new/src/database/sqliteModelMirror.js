@@ -64,7 +64,7 @@ function scheduleAfterCommit(options, callback) {
  * overwritten or deleted automatically; those events are marked CONFLICT.
  * This is post-primary-commit capture, not a distributed atomic transaction.
  */
-export function installSqliteModelMirror({ sqliteConnection, sequelizeConnections = [], logger = console, encryptionKey = null, payloadCipher = null } = {}) {
+export function installSqliteModelMirror({ sqliteConnection, sequelizeConnections = [], getSequelizeConnections = null, logger = console, encryptionKey = null, payloadCipher = null } = {}) {
   if (!sqliteConnection || typeof sqliteConnection.prepare !== "function" || typeof sqliteConnection.transaction !== "function") {
     throw new TypeError("A writable better-sqlite3 connection is required.");
   }
@@ -131,6 +131,8 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
   }
   const installed = new WeakSet();
   const completedSnapshotModels = new Set();
+  const installedDatabases = new Set();
+  let activeConnections = [...sequelizeConnections];
   let hookedModels = 0;
   let hookedDatabases = 0;
 
@@ -232,57 +234,69 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     })();
   }
 
-  for (const entry of sequelizeConnections) {
-    const databaseId = entry.id;
-    const sequelize = entry.sequelize;
-    if (!databaseId || !sequelize?.models) continue;
-    hookedDatabases += 1;
-    for (const model of Object.values(sequelize.models)) {
-      if (!model || !shouldMirror(model) || installed.has(model) || typeof model.addHook !== "function") continue;
-      installed.add(model);
-      hookedModels += 1;
+  function installHooks(connections) {
+    for (const entry of connections) {
+      const databaseId = entry.id;
+      const sequelize = entry.sequelize;
+      if (!databaseId || !sequelize?.models) continue;
+      if (!installedDatabases.has(databaseId)) {
+        installedDatabases.add(databaseId);
+        hookedDatabases += 1;
+      }
+      for (const model of Object.values(sequelize.models)) {
+        if (!model || !shouldMirror(model) || installed.has(model) || typeof model.addHook !== "function") continue;
+        installed.add(model);
+        hookedModels += 1;
 
-      for (const hook of ["afterCreate", "afterUpdate"]) {
-        model.addHook(hook, (instance, options = {}) => scheduleAfterCommit(
-          options, () => persist(model, databaseId, "UPSERT", instance),
+        for (const hook of ["afterCreate", "afterUpdate"]) {
+          model.addHook(hook, (instance, options = {}) => scheduleAfterCommit(
+            options, () => persist(model, databaseId, "UPSERT", instance),
+          ));
+        }
+        model.addHook("afterDestroy", (instance, options = {}) => scheduleAfterCommit(
+          options, () => persist(model, databaseId, "DELETE", instance),
+        ));
+        model.addHook("afterUpsert", (values, options = {}) => scheduleAfterCommit(
+          options, () => persist(model, databaseId, "UPSERT", values),
+        ));
+        model.addHook("afterBulkCreate", (instances, options = {}) => scheduleAfterCommit(
+          options, () => instances.forEach((instance) => persist(model, databaseId, "UPSERT", instance)),
+        ));
+        model.addHook("afterBulkUpdate", async (options = {}) => {
+          const apply = async () => {
+            const rows = await model.findAll({ where: options.where });
+            for (const row of rows) persist(model, databaseId, "UPSERT", row);
+          };
+          return scheduleAfterCommit(options, apply);
+        });
+        model.addHook("beforeBulkDestroy", async (options = {}) => {
+          options.__sqliteBackupRows = await model.findAll({
+            where: options.where,
+            transaction: options.transaction,
+          });
+        });
+        model.addHook("afterBulkDestroy", (options = {}) => scheduleAfterCommit(
+          options,
+          () => (options.__sqliteBackupRows || []).forEach((instance) => persist(model, databaseId, "DELETE", instance)),
         ));
       }
-      model.addHook("afterDestroy", (instance, options = {}) => scheduleAfterCommit(
-        options, () => persist(model, databaseId, "DELETE", instance),
-      ));
-      model.addHook("afterUpsert", (values, options = {}) => scheduleAfterCommit(
-        options, () => persist(model, databaseId, "UPSERT", values),
-      ));
-      model.addHook("afterBulkCreate", (instances, options = {}) => scheduleAfterCommit(
-        options, () => instances.forEach((instance) => persist(model, databaseId, "UPSERT", instance)),
-      ));
-      model.addHook("afterBulkUpdate", async (options = {}) => {
-        const apply = async () => {
-          const rows = await model.findAll({ where: options.where });
-          for (const row of rows) persist(model, databaseId, "UPSERT", row);
-        };
-        return scheduleAfterCommit(options, apply);
-      });
-      model.addHook("beforeBulkDestroy", async (options = {}) => {
-        options.__sqliteBackupRows = await model.findAll({
-          where: options.where,
-          transaction: options.transaction,
-        });
-      });
-      model.addHook("afterBulkDestroy", (options = {}) => scheduleAfterCommit(
-        options,
-        () => (options.__sqliteBackupRows || []).forEach((instance) => persist(model, databaseId, "DELETE", instance)),
-      ));
     }
   }
 
+  installHooks(activeConnections);
+
   async function bootstrapExistingRows({ batchSize = 200, maxRowsPerModel = 100000 } = {}) {
+    if (typeof getSequelizeConnections === "function") {
+      const refreshed = getSequelizeConnections();
+      activeConnections = Array.isArray(refreshed) ? refreshed : [];
+      installHooks(activeConnections);
+    }
     if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 1000) throw new TypeError("Snapshot batchSize must be between 1 and 1000.");
     if (!Number.isInteger(maxRowsPerModel) || maxRowsPerModel < 1) throw new TypeError("maxRowsPerModel must be a positive integer.");
     let scanned = 0, mirrored = 0, skipped = 0, failedModels = 0;
     const modelResults = [];
     const snapshotCandidates = [];
-    for (const entry of sequelizeConnections) {
+    for (const entry of activeConnections) {
       for (const model of Object.values(entry.sequelize?.models || {})) {
         if (model && shouldMirror(model) && typeof model.findAll === "function") {
           snapshotCandidates.push({ databaseId: entry.id, model });
@@ -333,9 +347,9 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
         }
       }
     }
-    return { scanned, mirrored, skipped, failedModels, models: modelResults };
+    return { scanned, mirrored, skipped, failedModels, availableDatabases: activeConnections.length, hookedDatabases, hookedModels, models: modelResults };
   }
 
   logger?.info?.("database.sqlite.model_mirror.installed", { hookedDatabases, hookedModels });
-  return Object.freeze({ deviceId: legacyDeviceId, hookedDatabases, hookedModels, bootstrapExistingRows });
+  return Object.freeze({ deviceId: legacyDeviceId, get hookedDatabases() { return hookedDatabases; }, get hookedModels() { return hookedModels; }, bootstrapExistingRows });
 }
