@@ -1,3 +1,5 @@
+import { randomInt, randomUUID } from "node:crypto";
+
 function httpError(message, code, statusCode) {
   return Object.assign(new Error(message), { code, statusCode });
 }
@@ -6,12 +8,21 @@ function plain(record) {
   return record?.get ? record.get({ plain: true }) : record;
 }
 
-export function createChatDataService({ models } = {}) {
+export function createChatDataService({ models, databaseRuntime = null, sqliteConnection = null } = {}) {
   const neon = models?.neon;
   const prisma = models?.prisma;
   const supabase = models?.supabase;
   const required = [neon?.Workspace, neon?.WorkspaceMember, prisma?.AIProfile, prisma?.AIProvider, supabase?.Conversation, supabase?.Message];
   if (required.some((model) => !model)) throw new TypeError("Chat data models are incomplete.");
+  const isOffline = (error) => ["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "DATABASE_UNAVAILABLE"].includes(error?.original?.code || error?.parent?.code || error?.code);
+  const offlineId = (tableName) => {
+    if (!sqliteConnection) throw httpError("SQLite chat storage is unavailable.", "SQLITE_CHAT_STORAGE_UNAVAILABLE", 503);
+    let id = -randomInt(1, 2147483647);
+    while (sqliteConnection.prepare(`SELECT 1 FROM "${tableName}" WHERE id = ?`).get(id)) id = -randomInt(1, 2147483647);
+    return id;
+  };
+  const sqliteConversation = (id, userId) => sqliteConnection.prepare("SELECT * FROM conversations WHERE id = ? AND user_id = ?").get(Number(id), Number(userId)) || null;
+  const sqliteMessages = (conversationId) => sqliteConnection.prepare("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id ASC").all(Number(conversationId));
 
   async function assertWorkspaceAccess(workspaceId, userId) {
     const workspace = await neon.Workspace.findByPk(workspaceId);
@@ -64,44 +75,152 @@ export function createChatDataService({ models } = {}) {
         selectedProfileId = profile.id;
       }
       const now = new Date().toISOString();
-      const conversation = await supabase.Conversation.create({
-        user_id: Number(userId), title: "New Chat", profile_id: selectedProfileId, created_at: now, updated_at: now,
+      const fallbackRecord = {
+        id: offlineId("conversations"), user_id: Number(userId), title: "New Chat",
+        profile_id: selectedProfileId, created_at: now, updated_at: now,
+      };
+      if (!databaseRuntime || !sqliteConnection) {
+        const conversation = await supabase.Conversation.create({
+          user_id: Number(userId), title: "New Chat", profile_id: selectedProfileId, created_at: now, updated_at: now,
+        });
+        return plain(conversation);
+      }
+      const result = await databaseRuntime.executeWriteWithBackup({
+        primaryDatabase: "supabase", operation: "create-chat-conversation", writeOperation: "INSERT",
+        tableName: "conversations", recordKey: String(fallbackRecord.id),
+        idempotencyKey: "chat:conversation:create:" + randomUUID(), ownerUserId: Number(userId),
+        payload: fallbackRecord,
+        resolveJournalPayload: (data) => data,
+        async executePrimary() {
+          const created = await supabase.Conversation.create({
+            user_id: Number(userId), title: "New Chat", profile_id: selectedProfileId, created_at: now, updated_at: now,
+          });
+          return plain(created);
+        },
+        executeSqliteFallback() {
+          sqliteConnection.prepare("INSERT INTO conversations (id, user_id, title, profile_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+            .run(fallbackRecord.id, fallbackRecord.user_id, fallbackRecord.title, fallbackRecord.profile_id, fallbackRecord.created_at, fallbackRecord.updated_at);
+          return fallbackRecord;
+        },
+        mirror: (record) => ({ tableName: "conversations", record, ownerUserId: Number(userId) }),
       });
-      return plain(conversation);
+      return result.data;
     },
 
     async listConversations(userId) {
-      const conversations = await supabase.Conversation.findAll({ where: { user_id: Number(userId) }, order: [["updated_at", "DESC"], ["id", "DESC"]], limit: 100 });
-      const output = [];
-      for (const item of conversations) {
-        const conversation = plain(item);
-        const last = await supabase.Message.findOne({ where: { conversation_id: conversation.id }, order: [["id", "DESC"]], attributes: ["content"] });
-        output.push({ ...conversation, last_message: last ? plain(last).content : null });
+      try {
+        const conversations = await supabase.Conversation.findAll({ where: { user_id: Number(userId) }, order: [["updated_at", "DESC"], ["id", "DESC"]], limit: 100 });
+        const output = [];
+        for (const item of conversations) {
+          const conversation = plain(item);
+          const last = await supabase.Message.findOne({ where: { conversation_id: conversation.id }, order: [["id", "DESC"]], attributes: ["content"] });
+          output.push({ ...conversation, last_message: last ? plain(last).content : null });
+        }
+        return output;
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        return sqliteConnection.prepare(`
+          SELECT c.*, (SELECT m.content FROM messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS last_message
+          FROM conversations c WHERE c.user_id = ? ORDER BY c.updated_at DESC, c.id DESC LIMIT 100
+        `).all(Number(userId));
       }
-      return output;
     },
 
     async getConversation(userId, conversationId) {
-      const item = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
-      if (!item) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
-      const conversation = plain(item);
-      const messages = await supabase.Message.findAll({ where: { conversation_id: conversation.id }, order: [["id", "ASC"]] });
-      return { conversation, messages: messages.map(plain) };
+      try {
+        const item = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
+        if (!item) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
+        const conversation = plain(item);
+        const messages = await supabase.Message.findAll({ where: { conversation_id: conversation.id }, order: [["id", "ASC"]] });
+        return { conversation, messages: messages.map(plain) };
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        const conversation = sqliteConversation(conversationId, userId);
+        if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
+        return { conversation, messages: sqliteMessages(conversation.id) };
+      }
     },
 
     async appendTurn({ userId, conversationId, profileId = null, userMessage, assistant }) {
       if (!conversationId) return null;
-      const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
-      if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
-      const current = plain(conversation);
+      let conversation = null;
+      let current = null;
+      try {
+        conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
+        current = conversation ? plain(conversation) : null;
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        current = sqliteConversation(conversationId, userId);
+      }
+      if (!current) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
       const requestedProfileId = profileId === null || profileId === undefined || profileId === "" ? null : Number(profileId);
       if ((current.profile_id ?? null) !== requestedProfileId) throw httpError("This conversation is linked to a different AI Profile. Start a new conversation to change profiles.", "CONVERSATION_PROFILE_MISMATCH", 409);
       if (requestedProfileId !== null && !await getAuthorizedProfile(requestedProfileId, userId)) throw httpError("AI Profile not found or unavailable.", "AI_PROFILE_UNAVAILABLE", 404);
       const now = new Date().toISOString();
-      await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, created_at: now });
-      await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: new Date().toISOString() });
-      await conversation.update({ title: current.title === "New Chat" ? userMessage.slice(0, 60) : current.title, updated_at: new Date().toISOString() });
-      return true;
+      const updatedConversation = {
+        ...current,
+        title: current.title === "New Chat" ? userMessage.slice(0, 60) : current.title,
+        updated_at: now,
+      };
+      const fallbackUserMessage = { id: offlineId("messages"), conversation_id: Number(current.id), role: "user", content: userMessage, provider: null, model: null, created_at: now };
+      const fallbackAssistantMessage = { id: offlineId("messages"), conversation_id: Number(current.id), role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: now };
+      if (!databaseRuntime || !sqliteConnection) {
+        await supabase.Message.sequelize.transaction(async (transaction) => {
+          await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, created_at: now }, { transaction });
+          await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: now }, { transaction });
+          await conversation.update({ title: updatedConversation.title, updated_at: now }, { transaction });
+        });
+        return true;
+      }
+      const fallbackRecords = [
+        { tableName: "conversations", operation: "UPDATE", record: updatedConversation, expectedRecord: current },
+        { tableName: "messages", operation: "INSERT", record: fallbackUserMessage },
+        { tableName: "messages", operation: "INSERT", record: fallbackAssistantMessage },
+      ];
+      const result = await databaseRuntime.executeWriteWithBackup({
+        primaryDatabase: "supabase", operation: "append-chat-turn", writeOperation: "INSERT",
+        tableName: "conversations", recordKey: String(current.id),
+        idempotencyKey: "chat:turn:" + randomUUID(), ownerUserId: Number(userId),
+        payload: { __sqliteBatch: true, records: fallbackRecords },
+        resolveJournalPayload: (data) => ({ __sqliteBatch: true, records: data.records }),
+        async executePrimary() {
+          return supabase.Message.sequelize.transaction(async (transaction) => {
+            const latest = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) }, transaction, lock: transaction.LOCK?.UPDATE });
+            if (!latest) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
+            const baseline = plain(latest);
+            if ((baseline.profile_id ?? null) !== requestedProfileId) throw httpError("Conversation profile changed while appending a message.", "CONVERSATION_PROFILE_MISMATCH", 409);
+            const user = plain(await supabase.Message.create({ conversation_id: baseline.id, role: "user", content: userMessage, created_at: now }, { transaction }));
+            const reply = plain(await supabase.Message.create({ conversation_id: baseline.id, role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: now }, { transaction }));
+            const nextConversation = { ...baseline, title: baseline.title === "New Chat" ? userMessage.slice(0, 60) : baseline.title, updated_at: now };
+            await latest.update({ title: nextConversation.title, updated_at: now }, { transaction });
+            return { records: [
+              { tableName: "conversations", operation: "UPDATE", record: nextConversation, expectedRecord: baseline },
+              { tableName: "messages", operation: "INSERT", record: user },
+              { tableName: "messages", operation: "INSERT", record: reply },
+            ] };
+          });
+        },
+        executeSqliteFallback() {
+          return sqliteConnection.transaction(() => {
+            const latest = sqliteConversation(current.id, userId);
+            if (!latest) throw httpError("Conversation not found in local backup.", "CONVERSATION_NOT_FOUND", 404);
+            if ((latest.profile_id ?? null) !== requestedProfileId) throw httpError("Conversation profile changed in local backup.", "CONVERSATION_PROFILE_MISMATCH", 409);
+            sqliteConnection.prepare("UPDATE conversations SET title = ?, updated_at = ? WHERE id = ? AND user_id = ?")
+              .run(updatedConversation.title, now, current.id, Number(userId));
+            sqliteConnection.prepare("INSERT INTO messages (id, conversation_id, role, content, provider, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+              .run(fallbackUserMessage.id, fallbackUserMessage.conversation_id, fallbackUserMessage.role, fallbackUserMessage.content, fallbackUserMessage.provider, fallbackUserMessage.model, fallbackUserMessage.created_at);
+            sqliteConnection.prepare("INSERT INTO messages (id, conversation_id, role, content, provider, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+              .run(fallbackAssistantMessage.id, fallbackAssistantMessage.conversation_id, fallbackAssistantMessage.role, fallbackAssistantMessage.content, fallbackAssistantMessage.provider, fallbackAssistantMessage.model, fallbackAssistantMessage.created_at);
+            return { records: [
+              { tableName: "conversations", operation: "UPDATE", record: updatedConversation, expectedRecord: latest },
+              { tableName: "messages", operation: "INSERT", record: fallbackUserMessage },
+              { tableName: "messages", operation: "INSERT", record: fallbackAssistantMessage },
+            ] };
+          })();
+        },
+        mirror: (data) => data.records.map((item) => ({ tableName: item.tableName, record: item.record, ownerUserId: Number(userId) })),
+      });
+      return result.mode === "fallback" ? true : true;
     },
 
     async exportConversations(userId) {
