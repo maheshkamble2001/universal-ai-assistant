@@ -1,3 +1,4 @@
+import { createSqlitePayloadCipher } from "./createSqlitePayloadCipher.js";
 import { createHash } from "node:crypto";
 
 const quote = (value) => "\"" + String(value).replaceAll('"', '""') + "\"";
@@ -35,7 +36,7 @@ function normalizeValue(value) {
  * overwritten or deleted: they are recorded as conflicts. Cursor advances
  * only after every event has either been applied or durably marked conflict.
  */
-export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, now = () => new Date() } = {}) {
+export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, now = () => new Date(), encryptionKey = null, payloadCipher = null } = {}) {
   if (!sqliteConnection?.prepare || typeof sqliteConnection.transaction !== "function") {
     throw new TypeError("A writable better-sqlite3 connection is required.");
   }
@@ -215,7 +216,7 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
         if (status === "CONFLICT") {
           insertConflict.run(owner, deviceId, event.eventId, source, table,
             String(event.operation).toUpperCase(), stableJson(primaryKey),
-            event.record == null ? null : stableJson(event.record), payloadHash, reason, appliedAt);
+            event.record == null ? null : (cipher ? cipher.encrypt(stableJson(event.record), "conflict.remote_record_json") : stableJson(event.record)), payloadHash, reason, appliedAt);
           conflicts += 1;
         }
         else applied += 1;
@@ -237,7 +238,7 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
     return listConflictsStatement.all(owner, limit).map((row) => ({
       ...row,
       primary_key: JSON.parse(row.primary_key_json),
-      remote_record: row.remote_record_json == null ? null : JSON.parse(row.remote_record_json),
+      remote_record: row.remote_record_json == null ? null : JSON.parse(cipher ? cipher.decrypt(row.remote_record_json, "conflict.remote_record_json") : row.remote_record_json),
     }));
   }
 
@@ -268,7 +269,8 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
             sqliteConnection.prepare("DELETE FROM " + quote(definition.table) + " WHERE " + where).run(...keyValues);
           }
         } else {
-          const record = JSON.parse(conflict.remote_record_json || "null");
+          const rawRecord = conflict.remote_record_json == null ? null : (cipher ? cipher.decrypt(conflict.remote_record_json, "conflict.remote_record_json") : conflict.remote_record_json);
+          const record = JSON.parse(rawRecord || "null");
           if (!record || typeof record !== "object" || Array.isArray(record) || !validateOwner(owner, record, conflict.table_name)) {
             throw Object.assign(new Error("Remote record ownership could not be verified; overwrite was blocked."), { code: "SQLITE_SYNC_CONFLICT_OWNER_UNVERIFIED" });
           }
