@@ -127,6 +127,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           thinkingLevel: req.body?.thinkingLevel,
           mode: req.body?.mode ?? "main",
           onProgress: canReportProgress ? (update) => progressService.update(progressId, update) : undefined,
+          chatAIActivity: true,
+          actorUserId,
+          requestId,
         });
         aiResponseGenerated = true;
         if (data?.provider || data?.model) await audit("ai.provider.model.used", "SUCCESS", {
