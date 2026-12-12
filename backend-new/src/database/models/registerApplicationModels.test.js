@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Sequelize } from "sequelize";
 import { registerApplicationModels } from "./registerApplicationModels.js";
+import { registerAIModelManagementModels } from "../../modules/provider-management/infrastructure/registerAIModelManagementModels.js";
 
 function createConnection(database) {
   return new Sequelize(`postgres://test:test@127.0.0.1:5432/${database}`, {
@@ -42,6 +43,27 @@ test("registers application models on their owning database connections", async 
     assert.equal(models.prisma.AIProfile.associations.workspace, undefined);
     assert.equal(models.supabase.Conversation.associations.user, undefined);
     assert.equal(models.supabase.Conversation.associations.profile, undefined);
+  } finally {
+    await Promise.all([neon.close(), prisma.close(), supabase.close()]);
+  }
+});
+
+test("reuses Provider Management AI models without duplicate associations", async () => {
+  const neon = createConnection("neon_shared_ai_test");
+  const prisma = createConnection("prisma_shared_ai_test");
+  const supabase = createConnection("supabase_shared_ai_test");
+
+  try {
+    const providerModels = registerAIModelManagementModels(prisma);
+    const models = registerApplicationModels({ neon, prisma, supabase });
+
+    assert.equal(models.prisma.AIProvider, providerModels.AIProvider);
+    assert.equal(models.prisma.AIModel, providerModels.AIModel);
+    assert.equal(models.prisma.AIModelTestLog, providerModels.AIModelTestLog);
+    assert.equal(models.prisma.AIProvider.associations.models.target, models.prisma.AIModel);
+    assert.equal(models.prisma.AIModel.associations.provider.target, models.prisma.AIProvider);
+    assert.equal(models.prisma.AIModel.associations.testLogs.target, models.prisma.AIModelTestLog);
+    assert.equal(models.prisma.AIProvider.associations.profiles.target, models.prisma.AIProfile);
   } finally {
     await Promise.all([neon.close(), prisma.close(), supabase.close()]);
   }
