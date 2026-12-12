@@ -218,7 +218,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    try { aiProgressService=createAIProgressService({redis}); }
    catch(error) { logger?.warn?.("ai.progress.disabled",{code:error?.code||"AI_PROGRESS_INIT_FAILED"}); }
   }
-  const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator});
+  const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator,activityService});
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
   const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,promptOptimizerService,activityService,enabled:config.chatAIDynamicModelSelection});
