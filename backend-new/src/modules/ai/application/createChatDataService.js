@@ -6,7 +6,7 @@ function plain(record) {
   return record?.get ? record.get({ plain: true }) : record;
 }
 
-export function createChatDataService({ models } = {}) {
+export function createChatDataService({ models, activityService = null } = {}) {
   const neon = models?.neon;
   const prisma = models?.prisma;
   const supabase = models?.supabase;
@@ -110,6 +110,25 @@ export function createChatDataService({ models } = {}) {
       await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, created_at: now });
       await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: new Date().toISOString() });
       await conversation.update({ title: current.title === "New Chat" ? userMessage.slice(0, 60) : current.title, updated_at: new Date().toISOString() });
+      if (activityService?.record) {
+        await activityService.record({
+          actorUserId: userId,
+          actorType: "AI",
+          module: "AI",
+          action: "ai.chat.turn.completed",
+          entityType: "conversation",
+          entityId: current.id,
+          outcome: "SUCCESS",
+          details: {
+            initiatedByUserId: userId,
+            prompt: userMessage,
+            response: assistant.reply,
+            provider: assistant.provider ?? null,
+            model: assistant.model ?? null,
+            profileId: requestedProfileId,
+          },
+        });
+      }
       return true;
     },
 
