@@ -68,6 +68,24 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
       updated_at TEXT NOT NULL,
       PRIMARY KEY (owner_user_id, device_id)
     );
+    CREATE TABLE IF NOT EXISTS app_backup_sync_conflicts (
+      conflict_id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner_user_id INTEGER NOT NULL,
+      device_id TEXT NOT NULL,
+      event_id TEXT NOT NULL,
+      source_database TEXT NOT NULL,
+      table_name TEXT NOT NULL,
+      operation TEXT NOT NULL,
+      primary_key_json TEXT NOT NULL,
+      remote_record_json TEXT,
+      payload_hash TEXT NOT NULL,
+      conflict_reason TEXT NOT NULL,
+      resolution_status TEXT NOT NULL DEFAULT 'PENDING'
+        CHECK (resolution_status IN ('PENDING', 'LOCAL_WINS', 'REMOTE_WINS')),
+      created_at TEXT NOT NULL,
+      resolved_at TEXT,
+      UNIQUE (owner_user_id, event_id)
+    );
   `);
 
   const getCursor = sqliteConnection.prepare(
@@ -80,6 +98,20 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
     INSERT INTO app_backup_sync_inbox
       (owner_user_id, event_id, source_database, table_name, payload_hash, apply_status, conflict_reason, applied_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const insertConflict = sqliteConnection.prepare(`
+    INSERT INTO app_backup_sync_conflicts
+      (owner_user_id, device_id, event_id, source_database, table_name, operation,
+       primary_key_json, remote_record_json, payload_hash, conflict_reason, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const listConflictsStatement = sqliteConnection.prepare(`
+    SELECT conflict_id, owner_user_id, device_id, event_id, source_database, table_name,
+      operation, primary_key_json, remote_record_json, conflict_reason, resolution_status, created_at
+    FROM app_backup_sync_conflicts
+    WHERE owner_user_id = ? AND resolution_status = 'PENDING'
+    ORDER BY conflict_id
+    LIMIT ?
   `);
 
   function validateOwner(userId, record, table) {
@@ -178,8 +210,14 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
             sqliteConnection.prepare(sql).run(...entries.map(([, value]) => normalizeValue(value)));
           }
         }
-        insertInbox.run(owner, event.eventId, source, table, payloadHash, status, reason, now().toISOString());
-        if (status === "CONFLICT") conflicts += 1;
+        const appliedAt = now().toISOString();
+        insertInbox.run(owner, event.eventId, source, table, payloadHash, status, reason, appliedAt);
+        if (status === "CONFLICT") {
+          insertConflict.run(owner, deviceId, event.eventId, source, table,
+            String(event.operation).toUpperCase(), stableJson(primaryKey),
+            event.record == null ? null : stableJson(event.record), payloadHash, reason, appliedAt);
+          conflicts += 1;
+        }
         else applied += 1;
       }
       sqliteConnection.prepare(`
@@ -192,10 +230,77 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
     return { applied, conflicts, duplicates, cursor: cursorText };
   }
 
+  function listConflicts({ userId, limit = 100 } = {}) {
+    const owner = Number(userId);
+    if (!Number.isSafeInteger(owner) || owner <= 0) throw new TypeError("A valid owner userId is required.");
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new TypeError("Conflict limit must be between 1 and 500.");
+    return listConflictsStatement.all(owner, limit).map((row) => ({
+      ...row,
+      primary_key: JSON.parse(row.primary_key_json),
+      remote_record: row.remote_record_json == null ? null : JSON.parse(row.remote_record_json),
+    }));
+  }
+
+  function resolveConflict({ userId, conflictId, strategy } = {}) {
+    const owner = Number(userId);
+    if (!Number.isSafeInteger(owner) || owner <= 0) throw new TypeError("A valid owner userId is required.");
+    if (!Number.isSafeInteger(Number(conflictId)) || Number(conflictId) <= 0) throw new TypeError("A valid conflictId is required.");
+    if (!["LOCAL_WINS", "REMOTE_WINS"].includes(strategy)) throw new TypeError("Conflict strategy must be LOCAL_WINS or REMOTE_WINS.");
+    const run = sqliteConnection.transaction(() => {
+      const conflict = sqliteConnection.prepare(
+        "SELECT * FROM app_backup_sync_conflicts WHERE conflict_id = ? AND owner_user_id = ?"
+      ).get(Number(conflictId), owner);
+      if (!conflict) throw Object.assign(new Error("Sync conflict was not found for this owner."), { code: "SQLITE_SYNC_CONFLICT_NOT_FOUND" });
+      if (conflict.resolution_status !== "PENDING") {
+        if (conflict.resolution_status === strategy) return { conflictId: Number(conflictId), status: strategy, alreadyResolved: true };
+        throw Object.assign(new Error("Sync conflict was already resolved using another strategy."), { code: "SQLITE_SYNC_CONFLICT_ALREADY_RESOLVED" });
+      }
+      if (strategy === "REMOTE_WINS") {
+        const definition = definitions.get(conflict.source_database + ":" + conflict.table_name);
+        if (!definition) throw Object.assign(new Error("Conflict table is no longer registered."), { code: "SQLITE_SYNC_TABLE_NOT_ALLOWED" });
+        const primaryKey = JSON.parse(conflict.primary_key_json);
+        const where = definition.primary.map((key) => quote(key.field) + " = ?").join(" AND ");
+        const keyValues = definition.primary.map((key) => normalizeValue(primaryKey[key.field]));
+        const existing = sqliteConnection.prepare("SELECT * FROM " + quote(definition.table) + " WHERE " + where).get(...keyValues);
+        if (conflict.operation === "DELETE") {
+          if (existing) {
+            if (!validateOwner(owner, existing, conflict.table_name)) throw Object.assign(new Error("Local row ownership could not be verified; delete was blocked."), { code: "SQLITE_SYNC_CONFLICT_OWNER_UNVERIFIED" });
+            sqliteConnection.prepare("DELETE FROM " + quote(definition.table) + " WHERE " + where).run(...keyValues);
+          }
+        } else {
+          const record = JSON.parse(conflict.remote_record_json || "null");
+          if (!record || typeof record !== "object" || Array.isArray(record) || !validateOwner(owner, record, conflict.table_name)) {
+            throw Object.assign(new Error("Remote record ownership could not be verified; overwrite was blocked."), { code: "SQLITE_SYNC_CONFLICT_OWNER_UNVERIFIED" });
+          }
+          const allowed = new Set(definition.fields.map((field) => field.field));
+          const entries = Object.entries(record);
+          if (!entries.length || entries.some(([field]) => !allowed.has(field))) throw Object.assign(new Error("Remote conflict record contains unregistered fields."), { code: "SQLITE_SYNC_RECORD_INVALID" });
+          const updateFields = entries.filter(([field]) => !definition.primary.some((key) => key.field === field));
+          if (existing) {
+            if (updateFields.length) {
+              const sql = "UPDATE " + quote(definition.table) + " SET " + updateFields.map(([field]) => quote(field) + " = ?").join(", ") + " WHERE " + where;
+              sqliteConnection.prepare(sql).run(...updateFields.map(([, value]) => normalizeValue(value)), ...keyValues);
+            }
+          } else {
+            const sql = "INSERT INTO " + quote(definition.table) + " (" + entries.map(([field]) => quote(field)).join(", ") + ") VALUES (" + entries.map(() => "?").join(", ") + ")";
+            sqliteConnection.prepare(sql).run(...entries.map(([, value]) => normalizeValue(value)));
+          }
+        }
+      }
+      sqliteConnection.prepare(`
+        UPDATE app_backup_sync_conflicts
+        SET resolution_status = ?, resolved_at = ?
+        WHERE conflict_id = ? AND owner_user_id = ? AND resolution_status = 'PENDING'
+      `).run(strategy, now().toISOString(), Number(conflictId), owner);
+      return { conflictId: Number(conflictId), status: strategy, alreadyResolved: false };
+    });
+    return run();
+  }
+
   function getPersistedCursor({ userId, deviceId } = {}) {
     const row = getCursor.get(Number(userId), deviceId);
     return row?.cursor || "0";
   }
 
-  return Object.freeze({ applyPage, getPersistedCursor });
+  return Object.freeze({ applyPage, getPersistedCursor, listConflicts, resolveConflict });
 }
