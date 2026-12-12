@@ -20,7 +20,7 @@ export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret,
   if (!supabase || !redis) throw new TypeError("The configured identity database (Neon) and Redis must be connected to enable authentication.");
   const models = registerAuthModels(supabase);
   const userRepository = createSequelizeUserRepository({ User: models.User, databaseRuntime, sqliteConnection, primaryDatabase: "neon" });
-  const sessionRepository = createSequelizeAuthSessionRepository({ AuthSession: models.AuthSession });
+  const sessionRepository = createSequelizeAuthSessionRepository({ AuthSession: models.AuthSession, databaseRuntime, sqliteConnection, primaryDatabase: "neon" });
   const sessionStore = createRedisSessionStore({ redis });
   const tokenService = createJwtTokenService({ secret: jwtSecret });
   const authService = createAuthService({ userRepository, sessionRepository, sessionStore, passwordVerifier: verifyPassword, tokenService, sessionTtlSeconds });
