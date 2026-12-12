@@ -1,6 +1,9 @@
 import { Sequelize } from "sequelize";
-import Database from "better-sqlite3";
 import { registerApplicationModels } from "./models/registerApplicationModels.js";
+import { registerAIModelManagementModels } from "../modules/provider-management/infrastructure/registerAIModelManagementModels.js";
+import { registerProviderRegistryModels } from "../modules/provider-registry/infrastructure/registerProviderRegistryModels.js";
+import { registerTaskCollectionModels } from "../modules/task-collections/infrastructure/registerTaskCollectionModels.js";
+import { registerNotificationModels } from "../modules/notifications/infrastructure/registerNotificationModels.js";
 
 const quote = (value) => `"${String(value).replaceAll('"', '""')}"`;
 
@@ -129,7 +132,16 @@ export function registerSqliteBackupModels() {
   const prisma = new Sequelize("postgres://schema:only@127.0.0.1/schema", options);
   const supabase = new Sequelize("postgres://schema:only@127.0.0.1/schema", options);
   try {
-    return registerApplicationModels({ neon, prisma, supabase });
+    const application = registerApplicationModels({ neon, prisma, supabase });
+    const managedAI = registerAIModelManagementModels(prisma);
+    const providerRegistry = registerProviderRegistryModels(prisma);
+    const taskCollections = registerTaskCollectionModels(supabase);
+    const notifications = registerNotificationModels(supabase);
+    return {
+      neon: application.neon,
+      prisma: { ...application.prisma, ...managedAI, ...providerRegistry },
+      supabase: { ...application.supabase, taskCollections, notifications },
+    };
   } finally {
     // Model metadata remains usable after closing; avoid leaving idle handles.
     void Promise.all([neon.close(), prisma.close(), supabase.close()]);
