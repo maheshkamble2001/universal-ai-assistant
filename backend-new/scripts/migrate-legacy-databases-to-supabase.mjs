@@ -73,7 +73,7 @@ async function createTargetTableFromSource(source, target, table, sourcePk) {
 
 async function columns(client, table) {
   const result = await client.query(
-    "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position",
+    "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 AND is_generated='NEVER' ORDER BY ordinal_position",
     [table],
   );
   return result.rows.map((row) => row.column_name);
