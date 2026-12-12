@@ -389,6 +389,26 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordAudioEvent("ai.chat.audio.received", "SUCCESS", { inputType: "audio", fileName, mimeType, sizeBytes: bytes.length });
         await recordAudioEvent("ai.chat.audio.validated", "SUCCESS", { inputType: "audio", fileName, mimeType, sizeBytes: bytes.length });
       }
+      const rawWebsiteUrl = req.body?.websiteUrl;
+      let website = null;
+      let websiteAnalysisDocument = null;
+      const recordWebsiteEvent = async (action, outcome, details = {}) => {
+        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.website.received", "ai.chat.website.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        catch { /* website logs must not interrupt Chat AI */ }
+      };
+      if (rawWebsiteUrl !== undefined && rawWebsiteUrl !== null && String(rawWebsiteUrl).trim()) {
+        let parsedUrl;
+        try { parsedUrl = new URL(String(rawWebsiteUrl).trim()); } catch { parsedUrl = null; }
+        const host = parsedUrl?.hostname?.toLowerCase() || "";
+        const blockedHost = !host || !host.includes(".") || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") || /^\d+(?:\.\d+){3}$/.test(host) || host.includes(":");
+        if (!parsedUrl || parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password || parsedUrl.port || blockedHost || parsedUrl.toString().length > 2048) {
+          await recordWebsiteEvent("ai.chat.website.validation_failed", "FAILURE", { code: "CHAT_WEBSITE_URL_INVALID", host: host || null });
+          return res.status(400).json({ success: false, code: "CHAT_WEBSITE_URL_INVALID", message: "Enter a valid public HTTPS website URL (maximum 2048 characters). Private or local addresses are not supported." });
+        }
+        website = { url: parsedUrl.toString(), displayUrl: parsedUrl.origin + parsedUrl.pathname, host };
+        await recordWebsiteEvent("ai.chat.website.received", "SUCCESS", { inputType: "website_url", host });
+        await recordWebsiteEvent("ai.chat.website.validated", "SUCCESS", { inputType: "website_url", host });
+      }
       const rawVideo = req.body?.video;
       let video = null;
       let videoAnalysisDocument = null;
@@ -444,8 +464,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
         images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
-      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0 && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video) || message.length > 4000) {
-        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, spreadsheet, audio, video or developer project ZIP. Messages must not exceed 4000 characters." });
+      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0 && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website) || message.length > 4000) {
+        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, spreadsheet, audio, video, website URL or developer project ZIP. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
       if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
@@ -484,6 +504,17 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let aiResponseGenerated = false;
       const requestStartedAt = Date.now();
       try {
+        if (website) {
+          await recordWebsiteEvent("ai.chat.website.retrieval_started", "STARTED", { host: website.host });
+          try {
+            const result = await mainAIService.analyzeWebsite({ url: website.url, question: message, responseLanguage });
+            websiteAnalysisDocument = { fileName: website.host, mimeType: "text/plain", text: result.analysis, inputType: "website_analysis" };
+            await recordWebsiteEvent("ai.chat.website.retrieval_completed", "SUCCESS", { host: website.host, extractedCharacters: result.analysis.length, provider: result.provider, model: result.model, durationMs: Date.now() - requestStartedAt });
+          } catch (error) {
+            await recordWebsiteEvent("ai.chat.website.retrieval_failed", "FAILURE", { host: website.host, code: error?.code || "AI_WEBSITE_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
+            throw error;
+          }
+        }
         if (video) {
           await recordVideoEvent("ai.chat.video.analysis_started", "STARTED", { fileName: video.fileName, mimeType: video.mimeType, sizeBytes: video.sizeBytes });
           try {
@@ -555,11 +586,12 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
         if (audio) await recordAudioEvent("ai.chat.audio.analysis_started", "STARTED", { fileName: audio.fileName, transcriptCharacters: audioTranscription?.length || 0 });
         if (video) await recordVideoEvent("ai.chat.video.claude_analysis_started", "STARTED", { fileName: video.fileName, extractedCharacters: videoAnalysisDocument?.text.length || 0 });
-        const data = (images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio || video)
+        if (website) await recordWebsiteEvent("ai.chat.website.claude_analysis_started", "STARTED", { host: website.host, extractedCharacters: websiteAnalysisDocument?.text.length || 0 });
+        const data = (images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio || video || website)
           ? await mainAIService.generate({
             message,
             images,
-            documents: [...documents, ...spreadsheets, ...developerProjects, ...developerFiles, ...(audioTranscriptDocument ? [audioTranscriptDocument] : []), ...(videoAnalysisDocument ? [videoAnalysisDocument] : [])],
+            documents: [...documents, ...spreadsheets, ...developerProjects, ...developerFiles, ...(audioTranscriptDocument ? [audioTranscriptDocument] : []), ...(videoAnalysisDocument ? [videoAnalysisDocument] : []), ...(websiteAnalysisDocument ? [websiteAnalysisDocument] : [])],
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
@@ -606,6 +638,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
         if (audio) await recordAudioEvent("ai.chat.audio.analysis_completed", "SUCCESS", { fileName: audio.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         if (video) await recordVideoEvent("ai.chat.video.claude_analysis_completed", "SUCCESS", { fileName: video.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+        if (website) await recordWebsiteEvent("ai.chat.website.claude_analysis_completed", "SUCCESS", { host: website.host, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         if (data?.provider || data?.model) await audit("ai.provider.model.used", "SUCCESS", {
           provider: data.provider ?? null,
           model: data.model ?? null,
@@ -624,7 +657,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}${audio ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length ? "\n" : ""}[Audio attached: ${audio.fileName}]` : ""}${video ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio ? "\n" : ""}[Video attached: ${video.fileName}]` : ""}`,
+            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}${audio ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length ? "\n" : ""}[Audio attached: ${audio.fileName}]` : ""}${video ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio ? "\n" : ""}[Video attached: ${video.fileName}]` : ""}${website ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio || video ? "\n" : ""}[Website analyzed: ${website.displayUrl}]` : ""}`,
             assistant: data,
           });
         }
@@ -635,6 +668,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (spreadsheets.length && !aiResponseGenerated) for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_failed", "FAILURE", { inputType: "spreadsheet", fileName: spreadsheet.fileName, code: error?.code || "AI_SPREADSHEET_ANALYSIS_FAILED" });
         if (audio && audioTranscription) await recordAudioEvent("ai.chat.audio.analysis_failed", "FAILURE", { fileName: audio.fileName, code: error?.code || "AI_AUDIO_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (video && videoAnalysisDocument) await recordVideoEvent("ai.chat.video.claude_analysis_failed", "FAILURE", { fileName: video.fileName, code: error?.code || "AI_VIDEO_CLAUDE_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
+        if (website && websiteAnalysisDocument) await recordWebsiteEvent("ai.chat.website.claude_analysis_failed", "FAILURE", { host: website.host, code: error?.code || "AI_WEBSITE_CLAUDE_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (developerProjects.length && !aiResponseGenerated) for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_failed", "FAILURE", { inputType: "developer_project_zip", fileName: project.fileName, code: error?.code || "AI_DEVELOPER_PROJECT_ANALYSIS_FAILED" });
         if (developerFiles.length && !aiResponseGenerated) for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_failed", "FAILURE", { inputType: "developer_file", fileName: file.fileName, code: error?.code || "AI_DEVELOPER_FILE_ANALYSIS_FAILED" });
         if (images.length && !aiResponseGenerated) {
