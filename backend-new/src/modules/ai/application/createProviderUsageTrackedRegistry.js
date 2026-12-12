@@ -1,8 +1,8 @@
 /**
- * Adds best-effort usage telemetry around real generation calls. Provider
- * selection and fallback behavior remain owned by the original registry.
+ * Adds best-effort usage telemetry and one audit event for each real provider
+ * execution. A retry is a separate execution and therefore a separate audit row.
  */
-export function createProviderUsageTrackedRegistry({ registry, telemetry, now = () => Date.now(), logger = console } = {}) {
+export function createProviderUsageTrackedRegistry({ registry, telemetry, activityService = null, now = () => Date.now(), logger = console } = {}) {
   if (!registry || typeof registry.executeModel !== "function" || typeof registry.listModels !== "function") {
     throw new TypeError("A provider registry with listModels() and executeModel() is required.");
   }
@@ -14,10 +14,20 @@ export function createProviderUsageTrackedRegistry({ registry, telemetry, now = 
     try {
       await telemetry.record(entry);
     } catch (error) {
-      // Telemetry is observability only; it must never change generation outcomes.
       logger.warn?.("provider.usage.telemetry_write_failed", {
         providerId: entry.providerId,
         code: error?.code || "TELEMETRY_WRITE_FAILED",
+      });
+    }
+  }
+
+  async function auditSafely(event) {
+    if (!activityService?.record) return;
+    try { await activityService.record(event); }
+    catch (error) {
+      logger.warn?.("provider.usage.audit_write_failed", {
+        providerId: event.details?.providerId,
+        code: error?.code || "AUDIT_WRITE_FAILED",
       });
     }
   }
@@ -29,19 +39,52 @@ export function createProviderUsageTrackedRegistry({ registry, telemetry, now = 
       : {}),
     executeModel: async (providerId, modelKey, input = {}) => {
       const startedAt = now();
+      const actorUserId = input.actorUserId ?? input.userId ?? null;
       try {
         const result = await registry.executeModel(providerId, modelKey, input);
+        const latencyMs = Math.max(0, now() - startedAt);
         await recordSafely({
-          providerId, modelKey, success: true,
-          latencyMs: Math.max(0, now() - startedAt),
+          providerId, modelKey, success: true, latencyMs,
           usage: result?.usage ?? null,
+        });
+        await auditSafely({
+          actorUserId,
+          actorType: "AI",
+          module: "AI",
+          action: "ai.provider.model.execution_succeeded",
+          entityType: "ai_model_execution",
+          outcome: "SUCCESS",
+          requestId: input.requestId ?? null,
+          details: {
+            providerId,
+            modelKey,
+            latencyMs,
+            inputTokens: result?.usage?.inputTokens ?? result?.usage?.promptTokens ?? null,
+            outputTokens: result?.usage?.outputTokens ?? result?.usage?.completionTokens ?? null,
+          },
         });
         return result;
       } catch (error) {
+        const latencyMs = Math.max(0, now() - startedAt);
         await recordSafely({
-          providerId, modelKey, success: false,
-          latencyMs: Math.max(0, now() - startedAt),
+          providerId, modelKey, success: false, latencyMs,
           statusCode: error?.status ?? error?.statusCode ?? null,
+        });
+        await auditSafely({
+          actorUserId,
+          actorType: "AI",
+          module: "AI",
+          action: "ai.provider.model.execution_failed",
+          entityType: "ai_model_execution",
+          outcome: "FAILURE",
+          requestId: input.requestId ?? null,
+          details: {
+            providerId,
+            modelKey,
+            latencyMs,
+            statusCode: error?.status ?? error?.statusCode ?? null,
+            code: String(error?.code || "PROVIDER_EXECUTION_FAILED").slice(0, 100),
+          },
         });
         throw error;
       }
