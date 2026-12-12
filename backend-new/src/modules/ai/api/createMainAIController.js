@@ -1235,7 +1235,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             continue;
           }
           emailAttachmentImages.push({ ...extracted, sourceType });
-          emailAttachmentImageBytes += extracted.sizeBytes;
           emailAttachmentRecords.push({ sourceType, fileName, kind: "image", sizeBytes: extracted.sizeBytes });
           await recordEmailAttachmentEvent(sourceType, "extracted", "SUCCESS", { ...details, extractedType: "image", extractedBytes: extracted.sizeBytes });
         } else if (extracted.status === "document") {
@@ -1283,6 +1282,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
         images.push({ mimeType: attachmentImage.mimeType, data: attachmentImage.data, fileName: attachmentImage.fileName, sizeBytes: attachmentImage.sizeBytes, source: "email_attachment", emailSourceType: attachmentImage.sourceType });
         totalImageBytes += attachmentImage.sizeBytes;
+        emailAttachmentImageBytes += attachmentImage.sizeBytes;
       }
       documents.push(...emailAttachmentDocuments);
       const combinedAttachmentBytes = totalImageBytes - emailAttachmentImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0);
@@ -1434,6 +1434,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         });
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         for (const document of documents) await audit("ai.chat.document.analysis_started", "STARTED", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length });
+        for (const item of emailAttachmentRecords) await recordEmailAttachmentEvent(item.sourceType, "analysis_started", "STARTED", { fileName: item.fileName, extractedType: item.kind, extractedCharacters: item.extractedCharacters || null });
         for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_started", "STARTED", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, extractedCharacters: spreadsheet.text.length });
         for (const item of structuredData) await recordStructuredDataEvent("ai.chat.structured_data.analysis_started", "STARTED", { fileName: item.fileName, format: item.format, extractedCharacters: item.text.length, ...item.metrics });
         if (presentation) { await recordPresentationEvent("ai.chat.presentation.analysis_started", "STARTED", { fileName: presentation.fileName, slideCount: presentation.metrics.slideCount, extractedCharacters: presentation.text.length, extractedImageCount: presentation.metrics.extractedImageCount, skippedImageCount: presentation.metrics.skippedImageCount }); for (const [imageIndex, imageItem] of images.filter((item) => item.source === "presentation").entries()) await recordPresentationEvent("ai.chat.presentation.image_analysis_started", "STARTED", { fileName: presentation.fileName, imageIndex: imageIndex + 1, slideNumber: imageItem.slideNumber, altText: imageItem.altText || null, imageFileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes }); }
@@ -1492,6 +1493,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           requestId,
         });
         aiResponseGenerated = true;
+        for (const item of emailAttachmentRecords) await recordEmailAttachmentEvent(item.sourceType, "analysis_completed", "SUCCESS", { fileName: item.fileName, extractedType: item.kind, extractedCharacters: item.extractedCharacters || null, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const document of documents) await audit("ai.chat.document.analysis_completed", "SUCCESS", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const item of htmlDocuments) await recordHtmlDocumentEvent("ai.chat.html_document.analysis_completed", "SUCCESS", { fileName: item.fileName, extractedCharacters: item.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         if (ebook) await recordEbookEvent("ai.chat.ebook.analysis_completed", "SUCCESS", { fileName: ebook.fileName, chapterCount: ebook.metrics.chapterCount, extractedCharacters: ebook.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
@@ -1534,6 +1536,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
+        if (!aiResponseGenerated) for (const item of emailAttachmentRecords) await recordEmailAttachmentEvent(item.sourceType, "analysis_failed", "FAILURE", { fileName: item.fileName, extractedType: item.kind, code: error?.code || "EMAIL_ATTACHMENT_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (documents.length && !aiResponseGenerated) for (const document of documents) await audit("ai.chat.document.analysis_failed", "FAILURE", { inputType: "document", fileName: document.fileName, code: error?.code || "AI_DOCUMENT_ANALYSIS_FAILED" });
         if (htmlDocuments.length && !aiResponseGenerated) for (const item of htmlDocuments) await recordHtmlDocumentEvent("ai.chat.html_document.analysis_failed", "FAILURE", { fileName: item.fileName, code: error?.code || "AI_HTML_DOCUMENT_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (ebook && !aiResponseGenerated) await recordEbookEvent("ai.chat.ebook.analysis_failed", "FAILURE", { fileName: ebook.fileName, code: error?.code || "AI_EBOOK_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
