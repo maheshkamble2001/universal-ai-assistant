@@ -83,7 +83,6 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
         throw Object.assign(new Error("The selected AI Profile provider/model is not currently available."), { code: "AI_PROFILE_MODEL_UNAVAILABLE", statusCode: 503 });
       }
       const ranked = rankCandidates(eligibleCandidates, usageSummary, taskType);
-      if (ranked.length) await audit("ai.provider.model.selected", "SUCCESS", { taskType, providerId: ranked[0].providerId, modelKey: ranked[0].key, candidateCount: ranked.length, preferred: Boolean(preferredProviderId || preferredModelKey) });
       const language = responseLanguage === "mr" ? "Reply in Marathi."
         : responseLanguage === "hi" ? "Reply in Hindi."
           : responseLanguage === "en" ? "Reply in English."
