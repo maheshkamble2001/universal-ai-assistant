@@ -358,7 +358,7 @@ export default function ChatPage() {
     event.target.value = "";
   }
   function addDocumentFiles(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\.(pdf|docx|txt|rtf|md|log|ya?ml|sql|tex)$/i.test(file.name || ""));
+    const files = Array.from(fileList || []).filter((file) => file && /\.(pdf|docx|odt|txt|rtf|md|log|ya?ml|sql|tex)$/i.test(file.name || ""));
     if (!files.length) return;
     const allowed = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "application/rtf", "text/rtf", "application/vnd.oasis.opendocument.text", "text/markdown", "application/yaml", "text/yaml", "application/sql", "text/x-tex", "application/x-tex", "application/octet-stream", ""]);
     if (files.some((file) => !allowed.has(file.type))) { setError("Choose PDF, DOCX, ODT, TXT, RTF, MD, LOG, YAML, SQL or LaTeX documents."); return; }
