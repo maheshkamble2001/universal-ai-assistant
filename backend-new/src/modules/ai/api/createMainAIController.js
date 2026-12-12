@@ -189,13 +189,13 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
               });
             }
           } else {
-            const parser = Readable.from([bytes]).pipe(csvParser({ maxRowBytes: 1024 * 1024 }));
-            let headers = null;
+            const csvText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+            const parser = Readable.from([csvText]).pipe(csvParser({ headers: false, maxRowBytes: 1024 * 1024 }));
             for await (const row of parser) {
               if (rowCount >= MAX_SPREADSHEET_ROWS) throw Object.assign(new Error("Spreadsheet exceeds the 5,000 row limit."), { code: "CHAT_SPREADSHEET_ROWS_TOO_MANY", statusCode: 413 });
-              const keys = Object.keys(row);
-              if (!headers) { headers = keys.slice(0, MAX_SPREADSHEET_COLUMNS); columnCount = headers.length; extractedText += headers.join("\t") + "\n"; }
-              extractedText += headers.map((key) => String(row[key] ?? "")).join("\t") + "\n";
+              const values = Object.values(row).slice(0, MAX_SPREADSHEET_COLUMNS).map((value) => String(value ?? ""));
+              columnCount = Math.max(columnCount, values.length);
+              extractedText += values.join("\t") + "\n";
               rowCount += 1;
               if (extractedText.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Extracted spreadsheet text exceeds the 100,000 character limit."), { code: "CHAT_SPREADSHEET_TEXT_TOO_LARGE", statusCode: 413 });
             }
