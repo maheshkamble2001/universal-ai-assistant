@@ -111,7 +111,15 @@ export function createActivityManagementService({ AuditLog, User, Role, logger =
         actor: user ? { type: metadata.actorType || "USER", id: user.id, name: user.full_name, email: user.email, role: roleMap.get(Number(user.role_id)) || "Unknown" } : { type: metadata.actorType || "SYSTEM", id: null, name: metadata.actorType || "System", email: null, role: null },
       };
     }).filter((item) => !actorType || String(item.actor.type).toUpperCase() === actorType.toUpperCase())
-      .filter((item) => !module || String(item.metadata.module || "").toLowerCase() === module.toLowerCase())
+      .filter((item) => {
+        if (!module) return true;
+        if (String(item.metadata.module || "").toLowerCase() !== module.toLowerCase()) return false;
+        if (module.toUpperCase() !== "AI") return true;
+        const action = String(item.action || "");
+        if (action.startsWith("ai.chat.") || action.startsWith("ai.provider.")) return true;
+        const path = String(item.metadata.path || "");
+        return action.startsWith("api.") && /^\/(?:api\/)?ai(?:\/(?:chat|conversations|profiles|utilities|status|progress)(?:\/|$)|$)/i.test(path);
+      })
       .filter((item) => !needle || [item.action, item.entityType, item.outcome, item.actor.name, item.actor.email, item.metadata.module, item.metadata.path].some((v) => String(v || "").toLowerCase().includes(needle)));
     const total = filteredModule ? items.length : count;
     const pageItems = filteredModule ? items.slice(safeOffset, safeOffset + safeLimit) : items;
