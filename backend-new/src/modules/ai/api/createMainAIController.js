@@ -1,4 +1,6 @@
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
+import pdfParse from "pdf-parse";
+import mammoth from "mammoth";
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
@@ -45,6 +47,74 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         } catch { /* validation logging must not affect request handling */ }
       };
+      const recordDocumentEvent = async (action, outcome, details = {}) => {
+        try {
+          await activityService?.record?.({
+            actorUserId, actorType: ["ai.chat.document.received", "ai.chat.document.validated"].includes(action) ? "USER" : "AI",
+            module: "AI", action, entityType: "chat_request", outcome, requestId, details,
+          });
+        } catch { /* document audit must never interrupt Chat AI */ }
+      };
+      const rawDocuments = Array.isArray(req.body?.documents) ? req.body.documents : [];
+      const documents = [];
+      const MAX_DOCUMENTS = 5, MAX_DOCUMENT_BYTES = 10 * 1024 * 1024, MAX_TOTAL_DOCUMENT_BYTES = 20 * 1024 * 1024, MAX_EXTRACTED_CHARS = 100_000;
+      if (req.body?.documents !== undefined && (!Array.isArray(rawDocuments) || rawDocuments.length < 1 || rawDocuments.length > MAX_DOCUMENTS)) {
+        await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { code: "CHAT_DOCUMENT_COUNT_INVALID" });
+        return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_COUNT_INVALID", message: "Attach between 1 and 5 documents." });
+      }
+      let totalDocumentBytes = 0, totalExtractedChars = 0;
+      for (let index = 0; index < rawDocuments.length; index += 1) {
+        const item = rawDocuments[index];
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|text\/plain);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(item?.fileName || `document-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        if (!match) {
+          await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_TYPE_INVALID", message: "Upload PDF, DOCX or TXT documents only." });
+        }
+        const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
+        if (!bytes.length || bytes.toString("base64") !== encoded) {
+          await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_INVALID", message: "Document data is malformed." });
+        }
+        if (bytes.length > MAX_DOCUMENT_BYTES || (totalDocumentBytes += bytes.length) > MAX_TOTAL_DOCUMENT_BYTES) {
+          await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_DOCUMENT_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_DOCUMENT_TOO_LARGE", message: "Each document must be 10 MB or smaller and all documents together must be 20 MB or smaller." });
+        }
+        const isPdf = mimeType === "application/pdf" && bytes.subarray(0, 5).toString("ascii") === "%PDF-";
+        const isDocx = mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && bytes.subarray(0, 2).toString("ascii") === "PK";
+        const isText = mimeType === "text/plain" && !bytes.includes(0);
+        if (!(isPdf || isDocx || isText)) {
+          await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_SIGNATURE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_SIGNATURE_INVALID", message: "The document content does not match its declared file type." });
+        }
+        await recordDocumentEvent("ai.chat.document.received", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
+        await recordDocumentEvent("ai.chat.document.validated", "SUCCESS", { inputType: "document", fileName, mimeType, sizeBytes: bytes.length });
+        await recordDocumentEvent("ai.chat.document.text_extraction_started", "STARTED", { fileName, mimeType });
+        let extractedText = "", pageCount = null;
+        try {
+          if (isPdf) {
+            const parsed = await pdfParse(bytes, { max: 0 });
+            extractedText = parsed.text || "";
+            pageCount = parsed.numpages ?? null;
+          } else if (isDocx) {
+            const parsed = await mammoth.extractRawText({ buffer: bytes });
+            extractedText = parsed.value || "";
+          } else {
+            extractedText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          }
+          extractedText = extractedText.replace(/\u0000/g, "").trim();
+          if (!extractedText) throw Object.assign(new Error("No readable text was found in this document."), { code: "CHAT_DOCUMENT_EMPTY" });
+          if (extractedText.length > MAX_EXTRACTED_CHARS || totalExtractedChars + extractedText.length > MAX_EXTRACTED_CHARS) {
+            throw Object.assign(new Error("Extracted document text exceeds the 100,000 character limit."), { code: "CHAT_DOCUMENT_TEXT_TOO_LARGE", statusCode: 413 });
+          }
+          totalExtractedChars += extractedText.length;
+          documents.push({ fileName, mimeType, text: extractedText, sizeBytes: bytes.length, pageCount });
+          await recordDocumentEvent("ai.chat.document.text_extracted", "SUCCESS", { fileName, mimeType, extractedCharacters: extractedText.length, pageCount });
+        } catch (error) {
+          await recordDocumentEvent("ai.chat.document.text_extraction_failed", "FAILURE", { fileName, mimeType, code: error?.code || "CHAT_DOCUMENT_EXTRACTION_FAILED" });
+          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DOCUMENT_EXTRACTION_FAILED", message: error?.message || "Unable to extract text from this document." });
+        }
+      }
       const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
       const hasImageInput = req.body?.images !== undefined || req.body?.image !== undefined;
       const images = [];
@@ -70,8 +140,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
         images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
-      if ((!message && images.length === 0) || message.length > 4000) {
-        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image. Messages must not exceed 4000 characters." });
+      if ((!message && images.length === 0 && documents.length === 0) || message.length > 4000) {
+        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image or document. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
       if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
@@ -106,7 +176,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const requestStartedAt = Date.now();
       try {
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
-          prompt: message || (images.length ? "[Images attached]" : ""),
+          prompt: message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
         });
@@ -147,10 +217,11 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
         }
-        const data = images.length
+        const data = (images.length || documents.length)
           ? await mainAIService.generate({
             message,
             images,
+            documents,
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
@@ -188,6 +259,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           requestId,
         });
         aiResponseGenerated = true;
+        for (const document of documents) await audit("ai.chat.document.analysis_completed", "SUCCESS", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         }
@@ -209,13 +281,14 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: `${message}${images.length ? `${message ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}`,
+            userMessage: `${message}${images.length ? `${message || documents.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}`,
             assistant: data,
           });
         }
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
+        if (documents.length && !aiResponseGenerated) for (const document of documents) await audit("ai.chat.document.analysis_failed", "FAILURE", { inputType: "document", fileName: document.fileName, code: error?.code || "AI_DOCUMENT_ANALYSIS_FAILED" });
         if (images.length && !aiResponseGenerated) {
           for (const [index, imageItem] of images.entries()) {
             await audit("ai.chat.image.analysis_failed", "FAILURE", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, code: error?.code || "AI_IMAGE_ANALYSIS_FAILED" });
