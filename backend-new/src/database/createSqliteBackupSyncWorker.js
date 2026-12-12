@@ -28,10 +28,11 @@ export function createSqliteBackupSyncWorker({
   }
 
   const selectPending = sqliteConnection.prepare(`
-    SELECT event_id, device_id, source_database, table_name, operation,
+    SELECT event_id, device_id, owner_user_id, source_database, table_name, operation,
            primary_key_json, row_json, attempts, created_at
     FROM app_backup_sync_queue
     WHERE sync_status = 'PENDING'
+      AND owner_user_id IS NOT NULL
       AND (next_retry_at IS NULL OR next_retry_at <= ?)
     ORDER BY created_at ASC, event_id ASC
     LIMIT ?
@@ -78,9 +79,14 @@ export function createSqliteBackupSyncWorker({
       return { status: "disabled", reason: "SYNC_TRANSPORT_NOT_CONFIGURED", selected: 0, delivered: 0, conflicts: 0, retried: 0, dead: 0 };
     }
     const timestamp = now().toISOString();
-    const rows = selectPending.all(timestamp, batchSize);
-    if (!rows.length) return { status: "idle", selected: 0, delivered: 0, conflicts: 0, retried: 0, dead: 0 };
-
+    const candidates = selectPending.all(timestamp, batchSize);
+    if (!candidates.length) return { status: "idle", selected: 0, delivered: 0, conflicts: 0, retried: 0, dead: 0 };
+    // One authenticated account/device per request. Never mix users in a batch.
+    const firstOwner = candidates[0].owner_user_id;
+    const firstDevice = candidates[0].device_id;
+    const rows = candidates.filter((row) =>
+      row.owner_user_id === firstOwner && row.device_id === firstDevice
+    );
     const events = rows.map(normalizeEvent);
     let response;
     try {
