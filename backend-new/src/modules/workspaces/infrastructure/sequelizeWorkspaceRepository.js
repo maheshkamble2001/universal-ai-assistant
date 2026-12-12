@@ -2,6 +2,7 @@ import { Op } from "sequelize";
 import { randomInt, randomUUID } from "node:crypto";
 export function createSequelizeWorkspaceRepository({ sequelize, Workspace, WorkspaceMember, User, databaseRuntime = null, sqliteConnection = null, primaryDatabase = "neon" } = {}) {
   if (!sequelize || !Workspace || !WorkspaceMember || !User) throw new TypeError("Sequelize and registered Workspace, WorkspaceMember and User models are required.");
+  const isOffline = (error) => ["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "DATABASE_UNAVAILABLE"].includes(error?.original?.code || error?.parent?.code || error?.code);
   return Object.freeze({
     async list({ limit = 10, offset = 0, search = "" } = {}) {
       const cleanSearch = typeof search === "string" ? search.trim().slice(0, 100) : "";
@@ -12,21 +13,39 @@ export function createSequelizeWorkspaceRepository({ sequelize, Workspace, Works
         { "$owner.full_name$": { [Op.iLike]: `%${cleanSearch}%` } },
         { "$owner.email$": { [Op.iLike]: `%${cleanSearch}%` } },
       ];
-      const result = await Workspace.findAndCountAll({
-        where, attributes: ["id", "name", "slug", "owner_user_id", "created_at", "updated_at"],
-        include: [{ model: User, as: "owner", attributes: ["full_name", "email"], required: false }],
-        distinct: true, order: [["id", "DESC"]], limit, offset,
-      });
-      const rows = await Promise.all(result.rows.map(async row => {
-        const item = row.get ? row.get({ plain: true }) : row;
-        return {
-          id: item.id, name: item.name, slug: item.slug, owner_user_id: item.owner_user_id,
-          owner_name: item.owner?.full_name ?? null, owner_email: item.owner?.email ?? null,
-          member_count: await WorkspaceMember.count({ where: { workspace_id: item.id } }),
-          created_at: item.created_at, updated_at: item.updated_at,
-        };
-      }));
-      return { count: Number(result.count), rows };
+      try {
+        const result = await Workspace.findAndCountAll({
+          where, attributes: ["id", "name", "slug", "owner_user_id", "created_at", "updated_at"],
+          include: [{ model: User, as: "owner", attributes: ["full_name", "email"], required: false }],
+          distinct: true, order: [["id", "DESC"]], limit, offset,
+        });
+        const rows = await Promise.all(result.rows.map(async row => {
+          const item = row.get ? row.get({ plain: true }) : row;
+          return {
+            id: item.id, name: item.name, slug: item.slug, owner_user_id: item.owner_user_id,
+            owner_name: item.owner?.full_name ?? null, owner_email: item.owner?.email ?? null,
+            member_count: await WorkspaceMember.count({ where: { workspace_id: item.id } }),
+            created_at: item.created_at, updated_at: item.updated_at,
+          };
+        }));
+        return { count: Number(result.count), rows };
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        const pattern = "%" + cleanSearch + "%";
+        const filter = cleanSearch
+          ? " WHERE lower(w.name) LIKE lower(?) OR lower(w.slug) LIKE lower(?) OR lower(COALESCE(u.full_name, '')) LIKE lower(?) OR lower(COALESCE(u.email, '')) LIKE lower(?)"
+          : "";
+        const params = cleanSearch ? [pattern, pattern, pattern, pattern] : [];
+        const count = sqliteConnection.prepare("SELECT COUNT(*) AS count FROM workspaces w LEFT JOIN users u ON u.id = w.owner_user_id" + filter).get(...params).count;
+        const rows = sqliteConnection.prepare(`
+          SELECT w.id, w.name, w.slug, w.owner_user_id, u.full_name AS owner_name, u.email AS owner_email,
+            (SELECT COUNT(*) FROM workspace_members wm WHERE wm.workspace_id = w.id) AS member_count,
+            w.created_at, w.updated_at
+          FROM workspaces w LEFT JOIN users u ON u.id = w.owner_user_id
+          ${filter} ORDER BY w.id DESC LIMIT ? OFFSET ?
+        `).all(...params, Math.min(100, Math.max(1, Number(limit) || 10)), Math.max(0, Number(offset) || 0));
+        return { count: Number(count), rows };
+      }
     },
     async create({ name, ownerUserId }) {
       const slugBase = name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
