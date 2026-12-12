@@ -27,6 +27,9 @@ export function createSqliteBackupSyncRuntime({
   intervalMs = 15000,
   logger = console,
   fetchImpl = globalThis.fetch,
+  createTransport = createSqliteSyncHttpTransport,
+  createWorker = createSqliteBackupSyncWorker,
+  createPullEngine = createSqlitePullApplyEngine,
 } = {}) {
   if (!sqliteConnection?.prepare) throw new TypeError("A writable SQLite connection is required.");
   if (!tokenRegistry || typeof tokenRegistry.getAccessToken !== "function") {
@@ -34,20 +37,20 @@ export function createSqliteBackupSyncRuntime({
   }
   if (!Number.isInteger(intervalMs) || intervalMs < 1000) throw new TypeError("intervalMs must be at least 1000.");
 
-  const transport = createSqliteSyncHttpTransport({
+  const transport = createTransport({
     apiBaseUrl,
     getAccessToken: ({ userId }) => tokenRegistry.getAccessToken({ userId }),
     encryptionContext,
     fetchImpl,
   });
-  const worker = createSqliteBackupSyncWorker({
+  const worker = createWorker({
     sqliteConnection,
     transport,
     isUserAuthenticated: ({ userId }) => Boolean(tokenRegistry.getAccessToken({ userId })),
     logger,
   });
   const pullEngine = modelsBySource
-    ? createSqlitePullApplyEngine({ sqliteConnection, modelsBySource })
+    ? createPullEngine({ sqliteConnection, modelsBySource })
     : null;
 
   async function runOnce() {
