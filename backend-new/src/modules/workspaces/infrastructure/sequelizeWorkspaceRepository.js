@@ -85,6 +85,13 @@ export function createSequelizeWorkspaceRepository({ sequelize, Workspace, Works
           { tableName: "workspaces", record: fallbackWorkspace },
           { tableName: "workspace_members", record: fallbackMember },
         ] },
+        resolveJournalPayload: (data) => ({
+          __sqliteBatch: true,
+          records: data?.records?.length ? data.records : [
+            { tableName: "workspaces", record: fallbackWorkspace },
+            { tableName: "workspace_members", record: fallbackMember },
+          ],
+        }),
         executePrimary: async () => sequelize.transaction(async transaction => {
           let slug = slugBase, suffix = 1;
           while (await Workspace.findOne({ where: { slug }, attributes: ["id"], transaction })) slug = `${slugBase}-${suffix++}`;
