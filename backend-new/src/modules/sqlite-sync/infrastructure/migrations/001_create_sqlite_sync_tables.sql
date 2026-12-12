@@ -39,3 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_app_sqlite_sync_events_user_received
 
 CREATE INDEX IF NOT EXISTS idx_app_sqlite_sync_events_device_status
   ON app_sqlite_sync_events (device_id, status, received_at);
+
+-- Supports owner-scoped cursor pulls without scanning the complete event history.
+CREATE INDEX IF NOT EXISTS idx_app_sqlite_sync_events_pull_cursor
+  ON app_sqlite_sync_events (user_id, status, id);
