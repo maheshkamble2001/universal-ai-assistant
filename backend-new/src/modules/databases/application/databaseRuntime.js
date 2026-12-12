@@ -37,9 +37,40 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
       });
       try {
         const result = await failoverExecutor.execute(options);
-        if (result.mode === "primary") backupJournal.markApplied(options.idempotencyKey);
-        else backupJournal.markFailed(options.idempotencyKey, { errorCode: result.fallbackReason || "PRIMARY_UNAVAILABLE" });
-        return { ...result, journalId: intent.id, journalStatus: result.mode === "primary" ? "APPLIED" : "PENDING" };
+        if (result.mode !== "primary") {
+          backupJournal.markFailed(options.idempotencyKey, { errorCode: result.fallbackReason || "PRIMARY_UNAVAILABLE" });
+          return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "WAITING_FOR_PRIMARY_SYNC" };
+        }
+
+        const mirror = options.mirror;
+        if (!mirror || typeof mirror !== "object") {
+          backupJournal.markFailed(options.idempotencyKey, { errorCode: "SQLITE_MIRROR_PAYLOAD_MISSING" });
+          return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "MISSING" };
+        }
+
+        try {
+          const mirrorOperation = String(mirror.operation || options.writeOperation || "").toUpperCase();
+          if (mirrorOperation === "DELETE") {
+            recordMirror.remove({ tableName: options.tableName, recordKey: mirror.recordKey || options.recordKey });
+          } else if (mirrorOperation === "INSERT" || mirrorOperation === "UPDATE") {
+            recordMirror.upsert({ tableName: options.tableName, record: mirror.record });
+          } else {
+            throw Object.assign(new Error("A valid SQLite mirror operation and record are required."), {
+              code: "SQLITE_MIRROR_PAYLOAD_INVALID",
+            });
+          }
+          backupJournal.markApplied(options.idempotencyKey);
+          return { ...result, journalId: intent.id, journalStatus: "APPLIED", mirrorStatus: "APPLIED" };
+        } catch (mirrorError) {
+          backupJournal.markFailed(options.idempotencyKey, { errorCode: mirrorError?.code || "SQLITE_MIRROR_FAILED" });
+          return {
+            ...result,
+            journalId: intent.id,
+            journalStatus: "PENDING",
+            mirrorStatus: "FAILED",
+            mirrorErrorCode: mirrorError?.code || "SQLITE_MIRROR_FAILED",
+          };
+        }
       } catch (error) {
         backupJournal.markFailed(options.idempotencyKey, { errorCode: error?.code || "DATABASE_WRITE_FAILED" });
         throw error;
