@@ -346,6 +346,27 @@ test("rejects ZIP archives whose local and central file names disagree", async (
   assert.equal(res.body.code, "CHAT_DEVELOPER_ZIP_HEADER_MISMATCH");
 });
 
+test("rejects TAR archives with invalid header checksums", async () => {
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async () => ({ reply: "Should not reach the model" }),
+    },
+  });
+  const tar = createTar([["project/src/index.js", "export const answer = 42;"]]);
+  tar[0] ^= 1;
+  const res = responseRecorder();
+  await controller.chat({
+    body: {
+      message: "Analyze this TAR project",
+      developerProjects: [{ fileName: "project.tar", dataUrl: `data:application/x-tar;base64,${tar.toString("base64")}` }],
+    },
+    requestId: "req-project-tar-checksum-invalid",
+  }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "CHAT_DEVELOPER_TAR_CHECKSUM_INVALID");
+});
+
 test("rejects TAR project archives containing parent-directory traversal paths", async () => {
   const controller = createMainAIController({
     mainAIService: {
