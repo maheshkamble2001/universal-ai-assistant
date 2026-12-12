@@ -410,10 +410,10 @@ function extractEmlMessage(fileBuffer) {
   const headers = parseHeaders(raw.slice(0, split)), body = raw.slice(split).replace(/^\r?\n\r?\n/, "");
   const parsed = parseEntity("Content-Type: " + (headers["content-type"] || "text/plain") + "\r\nContent-Transfer-Encoding: " + (headers["content-transfer-encoding"] || "7bit") + "\r\n\r\n" + body);
   const bodyText = (parsed.plain.filter(Boolean).join("\n\n") || parsed.html.filter(Boolean).join("\n\n")).trim();
-  if (!bodyText) throw Object.assign(new Error("No readable email body was found. Attachments are listed but are not opened in this step."), { code: "CHAT_EML_EMPTY" });
+  if (!bodyText && parsed.attachments.length === 0) throw Object.assign(new Error("No readable email body or supported attachment was found."), { code: "CHAT_EML_EMPTY" });
   const fields = [["From","from"],["To","to"],["Cc","cc"],["Date","date"],["Subject","subject"],["Reply-To","reply-to"]].map(([label,key]) => headers[key] ? label + ": " + decodeHeaderWords(headers[key]).slice(0, 2000) : "");
   const attachmentLines = parsed.attachments.map((item,index) => "Attachment " + (index + 1) + ": " + item.fileName + " (" + item.mimeType + ", " + item.encodedBytes + " encoded bytes)");
-  const text = [...fields.filter(Boolean), ...attachmentLines, "Email body:", bodyText].join("\n");
+  const text = [...fields.filter(Boolean), ...attachmentLines, "Email body:", bodyText || "[No readable email body; analyze supported attachments only.]"].join("\n");
   if (text.length > 100_000) throw Object.assign(new Error("Extracted email text exceeds the 100,000 character limit."), { code: "CHAT_EML_TEXT_TOO_LARGE", statusCode: 413 });
   const attachments = parsed.attachments.map(({ fileName, mimeType, bytes }) => ({ fileName, mimeType, bytes }));
   return { text, subject: decodeHeaderWords(headers.subject || "").slice(0, 500), attachmentCount: attachments.length, attachments, partCount, expandedBytes, extractedCharacters: text.length };
@@ -460,7 +460,7 @@ function extractOutlookMsg(fileBuffer) {
   const htmlSource = typeof info.bodyHtml === "string" ? info.bodyHtml : info.html instanceof Uint8Array ? Buffer.from(info.html).toString("utf8") : "";
   const bodyHtml = htmlSource ? stripHtml(htmlSource) : "";
   const bodyText = (body.trim() || bodyHtml).trim();
-  if (!bodyText) throw Object.assign(new Error("No readable Outlook email body was found. Supported attachments can still be analyzed only when the message body is available."), { code: "CHAT_MSG_EMPTY" });
+  if (!bodyText && attachments.length === 0) throw Object.assign(new Error("No readable Outlook email body or attachment was found."), { code: "CHAT_MSG_EMPTY" });
   const date = safeText(info.clientSubmitTime || info.messageDeliveryTime || info.creationTime || info.lastModificationTime, 120);
   const fields = [
     sender ? "From: " + sender : "",
@@ -468,7 +468,7 @@ function extractOutlookMsg(fileBuffer) {
     subject ? "Subject: " + subject : "",
     date ? "Date: " + date : "",
   ];
-  const text = [...fields.filter(Boolean), ...attachmentLines, "Email body:", bodyText].join("\n");
+  const text = [...fields.filter(Boolean), ...attachmentLines, "Email body:", bodyText || "[No readable email body; analyze supported attachments only.]"].join("\n");
   if (text.length > 100_000) throw Object.assign(new Error("Extracted Outlook email text exceeds the 100,000 character limit."), { code: "CHAT_MSG_TEXT_TOO_LARGE", statusCode: 413 });
   return { text, subject, attachmentCount: attachments.length, attachments: extractedAttachments, recipientCount: recipients.length, attachmentMetadataBytes, extractedAttachmentBytes, extractedCharacters: text.length };
 }
