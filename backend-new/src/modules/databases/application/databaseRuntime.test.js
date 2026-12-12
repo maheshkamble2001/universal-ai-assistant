@@ -247,7 +247,7 @@ test("replays journal entries automatically through the registered Sequelize tab
   const sqlite = new Database(":memory:");
   sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
   const runtime = createDatabaseRuntime({
-    manager, sqliteConnection: sqlite,
+    manager, sqliteConnection: sqlite, encryptionKey: Buffer.alloc(32, 16),
     definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
   });
   try {
@@ -295,7 +295,7 @@ test("does not overwrite a remote row changed since a local fallback update", as
   sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
   sqlite.prepare("INSERT INTO messages (id, content) VALUES ('m-1', 'before')").run();
   const runtime = createDatabaseRuntime({
-    manager, sqliteConnection: sqlite,
+    manager, sqliteConnection: sqlite, encryptionKey: Buffer.alloc(32, 16),
     definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
   });
   try {
