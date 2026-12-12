@@ -161,7 +161,14 @@ export function createClassificationManagementService({ repository, typeRegistry
       ].filter(Boolean).join("\n");
 
       await reportProgress(22, "Preparing Management Collection prompt");
-      const response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main", onProgress: (update) => reportProgress(22 + Math.round((Number(update?.progress) || 0) * 0.5), update?.stage || "Generating Management Collections") });
+      if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.management.generation_started", entityType: "classification_management_generation", outcome: "STARTED", details: { typeKey: typeKey || null, typeCount: types.length } });
+      let response;
+      try {
+        response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "medium", mode: "main", onProgress: (update) => reportProgress(22 + Math.round((Number(update?.progress) || 0) * 0.5), update?.stage || "Generating Management Collections") });
+      } catch (error) {
+        if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.management.generation_failed", entityType: "classification_management_generation", outcome: "FAILURE", details: { typeKey: typeKey || null, code: error?.code || "AI_CLASSIFICATION_GENERATION_FAILED" } });
+        throw error;
+      }
       const parsed = parseJSON(response);
       const generated = parsed?.managements;
       if (!Array.isArray(generated) || generated.length < expectedRequired.length || generated.length > 100) {
