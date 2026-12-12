@@ -84,7 +84,7 @@ function parseGeneratedTypes(response) {
   return types;
 }
 
-export function createClassificationTypeRegistryService({ repository, mainAIService, legacyService = null, managementRepository = null } = {}) {
+export function createClassificationTypeRegistryService({ repository, mainAIService, legacyService = null, managementRepository = null, activityService = null } = {}) {
   if (!repository) throw new TypeError("Classification type registry repository is required.");
   return Object.freeze({
     async list({ ownerUserId, page = 1, limit = 50, search = "", status = "ALL", dimension } = {}) {
@@ -98,7 +98,9 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const actor = requireActor(ownerUserId);
       const value = normalizeType(input);
       if (await repository.findByKey(value.type_key)) fail("A classification type with this code already exists.", "CLASSIFICATION_TYPE_DUPLICATE", 409);
-      return repository.create({ ...value, visibility_scope: "SYSTEM", owner_user_id: null, workspace_id: null, source: "MANUAL", metadata_json: input.metadata_json && typeof input.metadata_json === "object" ? input.metadata_json : {}, created_by: actor, updated_by: actor, created_at: new Date(), updated_at: new Date(), archived_at: null });
+      const created = await repository.create({ ...value, visibility_scope: "SYSTEM", owner_user_id: null, workspace_id: null, source: "MANUAL", metadata_json: input.metadata_json && typeof input.metadata_json === "object" ? input.metadata_json : {}, created_by: actor, updated_by: actor, created_at: new Date(), updated_at: new Date(), archived_at: null });
+      if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.type.created", entityType: "classification_type", entityId: created?.id ?? value.type_key, outcome: "SUCCESS", details: { typeKey: value.type_key } });
+      return created;
     },
     async update({ ownerUserId, id, input = {} } = {}) {
       const actor = requireActor(ownerUserId);
@@ -108,7 +110,9 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const value = normalizeType({ ...current, ...input });
       if (value.type_key !== current.type_key) fail("Classification type code is immutable after creation.", "CLASSIFICATION_TYPE_KEY_IMMUTABLE");
       if (await repository.findByKey(value.type_key, id)) fail("A classification type with this code already exists.", "CLASSIFICATION_TYPE_DUPLICATE", 409);
-      return repository.update(row, { ...value, updated_by: actor, archived_at: value.status === "ARCHIVED" ? new Date() : null });
+      const updated = await repository.update(row, { ...value, updated_by: actor, archived_at: value.status === "ARCHIVED" ? new Date() : null });
+      if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.type.updated", entityType: "classification_type", entityId: id, outcome: "SUCCESS", details: { updatedFields: Object.keys(input || {}).slice(0, 40) } });
+      return updated;
     },
     async archive({ ownerUserId, id } = {}) {
       const actor = requireActor(ownerUserId);
@@ -116,7 +120,9 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (!row) fail("Classification type was not found.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
       const current = row.get ? row.get({ plain: true }) : row;
       if (current.status === "ARCHIVED") return current;
-      return repository.update(row, { status: "ARCHIVED", archived_at: new Date(), updated_by: actor, updated_at: new Date() });
+      const archived = await repository.update(row, { status: "ARCHIVED", archived_at: new Date(), updated_by: actor, updated_at: new Date() });
+      if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.type.archived", entityType: "classification_type", entityId: id, outcome: "SUCCESS", details: { typeKey: current.type_key } });
+      return archived;
     },
     async listValues({ ownerUserId, typeKey, page = 1, limit = 50, search = "", status = "ACTIVE" } = {}) {
       const actor = requireActor(ownerUserId);
@@ -136,7 +142,9 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const validation = validateClassificationInput(input);
       if (!validation.valid) fail(validation.message, validation.code);
       if (validation.value.parent_id && !await repository.findParentValue({ typeKey: key, id: validation.value.parent_id, ownerUserId: actor })) fail("Parent record is not available in this classification type.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
-      return repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "MANUAL", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
+      const created = await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "MANUAL", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
+      if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.record.created", entityType: "classification_record", entityId: created?.id ?? null, outcome: "SUCCESS", details: { typeKey: key } });
+      return created;
     },
     async updateValue({ ownerUserId, typeKey, id, input = {} } = {}) {
       const actor = requireActor(ownerUserId);
@@ -150,14 +158,18 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         if (String(values.parent_id) === String(id)) fail("A record cannot be its own parent.", "CLASSIFICATION_PARENT_CYCLE");
         if (!await repository.findParentValue({ typeKey: key, id: values.parent_id, ownerUserId: actor })) fail("Parent record is not available in this classification type.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
       }
-      return repository.updateValue({ row, values });
+      const updated = await repository.updateValue({ row, values });
+      if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.record.updated", entityType: "classification_record", entityId: id, outcome: "SUCCESS", details: { typeKey: key, updatedFields: Object.keys(values).filter((field) => field !== "updated_by").slice(0, 40) } });
+      return updated;
     },
     async archiveValue({ ownerUserId, typeKey, id } = {}) {
       const actor = requireActor(ownerUserId);
       const key = normalizeKey(typeKey);
       const row = await repository.findValue({ typeKey: key, id, ownerUserId: actor });
       if (!row || row.visibility_scope === "SYSTEM") fail("Only your personal records can be archived.", "CLASSIFICATION_NOT_ARCHIVABLE", 404);
-      return repository.updateValue({ row, values: { status: "ARCHIVED", updated_by: actor } });
+      const archived = await repository.updateValue({ row, values: { status: "ARCHIVED", updated_by: actor } });
+      if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.record.archived", entityType: "classification_record", entityId: id, outcome: "SUCCESS", details: { typeKey: key } });
+      return archived;
     },
     async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto", onProgress = null } = {}) {
       const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
@@ -220,6 +232,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         known.add(input.name.toLowerCase()); saved.push(row);
       }
       await reportProgress(97, "Finalizing classification records");
+      if (activityService?.record && saved.length) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.records.generated", entityType: "classification_record_batch", outcome: "SUCCESS", details: { typeKey: key, generatedCount: records.length, savedCount: saved.length, skippedCount: skipped.length } });
       return { typeKey: key, generatedCount: records.length, savedCount: saved.length, skippedCount: skipped.length, records: saved, skipped };
     },
     async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto", onProgress = null } = {}) {
@@ -283,6 +296,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         }
       }
       await reportProgress(97, "Finalizing Classification Types");
+      if (activityService?.record && saved.length) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.types.generated", entityType: "classification_type_batch", outcome: "SUCCESS", details: { generatedCount: generated.length, savedCount: saved.length, skippedCount: skipped.length } });
       return { generatedCount: generated.length, savedCount: saved.length, skippedCount: skipped.length, types: saved, skipped };
     },
   });
