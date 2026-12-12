@@ -42,7 +42,7 @@ export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret,
   const adminUsersRouter = createAdminUsersRouter({ authenticate, authorizationService, identityController });
   const workspaceModels = neon ? registerAuthModels(neon) : null;
   const workspaceRuntime = workspaceModels
-    ? createWorkspaceRuntime({ neon, userModel: workspaceModels.User, authenticate, authorizationService })
+    ? createWorkspaceRuntime({ neon, userModel: workspaceModels.User, authenticate, authorizationService, databaseRuntime, sqliteConnection })
     : null;
   return Object.freeze({
     models, userService, authService, authenticate, authorizationService,
