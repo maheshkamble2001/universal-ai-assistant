@@ -1,6 +1,6 @@
 import { config as loadDotEnv } from "dotenv";
 import Database from "better-sqlite3";
-import { existsSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,18 +37,28 @@ async function start() {
     ? path.resolve(process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH)
     : path.resolve(serverDirectory, "../../backend/data/universal-ai-assistant.sqlite");
   let sqliteConnection = null;
-  if (existsSync(sqliteDatabasePath)) {
-    try {
-      sqliteConnection = new Database(sqliteDatabasePath, { readonly: false, fileMustExist: true, timeout: 5000 });
-      sqliteConnection.pragma("foreign_keys = ON");
-      const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);
-      logger.info("database.sqlite.schema.ready", { modelCount: sqliteSchema.modelCount, tableCount: sqliteSchema.tableCount, addedColumns: sqliteSchema.addedColumns.length });
-      logger.info("database.sqlite.backup.ready", { mode: "read-write-fallback-store" });
-    } catch (error) {
-      logger.warn("database.sqlite.backup.unavailable", { code: error?.code || "SQLITE_OPEN_FAILED" });
-    }
-  } else {
-    logger.warn("database.sqlite.backup.not_found", { configuredPath: process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH ? "environment" : "default" });
+  try {
+    // Every installation gets its own local SQLite store. A missing file is
+    // created locally; no remote or other-computer SQLite file is assumed.
+    mkdirSync(path.dirname(sqliteDatabasePath), { recursive: true });
+    sqliteConnection = new Database(sqliteDatabasePath, { readonly: false, timeout: 5000 });
+    sqliteConnection.pragma("foreign_keys = ON");
+    sqliteConnection.pragma("journal_mode = WAL");
+    sqliteConnection.pragma("busy_timeout = 5000");
+    const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);
+    logger.info("database.sqlite.schema.ready", {
+      modelCount: sqliteSchema.modelCount,
+      tableCount: sqliteSchema.tableCount,
+      addedColumns: sqliteSchema.addedColumns.length,
+    });
+    logger.info("database.sqlite.backup.ready", { mode: "local-read-write-backup-store" });
+  } catch (error) {
+    try { sqliteConnection?.close(); } catch { /* preserve startup error */ }
+    sqliteConnection = null;
+    logger.error("database.sqlite.backup.unavailable", {
+      code: error?.code || "SQLITE_OPEN_FAILED",
+      message: error?.message,
+    });
   }
 
   const databaseDefinitions = [
