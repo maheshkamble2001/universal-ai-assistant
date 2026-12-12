@@ -606,7 +606,7 @@ function extractOutlookPst(fileBuffer) {
   try { walk(pst.getRootFolder()); }
   catch { throw Object.assign(new Error("The Outlook PST mailbox could not be traversed safely."), { code: "CHAT_PST_TRAVERSAL_FAILED" }); }
   if (!messages.length) throw Object.assign(new Error("No readable email messages were found in this PST archive."), { code: "CHAT_PST_EMPTY" });
-  return { text: messages.map((item, index) => "===== EMAIL " + (index + 1) + " =====\n" + item.text).join("\n\n"), messages, attachments, messageCount: messages.length, scannedMessages, skippedItems, extractedAttachmentBytes, extractedTextCharacters, truncated: scannedMessages > messages.length || messages.length >= MAX_MESSAGES || folderCount >= MAX_FOLDERS || scannedMessages >= MAX_SCANNED_ITEMS || extractedTextCharacters >= MAX_TEXT, folderCount };
+  return { text: messages.map((item, index) => "===== EMAIL " + (index + 1) + " =====\n" + item.text).join("\n\n"), messages, attachments, messageCount: messages.length, scannedMessages, skippedItems, attachmentCount: listedAttachmentCount, extractedAttachmentBytes, extractedTextCharacters, truncated: scannedMessages > messages.length || messages.length >= MAX_MESSAGES || folderCount >= MAX_FOLDERS || scannedMessages >= MAX_SCANNED_ITEMS || extractedTextCharacters >= MAX_TEXT, folderCount };
 }
 
 function validateEmailOfficeZipArchive(zipBuffer) {
@@ -1092,6 +1092,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           totalExtractedChars += extractedText.length;
           pst = { fileName, mimeType: "application/vnd.ms-outlook-pst", text: extractedText, sizeBytes: bytes.length, metrics: extracted, inputType: "pst" };
           await recordPstEvent("ai.chat.pst.extracted", "SUCCESS", { fileName, messageCount: extracted.messageCount, scannedMessages: extracted.scannedMessages, skippedItems: extracted.skippedItems, extractedAttachmentCount: extracted.attachments.length, extractedAttachmentBytes: extracted.extractedAttachmentBytes, extractedCharacters: extracted.extractedTextCharacters, truncated: extracted.truncated });
+          for (const [messageIndex, item] of extracted.messages.entries()) await recordPstEvent("ai.chat.pst.message.extracted", "SUCCESS", { fileName, messageIndex: messageIndex + 1, folderDepth: item.folderPath ? item.folderPath.split("/").length : 0, subjectPresent: Boolean(item.subject), attachmentCount: item.attachmentCount, extractedCharacters: item.text.length });
         } catch (error) {
           await recordPstEvent("ai.chat.pst.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_PST_EXTRACTION_FAILED" });
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_PST_EXTRACTION_FAILED", message: error?.message || "Unable to extract this Outlook PST mailbox." });
