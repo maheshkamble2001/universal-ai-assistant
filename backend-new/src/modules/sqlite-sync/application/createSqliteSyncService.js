@@ -1,5 +1,5 @@
 import { createCipheriv, createHash, randomBytes } from "node:crypto";
-import { UniqueConstraintError } from "sequelize";
+import { Op, UniqueConstraintError } from "sequelize";
 
 function stableJson(value) {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
@@ -18,6 +18,17 @@ function encryptPayload(value, key) {
     payload_iv: iv.toString("base64"),
     payload_auth_tag: cipher.getAuthTag().toString("base64"),
   };
+}
+
+
+function decryptPayload(row, key) {
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(row.payload_iv, "base64"));
+  decipher.setAuthTag(Buffer.from(row.payload_auth_tag, "base64"));
+  const plaintext = Buffer.concat([
+    decipher.update(Buffer.from(row.payload_ciphertext, "base64")),
+    decipher.final(),
+  ]);
+  return JSON.parse(plaintext.toString("utf8"));
 }
 
 function requiredString(value, field, max = 160) {
@@ -158,5 +169,54 @@ export function createSqliteSyncService({ models, encryptionKey, allowedTables, 
     return { acceptedEventIds, conflicts, receivedAt: timestamp };
   }
 
-  return Object.freeze({ registerDevice, receiveBatch });
+
+  async function pullEvents({ userId, deviceId, cursor = "0", limit = 50 } = {}) {
+    if (!Number.isSafeInteger(Number(userId)) || Number(userId) <= 0) {
+      throw Object.assign(new Error("Authenticated user is required."), { code: "SQLITE_SYNC_AUTH_REQUIRED", statusCode: 401 });
+    }
+    const id = requiredString(deviceId, "deviceId", 128);
+    const cursorValue = cursor === null || cursor === undefined || cursor === "" ? 0 : Number(cursor);
+    const pageSize = Number(limit);
+    if (!Number.isSafeInteger(cursorValue) || cursorValue < 0) {
+      throw Object.assign(new Error("Invalid sync cursor."), { code: "SQLITE_SYNC_CURSOR_INVALID", statusCode: 400 });
+    }
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) {
+      throw Object.assign(new Error("Pull limit must be between 1 and 100."), { code: "SQLITE_SYNC_LIMIT_INVALID", statusCode: 400 });
+    }
+    const device = await SyncDevice.findOne({ where: { device_id: id, user_id: Number(userId), status: "ACTIVE" } });
+    if (!device) {
+      throw Object.assign(new Error("Register this device before pulling sync events."), { code: "SQLITE_SYNC_DEVICE_NOT_REGISTERED", statusCode: 403 });
+    }
+    const rows = await SyncEvent.findAll({
+      where: {
+        user_id: Number(userId),
+        status: "RECEIVED",
+        device_id: { [Op.ne]: id },
+        id: { [Op.gt]: cursorValue },
+      },
+      order: [["id", "ASC"]],
+      limit: pageSize + 1,
+    });
+    const hasMore = rows.length > pageSize;
+    const page = rows.slice(0, pageSize);
+    const events = page.map((row) => {
+      const payload = decryptPayload(row, dataKey);
+      return {
+        cursor: String(row.id),
+        eventId: row.event_id,
+        sourceDatabase: row.source_database,
+        tableName: row.table_name,
+        operation: row.operation,
+        createdAt: row.event_created_at,
+        payloadHash: row.payload_hash,
+        primaryKey: payload.primaryKey,
+        record: payload.record,
+      };
+    });
+    const lastCursor = events.length ? events[events.length - 1].cursor : String(cursorValue);
+    await device.update({ last_seen_at: now().toISOString() });
+    return { events, nextCursor: lastCursor, hasMore };
+  }
+
+  return Object.freeze({ registerDevice, receiveBatch, pullEvents });
 }
