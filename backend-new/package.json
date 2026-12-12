@@ -63,7 +63,8 @@
     "test:sqlite-sync-worker": "node --test src/database/createSqliteBackupSyncWorker.test.js",
     "test:sqlite-sync-server": "node --test src/modules/sqlite-sync/application/createSqliteSyncService.test.js src/modules/sqlite-sync/infrastructure/registerSqliteSyncModels.test.js src/database/createSqliteSyncHttpTransport.test.js",
     "test:sqlite-sync-transport": "node --test src/database/createSqliteSyncHttpTransport.test.js",
-    "test:sqlite-pull-apply": "node --test src/database/createSqlitePullApplyEngine.test.js"
+    "test:sqlite-pull-apply": "node --test src/database/createSqlitePullApplyEngine.test.js",
+    "test:sqlite-sync-runtime": "node --test src/database/createSqliteBackupSyncRuntime.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
