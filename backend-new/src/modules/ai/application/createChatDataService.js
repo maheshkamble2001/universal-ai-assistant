@@ -366,7 +366,7 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
         },
         mirror: (data) => data.records.map((item) => ({ ...item, ownerUserId: Number(userId) })),
       });
-      return result.mode === "fallback" ? true : true;
+      return true;
     },
   });
   return service;
