@@ -47,7 +47,7 @@ export function createProviderUsageTrackedRegistry({ registry, telemetry, activi
           providerId, modelKey, success: true, latencyMs,
           usage: result?.usage ?? null,
         });
-        await auditSafely({
+        if (input.chatAIActivity === true) await auditSafely({
           actorUserId,
           actorType: "AI",
           module: "AI",
@@ -70,7 +70,7 @@ export function createProviderUsageTrackedRegistry({ registry, telemetry, activi
           providerId, modelKey, success: false, latencyMs,
           statusCode: error?.status ?? error?.statusCode ?? null,
         });
-        await auditSafely({
+        if (input.chatAIActivity === true) await auditSafely({
           actorUserId,
           actorType: "AI",
           module: "AI",
