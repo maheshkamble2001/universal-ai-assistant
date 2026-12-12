@@ -40,7 +40,7 @@ test("creates all registered application tables additively and is repeatable", a
     assert.ok(tables.has("provider_registry"));
     assert.ok(tables.has("admin_notifications"));
     assert.ok(tables.has("app_sqlite_sync_devices"));
-    assert.ok(tables.has("sqlite_sync_events"));
+    assert.ok(tables.has("app_sqlite_sync_events"));
     assert.equal(second.addedColumns.length, 0);
     assert.equal(second.tableCount, first.tableCount);
   } finally {
