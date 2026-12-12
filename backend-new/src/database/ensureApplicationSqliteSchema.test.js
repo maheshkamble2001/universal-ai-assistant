@@ -4,6 +4,7 @@ import Database from "better-sqlite3";
 import { Sequelize } from "sequelize";
 import { registerApplicationModels } from "./models/registerApplicationModels.js";
 import { ensureApplicationSqliteSchema } from "./ensureApplicationSqliteSchema.js";
+import { registerSqliteSyncModels } from "../modules/sqlite-sync/infrastructure/registerSqliteSyncModels.js";
 
 function models() {
   const options = { logging: false, dialect: "postgres" };
@@ -11,7 +12,7 @@ function models() {
   const prisma = new Sequelize("postgres://schema:only@127.0.0.1/schema", options);
   const supabase = new Sequelize("postgres://schema:only@127.0.0.1/schema", options);
   return {
-    groups: registerApplicationModels({ neon, prisma, supabase }),
+    groups: (() => { const application = registerApplicationModels({ neon, prisma, supabase }); return { ...application, supabase: { ...application.supabase, sqliteSync: registerSqliteSyncModels(supabase) } }; })(),
     close: () => Promise.all([neon.close(), prisma.close(), supabase.close()]),
   };
 }
@@ -38,6 +39,8 @@ test("creates all registered application tables additively and is repeatable", a
     assert.ok(tables.has("ai_provider_reporting_credentials"));
     assert.ok(tables.has("provider_registry"));
     assert.ok(tables.has("admin_notifications"));
+    assert.ok(tables.has("sqlite_sync_devices"));
+    assert.ok(tables.has("sqlite_sync_events"));
     assert.equal(second.addedColumns.length, 0);
     assert.equal(second.tableCount, first.tableCount);
   } finally {
