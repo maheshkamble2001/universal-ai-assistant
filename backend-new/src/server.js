@@ -137,8 +137,8 @@ async function start() {
             ...sqliteBackupModels,
             supabase: {
               ...sqliteBackupModels.supabase,
-              ...sqliteBackupModels.supabase.taskCollections,
-              ...sqliteBackupModels.supabase.notifications,
+              ...(sqliteBackupModels.supabase.taskCollections || {}),
+              ...(sqliteBackupModels.supabase.notifications || {}),
             },
           } : null,
           logger,
