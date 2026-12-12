@@ -19,7 +19,7 @@ import { createInMemoryAccessTokenRegistry } from "./inMemoryAccessTokenRegistry
 export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400, databaseRuntime = null, sqliteConnection = null } = {}) {
   if (!supabase || !redis) throw new TypeError("Supabase and Redis must be connected to enable authentication.");
   const models = registerAuthModels(supabase);
-  const userRepository = createSequelizeUserRepository({ User: models.User, databaseRuntime, sqliteConnection, primaryDatabase: "supabase" });
+  const userRepository = createSequelizeUserRepository({ User: models.User, databaseRuntime, sqliteConnection, primaryDatabase: "neon" });
   const sessionRepository = createSequelizeAuthSessionRepository({ AuthSession: models.AuthSession });
   const sessionStore = createRedisSessionStore({ redis });
   const tokenService = createJwtTokenService({ secret: jwtSecret });
