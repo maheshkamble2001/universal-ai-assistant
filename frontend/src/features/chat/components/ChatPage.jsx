@@ -16,7 +16,7 @@ export default function ChatPage() {
 
   const [messages, setMessages] = useState([initialMessage]);
   const [input, setInput] = useState("");
-  const [selectedImage, setSelectedImage] = useState(null);
+  const [selectedImages, setSelectedImages] = useState([]);
   const imageInputRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [aiProgress, setAiProgress] = useState(null);
@@ -269,27 +269,23 @@ export default function ChatPage() {
   }
 
   function handleImageSelection(event) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files || []);
     event.target.value = "";
-    if (!file) return;
+    if (!files.length) return;
     const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!allowedTypes.includes(file.type)) {
-      setError("Choose a JPEG, PNG, WEBP or GIF image.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Image size must be 5 MB or smaller.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setSelectedImage({ dataUrl: reader.result, fileName: file.name, mimeType: file.type, sizeBytes: file.size });
-        setError("");
-      }
-    };
-    reader.onerror = () => setError("Unable to read this image. Please choose it again.");
-    reader.readAsDataURL(file);
+    if (selectedImages.length + files.length > 20) { setError("A maximum of 20 images can be attached to one message."); return; }
+    const currentBytes = selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0);
+    const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
+    if (files.some((file) => !allowedTypes.includes(file.type))) { setError("Choose JPEG, PNG, WEBP or GIF images."); return; }
+    if (files.some((file) => file.size > 5 * 1024 * 1024)) { setError("Each image must be 5 MB or smaller."); return; }
+    if (currentBytes + incomingBytes > 40 * 1024 * 1024) { setError("All attached images together must be 40 MB or smaller."); return; }
+    Promise.all(files.map((file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name, mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read image."));
+      reader.onerror = () => reject(new Error("Unable to read image."));
+      reader.readAsDataURL(file);
+    }))).then((loaded) => { setSelectedImages((previous) => [...previous, ...loaded]); setError(""); })
+      .catch(() => setError("Unable to read one or more images. Please choose them again."));
   }
 
   function handleNewChat() {
@@ -298,7 +294,7 @@ export default function ChatPage() {
     setConversationId(null);
     setMessages([initialMessage]);
     setInput("");
-    setSelectedImage(null);
+    setSelectedImages([]);
     setError("");
     setProviderInfo(null);
     inputRef.current?.focus();
@@ -355,8 +351,8 @@ export default function ChatPage() {
     event.preventDefault();
 
     const message = input.trim();
-    const imageToSend = selectedImage;
-    if ((!message && !imageToSend) || loading) return;
+    const imagesToSend = selectedImages;
+    if ((!message && imagesToSend.length === 0) || loading) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -367,7 +363,7 @@ export default function ChatPage() {
     setInput("");
     setSelectedImage(null);
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: message, imagePreview: imageToSend?.dataUrl || null }]);
+    setMessages((previous) => [...previous, { role: "user", content: message, imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -409,7 +405,7 @@ export default function ChatPage() {
         token,
         body: {
           message,
-          image: imageToSend ? { dataUrl: imageToSend.dataUrl, fileName: imageToSend.fileName } : undefined,
+          images: imagesToSend.length ? imagesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           conversationId: token && activeConversationId ? activeConversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
@@ -445,7 +441,7 @@ export default function ChatPage() {
 
       if (token && activeConversationId) await loadConversations();
     } catch (err) {
-      if (imageToSend) setSelectedImage(imageToSend);
+      if (imagesToSend.length) setSelectedImages(imagesToSend);
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
       if (progressPollTimer) window.clearInterval(progressPollTimer);
@@ -698,7 +694,7 @@ export default function ChatPage() {
                       : "chat-message-assistant rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100"
                   }`}
                 >
-                  {message.imagePreview && <img src={message.imagePreview} alt="Attached image" className="mb-2 max-h-72 max-w-full rounded-lg object-contain" />}
+                  {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <img key={imageIndex} src={src} alt={`Attached image ${imageIndex + 1}`} className="mb-2 mr-2 inline-block max-h-40 max-w-[45%] rounded-lg object-contain" />)}
                   {message.content && <p>{message.content}</p>}
                 </div>
 
@@ -764,22 +760,24 @@ export default function ChatPage() {
 
         {/* Input */}
         <footer className="chat-divider chat-footer border-t p-4 md:px-8">
-          {selectedImage && (
-            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-3 rounded-xl border border-gray-700 p-2">
-              <img src={selectedImage.dataUrl} alt="Selected image preview" className="h-14 w-14 rounded-lg object-cover" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-gray-200">{selectedImage.fileName}</p>
-                <p className="text-xs text-gray-500">{(selectedImage.sizeBytes / 1024).toFixed(0)} KB · Image ready</p>
-              </div>
-              <button type="button" onClick={() => setSelectedImage(null)} disabled={loading} className="rounded-lg px-3 py-2 text-sm text-gray-400 hover:bg-gray-800" aria-label="Remove image">×</button>
+          {selectedImages.length > 0 && (
+            <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-gray-700 p-2">
+              {selectedImages.map((image, index) => (
+                <div key={`${image.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 p-1">
+                  <img src={image.dataUrl} alt={`Selected image ${index + 1}`} className="h-12 w-12 rounded object-cover" />
+                  <span className="max-w-24 truncate text-xs text-gray-300">{image.fileName}</span>
+                  <button type="button" onClick={() => setSelectedImages((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} className="px-2 text-gray-400" aria-label={`Remove image ${index + 1}`}>×</button>
+                </div>
+              ))}
+              <span className="text-xs text-gray-500">{selectedImages.length}/20 · {(selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
             </div>
           )}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
           >
-            <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleImageSelection} className="hidden" aria-label="Choose an image" />
-            <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Attach image" aria-label="Attach image" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
+            <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose an image" />
+            <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Attach up to 20 images" aria-label="Attach up to 20 images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
             <textarea
               ref={inputRef}
               value={input}
@@ -815,7 +813,7 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || (!input.trim() && !selectedImage)}
+              disabled={loading || (!input.trim() && selectedImages.length === 0)}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
