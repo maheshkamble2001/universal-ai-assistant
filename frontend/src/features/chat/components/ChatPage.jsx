@@ -20,6 +20,7 @@ export default function ChatPage() {
   const [selectedDocuments, setSelectedDocuments] = useState([]);
   const [selectedSpreadsheets, setSelectedSpreadsheets] = useState([]);
   const [selectedStructuredData, setSelectedStructuredData] = useState([]);
+  const [selectedPresentation, setSelectedPresentation] = useState(null);
   const [selectedDeveloperProject, setSelectedDeveloperProject] = useState(null);
   const [selectedDeveloperFiles, setSelectedDeveloperFiles] = useState([]);
   const [selectedAudio, setSelectedAudio] = useState(null);
@@ -30,6 +31,7 @@ export default function ChatPage() {
   const documentInputRef = useRef(null);
   const spreadsheetInputRef = useRef(null);
   const structuredDataInputRef = useRef(null);
+  const presentationInputRef = useRef(null);
   const developerProjectInputRef = useRef(null);
   const developerFilesInputRef = useRef(null);
   const audioInputRef = useRef(null);
@@ -327,7 +329,7 @@ export default function ChatPage() {
     const currentBytes = selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (files.some((file) => file.size > 5 * 1024 * 1024)) { setError("Each image must be 5 MB or smaller."); return; }
-    if (currentBytes + incomingBytes + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("All attached images and documents together must be 40 MB or smaller."); return; }
+    if (currentBytes + incomingBytes + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("All attached images and documents together must be 40 MB or smaller."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name || "pasted-image", mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read image."));
@@ -350,7 +352,7 @@ export default function ChatPage() {
     const currentBytes = selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (files.some((file) => file.size > 10 * 1024 * 1024)) { setError("Each document must be 10 MB or smaller."); return; }
-    if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("Documents must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
+    if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("Documents must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name, mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read document."));
@@ -394,7 +396,7 @@ export default function ChatPage() {
     const allowedTypes = new Set(["application/json", "text/xml", "application/xml"]);
     if (files.some((file) => !allowedTypes.has(file.type))) { setError("Choose JSON or XML files with a supported file type."); return; }
     const currentBytes = selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0), incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
-    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0);
+    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0);
     if (files.some((file) => file.size > 5 * 1024 * 1024) || currentBytes + incomingBytes > 10 * 1024 * 1024) { setError("Each JSON/XML file must be 5 MB or smaller and all structured data files together must be 10 MB or smaller."); return; }
     if (otherBytes + currentBytes + incomingBytes > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
@@ -406,12 +408,28 @@ export default function ChatPage() {
   }
   function handleStructuredDataSelection(event) { addStructuredDataFiles(event.target.files); event.target.value = ""; }
 
+  function addPresentationFile(fileList) {
+    const files = Array.from(fileList || []).filter((file) => file && /\\.pptx$/i.test(file.name || ""));
+    if (!files.length) return;
+    if (files.length > 1 || selectedPresentation) { setError("Attach one PPTX presentation at a time. Remove the current presentation before replacing it."); return; }
+    const file = files[0], mimeType = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    if (file.type && file.type !== mimeType) { setError("Choose a valid PPTX presentation file. Legacy PPT files are not supported yet."); return; }
+    const otherBytes = selectedImages.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedDocuments.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedSpreadsheets.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedStructuredData.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedDeveloperFiles.reduce((sum,item)=>sum+item.sizeBytes,0)+(selectedDeveloperProject?.sizeBytes||0)+(selectedAudio?.sizeBytes||0)+(selectedVideo?.sizeBytes||0);
+    if (file.size > 15*1024*1024) { setError("A presentation must be 15 MB or smaller."); return; }
+    if (otherBytes + file.size > 40*1024*1024) { setError("All attachments together must total 40 MB or less."); return; }
+    const reader = new FileReader();
+    reader.onload = () => { if (typeof reader.result !== "string") { setError("Unable to read presentation."); return; } const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`); setSelectedPresentation({dataUrl,fileName:file.name,sizeBytes:file.size,mimeType}); setError(""); };
+    reader.onerror = () => setError("Unable to read presentation.");
+    reader.readAsDataURL(file);
+  }
+  function handlePresentationSelection(event) { addPresentationFile(event.target.files); event.target.value = ""; }
+
   function addDeveloperProjectFile(fileList) {
     const files = Array.from(fileList || []).filter((file) => file && /\.zip$/i.test(file.name || ""));
     if (!files.length) return;
     if (files.length > 1 || selectedDeveloperProject) { setError("Attach one project ZIP at a time. Remove the current ZIP before replacing it."); return; }
     const file = files[0];
-    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0);
+    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0);
     if (file.size > 15 * 1024 * 1024) { setError("Project ZIP must be 15 MB or smaller."); return; }
     if (file.size + otherBytes > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     const reader = new FileReader();
@@ -436,7 +454,7 @@ export default function ChatPage() {
     const currentBytes = selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (files.some((file) => file.size > 2 * 1024 * 1024) || currentBytes + incomingBytes > 10 * 1024 * 1024) { setError("Each developer file must be 2 MB or smaller and all developer files together must be 10 MB or smaller."); return; }
-    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0);
+    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + (selectedDeveloperProject?.sizeBytes || 0);
     if (otherBytes + currentBytes + incomingBytes > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -458,7 +476,7 @@ export default function ChatPage() {
     const sourceMimeType = String(file.type || "").split(";")[0].toLowerCase();
     if (!allowedTypes.has(sourceMimeType)) { setError("Choose a WEBM, MP4, MP3, WAV, OGG, AAC or FLAC audio file."); return; }
     if (file.size > 10 * 1024 * 1024) { setError("Audio file must be 10 MB or smaller."); return; }
-    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0);
+    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0);
     if (otherBytes + file.size > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     const mimeType = sourceMimeType === "audio/x-wav" ? "audio/wav" : sourceMimeType;
     const reader = new FileReader();
@@ -483,7 +501,7 @@ export default function ChatPage() {
     const mimeType = String(file.type || "").split(";")[0].toLowerCase();
     if (!allowedTypes.has(mimeType)) { setError("Choose an MP4, WEBM, MOV, AVI or MKV video file."); return; }
     if (file.size > 10 * 1024 * 1024) { setError("Video file must be 10 MB or smaller."); return; }
-    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0);
+    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0);
     if (otherBytes + file.size > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     const reader = new FileReader();
     reader.onload = () => {
@@ -627,7 +645,7 @@ export default function ChatPage() {
   function handleImageDrop(event) {
     event.preventDefault();
     setImageDragActive(false);
-    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); addStructuredDataFiles(event.dataTransfer?.files); addDeveloperFiles(Array.from(event.dataTransfer?.files || []).filter((file) => !/\.(json|xml)$/i.test(file.name || ""))); addDeveloperProjectFile(event.dataTransfer?.files); addAudioFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("audio/"))); addVideoFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("video/"))); }
+    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); addStructuredDataFiles(event.dataTransfer?.files); addPresentationFile(event.dataTransfer?.files); addDeveloperFiles(Array.from(event.dataTransfer?.files || []).filter((file) => !/\.(json|xml)$/i.test(file.name || ""))); addDeveloperProjectFile(event.dataTransfer?.files); addAudioFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("audio/"))); addVideoFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("video/"))); }
   }
 
   function handleNewChat() {
@@ -640,6 +658,7 @@ export default function ChatPage() {
     setSelectedDocuments([]);
     setSelectedSpreadsheets([]);
     setSelectedStructuredData([]);
+    setSelectedPresentation(null);
     setSelectedDeveloperProject(null);
     setSelectedDeveloperFiles([]);
     setSelectedAudio(null);
@@ -705,12 +724,13 @@ export default function ChatPage() {
     const documentsToSend = selectedDocuments;
     const spreadsheetsToSend = selectedSpreadsheets;
     const structuredDataToSend = selectedStructuredData;
+    const presentationToSend = selectedPresentation;
     const developerProjectToSend = selectedDeveloperProject;
     const developerFilesToSend = selectedDeveloperFiles;
     const audioToSend = selectedAudio;
     const videoToSend = selectedVideo;
     const websiteUrlToSend = websiteUrl.trim();
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -723,13 +743,14 @@ export default function ChatPage() {
     setSelectedDocuments([]);
     setSelectedSpreadsheets([]);
     setSelectedStructuredData([]);
+    setSelectedPresentation(null);
     setSelectedDeveloperProject(null);
     setSelectedDeveloperFiles([]);
     setSelectedAudio(null);
     setSelectedVideo(null);
     setWebsiteUrl("");
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
+    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -775,6 +796,7 @@ export default function ChatPage() {
           documents: documentsToSend.length ? documentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           spreadsheets: spreadsheetsToSend.length ? spreadsheetsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           structuredData: structuredDataToSend.length ? structuredDataToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          presentation: presentationToSend ? { dataUrl: presentationToSend.dataUrl, fileName: presentationToSend.fileName } : undefined,
           developerProjects: developerProjectToSend ? [{ dataUrl: developerProjectToSend.dataUrl, fileName: developerProjectToSend.fileName }] : undefined,
           developerFiles: developerFilesToSend.length ? developerFilesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           audio: audioToSend ? { dataUrl: audioToSend.dataUrl, fileName: audioToSend.fileName } : undefined,
@@ -819,6 +841,7 @@ export default function ChatPage() {
       if (documentsToSend.length) setSelectedDocuments(documentsToSend);
       if (spreadsheetsToSend.length) setSelectedSpreadsheets(spreadsheetsToSend);
       if (structuredDataToSend.length) setSelectedStructuredData(structuredDataToSend);
+      if (presentationToSend) setSelectedPresentation(presentationToSend);
       if (developerProjectToSend) setSelectedDeveloperProject(developerProjectToSend);
       if (developerFilesToSend.length) setSelectedDeveloperFiles(developerFilesToSend);
       if (audioToSend) setSelectedAudio(audioToSend);
@@ -1214,6 +1237,12 @@ export default function ChatPage() {
               <span className="text-xs text-gray-500">{selectedSpreadsheets.length}/5 · {(selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
             </div>
           )}
+          {selectedPresentation && (
+            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-orange-700/60 bg-orange-950/10 p-2">
+              <span aria-hidden="true">📽️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedPresentation.fileName}</span><span className="text-xs text-gray-500">{(selectedPresentation.sizeBytes/(1024*1024)).toFixed(1)} MB</span>
+              <button type="button" onClick={() => setSelectedPresentation(null)} disabled={loading} className="px-2 text-gray-400" aria-label="Remove presentation">×</button>
+            </div>
+          )}
           {selectedStructuredData.length > 0 && (
             <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-amber-700/60 bg-amber-950/10 p-2">
               {selectedStructuredData.map((item, index) => (
@@ -1255,6 +1284,7 @@ export default function ChatPage() {
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
             <input ref={documentInputRef} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" multiple onChange={handleDocumentSelection} className="hidden" aria-label="Choose documents" />
             <input ref={spreadsheetInputRef} type="file" accept=".csv,.xlsx,text/csv,application/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onChange={handleSpreadsheetSelection} className="hidden" aria-label="Choose spreadsheets" />
+            <input ref={presentationInputRef} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={handlePresentationSelection} className="hidden" aria-label="Choose PowerPoint presentation" />
             <input ref={structuredDataInputRef} type="file" accept=".json,.xml,application/json,text/xml,application/xml" multiple onChange={handleStructuredDataSelection} className="hidden" aria-label="Choose JSON or XML structured data files" />
             <input ref={developerProjectInputRef} type="file" accept=".zip,application/zip" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project ZIP" />
             <input ref={developerFilesInputRef} type="file" multiple accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.php,.rb,.html,.css,.scss,.vue,.svelte,.json,.xml,.yaml,.yml,.toml,.ini,.sql,.prisma,.graphql,.sh,.ps1,.bat,.md,.mdx,.txt,.gitignore,.dockerignore,.properties,.gradle,.kt,.swift,.dart,.ipynb,Dockerfile,Makefile" onChange={handleDeveloperFilesSelection} className="hidden" aria-label="Choose developer source files" />
@@ -1264,6 +1294,7 @@ export default function ChatPage() {
             <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Choose images" aria-label="Choose images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
             <button type="button" onClick={() => documentInputRef.current?.click()} disabled={loading} title="Attach PDF, DOCX or TXT" aria-label="Attach documents" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📄</button>
             <button type="button" onClick={() => spreadsheetInputRef.current?.click()} disabled={loading} title="Attach CSV or XLSX" aria-label="Attach spreadsheets" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📊</button>
+            <button type="button" onClick={() => presentationInputRef.current?.click()} disabled={loading} title="Attach PPTX presentation" aria-label="Attach PowerPoint presentation" className="rounded-xl border border-orange-700 px-3 py-3 text-sm text-orange-300 hover:bg-orange-950/30 disabled:opacity-40">📽️</button>
             <button type="button" onClick={() => structuredDataInputRef.current?.click()} disabled={loading} title="Attach JSON or XML data" aria-label="Attach structured JSON or XML data" className="rounded-xl border border-amber-700 px-3 py-3 text-sm text-amber-300 hover:bg-amber-950/30 disabled:opacity-40">🧩</button>
             <button type="button" onClick={() => audioInputRef.current?.click()} disabled={loading || audioRecording} title="Attach audio for transcription" aria-label="Attach audio file" className="rounded-xl border border-cyan-700 px-3 py-3 text-sm text-cyan-300 hover:bg-cyan-950/40 disabled:opacity-40">🎵</button>
             <button type="button" onClick={() => videoInputRef.current?.click()} disabled={loading} title="Attach video for analysis" aria-label="Attach video file" className="rounded-xl border border-violet-700 px-3 py-3 text-sm text-violet-300 hover:bg-violet-950/40 disabled:opacity-40">🎬</button>
@@ -1307,14 +1338,14 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
+              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, spreadsheets, JSON/XML data, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
