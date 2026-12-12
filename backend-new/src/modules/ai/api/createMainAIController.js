@@ -55,7 +55,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try {
           await activityService.record({
             actorUserId,
-            actorType: action.startsWith("ai.chat.") ? (action.includes("prompt") ? "USER" : "AI") : "AI",
+            actorType: action === "ai.chat.prompt.submitted" || action === "ai.chat.profile.selected" ? "USER" : "AI",
             module: "AI",
             action,
             entityType: "chat_request",
@@ -114,6 +114,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             profileInstructions: selectedProfile?.system_instructions || "",
             preferredProviderId: selectedProfile?.provider_slug || null,
             preferredModelKey: selectedProfile?.model || null,
+            requestId,
           })).result
           : await mainAIService.generate({
           message: req.body?.message,
