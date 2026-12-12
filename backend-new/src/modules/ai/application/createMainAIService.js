@@ -127,7 +127,8 @@ export function createMainAIService({
 
     async generate({
       message,
-      image = null,\n      images: suppliedImages = null,
+      image = null,
+      images: suppliedImages = null,
       conversationMessages = [],
       responseLanguage = "auto",
       maxOutputTokens = MAX_OUTPUT_TOKENS,
@@ -158,7 +159,8 @@ export function createMainAIService({
         } catch { /* audit must not interrupt AI generation */ }
       };
       await reportProgress(8, "Validating request");
-      const images = Array.isArray(suppliedImages) ? suppliedImages : image ? [image] : [];\n      if ((typeof message !== "string" || !message.trim()) && images.length === 0) {
+      const images = Array.isArray(suppliedImages) ? suppliedImages : image ? [image] : [];
+      if ((typeof message !== "string" || !message.trim()) && images.length === 0) {
         throw createMainAIError("message or image is required.", "AI_MESSAGE_REQUIRED", 400);
       }
       const prompt = typeof message === "string" && message.trim() ? message.trim() : "Please analyze the attached images and describe their important details.";
