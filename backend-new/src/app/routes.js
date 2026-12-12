@@ -46,6 +46,8 @@ import {createTaskCollectionRuntime} from "../modules/task-collections/infrastru
 import {createClassificationRuntime} from "../modules/classification-management/infrastructure/createClassificationRuntime.js";
 import {createUserSettingsRuntime} from "../modules/user-settings/infrastructure/createUserSettingsRuntime.js";
 import { installSqliteModelMirror } from "../database/sqliteModelMirror.js";
+import { registerSqliteSyncModels } from "../modules/sqlite-sync/infrastructure/registerSqliteSyncModels.js";
+import { createSqliteSyncRouter } from "../modules/sqlite-sync/api/createSqliteSyncRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null,sqliteConnection=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -63,6 +65,16 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.post("/crypto/test",(req,res)=>res.status(200).json({success:true,data:{backendRequestDecryptionSuccessful:true,backendReceivedMessage:typeof req.body?.message==="string"?req.body.message:null,test:req.body?.test===true,algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM",checkedAt:new Date().toISOString()}}));
  }
  if(identityRuntime){
+  try{
+   const supabase=databaseRuntime?.getSequelize?.("supabase");
+   if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
+   const syncModels=registerSqliteSyncModels(supabase);
+   api.use("/sqlite-sync",createSqliteSyncRouter({models:syncModels,authenticate:identityRuntime.authenticate,encryptionKey:config.encryptionKey,encryptionEnabled:config.encryptionEnabled,logger}));
+   logger?.info?.("sqlite_sync.runtime.ready",{transportEncryptionEnabled:config.encryptionEnabled});
+  }catch(error){
+   logger?.warn?.("sqlite_sync.runtime.disabled",{code:error?.code||"SQLITE_SYNC_RUNTIME_DISABLED",message:error?.message});
+   api.use("/sqlite-sync",(_req,res)=>res.status(503).json({success:false,code:"SQLITE_SYNC_RUNTIME_UNAVAILABLE",message:"SQLite sync service is unavailable. Apply the sqlite-sync SQL migration and verify Supabase and ENCRYPTION_KEY configuration."}));
+  }
   try{
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
