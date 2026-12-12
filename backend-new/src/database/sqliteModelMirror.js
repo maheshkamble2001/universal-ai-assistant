@@ -210,7 +210,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
         ? sqliteConnection.prepare(`
             SELECT row_json FROM app_backup_sync_queue
             WHERE source_database = ? AND table_name = ? AND operation = 'UPSERT'
-              AND primary_key_json = ? AND sync_status IN ('PENDING', 'DELIVERED', 'DEAD')
+              AND primary_key_json = ?
           `).all(databaseId, name, primaryKeyJson)
         : [];
       const equivalentEventExists = existingEvents.some((queued) => {
