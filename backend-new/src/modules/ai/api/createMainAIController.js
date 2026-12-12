@@ -62,11 +62,13 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             entityId: req.body?.conversationId ?? null,
             outcome,
             requestId,
+            durationMs: details.durationMs ?? null,
             details,
           });
         } catch { /* audit must not affect Chat AI response */ }
       };
       let aiResponseGenerated = false;
+      const requestStartedAt = Date.now();
       try {
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
           prompt: message,
@@ -137,6 +139,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           provider: data?.provider ?? null,
           model: data?.model ?? null,
           usage: data?.usage ?? null,
+          durationMs: Date.now() - requestStartedAt,
           conversationId: req.body?.conversationId ?? null,
         });
         if (chatDataService && req.auth?.userId && req.body?.conversationId) {
@@ -151,7 +154,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
-        await audit(aiResponseGenerated ? "ai.chat.response.persistence_failed" : "ai.chat.response.failed", "FAILURE", { code: error?.code || "AI_REQUEST_FAILED", statusCode: error?.statusCode ?? null, message: error?.message || "Chat AI request failed." });
+        await audit(aiResponseGenerated ? "ai.chat.response.persistence_failed" : "ai.chat.response.failed", "FAILURE", { code: error?.code || "AI_REQUEST_FAILED", statusCode: error?.statusCode ?? null, durationMs: Date.now() - requestStartedAt, message: error?.message || "Chat AI request failed." });
         if (canReportProgress) {
           try { await progressService.fail(progressId, error?.message || "AI request failed."); } catch { /* progress reporting must not mask the AI error */ }
         }
