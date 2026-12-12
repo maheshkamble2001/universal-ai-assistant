@@ -7,7 +7,7 @@ import { Readable } from "node:stream";
 import { inflateRawSync } from "node:zlib";
 import { SaxesParser } from "saxes";
 import MsgReader from "@kenjiuno/msgreader";
-import * as PSTExtractor from "pst-extractor";
+import PSTExtractor from "pst-extractor";
 
 function inspectStructuredJson(value) {
   const forbidden = new Set(["__proto__", "prototype", "constructor"]), stack = [{ value, depth: 1 }];
