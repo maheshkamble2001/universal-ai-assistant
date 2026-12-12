@@ -45,8 +45,9 @@ import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/applicati
 import {createTaskCollectionRuntime} from "../modules/task-collections/infrastructure/createTaskCollectionRuntime.js";
 import {createClassificationRuntime} from "../modules/classification-management/infrastructure/createClassificationRuntime.js";
 import {createUserSettingsRuntime} from "../modules/user-settings/infrastructure/createUserSettingsRuntime.js";
+import { installSqliteModelMirror } from "../database/sqliteModelMirror.js";
 
-export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
+export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null,sqliteConnection=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
  api.post("/crypto/session",encryption.sessionHandler);
  if(config.encryptionEnabled&&config.encryptionTestEnabled){
@@ -309,6 +310,16 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    message:"AI APIs are not available because the authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new."
   }));
   api.use("/database-migration",(_req,res)=>res.status(503).json({success:false,message:"Database migration API is unavailable because authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new.",code:"MIGRATION_RUNTIME_UNAVAILABLE"}));
+ }
+ if (sqliteConnection) {
+  const sqliteSources = [];
+  for (const item of databaseRuntime?.statuses?.() || []) {
+   if (item.id === "sqlite" || item.status !== "CONNECTED") continue;
+   try { sqliteSources.push({ id: item.id, sequelize: databaseRuntime.getSequelize(item.id) }); }
+   catch (error) { logger?.warn?.("database.sqlite.model_mirror.source_skipped", { databaseId: item.id, code: error?.code || "DATABASE_MODEL_SOURCE_UNAVAILABLE" }); }
+  }
+  try { installSqliteModelMirror({ sqliteConnection, sequelizeConnections: sqliteSources, logger }); }
+  catch (error) { logger?.error?.("database.sqlite.model_mirror.failed", { code: error?.code || "SQLITE_MODEL_MIRROR_FAILED", message: error?.message }); }
  }
  app.use(API_PREFIX,api);
  logger?.debug?.("routes.registered",{prefix:API_PREFIX,encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime)});
