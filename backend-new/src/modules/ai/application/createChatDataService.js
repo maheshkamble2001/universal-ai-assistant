@@ -41,7 +41,7 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
     return { ...value, provider_name: plain(provider).name };
   }
 
-  return Object.freeze({
+  const service = Object.freeze({
     async getProfile(userId, profileId) {
       const profile = await getAuthorizedProfile(Number(profileId), userId);
       if (!profile) throw httpError("AI Profile not found or unavailable.", "AI_PROFILE_UNAVAILABLE", 404);
@@ -271,14 +271,24 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
     },
 
     async deleteAllConversations(userId) {
-      const conversations = await supabase.Conversation.findAll({
-        where: { user_id: Number(userId) },
-        attributes: ["id"],
-      });
-      const ids = conversations.map((item) => plain(item).id);
-      if (!ids.length) return { deletedConversationCount: 0, deletedMessageCount: 0 };
-      const deletedMessageCount = await supabase.Message.destroy({ where: { conversation_id: ids } });
-      const deletedConversationCount = await supabase.Conversation.destroy({ where: { id: ids, user_id: Number(userId) } });
+      let conversations;
+      try {
+        conversations = await supabase.Conversation.findAll({
+          where: { user_id: Number(userId) }, attributes: ["id"], order: [["id", "ASC"]],
+        });
+        conversations = conversations.map((item) => plain(item).id);
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        conversations = sqliteConnection.prepare("SELECT id FROM conversations WHERE user_id = ? ORDER BY id ASC").all(Number(userId)).map((item) => item.id);
+      }
+      let deletedMessageCount = 0;
+      let deletedConversationCount = 0;
+      for (const id of conversations) {
+        const history = await service.getConversation(userId, id);
+        deletedMessageCount += history.messages.length;
+        await service.deleteConversation(userId, id);
+        deletedConversationCount += 1;
+      }
       return { deletedConversationCount, deletedMessageCount };
     },
 
@@ -348,4 +358,5 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
       return result.mode === "fallback" ? true : true;
     },
   });
+  return service;
 }
