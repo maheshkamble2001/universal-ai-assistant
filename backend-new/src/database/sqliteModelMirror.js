@@ -285,14 +285,14 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
 
   installHooks(activeConnections);
 
-  async function bootstrapExistingRows({ batchSize = 200, maxRowsPerModel = 100000 } = {}) {
+  async function bootstrapExistingRows({ batchSize = 200, maxRowsPerModel = Number.MAX_SAFE_INTEGER } = {}) {
     if (typeof getSequelizeConnections === "function") {
       const refreshed = getSequelizeConnections();
       activeConnections = Array.isArray(refreshed) ? refreshed : [];
       installHooks(activeConnections);
     }
     if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 1000) throw new TypeError("Snapshot batchSize must be between 1 and 1000.");
-    if (!Number.isInteger(maxRowsPerModel) || maxRowsPerModel < 1) throw new TypeError("maxRowsPerModel must be a positive integer.");
+    if (!Number.isSafeInteger(maxRowsPerModel) || maxRowsPerModel < 1) throw new TypeError("maxRowsPerModel must be a positive integer.");
     let scanned = 0, mirrored = 0, skipped = 0, failedModels = 0;
     const modelResults = [];
     const snapshotCandidates = [];
