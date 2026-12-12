@@ -99,6 +99,7 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
 
   function enqueueChange({ sourceDatabase, tableName, operation, primaryKey, record, ownerUserId }) {
     if (typeof sourceDatabase !== "string" || !sourceDatabase.trim()) throw new TypeError("sourceDatabase is required to queue a SQLite fallback change.");
+    sourceDatabase = sourceDatabase.trim().toLowerCase();
     ensureSyncQueue();
     const owner = resolveOwner(tableName, record || {}, ownerUserId);
     const now = new Date().toISOString();
