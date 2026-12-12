@@ -313,6 +313,107 @@ function extractMhtmlArchive(fileBuffer) {
   return { text: extracted, title, htmlPartCount: parsed.length, expandedBytes, extractedCharacters: extracted.length };
 }
 
+function extractEmlMessage(fileBuffer) {
+  const MAX_PARTS = 100, MAX_DEPTH = 8, MAX_EXPANDED_BYTES = 20 * 1024 * 1024, MAX_PART_BYTES = 10 * 1024 * 1024;
+  const decodeHeaderWords = (value) => String(value || "").replace(/=\?([^?]+)\?([bq])\?([^?]*)\?=/gi, (_match, charset, encoding, payload) => {
+    try {
+      const bytes = encoding.toLowerCase() === "b" ? Buffer.from(payload, "base64") : Buffer.from(payload.replace(/_/g, " ").replace(/=([0-9a-f]{2})/gi, (_m, hex) => String.fromCharCode(parseInt(hex, 16))), "latin1");
+      return new TextDecoder(charset, { fatal: false }).decode(bytes);
+    } catch { return "[encoded header]"; }
+  });
+  const parseHeaders = (text) => {
+    const unfolded = text.replace(/\r\n[ \t]+/g, " ").replace(/\n[ \t]+/g, " ");
+    const result = {};
+    for (const line of unfolded.split(/\r?\n/)) {
+      const colon = line.indexOf(":");
+      if (colon <= 0) continue;
+      const name = line.slice(0, colon).trim().toLowerCase();
+      if (!/^[a-z0-9-]{1,80}$/.test(name)) continue;
+      result[name] = (result[name] ? result[name] + ", " : "") + line.slice(colon + 1).trim().slice(0, 4000);
+    }
+    return result;
+  };
+  const parseParameter = (value, name) => {
+    const match = String(value || "").match(new RegExp("(?:^|;)\\s*" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^;\\s]+))", "i"));
+    return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
+  };
+  let partCount = 0, expandedBytes = 0;
+  const decodeTransfer = (body, encoding) => {
+    const normalized = String(encoding || "7bit").trim().toLowerCase();
+    if (normalized === "base64") {
+      const encoded = body.replace(/\s+/g, "");
+      if (!encoded) return Buffer.alloc(0);
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw Object.assign(new Error("Email contains an invalid Base64 MIME part."), { code: "CHAT_EML_ENCODING_INVALID" });
+      const bytes = Buffer.from(encoded, "base64");
+      if (bytes.toString("base64") !== encoded) throw Object.assign(new Error("Email contains malformed Base64 content."), { code: "CHAT_EML_ENCODING_INVALID" });
+      return bytes;
+    }
+    if (normalized === "quoted-printable") {
+      const source = body.replace(/=\r?\n/g, ""), bytes = [];
+      for (let i = 0; i < source.length; i += 1) {
+        if (source[i] === "=") {
+          if (!/^[0-9a-f]{2}$/i.test(source.slice(i + 1, i + 3))) throw Object.assign(new Error("Email contains invalid quoted-printable content."), { code: "CHAT_EML_ENCODING_INVALID" });
+          bytes.push(parseInt(source.slice(i + 1, i + 3), 16)); i += 2;
+        } else bytes.push(source.charCodeAt(i) & 255);
+      }
+      return Buffer.from(bytes);
+    }
+    if (["7bit", "8bit", "binary"].includes(normalized)) return Buffer.from(body, "latin1");
+    throw Object.assign(new Error("Email uses an unsupported MIME transfer encoding."), { code: "CHAT_EML_ENCODING_UNSUPPORTED" });
+  };
+  const decodeText = (bytes, contentType) => {
+    const charset = parseParameter(contentType, "charset") || "utf-8";
+    try { return new TextDecoder(charset, { fatal: false }).decode(bytes); }
+    catch { return new TextDecoder("utf-8", { fatal: false }).decode(bytes); }
+  };
+  const stripHtml = (html) => html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|template|noscript|iframe|object|embed|svg|canvas|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ").replace(/<(?:script|style|template|noscript|iframe|object|embed|svg|canvas|head)\b[^>]*\/?>/gi, " ").replace(/<br\b[^>]*>|<\/(?:p|div|section|article|main|li|h[1-6]|tr|td|th|blockquote)\s*>/gi, "\n").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
+  const parseEntity = (source, depth = 0) => {
+    if (depth > MAX_DEPTH) throw Object.assign(new Error("Email MIME nesting exceeds the safe depth limit."), { code: "CHAT_EML_DEPTH_LIMIT", statusCode: 413 });
+    const split = source.search(/\r?\n\r?\n/), headerText = split < 0 ? "" : source.slice(0, split), body = split < 0 ? source : source.slice(split).replace(/^\r?\n\r?\n/, "");
+    const headers = parseHeaders(headerText), contentType = headers["content-type"] || "text/plain", mediaType = contentType.split(";")[0].trim().toLowerCase(), disposition = headers["content-disposition"] || "", transfer = headers["content-transfer-encoding"] || "7bit";
+    const fileName = decodeHeaderWords(parseParameter(disposition, "filename") || parseParameter(contentType, "name")).replace(/[\r\n]/g, "").slice(0, 180);
+    if (/attachment/i.test(disposition) || fileName) {
+      partCount += 1;
+      if (partCount > MAX_PARTS) throw Object.assign(new Error("Email contains more than 100 MIME parts."), { code: "CHAT_EML_PARTS_TOO_MANY", statusCode: 413 });
+      return { plain: [], html: [], attachments: [{ fileName: fileName || "unnamed attachment", mimeType: mediaType, encodedBytes: Buffer.byteLength(body, "latin1") }] };
+    }
+    if (mediaType.startsWith("multipart/")) {
+      const boundary = parseParameter(contentType, "boundary");
+      if (!boundary || boundary.length > 200 || /[\r\n]/.test(boundary)) throw Object.assign(new Error("Email multipart boundary is missing or invalid."), { code: "CHAT_EML_BOUNDARY_INVALID" });
+      const marker = "--" + boundary, parts = body.split(marker), result = { plain: [], html: [], attachments: [] };
+      for (const part of parts.slice(1)) {
+        if (part.startsWith("--")) break;
+        partCount += 1;
+        if (partCount > MAX_PARTS) throw Object.assign(new Error("Email contains more than 100 MIME parts."), { code: "CHAT_EML_PARTS_TOO_MANY", statusCode: 413 });
+        const clean = part.replace(/^\r?\n/, "").replace(/\r?\n$/, "");
+        if (!clean.trim()) continue;
+        const nested = parseEntity(clean, depth + 1);
+        result.plain.push(...nested.plain); result.html.push(...nested.html); result.attachments.push(...nested.attachments);
+      }
+      return result;
+    }
+    partCount += 1;
+    if (partCount > MAX_PARTS) throw Object.assign(new Error("Email contains more than 100 MIME parts."), { code: "CHAT_EML_PARTS_TOO_MANY", statusCode: 413 });
+    const bytes = decodeTransfer(body, transfer);
+    if (bytes.length > MAX_PART_BYTES || expandedBytes + bytes.length > MAX_EXPANDED_BYTES) throw Object.assign(new Error("Email decoded content exceeds the safe size limit."), { code: "CHAT_EML_EXPANSION_LIMIT", statusCode: 413 });
+    expandedBytes += bytes.length;
+    if (mediaType === "text/plain") return { plain: [decodeText(bytes, contentType)], html: [], attachments: [] };
+    if (mediaType === "text/html" || mediaType === "application/xhtml+xml") return { plain: [], html: [stripHtml(decodeText(bytes, contentType))], attachments: [] };
+    return { plain: [], html: [], attachments: [] };
+  };
+  const raw = fileBuffer.toString("latin1"), split = raw.search(/\r?\n\r?\n/);
+  if (split < 0 || !/^from\s*:/im.test(raw.slice(0, split)) && !/^subject\s*:/im.test(raw.slice(0, split))) throw Object.assign(new Error("The file does not contain valid RFC 5322 email headers."), { code: "CHAT_EML_INVALID" });
+  const headers = parseHeaders(raw.slice(0, split)), body = raw.slice(split).replace(/^\r?\n\r?\n/, "");
+  const parsed = parseEntity("Content-Type: " + (headers["content-type"] || "text/plain") + "\r\nContent-Transfer-Encoding: " + (headers["content-transfer-encoding"] || "7bit") + "\r\n\r\n" + body);
+  const bodyText = (parsed.plain.filter(Boolean).join("\n\n") || parsed.html.filter(Boolean).join("\n\n")).trim();
+  if (!bodyText) throw Object.assign(new Error("No readable email body was found. Attachments are listed but are not opened in this step."), { code: "CHAT_EML_EMPTY" });
+  const fields = [["From","from"],["To","to"],["Cc","cc"],["Date","date"],["Subject","subject"],["Reply-To","reply-to"]].map(([label,key]) => headers[key] ? label + ": " + decodeHeaderWords(headers[key]).slice(0, 2000) : "");
+  const attachmentLines = parsed.attachments.map((item,index) => "Attachment " + (index + 1) + ": " + item.fileName + " (" + item.mimeType + ", " + item.encodedBytes + " encoded bytes)");
+  const text = [...fields.filter(Boolean), ...attachmentLines, "Email body:", bodyText].join("\n");
+  if (text.length > 100_000) throw Object.assign(new Error("Extracted email text exceeds the 100,000 character limit."), { code: "CHAT_EML_TEXT_TOO_LARGE", statusCode: 413 });
+  return { text, subject: decodeHeaderWords(headers.subject || "").slice(0, 500), attachmentCount: parsed.attachments.length, partCount, expandedBytes, extractedCharacters: text.length };
+}
+
 const DEVELOPER_TEXT_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cs", ".go", ".rs", ".php", ".rb", ".html", ".css", ".scss", ".vue", ".svelte", ".json", ".xml", ".yaml", ".yml", ".toml", ".ini", ".sql", ".prisma", ".graphql", ".sh", ".bash", ".ps1", ".bat", ".md", ".mdx", ".txt", ".gitignore", ".dockerignore", ".editorconfig", ".npmrc", ".nvmrc", ".properties", ".gradle", ".kt", ".swift", ".dart", ".ipynb"]);
 const DEVELOPER_SKIP_DIRS = new Set(["node_modules", ".git", ".svn", ".hg", "dist", "build", "coverage", ".next", ".nuxt", "vendor", "target", ".venv", "venv", "__pycache__", ".idea", ".vscode"]);
 function extractDeveloperProjectZip(zipBuffer) {
