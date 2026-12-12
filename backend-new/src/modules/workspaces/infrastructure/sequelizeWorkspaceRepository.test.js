@@ -33,6 +33,7 @@ test("creates workspace and owner membership atomically in SQLite when Neon is o
       calls.push(options);
       const data = await options.executeSqliteFallback();
       const mirrors = options.mirror(data, "fallback");
+      options.resolvedMirrors = mirrors;
       return { data, mode: "fallback", mirrors };
     },
   };
@@ -49,11 +50,8 @@ test("creates workspace and owner membership atomically in SQLite when Neon is o
     assert.equal(calls[0].writeOperation, "BATCH_INSERT");
     assert.equal(calls[0].payload.__sqliteBatch, true);
     assert.equal(calls[0].payload.records.length, 2);
-    assert.deepEqual(calls[0].mirror(calls[0].payload, "fallback"), []);
-    assert.deepEqual(calls[0].mirror({ records: [
-      { tableName: "workspaces", record: { id: created.id, name: created.name, slug: created.slug, owner_user_id: 7, created_at: created.created_at, updated_at: created.updated_at } },
-      { tableName: "workspace_members", record: { workspace_id: created.id, user_id: 7, membership_role: "OWNER", created_at: created.created_at } },
-    ] }, "fallback").map(item => item.tableName), ["workspaces", "workspace_members"]);
+    assert.deepEqual(calls[0].resolvedMirrors.map(item => item.tableName), ["workspaces", "workspace_members"]);
+    assert.equal(calls[0].resolvedMirrors.every(item => item.ownerUserId === 7), true);
   } finally { sqlite.close(); }
 });
 
