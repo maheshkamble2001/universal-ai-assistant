@@ -42,7 +42,7 @@ function createStoredZip(entries) {
 
 function createTar(entries) {
   const blocks = [];
-  for (const [name, content] of entries) {
+  for (const [name, content, entryType = "0"] of entries) {
     const data = Buffer.from(content), header = Buffer.alloc(512);
     header.write(name, 0, 100, "utf8");
     header.write("0000644\0", 100, 8, "ascii");
@@ -51,7 +51,7 @@ function createTar(entries) {
     header.write(data.length.toString(8).padStart(11, "0") + "\0", 124, 12, "ascii");
     header.write("00000000000\0", 136, 12, "ascii");
     header.fill(32, 148, 156);
-    header[156] = 48;
+    header[156] = entryType.charCodeAt(0);
     header.write("ustar\0", 257, 6, "ascii");
     header.write("00", 263, 2, "ascii");
     let checksum = 0;
@@ -365,6 +365,31 @@ test("rejects TAR archives with invalid header checksums", async () => {
   }, res);
   assert.equal(res.statusCode, 400);
   assert.equal(res.body.code, "CHAT_DEVELOPER_TAR_CHECKSUM_INVALID");
+});
+
+test("excludes TAR symbolic links from extracted developer project files", async () => {
+  let generatedInput;
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { generatedInput = input; return { reply: "Analyzed" }; },
+    },
+  });
+  const tar = createTar([
+    ["src/index.js", "export const safe = true;"],
+    ["src/secret-link.js", "../.env", "2"],
+  ]);
+  const res = responseRecorder();
+  await controller.chat({
+    body: {
+      message: "Analyze this TAR project",
+      developerProjects: [{ fileName: "project.tar", dataUrl: `data:application/x-tar;base64,${tar.toString("base64")}` }],
+    },
+    requestId: "req-project-tar-symlink",
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.match(JSON.stringify(generatedInput), /export const safe = true/);
+  assert.doesNotMatch(JSON.stringify(generatedInput), /secret-link\.js|\.env/);
 });
 
 test("rejects TAR archives containing Windows drive-qualified paths", async () => {
