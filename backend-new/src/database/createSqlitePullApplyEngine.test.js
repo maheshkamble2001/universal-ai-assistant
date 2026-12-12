@@ -1,8 +1,11 @@
+import { createSqlitePayloadCipher } from "./createSqlitePayloadCipher.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
 import { Sequelize, DataTypes } from "sequelize";
 import { createSqlitePullApplyEngine } from "./createSqlitePullApplyEngine.js";
+
+const testEncryptionKey = Buffer.alloc(32, 8);
 
 function setup() {
   const sqliteConnection = new Database(":memory:");
@@ -97,6 +100,8 @@ test("lists pending conflicts and applies an explicitly selected remote-wins res
     }], nextCursor: "7" });
     const [conflict] = engine.listConflicts({ userId: 7 });
     assert.equal(conflict.conflict_reason, "LOCAL_ROW_DIVERGED");
+    const storedConflict = sqliteConnection.prepare("SELECT remote_record_json FROM app_backup_sync_conflicts WHERE conflict_id = ?").get(conflict.conflict_id);
+    assert.equal(createSqlitePayloadCipher({ encryptionKey: testEncryptionKey }).isEncrypted(storedConflict.remote_record_json), true);
     const result = engine.resolveConflict({ userId: 7, conflictId: conflict.conflict_id, strategy: "REMOTE_WINS" });
     assert.equal(result.status, "REMOTE_WINS");
     assert.deepEqual(sqliteConnection.prepare("SELECT * FROM users WHERE id = 7").get(),
