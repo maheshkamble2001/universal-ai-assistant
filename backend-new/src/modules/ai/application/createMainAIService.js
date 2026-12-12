@@ -165,7 +165,7 @@ export function createMainAIService({
       if ((typeof message !== "string" || !message.trim()) && images.length === 0 && documents.length === 0) {
         throw createMainAIError("message, image or document is required.", "AI_MESSAGE_REQUIRED", 400);
       }
-      if (documents.length > 10 || documents.some((item) => typeof item?.text !== "string" || !item.text.trim())) throw createMainAIError("Document input is invalid.", "AI_DOCUMENT_INVALID", 400);
+      if (documents.length > 11 || documents.some((item) => typeof item?.text !== "string" || !item.text.trim())) throw createMainAIError("Document input is invalid.", "AI_DOCUMENT_INVALID", 400);
       const documentContext = documents.map((item, index) => `\n\n--- ${item.inputType === "spreadsheet" ? "Spreadsheet" : "Document"} ${index + 1}: ${String(item.fileName || "document").slice(0, 120)} ---\n${item.text}`).join("");
       const basePrompt = typeof message === "string" && message.trim() ? message.trim() : images.length ? "Please analyze the attached images." : "Please analyze the attached documents and spreadsheets and summarize their important details.";
       const prompt = `${basePrompt}${documentContext}`;
