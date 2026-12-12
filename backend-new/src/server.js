@@ -116,17 +116,21 @@ async function start() {
     }
   }
 
-  const neonIdentityStatus = databaseRuntime.statuses().find((item) => item.id === "neon" && item.status === "CONNECTED");
-  if (neonIdentityStatus && redisConnection && config.jwtSecret) {
+  const neonIdentityDefinition = config.databaseConnections.find((item) => item.id === "neon" && item.enabled !== false);
+  const neonIdentityStatus = databaseRuntime.statuses().find((item) => item.id === "neon");
+  if (neonIdentityDefinition && redisConnection && config.jwtSecret) {
     try {
-      const neonIdentityDatabase = databaseRuntime.getSequelize("neon");
+      // Register models and authenticated fallback repositories even when Neon
+      // is currently disconnected. Actual database queries still use the
+      // connected-only accessor and fail over through the SQLite write/read paths.
+      const neonIdentityDatabase = databaseRuntime.getConfiguredSequelize("neon");
       identityRuntime = createIdentityRuntime({ supabase: neonIdentityDatabase, neon: neonIdentityDatabase, redis: redisConnection.client, jwtSecret: config.jwtSecret, databaseRuntime, sqliteConnection });
-      logger.info("identity.runtime.ready", { database: "neon" });
+      logger.info("identity.runtime.ready", { database: "neon", primaryStatus: neonIdentityStatus?.status || "REGISTERED" });
     } catch (error) {
       logger.error("identity.runtime.disabled", { code: error?.code || "IDENTITY_RUNTIME_FAILED", message: error.message });
     }
   } else {
-    logger.warn("identity.runtime.disabled", { reason: !neonIdentityStatus ? "NEON_UNAVAILABLE" : !redisConnection ? "REDIS_UNAVAILABLE" : "JWT_SECRET_NOT_CONFIGURED" });
+    logger.warn("identity.runtime.disabled", { reason: !neonIdentityDefinition ? "NEON_NOT_CONFIGURED" : !redisConnection ? "REDIS_UNAVAILABLE" : "JWT_SECRET_NOT_CONFIGURED" });
   }
 
   const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager, sqliteConnection });
