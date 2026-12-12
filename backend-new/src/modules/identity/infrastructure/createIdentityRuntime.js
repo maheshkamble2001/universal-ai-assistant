@@ -16,10 +16,10 @@ import { createAuthorizationRouter } from "../../authorization/api/createAuthori
 import { createWorkspaceRuntime } from "../../workspaces/infrastructure/createWorkspaceRuntime.js";
 import bcrypt from "bcrypt";
 import { createInMemoryAccessTokenRegistry } from "./inMemoryAccessTokenRegistry.js";
-export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400, databaseRuntime = null, sqliteConnection = null } = {}) {
-  if (!supabase || !redis) throw new TypeError("The configured identity database (Neon) and Redis must be connected to enable authentication.");
+export function createIdentityRuntime({ supabase, redis, jwtSecret, sessionTtlSeconds = 86400, databaseRuntime = null, sqliteConnection = null } = {}) {
+  if (!supabase || !redis) throw new TypeError("The configured identity database (Supabase) and Redis must be connected to enable authentication.");
   const models = registerAuthModels(supabase);
-  const userRepository = createSequelizeUserRepository({ User: models.User, databaseRuntime, sqliteConnection, primaryDatabase: "neon" });
+  const userRepository = createSequelizeUserRepository({ User: models.User, databaseRuntime, sqliteConnection, primaryDatabase: "supabase" });
   const sessionRepository = createSequelizeAuthSessionRepository({ AuthSession: models.AuthSession, databaseRuntime, sqliteConnection, primaryDatabase: "neon" });
   const sessionStore = createRedisSessionStore({ redis });
   const tokenService = createJwtTokenService({ secret: jwtSecret });
@@ -40,10 +40,7 @@ export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret,
   });
   const identityController = createIdentityController({ authService, userService });
   const adminUsersRouter = createAdminUsersRouter({ authenticate, authorizationService, identityController });
-  const workspaceModels = neon ? registerAuthModels(neon) : null;
-  const workspaceRuntime = workspaceModels
-    ? createWorkspaceRuntime({ neon, userModel: workspaceModels.User, authenticate, authorizationService, databaseRuntime, sqliteConnection })
-    : null;
+  const workspaceRuntime = createWorkspaceRuntime({ supabase, userModel: models.User, authenticate, authorizationService, databaseRuntime, sqliteConnection });
   return Object.freeze({
     models, userService, authService, authenticate, authorizationService,
     syncAccessTokens,
