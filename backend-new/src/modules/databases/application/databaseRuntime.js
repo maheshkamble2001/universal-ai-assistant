@@ -52,7 +52,7 @@ function recordsEqual(model, left, right) {
 async function replayWithRegisteredModel(manager, entry) {
   const sequelize = manager.getSequelize(entry.primary_database);
   if (entry.payload?.__sqliteBatch === true) {
-    if (entry.operation !== "BATCH_INSERT" || !Array.isArray(entry.payload.records) || !entry.payload.records.length) {
+    if (entry.operation !== "INSERT" || !Array.isArray(entry.payload.records) || !entry.payload.records.length) {
       throw Object.assign(new Error("Invalid SQLite batch replay payload."), { code: "SQLITE_REPLAY_PAYLOAD_INVALID" });
     }
     return sequelize.transaction(async (transaction) => {
@@ -81,7 +81,7 @@ async function replayWithRegisteredModel(manager, entry) {
           results.push({ tableName: item.tableName, created: true });
         }
       }
-      return { operation: "BATCH_INSERT", results };
+      return { operation: "INSERT_BATCH", results };
     });
   }
   const model = Object.values(sequelize.models).find((candidate) =>
