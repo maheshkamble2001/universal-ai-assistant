@@ -224,17 +224,27 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
     },
 
     async exportConversations(userId) {
-      const conversations = await supabase.Conversation.findAll({
-        where: { user_id: Number(userId) },
-        order: [["created_at", "ASC"], ["id", "ASC"]],
-      });
+      let conversations;
+      let readFromSqlite = false;
+      try {
+        conversations = await supabase.Conversation.findAll({
+          where: { user_id: Number(userId) },
+          order: [["created_at", "ASC"], ["id", "ASC"]],
+        });
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        readFromSqlite = true;
+        conversations = sqliteConnection.prepare("SELECT * FROM conversations WHERE user_id = ? ORDER BY created_at ASC, id ASC").all(Number(userId));
+      }
       const output = [];
       for (const item of conversations) {
         const conversation = plain(item);
-        const messages = await supabase.Message.findAll({
-          where: { conversation_id: conversation.id, role: ["user", "assistant"] },
-          order: [["id", "ASC"]],
-        });
+        const messages = readFromSqlite
+          ? sqliteConnection.prepare("SELECT * FROM messages WHERE conversation_id = ? AND role IN ('user', 'assistant') ORDER BY id ASC").all(conversation.id)
+          : await supabase.Message.findAll({
+            where: { conversation_id: conversation.id, role: ["user", "assistant"] },
+            order: [["id", "ASC"]],
+          });
         output.push({
           ...conversation,
           messages: messages.map((message) => {
@@ -270,11 +280,66 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
     },
 
     async deleteConversation(userId, conversationId) {
-      const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
-      if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
-      await supabase.Message.destroy({ where: { conversation_id: Number(conversationId) } });
-      await conversation.destroy();
-      return true;
+      let conversation = null;
+      let current = null;
+      let messageRecords = [];
+      try {
+        conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
+        current = conversation ? plain(conversation) : null;
+        if (current) messageRecords = (await supabase.Message.findAll({ where: { conversation_id: current.id } })).map(plain);
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        current = sqliteConversation(conversationId, userId);
+        if (current) messageRecords = sqliteMessages(current.id);
+      }
+      if (!current) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
+      if (!databaseRuntime || !sqliteConnection) {
+        await supabase.Message.sequelize.transaction(async (transaction) => {
+          await supabase.Message.destroy({ where: { conversation_id: Number(conversationId) }, transaction });
+          await supabase.Conversation.destroy({ where: { id: Number(conversationId), user_id: Number(userId) }, transaction });
+        });
+        return true;
+      }
+      const fallbackRecords = [
+        ...messageRecords.map((record) => ({ tableName: "messages", operation: "DELETE", record, expectedRecord: record, recordKey: { id: record.id } })),
+        { tableName: "conversations", operation: "DELETE", record: current, expectedRecord: current, recordKey: { id: current.id } },
+      ];
+      const result = await databaseRuntime.executeWriteWithBackup({
+        primaryDatabase: "supabase", operation: "delete-chat-conversation", writeOperation: "INSERT",
+        tableName: "conversations", recordKey: String(current.id),
+        idempotencyKey: "chat:conversation:delete:" + randomUUID(), ownerUserId: Number(userId),
+        payload: { __sqliteBatch: true, records: fallbackRecords },
+        resolveJournalPayload: (data) => ({ __sqliteBatch: true, records: data.records }),
+        async executePrimary() {
+          return supabase.Message.sequelize.transaction(async (transaction) => {
+            const latest = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) }, transaction, lock: transaction.LOCK?.UPDATE });
+            if (!latest) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
+            const latestMessages = (await supabase.Message.findAll({ where: { conversation_id: Number(conversationId) }, transaction })).map(plain);
+            const latestConversation = plain(latest);
+            for (const record of latestMessages) await supabase.Message.destroy({ where: { id: record.id, conversation_id: latestConversation.id }, transaction });
+            await latest.destroy({ transaction });
+            return { records: [
+              ...latestMessages.map((record) => ({ tableName: "messages", operation: "DELETE", record, expectedRecord: record, recordKey: { id: record.id } })),
+              { tableName: "conversations", operation: "DELETE", record: latestConversation, expectedRecord: latestConversation, recordKey: { id: latestConversation.id } },
+            ] };
+          });
+        },
+        executeSqliteFallback() {
+          return sqliteConnection.transaction(() => {
+            const latest = sqliteConversation(current.id, userId);
+            if (!latest) throw httpError("Conversation not found in local backup.", "CONVERSATION_NOT_FOUND", 404);
+            const latestMessages = sqliteMessages(current.id);
+            sqliteConnection.prepare("DELETE FROM messages WHERE conversation_id = ?").run(current.id);
+            sqliteConnection.prepare("DELETE FROM conversations WHERE id = ? AND user_id = ?").run(current.id, Number(userId));
+            return { records: [
+              ...latestMessages.map((record) => ({ tableName: "messages", operation: "DELETE", record, expectedRecord: record, recordKey: { id: record.id } })),
+              { tableName: "conversations", operation: "DELETE", record: latest, expectedRecord: latest, recordKey: { id: latest.id } },
+            ] };
+          })();
+        },
+        mirror: (data) => data.records.map((item) => ({ ...item, ownerUserId: Number(userId) })),
+      });
+      return result.mode === "fallback" ? true : true;
     },
   });
 }
