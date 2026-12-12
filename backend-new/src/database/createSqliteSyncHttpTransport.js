@@ -1,6 +1,7 @@
 import {
   createCipheriv,
   createDecipheriv,
+  createPublicKey,
   diffieHellman,
   generateKeyPairSync,
   hkdfSync,
@@ -66,12 +67,12 @@ function decryptJson(payload, key) {
   return JSON.parse(plaintext.toString("utf8"));
 }
 
-function deriveClientSession(clientPublicKey, clientPrivateKey, serverPublicKey, salt, encryptionContext) {
+function deriveClientSession(clientPrivateKey, serverPublicKey, salt, encryptionContext) {
   const serverKey = Buffer.from(serverPublicKey, "base64url");
   if (serverKey.toString("base64url") !== serverPublicKey) throw new Error("Invalid server public key encoding.");
   const sharedSecret = diffieHellman({
     privateKey: clientPrivateKey,
-    publicKey: (awaitImportPublicKey(serverKey)),
+    publicKey: createPublicKey({ key: serverKey, format: "der", type: "spki" }),
   });
   try {
     return Buffer.from(hkdfSync(
@@ -86,12 +87,6 @@ function deriveClientSession(clientPublicKey, clientPrivateKey, serverPublicKey,
   }
 }
 
-function awaitImportPublicKey(der) {
-  const { createPublicKey } = requireCryptoModule;
-  return createPublicKey({ key: der, format: "der", type: "spki" });
-}
-
-const requireCryptoModule = await import("node:crypto");
 
 async function readJson(response) {
   try { return await response.json(); } catch { return null; }
@@ -128,7 +123,6 @@ export function createSqliteSyncHttpTransport({
       throw new Error(result?.message || `Unable to create encrypted session (HTTP ${response.status}).`);
     }
     const key = deriveClientSession(
-      clientPublicKey,
       pair.privateKey,
       result.data.serverPublicKey,
       result.data.salt,
