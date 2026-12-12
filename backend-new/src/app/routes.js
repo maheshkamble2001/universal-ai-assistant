@@ -285,6 +285,13 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
   if(identityRuntime.adminWorkspacesRouter)api.use("/admin/workspaces",identityRuntime.adminWorkspacesRouter);
  }else{
+  // Keep authentication URLs discoverable when the identity runtime is unavailable.
+  // This returns an actionable 503 instead of a misleading 404 for /api/auth/login.
+  api.use("/auth",(_req,res)=>res.status(503).json({
+   success:false,
+   code:"AUTH_RUNTIME_UNAVAILABLE",
+   message:"Login is temporarily unavailable because the authentication runtime did not initialize. Check backend startup logs for identity.runtime.disabled and verify Neon, Redis and JWT_SECRET configuration."
+  }));
   // Keep AI URLs discoverable when auth dependencies are unavailable.
   // Never expose chat without authentication; return an actionable runtime error instead of 404.
   // Register the Chat endpoint explicitly even when auth dependencies are offline.
