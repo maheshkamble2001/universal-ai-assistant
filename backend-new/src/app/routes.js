@@ -249,7 +249,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
 
    let chatModels={supabase:{Conversation,Message}};
    chatModels=registerApplicationModels({neon:supabase,prisma:supabase,supabase});
-   chatDataService=createChatDataService({models:chatModels});
+   chatDataService=createChatDataService({models:chatModels,activityService});
    api.use("/ai",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService}));
    logger?.info?.("chat_data.conversations.runtime.ready");
    logger?.info?.("chat_data.profiles.runtime.ready");
