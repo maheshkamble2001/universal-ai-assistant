@@ -8,6 +8,17 @@ const stableJson = (value) => {
   return JSON.stringify(value);
 };
 
+function collectModels(value, output = [], seen = new Set()) {
+  if (!value || (typeof value !== "object" && typeof value !== "function") || seen.has(value)) return output;
+  seen.add(value);
+  if (typeof value.getAttributes === "function" && typeof value.getTableName === "function") {
+    output.push(value);
+    return output;
+  }
+  for (const child of Object.values(value)) collectModels(child, output, seen);
+  return output;
+}
+
 function modelTable(model) {
   const value = model.getTableName();
   return typeof value === "string" ? value : value.tableName;
@@ -43,8 +54,7 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
   const cipher = payloadCipher || (encryptionKey ? createSqlitePayloadCipher({ encryptionKey }) : null);
   const definitions = new Map();
   for (const [source, models] of Object.entries(modelsBySource || {})) {
-    for (const model of Object.values(models || {})) {
-      if (!model || typeof model.getAttributes !== "function" || typeof model.getTableName !== "function") continue;
+    for (const model of collectModels(models)) {
       const definition = modelDefinition(model);
       definitions.set(source + ":" + definition.table, definition);
     }
