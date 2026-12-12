@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import Database from "better-sqlite3";
 import { Sequelize, DataTypes } from "sequelize";
 import { installSqliteModelMirror } from "./sqliteModelMirror.js";
+import { createSqlitePayloadCipher } from "./createSqlitePayloadCipher.js";
+const testEncryptionKey = Buffer.alloc(32, 7);
 
 async function setup() {
   const sqlite = new Database(":memory:");
@@ -16,6 +18,7 @@ async function setup() {
     sqliteConnection: sqlite,
     sequelizeConnections: [{ id: "neon", sequelize }],
     logger: { info() {} },
+    encryptionKey: testEncryptionKey,
   });
   return { sqlite, sequelize, User, result };
 }
@@ -33,7 +36,9 @@ test("mirrors new rows and updates rows previously mirrored from the primary dat
     assert.ok(events.every((event) => event.sync_status === "PENDING"));
     assert.ok(events.every((event) => event.owner_user_id === 1));
     assert.ok(events.every((event) => event.device_id === events[0].device_id));
-    assert.equal(JSON.parse(events[1].row_json).name, "Changed remotely");
+    const cipher = createSqlitePayloadCipher({ encryptionKey: testEncryptionKey });
+    assert.equal(cipher.isEncrypted(events[1].row_json), true);
+    assert.equal(JSON.parse(cipher.decrypt(events[1].row_json)).name, "Changed remotely");
   } finally {
     await sequelize.close();
     sqlite.close();
@@ -48,7 +53,9 @@ test("preserves pre-existing local rows and queues remote changes as conflicts",
     assert.deepEqual(sqlite.prepare("SELECT id, name FROM users").get(), { id: 1, name: "Local original" });
     const event = sqlite.prepare("SELECT sync_status, row_json FROM app_backup_sync_queue").get();
     assert.equal(event.sync_status, "CONFLICT");
-    assert.equal(JSON.parse(event.row_json).name, "Remote value");
+    const cipher = createSqlitePayloadCipher({ encryptionKey: testEncryptionKey });
+    assert.equal(cipher.isEncrypted(event.row_json), true);
+    assert.equal(JSON.parse(cipher.decrypt(event.row_json)).name, "Remote value");
   } finally {
     await sequelize.close();
     sqlite.close();
