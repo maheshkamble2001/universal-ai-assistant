@@ -33,18 +33,37 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
 
     async chat(req, res) {
       const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
-      const imageInput = req.body?.image && typeof req.body.image === "object" ? req.body.image : null;
+      const actorUserId = req.auth?.userId ?? null;
+      const requestId = req.requestId || req.id || req.headers["x-request-id"] || null;
+      const recordImageValidationFailure = async (code, mimeType = null) => {
+        try {
+          await activityService?.record?.({
+            actorUserId, actorType: "USER", module: "AI",
+            action: "ai.chat.image.validation_failed", entityType: "chat_request",
+            outcome: "FAILURE", requestId,
+            details: { inputType: "image", code, mimeType },
+          });
+        } catch { /* validation logging must not affect request handling */ }
+      };
+      const hasImageInput = req.body?.image !== undefined && req.body?.image !== null;
+      const imageInput = hasImageInput && req.body.image && typeof req.body.image === "object" ? req.body.image : null;
       let image = null;
+      if (hasImageInput && !imageInput) {
+        await recordImageValidationFailure("CHAT_IMAGE_INVALID");
+        return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "The image input is invalid." });
+      }
       if (imageInput) {
         const match = typeof imageInput.dataUrl === "string"
           ? imageInput.dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/)
           : null;
-        if (!match) return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Upload a valid JPEG, PNG, WEBP or GIF image." });
+        if (!match) { await recordImageValidationFailure("CHAT_IMAGE_INVALID"); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Upload a valid JPEG, PNG, WEBP or GIF image." }); }
         const imageBytes = Buffer.from(match[2], "base64");
         if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) {
+          await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]);
           return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "The image data is malformed." });
         }
         if (imageBytes.length > 5 * 1024 * 1024) {
+          await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]);
           return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Images must be 5 MB or smaller." });
         }
         const signatureMatches = match[1] === "image/jpeg"
@@ -54,7 +73,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             : match[1] === "image/gif"
               ? ["GIF87a", "GIF89a"].includes(imageBytes.subarray(0, 6).toString("ascii"))
               : imageBytes.subarray(0, 4).toString("ascii") === "RIFF" && imageBytes.subarray(8, 12).toString("ascii") === "WEBP";
-        if (!signatureMatches) return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "The image content does not match its declared file type." });
+        if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "The image content does not match its declared file type." }); }
         image = {
           mimeType: match[1],
           data: match[2],
@@ -77,8 +96,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       const progressId = String(req.body?.progressId || "");
       const canReportProgress = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
-      const actorUserId = req.auth?.userId ?? null;
-      const requestId = req.requestId || req.id || req.headers["x-request-id"] || null;
       const audit = async (action, outcome, details = {}) => {
         if (!activityService?.record) return;
         try {
