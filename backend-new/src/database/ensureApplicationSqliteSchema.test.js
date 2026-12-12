@@ -9,6 +9,7 @@ import { registerAIModelManagementModels } from "../modules/provider-management/
 import { registerProviderRegistryModels } from "../modules/provider-registry/infrastructure/registerProviderRegistryModels.js";
 import { registerTaskCollectionModels } from "../modules/task-collections/infrastructure/registerTaskCollectionModels.js";
 import { registerNotificationModels } from "../modules/notifications/infrastructure/registerNotificationModels.js";
+import { registerWorkspaceModels } from "../modules/workspaces/infrastructure/registerWorkspaceModels.js";
 
 function models() {
   const options = { logging: false, dialect: "postgres" };
@@ -18,8 +19,10 @@ function models() {
   return {
     groups: (() => {
       const application = registerApplicationModels({ neon, prisma, supabase });
+      const workspace = registerWorkspaceModels(neon, { User: application.neon.User });
       return {
         ...application,
+        neon: { ...application.neon, ...workspace },
         prisma: { ...application.prisma, ...registerAIModelManagementModels(prisma), ...registerProviderRegistryModels(prisma) },
         supabase: {
           ...application.supabase,
@@ -45,6 +48,8 @@ test("creates all registered application tables additively and is repeatable", a
 
     assert.ok(first.tableCount >= 60);
     assert.ok(tables.has("auth_sessions"));
+    assert.ok(tables.has("workspaces"));
+    assert.ok(tables.has("workspace_members"));
     assert.ok(tables.has("ai_providers"));
     assert.ok(tables.has("ai_models"));
     assert.ok(tables.has("classification_type_values"));
