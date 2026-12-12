@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDecipheriv } from "node:crypto";
 import { createSqliteSyncService } from "./createSqliteSyncService.js";
 
 function createModel() {
