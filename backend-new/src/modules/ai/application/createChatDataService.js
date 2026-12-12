@@ -229,7 +229,7 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
         },
         mirror: (data) => data.records.map((item) => ({ tableName: item.tableName, record: item.record, ownerUserId: Number(userId) })),
       });
-      return result.mode === "fallback" ? true : true;
+      return true;
     },
 
     async exportConversations(userId) {
