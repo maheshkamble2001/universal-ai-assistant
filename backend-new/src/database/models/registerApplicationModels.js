@@ -98,19 +98,21 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     revoked_at: { type: DataTypes.TEXT, allowNull: true },
   });
 
-  Role.hasMany(User, { foreignKey: "role_id", as: "users" });
-  User.belongsTo(Role, { foreignKey: "role_id", as: "role" });
-  Role.belongsToMany(Permission, {
+  if (!Role.associations.users) Role.hasMany(User, { foreignKey: "role_id", as: "users", constraints: false });
+  if (!User.associations.role) User.belongsTo(Role, { foreignKey: "role_id", as: "role", constraints: false });
+  if (!Role.associations.permissions) Role.belongsToMany(Permission, {
     through: RolePermission,
     foreignKey: "role_id",
     otherKey: "permission_id",
     as: "permissions",
+    constraints: false,
   });
-  Permission.belongsToMany(Role, {
+  if (!Permission.associations.roles) Permission.belongsToMany(Role, {
     through: RolePermission,
     foreignKey: "permission_id",
     otherKey: "role_id",
     as: "roles",
+    constraints: false,
   });
   User.hasMany(Workspace, { foreignKey: "owner_user_id", as: "ownedWorkspaces" });
   Workspace.belongsTo(User, { foreignKey: "owner_user_id", as: "owner" });
@@ -130,8 +132,8 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
   WorkspaceMember.belongsTo(Workspace, { foreignKey: "workspace_id", as: "workspace" });
   User.hasMany(WorkspaceMember, { foreignKey: "user_id", as: "workspaceMemberships" });
   WorkspaceMember.belongsTo(User, { foreignKey: "user_id", as: "user" });
-  User.hasMany(AuthSession, { foreignKey: "user_id", as: "sessions" });
-  AuthSession.belongsTo(User, { foreignKey: "user_id", as: "user" });
+  if (!User.associations.sessions) User.hasMany(AuthSession, { foreignKey: "user_id", as: "sessions", constraints: false });
+  if (!AuthSession.associations.user) AuthSession.belongsTo(User, { foreignKey: "user_id", as: "user", constraints: false });
 
   // Prisma PostgreSQL: provider catalogue, models, test history and profiles.
   // created_by and AIProfile.workspace_id are Neon IDs, not cross-DB relations.
