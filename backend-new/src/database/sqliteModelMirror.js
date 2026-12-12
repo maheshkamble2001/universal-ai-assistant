@@ -116,9 +116,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
 
     sqliteConnection.transaction(() => {
       if (operation === "DELETE") {
-        const where = primary.map((key) => quote(key.field) + " = ?").join(" AND ");
-        sqliteConnection.prepare("DELETE FROM " + quote(name) + " WHERE " + where)
-          .run(...primary.map((key) => keyValues[key.field]));
+        // Keep the local snapshot untouched until the delete tombstone is reconciled.
       } else {
         const fields = Object.keys(row);
         if (!fields.length) throw new Error("No compatible columns to mirror for " + name);
