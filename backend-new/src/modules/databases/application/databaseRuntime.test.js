@@ -486,3 +486,120 @@ test("exposes configured Sequelize models for route registration while the prima
     assert.throws(() => runtime.getSequelize("neon"), { code: "DATABASE_UNAVAILABLE" });
   } finally { await runtime.close(); }
 });
+
+
+test("replays atomic chat append and delete batches with guarded conversation updates", async () => {
+  const manager = new DatabaseConnectionManager();
+  let offline = true;
+  const remote = {
+    conversations: [{ id: 10, user_id: 7, title: "New Chat", profile_id: null, created_at: "2026-12-12T00:00:00.000Z", updated_at: "2026-12-12T00:00:00.000Z" }],
+    messages: [],
+  };
+  const makeModel = (tableName, attributes, primaryKey) => ({
+    getTableName: () => tableName,
+    getAttributes: () => attributes,
+    async findOne({ where }) { return remote[tableName].find(row => Object.entries(where).every(([key, value]) => row[key] === value)) || null; },
+    async create(record) { remote[tableName].push({ ...record }); },
+    async update(record, { where }) {
+      const row = remote[tableName].find(item => Object.entries(where).every(([key, value]) => item[key] === value));
+      if (row) Object.assign(row, record);
+    },
+    async destroy({ where }) {
+      const index = remote[tableName].findIndex(item => Object.entries(where).every(([key, value]) => item[key] === value));
+      if (index >= 0) remote[tableName].splice(index, 1);
+    },
+  });
+  const conversationAttributes = {
+    id: { primaryKey: true }, user_id: {}, title: {}, profile_id: {}, created_at: {}, updated_at: {},
+  };
+  const messageAttributes = {
+    id: { primaryKey: true }, conversation_id: {}, role: {}, content: {}, provider: {}, model: {}, created_at: {},
+  };
+  const sequelize = {
+    models: {
+      Conversation: makeModel("conversations", conversationAttributes, "id"),
+      Message: makeModel("messages", messageAttributes, "id"),
+    },
+    async transaction(work) { return work({}); },
+  };
+  manager.registerAdapter("postgres", () => ({
+    async connect() { if (offline) throw Object.assign(new Error("Supabase offline"), { code: "ECONNREFUSED" }); },
+    async close() {},
+    getSequelize() { return sequelize; },
+  }));
+  const sqlite = new Database(":memory:");
+  sqlite.exec(`
+    CREATE TABLE conversations (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT NOT NULL, profile_id INTEGER, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE TABLE messages (id INTEGER PRIMARY KEY, conversation_id INTEGER NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, provider TEXT, model TEXT, created_at TEXT NOT NULL);
+    INSERT INTO conversations VALUES (10, 7, 'New Chat', NULL, '2026-12-12T00:00:00.000Z', '2026-12-12T00:00:00.000Z');
+  `);
+  const runtime = createDatabaseRuntime({
+    manager, sqliteConnection: sqlite, encryptionKey: Buffer.alloc(32, 93),
+    definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
+  });
+  const oldConversation = { ...remote.conversations[0] };
+  const updatedConversation = { ...oldConversation, title: "Question", updated_at: "2026-12-12T00:01:00.000Z" };
+  const userMessage = { id: -101, conversation_id: 10, role: "user", content: "Question", provider: null, model: null, created_at: updatedConversation.updated_at };
+  const assistantMessage = { id: -102, conversation_id: 10, role: "assistant", content: "Answer", provider: "Anthropic", model: "claude-haiku", created_at: updatedConversation.updated_at };
+  try {
+    await runtime.initialize();
+    const append = await runtime.executeWriteWithBackup({
+      primaryDatabase: "supabase", operation: "append-chat-turn", writeOperation: "INSERT",
+      tableName: "conversations", recordKey: "10", idempotencyKey: "chat-append-replay",
+      ownerUserId: 7, payload: { __sqliteBatch: true, records: [] },
+      async executePrimary() { throw Object.assign(new Error("Supabase offline"), { code: "ECONNREFUSED" }); },
+      executeSqliteFallback() {
+        return sqlite.transaction(() => {
+          sqlite.prepare("UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?").run(updatedConversation.title, updatedConversation.updated_at, 10);
+          sqlite.prepare("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)").run(userMessage.id, 10, userMessage.role, userMessage.content, null, null, userMessage.created_at);
+          sqlite.prepare("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)").run(assistantMessage.id, 10, assistantMessage.role, assistantMessage.content, assistantMessage.provider, assistantMessage.model, assistantMessage.created_at);
+          return { records: [
+            { tableName: "conversations", operation: "UPDATE", record: updatedConversation, expectedRecord: oldConversation },
+            { tableName: "messages", operation: "INSERT", record: userMessage },
+            { tableName: "messages", operation: "INSERT", record: assistantMessage },
+          ] };
+        })();
+      },
+      mirror: data => data.records.map(item => ({ ...item, ownerUserId: 7 })),
+      resolveJournalPayload: data => ({ __sqliteBatch: true, records: data.records }),
+    });
+    assert.equal(append.mirrorStatus, "APPLIED");
+    offline = false;
+    await manager.connect("supabase");
+    const replayAppend = await runtime.replayPendingWrites();
+    assert.equal(replayAppend.applied, 1);
+    assert.equal(remote.conversations[0].title, "Question");
+    assert.deepEqual(remote.messages.map(item => item.role), ["user", "assistant"]);
+
+    const conversationBeforeDelete = { ...sqlite.prepare("SELECT * FROM conversations WHERE id = 10").get() };
+    const messagesBeforeDelete = sqlite.prepare("SELECT * FROM messages WHERE conversation_id = 10 ORDER BY id").all();
+    const deleteRecords = [
+      ...messagesBeforeDelete.map(record => ({ tableName: "messages", operation: "DELETE", record, expectedRecord: record, recordKey: { id: record.id } })),
+      { tableName: "conversations", operation: "DELETE", record: conversationBeforeDelete, expectedRecord: conversationBeforeDelete, recordKey: { id: 10 } },
+    ];
+    const deletion = await runtime.executeWriteWithBackup({
+      primaryDatabase: "supabase", operation: "delete-chat-conversation", writeOperation: "INSERT",
+      tableName: "conversations", recordKey: "10", idempotencyKey: "chat-delete-replay",
+      ownerUserId: 7, payload: { __sqliteBatch: true, records: deleteRecords },
+      async executePrimary() { throw Object.assign(new Error("Supabase temporarily offline"), { code: "ECONNREFUSED" }); },
+      executeSqliteFallback() {
+        return sqlite.transaction(() => {
+          sqlite.prepare("DELETE FROM messages WHERE conversation_id = 10").run();
+          sqlite.prepare("DELETE FROM conversations WHERE id = 10 AND user_id = 7").run();
+          return { records: deleteRecords };
+        })();
+      },
+      mirror: data => data.records.map(item => ({ ...item, ownerUserId: 7 })),
+      resolveJournalPayload: data => ({ __sqliteBatch: true, records: data.records }),
+    });
+    assert.equal(deletion.mirrorStatus, "APPLIED");
+    const replayDelete = await runtime.replayPendingWrites();
+    assert.equal(replayDelete.applied, 1);
+    assert.equal(remote.conversations.length, 0);
+    assert.equal(remote.messages.length, 0);
+  } finally {
+    await runtime.close();
+    await sequelize.close?.();
+    sqlite.close();
+  }
+});
