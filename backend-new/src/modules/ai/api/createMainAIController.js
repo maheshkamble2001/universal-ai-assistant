@@ -363,8 +363,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           const title = decodeHtmlEntities((html.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i)?.[1] || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).slice(0, 500);
           const metaDescription = decodeHtmlEntities((html.match(/<meta\b[^>]*name\s*=\s*["']description["'][^>]*content\s*=\s*["']([^"']*)["'][^>]*>/i)?.[1] || html.match(/<meta\b[^>]*content\s*=\s*["']([^"']*)["'][^>]*name\s*=\s*["']description["'][^>]*>/i)?.[1] || "").trim()).slice(0, 2000);
           const visibleHtml = html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|template|noscript|iframe|object|embed|svg|canvas|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ").replace(/<(?:script|style|template|noscript|iframe|object|embed|svg|canvas|head)\b[^>]*\/?>/gi, " ").replace(/<br\b[^>]*>|<\/(?:p|div|section|article|main|li|h[1-6]|tr|td|th|blockquote)\s*>/gi, "\n").replace(/<[^>]*>/g, " ");
-          const bodyText = decodeHtmlEntities(visibleHtml).replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").replace(/\s+/g, " ").trim();
-          const extractedText = [title ? \`Title: \${title}\` : "", metaDescription ? \`Description: \${metaDescription}\` : "", bodyText].filter(Boolean).join("\n");
+          const bodyText = decodeHtmlEntities(visibleHtml).replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
+          const extractedText = [title ? "Title: " + title : "", metaDescription ? "Description: " + metaDescription : "", bodyText].filter(Boolean).join("\n");
           if (!extractedText) throw Object.assign(new Error("No readable text was found in this HTML document."), { code: "CHAT_HTML_DOCUMENT_EMPTY" });
           if (extractedText.length > 100_000 || totalHtmlExtractedCharacters + extractedText.length > 100_000) throw Object.assign(new Error("Extracted HTML text exceeds the 100,000 character limit."), { code: "CHAT_HTML_DOCUMENT_TEXT_TOO_LARGE", statusCode: 413 });
           totalHtmlExtractedCharacters += extractedText.length;
