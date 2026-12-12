@@ -21,7 +21,7 @@ import { createIdentityRuntime } from "./modules/identity/infrastructure/createI
 import { createQueueManager } from "./core/queues/createQueueManager.js";
 import { createCacheService } from "./core/cache/createCacheService.js";
 import { createQueueWorkerManager } from "./core/queues/createQueueWorkerManager.js";
-import { initializeApplicationSqliteSchema } from "./database/ensureApplicationSqliteSchema.js";
+import { initializeApplicationSqliteSchema, registerSqliteBackupModels } from "./database/ensureApplicationSqliteSchema.js";
 import { createSqliteBackupSyncRuntime } from "./database/createSqliteBackupSyncRuntime.js";
 
 async function start() {
@@ -38,7 +38,7 @@ async function start() {
   const sqliteDatabasePath = process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH
     ? path.resolve(process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH)
     : path.resolve(serverDirectory, "../../backend/data/universal-ai-assistant.sqlite");
-  let sqliteConnection = null;
+  let sqliteConnection = null;\n  let sqliteBackupModels = null;
   try {
     // Every installation gets its own local SQLite store. A missing file is
     // created locally; no remote or other-computer SQLite file is assumed.
@@ -47,7 +47,7 @@ async function start() {
     sqliteConnection.pragma("foreign_keys = ON");
     sqliteConnection.pragma("journal_mode = WAL");
     sqliteConnection.pragma("busy_timeout = 5000");
-    const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);
+    const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);\n    sqliteBackupModels = registerSqliteBackupModels();
     logger.info("database.sqlite.schema.ready", {
       modelCount: sqliteSchema.modelCount,
       tableCount: sqliteSchema.tableCount,
