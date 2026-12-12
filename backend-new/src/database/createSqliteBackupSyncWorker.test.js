@@ -119,6 +119,7 @@ test("retries failed acknowledgements and moves exhausted events to dead letter"
 test("decrypts encrypted local queue payloads only when constructing the outbound event", async () => {
   const { sqliteConnection, insert } = setup();
   try {
+    insert.run("event-1", "device-1", 1);
     const key = Buffer.alloc(32, 9);
     const cipher = createSqlitePayloadCipher({ encryptionKey: key });
     const encrypted = cipher.encrypt(JSON.stringify({ id: 1, name: "Sensitive" }), "queue.row_json");
