@@ -161,7 +161,7 @@ export function createMainAIService({
       const images = Array.isArray(suppliedImages) ? suppliedImages : image ? [image] : [];\n      if ((typeof message !== "string" || !message.trim()) && images.length === 0) {
         throw createMainAIError("message or image is required.", "AI_MESSAGE_REQUIRED", 400);
       }
-      const prompt = typeof message === "string" && message.trim() ? message.trim() : "Please analyze this image and describe its important details.";
+      const prompt = typeof message === "string" && message.trim() ? message.trim() : "Please analyze the attached images and describe their important details.";
       if (images.length > 20) throw createMainAIError("A maximum of 20 images is supported per message.", "AI_IMAGE_COUNT_INVALID", 400);
       let totalImageBytes = 0;
       const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
