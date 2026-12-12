@@ -9,9 +9,9 @@ function safeJson(value, depth = 0) {
   }
   if (typeof value === "string") {
     const redacted = value
-      .replace(/(Bearer\\s+)[A-Za-z0-9._~+\\/-]+=*/gi, "$1[REDACTED]")
-      .replace(/\\b(sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\\b/g, "[REDACTED_SECRET]")
-      .replace(/((?:api[_-]?key|password|secret|access[_-]?token)\\s*[:=]\\s*)[^\\s,;]+/gi, "$1[REDACTED]");
+      .replace(/(Bearer\s+)[A-Za-z0-9._~+\\/-]+=*/gi, "$1[REDACTED]")
+      .replace(/\b(sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\b/g, "[REDACTED_SECRET]")
+      .replace(/((?:api[_-]?key|password|secret|access[_-]?token)\s*[:=]\s*)[^\s,;]+/gi, "$1[REDACTED]");
     return redacted.length > 1200 ? `${redacted.slice(0, 1200)}…[TRUNCATED]` : redacted;
   }
   if (typeof value === "number" || typeof value === "boolean" || value === null) return value;
