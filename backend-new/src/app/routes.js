@@ -273,8 +273,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   } catch(error) {
    logger?.warn?.("chat_data.runtime.disabled",{code:error?.code||"CHAT_DATA_RUNTIME_DISABLED",message:error?.message});
    api.use("/user-settings",(_req,res)=>res.status(503).json({success:false,code:"USER_SETTINGS_UNAVAILABLE",message:"User settings are temporarily unavailable because the Supabase settings database runtime could not initialize."}));
-   api.use("/ai/profiles",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"AI Profiles are temporarily unavailable because one or more databases are disconnected."}));
-   api.use("/ai/conversations",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"Chat history is temporarily unavailable because one or more databases are disconnected."}));
+   api.use("/ai/profiles",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"AI Profiles are temporarily unavailable because one or more required database adapters could not be registered."}));
+   api.use("/ai/conversations",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"Chat history is temporarily unavailable because one or more required database adapters could not be registered."}));
   }
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
