@@ -106,13 +106,13 @@ async function migrateTable(source, target, table) {
   return { table, status: "MIGRATED", sourceCount, targetCountBefore, inserted, targetCountAfter };
 }
 
-const target = new Client({ connectionString: targetUrl, ssl: { rejectUnauthorized: false } });
+const target = new Client({ connectionString: targetUrl });
 const report = { mode: apply ? "APPLY" : "DRY_RUN", target: "supabase", sources: [] };
 await target.connect();
 try {
   await target.query("SELECT 1");
   for (const sourceConfig of sources) {
-    const source = new Client({ connectionString: sourceConfig.url, ssl: { rejectUnauthorized: false } });
+    const source = new Client({ connectionString: sourceConfig.url });
     const sourceReport = { database: sourceConfig.id, tables: [] };
     try {
       await source.connect();
