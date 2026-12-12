@@ -2,15 +2,9 @@
 import { AI_API_BASE_URL, CRYPTO_API_BASE_URL } from "../../config/api.js";
 
 
-const ENCRYPTION_CONTEXT = String(
-  import.meta.env?.VITE_ENCRYPTION_KEY || "universal-ai-assistant:transport:v1",
-).trim();
-
-if (!ENCRYPTION_CONTEXT || new TextEncoder().encode(ENCRYPTION_CONTEXT).byteLength > 256) {
-  throw new Error("VITE_ENCRYPTION_KEY must be a non-empty context string up to 256 UTF-8 bytes.");
-}
-
-const HKDF_INFO = new TextEncoder().encode(ENCRYPTION_CONTEXT);
+const HKDF_INFO = new TextEncoder().encode(
+  "universal-ai-assistant:v1",
+);
 
 const MAX_DATA_BYTES = 1024 * 1024;
 

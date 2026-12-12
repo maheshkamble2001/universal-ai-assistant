@@ -45,29 +45,8 @@ import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/applicati
 import {createTaskCollectionRuntime} from "../modules/task-collections/infrastructure/createTaskCollectionRuntime.js";
 import {createClassificationRuntime} from "../modules/classification-management/infrastructure/createClassificationRuntime.js";
 import {createUserSettingsRuntime} from "../modules/user-settings/infrastructure/createUserSettingsRuntime.js";
-import { installSqliteModelMirror } from "../database/sqliteModelMirror.js";
-import { registerSqliteSyncModels } from "../modules/sqlite-sync/infrastructure/registerSqliteSyncModels.js";
-import { registerSqliteBackupModels } from "../database/ensureApplicationSqliteSchema.js";
-import { createSqliteSyncRouter } from "../modules/sqlite-sync/api/createSqliteSyncRouter.js";
-import { createSqlitePullApplyEngine } from "../database/createSqlitePullApplyEngine.js";
 
-
-const SQLITE_SYNC_INTERNAL_TABLES = new Set(["app_sqlite_sync_devices", "app_sqlite_sync_events"]);
-
-function collectRegisteredTableNames(value, result = new Set(), seen = new Set()) {
- if (!value || (typeof value !== "object" && typeof value !== "function") || seen.has(value)) return result;
- seen.add(value);
- if (typeof value.getAttributes === "function" && typeof value.getTableName === "function") {
-  const table = value.getTableName();
-  const tableName = typeof table === "string" ? table : table.tableName;
-  if (!SQLITE_SYNC_INTERNAL_TABLES.has(tableName)) result.add(tableName);
-  return result;
- }
- for (const child of Object.values(value)) collectRegisteredTableNames(child, result, seen);
- return result;
-}
-
-export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null,sqliteConnection=null}){
+export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
  api.post("/crypto/session",encryption.sessionHandler);
  if(config.encryptionEnabled&&config.encryptionTestEnabled){
@@ -83,19 +62,6 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.post("/crypto/test",(req,res)=>res.status(200).json({success:true,data:{backendRequestDecryptionSuccessful:true,backendReceivedMessage:typeof req.body?.message==="string"?req.body.message:null,test:req.body?.test===true,algorithm:"ECDH-P256/HKDF-SHA256/AES-256-GCM",checkedAt:new Date().toISOString()}}));
  }
  if(identityRuntime){
-  try{
-   const supabase=databaseRuntime?.getSequelize?.("supabase");
-   if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
-   const syncModels=registerSqliteSyncModels(supabase);
-   const backupModels=registerSqliteBackupModels();
-   const allowedTables=Object.fromEntries(["neon","prisma","supabase"].map((source)=>[source,[...collectRegisteredTableNames(backupModels[source]||{})]]));
-   const pullApplyEngine = sqliteConnection ? createSqlitePullApplyEngine({sqliteConnection,modelsBySource:backupModels,encryptionKey:config.encryptionKey}) : null;
-   api.use("/sqlite-sync",createSqliteSyncRouter({models:syncModels,authenticate:identityRuntime.authenticate,encryptionKey:config.encryptionKey,allowedTables,encryptionEnabled:config.encryptionEnabled,pullApplyEngine,logger}));
-   logger?.info?.("sqlite_sync.runtime.ready",{transportEncryptionEnabled:config.encryptionEnabled});
-  }catch(error){
-   logger?.warn?.("sqlite_sync.runtime.disabled",{code:error?.code||"SQLITE_SYNC_RUNTIME_DISABLED",message:error?.message});
-   api.use("/sqlite-sync",(_req,res)=>res.status(503).json({success:false,code:"SQLITE_SYNC_RUNTIME_UNAVAILABLE",message:"SQLite sync service is unavailable. Apply the sqlite-sync SQL migration and verify Supabase and ENCRYPTION_KEY configuration."}));
-  }
   try{
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
@@ -242,14 +208,10 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor});
   let chatDataService=null;
   try {
-   const supabaseChatDatabase=databaseRuntime.getConfiguredSequelize("supabase");
    const chatModels=registerApplicationModels({
-    // Identity and workspace ownership moved to Supabase. Keep the service's
-    // existing identity model group backed by that same primary connection;
-    // AI Profiles remain on Prisma and conversations/messages remain on Supabase.
-    neon:supabaseChatDatabase,
-    prisma:databaseRuntime.getConfiguredSequelize("prisma"),
-    supabase:supabaseChatDatabase
+    neon:databaseRuntime.getSequelize("neon"),
+    prisma:databaseRuntime.getSequelize("prisma"),
+    supabase:databaseRuntime.getSequelize("supabase")
    });
    // User Settings is an independent module: its availability must not depend
    // on Chat Data service initialization.
@@ -271,16 +233,14 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
      message:"User Settings could not initialize. Check the Supabase user_settings and user_settings_history tables and backend startup logs."
     }));
    }
-   chatDataService=createChatDataService({models:chatModels,databaseRuntime,sqliteConnection});
+   chatDataService=createChatDataService({models:chatModels});
    api.use("/ai",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService}));
    logger?.info?.("chat_data.runtime.ready");
   } catch(error) {
    logger?.warn?.("chat_data.runtime.disabled",{code:error?.code||"CHAT_DATA_RUNTIME_DISABLED",message:error?.message});
    api.use("/user-settings",(_req,res)=>res.status(503).json({success:false,code:"USER_SETTINGS_UNAVAILABLE",message:"User settings are temporarily unavailable because the Supabase settings database runtime could not initialize."}));
-   const chatRuntimeFailureCode=error?.code||"CHAT_DATA_RUNTIME_INIT_FAILED";
-   const chatRuntimeFailureMessage="Chat data runtime could not initialize. Check the backend log entry chat_data.runtime.disabled for the underlying database or model-registration error.";
-   api.use("/ai/profiles",(_req,res)=>res.status(503).json({success:false,code:chatRuntimeFailureCode,message:chatRuntimeFailureMessage}));
-   api.use("/ai/conversations",(_req,res)=>res.status(503).json({success:false,code:chatRuntimeFailureCode,message:chatRuntimeFailureMessage}));
+   api.use("/ai/profiles",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"AI Profiles are temporarily unavailable because one or more databases are disconnected."}));
+   api.use("/ai/conversations",(_req,res)=>res.status(503).json({success:false,code:"CHAT_DATA_UNAVAILABLE",message:"Chat history is temporarily unavailable because one or more databases are disconnected."}));
   }
   api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
@@ -349,16 +309,6 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    message:"AI APIs are not available because the authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new."
   }));
   api.use("/database-migration",(_req,res)=>res.status(503).json({success:false,message:"Database migration API is unavailable because authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new.",code:"MIGRATION_RUNTIME_UNAVAILABLE"}));
- }
- if (sqliteConnection) {
-  const sqliteSources = [];
-  for (const item of databaseRuntime?.statuses?.() || []) {
-   if (item.id === "sqlite" || item.status !== "CONNECTED") continue;
-   try { sqliteSources.push({ id: item.id, sequelize: databaseRuntime.getSequelize(item.id) }); }
-   catch (error) { logger?.warn?.("database.sqlite.model_mirror.source_skipped", { databaseId: item.id, code: error?.code || "DATABASE_MODEL_SOURCE_UNAVAILABLE" }); }
-  }
-  try { installSqliteModelMirror({ sqliteConnection, sequelizeConnections: sqliteSources, logger }); }
-  catch (error) { logger?.error?.("database.sqlite.model_mirror.failed", { code: error?.code || "SQLITE_MODEL_MIRROR_FAILED", message: error?.message }); }
  }
  app.use(API_PREFIX,api);
  logger?.debug?.("routes.registered",{prefix:API_PREFIX,encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime)});

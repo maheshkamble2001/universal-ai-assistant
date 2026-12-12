@@ -3,9 +3,9 @@ function parsePositiveInteger(value, fallback) {
  const parsed=Number.parseInt(value,10);
  return Number.isSafeInteger(parsed)&&parsed>0?parsed:fallback;
 }
-export function createIdentityController({authService,userService,onSessionRevoked=null,onOtherSessionsRevoked=null}={}){
+export function createIdentityController({authService,userService}={}){
  if(!userService||typeof userService.getById!=="function"||typeof userService.list!=="function")throw new TypeError("A user service is required.");
- const auth=createAuthController({authService,userService,onSessionRevoked,onOtherSessionsRevoked});
+ const auth=createAuthController({authService,userService});
  return Object.freeze({
   ...auth,
   async currentUser(req,res,next){try{const user=await userService.getById(req.auth.userId);if(!user)return res.status(404).json({success:false,message:"User not found."});res.status(200).json({success:true,data:user});}catch(error){next(error);}},

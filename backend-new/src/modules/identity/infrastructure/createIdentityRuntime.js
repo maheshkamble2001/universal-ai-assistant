@@ -15,35 +15,28 @@ import { createSequelizePermissionRepository } from "../../authorization/infrast
 import { createAuthorizationRouter } from "../../authorization/api/createAuthorizationRouter.js";
 import { createWorkspaceRuntime } from "../../workspaces/infrastructure/createWorkspaceRuntime.js";
 import bcrypt from "bcrypt";
-import { createInMemoryAccessTokenRegistry } from "./inMemoryAccessTokenRegistry.js";
-export function createIdentityRuntime({ supabase, redis, jwtSecret, sessionTtlSeconds = 86400, databaseRuntime = null, sqliteConnection = null } = {}) {
-  if (!supabase || !redis) throw new TypeError("The configured identity database (Supabase) and Redis must be connected to enable authentication.");
+export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400 } = {}) {
+  if (!supabase || !redis) throw new TypeError("Supabase and Redis must be connected to enable authentication.");
   const models = registerAuthModels(supabase);
-  const userRepository = createSequelizeUserRepository({ User: models.User, databaseRuntime, sqliteConnection, primaryDatabase: "supabase" });
-  const sessionRepository = createSequelizeAuthSessionRepository({ AuthSession: models.AuthSession, databaseRuntime, sqliteConnection, primaryDatabase: "neon" });
+  const userRepository = createSequelizeUserRepository({ User: models.User });
+  const sessionRepository = createSequelizeAuthSessionRepository({ AuthSession: models.AuthSession });
   const sessionStore = createRedisSessionStore({ redis });
   const tokenService = createJwtTokenService({ secret: jwtSecret });
   const authService = createAuthService({ userRepository, sessionRepository, sessionStore, passwordVerifier: verifyPassword, tokenService, sessionTtlSeconds });
-  const syncAccessTokens = createInMemoryAccessTokenRegistry();
-  const authenticate = createAuthMiddleware({
-    tokenService, sessionStore, sessionRepository,
-    onAuthenticated: (entry) => syncAccessTokens.set(entry),
-  });
+  const authenticate = createAuthMiddleware({ tokenService, sessionStore, sessionRepository });
   const userService = createUserService({ repository: userRepository, passwordHasher: password => bcrypt.hash(password, 12) });
   const permissionRepository = createSequelizePermissionRepository(models);
   const authorizationService = createAuthorizationService({ permissionRepository });
   const authorizationRouter = createAuthorizationRouter({ authorizationService, authenticate });
-  const identityRouter = createIdentityRouter({
-    authService, userService, authenticate,
-    onSessionRevoked: (sessionId) => syncAccessTokens.revokeSession(sessionId),
-    onOtherSessionsRevoked: (userId, currentSessionId) => syncAccessTokens.revokeOtherSessions(userId, currentSessionId),
-  });
+  const identityRouter = createIdentityRouter({ authService, userService, authenticate });
   const identityController = createIdentityController({ authService, userService });
   const adminUsersRouter = createAdminUsersRouter({ authenticate, authorizationService, identityController });
-  const workspaceRuntime = createWorkspaceRuntime({ supabase, userModel: models.User, authenticate, authorizationService, databaseRuntime, sqliteConnection });
+  const workspaceModels = neon ? registerAuthModels(neon) : null;
+  const workspaceRuntime = workspaceModels
+    ? createWorkspaceRuntime({ neon, userModel: workspaceModels.User, authenticate, authorizationService })
+    : null;
   return Object.freeze({
     models, userService, authService, authenticate, authorizationService,
-    syncAccessTokens,
     router: identityRouter, authorizationRouter, adminUsersRouter,
     adminWorkspacesRouter: workspaceRuntime?.router || null, workspaceRuntime,
     getSessionStats: async () => {

@@ -1,6 +1,6 @@
 import { config as loadDotEnv } from "dotenv";
 import Database from "better-sqlite3";
-import { mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,9 +21,6 @@ import { createIdentityRuntime } from "./modules/identity/infrastructure/createI
 import { createQueueManager } from "./core/queues/createQueueManager.js";
 import { createCacheService } from "./core/cache/createCacheService.js";
 import { createQueueWorkerManager } from "./core/queues/createQueueWorkerManager.js";
-import { initializeApplicationSqliteSchema, registerSqliteBackupModels } from "./database/ensureApplicationSqliteSchema.js";
-import { createSqliteBackupSyncRuntime } from "./database/createSqliteBackupSyncRuntime.js";
-import { installSqliteModelMirror } from "./database/sqliteModelMirror.js";
 
 async function start() {
   const config = loadConfig();
@@ -33,57 +30,28 @@ async function start() {
   let queueManager = null;
   let cacheService = null;
   let workerManager = null;
-  let sqliteBackupSyncRuntime = null;
-  let sqliteMirrorSnapshotRetryTimer = null;
-  let sqliteJournalReplayTimer = null;
-  let sqliteMirrorStatus = null;
 
   const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
   const sqliteDatabasePath = process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH
     ? path.resolve(process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH)
     : path.resolve(serverDirectory, "../../backend/data/universal-ai-assistant.sqlite");
   let sqliteConnection = null;
-  let sqliteBackupModels = null;
-  // SQLite backup/failover is intentionally opt-in while the remaining API
-  // work is completed. Existing SQLite files and backup data are left intact.
-  const sqliteBackupEnabled = process.env.SQLITE_BACKUP_ENABLED === "true";
-  if (sqliteBackupEnabled) {
+  if (existsSync(sqliteDatabasePath)) {
     try {
-      // Every installation gets its own local SQLite store. A missing file is
-      // created locally; no remote or other-computer SQLite file is assumed.
-      mkdirSync(path.dirname(sqliteDatabasePath), { recursive: true });
-      sqliteConnection = new Database(sqliteDatabasePath, { readonly: false, timeout: 5000 });
-      sqliteConnection.pragma("foreign_keys = ON");
-      sqliteConnection.pragma("journal_mode = WAL");
-      sqliteConnection.pragma("busy_timeout = 5000");
-      const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);
-      sqliteBackupModels = registerSqliteBackupModels();
-      logger.info("database.sqlite.schema.ready", {
-        modelCount: sqliteSchema.modelCount,
-        tableCount: sqliteSchema.tableCount,
-        addedColumns: sqliteSchema.addedColumns.length,
-      });
-      logger.info("database.sqlite.backup.ready", { mode: "local-read-write-backup-store" });
+      sqliteConnection = new Database(sqliteDatabasePath, { readonly: true, fileMustExist: true });
+      logger.info("database.sqlite.backup.ready", { mode: "read-only-schema-inspection" });
     } catch (error) {
-      try { sqliteConnection?.close(); } catch { /* preserve startup error */ }
-      sqliteConnection = null;
-      logger.error("database.sqlite.backup.unavailable", {
-        code: error?.code || "SQLITE_OPEN_FAILED",
-        message: error?.message,
-      });
+      logger.warn("database.sqlite.backup.unavailable", { code: error?.code || "SQLITE_OPEN_FAILED" });
     }
   } else {
-    logger.info("database.sqlite.backup.disabled", {
-      reason: "SQLITE_BACKUP_ENABLED_NOT_TRUE",
-      dataPreserved: true,
-    });
+    logger.warn("database.sqlite.backup.not_found", { configuredPath: process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH ? "environment" : "default" });
   }
 
   const databaseDefinitions = [
     ...config.databaseConnections,
     ...(sqliteConnection ? [{
       id: "sqlite",
-      name: "SQLite Central Backup",
+      name: "SQLite Backup",
       type: "sqlite",
       role: "backup",
       enabled: true,
@@ -94,7 +62,6 @@ async function start() {
     definitions: databaseDefinitions,
     logger,
     sqliteConnection,
-    encryptionKey: config.encryptionKey,
     closeOwnedSqliteConnection: true,
   });
   const databaseResults = await databaseRuntime.initialize();
@@ -126,165 +93,20 @@ async function start() {
     }
   }
 
-  const supabaseIdentityDefinition = config.databaseConnections.find((item) => item.id === "supabase" && item.enabled !== false);
-  const supabaseIdentityStatus = databaseRuntime.statuses().find((item) => item.id === "supabase");
-  if (supabaseIdentityDefinition && supabaseIdentityStatus?.status === "CONNECTED" && redisConnection && config.jwtSecret) {
+  const supabaseStatus = databaseRuntime.statuses().find((item) => item.id === "supabase" && item.status === "CONNECTED");
+  if (supabaseStatus && redisConnection && config.jwtSecret) {
     try {
-      // Identity and workspace models are now registered against Supabase.
-      // Neon remains configured as a legacy data source until its data has been
-      // migrated and the connection can be retired in a separately approved step.
-      const supabaseIdentityDatabase = databaseRuntime.getSequelize("supabase");
-      const availableIdentityTables = await supabaseIdentityDatabase.getQueryInterface().showAllTables();
-      const identityTableNames = new Set(availableIdentityTables.map((item) =>
-        typeof item === "string" ? item : item.tableName || item.name
-      ));
-      const requiredIdentityTables = [
-        "users", "roles", "permissions", "role_permissions", "auth_sessions",
-        "workspaces", "workspace_members",
-      ];
-      const missingIdentityTables = requiredIdentityTables.filter((name) => !identityTableNames.has(name));
-      if (missingIdentityTables.length) {
-        throw Object.assign(
-          new Error("Supabase identity schema is incomplete. Migrate the existing Neon identity schema and data before enabling these APIs."),
-          { code: "SUPABASE_IDENTITY_SCHEMA_INCOMPLETE", missingTables: missingIdentityTables },
-        );
-      }
-      identityRuntime = createIdentityRuntime({
-        supabase: supabaseIdentityDatabase,
-        redis: redisConnection.client,
-        jwtSecret: config.jwtSecret,
-        databaseRuntime,
-        sqliteConnection,
-      });
-      logger.info("identity.runtime.ready", { database: "supabase", primaryStatus: supabaseIdentityStatus.status });
+      const neonWorkspaceStatus = databaseRuntime.statuses().find((item) => item.id === "neon" && item.status === "CONNECTED");
+      identityRuntime = createIdentityRuntime({ supabase: databaseRuntime.getSequelize("supabase"), neon: neonWorkspaceStatus ? databaseRuntime.getSequelize("neon") : null, redis: redisConnection.client, jwtSecret: config.jwtSecret });
+      logger.info("identity.runtime.ready", { database: "supabase" });
     } catch (error) {
-      logger.error("identity.runtime.disabled", {
-        code: error?.code || "IDENTITY_RUNTIME_FAILED",
-        message: error.message,
-        missingTables: error?.missingTables || undefined,
-      });
+      logger.error("identity.runtime.disabled", { code: error?.code || "IDENTITY_RUNTIME_FAILED", message: error.message });
     }
   } else {
-    logger.warn("identity.runtime.disabled", {
-      reason: !supabaseIdentityDefinition ? "SUPABASE_NOT_CONFIGURED"
-        : supabaseIdentityStatus?.status !== "CONNECTED" ? "SUPABASE_NOT_CONNECTED"
-        : !redisConnection ? "REDIS_UNAVAILABLE" : "JWT_SECRET_NOT_CONFIGURED",
-    });
+    logger.warn("identity.runtime.disabled", { reason: !supabaseStatus ? "SUPABASE_UNAVAILABLE" : !redisConnection ? "REDIS_UNAVAILABLE" : "JWT_SECRET_NOT_CONFIGURED" });
   }
 
-  const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager, sqliteConnection });
-  if (sqliteConnection && config.encryptionKey) {
-    try {
-      const expectedMirrorDatabaseIds = ["neon", "prisma", "supabase"]
-        .filter((id) => config.databaseConnections.some((definition) => definition.id === id && definition.enabled !== false));
-      const getAvailableSequelizeConnections = () => {
-        const available = [];
-        for (const id of expectedMirrorDatabaseIds) {
-          try {
-            const sequelize = databaseRuntime.getSequelize(id);
-            if (sequelize) available.push({ id, sequelize });
-          } catch (error) {
-            logger.warn("database.sqlite.model_mirror.source_unavailable", {
-              databaseId: id, code: error?.code || "DATABASE_UNAVAILABLE",
-            });
-          }
-        }
-        return available;
-      };
-      const sequelizeConnections = getAvailableSequelizeConnections();
-      sqliteMirrorStatus = installSqliteModelMirror({
-        sqliteConnection, sequelizeConnections, getSequelizeConnections: getAvailableSequelizeConnections,
-        encryptionKey: config.encryptionKey, logger,
-      });
-      logger.info("database.sqlite.model_mirror.ready", {
-        hookedDatabases: sqliteMirrorStatus.hookedDatabases, hookedModels: sqliteMirrorStatus.hookedModels,
-        payloadEncryption: "AES-256-GCM",
-      });
-      let snapshotAttempts = 0;
-      const runMirrorSnapshot = async () => {
-        snapshotAttempts += 1;
-        const snapshot = await sqliteMirrorStatus.bootstrapExistingRows({ batchSize: 200 });
-        logger.info("database.sqlite.model_mirror.snapshot.completed", {
-          scanned: snapshot.scanned, mirrored: snapshot.mirrored,
-          skipped: snapshot.skipped, failedModels: snapshot.failedModels,
-          attempt: snapshotAttempts,
-        });
-        if ((snapshot.failedModels > 0 || snapshot.availableDatabases < expectedMirrorDatabaseIds.length) && snapshotAttempts < 20) {
-          sqliteMirrorSnapshotRetryTimer = setTimeout(() => {
-            void runMirrorSnapshot().catch((error) => logger.warn("database.sqlite.model_mirror.snapshot.retry_failed", {
-              code: error?.code || "SQLITE_SNAPSHOT_FAILED", message: error?.message,
-            }));
-          }, Math.min(snapshotAttempts * 60000, 300000));
-          sqliteMirrorSnapshotRetryTimer.unref?.();
-        }
-      };
-      void runMirrorSnapshot().catch((error) => {
-        logger.warn("database.sqlite.model_mirror.snapshot.failed", {
-          code: error?.code || "SQLITE_SNAPSHOT_FAILED", message: error?.message,
-        });
-      });
-    } catch (error) {
-      logger.warn("database.sqlite.model_mirror.disabled", {
-        code: error?.code || "SQLITE_MODEL_MIRROR_INIT_FAILED", message: error.message,
-      });
-    }
-  } else if (sqliteConnection) {
-    logger.warn("database.sqlite.model_mirror.disabled", { reason: "ENCRYPTION_KEY_REQUIRED_FOR_LOCAL_PAYLOAD_ENCRYPTION" });
-  }
-  if (sqliteConnection && config.encryptionKey) {
-    let replayRunning = false;
-    sqliteJournalReplayTimer = setInterval(async () => {
-      if (replayRunning) return;
-      replayRunning = true;
-      try {
-        // Refresh hooks for databases that may have reconnected and retry only
-        // tables whose initial snapshot previously failed.
-        await sqliteMirrorStatus?.bootstrapExistingRows({ batchSize: 200 });
-        const replay = await databaseRuntime.replayPendingWrites({ limit: 100, maxAttempts: 100 });
-        if (replay.applied || replay.conflicts || replay.dead) {
-          logger.info("database.sqlite.write_journal.replay", replay);
-        }
-      } catch (error) {
-        logger.warn("database.sqlite.write_journal.replay_failed", {
-          code: error?.code || "SQLITE_JOURNAL_REPLAY_FAILED", message: error?.message,
-        });
-      } finally {
-        replayRunning = false;
-      }
-    }, 30000);
-    sqliteJournalReplayTimer.unref?.();
-  }
-  if (config.sqliteSyncApiUrl) {
-    if (sqliteConnection && identityRuntime?.syncAccessTokens && config.encryptionEnabled && config.encryptionKey) {
-      try {
-        sqliteBackupSyncRuntime = createSqliteBackupSyncRuntime({
-          sqliteConnection,
-          apiBaseUrl: config.sqliteSyncApiUrl,
-          tokenRegistry: identityRuntime.syncAccessTokens,
-          encryptionContext: config.encryptionContext,
-          encryptionKey: config.encryptionKey,
-          modelsBySource: sqliteBackupModels ? {
-            ...sqliteBackupModels,
-            supabase: {
-              ...sqliteBackupModels.supabase,
-              ...(sqliteBackupModels.supabase.taskCollections || {}),
-              ...(sqliteBackupModels.supabase.notifications || {}),
-            },
-          } : null,
-          logger,
-        });
-        logger.info("database.sqlite.backup.sync_runtime.ready", { intervalMs: 15000, authentication: "active-user-session-only" });
-      } catch (error) {
-        logger.warn("database.sqlite.backup.sync_runtime.disabled", { code: error?.code || "SQLITE_SYNC_RUNTIME_INIT_FAILED", message: error.message });
-      }
-    } else {
-      logger.warn("database.sqlite.backup.sync_runtime.disabled", {
-        reason: !sqliteConnection ? "SQLITE_UNAVAILABLE" : !identityRuntime ? "IDENTITY_RUNTIME_UNAVAILABLE" : !config.encryptionEnabled || !config.encryptionKey ? "TRANSPORT_ENCRYPTION_NOT_CONFIGURED" : "AUTH_TOKEN_REGISTRY_UNAVAILABLE",
-      });
-    }
-  } else {
-    logger.info("database.sqlite.backup.sync_runtime.not_configured", { env: "SQLITE_SYNC_API_URL" });
-  }
+  const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager });
   const server = app.listen(config.port, config.host, () => logger.info("server.started", { host: config.host, port: config.port, environment: config.nodeEnv }));
 
   let closing = false;
@@ -294,13 +116,7 @@ async function start() {
     logger.info("server.shutdown.started", { signal });
     server.close(async (error) => {
       if (error) { logger.error("server.shutdown.failed", { message: error.message }); process.exitCode = 1; }
-      try {
-        if (sqliteMirrorSnapshotRetryTimer) clearTimeout(sqliteMirrorSnapshotRetryTimer);
-        if (sqliteJournalReplayTimer) clearInterval(sqliteJournalReplayTimer);
-        sqliteBackupSyncRuntime?.close();
-        identityRuntime?.syncAccessTokens?.clear();
-        await Promise.all([databaseRuntime.close(), queueManager?.close(), workerManager?.close(), redisConnection?.close()]);
-      }
+      try { await Promise.all([databaseRuntime.close(), queueManager?.close(), workerManager?.close(), redisConnection?.close()]); }
       catch (shutdownError) { logger.error("infrastructure.shutdown.failed", { message: shutdownError.message }); process.exitCode = 1; }
     });
   }

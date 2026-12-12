@@ -8,8 +8,7 @@ function assertSequelizeInstance(connection, key) {
 }
 
 function defineModel(connection, modelName, tableName, attributes) {
-  // Reuse module-owned models instead of replacing their Sequelize instances.
-  return connection.models[modelName] || connection.define(modelName, attributes, {
+  return connection.define(modelName, attributes, {
     tableName,
     timestamps: false,
     freezeTableName: true,
@@ -98,44 +97,40 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     revoked_at: { type: DataTypes.TEXT, allowNull: true },
   });
 
-  if (!Role.associations.users) Role.hasMany(User, { foreignKey: "role_id", as: "users", constraints: false });
-  if (!User.associations.role) User.belongsTo(Role, { foreignKey: "role_id", as: "role", constraints: false });
-  if (!Role.associations.permissions) Role.belongsToMany(Permission, {
+  Role.hasMany(User, { foreignKey: "role_id", as: "users" });
+  User.belongsTo(Role, { foreignKey: "role_id", as: "role" });
+  Role.belongsToMany(Permission, {
     through: RolePermission,
     foreignKey: "role_id",
     otherKey: "permission_id",
     as: "permissions",
-    constraints: false,
   });
-  if (!Permission.associations.roles) Permission.belongsToMany(Role, {
+  Permission.belongsToMany(Role, {
     through: RolePermission,
     foreignKey: "permission_id",
     otherKey: "role_id",
     as: "roles",
-    constraints: false,
   });
-  if (!User.associations.ownedWorkspaces) User.hasMany(Workspace, { foreignKey: "owner_user_id", as: "ownedWorkspaces", constraints: false });
-  if (!Workspace.associations.owner) Workspace.belongsTo(User, { foreignKey: "owner_user_id", as: "owner", constraints: false });
-  if (!Workspace.associations.members) Workspace.belongsToMany(User, {
+  User.hasMany(Workspace, { foreignKey: "owner_user_id", as: "ownedWorkspaces" });
+  Workspace.belongsTo(User, { foreignKey: "owner_user_id", as: "owner" });
+  Workspace.belongsToMany(User, {
     through: WorkspaceMember,
     foreignKey: "workspace_id",
     otherKey: "user_id",
     as: "members",
-    constraints: false,
   });
-  if (!User.associations.workspaces) User.belongsToMany(Workspace, {
+  User.belongsToMany(Workspace, {
     through: WorkspaceMember,
     foreignKey: "user_id",
     otherKey: "workspace_id",
     as: "workspaces",
-    constraints: false,
   });
-  if (!Workspace.associations.membershipRecords) Workspace.hasMany(WorkspaceMember, { foreignKey: "workspace_id", as: "membershipRecords", constraints: false });
-  if (!WorkspaceMember.associations.workspace) WorkspaceMember.belongsTo(Workspace, { foreignKey: "workspace_id", as: "workspace", constraints: false });
-  if (!User.associations.workspaceMemberships) User.hasMany(WorkspaceMember, { foreignKey: "user_id", as: "workspaceMemberships", constraints: false });
-  if (!WorkspaceMember.associations.user) WorkspaceMember.belongsTo(User, { foreignKey: "user_id", as: "user", constraints: false });
-  if (!User.associations.sessions) User.hasMany(AuthSession, { foreignKey: "user_id", as: "sessions", constraints: false });
-  if (!AuthSession.associations.user) AuthSession.belongsTo(User, { foreignKey: "user_id", as: "user", constraints: false });
+  Workspace.hasMany(WorkspaceMember, { foreignKey: "workspace_id", as: "membershipRecords" });
+  WorkspaceMember.belongsTo(Workspace, { foreignKey: "workspace_id", as: "workspace" });
+  User.hasMany(WorkspaceMember, { foreignKey: "user_id", as: "workspaceMemberships" });
+  WorkspaceMember.belongsTo(User, { foreignKey: "user_id", as: "user" });
+  User.hasMany(AuthSession, { foreignKey: "user_id", as: "sessions" });
+  AuthSession.belongsTo(User, { foreignKey: "user_id", as: "user" });
 
   // Prisma PostgreSQL: provider catalogue, models, test history and profiles.
   // created_by and AIProfile.workspace_id are Neon IDs, not cross-DB relations.
@@ -316,14 +311,12 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     as: "version",
   });
 
-  // Provider Management may register these same models earlier during startup.
-  // Reuse its associations rather than registering duplicate aliases.
-  if (!AIProvider.associations.models) AIProvider.hasMany(AIModel, { foreignKey: "provider_id", as: "models" });
-  if (!AIModel.associations.provider) AIModel.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
-  if (!AIModel.associations.testLogs) AIModel.hasMany(AIModelTestLog, { foreignKey: "model_id", as: "testLogs" });
-  if (!AIModelTestLog.associations.model) AIModelTestLog.belongsTo(AIModel, { foreignKey: "model_id", as: "model" });
-  if (!AIProvider.associations.profiles) AIProvider.hasMany(AIProfile, { foreignKey: "provider_id", as: "profiles" });
-  if (!AIProfile.associations.provider) AIProfile.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
+  AIProvider.hasMany(AIModel, { foreignKey: "provider_id", as: "models" });
+  AIModel.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
+  AIModel.hasMany(AIModelTestLog, { foreignKey: "model_id", as: "testLogs" });
+  AIModelTestLog.belongsTo(AIModel, { foreignKey: "model_id", as: "model" });
+  AIProvider.hasMany(AIProfile, { foreignKey: "provider_id", as: "profiles" });
+  AIProfile.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
 
   // Supabase PostgreSQL: audit history is stored independently from
   // Neon identity and is linked by scalar actor_user_id only.
