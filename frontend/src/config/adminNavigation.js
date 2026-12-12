@@ -137,7 +137,7 @@ export const adminNavigation = [
   { group: "AI & Intelligence", id: "ai-operations", label: "AI Operations Management", icon: "◉",
     children: [
       { id: "ai-operations-center", label: "Operations Center", path: "/admin/ai-operations", pageTitle: "AI Operations Center" },
-      { id: "ai-activity-management", label: "AI Activity Management", path: "/admin/ai-activity", pageTitle: "AI Activity Management" },
+      { id: "universal-activity-management", label: "Universal Activity Management", path: "/admin/activity-management", pageTitle: "Universal Activity Management" },
       planned("ai-queue", "Queue Management"),
       planned("ai-health", "AI Health"),
       planned("ai-performance", "Performance Monitoring"),
