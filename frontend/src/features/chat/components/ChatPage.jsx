@@ -1500,7 +1500,7 @@ export default function ChatPage() {
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, EML/Outlook MSG emails (supported PDF, DOCX, TXT, CSV, XLSX, JSON, XML, HTML, PPTX slide text, EPUB, MHTML and image attachments are analyzed automatically), EPUB books, MHTML web archives, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, EML/Outlook MSG emails (supported PDF, DOCX, TXT, CSV, XLSX, JSON, XML, HTML, PPTX slide text, EPUB, MHTML, developer source files, safe project ZIPs and image attachments are analyzed automatically), EPUB books, MHTML web archives, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
