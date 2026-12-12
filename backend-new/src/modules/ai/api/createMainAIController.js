@@ -56,7 +56,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let totalImageBytes = 0;
       for (let index = 0; index < rawImages.length; index += 1) {
         const imageInput = rawImages[index];
-        const match = typeof imageInput?.dataUrl === "string" ? imageInput.dataUrl.match(/^data:(image\\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const match = typeof imageInput?.dataUrl === "string" ? imageInput.dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/) : null;
         if (!match) { await recordImageValidationFailure("CHAT_IMAGE_INVALID"); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Upload valid JPEG, PNG, WEBP or GIF images." }); }
         const imageBytes = Buffer.from(match[2], "base64");
         if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
