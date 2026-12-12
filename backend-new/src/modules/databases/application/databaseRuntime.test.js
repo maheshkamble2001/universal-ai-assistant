@@ -149,8 +149,9 @@ test("writes through SQLite fallback and preserves a pending replay journal entr
   }));
   const sqlite = new Database(":memory:");
   sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
+  const encryptionKey = Buffer.alloc(32, 14);
   const runtime = createDatabaseRuntime({
-    manager, sqliteConnection: sqlite,
+    manager, sqliteConnection: sqlite, encryptionKey,
     definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
   });
   try {
