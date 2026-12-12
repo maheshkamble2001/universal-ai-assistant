@@ -40,6 +40,7 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
   if (!sqliteConnection?.prepare || typeof sqliteConnection.transaction !== "function") {
     throw new TypeError("A writable better-sqlite3 connection is required.");
   }
+  const cipher = payloadCipher || (encryptionKey ? createSqlitePayloadCipher({ encryptionKey }) : null);
   const definitions = new Map();
   for (const [source, models] of Object.entries(modelsBySource || {})) {
     for (const model of Object.values(models || {})) {
@@ -88,6 +89,15 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
       UNIQUE (owner_user_id, event_id)
     );
   `);
+  if (cipher) {
+    const legacyConflicts = sqliteConnection.prepare("SELECT conflict_id, remote_record_json FROM app_backup_sync_conflicts WHERE remote_record_json IS NOT NULL").all();
+    const migrateConflict = sqliteConnection.prepare("UPDATE app_backup_sync_conflicts SET remote_record_json = ? WHERE conflict_id = ?");
+    sqliteConnection.transaction(() => {
+      for (const row of legacyConflicts) if (!cipher.isEncrypted(row.remote_record_json)) {
+        migrateConflict.run(cipher.encrypt(row.remote_record_json, "conflict.remote_record_json"), row.conflict_id);
+      }
+    })();
+  }
 
   const getCursor = sqliteConnection.prepare(
     "SELECT cursor FROM app_backup_sync_cursors WHERE owner_user_id = ? AND device_id = ?"
