@@ -116,24 +116,26 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     as: "roles",
     constraints: false,
   });
-  User.hasMany(Workspace, { foreignKey: "owner_user_id", as: "ownedWorkspaces" });
-  Workspace.belongsTo(User, { foreignKey: "owner_user_id", as: "owner" });
-  Workspace.belongsToMany(User, {
+  if (!User.associations.ownedWorkspaces) User.hasMany(Workspace, { foreignKey: "owner_user_id", as: "ownedWorkspaces", constraints: false });
+  if (!Workspace.associations.owner) Workspace.belongsTo(User, { foreignKey: "owner_user_id", as: "owner", constraints: false });
+  if (!Workspace.associations.members) Workspace.belongsToMany(User, {
     through: WorkspaceMember,
     foreignKey: "workspace_id",
     otherKey: "user_id",
     as: "members",
+    constraints: false,
   });
-  User.belongsToMany(Workspace, {
+  if (!User.associations.workspaces) User.belongsToMany(Workspace, {
     through: WorkspaceMember,
     foreignKey: "user_id",
     otherKey: "workspace_id",
     as: "workspaces",
+    constraints: false,
   });
-  Workspace.hasMany(WorkspaceMember, { foreignKey: "workspace_id", as: "membershipRecords" });
-  WorkspaceMember.belongsTo(Workspace, { foreignKey: "workspace_id", as: "workspace" });
-  User.hasMany(WorkspaceMember, { foreignKey: "user_id", as: "workspaceMemberships" });
-  WorkspaceMember.belongsTo(User, { foreignKey: "user_id", as: "user" });
+  if (!Workspace.associations.membershipRecords) Workspace.hasMany(WorkspaceMember, { foreignKey: "workspace_id", as: "membershipRecords", constraints: false });
+  if (!WorkspaceMember.associations.workspace) WorkspaceMember.belongsTo(Workspace, { foreignKey: "workspace_id", as: "workspace", constraints: false });
+  if (!User.associations.workspaceMemberships) User.hasMany(WorkspaceMember, { foreignKey: "user_id", as: "workspaceMemberships", constraints: false });
+  if (!WorkspaceMember.associations.user) WorkspaceMember.belongsTo(User, { foreignKey: "user_id", as: "user", constraints: false });
   if (!User.associations.sessions) User.hasMany(AuthSession, { foreignKey: "user_id", as: "sessions", constraints: false });
   if (!AuthSession.associations.user) AuthSession.belongsTo(User, { foreignKey: "user_id", as: "user", constraints: false });
 
