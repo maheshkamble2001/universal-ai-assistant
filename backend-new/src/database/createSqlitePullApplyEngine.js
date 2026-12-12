@@ -28,7 +28,7 @@ function modelTable(model) {
 
 function modelDefinition(model) {
   const attributes = model.getAttributes();
-  const fields = Object.entries(attributes).map(([name, attribute]) => ({
+  const fields = Object.entries(attributes).filter(([, attribute]) => String(attribute.type?.key || "").toUpperCase() !== "VIRTUAL").map(([name, attribute]) => ({
     name, field: attribute.field || name, primaryKey: attribute.primaryKey === true,
   }));
   const primary = fields.filter((field) => field.primaryKey);
