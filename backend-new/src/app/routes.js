@@ -95,9 +95,9 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   // Sequelize definitions do not create or alter existing database tables.
   let managedModels=null;
   try {
-   const prisma=databaseRuntime?.getSequelize?.("prisma");
-   if(!prisma)throw Object.assign(new Error("Prisma is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
-   managedModels=registerAIModelManagementModels(prisma);
+   const supabase=databaseRuntime?.getSequelize?.("supabase");
+   if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
+   managedModels=registerAIModelManagementModels(supabase);
    logger?.info?.("provider_management.models.ready");
   } catch(error) {
    logger?.warn?.("provider_management.models.disabled",{code:error?.code||"PRISMA_UNAVAILABLE"});
@@ -171,9 +171,9 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   }
   api.use("/admin/provider-management",createProviderManagementRouter({authenticate:identityRuntime.authenticate}));
   // Provider Registry uses the shared Supabase PostgreSQL database. It is mounted
-  // only when the Prisma model connection is available; other APIs keep running.
+  // only when its Supabase model registration is available; other APIs keep running.
   try {
-   const providerModels=registerProviderRegistryModels(databaseRuntime.getSequelize("prisma"));
+   const providerModels=registerProviderRegistryModels(databaseRuntime.getSequelize("supabase"));
    const providerRegistryRouter=createProviderRegistryRouter({
     authenticate:identityRuntime.authenticate,
     models:providerModels,
@@ -232,20 +232,11 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    if(!Message.associations.conversation)Message.belongsTo(Conversation,{foreignKey:"conversation_id",as:"conversation"});
 
    let chatModels={supabase:{Conversation,Message}};
-   const neon=databaseRuntime?.getSequelize?.("neon");
-   const prisma=databaseRuntime?.getSequelize?.("prisma");
-   if(neon&&prisma) {
-    chatModels=registerApplicationModels({neon,prisma,supabase});
-   } else {
-    logger?.warn?.("chat_data.profiles.runtime.disabled",{
-     code:"PROFILE_DATABASE_UNAVAILABLE",
-     neonAvailable:Boolean(neon),prismaAvailable:Boolean(prisma)
-    });
-   }
+   chatModels=registerApplicationModels({neon:supabase,prisma:supabase,supabase});
    chatDataService=createChatDataService({models:chatModels});
    api.use("/ai",createChatDataRouter({authenticate:identityRuntime.authenticate,chatDataService}));
    logger?.info?.("chat_data.conversations.runtime.ready");
-   if(neon&&prisma)logger?.info?.("chat_data.profiles.runtime.ready");
+   logger?.info?.("chat_data.profiles.runtime.ready");
   } catch(error) {
    logger?.warn?.("chat_data.runtime.disabled",{code:error?.code||"CHAT_DATA_RUNTIME_DISABLED",message:error?.message});
    api.use("/ai/profiles",(_req,res)=>res.status(503).json({
@@ -263,8 +254,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
    const userSettingsModels=registerApplicationModels({
-    neon:databaseRuntime.getSequelize("neon"),
-    prisma:databaseRuntime.getSequelize("prisma"),
+    neon:supabase,
+    prisma:supabase,
     supabase
    });
    const userSettings=createUserSettingsRuntime({models:userSettingsModels.supabase,authenticate:identityRuntime.authenticate});
@@ -336,14 +327,14 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.post("/ai/chat",(_req,res)=>res.status(503).json({
    success:false,
    code:"AI_AUTH_RUNTIME_UNAVAILABLE",
-   message:"Chat API is registered, but chat is unavailable until the authentication runtime is ready. Check Neon, Redis and JWT configuration, then restart backend-new."
+   message:"Chat API is registered, but chat is unavailable until the authentication runtime is ready. Check Supabase, Redis and JWT configuration, then restart backend-new."
   }));
   api.use("/ai",(_req,res)=>res.status(503).json({
    success:false,
    code:"AI_AUTH_RUNTIME_UNAVAILABLE",
-   message:"AI APIs are not available because the authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new."
+   message:"AI APIs are not available because the authentication runtime is not ready. Check Supabase, Redis and JWT configuration, then restart backend-new."
   }));
-  api.use("/database-migration",(_req,res)=>res.status(503).json({success:false,message:"Database migration API is unavailable because authentication runtime is not ready. Check Neon, Redis and JWT configuration, then restart backend-new.",code:"MIGRATION_RUNTIME_UNAVAILABLE"}));
+  api.use("/database-migration",(_req,res)=>res.status(503).json({success:false,message:"Database migration API is unavailable because authentication runtime is not ready. Check Supabase, Redis and JWT configuration, then restart backend-new.",code:"MIGRATION_RUNTIME_UNAVAILABLE"}));
  }
  app.use(API_PREFIX,api);
  logger?.debug?.("routes.registered",{prefix:API_PREFIX,encryptionEnabled:config.encryptionEnabled,authenticationEnabled:Boolean(identityRuntime)});
