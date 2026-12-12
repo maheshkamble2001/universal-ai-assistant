@@ -563,6 +563,10 @@ async function extractEmailAttachmentContent(attachment) {
     } else if ([".html", ".htm", ".xhtml"].includes(extension)) {
       const html = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       text = html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|template|noscript|iframe|object|embed|svg|canvas|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/[ \t]+/g, " ").replace(/\s{2,}/g, "\n").trim();
+    } else if (extension === ".zip" && bytes.subarray(0, 2).toString("ascii") === "PK") {
+      const parsed = extractDeveloperProjectZip(bytes); text = parsed.text || ""; metadata = { includedFiles: parsed.includedFiles, skippedEntries: parsed.skippedEntries };
+    } else if (DEVELOPER_TEXT_EXTENSIONS.has(extension) && !bytes.includes(0)) {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); metadata.sourceFile = true;
     } else if (extension === ".pptx" && bytes.subarray(0, 2).toString("ascii") === "PK") {
       const parsed = extractPresentationPptx(bytes); text = parsed.text || ""; metadata.slideCount = parsed.slideCount ?? null;
     } else if (extension === ".epub" && bytes.subarray(0, 2).toString("ascii") === "PK") {
