@@ -21,6 +21,7 @@ import { createIdentityRuntime } from "./modules/identity/infrastructure/createI
 import { createQueueManager } from "./core/queues/createQueueManager.js";
 import { createCacheService } from "./core/cache/createCacheService.js";
 import { createQueueWorkerManager } from "./core/queues/createQueueWorkerManager.js";
+import { initializeApplicationSqliteSchema } from "./database/ensureApplicationSqliteSchema.js";
 
 async function start() {
   const config = loadConfig();
@@ -40,6 +41,8 @@ async function start() {
     try {
       sqliteConnection = new Database(sqliteDatabasePath, { readonly: false, fileMustExist: true, timeout: 5000 });
       sqliteConnection.pragma("foreign_keys = ON");
+      const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);
+      logger.info("database.sqlite.schema.ready", { modelCount: sqliteSchema.modelCount, tableCount: sqliteSchema.tableCount, addedColumns: sqliteSchema.addedColumns.length });
       logger.info("database.sqlite.backup.ready", { mode: "read-write-fallback-store" });
     } catch (error) {
       logger.warn("database.sqlite.backup.unavailable", { code: error?.code || "SQLITE_OPEN_FAILED" });
