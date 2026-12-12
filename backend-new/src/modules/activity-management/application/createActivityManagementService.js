@@ -1,10 +1,10 @@
 const SECRET_KEY = /password|secret|token|authorization|api.?key|credential|cookie/i;
-function safeJson(value, depth = 0) {
+function safeJson(value, depth = 0, fieldName = "") {
   if (depth > 4) return "[TRUNCATED]";
   if (Array.isArray(value)) return value.slice(0, 20).map((item) => safeJson(item, depth + 1));
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).slice(0, 60).map(([key, item]) => [
-      key, SECRET_KEY.test(key) ? "[REDACTED]" : safeJson(item, depth + 1),
+      key, SECRET_KEY.test(key) ? "[REDACTED]" : safeJson(item, depth + 1, key),
     ]));
   }
   if (typeof value === "string") {
@@ -12,7 +12,8 @@ function safeJson(value, depth = 0) {
       .replace(/(Bearer\s+)[A-Za-z0-9._~+\\/-]+=*/gi, "$1[REDACTED]")
       .replace(/\b(sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\b/g, "[REDACTED_SECRET]")
       .replace(/((?:api[_-]?key|password|secret|access[_-]?token)\s*[:=]\s*)[^\s,;]+/gi, "$1[REDACTED]");
-    return redacted.length > 1200 ? `${redacted.slice(0, 1200)}…[TRUNCATED]` : redacted;
+    const maxLength = fieldName === "prompt" || fieldName === "response" ? 20000 : 1200;
+    return redacted.length > maxLength ? `${redacted.slice(0, maxLength)}…[TRUNCATED]` : redacted;
   }
   if (typeof value === "number" || typeof value === "boolean" || value === null) return value;
   return String(value);
