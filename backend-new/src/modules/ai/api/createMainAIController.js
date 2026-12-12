@@ -357,6 +357,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const rawAudio = req.body?.audio;
       let audio = null;
       let audioTranscription = null;
+      let audioTranscriptDocument = null;
       const recordAudioEvent = async (action, outcome, details = {}) => {
         try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.audio.received", "ai.chat.audio.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
         catch { /* audio logs must not interrupt Chat AI */ }
@@ -457,7 +458,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           try {
             const transcription = await mainAIService.transcribeAudio({ data: audio.data, mimeType: audio.mimeType, responseLanguage });
             audioTranscription = transcription.transcript;
-            message = [message, `[Audio transcription]\n${audioTranscription}`].filter(Boolean).join("\n\n");
+            audioTranscriptDocument = { fileName: audio.fileName, mimeType: "text/plain", text: audioTranscription, inputType: "audio_transcript" };
             await recordAudioEvent("ai.chat.audio.transcription_completed", "SUCCESS", { fileName: audio.fileName, transcriptCharacters: audioTranscription.length, provider: transcription.provider, model: transcription.model, durationMs: Date.now() - requestStartedAt });
           } catch (error) {
             await recordAudioEvent("ai.chat.audio.transcription_failed", "FAILURE", { fileName: audio.fileName, code: error?.code || "AI_AUDIO_TRANSCRIPTION_FAILED", durationMs: Date.now() - requestStartedAt });
@@ -515,7 +516,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           ? await mainAIService.generate({
             message,
             images,
-            documents: [...documents, ...spreadsheets, ...developerProjects, ...developerFiles],
+            documents: [...documents, ...spreadsheets, ...developerProjects, ...developerFiles, ...(audioTranscriptDocument ? [audioTranscriptDocument] : [])],
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
