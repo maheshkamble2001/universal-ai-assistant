@@ -23,6 +23,7 @@ export default function ChatPage() {
   const [selectedDeveloperFiles, setSelectedDeveloperFiles] = useState([]);
   const [selectedAudio, setSelectedAudio] = useState(null);
   const [selectedVideo, setSelectedVideo] = useState(null);
+  const [websiteUrl, setWebsiteUrl] = useState("");
   const [audioRecording, setAudioRecording] = useState(false);
   const imageInputRef = useRef(null);
   const documentInputRef = useRef(null);
@@ -621,6 +622,7 @@ export default function ChatPage() {
     setSelectedDeveloperFiles([]);
     setSelectedAudio(null);
     setSelectedVideo(null);
+    setWebsiteUrl("");
     setError("");
     setProviderInfo(null);
     inputRef.current?.focus();
@@ -684,7 +686,8 @@ export default function ChatPage() {
     const developerFilesToSend = selectedDeveloperFiles;
     const audioToSend = selectedAudio;
     const videoToSend = selectedVideo;
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0 && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend) || loading || audioRecording) return;
+    const websiteUrlToSend = websiteUrl.trim();
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && spreadsheetsToSend.length === 0 && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -699,8 +702,10 @@ export default function ChatPage() {
     setSelectedDeveloperProject(null);
     setSelectedDeveloperFiles([]);
     setSelectedAudio(null);
+    setSelectedVideo(null);
+    setWebsiteUrl("");
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
+    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -749,6 +754,7 @@ export default function ChatPage() {
           developerFiles: developerFilesToSend.length ? developerFilesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           audio: audioToSend ? { dataUrl: audioToSend.dataUrl, fileName: audioToSend.fileName } : undefined,
           video: videoToSend ? { dataUrl: videoToSend.dataUrl, fileName: videoToSend.fileName } : undefined,
+          websiteUrl: websiteUrlToSend || undefined,
           conversationId: token && activeConversationId ? activeConversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
@@ -791,6 +797,7 @@ export default function ChatPage() {
       if (developerFilesToSend.length) setSelectedDeveloperFiles(developerFilesToSend);
       if (audioToSend) setSelectedAudio(audioToSend);
       if (videoToSend) setSelectedVideo(videoToSend);
+      if (websiteUrlToSend) setWebsiteUrl(websiteUrlToSend);
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
       if (progressPollTimer) window.clearInterval(progressPollTimer);
@@ -1140,6 +1147,11 @@ export default function ChatPage() {
 
         {/* Input */}
         <footer className="chat-divider chat-footer border-t p-4 md:px-8">
+          <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/10 px-3 py-2">
+            <span aria-hidden="true" className="text-emerald-400">🌐</span>
+            <input type="url" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="Paste a public HTTPS website URL to analyze (optional)" maxLength={2048} disabled={loading} aria-label="Website URL to analyze" className="min-w-0 flex-1 bg-transparent py-1 text-sm text-gray-200 outline-none placeholder:text-gray-500 disabled:opacity-50" />
+            {websiteUrl && <button type="button" onClick={() => setWebsiteUrl("")} disabled={loading} aria-label="Clear website URL" className="px-2 text-gray-400 hover:text-white">×</button>}
+          </div>
           {selectedVideo && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center justify-between gap-3 rounded-xl border border-violet-700/60 bg-violet-950/20 p-3 text-sm text-violet-200">
               <span className="truncate">🎬 {selectedVideo.fileName} · {(selectedVideo.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
@@ -1256,14 +1268,14 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0 && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo)}
+              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedSpreadsheets.length === 0 && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Attach images, documents, spreadsheets, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, spreadsheets, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
