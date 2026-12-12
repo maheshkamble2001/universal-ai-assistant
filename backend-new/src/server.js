@@ -116,17 +116,17 @@ async function start() {
     }
   }
 
-  const supabaseStatus = databaseRuntime.statuses().find((item) => item.id === "supabase" && item.status === "CONNECTED");
-  if (supabaseStatus && redisConnection && config.jwtSecret) {
+  const neonIdentityStatus = databaseRuntime.statuses().find((item) => item.id === "neon" && item.status === "CONNECTED");
+  if (neonIdentityStatus && redisConnection && config.jwtSecret) {
     try {
-      const neonWorkspaceStatus = databaseRuntime.statuses().find((item) => item.id === "neon" && item.status === "CONNECTED");
-      identityRuntime = createIdentityRuntime({ supabase: databaseRuntime.getSequelize("supabase"), neon: neonWorkspaceStatus ? databaseRuntime.getSequelize("neon") : null, redis: redisConnection.client, jwtSecret: config.jwtSecret, databaseRuntime, sqliteConnection });
-      logger.info("identity.runtime.ready", { database: "supabase" });
+      const neonIdentityDatabase = databaseRuntime.getSequelize("neon");
+      identityRuntime = createIdentityRuntime({ supabase: neonIdentityDatabase, neon: neonIdentityDatabase, redis: redisConnection.client, jwtSecret: config.jwtSecret, databaseRuntime, sqliteConnection });
+      logger.info("identity.runtime.ready", { database: "neon" });
     } catch (error) {
       logger.error("identity.runtime.disabled", { code: error?.code || "IDENTITY_RUNTIME_FAILED", message: error.message });
     }
   } else {
-    logger.warn("identity.runtime.disabled", { reason: !supabaseStatus ? "SUPABASE_UNAVAILABLE" : !redisConnection ? "REDIS_UNAVAILABLE" : "JWT_SECRET_NOT_CONFIGURED" });
+    logger.warn("identity.runtime.disabled", { reason: !neonIdentityStatus ? "NEON_UNAVAILABLE" : !redisConnection ? "REDIS_UNAVAILABLE" : "JWT_SECRET_NOT_CONFIGURED" });
   }
 
   const app = createApp({ config, logger, redis: redisConnection?.client || null, databaseRuntime, identityRuntime, queueManager, cacheService, workerManager, sqliteConnection });
