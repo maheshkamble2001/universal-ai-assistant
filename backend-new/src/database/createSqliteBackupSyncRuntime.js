@@ -74,7 +74,7 @@ export function createSqliteBackupSyncRuntime({
               throw Object.assign(new Error("Sync server returned an invalid page."), { code: "SQLITE_SYNC_PAGE_INVALID" });
             }
             const nextCursor = page.nextCursor;
-            if (!/^\\d+$/.test(nextCursor) || !Number.isSafeInteger(Number(nextCursor))) {
+            if (!/^\d+$/.test(nextCursor) || !Number.isSafeInteger(Number(nextCursor))) {
               throw Object.assign(new Error("Sync server returned an invalid page cursor."), { code: "SQLITE_SYNC_PAGE_CURSOR_INVALID" });
             }
             if (page.events.length || nextCursor !== cursor) {
