@@ -209,7 +209,31 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
         let status = "APPLIED", reason = null;
 
         if (String(event.operation).toUpperCase() === "DELETE") {
-          if (existingRow) { status = "CONFLICT"; reason = "LOCAL_ROW_EXISTS_DELETE_NOT_APPLIED"; }
+          if (existingRow) {
+            const baseline = event.record;
+            const allowedFields = new Set(definition.fields.map((field) => field.field));
+            const baselineEntries = baseline && typeof baseline === "object" && !Array.isArray(baseline)
+              ? Object.entries(baseline) : [];
+            const completeBaseline = baselineEntries.length === definition.fields.length
+              && baselineEntries.every(([field]) => allowedFields.has(field));
+            if (!completeBaseline) {
+              status = "CONFLICT";
+              reason = "DELETE_BASELINE_MISSING";
+            } else if (!validateOwner(owner, baseline, table)) {
+              status = "CONFLICT";
+              reason = "EVENT_OWNER_MISMATCH";
+            } else {
+              const unchanged = baselineEntries.every(([field, value]) =>
+                stableJson(normalizeValue(existingRow[field])) === stableJson(normalizeValue(value))
+              );
+              if (unchanged) {
+                sqliteConnection.prepare("DELETE FROM " + quote(definition.table) + " WHERE " + where).run(...keyValues);
+              } else {
+                status = "CONFLICT";
+                reason = "LOCAL_ROW_DIVERGED_DELETE_NOT_APPLIED";
+              }
+            }
+          }
         } else {
           const record = event.record;
           if (!record || typeof record !== "object" || Array.isArray(record)) throw new TypeError("UPSERT event requires a record object.");
