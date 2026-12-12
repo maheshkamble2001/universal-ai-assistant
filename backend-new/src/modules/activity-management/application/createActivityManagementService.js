@@ -53,7 +53,8 @@ export function createActivityManagementService({ AuditLog, User, Role, logger =
   function middleware(req, res, next) {
     const startedAt = Date.now();
     const path = String(req.originalUrl || req.url || "").split("?")[0];
-    if (path.endsWith("/health") || path.includes("/crypto/session") || path.includes("/crypto/decrypt")) return next();
+    // This audit stream is dedicated to Chat AI only; unrelated application APIs are excluded.
+    if (!/^\\/(?:api\\/)?ai(?:\\/(?:chat|conversations|profiles|utilities|status|progress)(?:\\/|$)|$)/i.test(path)) return next();
     let recorded = false;
     res.once("finish", () => {
       if (recorded) return;
