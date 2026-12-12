@@ -315,6 +315,11 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
     getRecordMirror(){return recordMirror;},
     getBackupJournal(){return backupJournal;},
     getSequelize(id){return manager.getSequelize(id);},
+    getConfiguredSequelize(id){
+      const adapter = manager.getConfiguredConnection(id);
+      if (typeof adapter.getSequelize !== "function") throw Object.assign(new Error("This database adapter does not expose a Sequelize instance."), { code: "DATABASE_ADAPTER_CONTRACT_INVALID", databaseId: id });
+      return adapter.getSequelize();
+    },
     async check(id){return manager.testConnection(id);},
     async close(){return manager.closeAll();}
   });
