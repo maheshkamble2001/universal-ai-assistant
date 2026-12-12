@@ -838,7 +838,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let totalDocumentBytes = 0, totalExtractedChars = 0;
       for (let index = 0; index < rawDocuments.length; index += 1) {
         const item = rawDocuments[index];
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|text\/plain);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|text\/plain|application\/rtf|text\/rtf);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
         const fileName = String(item?.fileName || `document-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
         if (!match) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
@@ -855,8 +855,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
         const isPdf = mimeType === "application/pdf" && bytes.subarray(0, 5).toString("ascii") === "%PDF-";
         const isDocx = mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && bytes.subarray(0, 2).toString("ascii") === "PK";
+        const isRtf = ["application/rtf", "text/rtf"].includes(mimeType) && /^\{\\rtf[0-9]?/i.test(bytes.subarray(0, 32).toString("latin1"));
         const isText = mimeType === "text/plain" && !bytes.includes(0);
-        if (!(isPdf || isDocx || isText)) {
+        if (!(isPdf || isDocx || isRtf || isText)) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_SIGNATURE_INVALID", message: "The document content does not match its declared file type." });
         }
@@ -872,6 +873,18 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           } else if (isDocx) {
             const parsed = await mammoth.extractRawText({ buffer: bytes });
             extractedText = parsed.value || "";
+          } else if (isRtf) {
+            extractedText = bytes.toString("latin1")
+              .replace(/\\\\'[0-9a-f]{2}/gi, (value) => String.fromCharCode(Number.parseInt(value.slice(2), 16)))
+              .replace(/\\\\u(-?\\d+)\\??/g, (_match, value) => String.fromCharCode((Number(value) + 65536) % 65536))
+              .replace(/\\\\(par|line)\\b ?/gi, "\\n")
+              .replace(/\\\\tab\\b ?/gi, "\\t")
+              .replace(/\\\\[a-zA-Z]+-?\\d* ?/g, "")
+              .replace(/\\\\([\\\\{}])/g, "$1")
+              .replace(/[{}]/g, "")
+              .replace(/\\\\~/g, " ")
+              .replace(/\\\\-/g, "")
+              .trim();
           } else {
             extractedText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
           }
