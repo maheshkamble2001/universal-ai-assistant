@@ -233,47 +233,62 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
     },
 
     async exportConversations(userId) {
-      let conversations;
-      let readFromSqlite = false;
+      const exportRows = async (conversations, readFromSqlite) => {
+        const output = [];
+        for (const item of conversations) {
+          const conversation = plain(item);
+          const messages = readFromSqlite
+            ? sqliteConnection.prepare("SELECT * FROM messages WHERE conversation_id = ? AND role IN ('user', 'assistant') ORDER BY id ASC").all(conversation.id)
+            : await supabase.Message.findAll({
+              where: { conversation_id: conversation.id, role: ["user", "assistant"] },
+              order: [["id", "ASC"]],
+            });
+          output.push({
+            ...conversation,
+            messages: messages.map((message) => {
+              const value = plain(message);
+              return {
+                role: value.role,
+                content: value.content,
+                provider: value.provider ?? null,
+                model: value.model ?? null,
+                createdAt: value.created_at ?? null,
+              };
+            }),
+          });
+        }
+        return output;
+      };
       try {
-        conversations = await supabase.Conversation.findAll({
+        const conversations = await supabase.Conversation.findAll({
           where: { user_id: Number(userId) },
           order: [["created_at", "ASC"], ["id", "ASC"]],
         });
+        let output;
+        try {
+          output = await exportRows(conversations, false);
+        } catch (error) {
+          if (!sqliteConnection || !isOffline(error)) throw error;
+          const localConversations = sqliteConnection.prepare("SELECT * FROM conversations WHERE user_id = ? ORDER BY created_at ASC, id ASC").all(Number(userId));
+          output = await exportRows(localConversations, true);
+        }
+        return {
+          exportedAt: new Date().toISOString(),
+          conversationCount: output.length,
+          messageCount: output.reduce((total, item) => total + item.messages.length, 0),
+          conversations: output,
+        };
       } catch (error) {
         if (!sqliteConnection || !isOffline(error)) throw error;
-        readFromSqlite = true;
-        conversations = sqliteConnection.prepare("SELECT * FROM conversations WHERE user_id = ? ORDER BY created_at ASC, id ASC").all(Number(userId));
+        const conversations = sqliteConnection.prepare("SELECT * FROM conversations WHERE user_id = ? ORDER BY created_at ASC, id ASC").all(Number(userId));
+        const output = await exportRows(conversations, true);
+        return {
+          exportedAt: new Date().toISOString(),
+          conversationCount: output.length,
+          messageCount: output.reduce((total, item) => total + item.messages.length, 0),
+          conversations: output,
+        };
       }
-      const output = [];
-      for (const item of conversations) {
-        const conversation = plain(item);
-        const messages = readFromSqlite
-          ? sqliteConnection.prepare("SELECT * FROM messages WHERE conversation_id = ? AND role IN ('user', 'assistant') ORDER BY id ASC").all(conversation.id)
-          : await supabase.Message.findAll({
-            where: { conversation_id: conversation.id, role: ["user", "assistant"] },
-            order: [["id", "ASC"]],
-          });
-        output.push({
-          ...conversation,
-          messages: messages.map((message) => {
-            const value = plain(message);
-            return {
-              role: value.role,
-              content: value.content,
-              provider: value.provider ?? null,
-              model: value.model ?? null,
-              createdAt: value.created_at ?? null,
-            };
-          }),
-        });
-      }
-      return {
-        exportedAt: new Date().toISOString(),
-        conversationCount: output.length,
-        messageCount: output.reduce((total, item) => total + item.messages.length, 0),
-        conversations: output,
-      };
     },
 
     async deleteAllConversations(userId) {
