@@ -519,18 +519,24 @@ function extractOutlookPst(fileBuffer) {
       try { item = folder.getNextChild(); } catch { skippedItems += 1; continue; }
       if (!item) break;
       scannedMessages += 1;
-      if (typeof item.getAttachment !== "function" || typeof item.body !== "string" && typeof item.subject !== "string") { skippedItems += 1; continue; }
-      const subject = safe(item.subject, 500), senderName = safe(item.senderName, 250), senderEmail = safe(item.senderEmailAddress, 320);
+      if (typeof item.getAttachment !== "function") { skippedItems += 1; continue; }
+      let subject = "", senderName = "", senderEmail = "", body = "", displayTo = "", displayCC = "", submittedAt = null, attachmentCount = 0;
+      try {
+        subject = safe(item.subject, 500); senderName = safe(item.senderName, 250); senderEmail = safe(item.senderEmailAddress, 320);
+        displayTo = safe(item.displayTo, 1000); displayCC = safe(item.displayCC, 1000);
+        const rawBody = typeof item.body === "string" ? item.body : "";
+        body = rawBody.replace(/\u0000/g, "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_TEXT);
+        submittedAt = item.clientSubmitTime instanceof Date && !Number.isNaN(item.clientSubmitTime.getTime()) ? item.clientSubmitTime : null;
+        attachmentCount = Math.max(0, Math.min(Number(item.numberOfAttachments) || 0, 100));
+      } catch { skippedItems += 1; continue; }
       const header = [
         "Folder: " + folderPath,
         senderName || senderEmail ? "From: " + [senderName, senderEmail].filter(Boolean).join(" <") + (senderName && senderEmail ? ">" : "") : "",
-        safe(item.displayTo, 1000) ? "To: " + safe(item.displayTo, 1000) : "",
-        safe(item.displayCC, 1000) ? "CC: " + safe(item.displayCC, 1000) : "",
+        displayTo ? "To: " + displayTo : "",
+        displayCC ? "CC: " + displayCC : "",
         subject ? "Subject: " + subject : "",
-        item.clientSubmitTime instanceof Date && !Number.isNaN(item.clientSubmitTime.getTime()) ? "Date: " + item.clientSubmitTime.toISOString() : "",
+        submittedAt ? "Date: " + submittedAt.toISOString() : "",
       ].filter(Boolean);
-      let body = safe(item.body, MAX_TEXT);
-      const attachmentCount = Math.max(0, Math.min(Number(item.numberOfAttachments) || 0, 100));
       const attachmentLines = [];
       for (let attachmentIndex = 0; attachmentIndex < attachmentCount; attachmentIndex += 1) {
         try {
