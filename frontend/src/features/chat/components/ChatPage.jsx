@@ -361,7 +361,7 @@ export default function ChatPage() {
     }
 
     setInput("");
-    setSelectedImage(null);
+    setSelectedImages([]);
     setError("");
     setMessages((previous) => [...previous, { role: "user", content: message, imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
     setLoading(true);
