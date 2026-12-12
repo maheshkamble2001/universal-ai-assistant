@@ -18,6 +18,8 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [selectedImages, setSelectedImages] = useState([]);
   const imageInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+  const [imageDragActive, setImageDragActive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [aiProgress, setAiProgress] = useState(null);
   const [error, setError] = useState("");
@@ -268,24 +270,42 @@ export default function ChatPage() {
     }
   }
 
-  function handleImageSelection(event) {
-    const files = Array.from(event.target.files || []);
-    event.target.value = "";
+  function addImageFiles(fileList) {
+    const files = Array.from(fileList || []).filter((file) => file && file.type?.startsWith("image/"));
     if (!files.length) return;
     const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (files.some((file) => !allowedTypes.includes(file.type))) { setError("Choose JPEG, PNG, WEBP or GIF images."); return; }
     if (selectedImages.length + files.length > 20) { setError("A maximum of 20 images can be attached to one message."); return; }
     const currentBytes = selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
-    if (files.some((file) => !allowedTypes.includes(file.type))) { setError("Choose JPEG, PNG, WEBP or GIF images."); return; }
     if (files.some((file) => file.size > 5 * 1024 * 1024)) { setError("Each image must be 5 MB or smaller."); return; }
     if (currentBytes + incomingBytes > 40 * 1024 * 1024) { setError("All attached images together must be 40 MB or smaller."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name, mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read image."));
+      reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name || "pasted-image", mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read image."));
       reader.onerror = () => reject(new Error("Unable to read image."));
       reader.readAsDataURL(file);
     }))).then((loaded) => { setSelectedImages((previous) => [...previous, ...loaded]); setError(""); })
-      .catch(() => setError("Unable to read one or more images. Please choose them again."));
+      .catch(() => setError("Unable to read one or more images. Please try again."));
+  }
+
+  function handleImageSelection(event) {
+    addImageFiles(event.target.files);
+    event.target.value = "";
+  }
+
+  function handleImagePaste(event) {
+    const pastedImages = Array.from(event.clipboardData?.items || [])
+      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter(Boolean);
+    if (pastedImages.length) addImageFiles(pastedImages);
+  }
+
+  function handleImageDrop(event) {
+    event.preventDefault();
+    setImageDragActive(false);
+    if (!loading) addImageFiles(event.dataTransfer?.files);
   }
 
   function handleNewChat() {
@@ -573,7 +593,18 @@ export default function ChatPage() {
       </aside>
 
       {/* Main Chat */}
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main
+        className="relative flex min-w-0 flex-1 flex-col"
+        onDragEnter={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); setImageDragActive(true); } }}
+        onDragOver={(event) => { if (Array.from(event.dataTransfer?.types || []).includes("Files")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setImageDragActive(true); } }}
+        onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setImageDragActive(false); }}
+        onDrop={handleImageDrop}
+      >
+        {imageDragActive && (
+          <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-950/80 text-center text-lg font-semibold text-white">
+            Drop images here to attach
+          </div>
+        )}
         <header className="chat-divider chat-header flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -777,11 +808,14 @@ export default function ChatPage() {
             className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
           >
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
-            <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Attach up to 20 images" aria-label="Attach up to 20 images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
+            <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleImageSelection} className="hidden" aria-label="Take a photo" />
+            <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Choose images" aria-label="Choose images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
+            <button type="button" onClick={() => cameraInputRef.current?.click()} disabled={loading} title="Take a photo" aria-label="Take a photo" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📷</button>
             <textarea
               ref={inputRef}
               value={input}
               onChange={(event) => setInput(event.target.value)}
+              onPaste={handleImagePaste}
               onKeyDown={(event) => {
                 if (
                   event.key === "Enter" &&
@@ -820,7 +854,7 @@ export default function ChatPage() {
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Up to 20 images · 5 MB per image · 40 MB total.</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Attach images, take a photo, drag and drop, or paste with Ctrl + V · Up to 20 images · 5 MB each · 40 MB total.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
