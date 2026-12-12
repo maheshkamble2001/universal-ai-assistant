@@ -107,6 +107,8 @@ async function migrateTable(source, target, table) {
   const placeholders = sharedColumns.map((_, index) => `$${index + 1}`).join(",");
   const insertSql = `INSERT INTO ${qualified("public", table)} (${columnSql}) VALUES (${placeholders}) ON CONFLICT DO NOTHING`;
   let inserted = 0;
+  let conflicts = 0;
+  const conflictSamples = [];
   await target.query("BEGIN");
   try {
     const pageSize = 300;
@@ -118,7 +120,16 @@ async function migrateTable(source, target, table) {
       for (const row of page.rows) {
         const values = sharedColumns.map((column) => row[column]);
         const result = await target.query(insertSql, values);
-        inserted += result.rowCount || 0;
+        if (result.rowCount) {
+          inserted += result.rowCount;
+        } else {
+          const where = sourcePk.map((key, index) => quote(key) + "=$" + (index + 1)).join(" AND ");
+          const existing = await target.query("SELECT " + columnSql + " FROM " + qualified("public", table) + " WHERE " + where, sourcePk.map((key) => row[key]));
+          if (existing.rows.length && sharedColumns.some((column) => JSON.stringify(existing.rows[0][column]) !== JSON.stringify(row[column]))) {
+            conflicts += 1;
+            if (conflictSamples.length < 20) conflictSamples.push(Object.fromEntries(sourcePk.map((key) => [key, row[key]])));
+          }
+        }
       }
     }
     if (sourcePk.length === 1) {
@@ -141,7 +152,7 @@ async function migrateTable(source, target, table) {
     throw error;
   }
   const targetCountAfter = Number((await target.query(`SELECT COUNT(*)::bigint AS count FROM ${qualified("public", table)}`)).rows[0].count);
-  return { table, status: "MIGRATED", sourceCount, targetCountBefore, inserted, targetCountAfter };
+  return { table, status: conflicts ? "MIGRATED_WITH_KEY_CONFLICTS" : "MIGRATED", sourceCount, targetCountBefore, inserted, conflicts, conflictSamples, targetCountAfter };
 }
 
 const target = new Client({ connectionString: targetUrl });
