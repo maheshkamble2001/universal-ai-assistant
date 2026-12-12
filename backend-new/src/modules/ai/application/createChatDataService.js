@@ -27,6 +27,7 @@ export function createChatDataService({ models } = {}) {
   }
 
   async function getAuthorizedProfile(profileId, userId) {
+    assertProfileModels();
     const profile = await prisma.AIProfile.findByPk(profileId);
     if (!profile || Number(plain(profile).is_enabled) !== 1) return null;
     const value = plain(profile);
