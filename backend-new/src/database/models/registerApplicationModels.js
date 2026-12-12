@@ -8,7 +8,10 @@ function assertSequelizeInstance(connection, key) {
 }
 
 function defineModel(connection, modelName, tableName, attributes) {
-  return connection.define(modelName, attributes, {
+  // Other modules may register a shared model first (for example, Provider
+  // Management registers AIProvider/AIModel before Chat Data starts). Reuse
+  // that exact Sequelize model so its associations are not registered twice.
+  return connection.models[modelName] || connection.define(modelName, attributes, {
     tableName,
     timestamps: false,
     freezeTableName: true,
@@ -311,12 +314,24 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     as: "version",
   });
 
-  AIProvider.hasMany(AIModel, { foreignKey: "provider_id", as: "models" });
-  AIModel.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
-  AIModel.hasMany(AIModelTestLog, { foreignKey: "model_id", as: "testLogs" });
-  AIModelTestLog.belongsTo(AIModel, { foreignKey: "model_id", as: "model" });
-  AIProvider.hasMany(AIProfile, { foreignKey: "provider_id", as: "profiles" });
-  AIProfile.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
+  if (!AIProvider.associations.models) {
+    AIProvider.hasMany(AIModel, { foreignKey: "provider_id", as: "models" });
+  }
+  if (!AIModel.associations.provider) {
+    AIModel.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
+  }
+  if (!AIModel.associations.testLogs) {
+    AIModel.hasMany(AIModelTestLog, { foreignKey: "model_id", as: "testLogs" });
+  }
+  if (!AIModelTestLog.associations.model) {
+    AIModelTestLog.belongsTo(AIModel, { foreignKey: "model_id", as: "model" });
+  }
+  if (!AIProvider.associations.profiles) {
+    AIProvider.hasMany(AIProfile, { foreignKey: "provider_id", as: "profiles" });
+  }
+  if (!AIProfile.associations.provider) {
+    AIProfile.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
+  }
 
   // Supabase PostgreSQL: audit history is stored independently from
   // Neon identity and is linked by scalar actor_user_id only.
