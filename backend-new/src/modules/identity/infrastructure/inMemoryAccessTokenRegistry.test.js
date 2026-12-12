@@ -32,3 +32,15 @@ test("rejects malformed or already expired credentials", () => {
   assert.throws(() => registry.set({ userId: 0, sessionId: "s", accessToken: "t", expiresAt: 2000 }));
   assert.throws(() => registry.set({ userId: 1, sessionId: "s", accessToken: "t", expiresAt: 1000 }));
 });
+
+
+test("lists distinct authenticated users without exposing bearer tokens", () => {
+  let timestamp = 1000;
+  const registry = createInMemoryAccessTokenRegistry({ now: () => timestamp });
+  registry.set({ userId: 7, sessionId: "s1", accessToken: "secret-1", expiresAt: 3000 });
+  registry.set({ userId: 7, sessionId: "s2", accessToken: "secret-2", expiresAt: 4000 });
+  registry.set({ userId: 8, sessionId: "s3", accessToken: "secret-3", expiresAt: 5000 });
+  assert.deepEqual(registry.getAuthenticatedUserIds().sort(), [7, 8]);
+  timestamp = 4500;
+  assert.deepEqual(registry.getAuthenticatedUserIds(), [8]);
+});
