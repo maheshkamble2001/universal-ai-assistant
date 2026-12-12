@@ -54,7 +54,7 @@ export function createActivityManagementService({ AuditLog, User, Role, logger =
     const startedAt = Date.now();
     const path = String(req.originalUrl || req.url || "").split("?")[0];
     // This audit stream is dedicated to Chat AI only; unrelated application APIs are excluded.
-    if (!/^\\/(?:api\\/)?ai(?:\\/(?:chat|conversations|profiles|utilities|status|progress)(?:\\/|$)|$)/i.test(path)) return next();
+    if (!/^\/(?:api\/)?ai(?:\/(?:chat|conversations|profiles|utilities|status|progress)(?:\/|$)|$)/i.test(path)) return next();
     let recorded = false;
     res.once("finish", () => {
       if (recorded) return;
