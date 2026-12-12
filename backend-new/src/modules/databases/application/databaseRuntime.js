@@ -23,26 +23,67 @@ function replayRecordKey(model, recordKey) {
   return where;
 }
 
+function recordsEqual(left, right) {
+  if (!left || !right) return false;
+  return Object.entries(right).every(([key, value]) => {
+    const actual = left.get ? left.get(key) : left[key];
+    const normalize = (item) => item instanceof Date ? item.toISOString() : item;
+    return JSON.stringify(normalize(actual)) === JSON.stringify(normalize(value));
+  });
+}
+
 async function replayWithRegisteredModel(manager, entry) {
   const sequelize = manager.getSequelize(entry.primary_database);
   const model = Object.values(sequelize.models).find((candidate) =>
     candidate && typeof candidate.getTableName === "function" && modelTableName(candidate) === entry.table_name
   );
   if (!model) throw Object.assign(new Error("No registered Sequelize model matches the journal table."), { code: "SQLITE_REPLAY_MODEL_NOT_FOUND" });
+
+  const payload = entry.payload;
+  const wrapped = payload && typeof payload === "object" && payload.__sqliteReplay === true;
+  const record = wrapped ? payload.record : payload;
+  const expectedRecord = wrapped ? payload.expectedRecord : null;
+
   if (entry.operation === "DELETE") {
     const where = replayRecordKey(model, entry.record_key);
-    await model.destroy({ where, individualHooks: true });
+    const existing = await model.findOne({ where, paranoid: false });
+    if (!existing) return { operation: "DELETE", tableName: entry.table_name, alreadyAbsent: true };
+    if (!expectedRecord || !recordsEqual(existing, expectedRecord)) {
+      throw Object.assign(new Error("Remote row changed since the local delete was recorded; automatic deletion was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
+    }
+    await model.destroy({ where, individualHooks: true, force: true });
     return { operation: "DELETE", tableName: entry.table_name };
   }
-  if (!entry.payload || typeof entry.payload !== "object" || Array.isArray(entry.payload)) {
+
+  if (!record || typeof record !== "object" || Array.isArray(record)) {
     throw Object.assign(new Error("Journal payload must be a record object."), { code: "SQLITE_REPLAY_PAYLOAD_INVALID" });
   }
   const primary = Object.entries(model.getAttributes()).filter(([, attribute]) => attribute.primaryKey);
-  if (!primary.length || primary.some(([name]) => entry.payload[name] === undefined || entry.payload[name] === null)) {
+  if (!primary.length || primary.some(([name]) => record[name] === undefined || record[name] === null)) {
     throw Object.assign(new Error("Journal payload is missing model primary keys."), { code: "SQLITE_REPLAY_RECORD_KEY_INVALID" });
   }
-  await model.upsert(entry.payload, { hooks: true });
-  return { operation: entry.operation, tableName: entry.table_name };
+  const where = Object.fromEntries(primary.map(([name]) => [name, record[name]]));
+  const existing = await model.findOne({ where, paranoid: false });
+  if (entry.operation === "INSERT") {
+    if (existing) {
+      if (recordsEqual(existing, record)) return { operation: "INSERT", tableName: entry.table_name, alreadyApplied: true };
+      throw Object.assign(new Error("A different remote row already uses this primary key; automatic overwrite was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
+    }
+    await model.create(record, { hooks: true });
+    return { operation: "INSERT", tableName: entry.table_name };
+  }
+
+  if (entry.operation === "UPDATE") {
+    if (!existing) throw Object.assign(new Error("The remote row no longer exists; automatic update was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
+    if (recordsEqual(existing, record)) return { operation: "UPDATE", tableName: entry.table_name, alreadyApplied: true };
+    if (!expectedRecord || !recordsEqual(existing, expectedRecord)) {
+      throw Object.assign(new Error("Remote row changed since the local update was recorded; automatic overwrite was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
+    }
+    await model.update(record, { where, individualHooks: true });
+    return { operation: "UPDATE", tableName: entry.table_name };
+  }
+
+  throw Object.assign(new Error("Unsupported journal operation."), { code: "SQLITE_REPLAY_OPERATION_INVALID" });
 }
 
 export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null,encryptionKey=null,closeOwnedSqliteConnection=false}={}) {
@@ -74,7 +115,9 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         tableName: options.tableName,
         operation: options.writeOperation,
         recordKey: options.recordKey,
-        payload: options.payload,
+        payload: (options.expectedRecord || options.mirror?.expectedRecord)
+          ? { __sqliteReplay: true, record: options.payload, expectedRecord: options.expectedRecord || options.mirror.expectedRecord }
+          : options.payload,
       });
       try {
         const result = await failoverExecutor.execute(options);
