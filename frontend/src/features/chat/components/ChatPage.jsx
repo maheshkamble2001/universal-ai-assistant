@@ -49,6 +49,7 @@ export default function ChatPage() {
   const presentationInputRef = useRef(null);
   const developerProjectInputRef = useRef(null);
   const developerFilesInputRef = useRef(null);
+  const developerFolderInputRef = useRef(null);
   const audioInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const audioRecorderRef = useRef(null);
@@ -546,7 +547,7 @@ export default function ChatPage() {
     if (files.some((file) => !allowedTypes.has(file.type))) { setError("Choose JSON or XML files with a supported file type."); return; }
     const currentBytes = selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0), incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0) + (selectedMhtml?.sizeBytes || 0) + (selectedEmail?.sizeBytes || 0) + (selectedOutlookMsg?.sizeBytes || 0) + (selectedPst?.sizeBytes || 0) + (selectedMbox?.sizeBytes || 0);
-    if (files.some((file) => file.size > 5 * 1024 * 1024) || currentBytes + incomingBytes > 10 * 1024 * 1024) { setError("Each JSON/XML file must be 5 MB or smaller and all structured data files together must be 10 MB or smaller."); return; }
+    if (files.some((file) => file.size > 5 * 1024 * 1024) || currentBytes + incomingBytes > 20 * 1024 * 1024) { setError("Each JSON/XML file must be 5 MB or smaller and all structured data files together must be 10 MB or smaller."); return; }
     if (otherBytes + currentBytes + incomingBytes > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -601,15 +602,15 @@ export default function ChatPage() {
   function addDeveloperFiles(fileList) {
     const files = Array.from(fileList || []).filter((file) => file && /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|html|css|scss|vue|svelte|json|xml|yaml|yml|toml|ini|sql|prisma|graphql|sh|bash|ps1|bat|md|mdx|txt|gitignore|dockerignore|editorconfig|npmrc|nvmrc|properties|gradle|kt|swift|dart|ipynb)$/i.test(file.name || "") || /^(Dockerfile|Makefile|Procfile|Gemfile|Rakefile|LICENSE)$/i.test(file.name || ""));
     if (!files.length) return;
-    if (selectedDeveloperFiles.length + files.length > 10) { setError("Attach a maximum of 10 developer source files."); return; }
+    if (selectedDeveloperFiles.length + files.length > 50) { setError("Attach a maximum of 50 developer source files or folder files."); return; }
     const currentBytes = selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
-    if (files.some((file) => file.size > 2 * 1024 * 1024) || currentBytes + incomingBytes > 10 * 1024 * 1024) { setError("Each developer file must be 2 MB or smaller and all developer files together must be 10 MB or smaller."); return; }
+    if (files.some((file) => file.size > 2 * 1024 * 1024) || currentBytes + incomingBytes > 10 * 1024 * 1024) { setError("Each developer file must be 2 MB or smaller and all developer files together must be 20 MB or smaller."); return; }
     const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedMhtml?.sizeBytes || 0) + (selectedEmail?.sizeBytes || 0) + (selectedOutlookMsg?.sizeBytes || 0) + (selectedPst?.sizeBytes || 0) + (selectedMbox?.sizeBytes || 0);
     if (otherBytes + currentBytes + incomingBytes > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result.replace(/^data:[^;]+;base64,/, "data:application/octet-stream;base64,"), fileName: file.name, sizeBytes: file.size }) : reject(new Error("Unable to read source file."));
+      reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result.replace(/^data:[^;]+;base64,/, "data:application/octet-stream;base64,"), fileName: file.name, relativePath: file.webkitRelativePath || file.name, sizeBytes: file.size }) : reject(new Error("Unable to read source file."));
       reader.onerror = () => reject(new Error("Unable to read source file."));
       reader.readAsDataURL(file);
     }))).then((loaded) => { setSelectedDeveloperFiles((previous) => [...previous, ...loaded]); setError(""); })
@@ -1402,7 +1403,7 @@ export default function ChatPage() {
           {selectedDeveloperFiles.length > 0 && (
             <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-indigo-700/60 bg-indigo-950/20 p-3">
               {selectedDeveloperFiles.map((file, index) => <span key={`${file.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300">{file.fileName}<button type="button" onClick={() => setSelectedDeveloperFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} aria-label={`Remove ${file.fileName}`}>×</button></span>)}
-              <span className="text-xs text-gray-500">{selectedDeveloperFiles.length}/10 files</span>
+              <span className="text-xs text-gray-500">{selectedDeveloperFiles.length}/50 files</span>
             </div>
           )}
           {selectedDeveloperProject && (
@@ -1522,6 +1523,7 @@ export default function ChatPage() {
             <input ref={presentationInputRef} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={handlePresentationSelection} className="hidden" aria-label="Choose PowerPoint presentation" />
             <input ref={structuredDataInputRef} type="file" accept=".json,.xml,application/json,text/xml,application/xml" multiple onChange={handleStructuredDataSelection} className="hidden" aria-label="Choose JSON or XML structured data files" />
             <input ref={developerProjectInputRef} type="file" accept=".zip,.tar,.tar.gz,.tgz,application/zip,application/x-tar,application/gzip" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project archive" />
+            <input ref={developerFolderInputRef} type="file" webkitdirectory="" directory="" multiple onChange={handleDeveloperFilesSelection} className="hidden" aria-label="Choose developer project folder" />
             <input ref={developerFilesInputRef} type="file" multiple accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.php,.rb,.html,.css,.scss,.vue,.svelte,.json,.xml,.yaml,.yml,.toml,.ini,.sql,.prisma,.graphql,.sh,.ps1,.bat,.md,.mdx,.txt,.gitignore,.dockerignore,.properties,.gradle,.kt,.swift,.dart,.ipynb,Dockerfile,Makefile" onChange={handleDeveloperFilesSelection} className="hidden" aria-label="Choose developer source files" />
             <input ref={audioInputRef} type="file" accept="audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/aac,audio/flac" onChange={handleAudioSelection} className="hidden" aria-label="Choose audio file" />
             <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska" onChange={handleVideoSelection} className="hidden" aria-label="Choose video file" />
@@ -1542,6 +1544,7 @@ export default function ChatPage() {
             <button type="button" onClick={() => videoInputRef.current?.click()} disabled={loading} title="Attach video for analysis" aria-label="Attach video file" className="rounded-xl border border-violet-700 px-3 py-3 text-sm text-violet-300 hover:bg-violet-950/40 disabled:opacity-40">🎬</button>
             <button type="button" onClick={toggleAudioRecording} disabled={loading} aria-pressed={audioRecording} title={audioRecording ? "Stop audio recording" : "Record audio"} aria-label={audioRecording ? "Stop audio recording" : "Record audio"} className={`rounded-xl border px-3 py-3 text-sm ${audioRecording ? "border-red-500 bg-red-500/15 text-red-300" : "border-cyan-700 text-cyan-300 hover:bg-cyan-950/40"} disabled:opacity-40`}>{audioRecording ? "■" : "🎙"}</button>
             <button type="button" onClick={() => developerFilesInputRef.current?.click()} disabled={loading || audioRecording} title="Attach code and configuration files" aria-label="Attach developer source files" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">{"</>"}</button>
+            <button type="button" onClick={() => developerFolderInputRef.current?.click()} disabled={loading || audioRecording} title="Upload a developer project folder" aria-label="Upload developer project folder" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">📁</button>
             <button type="button" onClick={() => developerProjectInputRef.current?.click()} disabled={loading} title="Analyze a ZIP, TAR or TAR.GZ developer project archive" aria-label="Attach developer project archive" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">🗂️</button>
             <button type="button" onClick={openCamera} disabled={loading} title="Open live camera" aria-label="Open live camera" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📷</button>
             <textarea
