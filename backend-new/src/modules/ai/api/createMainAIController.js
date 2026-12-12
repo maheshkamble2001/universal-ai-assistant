@@ -272,6 +272,50 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           await activityService?.record?.({ actorUserId, actorType: ["ai.chat.developer_project.received", "ai.chat.developer_project.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details });
         } catch { /* developer-project logs must not block Chat AI */ }
       };
+      const recordDeveloperFileEvent = async (action, outcome, details = {}) => {
+        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.developer_file.received", "ai.chat.developer_file.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        catch { /* developer-file logs must not block Chat AI */ }
+      };
+      const rawDeveloperFiles = Array.isArray(req.body?.developerFiles) ? req.body.developerFiles : [];
+      const developerFiles = [];
+      const DEVELOPER_FILE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cs", ".go", ".rs", ".php", ".rb", ".html", ".css", ".scss", ".vue", ".svelte", ".json", ".xml", ".yaml", ".yml", ".toml", ".ini", ".sql", ".prisma", ".graphql", ".sh", ".bash", ".ps1", ".bat", ".md", ".mdx", ".txt", ".gitignore", ".dockerignore", ".editorconfig", ".npmrc", ".nvmrc", ".properties", ".gradle", ".kt", ".swift", ".dart", ".ipynb"]);
+      if (req.body?.developerFiles !== undefined && (!Array.isArray(rawDeveloperFiles) || rawDeveloperFiles.length < 1 || rawDeveloperFiles.length > 10)) {
+        await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { code: "CHAT_DEVELOPER_FILE_COUNT_INVALID" });
+        return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_FILE_COUNT_INVALID", message: "Attach between 1 and 10 developer files." });
+      }
+      let totalDeveloperFileBytes = 0;
+      for (const [index, item] of rawDeveloperFiles.entries()) {
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:application\/octet-stream;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(item?.fileName || `source-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        const lowerName = fileName.toLowerCase();
+        const extension = lowerName.startsWith(".") && !lowerName.slice(1).includes(".") ? lowerName : lowerName.includes(".") ? lowerName.slice(lowerName.lastIndexOf(".")) : "";
+        const isSecret = /^\.env(?!\.example$|\.sample$|\.template$)/i.test(fileName) || /(^|[-_.])(secret|credential|password|private[-_.]?key)([-_.]|$)/i.test(fileName) || /\.(pem|key|p12|pfx|keystore|jks)$/i.test(fileName);
+        if (!match || (!DEVELOPER_FILE_EXTENSIONS.has(extension) && !["dockerfile", "makefile", "procfile", "gemfile", "rakefile", "license"].includes(lowerName)) || isSecret) {
+          await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { fileName, code: "CHAT_DEVELOPER_FILE_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_FILE_TYPE_INVALID", message: "This developer file type is not supported or may contain secrets." });
+        }
+        const encoded = match[1], bytes = Buffer.from(encoded, "base64");
+        totalDeveloperFileBytes += bytes.length;
+        if (!bytes.length || bytes.toString("base64") !== encoded || bytes.length > 2 * 1024 * 1024 || totalDeveloperFileBytes > 10 * 1024 * 1024) {
+          await recordDeveloperFileEvent("ai.chat.developer_file.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_DEVELOPER_FILE_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_FILE_TOO_LARGE", message: "Each developer file must be 2 MB or smaller and all developer files together must be 10 MB or smaller." });
+        }
+        await recordDeveloperFileEvent("ai.chat.developer_file.received", "SUCCESS", { inputType: "developer_file", fileName, sizeBytes: bytes.length });
+        await recordDeveloperFileEvent("ai.chat.developer_file.validated", "SUCCESS", { inputType: "developer_file", fileName, sizeBytes: bytes.length });
+        await recordDeveloperFileEvent("ai.chat.developer_file.extraction_started", "STARTED", { fileName });
+        try {
+          const sourceText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          if (sourceText.includes("\u0000")) throw Object.assign(new Error("Binary files are not supported as developer source."), { code: "CHAT_DEVELOPER_FILE_BINARY" });
+          const text = sourceText.slice(0, 80_000);
+          if (totalExtractedChars + text.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted source text exceeds the 100,000 character limit."), { code: "CHAT_DEVELOPER_FILE_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += text.length;
+          developerFiles.push({ fileName, mimeType: "application/octet-stream", text, sizeBytes: bytes.length, inputType: "developer_file" });
+          await recordDeveloperFileEvent("ai.chat.developer_file.extracted", "SUCCESS", { fileName, extractedCharacters: text.length });
+        } catch (error) {
+          await recordDeveloperFileEvent("ai.chat.developer_file.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_DEVELOPER_FILE_EXTRACTION_FAILED" });
+          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DEVELOPER_FILE_EXTRACTION_FAILED", message: error?.message || "Unable to read this developer file as UTF-8 text." });
+        }
+      }
       const rawDeveloperProjects = Array.isArray(req.body?.developerProjects) ? req.body.developerProjects : [];
       const developerProjects = [];
       if (req.body?.developerProjects !== undefined && (!Array.isArray(rawDeveloperProjects) || rawDeveloperProjects.length !== 1)) {
@@ -327,7 +371,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
         if (imageBytes.length > MAX_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Each image must be 5 MB or smaller." }); }
         totalImageBytes += imageBytes.length;
-        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalDeveloperProjectBytes > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
+        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
         const signatureMatches = match[1] === "image/jpeg" ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
           : match[1] === "image/png" ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
           : match[1] === "image/gif" ? ["GIF87a","GIF89a"].includes(imageBytes.subarray(0,6).toString("ascii"))
@@ -335,7 +379,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
         images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
-      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0 && developerProjects.length === 0) || message.length > 4000) {
+      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0 && developerProjects.length === 0 && developerFiles.length === 0) || message.length > 4000) {
         return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, spreadsheet or developer project ZIP. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
@@ -371,7 +415,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const requestStartedAt = Date.now();
       try {
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
-          prompt: message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : developerProjects.length ? "[Developer project attached]" : ""),
+          prompt: message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : developerProjects.length ? "[Developer project attached]" : developerFiles.length ? "[Developer source files attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
         });
@@ -412,14 +456,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         for (const document of documents) await audit("ai.chat.document.analysis_started", "STARTED", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length });
         for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_started", "STARTED", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, extractedCharacters: spreadsheet.text.length });
         for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_started", "STARTED", { inputType: "developer_project_zip", fileName: project.fileName, includedFiles: project.includedFiles, skippedEntries: project.skippedEntries, extractedCharacters: project.text.length });
+        for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_started", "STARTED", { inputType: "developer_file", fileName: file.fileName, extractedCharacters: file.text.length });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
         }
-        const data = (images.length || documents.length || spreadsheets.length || developerProjects.length)
+        const data = (images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length)
           ? await mainAIService.generate({
             message,
             images,
-            documents: [...documents, ...spreadsheets, ...developerProjects],
+            documents: [...documents, ...spreadsheets, ...developerProjects, ...developerFiles],
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
@@ -460,6 +505,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         for (const document of documents) await audit("ai.chat.document.analysis_completed", "SUCCESS", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_completed", "SUCCESS", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_completed", "SUCCESS", { inputType: "developer_project_zip", fileName: project.fileName, includedFiles: project.includedFiles, skippedEntries: project.skippedEntries, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+        for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_completed", "SUCCESS", { inputType: "developer_file", fileName: file.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         }
@@ -481,7 +527,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}`,
+            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}`,
             assistant: data,
           });
         }
@@ -491,6 +537,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (documents.length && !aiResponseGenerated) for (const document of documents) await audit("ai.chat.document.analysis_failed", "FAILURE", { inputType: "document", fileName: document.fileName, code: error?.code || "AI_DOCUMENT_ANALYSIS_FAILED" });
         if (spreadsheets.length && !aiResponseGenerated) for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_failed", "FAILURE", { inputType: "spreadsheet", fileName: spreadsheet.fileName, code: error?.code || "AI_SPREADSHEET_ANALYSIS_FAILED" });
         if (developerProjects.length && !aiResponseGenerated) for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_failed", "FAILURE", { inputType: "developer_project_zip", fileName: project.fileName, code: error?.code || "AI_DEVELOPER_PROJECT_ANALYSIS_FAILED" });
+        if (developerFiles.length && !aiResponseGenerated) for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_failed", "FAILURE", { inputType: "developer_file", fileName: file.fileName, code: error?.code || "AI_DEVELOPER_FILE_ANALYSIS_FAILED" });
         if (images.length && !aiResponseGenerated) {
           for (const [index, imageItem] of images.entries()) {
             await audit("ai.chat.image.analysis_failed", "FAILURE", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, code: error?.code || "AI_IMAGE_ANALYSIS_FAILED" });
