@@ -14,7 +14,7 @@ export function registerSqliteSyncModels(supabase) {
     { tableName, timestamps: false, freezeTableName: true },
   );
 
-  const SyncDevice = define("SqliteSyncDevice", "sqlite_sync_devices", {
+  const SyncDevice = define("SqliteSyncDevice", "app_sqlite_sync_devices", {
     device_id: { type: DataTypes.TEXT, primaryKey: true, allowNull: false },
     user_id: { type: DataTypes.INTEGER, allowNull: false },
     device_name: { type: DataTypes.TEXT, allowNull: true },
