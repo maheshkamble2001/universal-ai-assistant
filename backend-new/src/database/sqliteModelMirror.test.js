@@ -28,7 +28,7 @@ test("mirrors new rows and updates rows previously mirrored from the primary dat
     assert.deepEqual(sqlite.prepare("SELECT id, name FROM users").get(), { id: 1, name: "Original" });
     await User.runHooks("afterUpdate", { id: 1, name: "Changed remotely" }, {});
     assert.deepEqual(sqlite.prepare("SELECT id, name FROM users").get(), { id: 1, name: "Changed remotely" });
-    const events = sqlite.prepare("SELECT sync_status, row_json FROM sqlite_backup_sync_queue ORDER BY rowid").all();
+    const events = sqlite.prepare("SELECT sync_status, row_json FROM app_backup_sync_queue ORDER BY rowid").all();
     assert.equal(events.length, 2);
     assert.ok(events.every((event) => event.sync_status === "PENDING"));
     assert.equal(JSON.parse(events[1].row_json).name, "Changed remotely");
@@ -44,7 +44,7 @@ test("preserves pre-existing local rows and queues remote changes as conflicts",
     sqlite.prepare("INSERT INTO users (id, name) VALUES (?, ?)").run(1, "Local original");
     await User.runHooks("afterCreate", { id: 1, name: "Remote value" }, {});
     assert.deepEqual(sqlite.prepare("SELECT id, name FROM users").get(), { id: 1, name: "Local original" });
-    const event = sqlite.prepare("SELECT sync_status, row_json FROM sqlite_backup_sync_queue").get();
+    const event = sqlite.prepare("SELECT sync_status, row_json FROM app_backup_sync_queue").get();
     assert.equal(event.sync_status, "CONFLICT");
     assert.equal(JSON.parse(event.row_json).name, "Remote value");
   } finally {
