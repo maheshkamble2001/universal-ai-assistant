@@ -13,7 +13,7 @@ function encode(value) {
   if (value instanceof Date) return value.toISOString();
   if (Buffer.isBuffer(value)) return value;
   if (typeof value === "boolean") return value ? 1 : 0;
-  if (typeof value === "object") return JSON.stringify(value);
+  if (typeof value === "object") return JSON.stringify(value, (_key, item) => typeof item === "bigint" ? item.toString() : item);
   return value;
 }
 
