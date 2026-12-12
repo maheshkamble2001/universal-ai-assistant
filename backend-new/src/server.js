@@ -35,6 +35,8 @@ async function start() {
   let workerManager = null;
   let sqliteBackupSyncRuntime = null;
   let sqliteMirrorSnapshotRetryTimer = null;
+  let sqliteJournalReplayTimer = null;
+  let sqliteMirrorStatus = null;
 
   const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
   const sqliteDatabasePath = process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH
@@ -147,18 +149,18 @@ async function start() {
         return available;
       };
       const sequelizeConnections = getAvailableSequelizeConnections();
-      const mirrorStatus = installSqliteModelMirror({
+      sqliteMirrorStatus = installSqliteModelMirror({
         sqliteConnection, sequelizeConnections, getSequelizeConnections: getAvailableSequelizeConnections,
         encryptionKey: config.encryptionKey, logger,
       });
       logger.info("database.sqlite.model_mirror.ready", {
-        hookedDatabases: mirrorStatus.hookedDatabases, hookedModels: mirrorStatus.hookedModels,
+        hookedDatabases: sqliteMirrorStatus.hookedDatabases, hookedModels: sqliteMirrorStatus.hookedModels,
         payloadEncryption: "AES-256-GCM",
       });
       let snapshotAttempts = 0;
       const runMirrorSnapshot = async () => {
         snapshotAttempts += 1;
-        const snapshot = await mirrorStatus.bootstrapExistingRows({ batchSize: 200 });
+        const snapshot = await sqliteMirrorStatus.bootstrapExistingRows({ batchSize: 200 });
         logger.info("database.sqlite.model_mirror.snapshot.completed", {
           scanned: snapshot.scanned, mirrored: snapshot.mirrored,
           skipped: snapshot.skipped, failedModels: snapshot.failedModels,
@@ -185,6 +187,29 @@ async function start() {
     }
   } else if (sqliteConnection) {
     logger.warn("database.sqlite.model_mirror.disabled", { reason: "ENCRYPTION_KEY_REQUIRED_FOR_LOCAL_PAYLOAD_ENCRYPTION" });
+  }
+  if (sqliteConnection && config.encryptionKey) {
+    let replayRunning = false;
+    sqliteJournalReplayTimer = setInterval(async () => {
+      if (replayRunning) return;
+      replayRunning = true;
+      try {
+        // Refresh hooks for databases that may have reconnected and retry only
+        // tables whose initial snapshot previously failed.
+        await sqliteMirrorStatus?.bootstrapExistingRows({ batchSize: 200 });
+        const replay = await databaseRuntime.replayPendingWrites({ limit: 100, maxAttempts: 100 });
+        if (replay.applied || replay.conflicts || replay.dead) {
+          logger.info("database.sqlite.write_journal.replay", replay);
+        }
+      } catch (error) {
+        logger.warn("database.sqlite.write_journal.replay_failed", {
+          code: error?.code || "SQLITE_JOURNAL_REPLAY_FAILED", message: error?.message,
+        });
+      } finally {
+        replayRunning = false;
+      }
+    }, 30000);
+    sqliteJournalReplayTimer.unref?.();
   }
   if (config.sqliteSyncApiUrl) {
     if (sqliteConnection && identityRuntime?.syncAccessTokens && config.encryptionEnabled && config.encryptionKey) {
@@ -228,6 +253,7 @@ async function start() {
       if (error) { logger.error("server.shutdown.failed", { message: error.message }); process.exitCode = 1; }
       try {
         if (sqliteMirrorSnapshotRetryTimer) clearTimeout(sqliteMirrorSnapshotRetryTimer);
+        if (sqliteJournalReplayTimer) clearInterval(sqliteJournalReplayTimer);
         sqliteBackupSyncRuntime?.close();
         identityRuntime?.syncAccessTokens?.clear();
         await Promise.all([databaseRuntime.close(), queueManager?.close(), workerManager?.close(), redisConnection?.close()]);
