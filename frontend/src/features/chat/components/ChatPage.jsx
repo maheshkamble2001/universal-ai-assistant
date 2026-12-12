@@ -445,6 +445,7 @@ export default function ChatPage() {
 
       if (token && activeConversationId) await loadConversations();
     } catch (err) {
+      if (imageToSend) setSelectedImage(imageToSend);
       setError(err.message || "Unable to connect to the AI server. Please try again.");
     } finally {
       if (progressPollTimer) window.clearInterval(progressPollTimer);
