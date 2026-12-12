@@ -61,6 +61,8 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     );
     CREATE INDEX IF NOT EXISTS idx_sqlite_backup_sync_queue_pending
       ON sqlite_backup_sync_queue(sync_status, created_at);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_sqlite_backup_sync_queue_idempotent
+      ON sqlite_backup_sync_queue(source_database, table_name, operation, primary_key_json, ifnull(row_json, ''));
   `);
 
   const deviceId = sqliteConnection.prepare(
@@ -137,7 +139,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
         sqliteConnection.prepare(sql).run(...fields.map((field) => row[field]));
       }
       sqliteConnection.prepare(`
-        INSERT INTO sqlite_backup_sync_queue
+        INSERT OR IGNORE INTO sqlite_backup_sync_queue
           (event_id, device_id, source_database, table_name, operation, primary_key_json,
            row_json, sync_status, attempts, last_error, created_at, delivered_at)
         VALUES
