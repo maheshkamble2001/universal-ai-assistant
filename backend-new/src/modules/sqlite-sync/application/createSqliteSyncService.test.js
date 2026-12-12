@@ -30,7 +30,7 @@ function models() {
 
 test("registers a device to the authenticated user and rejects cross-user reuse", async () => {
   const m = models();
-  const service = createSqliteSyncService({ models: m, encryptionKey: "a-secure-test-encryption-key", now: () => new Date("2026-12-12T00:00:00.000Z") });
+  const service = createSqliteSyncService({ models: m, encryptionKey: Buffer.alloc(32, 7), now: () => new Date("2026-12-12T00:00:00.000Z") });
   await service.registerDevice({ userId: 7, deviceId: "device-a", deviceName: "Laptop" });
   await assert.rejects(
     () => service.registerDevice({ userId: 8, deviceId: "device-a" }),
@@ -43,7 +43,7 @@ test("stores unique event payloads encrypted and acknowledges idempotent retries
   const service = createSqliteSyncService({ models: m, encryptionKey: "a-secure-test-encryption-key" });
   await service.registerDevice({ userId: 7, deviceId: "device-a" });
   const event = {
-    eventId: "event-1", sourceDatabase: "neon", tableName: "users", operation: "UPDATE",
+    eventId: "event-1", sourceDatabase: "neon", tableName: "users", operation: "UPSERT",
     primaryKey: { id: 12 }, record: { email: "private@example.com" }, createdAt: "2026-12-12T00:00:00.000Z",
   };
   const first = await service.receiveBatch({ userId: 7, deviceId: "device-a", events: [event] });
