@@ -1446,7 +1446,6 @@ export default function ChatPage() {
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-rose-700/60 bg-rose-950/10 p-2">
               <span aria-hidden="true">✉️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedEmail.fileName} · {(selectedEmail.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
               <button type="button" onClick={() => setSelectedEmail(null)} disabled={loading} className="px-2 text-gray-400" aria-label="Remove EML email">×</button>
-    setSelectedOutlookMsg(null);
             </div>
           )}
           {selectedMhtml && (
