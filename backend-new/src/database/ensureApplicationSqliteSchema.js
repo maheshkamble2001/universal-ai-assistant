@@ -19,7 +19,10 @@ function sqliteType(attribute) {
 
 function defaultSql(attribute) {
   const value = attribute.defaultValue;
-  if (value === undefined || value === null || typeof value === "function") return null;
+  if (value === undefined || value === null) return null;
+  if (typeof value === "function") {
+    return value.name?.toUpperCase() === "NOW" ? "CURRENT_TIMESTAMP" : null;
+  }
   if (typeof value === "boolean") return value ? "1" : "0";
   if (typeof value === "number") return String(value);
   if (typeof value === "object") {
@@ -98,7 +101,8 @@ export function ensureApplicationSqliteSchema(db, modelGroups) {
           skippedColumns.push(`${table}.${column}`);
           continue;
         }
-        if (!attribute.allowNull && attribute.defaultValue === undefined && !attribute.primaryKey) {
+        const fallback = defaultSql(attribute);
+        if (!attribute.allowNull && fallback === null && !attribute.primaryKey) {
           throw Object.assign(
             new Error(`Cannot safely add required column ${table}.${column} without a default.`),
             { code: "SQLITE_SCHEMA_REQUIRED_COLUMN_UNSAFE", table, column },
@@ -106,7 +110,6 @@ export function ensureApplicationSqliteSchema(db, modelGroups) {
         }
         const definition = [quote(column), sqliteType(attribute)];
         if (!attribute.allowNull && !attribute.primaryKey) definition.push("NOT NULL");
-        const fallback = defaultSql(attribute);
         if (fallback !== null) definition.push("DEFAULT", fallback);
         db.exec(`ALTER TABLE ${quote(table)} ADD COLUMN ${definition.join(" ")}`);
         existing.add(column);
