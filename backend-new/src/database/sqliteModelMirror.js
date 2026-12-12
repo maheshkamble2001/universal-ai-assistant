@@ -150,9 +150,9 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       operation,
       primary_key_json: JSON.stringify(keyValues),
       row_json: operation === "DELETE" ? null : JSON.stringify(row, (_key, value) => typeof value === "bigint" ? value.toString() : value),
-      sync_status: "PENDING",
+      sync_status: ownerUserId ? "PENDING" : "CONFLICT",
       attempts: 0,
-      last_error: null,
+      last_error: ownerUserId ? null : "SYNC_OWNER_UNRESOLVED; event is retained locally and excluded from remote sync.",
       created_at: now,
       delivered_at: null,
     };
