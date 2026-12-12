@@ -102,3 +102,89 @@ test("records a pull error without failing the successful upload cycle", async (
     sqliteConnection.close();
   }
 });
+
+
+test("continues initial device bootstrap across every available page within the per-cycle limit", async () => {
+  const sqliteConnection = new Database(":memory:");
+  const pulls = [];
+  const applied = [];
+  let cursor = "0";
+  const pages = [
+    { events: [{ eventId: "bootstrap-1", cursor: "3" }], nextCursor: "3", hasMore: true },
+    { events: [{ eventId: "bootstrap-2", cursor: "6" }], nextCursor: "6", hasMore: true },
+    { events: [{ eventId: "bootstrap-3", cursor: "9" }], nextCursor: "9", hasMore: false },
+  ];
+  const runtime = createSqliteBackupSyncRuntime({
+    sqliteConnection,
+    apiBaseUrl: "https://sync.example.test",
+    tokenRegistry: { getAccessToken: () => "token", getAuthenticatedUserIds: () => [77] },
+    encryptionContext: "test",
+    modelsBySource: { neon: {} },
+    intervalMs: 60000,
+    maxPullPagesPerUser: 5,
+    logger: { warn() {} },
+    createTransport: () => ({
+      async pullEvents(args) { pulls.push(args); return pages.shift(); },
+      close() {},
+    }),
+    createWorker: () => ({ async runOnce() { return { status: "idle" }; } }),
+    createPullEngine: () => ({
+      getPersistedCursor: () => cursor,
+      applyPage(page) {
+        applied.push(page);
+        cursor = page.nextCursor;
+        return { applied: page.events.length, conflicts: 0, duplicates: 0 };
+      },
+    }),
+  });
+  try {
+    const result = await runtime.runOnce();
+    assert.deepEqual(pulls.map((item) => item.cursor), ["0", "3", "6"]);
+    assert.equal(applied.length, 3);
+    assert.equal(result.pull.applied, 3);
+    assert.equal(result.pull.errors, 0);
+  } finally {
+    runtime.close();
+    sqliteConnection.close();
+  }
+});
+
+test("stops a bootstrap cycle at its configured page limit and resumes from persisted cursor next cycle", async () => {
+  const sqliteConnection = new Database(":memory:");
+  const pulls = [];
+  let cursor = "0";
+  const runtime = createSqliteBackupSyncRuntime({
+    sqliteConnection,
+    apiBaseUrl: "https://sync.example.test",
+    tokenRegistry: { getAccessToken: () => "token", getAuthenticatedUserIds: () => [88] },
+    encryptionContext: "test",
+    modelsBySource: { neon: {} },
+    intervalMs: 60000,
+    maxPullPagesPerUser: 2,
+    logger: { warn() {} },
+    createTransport: () => ({
+      async pullEvents(args) {
+        pulls.push(args.cursor);
+        const next = String(Number(args.cursor) + 1);
+        return { events: [{ eventId: "event-" + next, cursor: next }], nextCursor: next, hasMore: true };
+      },
+      close() {},
+    }),
+    createWorker: () => ({ async runOnce() { return { status: "idle" }; } }),
+    createPullEngine: () => ({
+      getPersistedCursor: () => cursor,
+      applyPage(page) { cursor = page.nextCursor; return { applied: 1, conflicts: 0, duplicates: 0 }; },
+    }),
+  });
+  try {
+    await runtime.runOnce();
+    assert.deepEqual(pulls, ["0", "1"]);
+    assert.equal(cursor, "2");
+    pulls.length = 0;
+    await runtime.runOnce();
+    assert.deepEqual(pulls, ["2", "3"]);
+  } finally {
+    runtime.close();
+    sqliteConnection.close();
+  }
+});
