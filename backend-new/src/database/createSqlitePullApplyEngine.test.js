@@ -165,3 +165,25 @@ test("registers nested model groups for remote pull application", async () => {
     assert.equal(sqliteConnection.prepare("SELECT name FROM users WHERE id = 21").get().name, "Nested");
   } finally { await sequelize.close(); sqliteConnection.close(); }
 });
+
+
+test("applies a remote delete only when the local row still matches the supplied baseline", async () => {
+  const { sqliteConnection, sequelize, engine } = setup();
+  try {
+    sqliteConnection.prepare("INSERT INTO users (id, name, email) VALUES (7, 'Same row', NULL)").run();
+    const deleted = engine.applyPage({ userId: 7, deviceId: "device-delete", events: [{
+      cursor: "1", eventId: "delete-matching-row", sourceDatabase: "neon", tableName: "users", operation: "DELETE",
+      primaryKey: { id: 7 }, record: { id: 7, name: "Same row", email: null },
+    }], nextCursor: "1" });
+    assert.equal(deleted.applied, 1);
+    assert.equal(sqliteConnection.prepare("SELECT COUNT(*) AS count FROM users WHERE id = 7").get().count, 0);
+
+    sqliteConnection.prepare("INSERT INTO users (id, name, email) VALUES (7, 'Changed locally', NULL)").run();
+    const conflict = engine.applyPage({ userId: 7, deviceId: "device-delete", events: [{
+      cursor: "2", eventId: "delete-diverged-row", sourceDatabase: "neon", tableName: "users", operation: "DELETE",
+      primaryKey: { id: 7 }, record: { id: 7, name: "Original remote", email: null },
+    }], nextCursor: "2" });
+    assert.equal(conflict.conflicts, 1);
+    assert.equal(sqliteConnection.prepare("SELECT name FROM users WHERE id = 7").get().name, "Changed locally");
+  } finally { await sequelize.close(); sqliteConnection.close(); }
+});
