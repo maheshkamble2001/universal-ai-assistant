@@ -185,7 +185,6 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
           }
         }
 
-        const mirror = options.mirror;
         if (!mirror || typeof mirror !== "object") {
           backupJournal.markFailed(options.idempotencyKey, { errorCode: "SQLITE_MIRROR_PAYLOAD_MISSING" });
           return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "MISSING" };
