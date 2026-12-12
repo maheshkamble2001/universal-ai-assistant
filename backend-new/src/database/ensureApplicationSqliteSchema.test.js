@@ -50,6 +50,8 @@ test("creates all registered application tables additively and is repeatable", a
     assert.ok(tables.has("auth_sessions"));
     assert.ok(tables.has("workspaces"));
     assert.ok(tables.has("workspace_members"));
+    assert.ok(tables.has("conversations"));
+    assert.ok(tables.has("messages"));
     assert.ok(tables.has("ai_providers"));
     assert.ok(tables.has("ai_models"));
     assert.ok(tables.has("classification_type_values"));
