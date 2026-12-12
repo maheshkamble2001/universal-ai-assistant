@@ -49,6 +49,7 @@ import { installSqliteModelMirror } from "../database/sqliteModelMirror.js";
 import { registerSqliteSyncModels } from "../modules/sqlite-sync/infrastructure/registerSqliteSyncModels.js";
 import { registerSqliteBackupModels } from "../database/ensureApplicationSqliteSchema.js";
 import { createSqliteSyncRouter } from "../modules/sqlite-sync/api/createSqliteSyncRouter.js";
+import { createSqlitePullApplyEngine } from "../database/createSqlitePullApplyEngine.js";
 
 
 function collectRegisteredTableNames(value, result = new Set(), seen = new Set()) {
@@ -85,7 +86,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    const syncModels=registerSqliteSyncModels(supabase);
    const backupModels=registerSqliteBackupModels();
    const allowedTables=Object.fromEntries(["neon","prisma","supabase"].map((source)=>[source,[...collectRegisteredTableNames(backupModels[source]||{})]]));
-   api.use("/sqlite-sync",createSqliteSyncRouter({models:syncModels,authenticate:identityRuntime.authenticate,encryptionKey:config.encryptionKey,allowedTables,encryptionEnabled:config.encryptionEnabled,logger}));
+   const pullApplyEngine = sqliteConnection ? createSqlitePullApplyEngine({sqliteConnection,modelsBySource:backupModels}) : null;
+   api.use("/sqlite-sync",createSqliteSyncRouter({models:syncModels,authenticate:identityRuntime.authenticate,encryptionKey:config.encryptionKey,allowedTables,encryptionEnabled:config.encryptionEnabled,pullApplyEngine,logger}));
    logger?.info?.("sqlite_sync.runtime.ready",{transportEncryptionEnabled:config.encryptionEnabled});
   }catch(error){
    logger?.warn?.("sqlite_sync.runtime.disabled",{code:error?.code||"SQLITE_SYNC_RUNTIME_DISABLED",message:error?.message});
