@@ -92,7 +92,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
     },
 
     async chat(req, res) {
-      const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+      let message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
       const actorUserId = req.auth?.userId ?? null;
       const requestId = req.requestId || req.id || req.headers["x-request-id"] || null;
       const recordImageValidationFailure = async (code, mimeType = null) => {
@@ -354,6 +354,40 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DEVELOPER_PROJECT_EXTRACTION_FAILED", message: error?.message || "Unable to analyze this project ZIP." });
         }
       }
+      const rawAudio = req.body?.audio;
+      let audio = null;
+      let audioTranscription = null;
+      const recordAudioEvent = async (action, outcome, details = {}) => {
+        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.audio.received", "ai.chat.audio.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        catch { /* audio logs must not interrupt Chat AI */ }
+      };
+      if (rawAudio !== undefined) {
+        const match = typeof rawAudio?.dataUrl === "string" ? rawAudio.dataUrl.match(/^data:(audio\/(?:webm|mp4|mpeg|wav|ogg|aac|flac));base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(rawAudio?.fileName || "voice-recording").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        if (!match || typeof mainAIService.transcribeAudio !== "function") {
+          await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName, code: "CHAT_AUDIO_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_AUDIO_TYPE_INVALID", message: "Upload a supported audio file: WEBM, MP4, MP3, WAV, OGG, AAC or FLAC." });
+        }
+        const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
+        const validSignature = mimeType === "audio/webm" ? bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+          : mimeType === "audio/mp4" ? bytes.subarray(4, 8).toString("ascii") === "ftyp"
+          : mimeType === "audio/wav" ? bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "WAVE"
+          : mimeType === "audio/ogg" ? bytes.subarray(0, 4).toString("ascii") === "OggS"
+          : mimeType === "audio/flac" ? bytes.subarray(0, 4).toString("ascii") === "fLaC"
+          : mimeType === "audio/mpeg" ? bytes.subarray(0, 3).toString("ascii") === "ID3" || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)
+          : mimeType === "audio/aac" ? bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0 : false;
+        if (!bytes.length || bytes.toString("base64") !== encoded || !validSignature) {
+          await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_AUDIO_SIGNATURE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_AUDIO_SIGNATURE_INVALID", message: "The audio file is invalid or its file content does not match its format." });
+        }
+        if (bytes.length > 10 * 1024 * 1024) {
+          await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_AUDIO_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_AUDIO_TOO_LARGE", message: "An audio file must be 10 MB or smaller." });
+        }
+        audio = { fileName, mimeType, data: encoded, sizeBytes: bytes.length };
+        await recordAudioEvent("ai.chat.audio.received", "SUCCESS", { inputType: "audio", fileName, mimeType, sizeBytes: bytes.length });
+        await recordAudioEvent("ai.chat.audio.validated", "SUCCESS", { inputType: "audio", fileName, mimeType, sizeBytes: bytes.length });
+      }
       const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
       const hasImageInput = req.body?.images !== undefined || req.body?.image !== undefined;
       const images = [];
@@ -371,7 +405,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
         if (imageBytes.length > MAX_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Each image must be 5 MB or smaller." }); }
         totalImageBytes += imageBytes.length;
-        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
+        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
         const signatureMatches = match[1] === "image/jpeg" ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
           : match[1] === "image/png" ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
           : match[1] === "image/gif" ? ["GIF87a","GIF89a"].includes(imageBytes.subarray(0,6).toString("ascii"))
@@ -414,8 +448,20 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let aiResponseGenerated = false;
       const requestStartedAt = Date.now();
       try {
+        if (audio) {
+          await recordAudioEvent("ai.chat.audio.transcription_started", "STARTED", { fileName: audio.fileName, mimeType: audio.mimeType, sizeBytes: audio.sizeBytes });
+          try {
+            const transcription = await mainAIService.transcribeAudio({ data: audio.data, mimeType: audio.mimeType, responseLanguage });
+            audioTranscription = transcription.transcript;
+            message = [message, `[Audio transcription]\n${audioTranscription}`].filter(Boolean).join("\n\n");
+            await recordAudioEvent("ai.chat.audio.transcription_completed", "SUCCESS", { fileName: audio.fileName, transcriptCharacters: audioTranscription.length, provider: transcription.provider, model: transcription.model, durationMs: Date.now() - requestStartedAt });
+          } catch (error) {
+            await recordAudioEvent("ai.chat.audio.transcription_failed", "FAILURE", { fileName: audio.fileName, code: error?.code || "AI_AUDIO_TRANSCRIPTION_FAILED", durationMs: Date.now() - requestStartedAt });
+            throw error;
+          }
+        }
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
-          prompt: message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : developerProjects.length ? "[Developer project attached]" : developerFiles.length ? "[Developer source files attached]" : ""),
+          prompt: audio ? "[Audio attached; transcription omitted from activity log]" : message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : developerProjects.length ? "[Developer project attached]" : developerFiles.length ? "[Developer source files attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
         });
@@ -460,7 +506,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
         }
-        const data = (images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length)
+        const data = (images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio)
           ? await mainAIService.generate({
             message,
             images,
@@ -527,7 +573,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}`,
+            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}${audio ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length ? "\n" : ""}[Audio attached: ${audio.fileName}]` : ""}`,
             assistant: data,
           });
         }
