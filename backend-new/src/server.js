@@ -38,7 +38,8 @@ async function start() {
   const sqliteDatabasePath = process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH
     ? path.resolve(process.env.UNIVERSAL_AI_ASSISTANT_DB_PATH)
     : path.resolve(serverDirectory, "../../backend/data/universal-ai-assistant.sqlite");
-  let sqliteConnection = null;\n  let sqliteBackupModels = null;
+  let sqliteConnection = null;
+  let sqliteBackupModels = null;
   try {
     // Every installation gets its own local SQLite store. A missing file is
     // created locally; no remote or other-computer SQLite file is assumed.
@@ -47,7 +48,8 @@ async function start() {
     sqliteConnection.pragma("foreign_keys = ON");
     sqliteConnection.pragma("journal_mode = WAL");
     sqliteConnection.pragma("busy_timeout = 5000");
-    const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);\n    sqliteBackupModels = registerSqliteBackupModels();
+    const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);
+    sqliteBackupModels = registerSqliteBackupModels();
     logger.info("database.sqlite.schema.ready", {
       modelCount: sqliteSchema.modelCount,
       tableCount: sqliteSchema.tableCount,
