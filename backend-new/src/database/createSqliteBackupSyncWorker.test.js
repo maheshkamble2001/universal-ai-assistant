@@ -76,6 +76,25 @@ test("never mixes different user owners or device identities in one batch", asyn
   } finally { sqliteConnection.close(); }
 });
 
+
+test("keeps owner events pending until that owner has an active session token", async () => {
+  const { sqliteConnection, insert } = setup();
+  try {
+    insert.run("event-no-session", "device-1", 42);
+    let calls = 0;
+    const worker = createSqliteBackupSyncWorker({
+      sqliteConnection,
+      transport: { async sendBatch() { calls += 1; return { acceptedEventIds: ["event-no-session"], conflicts: [] }; } },
+      isUserAuthenticated: ({ userId }) => userId === 7,
+      now: () => new Date("2026-12-12T00:01:00.000Z"),
+    });
+    const result = await worker.runOnce();
+    assert.equal(calls, 0);
+    assert.equal(result.status, "idle");
+    assert.equal(sqliteConnection.prepare("SELECT sync_status FROM app_backup_sync_queue WHERE event_id = ?").get("event-no-session").sync_status, "PENDING");
+  } finally { sqliteConnection.close(); }
+});
+
 test("retries failed acknowledgements and moves exhausted events to dead letter", async () => {
   const { sqliteConnection, insert } = setup();
   try {
