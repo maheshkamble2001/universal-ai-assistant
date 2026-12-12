@@ -1035,9 +1035,11 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordPstEvent("ai.chat.pst.extraction_started", "STARTED", { fileName });
         try {
           const extracted = extractOutlookPst(bytes);
-          if (totalExtractedChars + extracted.text.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_PST_TEXT_TOO_LARGE", statusCode: 413 });
-          totalExtractedChars += extracted.text.length;
-          pst = { fileName, mimeType: "application/vnd.ms-outlook-pst", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "pst" };
+          const truncationNote = extracted.truncated ? "\n\n[Mailbox extraction was bounded: up to 50 readable emails, 200 folders and 500 scanned mailbox items. The full PST archive may contain additional content.]": "";
+          const extractedText = extracted.truncated ? extracted.text.slice(0, Math.max(0, 100_000 - truncationNote.length)) + truncationNote : extracted.text;
+          if (totalExtractedChars + extractedText.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_PST_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += extractedText.length;
+          pst = { fileName, mimeType: "application/vnd.ms-outlook-pst", text: extractedText, sizeBytes: bytes.length, metrics: extracted, inputType: "pst" };
           await recordPstEvent("ai.chat.pst.extracted", "SUCCESS", { fileName, messageCount: extracted.messageCount, scannedMessages: extracted.scannedMessages, skippedItems: extracted.skippedItems, extractedAttachmentCount: extracted.attachments.length, extractedAttachmentBytes: extracted.extractedAttachmentBytes, extractedCharacters: extracted.extractedTextCharacters, truncated: extracted.truncated });
         } catch (error) {
           await recordPstEvent("ai.chat.pst.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_PST_EXTRACTION_FAILED" });
