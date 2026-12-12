@@ -61,7 +61,7 @@ export function createActivityManagementService({ AuditLog, User, Role, logger =
       recorded = true;
       const userId = Number(req.auth?.userId || req.user?.id || 0);
       const method = String(req.method || "GET").toUpperCase();
-      const moduleName = path.split("/").filter(Boolean)[1] || "platform";
+      const moduleName = "AI";
       void record({
         actorUserId: userId || null,
         actorType: userId ? "USER" : "ANONYMOUS",
