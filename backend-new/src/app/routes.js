@@ -284,7 +284,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     message:"User Settings could not initialize. Check database connectivity and backend startup logs."
    }));
   }
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService}));
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
