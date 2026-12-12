@@ -86,6 +86,7 @@ export function createMainAIService({
   promptOptimizerService = null,
   credentialResolver = null,
   orchestrator = null,
+  activityService = null,
 } = {}) {
   if (promptOptimizerService && typeof promptOptimizerService.optimize !== "function") {
     throw new TypeError("promptOptimizerService must expose optimize().");
@@ -140,6 +141,21 @@ export function createMainAIService({
         if (typeof onProgress !== "function") return;
         try { await onProgress({ progress, stage }); } catch { /* progress telemetry must not interrupt AI generation */ }
       };
+      const recordChatEvent = async (action, outcome, details = {}) => {
+        if (!chatAIActivity || !activityService?.record) return;
+        try {
+          await activityService.record({
+            actorUserId,
+            actorType: "AI",
+            module: "AI",
+            action,
+            entityType: "chat_ai_prompt_optimization",
+            outcome,
+            requestId,
+            details,
+          });
+        } catch { /* audit must not interrupt AI generation */ }
+      };
       await reportProgress(8, "Validating request");
       if (typeof message !== "string" || !message.trim()) {
         throw createMainAIError("message is required.", "AI_MESSAGE_REQUIRED", 400);
@@ -157,12 +173,25 @@ export function createMainAIService({
       let promptOptimization = null;
       if (promptOptimizerService) {
         await reportProgress(18, "Optimizing prompt");
-        const optimized = await promptOptimizerService.optimize({
-          task: prompt,
-          language: responseLanguage,
-          maxOutputTokens,
-          useAI: prompt.length >= 1200,
-          compactOnly: prompt.length < 1200,
+        await recordChatEvent("ai.chat.prompt.optimization_started", "STARTED", { useAI: prompt.length >= 1200 });
+        let optimized;
+        try {
+          optimized = await promptOptimizerService.optimize({
+            task: prompt,
+            language: responseLanguage,
+            maxOutputTokens,
+            useAI: prompt.length >= 1200,
+            compactOnly: prompt.length < 1200,
+          });
+        } catch (error) {
+          await recordChatEvent("ai.chat.prompt.optimization_failed", "FAILURE", { code: error?.code || "PROMPT_OPTIMIZATION_FAILED" });
+          throw error;
+        }
+        await recordChatEvent("ai.chat.prompt.optimization_completed", "SUCCESS", {
+          mode: optimized.optimization?.mode ?? "local-fallback",
+          provider: optimized.optimization?.provider ?? null,
+          model: optimized.optimization?.model ?? null,
+          usage: optimized.optimization?.usage ?? null,
         });
         taskPrompt = optimized.prompt;
         promptOptimization = {
