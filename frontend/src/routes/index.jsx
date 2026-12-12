@@ -113,7 +113,8 @@ export default function AppRoutes() {
           <Route path="security/redis" element={<RedisManagerPage />} />
           <Route path="system-operations" element={<SystemOperationsPage />} />
           <Route path="ai-operations" element={<AIOperationsPage />} />
-          <Route path="ai-activity" element={<AIActivityManagementPage />} />
+          <Route path="activity-management" element={<AIActivityManagementPage />} />
+          <Route path="ai-activity" element={<Navigate to="/admin/activity-management" replace />} />
           <Route path="management-utilities" element={<ManagementUtilitiesPage />} />
           <Route path="ai-evaluation" element={<AIEvaluationPage />} />
           <Route path="knowledge" element={<KnowledgeManagementPage />} />
