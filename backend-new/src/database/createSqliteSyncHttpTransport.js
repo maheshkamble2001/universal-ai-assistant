@@ -174,12 +174,19 @@ export function createSqliteSyncHttpTransport({
     return body.data || {};
   }
 
-  async function sendBatch({ deviceId, events } = {}) {
+  async function sendBatch({ userId, deviceId, events } = {}) {
+    if (!Number.isSafeInteger(Number(userId)) || Number(userId) <= 0) {
+      throw Object.assign(new Error("An owner userId is required for SQLite synchronization."), {
+        code: "SQLITE_SYNC_OWNER_REQUIRED",
+      });
+    }
     if (typeof deviceId !== "string" || !deviceId.trim()) throw new TypeError("A deviceId is required for SQLite synchronization.");
     if (!Array.isArray(events) || events.length < 1 || events.length > 100) {
       throw new TypeError("A sync batch must contain between 1 and 100 events.");
     }
-    const token = await getAccessToken();
+    // Token providers may resolve a session for this exact queued owner. They
+    // must never silently substitute another account's token.
+    const token = await getAccessToken({ userId: Number(userId) });
     if (typeof token !== "string" || !token.trim()) {
       throw Object.assign(new Error("An authenticated access token is required for SQLite synchronization."), {
         code: "SQLITE_SYNC_AUTH_REQUIRED",
