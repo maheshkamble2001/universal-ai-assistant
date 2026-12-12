@@ -1714,9 +1714,6 @@ export default function ChatPage() {
           </form>
 
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
-          <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
-            AI can make mistakes. Verify important information.
-          </p>
         </footer>
       </main>
     </div>
