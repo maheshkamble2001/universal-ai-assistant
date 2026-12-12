@@ -337,7 +337,8 @@ test("resolves a result-dependent mirror record after the primary write", async 
     const result = await runtime.executeWriteWithBackup({
       primaryDatabase: "supabase", operation: "insert-message", writeOperation: "INSERT",
       tableName: "messages", recordKey: "dynamic-1", idempotencyKey: "dynamic-mirror-1",
-      payload: { content: "from returned row" },
+      payload: { id: "fallback-id", content: "fallback payload" },
+      resolveJournalPayload: (data) => ({ id: data.id, content: data.content }),
       async executePrimary() { return { id: "dynamic-1", content: "from returned row" }; },
       async executeSqliteFallback() { throw new Error("fallback should not run"); },
       mirror: (data, mode) => {
@@ -346,6 +347,7 @@ test("resolves a result-dependent mirror record after the primary write", async 
       },
     });
     assert.equal(result.journalStatus, "APPLIED");
+    assert.deepEqual(runtime.getBackupJournal().get("dynamic-mirror-1").payload, { id: "dynamic-1", content: "from returned row" });
     assert.deepEqual(mirrorInput, { data: { id: "dynamic-1", content: "from returned row" }, mode: "primary" });
     assert.deepEqual(sqlite.prepare("SELECT * FROM messages WHERE id = 'dynamic-1'").get(), {
       id: "dynamic-1", content: "from returned row",
