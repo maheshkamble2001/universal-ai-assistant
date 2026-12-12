@@ -134,3 +134,28 @@ test("decrypts encrypted local queue payloads only when constructing the outboun
     assert.equal(sqliteConnection.prepare("SELECT row_json FROM app_backup_sync_queue").get().row_json, encrypted);
   } finally { sqliteConnection.close(); }
 });
+
+
+test("uploads owner and conversation parent rows before dependent message rows", async () => {
+  const { sqliteConnection } = setup();
+  try {
+    const add = sqliteConnection.prepare(`
+      INSERT INTO app_backup_sync_queue
+        (event_id, device_id, owner_user_id, source_database, table_name, operation, primary_key_json, row_json, created_at)
+      VALUES (?, 'device-1', 9, 'neon', ?, 'UPSERT', ?, ?, ?)
+    `);
+    add.run("message", "messages", '{"id":3}', '{"id":3,"conversation_id":2}', "2026-12-12T00:00:00.000Z");
+    add.run("conversation", "conversations", '{"id":2}', '{"id":2,"user_id":9}', "2026-12-12T00:00:00.000Z");
+    add.run("user", "users", '{"id":9}', '{"id":9,"name":"Owner"}', "2026-12-12T00:00:00.000Z");
+    let sent;
+    const worker = createSqliteBackupSyncWorker({
+      sqliteConnection,
+      transport: { async sendBatch(payload) {
+        sent = payload;
+        return { acceptedEventIds: payload.events.map((event) => event.eventId), conflicts: [] };
+      } },
+    });
+    await worker.runOnce();
+    assert.deepEqual(sent.events.map((event) => event.eventId), ["user", "conversation", "message"]);
+  } finally { sqliteConnection.close(); }
+});
