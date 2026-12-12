@@ -66,6 +66,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         } catch { /* audit must not affect Chat AI response */ }
       };
+      let aiResponseGenerated = false;
       try {
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
           prompt: message,
@@ -125,6 +126,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           mode: req.body?.mode ?? "main",
           onProgress: canReportProgress ? (update) => progressService.update(progressId, update) : undefined,
         });
+        aiResponseGenerated = true;
         if (data?.provider || data?.model) await audit("ai.provider.model.used", "SUCCESS", {
           provider: data.provider ?? null,
           model: data.model ?? null,
@@ -149,7 +151,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
-        await audit("ai.chat.response.failed", "FAILURE", { code: error?.code || "AI_REQUEST_FAILED", statusCode: error?.statusCode ?? null, message: error?.message || "Chat AI request failed." });
+        await audit(aiResponseGenerated ? "ai.chat.response.persistence_failed" : "ai.chat.response.failed", "FAILURE", { code: error?.code || "AI_REQUEST_FAILED", statusCode: error?.statusCode ?? null, message: error?.message || "Chat AI request failed." });
         if (canReportProgress) {
           try { await progressService.fail(progressId, error?.message || "AI request failed."); } catch { /* progress reporting must not mask the AI error */ }
         }
