@@ -931,7 +931,6 @@ export default function ChatPage() {
       if (ebookToSend) setSelectedEbook(ebookToSend);
       if (mhtmlToSend) setSelectedMhtml(mhtmlToSend);
       if (emailToSend) setSelectedEmail(emailToSend);
-      if (emailToSend) setSelectedEmail(emailToSend);
       if (spreadsheetsToSend.length) setSelectedSpreadsheets(spreadsheetsToSend);
       if (structuredDataToSend.length) setSelectedStructuredData(structuredDataToSend);
       if (presentationToSend) setSelectedPresentation(presentationToSend);
