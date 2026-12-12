@@ -9,6 +9,79 @@ import { SaxesParser } from "saxes";
 import MsgReader from "@kenjiuno/msgreader";
 import PSTExtractor from "pst-extractor";
 
+function extractOpenDocumentArchive(zipBuffer, expectedMimeType, format) {
+  const maxEntries = 500, maxEntryBytes = 10 * 1024 * 1024, maxExpandedBytes = 30 * 1024 * 1024;
+  const minEocd = Math.max(0, zipBuffer.length - 65_557);
+  let eocd = -1;
+  for (let offset = zipBuffer.length - 22; offset >= minEocd; offset -= 1) if (zipBuffer.readUInt32LE(offset) === 0x06054b50) { eocd = offset; break; }
+  if (eocd < 0 || eocd + 22 > zipBuffer.length) throw Object.assign(new Error("Invalid OpenDocument ZIP package."), { code: "CHAT_OPENDOCUMENT_PACKAGE_INVALID" });
+  const disk = zipBuffer.readUInt16LE(eocd + 4), centralDisk = zipBuffer.readUInt16LE(eocd + 6);
+  const diskEntries = zipBuffer.readUInt16LE(eocd + 8), entryCount = zipBuffer.readUInt16LE(eocd + 10);
+  const centralSize = zipBuffer.readUInt32LE(eocd + 12), centralOffset = zipBuffer.readUInt32LE(eocd + 16);
+  if (disk || centralDisk || diskEntries !== entryCount || !entryCount || entryCount > maxEntries || entryCount === 0xffff || centralOffset === 0xffffffff || centralSize === 0xffffffff || centralOffset + centralSize > eocd) throw Object.assign(new Error("OpenDocument ZIP is multi-disk, ZIP64, empty or exceeds the 500-entry limit."), { code: "CHAT_OPENDOCUMENT_PACKAGE_UNSUPPORTED" });
+  let cursor = centralOffset, expandedBytes = 0, declaredMimeType = "", contentXml = null;
+  for (let index = 0; index < entryCount; index += 1) {
+    if (cursor + 46 > zipBuffer.length || zipBuffer.readUInt32LE(cursor) !== 0x02014b50) throw Object.assign(new Error("OpenDocument ZIP directory is malformed."), { code: "CHAT_OPENDOCUMENT_PACKAGE_INVALID" });
+    const flags = zipBuffer.readUInt16LE(cursor + 8), method = zipBuffer.readUInt16LE(cursor + 10);
+    const compressedSize = zipBuffer.readUInt32LE(cursor + 20), uncompressedSize = zipBuffer.readUInt32LE(cursor + 24);
+    const nameLength = zipBuffer.readUInt16LE(cursor + 28), extraLength = zipBuffer.readUInt16LE(cursor + 30), commentLength = zipBuffer.readUInt16LE(cursor + 32);
+    const localOffset = zipBuffer.readUInt32LE(cursor + 42), next = cursor + 46 + nameLength + extraLength + commentLength;
+    if (next > zipBuffer.length || compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff) throw Object.assign(new Error("OpenDocument ZIP64 or malformed entries are not supported."), { code: "CHAT_OPENDOCUMENT_PACKAGE_UNSUPPORTED" });
+    const name = new TextDecoder("utf-8", { fatal: true }).decode(zipBuffer.subarray(cursor + 46, cursor + 46 + nameLength)).replace(/\\/g, "/");
+    cursor = next;
+    if (!name || name.startsWith("/") || /^[a-zA-Z]:/.test(name) || name.split("/").some((part) => part === ".." || part === ".")) throw Object.assign(new Error("OpenDocument contains an unsafe package path."), { code: "CHAT_OPENDOCUMENT_PATH_INVALID" });
+    if (name !== "mimetype" && name !== "content.xml") continue;
+    if (flags & 1 || ![0, 8].includes(method) || uncompressedSize > maxEntryBytes || expandedBytes + uncompressedSize > maxExpandedBytes || (compressedSize === 0 && uncompressedSize > 0) || (compressedSize > 0 && uncompressedSize / compressedSize > 100)) throw Object.assign(new Error("OpenDocument entry exceeds safe decompression limits or uses unsupported compression."), { code: "CHAT_OPENDOCUMENT_EXPANSION_LIMIT", statusCode: 413 });
+    if (localOffset + 30 > zipBuffer.length || zipBuffer.readUInt32LE(localOffset) !== 0x04034b50) throw Object.assign(new Error("OpenDocument local ZIP header is invalid."), { code: "CHAT_OPENDOCUMENT_PACKAGE_INVALID" });
+    const localNameLength = zipBuffer.readUInt16LE(localOffset + 26), localExtraLength = zipBuffer.readUInt16LE(localOffset + 28);
+    const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
+    if (dataOffset + compressedSize > zipBuffer.length) throw Object.assign(new Error("OpenDocument entry is truncated."), { code: "CHAT_OPENDOCUMENT_PACKAGE_INVALID" });
+    const compressed = zipBuffer.subarray(dataOffset, dataOffset + compressedSize);
+    const bytes = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: maxEntryBytes });
+    if (bytes.length !== uncompressedSize) throw Object.assign(new Error("OpenDocument entry size validation failed."), { code: "CHAT_OPENDOCUMENT_PACKAGE_INVALID" });
+    expandedBytes += bytes.length;
+    if (name === "mimetype") declaredMimeType = bytes.toString("utf8").trim();
+    else contentXml = bytes;
+  }
+  if (declaredMimeType !== expectedMimeType || !contentXml) throw Object.assign(new Error("File is not a valid OpenDocument text or spreadsheet package."), { code: "CHAT_OPENDOCUMENT_MIMETYPE_INVALID" });
+  const xml = new TextDecoder("utf-8", { fatal: true }).decode(contentXml);
+  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) throw Object.assign(new Error("OpenDocument XML external declarations are not allowed."), { code: "CHAT_OPENDOCUMENT_XML_UNSAFE" });
+  let parseError = null, extractedText = "", paragraph = "", cell = "", row = [], rowCount = 0, columnCount = 0, sheetCount = 0;
+  let inParagraph = false, inCell = false, inRow = false;
+  const parser = new SaxesParser({ xmlns: true });
+  parser.on("doctype", () => { throw Object.assign(new Error("OpenDocument XML DOCTYPE declarations are not allowed."), { code: "CHAT_OPENDOCUMENT_XML_UNSAFE" }); });
+  parser.on("opentag", (tag) => {
+    if (format === "odt" && (tag.local === "p" || tag.local === "h")) { inParagraph = true; paragraph = ""; }
+    if (format === "ods" && tag.local === "table") sheetCount += 1;
+    if (format === "ods" && tag.local === "table-row") { inRow = true; row = []; }
+    if (format === "ods" && (tag.local === "table-cell" || tag.local === "covered-table-cell")) { inCell = true; cell = ""; }
+  });
+  parser.on("text", (value) => {
+    if (format === "odt" && inParagraph) paragraph += value;
+    if (format === "ods" && inCell) cell += value;
+  });
+  parser.on("closetag", (tag) => {
+    if (format === "odt" && (tag.local === "p" || tag.local === "h") && inParagraph) {
+      if (paragraph.trim()) extractedText += paragraph.trim() + "\n";
+      inParagraph = false; paragraph = "";
+    }
+    if (format === "ods" && (tag.local === "table-cell" || tag.local === "covered-table-cell") && inCell) {
+      row.push(cell.replace(/\s+/g, " ").trim()); inCell = false; cell = "";
+    }
+    if (format === "ods" && tag.local === "table-row" && inRow) {
+      if (row.some((value) => value.length)) { columnCount = Math.max(columnCount, row.length); extractedText += row.join("\t") + "\n"; rowCount += 1; }
+      inRow = false; row = [];
+    }
+  });
+  parser.on("error", (error) => { parseError = error; });
+  parser.write(xml).close();
+  if (parseError) throw Object.assign(new Error("OpenDocument content XML is malformed."), { code: "CHAT_OPENDOCUMENT_XML_INVALID" });
+  extractedText = extractedText.trim();
+  if (!extractedText) throw Object.assign(new Error("No readable text was found in this OpenDocument file."), { code: "CHAT_OPENDOCUMENT_EMPTY" });
+  if (extractedText.length > 100_000) throw Object.assign(new Error("OpenDocument extracted text exceeds the 100,000 character limit."), { code: "CHAT_OPENDOCUMENT_TEXT_TOO_LARGE", statusCode: 413 });
+  return { text: extractedText, rowCount, columnCount, sheetCount, expandedBytes };
+}
+
 function inspectStructuredJson(value) {
   const forbidden = new Set(["__proto__", "prototype", "constructor"]), stack = [{ value, depth: 1 }];
   let nodeCount = 0, objectCount = 0, arrayCount = 0, propertyCount = 0, maxDepth = 0;
@@ -838,7 +911,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let totalDocumentBytes = 0, totalExtractedChars = 0;
       for (let index = 0; index < rawDocuments.length; index += 1) {
         const item = rawDocuments[index];
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|text\/plain|application\/rtf|text\/rtf);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/vnd\.oasis\.opendocument\.text|text\/plain|application\/rtf|text\/rtf);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
         const fileName = String(item?.fileName || `document-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
         if (!match) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
@@ -855,9 +928,10 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         }
         const isPdf = mimeType === "application/pdf" && bytes.subarray(0, 5).toString("ascii") === "%PDF-";
         const isDocx = mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && bytes.subarray(0, 2).toString("ascii") === "PK";
+        const isOdt = mimeType === "application/vnd.oasis.opendocument.text" && bytes.subarray(0, 2).toString("ascii") === "PK";
         const isRtf = ["application/rtf", "text/rtf"].includes(mimeType) && /^\{\\rtf[0-9]?/i.test(bytes.subarray(0, 32).toString("latin1"));
         const isText = mimeType === "text/plain" && !bytes.includes(0);
-        if (!(isPdf || isDocx || isRtf || isText)) {
+        if (!(isPdf || isDocx || isOdt || isRtf || isText)) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_DOCUMENT_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_SIGNATURE_INVALID", message: "The document content does not match its declared file type." });
         }
@@ -873,6 +947,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           } else if (isDocx) {
             const parsed = await mammoth.extractRawText({ buffer: bytes });
             extractedText = parsed.value || "";
+          } else if (isOdt) {
+            const parsed = extractOpenDocumentArchive(bytes, "application/vnd.oasis.opendocument.text", "odt");
+            extractedText = parsed.text;
           } else if (isRtf) {
             extractedText = bytes.toString("latin1")
               .replace(/\\'[0-9a-f]{2}/gi, (value) => String.fromCharCode(Number.parseInt(value.slice(2), 16)))
@@ -1160,7 +1237,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let totalSpreadsheetBytes = 0;
       for (let index = 0; index < rawSpreadsheets.length; index += 1) {
         const item = rawSpreadsheets[index];
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(text\/csv|application\/csv|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(text\/csv|application\/csv|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|application\/vnd\.oasis\.opendocument\.spreadsheet);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
         const fileName = String(item?.fileName || `spreadsheet-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
         if (!match) {
           await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, code: "CHAT_SPREADSHEET_TYPE_INVALID" });
@@ -1176,8 +1253,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(413).json({ success: false, code: "CHAT_SPREADSHEET_TOO_LARGE", message: "Each spreadsheet must be 10 MB or smaller and all spreadsheets together must be 20 MB or smaller." });
         }
         const isXlsx = mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" && bytes.subarray(0, 2).toString("ascii") === "PK";
+        const isOds = mimeType === "application/vnd.oasis.opendocument.spreadsheet" && bytes.subarray(0, 2).toString("ascii") === "PK";
         const isCsv = (mimeType === "text/csv" || mimeType === "application/csv") && !bytes.includes(0);
-        if (!(isXlsx || isCsv)) {
+        if (!(isXlsx || isOds || isCsv)) {
           await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_SPREADSHEET_SIGNATURE_INVALID" });
           return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_SIGNATURE_INVALID", message: "Spreadsheet content does not match its declared file type." });
         }
@@ -1186,7 +1264,13 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordSpreadsheetEvent("ai.chat.spreadsheet.extraction_started", "STARTED", { fileName, mimeType });
         try {
           let extractedText = "", rowCount = 0, sheetCount = 0, columnCount = 0;
-          if (isXlsx) {
+          if (isOds) {
+            const parsed = extractOpenDocumentArchive(bytes, "application/vnd.oasis.opendocument.spreadsheet", "ods");
+            extractedText = parsed.text;
+            rowCount = parsed.rowCount;
+            sheetCount = parsed.sheetCount;
+            columnCount = parsed.columnCount;
+          } else if (isXlsx) {
             const workbook = new ExcelJS.Workbook();
             await workbook.xlsx.load(bytes);
             sheetCount = workbook.worksheets.length;
