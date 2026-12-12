@@ -61,7 +61,7 @@ function requiredForType(typeKey) {
   return CLASSIFICATION_MANAGEMENT_CATALOG.filter((item) => item.type_key === typeKey);
 }
 
-export function createClassificationManagementService({ repository, typeRegistryRepository, mainAIService } = {}) {
+export function createClassificationManagementService({ repository, typeRegistryRepository, mainAIService, activityService = null } = {}) {
   if (!repository || !typeRegistryRepository) throw new TypeError("Management and classification type registry repositories are required.");
   return Object.freeze({
     async list({ ownerUserId, typeKey, status = "ALL", search = "" } = {}) {
@@ -200,6 +200,7 @@ export function createClassificationManagementService({ repository, typeRegistry
       if (duplicates.length) fail(`Management Collections already exist: ${duplicates.join(", ")}. No rows were saved.`, "CLASSIFICATION_MANAGEMENT_ALREADY_EXISTS", 409);
       await reportProgress(95, "Saving Management Collections");
       const saved = normalized.length ? await repository.createMany(normalized) : [];
+      if (activityService?.record && saved.length) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.management.generated", entityType: "classification_management", outcome: "SUCCESS", details: { typeKey: typeKey || null, generatedCount: generated.length, savedCount: saved.length } });
       await reportProgress(98, "Finalizing Management Collections");
       return { typeCount: types.length, generatedCount: generated.length, savedCount: saved.length, status: "DRAFT", managements: saved };
     },
@@ -210,6 +211,7 @@ export function createClassificationManagementService({ repository, typeRegistry
       if (!["ACTIVE", "ARCHIVED"].includes(status)) fail("Status must be ACTIVE or ARCHIVED.", "CLASSIFICATION_MANAGEMENT_STATUS_INVALID");
       const updated = await repository.updateStatus(managementKey, status, actor);
       if (!updated) fail("Management definition was not found.", "CLASSIFICATION_MANAGEMENT_NOT_FOUND", 404);
+      if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: status === "ACTIVE" ? "classification.management.activated" : "classification.management.archived", entityType: "classification_management", entityId: managementKey, outcome: "SUCCESS", details: { status } });
       return updated;
     },
   });
