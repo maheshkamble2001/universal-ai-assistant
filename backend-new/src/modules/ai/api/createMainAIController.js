@@ -915,7 +915,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         const fileName = String(item?.fileName || `document-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
         if (!match) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
-          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_TYPE_INVALID", message: "Upload PDF, DOCX, TXT, RTF, Markdown, LOG, YAML, SQL or LaTeX documents only." });
+          return res.status(400).json({ success: false, code: "CHAT_DOCUMENT_TYPE_INVALID", message: "Upload PDF, DOCX, ODT, TXT, RTF, Markdown, LOG, YAML, SQL or LaTeX documents only." });
         }
         const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
         if (!bytes.length || bytes.toString("base64") !== encoded) {
@@ -1270,6 +1270,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             rowCount = parsed.rowCount;
             sheetCount = parsed.sheetCount;
             columnCount = parsed.columnCount;
+            if (rowCount > MAX_SPREADSHEET_ROWS || columnCount > MAX_SPREADSHEET_COLUMNS) throw Object.assign(new Error("ODS spreadsheet exceeds the 5,000 row or 100 column limit."), { code: "CHAT_SPREADSHEET_DIMENSIONS_TOO_LARGE", statusCode: 413 });
           } else if (isXlsx) {
             const workbook = new ExcelJS.Workbook();
             await workbook.xlsx.load(bytes);
