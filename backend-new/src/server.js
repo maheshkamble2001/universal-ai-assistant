@@ -44,28 +44,38 @@ async function start() {
     : path.resolve(serverDirectory, "../../backend/data/universal-ai-assistant.sqlite");
   let sqliteConnection = null;
   let sqliteBackupModels = null;
-  try {
-    // Every installation gets its own local SQLite store. A missing file is
-    // created locally; no remote or other-computer SQLite file is assumed.
-    mkdirSync(path.dirname(sqliteDatabasePath), { recursive: true });
-    sqliteConnection = new Database(sqliteDatabasePath, { readonly: false, timeout: 5000 });
-    sqliteConnection.pragma("foreign_keys = ON");
-    sqliteConnection.pragma("journal_mode = WAL");
-    sqliteConnection.pragma("busy_timeout = 5000");
-    const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);
-    sqliteBackupModels = registerSqliteBackupModels();
-    logger.info("database.sqlite.schema.ready", {
-      modelCount: sqliteSchema.modelCount,
-      tableCount: sqliteSchema.tableCount,
-      addedColumns: sqliteSchema.addedColumns.length,
-    });
-    logger.info("database.sqlite.backup.ready", { mode: "local-read-write-backup-store" });
-  } catch (error) {
-    try { sqliteConnection?.close(); } catch { /* preserve startup error */ }
-    sqliteConnection = null;
-    logger.error("database.sqlite.backup.unavailable", {
-      code: error?.code || "SQLITE_OPEN_FAILED",
-      message: error?.message,
+  // SQLite backup/failover is intentionally opt-in while the remaining API
+  // work is completed. Existing SQLite files and backup data are left intact.
+  const sqliteBackupEnabled = process.env.SQLITE_BACKUP_ENABLED === "true";
+  if (sqliteBackupEnabled) {
+    try {
+      // Every installation gets its own local SQLite store. A missing file is
+      // created locally; no remote or other-computer SQLite file is assumed.
+      mkdirSync(path.dirname(sqliteDatabasePath), { recursive: true });
+      sqliteConnection = new Database(sqliteDatabasePath, { readonly: false, timeout: 5000 });
+      sqliteConnection.pragma("foreign_keys = ON");
+      sqliteConnection.pragma("journal_mode = WAL");
+      sqliteConnection.pragma("busy_timeout = 5000");
+      const sqliteSchema = initializeApplicationSqliteSchema(sqliteConnection);
+      sqliteBackupModels = registerSqliteBackupModels();
+      logger.info("database.sqlite.schema.ready", {
+        modelCount: sqliteSchema.modelCount,
+        tableCount: sqliteSchema.tableCount,
+        addedColumns: sqliteSchema.addedColumns.length,
+      });
+      logger.info("database.sqlite.backup.ready", { mode: "local-read-write-backup-store" });
+    } catch (error) {
+      try { sqliteConnection?.close(); } catch { /* preserve startup error */ }
+      sqliteConnection = null;
+      logger.error("database.sqlite.backup.unavailable", {
+        code: error?.code || "SQLITE_OPEN_FAILED",
+        message: error?.message,
+      });
+    }
+  } else {
+    logger.info("database.sqlite.backup.disabled", {
+      reason: "SQLITE_BACKUP_ENABLED_NOT_TRUE",
+      dataPreserved: true,
     });
   }
 
