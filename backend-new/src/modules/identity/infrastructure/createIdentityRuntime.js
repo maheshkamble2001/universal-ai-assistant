@@ -15,7 +15,7 @@ import { createSequelizePermissionRepository } from "../../authorization/infrast
 import { createAuthorizationRouter } from "../../authorization/api/createAuthorizationRouter.js";
 import { createWorkspaceRuntime } from "../../workspaces/infrastructure/createWorkspaceRuntime.js";
 import bcrypt from "bcrypt";
-export function createIdentityRuntime({ supabase, redis, jwtSecret, sessionTtlSeconds = 86400 } = {}) {
+export function createIdentityRuntime({ supabase, neon = null, redis, jwtSecret, sessionTtlSeconds = 86400 } = {}) {
   if (!supabase || !redis) throw new TypeError("Supabase and Redis must be connected to enable authentication.");
   const models = registerAuthModels(supabase);
   const userRepository = createSequelizeUserRepository({ User: models.User });
@@ -31,11 +31,14 @@ export function createIdentityRuntime({ supabase, redis, jwtSecret, sessionTtlSe
   const identityRouter = createIdentityRouter({ authService, userService, authenticate });
   const identityController = createIdentityController({ authService, userService });
   const adminUsersRouter = createAdminUsersRouter({ authenticate, authorizationService, identityController });
-  const workspaceRuntime = createWorkspaceRuntime({ supabase, userModel: models.User, authenticate, authorizationService });
+  const workspaceModels = neon ? registerAuthModels(neon) : null;
+  const workspaceRuntime = workspaceModels
+    ? createWorkspaceRuntime({ neon, userModel: workspaceModels.User, authenticate, authorizationService })
+    : null;
   return Object.freeze({
     models, userService, authService, authenticate, authorizationService,
     router: identityRouter, authorizationRouter, adminUsersRouter,
-    adminWorkspacesRouter: workspaceRuntime.router, workspaceRuntime,
+    adminWorkspacesRouter: workspaceRuntime?.router || null, workspaceRuntime,
     getSessionStats: async () => {
       const [databaseActiveSessions, redisStats] = await Promise.all([
         sessionRepository.countActive(),
