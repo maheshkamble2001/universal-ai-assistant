@@ -87,7 +87,12 @@ export function createActivityManagementService({ AuditLog, User, Role, logger =
     const safeOffset = Math.max(0, Number.parseInt(offset, 10) || 0);
     const where = {};
     if (outcome) where.outcome = outcome;
-    const { rows, count } = await AuditLog.findAndCountAll({ where, order: [["created_at", "DESC"], ["id", "DESC"]], limit: safeLimit, offset: safeOffset });
+    const filteredModule = Boolean(module);
+    const queryResult = filteredModule
+      ? { rows: await AuditLog.findAll({ where, order: [["created_at", "DESC"], ["id", "DESC"]], limit: 5000 }), count: null }
+      : await AuditLog.findAndCountAll({ where, order: [["created_at", "DESC"], ["id", "DESC"]], limit: safeLimit, offset: safeOffset });
+    const { rows } = queryResult;
+    const count = queryResult.count;
     const userIds = [...new Set(rows.map((row) => Number(toPlain(row).actor_user_id)).filter((id) => Number.isSafeInteger(id) && id > 0))];
     const users = User && userIds.length ? await User.findAll({ where: { id: userIds }, attributes: ["id", "full_name", "email", "role_id"] }) : [];
     const roles = Role ? await Role.findAll({ attributes: ["id", "name"] }) : [];
@@ -107,7 +112,9 @@ export function createActivityManagementService({ AuditLog, User, Role, logger =
     }).filter((item) => !actorType || String(item.actor.type).toUpperCase() === actorType.toUpperCase())
       .filter((item) => !module || String(item.metadata.module || "").toLowerCase() === module.toLowerCase())
       .filter((item) => !needle || [item.action, item.entityType, item.outcome, item.actor.name, item.actor.email, item.metadata.module, item.metadata.path].some((v) => String(v || "").toLowerCase().includes(needle)));
-    return { items, total: count, limit: safeLimit, offset: safeOffset };
+    const total = filteredModule ? items.length : count;
+    const pageItems = filteredModule ? items.slice(safeOffset, safeOffset + safeLimit) : items;
+    return { items: pageItems, total, limit: safeLimit, offset: safeOffset };
   }
 
   return Object.freeze({ record, middleware, list });
