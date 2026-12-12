@@ -1096,6 +1096,37 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_MSG_EXTRACTION_FAILED", message: error?.message || "Unable to extract this Outlook MSG email." });
         }
       }
+      const recordPstEvent = async (action, outcome, details = {}) => {
+        try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        catch { /* PST archive audit must never interrupt Chat AI */ }
+      };
+      const rawPst = req.body?.pst;
+      let pst = null;
+      if (rawPst !== undefined && rawPst !== null) {
+        const match = typeof rawPst?.dataUrl === "string" ? rawPst.dataUrl.match(/^data:application\/vnd\.ms-outlook-pst;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(rawPst?.fileName || "outlook-mailbox.pst").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
+        if (!match || !/\.pst$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded) {
+          await recordPstEvent("ai.chat.pst.validation_failed", "FAILURE", { fileName, code: "CHAT_PST_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_PST_TYPE_INVALID", message: "Upload a valid Outlook .pst mailbox archive." });
+        }
+        if (bytes.length > 20 * 1024 * 1024) {
+          await recordPstEvent("ai.chat.pst.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_PST_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_PST_TOO_LARGE", message: "An Outlook PST archive must be 20 MB or smaller." });
+        }
+        await recordPstEvent("ai.chat.pst.received", "SUCCESS", { fileName, sizeBytes: bytes.length });
+        await recordPstEvent("ai.chat.pst.validated", "SUCCESS", { fileName, sizeBytes: bytes.length });
+        await recordPstEvent("ai.chat.pst.extraction_started", "STARTED", { fileName });
+        try {
+          const extracted = extractOutlookPst(bytes);
+          if (totalExtractedChars + extracted.text.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_PST_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += extracted.text.length;
+          pst = { fileName, mimeType: "application/vnd.ms-outlook-pst", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "pst" };
+          await recordPstEvent("ai.chat.pst.extracted", "SUCCESS", { fileName, messageCount: extracted.messageCount, scannedMessages: extracted.scannedMessages, skippedItems: extracted.skippedItems, extractedAttachmentCount: extracted.attachments.length, extractedAttachmentBytes: extracted.extractedAttachmentBytes, extractedCharacters: extracted.extractedTextCharacters, truncated: extracted.truncated });
+        } catch (error) {
+          await recordPstEvent("ai.chat.pst.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_PST_EXTRACTION_FAILED" });
+          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_PST_EXTRACTION_FAILED", message: error?.message || "Unable to extract this Outlook PST mailbox." });
+        }
+      }
       const recordSpreadsheetEvent = async (action, outcome, details = {}) => {
         try {
           await activityService?.record?.({
@@ -1445,14 +1476,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       const emailAttachmentDocuments = [], emailAttachmentImages = [], emailAttachmentRecords = [];
       let emailAttachmentImageBytes = 0, emailAttachmentTextCharacters = 0;
-      const maxEmailAttachmentDocuments = Math.max(0, 22 - documents.length - htmlDocuments.length - Number(Boolean(ebook)) - Number(Boolean(mhtml)) - Number(Boolean(email)) - Number(Boolean(outlookMsg)) - spreadsheets.length - structuredData.length - Number(Boolean(presentation)) - developerProjects.length - developerFiles.length - Number(Boolean(audio)) - Number(Boolean(video)) - Number(Boolean(website)));
+      const maxEmailAttachmentDocuments = Math.max(0, 22 - documents.length - htmlDocuments.length - Number(Boolean(ebook)) - Number(Boolean(mhtml)) - Number(Boolean(email)) - Number(Boolean(outlookMsg)) - Number(Boolean(pst)) - spreadsheets.length - structuredData.length - Number(Boolean(presentation)) - developerProjects.length - developerFiles.length - Number(Boolean(audio)) - Number(Boolean(video)) - Number(Boolean(website)));
       const emailAttachmentInputs = [
         ...(email?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "email" })),
         ...(outlookMsg?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "outlook_msg" })),
+        ...(pst?.metrics?.attachments || []).map((item) => ({ ...item, sourceType: "pst" })),
       ].slice(0, 10);
       const recordEmailAttachmentEvent = async (sourceType, action, outcome, details = {}) => {
-        const prefix = sourceType === "outlook_msg" ? "ai.chat.outlook_msg.attachment." : "ai.chat.email.attachment.";
-        const writer = sourceType === "outlook_msg" ? recordOutlookMsgEvent : recordEmailEvent;
+        const prefix = sourceType === "outlook_msg" ? "ai.chat.outlook_msg.attachment." : sourceType === "pst" ? "ai.chat.pst.attachment." : "ai.chat.email.attachment.";
+        const writer = sourceType === "outlook_msg" ? recordOutlookMsgEvent : sourceType === "pst" ? recordPstEvent : recordEmailEvent;
         await writer(prefix + action, outcome, details);
       };
       for (const [index, attachment] of emailAttachmentInputs.entries()) {
@@ -1502,7 +1534,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
         if (imageBytes.length > MAX_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Each image must be 5 MB or smaller." }); }
         totalImageBytes += imageBytes.length;
-        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
+        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalHtmlDocumentBytes + (ebook?.sizeBytes || 0) + (mhtml?.sizeBytes || 0) + (email?.sizeBytes || 0) + (outlookMsg?.sizeBytes || 0) + (pst?.sizeBytes || 0) + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
         const signatureMatches = match[1] === "image/jpeg" ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
           : match[1] === "image/png" ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
           : match[1] === "image/gif" ? ["GIF87a","GIF89a"].includes(imageBytes.subarray(0,6).toString("ascii"))
@@ -1527,7 +1559,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
       }
       if ((!message && images.length === 0 && documents.length === 0 && htmlDocuments.length === 0 && !ebook && !mhtml && !email && !outlookMsg && spreadsheets.length === 0 && structuredData.length === 0 && !presentation && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website) || message.length > 4000) {
-        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, HTML web document, EPUB eBook, MHTML web archive, EML/Outlook MSG email, spreadsheet, JSON/XML file, PPTX presentation, audio, video, website URL or developer project ZIP. Messages must not exceed 4000 characters." });
+        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, HTML web document, EPUB eBook, MHTML web archive, EML/Outlook MSG email or PST mailbox, spreadsheet, JSON/XML file, PPTX presentation, audio, video, website URL or developer project ZIP. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
       if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
