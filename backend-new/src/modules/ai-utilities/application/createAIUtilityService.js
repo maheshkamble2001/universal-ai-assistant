@@ -115,6 +115,7 @@ export function createAIUtilityService({ taskExecutor, activityService = null } 
         throw error;
       }
       if (!result || typeof result.reply !== "string" || !result.reply.trim()) {
+        await recordChatEvent("ai.chat.utility.execution_failed", "FAILURE", { code: "AI_UTILITY_EMPTY_RESULT" });
         throw utilityError("The selected AI task executor returned an empty result.", "AI_UTILITY_EMPTY_RESULT", 502);
       }
 
