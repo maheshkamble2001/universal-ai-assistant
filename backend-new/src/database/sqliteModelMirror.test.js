@@ -28,9 +28,11 @@ test("mirrors new rows and updates rows previously mirrored from the primary dat
     assert.deepEqual(sqlite.prepare("SELECT id, name FROM users").get(), { id: 1, name: "Original" });
     await User.runHooks("afterUpdate", { id: 1, name: "Changed remotely" }, {});
     assert.deepEqual(sqlite.prepare("SELECT id, name FROM users").get(), { id: 1, name: "Changed remotely" });
-    const events = sqlite.prepare("SELECT sync_status, row_json FROM app_backup_sync_queue ORDER BY rowid").all();
+    const events = sqlite.prepare("SELECT sync_status, owner_user_id, device_id, row_json FROM app_backup_sync_queue ORDER BY rowid").all();
     assert.equal(events.length, 2);
     assert.ok(events.every((event) => event.sync_status === "PENDING"));
+    assert.ok(events.every((event) => event.owner_user_id === 1));
+    assert.ok(events.every((event) => event.device_id === events[0].device_id));
     assert.equal(JSON.parse(events[1].row_json).name, "Changed remotely");
   } finally {
     await sequelize.close();
