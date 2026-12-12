@@ -207,6 +207,21 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
     }))();
   }
 
+  function applyAndQueueBatch(inputs = []) {
+    if (!Array.isArray(inputs) || !inputs.length) throw new TypeError("A non-empty mirror batch is required.");
+    return sqlite.transaction(() => inputs.map(({ sourceDatabase, ownerUserId, operation = "UPSERT", ...input }) => {
+      if (String(operation).toUpperCase() === "DELETE") {
+        return removeAndQueue({ ...input, sourceDatabase, ownerUserId });
+      }
+      const result = upsert(input);
+      const { columns } = tableMetadata(sqlite, input.tableName);
+      const primary = columns.filter((column) => column.pk > 0).sort((a, b) => a.pk - b.pk);
+      const key = Object.fromEntries(primary.map((column) => [column.name, sqliteValue(input.record[column.name])]));
+      enqueueChange({ sourceDatabase, tableName: input.tableName, operation: "UPSERT", primaryKey: key, record: input.record, ownerUserId });
+      return result;
+    }))();
+  }
+
   function removeAndQueue({ sourceDatabase, ownerUserId, ...input } = {}) {
     return sqlite.transaction(() => {
       const { table, columns } = tableMetadata(sqlite, input.tableName);
@@ -233,6 +248,7 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
     remove(input) { return sqlite.transaction(() => remove(input))(); },
     upsertAndQueue,
     upsertAndQueueBatch,
+    applyAndQueueBatch,
     removeAndQueue,
     get,
   });
