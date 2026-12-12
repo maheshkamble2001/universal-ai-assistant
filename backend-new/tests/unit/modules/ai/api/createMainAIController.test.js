@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { createMainAIController } from "../../../../../src/modules/ai/api/createMainAIController.js";
 
+function testCrc32(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
 function createStoredZip(entries) {
   const localParts = [], centralParts = [];
   let localOffset = 0;
@@ -11,12 +20,12 @@ function createStoredZip(entries) {
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4);
     local.writeUInt16LE(0, 6); local.writeUInt16LE(0, 8);
-    local.writeUInt32LE(0, 14); local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(testCrc32(data), 14); local.writeUInt32LE(data.length, 18);
     local.writeUInt32LE(data.length, 22); local.writeUInt16LE(nameBytes.length, 26);
     localParts.push(local, nameBytes, data);
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4);
-    central.writeUInt16LE(20, 6); central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(20, 6); central.writeUInt16LE(0, 8); central.writeUInt32LE(testCrc32(data), 16);
     central.writeUInt16LE(0, 10); central.writeUInt32LE(0, 16);
     central.writeUInt32LE(data.length, 20); central.writeUInt32LE(data.length, 24);
     central.writeUInt16LE(nameBytes.length, 28); central.writeUInt32LE(localOffset, 42);
@@ -291,6 +300,29 @@ test("extracts safe ZIP developer project archives and excludes secrets", async 
   assert.match(archive.text, /project\/src\/index\.js/);
   assert.match(archive.text, /export const answer = 42/);
   assert.doesNotMatch(archive.text, /SECRET=do-not-send|ignored dependency/);
+});
+
+test("rejects ZIP entries with an invalid CRC32 checksum", async () => {
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async () => ({ reply: "Should not reach the model" }),
+    },
+  });
+  const zip = createStoredZip([["project/src/index.js", "export const answer = 42;"]]);
+  const centralOffset = zip.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  assert.notEqual(centralOffset, -1);
+  zip.writeUInt32LE((zip.readUInt32LE(centralOffset + 16) ^ 1) >>> 0, centralOffset + 16);
+  const res = responseRecorder();
+  await controller.chat({
+    body: {
+      message: "Analyze this ZIP project",
+      developerProjects: [{ fileName: "project.zip", dataUrl: `data:application/zip;base64,${zip.toString("base64")}` }],
+    },
+    requestId: "req-project-zip-crc-invalid",
+  }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.code, "CHAT_DEVELOPER_ZIP_CHECKSUM_INVALID");
 });
 
 test("rejects ZIP archives whose local and central file names disagree", async () => {
