@@ -51,6 +51,39 @@ function recordsEqual(model, left, right) {
 
 async function replayWithRegisteredModel(manager, entry) {
   const sequelize = manager.getSequelize(entry.primary_database);
+  if (entry.payload?.__sqliteBatch === true) {
+    if (entry.operation !== "BATCH_INSERT" || !Array.isArray(entry.payload.records) || !entry.payload.records.length) {
+      throw Object.assign(new Error("Invalid SQLite batch replay payload."), { code: "SQLITE_REPLAY_PAYLOAD_INVALID" });
+    }
+    return sequelize.transaction(async (transaction) => {
+      const results = [];
+      for (const item of entry.payload.records) {
+        const model = Object.values(sequelize.models).find((candidate) =>
+          candidate && typeof candidate.getTableName === "function" && modelTableName(candidate) === item.tableName
+        );
+        if (!model || !item.record || typeof item.record !== "object") {
+          throw Object.assign(new Error("A batch replay record has no registered model or valid payload."), { code: "SQLITE_REPLAY_MODEL_NOT_FOUND" });
+        }
+        const record = normalizeModelRecord(model, item.record);
+        const primary = Object.entries(model.getAttributes()).filter(([, attribute]) => attribute.primaryKey);
+        if (!primary.length || primary.some(([name]) => record[name] === undefined || record[name] === null)) {
+          throw Object.assign(new Error("Batch replay record is missing its primary key."), { code: "SQLITE_REPLAY_RECORD_KEY_INVALID" });
+        }
+        const where = Object.fromEntries(primary.map(([name]) => [name, record[name]]));
+        const existing = await model.findOne({ where, transaction, paranoid: false });
+        if (existing) {
+          if (!recordsEqual(model, existing, record)) {
+            throw Object.assign(new Error("A different remote row already uses a batch replay primary key."), { code: "SQLITE_REPLAY_CONFLICT" });
+          }
+          results.push({ tableName: item.tableName, alreadyApplied: true });
+        } else {
+          await model.create(record, { transaction, hooks: true });
+          results.push({ tableName: item.tableName, created: true });
+        }
+      }
+      return { operation: "BATCH_INSERT", results };
+    });
+  }
   const model = Object.values(sequelize.models).find((candidate) =>
     candidate && typeof candidate.getTableName === "function" && modelTableName(candidate) === entry.table_name
   );
@@ -164,25 +197,24 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
             return options.executeSqliteFallback(...args);
           },
         });
-        const mirror = typeof options.mirror === "function"
+        const mirrorValue = typeof options.mirror === "function"
           ? options.mirror(result.data, result.mode)
           : options.mirror;
+        const mirrors = Array.isArray(mirrorValue) ? mirrorValue : [mirrorValue];
+        const mirror = mirrors[0];
         if (result.mode !== "primary") {
           backupJournal.markFailed(options.idempotencyKey, { errorCode: result.fallbackReason || "PRIMARY_UNAVAILABLE" });
           if (!mirror || typeof mirror !== "object") {
             return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "MISSING" };
           }
           try {
-            const mirrorOperation = String(mirror.operation || options.writeOperation || "").toUpperCase();
-            if (mirrorOperation === "DELETE") {
-              recordMirror.removeAndQueue({ tableName: options.tableName, recordKey: mirror.recordKey || options.recordKey, sourceDatabase: options.primaryDatabase, ownerUserId: mirror.ownerUserId || options.ownerUserId });
-            } else if (["INSERT", "UPDATE", "UPSERT"].includes(mirrorOperation)) {
-              recordMirror.upsertAndQueue({ tableName: options.tableName, record: mirror.record, sourceDatabase: options.primaryDatabase, ownerUserId: mirror.ownerUserId || options.ownerUserId });
-            } else {
-              throw Object.assign(new Error("A valid SQLite mirror operation and record are required."), {
-                code: "SQLITE_MIRROR_PAYLOAD_INVALID",
-              });
+            if (!mirrors.length || mirrors.some((item) => !item || typeof item !== "object")) {
+              throw Object.assign(new Error("A valid SQLite mirror record list is required."), { code: "SQLITE_MIRROR_PAYLOAD_INVALID" });
             }
+            recordMirror.upsertAndQueueBatch(mirrors.map((item) => ({
+              tableName: item.tableName || options.tableName, record: item.record,
+              sourceDatabase: options.primaryDatabase, ownerUserId: item.ownerUserId || options.ownerUserId,
+            })));
             return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "APPLIED" };
           } catch (mirrorError) {
             logger?.error?.("database.failover.sqlite.mirror_failed", {
@@ -202,16 +234,10 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         }
 
         try {
-          const mirrorOperation = String(mirror.operation || options.writeOperation || "").toUpperCase();
-          if (mirrorOperation === "DELETE") {
-            recordMirror.remove({ tableName: options.tableName, recordKey: mirror.recordKey || options.recordKey });
-          } else if (["INSERT", "UPDATE", "UPSERT"].includes(mirrorOperation)) {
-            recordMirror.upsert({ tableName: options.tableName, record: mirror.record });
-          } else {
-            throw Object.assign(new Error("A valid SQLite mirror operation and record are required."), {
-              code: "SQLITE_MIRROR_PAYLOAD_INVALID",
-            });
+          if (!mirrors.length || mirrors.some((item) => !item || typeof item !== "object" || !item.record)) {
+            throw Object.assign(new Error("A valid SQLite mirror record list is required."), { code: "SQLITE_MIRROR_PAYLOAD_INVALID" });
           }
+          for (const item of mirrors) recordMirror.upsert({ tableName: item.tableName || options.tableName, record: item.record });
           backupJournal.markApplied(options.idempotencyKey);
           return { ...result, journalId: intent.id, journalStatus: "APPLIED", mirrorStatus: "APPLIED" };
         } catch (mirrorError) {
