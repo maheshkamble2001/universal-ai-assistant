@@ -475,6 +475,56 @@ function extractOutlookMsg(fileBuffer) {
   return { text, subject, attachmentCount: attachments.length, attachments: extractedAttachments, recipientCount: recipients.length, attachmentMetadataBytes, extractedAttachmentBytes, extractedCharacters: text.length };
 }
 
+async function extractEmailAttachmentContent(attachment) {
+  const fileName = String(attachment?.fileName || "email-attachment").replace(/[\\/\r\n]/g, "_").slice(0, 120);
+  const bytes = Buffer.isBuffer(attachment?.bytes) ? attachment.bytes : Buffer.from(attachment?.bytes || []);
+  if (!bytes.length || bytes.length > 5 * 1024 * 1024) return { status: "skipped", reason: "attachment_size_unsupported", fileName };
+  const extension = fileName.toLowerCase().match(/\.[a-z0-9]{1,10}$/)?.[0] || "";
+  const imageMime = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff ? "image/jpeg"
+    : bytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])) ? "image/png"
+    : ["GIF87a", "GIF89a"].includes(bytes.subarray(0, 6).toString("ascii")) ? "image/gif"
+    : bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "WEBP" ? "image/webp" : null;
+  if (imageMime) return { status: "image", fileName, mimeType: imageMime, data: bytes.toString("base64"), sizeBytes: bytes.length };
+  let text = "", inputType = "email_attachment", metadata = {};
+  try {
+    if (extension === ".pdf" && bytes.subarray(0, 5).toString("ascii") === "%PDF-") {
+      const parsed = await pdfParse(bytes, { max: 0 }); text = parsed.text || ""; metadata.pageCount = parsed.numpages ?? null;
+    } else if (extension === ".docx" && bytes.subarray(0, 2).toString("ascii") === "PK") {
+      const parsed = await mammoth.extractRawText({ buffer: bytes }); text = parsed.value || "";
+    } else if ([".txt", ".md", ".log", ".csv"].includes(extension) && !bytes.includes(0)) {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (extension === ".csv") {
+        const rows = [];
+        for await (const row of Readable.from([text]).pipe(csvParser({ maxRowBytes: 1024 * 1024 }))) {
+          rows.push(Object.entries(row).map(([key, value]) => String(key) + ": " + String(value).slice(0, 2000)).join(" | "));
+          if (rows.length >= 5000) break;
+        }
+        text = rows.join("\n");
+      }
+    } else if (extension === ".json") {
+      const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      const inspected = inspectStructuredJson(value);
+      text = JSON.stringify(value, null, 2); metadata = { ...inspected, format: "json" };
+    } else if (extension === ".xml") {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      metadata = { ...inspectStructuredXml(text), format: "xml" };
+    } else if ([".html", ".htm", ".xhtml"].includes(extension)) {
+      const html = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      text = html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|template|noscript|iframe|object|embed|svg|canvas|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/[ \t]+/g, " ").replace(/\s{2,}/g, "\n").trim();
+    } else if (extension === ".pptx" && bytes.subarray(0, 2).toString("ascii") === "PK") {
+      const parsed = extractPresentationPptx(bytes); text = parsed.text || ""; metadata.slideCount = parsed.slideCount ?? null;
+    } else {
+      return { status: "skipped", reason: "unsupported_attachment_type", fileName, mimeType: attachment?.mimeType || "application/octet-stream", sizeBytes: bytes.length };
+    }
+  } catch (error) {
+    return { status: "failed", reason: error?.code || "email_attachment_parse_failed", fileName };
+  }
+  text = String(text || "").replace(/\u0000/g, "").trim();
+  if (!text) return { status: "skipped", reason: "no_extractable_text", fileName, sizeBytes: bytes.length };
+  if (text.length > 50_000) text = text.slice(0, 50_000) + "\n[Attachment text truncated at 50,000 characters.]";
+  return { status: "document", fileName, mimeType: attachment?.mimeType || "application/octet-stream", text, sizeBytes: bytes.length, inputType, metadata };
+}
+
 const DEVELOPER_TEXT_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cs", ".go", ".rs", ".php", ".rb", ".html", ".css", ".scss", ".vue", ".svelte", ".json", ".xml", ".yaml", ".yml", ".toml", ".ini", ".sql", ".prisma", ".graphql", ".sh", ".bash", ".ps1", ".bat", ".md", ".mdx", ".txt", ".gitignore", ".dockerignore", ".editorconfig", ".npmrc", ".nvmrc", ".properties", ".gradle", ".kt", ".swift", ".dart", ".ipynb"]);
 const DEVELOPER_SKIP_DIRS = new Set(["node_modules", ".git", ".svn", ".hg", "dist", "build", "coverage", ".next", ".nuxt", "vendor", "target", ".venv", "venv", "__pycache__", ".idea", ".vscode"]);
 function extractDeveloperProjectZip(zipBuffer) {
