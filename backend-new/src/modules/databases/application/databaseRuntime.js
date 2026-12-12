@@ -109,15 +109,28 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
     executeWithFailover(options){return failoverExecutor.execute(options);},
     async executeWriteWithBackup(options = {}) {
       if (!backupJournal) throw Object.assign(new Error("SQLite durable backup journal is unavailable."), { code: "SQLITE_BACKUP_JOURNAL_UNAVAILABLE" });
+      const writeOperation = String(options.writeOperation || "").toUpperCase();
+      let expectedRecord = options.expectedRecord || options.mirror?.expectedRecord || null;
+      if (!expectedRecord && ["UPDATE", "DELETE"].includes(writeOperation) && recordMirror) {
+        try {
+          expectedRecord = recordMirror.get({
+            tableName: options.tableName,
+            recordKey: options.mirror?.recordKey || options.recordKey,
+          }) || null;
+        } catch {
+          // Missing baseline is retained as a replay conflict rather than guessed.
+        }
+      }
+      const journalPayload = expectedRecord
+        ? { __sqliteReplay: true, record: options.payload, expectedRecord }
+        : options.payload;
       const intent = backupJournal.recordIntent({
         idempotencyKey: options.idempotencyKey,
         primaryDatabase: options.primaryDatabase,
         tableName: options.tableName,
         operation: options.writeOperation,
         recordKey: options.recordKey,
-        payload: (options.expectedRecord || options.mirror?.expectedRecord)
-          ? { __sqliteReplay: true, record: options.payload, expectedRecord: options.expectedRecord || options.mirror.expectedRecord }
-          : options.payload,
+        payload: journalPayload,
       });
       try {
         const result = await failoverExecutor.execute(options);
