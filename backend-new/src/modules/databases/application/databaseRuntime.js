@@ -229,8 +229,9 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
             if (!mirrors.length || mirrors.some((item) => !item || typeof item !== "object")) {
               throw Object.assign(new Error("A valid SQLite mirror record list is required."), { code: "SQLITE_MIRROR_PAYLOAD_INVALID" });
             }
-            recordMirror.upsertAndQueueBatch(mirrors.map((item) => ({
-              tableName: item.tableName || options.tableName, record: item.record,
+            recordMirror.applyAndQueueBatch(mirrors.map((item) => ({
+              tableName: item.tableName || options.tableName, record: item.record, recordKey: item.recordKey,
+              operation: item.operation || "UPSERT", expectedRecord: item.expectedRecord,
               sourceDatabase: options.primaryDatabase, ownerUserId: item.ownerUserId || options.ownerUserId,
             })));
             return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "APPLIED" };
@@ -255,7 +256,13 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
           if (!mirrors.length || mirrors.some((item) => !item || typeof item !== "object" || !item.record)) {
             throw Object.assign(new Error("A valid SQLite mirror record list is required."), { code: "SQLITE_MIRROR_PAYLOAD_INVALID" });
           }
-          for (const item of mirrors) recordMirror.upsert({ tableName: item.tableName || options.tableName, record: item.record });
+          for (const item of mirrors) {
+            if (String(item.operation || "UPSERT").toUpperCase() === "DELETE") {
+              recordMirror.remove({ tableName: item.tableName || options.tableName, recordKey: item.recordKey });
+            } else {
+              recordMirror.upsert({ tableName: item.tableName || options.tableName, record: item.record });
+            }
+          }
           backupJournal.markApplied(options.idempotencyKey);
           return { ...result, journalId: intent.id, journalStatus: "APPLIED", mirrorStatus: "APPLIED" };
         } catch (mirrorError) {
