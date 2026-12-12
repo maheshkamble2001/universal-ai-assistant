@@ -355,3 +355,35 @@ test("resolves a result-dependent mirror record after the primary write", async 
     sqlite.close();
   }
 });
+
+
+test("refuses an unencrypted SQLite fallback before writing local data", async () => {
+  const manager = new DatabaseConnectionManager();
+  manager.registerAdapter("postgres", () => ({
+    async connect() { throw Object.assign(new Error("offline"), { code: "ECONNREFUSED" }); },
+    async close() {},
+  }));
+  const sqlite = new Database(":memory:");
+  sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
+  const runtime = createDatabaseRuntime({
+    manager, sqliteConnection: sqlite,
+    definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
+  });
+  let fallbackCalled = false;
+  try {
+    await runtime.initialize();
+    await assert.rejects(runtime.executeWriteWithBackup({
+      primaryDatabase: "supabase", operation: "insert-message", writeOperation: "INSERT",
+      tableName: "messages", recordKey: "no-key", idempotencyKey: "no-key-request",
+      payload: { id: "no-key", content: "must not persist" },
+      mirror: { operation: "INSERT", record: { id: "no-key", content: "must not persist" }, ownerUserId: 2 },
+      async executePrimary() { throw Object.assign(new Error("offline"), { code: "ECONNREFUSED" }); },
+      async executeSqliteFallback() { fallbackCalled = true; return { id: "no-key" }; },
+    }), (error) => error.code === "DATABASE_FAILOVER_OPERATION_FAILED" && error.backupErrorCode === "SQLITE_BACKUP_ENCRYPTION_REQUIRED");
+    assert.equal(fallbackCalled, false);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM messages").get().count, 0);
+  } finally {
+    await runtime.close();
+    sqlite.close();
+  }
+});
