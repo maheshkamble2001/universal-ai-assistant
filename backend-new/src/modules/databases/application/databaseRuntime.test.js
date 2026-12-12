@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createDatabaseRuntime} from "./databaseRuntime.js";
 import { Sequelize, DataTypes } from "sequelize";
+import { createSqlitePayloadCipher } from "../../../database/createSqlitePayloadCipher.js";
 import {DatabaseConnectionManager} from "./connectionManager.js";
 
 test("database connections initialize independently and in parallel",async()=>{
@@ -86,8 +87,9 @@ test("keeps a successful primary write pending when mirror data is missing", asy
   const manager = new DatabaseConnectionManager();
   manager.registerAdapter("postgres", () => ({ async connect() {}, async close() {} }));
   const sqlite = new Database(":memory:");
+  const encryptionKey = Buffer.alloc(32, 14);
   const runtime = createDatabaseRuntime({
-    manager, sqliteConnection: sqlite,
+    manager, sqliteConnection: sqlite, encryptionKey,
     definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
   });
   try {
@@ -156,8 +158,8 @@ test("writes through SQLite fallback and preserves a pending replay journal entr
     const result = await runtime.executeWriteWithBackup({
       primaryDatabase: "supabase", operation: "create-message", writeOperation: "INSERT",
       tableName: "messages", recordKey: "fallback-1", idempotencyKey: "fallback-request-1",
-      payload: { id: "fallback-1", content: "saved locally" },
-      mirror: { operation: "INSERT", record: { id: "fallback-1", content: "saved locally" } },
+      payload: { id: "fallback-1", content: "saved locally" }, ownerUserId: 9,
+      mirror: { operation: "INSERT", record: { id: "fallback-1", content: "saved locally" }, ownerUserId: 9 },
       async executePrimary() { throw new Error("primary callback must not run"); },
       async executeSqliteFallback() { return { id: "fallback-1" }; },
     });
@@ -167,6 +169,10 @@ test("writes through SQLite fallback and preserves a pending replay journal entr
     assert.deepEqual(sqlite.prepare("SELECT * FROM messages WHERE id = ?").get("fallback-1"),
       { id: "fallback-1", content: "saved locally" });
     assert.equal(runtime.getBackupJournal().getPendingCount(), 1);
+    const queued = sqlite.prepare("SELECT owner_user_id, sync_status, row_json FROM app_backup_sync_queue").get();
+    assert.equal(queued.owner_user_id, 9);
+    assert.equal(queued.sync_status, "PENDING");
+    assert.equal(createSqlitePayloadCipher({ encryptionKey }).isEncrypted(queued.row_json), true);
   } finally {
     await runtime.close();
     sqlite.close();
