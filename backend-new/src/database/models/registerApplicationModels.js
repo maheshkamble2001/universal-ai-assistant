@@ -316,12 +316,14 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     as: "version",
   });
 
-  AIProvider.hasMany(AIModel, { foreignKey: "provider_id", as: "models" });
-  AIModel.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
-  AIModel.hasMany(AIModelTestLog, { foreignKey: "model_id", as: "testLogs" });
-  AIModelTestLog.belongsTo(AIModel, { foreignKey: "model_id", as: "model" });
-  AIProvider.hasMany(AIProfile, { foreignKey: "provider_id", as: "profiles" });
-  AIProfile.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
+  // Provider Management may register these same models earlier during startup.
+  // Reuse its associations rather than registering duplicate aliases.
+  if (!AIProvider.associations.models) AIProvider.hasMany(AIModel, { foreignKey: "provider_id", as: "models" });
+  if (!AIModel.associations.provider) AIModel.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
+  if (!AIModel.associations.testLogs) AIModel.hasMany(AIModelTestLog, { foreignKey: "model_id", as: "testLogs" });
+  if (!AIModelTestLog.associations.model) AIModelTestLog.belongsTo(AIModel, { foreignKey: "model_id", as: "model" });
+  if (!AIProvider.associations.profiles) AIProvider.hasMany(AIProfile, { foreignKey: "provider_id", as: "profiles" });
+  if (!AIProfile.associations.provider) AIProfile.belongsTo(AIProvider, { foreignKey: "provider_id", as: "provider" });
 
   // Supabase PostgreSQL: audit history is stored independently from
   // Neon identity and is linked by scalar actor_user_id only.
