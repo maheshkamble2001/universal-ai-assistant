@@ -117,36 +117,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
       await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, created_at: now });
       await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: new Date().toISOString() });
       await conversation.update({ title: current.title === "New Chat" ? userMessage.slice(0, 60) : current.title, updated_at: new Date().toISOString() });
-      if (activityService?.record) {
-        await activityService.record({
-          actorUserId: userId,
-          actorType: "USER",
-          module: "AI",
-          action: "ai.chat.prompt.submitted",
-          entityType: "conversation",
-          entityId: current.id,
-          outcome: "SUCCESS",
-          details: {
-            prompt: userMessage,
-            profileId: requestedProfileId,
-          },
-        });
-        await activityService.record({
-          actorUserId: userId,
-          actorType: "AI",
-          module: "AI",
-          action: "ai.chat.response.generated",
-          entityType: "conversation",
-          entityId: current.id,
-          outcome: "SUCCESS",
-          details: {
-            response: assistant.reply,
-            provider: assistant.provider ?? null,
-            model: assistant.model ?? null,
-            profileId: requestedProfileId,
-          },
-        });
-      }
+
       return true;
     },
 
