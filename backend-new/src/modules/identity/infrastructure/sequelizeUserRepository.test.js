@@ -24,6 +24,8 @@ function setup() {
   };
   const User = {
     async findByPk() { throw Object.assign(new Error("offline"), { code: "ECONNREFUSED" }); },
+    async findOne() { throw Object.assign(new Error("offline"), { code: "ECONNREFUSED" }); },
+    async findAndCountAll() { throw Object.assign(new Error("offline"), { code: "ECONNREFUSED" }); },
     async update() { throw new Error("Primary update must not be reached in this fixture."); },
   };
   return { sqlite, calls, User, databaseRuntime };
@@ -58,5 +60,18 @@ test("updates a user's active status through SQLite and protects Master Admin ro
     assert.equal(sqlite.prepare("SELECT is_active FROM users WHERE id = 8").get().is_active, 0);
     assert.equal(await repository.setActiveStatus(1, false), false);
     assert.equal(calls.length, 1);
+  } finally { sqlite.close(); }
+});
+
+
+test("serves user lookup and paginated listing from SQLite during a Neon outage", async () => {
+  const { sqlite, User, databaseRuntime } = setup();
+  try {
+    const repository = createSequelizeUserRepository({ User, databaseRuntime, sqliteConnection: sqlite, primaryDatabase: "neon" });
+    assert.equal((await repository.findByEmail("USER@example.com", { includePassword: true })).id, 8);
+    assert.equal((await repository.findById(8)).full_name, "Existing User");
+    const result = await repository.list({ search: "existing", status: "active", limit: 10, offset: 0 });
+    assert.equal(result.count, 1);
+    assert.equal(result.rows[0].email, "user@example.com");
   } finally { sqlite.close(); }
 });
