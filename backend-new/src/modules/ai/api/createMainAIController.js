@@ -4,6 +4,61 @@ import mammoth from "mammoth";
 import ExcelJS from "exceljs";
 import csvParser from "csv-parser";
 import { Readable } from "node:stream";
+import { inflateRawSync } from "node:zlib";
+
+const DEVELOPER_TEXT_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cs", ".go", ".rs", ".php", ".rb", ".html", ".css", ".scss", ".vue", ".svelte", ".json", ".xml", ".yaml", ".yml", ".toml", ".ini", ".sql", ".prisma", ".graphql", ".sh", ".bash", ".ps1", ".bat", ".md", ".mdx", ".txt", ".gitignore", ".dockerignore", ".editorconfig", ".npmrc", ".nvmrc", ".properties", ".gradle", ".kt", ".swift", ".dart", ".ipynb"]);
+const DEVELOPER_SKIP_DIRS = new Set(["node_modules", ".git", ".svn", ".hg", "dist", "build", "coverage", ".next", ".nuxt", "vendor", "target", ".venv", "venv", "__pycache__", ".idea", ".vscode"]);
+function extractDeveloperProjectZip(zipBuffer) {
+  const maxEntries = 300, maxEntryBytes = 2 * 1024 * 1024, maxExpandedBytes = 20 * 1024 * 1024, maxTextChars = 90_000;
+  const minEocd = Math.max(0, zipBuffer.length - 65_557);
+  let eocd = -1;
+  for (let offset = zipBuffer.length - 22; offset >= minEocd; offset -= 1) if (zipBuffer.readUInt32LE(offset) === 0x06054b50) { eocd = offset; break; }
+  if (eocd < 0 || eocd + 22 > zipBuffer.length) throw Object.assign(new Error("Invalid or unsupported ZIP archive."), { code: "CHAT_DEVELOPER_ZIP_INVALID" });
+  const disk = zipBuffer.readUInt16LE(eocd + 4), centralDisk = zipBuffer.readUInt16LE(eocd + 6), diskEntries = zipBuffer.readUInt16LE(eocd + 8), entryCount = zipBuffer.readUInt16LE(eocd + 10), centralSize = zipBuffer.readUInt32LE(eocd + 12), centralOffset = zipBuffer.readUInt32LE(eocd + 16);
+  if (disk !== 0 || centralDisk !== 0 || diskEntries !== entryCount || entryCount === 0 || entryCount > maxEntries || entryCount === 0xffff || centralOffset === 0xffffffff || centralSize === 0xffffffff || centralOffset + centralSize > eocd) throw Object.assign(new Error("ZIP archive is multi-disk, empty, ZIP64 or exceeds the 300-file limit."), { code: "CHAT_DEVELOPER_ZIP_UNSUPPORTED" });
+  const sections = [], skipped = [], tree = [];
+  let cursor = centralOffset, expandedBytes = 0, extractedChars = 0, includedFiles = 0;
+  for (let index = 0; index < entryCount; index += 1) {
+    if (cursor + 46 > zipBuffer.length || zipBuffer.readUInt32LE(cursor) !== 0x02014b50) throw Object.assign(new Error("ZIP directory is malformed."), { code: "CHAT_DEVELOPER_ZIP_INVALID" });
+    const flags = zipBuffer.readUInt16LE(cursor + 8), method = zipBuffer.readUInt16LE(cursor + 10), compressedSize = zipBuffer.readUInt32LE(cursor + 20), uncompressedSize = zipBuffer.readUInt32LE(cursor + 24), nameLength = zipBuffer.readUInt16LE(cursor + 28), extraLength = zipBuffer.readUInt16LE(cursor + 30), commentLength = zipBuffer.readUInt16LE(cursor + 32), externalAttributes = zipBuffer.readUInt32LE(cursor + 38), localOffset = zipBuffer.readUInt32LE(cursor + 42);
+    const next = cursor + 46 + nameLength + extraLength + commentLength;
+    if (next > zipBuffer.length || compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff) throw Object.assign(new Error("ZIP64 or malformed ZIP entries are not supported."), { code: "CHAT_DEVELOPER_ZIP_UNSUPPORTED" });
+    const nameBytes = zipBuffer.subarray(cursor + 46, cursor + 46 + nameLength);
+    const rawName = new TextDecoder("utf-8", { fatal: true }).decode(nameBytes).replace(/\\/g, "/");
+    cursor = next;
+    if (!rawName || rawName.startsWith("/") || /^[a-zA-Z]:/.test(rawName) || rawName.split("/").some((part) => part === ".." || part === ".")) throw Object.assign(new Error("ZIP contains an unsafe file path."), { code: "CHAT_DEVELOPER_ZIP_PATH_INVALID" });
+    const parts = rawName.split("/").filter(Boolean), baseName = parts.at(-1) || "", lowerPath = rawName.toLowerCase();
+    const unixMode = externalAttributes >>> 16;
+    if ((unixMode & 0xf000) === 0xa000) throw Object.assign(new Error("ZIP symbolic links are not accepted."), { code: "CHAT_DEVELOPER_ZIP_SYMLINK" });
+    if (rawName.endsWith("/") || (unixMode & 0xf000) === 0x4000) continue;
+    const extension = baseName.startsWith(".") && !baseName.slice(1).includes(".") ? baseName.toLowerCase() : baseName.includes(".") ? baseName.slice(baseName.lastIndexOf(".")).toLowerCase() : "";
+    const secretFile = /(^|\/)(\.env(?!\.example$|\.sample$|\.template$)[^/]*|id_rsa|id_ed25519|credentials?(\.json)?|secrets?[^/]*|.*\.(pem|key|p12|pfx|keystore|jks|cer|crt))$/i.test(rawName) || /(^|\/)(secrets?|credentials?)(\/|$)/i.test(rawName);
+    const ignoredDirectory = parts.some((part) => DEVELOPER_SKIP_DIRS.has(part.toLowerCase()));
+    const allowed = DEVELOPER_TEXT_EXTENSIONS.has(extension) || ["dockerfile", "makefile", "procfile", "gemfile", "rakefile", "license"].includes(baseName.toLowerCase());
+    if (secretFile || ignoredDirectory || !allowed) { skipped.push(secretFile ? "[secret file excluded]" : ignoredDirectory ? "[generated/dependency directory excluded]" : "[non-text or unsupported file excluded]"); continue; }
+    if (flags & 1) throw Object.assign(new Error("Encrypted ZIP entries are not supported."), { code: "CHAT_DEVELOPER_ZIP_ENCRYPTED" });
+    if (![0, 8].includes(method) || uncompressedSize > maxEntryBytes || expandedBytes + uncompressedSize > maxExpandedBytes || (compressedSize === 0 && uncompressedSize > 0) || (compressedSize > 0 && uncompressedSize / compressedSize > 100)) throw Object.assign(new Error("ZIP compression or expanded size exceeds safe limits."), { code: "CHAT_DEVELOPER_ZIP_EXPANSION_LIMIT" });
+    if (localOffset + 30 > zipBuffer.length || zipBuffer.readUInt32LE(localOffset) !== 0x04034b50) throw Object.assign(new Error("ZIP local file header is invalid."), { code: "CHAT_DEVELOPER_ZIP_INVALID" });
+    const localNameLength = zipBuffer.readUInt16LE(localOffset + 26), localExtraLength = zipBuffer.readUInt16LE(localOffset + 28), dataOffset = localOffset + 30 + localNameLength + localExtraLength;
+    if (dataOffset + compressedSize > zipBuffer.length) throw Object.assign(new Error("ZIP entry data is truncated."), { code: "CHAT_DEVELOPER_ZIP_INVALID" });
+    const compressed = zipBuffer.subarray(dataOffset, dataOffset + compressedSize);
+    const content = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: maxEntryBytes });
+    if (content.length !== uncompressedSize) throw Object.assign(new Error("ZIP entry size validation failed."), { code: "CHAT_DEVELOPER_ZIP_ENTRY_INVALID" });
+    expandedBytes += content.length;
+    let textContent;
+    try { textContent = new TextDecoder("utf-8", { fatal: true }).decode(content); } catch { skipped.push("[binary or non-UTF-8 file excluded]"); continue; }
+    if (textContent.includes("\u0000")) { skipped.push("[binary file excluded]"); continue; }
+    includedFiles += 1;
+    tree.push(rawName);
+    const section = `\n\n===== ${rawName} =====\n${textContent.slice(0, Math.max(0, maxTextChars - extractedChars))}`;
+    sections.push(section);
+    extractedChars += section.length;
+    if (extractedChars >= maxTextChars) break;
+  }
+  if (!includedFiles) throw Object.assign(new Error("ZIP contains no supported text/code files after excluding secrets and generated folders."), { code: "CHAT_DEVELOPER_ZIP_NO_SOURCE" });
+  return { text: `PROJECT FILE TREE (included ${includedFiles} files):\n${tree.join("\n")}\n\nPROJECT SOURCE CONTENT:${sections.join("")}`.slice(0, maxTextChars), includedFiles, skippedEntries: entryCount - includedFiles, expandedBytes };
+}
+
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
@@ -212,6 +267,49 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_SPREADSHEET_EXTRACTION_FAILED", message: error?.message || "Unable to read this spreadsheet." });
         }
       }
+      const recordDeveloperEvent = async (action, outcome, details = {}) => {
+        try {
+          await activityService?.record?.({ actorUserId, actorType: ["ai.chat.developer_project.received", "ai.chat.developer_project.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details });
+        } catch { /* developer-project logs must not block Chat AI */ }
+      };
+      const rawDeveloperProjects = Array.isArray(req.body?.developerProjects) ? req.body.developerProjects : [];
+      const developerProjects = [];
+      if (req.body?.developerProjects !== undefined && (!Array.isArray(rawDeveloperProjects) || rawDeveloperProjects.length !== 1)) {
+        await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { code: "CHAT_DEVELOPER_PROJECT_COUNT_INVALID" });
+        return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_COUNT_INVALID", message: "Attach one project ZIP at a time." });
+      }
+      let totalDeveloperProjectBytes = 0;
+      for (const [index, item] of rawDeveloperProjects.entries()) {
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:application\/zip;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(item?.fileName || `developer-project-${index + 1}.zip`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        if (!match || !/\.zip$/i.test(fileName)) {
+          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, code: "CHAT_DEVELOPER_PROJECT_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TYPE_INVALID", message: "Upload a ZIP project archive." });
+        }
+        const encoded = match[1], zipBytes = Buffer.from(encoded, "base64");
+        totalDeveloperProjectBytes += zipBytes.length;
+        if (!zipBytes.length || zipBytes.toString("base64") !== encoded || zipBytes.length > 15 * 1024 * 1024 || totalDeveloperProjectBytes > 15 * 1024 * 1024) {
+          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, sizeBytes: zipBytes.length, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_TOO_LARGE", message: "Project ZIP must be 15 MB or smaller." });
+        }
+        if (zipBytes.subarray(0, 4).toString("hex") !== "504b0304" && zipBytes.subarray(0, 4).toString("hex") !== "504b0506") {
+          await recordDeveloperEvent("ai.chat.developer_project.validation_failed", "FAILURE", { fileName, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_DEVELOPER_PROJECT_SIGNATURE_INVALID", message: "The uploaded file is not a valid ZIP archive." });
+        }
+        await recordDeveloperEvent("ai.chat.developer_project.received", "SUCCESS", { inputType: "developer_project_zip", fileName, sizeBytes: zipBytes.length });
+        await recordDeveloperEvent("ai.chat.developer_project.validated", "SUCCESS", { inputType: "developer_project_zip", fileName, sizeBytes: zipBytes.length });
+        await recordDeveloperEvent("ai.chat.developer_project.extraction_started", "STARTED", { fileName });
+        try {
+          const extracted = extractDeveloperProjectZip(zipBytes);
+          if (totalExtractedChars + extracted.text.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted files exceed the 100,000 character limit."), { code: "CHAT_DEVELOPER_PROJECT_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += extracted.text.length;
+          developerProjects.push({ fileName, mimeType: "application/zip", text: extracted.text, sizeBytes: zipBytes.length, includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries, expandedBytes: extracted.expandedBytes, inputType: "developer_project" });
+          await recordDeveloperEvent("ai.chat.developer_project.extracted", "SUCCESS", { fileName, includedFiles: extracted.includedFiles, skippedEntries: extracted.skippedEntries, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.text.length });
+        } catch (error) {
+          await recordDeveloperEvent("ai.chat.developer_project.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_DEVELOPER_PROJECT_EXTRACTION_FAILED" });
+          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DEVELOPER_PROJECT_EXTRACTION_FAILED", message: error?.message || "Unable to analyze this project ZIP." });
+        }
+      }
       const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
       const hasImageInput = req.body?.images !== undefined || req.body?.image !== undefined;
       const images = [];
@@ -229,7 +327,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
         if (imageBytes.length > MAX_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Each image must be 5 MB or smaller." }); }
         totalImageBytes += imageBytes.length;
-        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached images and documents together must be 40 MB or smaller." }); }
+        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalDeveloperProjectBytes > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached images and documents together must be 40 MB or smaller." }); }
         const signatureMatches = match[1] === "image/jpeg" ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
           : match[1] === "image/png" ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
           : match[1] === "image/gif" ? ["GIF87a","GIF89a"].includes(imageBytes.subarray(0,6).toString("ascii"))
@@ -237,7 +335,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
         images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
-      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0) || message.length > 4000) {
+      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0 && developerProjects.length === 0) || message.length > 4000) {
         return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document or spreadsheet. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
@@ -273,7 +371,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const requestStartedAt = Date.now();
       try {
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
-          prompt: message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : ""),
+          prompt: message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : developerProjects.length ? "[Developer project attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
         });
@@ -313,14 +411,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         for (const document of documents) await audit("ai.chat.document.analysis_started", "STARTED", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length });
         for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_started", "STARTED", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, extractedCharacters: spreadsheet.text.length });
+        for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_started", "STARTED", { inputType: "developer_project_zip", fileName: project.fileName, includedFiles: project.includedFiles, skippedEntries: project.skippedEntries, extractedCharacters: project.text.length });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
         }
-        const data = (images.length || documents.length || spreadsheets.length)
+        const data = (images.length || documents.length || spreadsheets.length || developerProjects.length)
           ? await mainAIService.generate({
             message,
             images,
-            documents: [...documents, ...spreadsheets],
+            documents: [...documents, ...spreadsheets, ...developerProjects],
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
@@ -360,6 +459,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         aiResponseGenerated = true;
         for (const document of documents) await audit("ai.chat.document.analysis_completed", "SUCCESS", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_completed", "SUCCESS", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+        for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_completed", "SUCCESS", { inputType: "developer_project_zip", fileName: project.fileName, includedFiles: project.includedFiles, skippedEntries: project.skippedEntries, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         }
@@ -381,7 +481,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}`,
+            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}`,
             assistant: data,
           });
         }
@@ -390,6 +490,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       } catch (error) {
         if (documents.length && !aiResponseGenerated) for (const document of documents) await audit("ai.chat.document.analysis_failed", "FAILURE", { inputType: "document", fileName: document.fileName, code: error?.code || "AI_DOCUMENT_ANALYSIS_FAILED" });
         if (spreadsheets.length && !aiResponseGenerated) for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_failed", "FAILURE", { inputType: "spreadsheet", fileName: spreadsheet.fileName, code: error?.code || "AI_SPREADSHEET_ANALYSIS_FAILED" });
+        if (developerProjects.length && !aiResponseGenerated) for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_failed", "FAILURE", { inputType: "developer_project_zip", fileName: project.fileName, code: error?.code || "AI_DEVELOPER_PROJECT_ANALYSIS_FAILED" });
         if (images.length && !aiResponseGenerated) {
           for (const [index, imageItem] of images.entries()) {
             await audit("ai.chat.image.analysis_failed", "FAILURE", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, code: error?.code || "AI_IMAGE_ANALYSIS_FAILED" });
