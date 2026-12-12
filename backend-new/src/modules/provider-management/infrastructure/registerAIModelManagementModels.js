@@ -6,7 +6,7 @@ import { DataTypes, Sequelize } from "sequelize";
  */
 export function registerAIModelManagementModels(sequelize) {
   if (!(sequelize instanceof Sequelize)) {
-    throw new TypeError("A Prisma Sequelize connection is required.");
+    throw new TypeError("A Supabase Sequelize connection is required.");
   }
   const define = (name, tableName, attributes) => sequelize.models[name] || sequelize.define(name, attributes, {
     tableName, timestamps: false, freezeTableName: true,
