@@ -47,7 +47,21 @@ import {createClassificationRuntime} from "../modules/classification-management/
 import {createUserSettingsRuntime} from "../modules/user-settings/infrastructure/createUserSettingsRuntime.js";
 import { installSqliteModelMirror } from "../database/sqliteModelMirror.js";
 import { registerSqliteSyncModels } from "../modules/sqlite-sync/infrastructure/registerSqliteSyncModels.js";
+import { registerSqliteBackupModels } from "../database/ensureApplicationSqliteSchema.js";
 import { createSqliteSyncRouter } from "../modules/sqlite-sync/api/createSqliteSyncRouter.js";
+
+
+function collectRegisteredTableNames(value, result = new Set(), seen = new Set()) {
+ if (!value || typeof value !== "object" || seen.has(value)) return result;
+ seen.add(value);
+ if (typeof value.getAttributes === "function" && typeof value.getTableName === "function") {
+  const table = value.getTableName();
+  result.add(typeof table === "string" ? table : table.tableName);
+  return result;
+ }
+ for (const child of Object.values(value)) collectRegisteredTableNames(child, result, seen);
+ return result;
+}
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null,sqliteConnection=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -69,7 +83,9 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
    const syncModels=registerSqliteSyncModels(supabase);
-   api.use("/sqlite-sync",createSqliteSyncRouter({models:syncModels,authenticate:identityRuntime.authenticate,encryptionKey:config.encryptionKey,encryptionEnabled:config.encryptionEnabled,logger}));
+   const backupModels=registerSqliteBackupModels();
+   const allowedTables=Object.fromEntries(["neon","prisma","supabase"].map((source)=>[source,[...collectRegisteredTableNames(backupModels[source]||{})]]));
+   api.use("/sqlite-sync",createSqliteSyncRouter({models:syncModels,authenticate:identityRuntime.authenticate,encryptionKey:config.encryptionKey,allowedTables,encryptionEnabled:config.encryptionEnabled,logger}));
    logger?.info?.("sqlite_sync.runtime.ready",{transportEncryptionEnabled:config.encryptionEnabled});
   }catch(error){
    logger?.warn?.("sqlite_sync.runtime.disabled",{code:error?.code||"SQLITE_SYNC_RUNTIME_DISABLED",message:error?.message});
