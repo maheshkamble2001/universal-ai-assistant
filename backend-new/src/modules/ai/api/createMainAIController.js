@@ -848,6 +848,15 @@ function extractDeveloperProjectTar(archiveBuffer, gzip = false) {
   return { text: ("PROJECT FILE TREE (included " + includedFiles + " files):\n" + tree.join("\n") + "\n\nPROJECT SOURCE CONTENT:" + sections.join("")).slice(0, maxTextChars), includedFiles, skippedEntries: skipped.length, expandedBytes };
 }
 
+function calculateZipCrc32(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
 function extractDeveloperProjectZip(zipBuffer) {
   const maxEntries = 300, maxEntryBytes = 2 * 1024 * 1024, maxExpandedBytes = 20 * 1024 * 1024, maxTextChars = 90_000;
   const minEocd = Math.max(0, zipBuffer.length - 65_557);
@@ -886,6 +895,8 @@ function extractDeveloperProjectZip(zipBuffer) {
     const compressed = zipBuffer.subarray(dataOffset, dataOffset + compressedSize);
     const content = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: maxEntryBytes });
     if (content.length !== uncompressedSize) throw Object.assign(new Error("ZIP entry size validation failed."), { code: "CHAT_DEVELOPER_ZIP_ENTRY_INVALID" });
+    const expectedCrc32 = zipBuffer.readUInt32LE(cursor - (46 + nameLength + extraLength + commentLength) + 16);
+    if (calculateZipCrc32(content) !== expectedCrc32) throw Object.assign(new Error("ZIP entry checksum validation failed."), { code: "CHAT_DEVELOPER_ZIP_CHECKSUM_INVALID" });
     expandedBytes += content.length;
     let textContent;
     try { textContent = new TextDecoder("utf-8", { fatal: true }).decode(content); } catch { skipped.push("[binary or non-UTF-8 file excluded]"); continue; }
