@@ -182,7 +182,7 @@ function extractEpubArchive(zipBuffer) {
     const bytes = entries.get(name);
     if (!bytes) throw Object.assign(new Error("EPUB is missing " + name + "."), { code: "CHAT_EPUB_PACKAGE_INVALID" });
     const xml = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) throw Object.assign(new Error("EPUB XML external declarations are not allowed."), { code: "CHAT_EPUB_XML_UNSAFE" });
+    if (/<!\s*ENTITY\b/i.test(xml)) throw Object.assign(new Error("EPUB XML entity declarations are not allowed."), { code: "CHAT_EPUB_XML_UNSAFE" });
     return xml;
   };
   if (entries.get("mimetype")?.toString("utf8").trim() !== "application/epub+zip") throw Object.assign(new Error("EPUB mimetype marker is missing or invalid."), { code: "CHAT_EPUB_MIMETYPE_INVALID" });
@@ -224,7 +224,7 @@ function extractEpubArchive(zipBuffer) {
     const path = resolveHref(item.href), bytes = path ? entries.get(path) : null;
     if (!bytes) continue;
     const xhtml = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xhtml)) throw Object.assign(new Error("EPUB chapter contains unsafe XML declarations."), { code: "CHAT_EPUB_XML_UNSAFE" });
+    if (/<!\s*ENTITY\b/i.test(xhtml)) throw Object.assign(new Error("EPUB chapter contains unsafe XML entity declarations."), { code: "CHAT_EPUB_XML_UNSAFE" });
     let depth = 0, skipDepth = 0, current = "", chunks = [], parseError = null;
     const parser = new SaxesParser({ xmlns: true });
     parser.on("doctype", () => { throw Object.assign(new Error("EPUB chapter DOCTYPE declarations are not allowed."), { code: "CHAT_EPUB_XML_UNSAFE" }); });
