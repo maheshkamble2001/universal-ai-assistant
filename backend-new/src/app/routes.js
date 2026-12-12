@@ -52,7 +52,7 @@ import { createSqliteSyncRouter } from "../modules/sqlite-sync/api/createSqliteS
 
 
 function collectRegisteredTableNames(value, result = new Set(), seen = new Set()) {
- if (!value || typeof value !== "object" || seen.has(value)) return result;
+ if (!value || (typeof value !== "object" && typeof value !== "function") || seen.has(value)) return result;
  seen.add(value);
  if (typeof value.getAttributes === "function" && typeof value.getTableName === "function") {
   const table = value.getTableName();
