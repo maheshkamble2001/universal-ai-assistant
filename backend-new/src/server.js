@@ -134,6 +134,21 @@ async function start() {
       // Neon remains configured as a legacy data source until its data has been
       // migrated and the connection can be retired in a separately approved step.
       const supabaseIdentityDatabase = databaseRuntime.getSequelize("supabase");
+      const availableIdentityTables = await supabaseIdentityDatabase.getQueryInterface().showAllTables();
+      const identityTableNames = new Set(availableIdentityTables.map((item) =>
+        typeof item === "string" ? item : item.tableName || item.name
+      ));
+      const requiredIdentityTables = [
+        "users", "roles", "permissions", "role_permissions", "auth_sessions",
+        "workspaces", "workspace_members",
+      ];
+      const missingIdentityTables = requiredIdentityTables.filter((name) => !identityTableNames.has(name));
+      if (missingIdentityTables.length) {
+        throw Object.assign(
+          new Error("Supabase identity schema is incomplete. Migrate the existing Neon identity schema and data before enabling these APIs."),
+          { code: "SUPABASE_IDENTITY_SCHEMA_INCOMPLETE", missingTables: missingIdentityTables },
+        );
+      }
       identityRuntime = createIdentityRuntime({
         supabase: supabaseIdentityDatabase,
         redis: redisConnection.client,
@@ -143,7 +158,11 @@ async function start() {
       });
       logger.info("identity.runtime.ready", { database: "supabase", primaryStatus: supabaseIdentityStatus.status });
     } catch (error) {
-      logger.error("identity.runtime.disabled", { code: error?.code || "IDENTITY_RUNTIME_FAILED", message: error.message });
+      logger.error("identity.runtime.disabled", {
+        code: error?.code || "IDENTITY_RUNTIME_FAILED",
+        message: error.message,
+        missingTables: error?.missingTables || undefined,
+      });
     }
   } else {
     logger.warn("identity.runtime.disabled", {
