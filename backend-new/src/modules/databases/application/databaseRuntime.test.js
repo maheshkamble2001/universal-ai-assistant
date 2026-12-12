@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createDatabaseRuntime} from "./databaseRuntime.js";
+import { Sequelize, DataTypes } from "sequelize";
 import {DatabaseConnectionManager} from "./connectionManager.js";
 
 test("database connections initialize independently and in parallel",async()=>{
@@ -212,6 +213,52 @@ test("replays pending SQLite fallback writes when the primary database reconnect
     assert.equal(runtime.getBackupJournal().getPendingCount(), 0);
   } finally {
     await runtime.close();
+    sqlite.close();
+  }
+});
+
+
+test("replays journal entries automatically through the registered Sequelize table model", async () => {
+  const manager = new DatabaseConnectionManager();
+  const sequelize = new Sequelize("postgres://schema:only@127.0.0.1/schema", { dialect: "postgres", logging: false });
+  const Message = sequelize.define("JournalReplayMessage", {
+    id: { type: DataTypes.STRING, primaryKey: true },
+    content: DataTypes.TEXT,
+  }, { tableName: "messages", timestamps: false });
+  const replayed = [];
+  Message.upsert = async (record) => { replayed.push(record); };
+  let offline = true;
+  manager.registerAdapter("postgres", () => ({
+    async connect() {
+      if (offline) throw Object.assign(new Error("database offline"), { code: "ECONNREFUSED" });
+    },
+    async close() {},
+    getSequelize() { return sequelize; },
+  }));
+  const sqlite = new Database(":memory:");
+  sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
+  const runtime = createDatabaseRuntime({
+    manager, sqliteConnection: sqlite,
+    definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
+  });
+  try {
+    await runtime.initialize();
+    await runtime.executeWriteWithBackup({
+      primaryDatabase: "supabase", operation: "create-message", writeOperation: "INSERT",
+      tableName: "messages", recordKey: "fallback-3", idempotencyKey: "fallback-request-3",
+      payload: { id: "fallback-3", content: "automatic replay" },
+      mirror: { operation: "INSERT", record: { id: "fallback-3", content: "automatic replay" } },
+      async executePrimary() { throw new Error("primary callback must not run"); },
+      async executeSqliteFallback() { return { id: "fallback-3" }; },
+    });
+    offline = false;
+    await manager.connect("supabase");
+    const replay = await runtime.replayPendingWrites();
+    assert.equal(replay.applied, 1);
+    assert.deepEqual(replayed, [{ id: "fallback-3", content: "automatic replay" }]);
+  } finally {
+    await runtime.close();
+    await sequelize.close();
     sqlite.close();
   }
 });
