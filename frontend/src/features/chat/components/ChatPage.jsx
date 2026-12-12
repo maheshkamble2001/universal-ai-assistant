@@ -1386,11 +1386,6 @@ export default function ChatPage() {
 
         {/* Input */}
         <footer className="chat-divider chat-footer border-t p-4 md:px-8">
-          <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/10 px-3 py-2">
-            <span aria-hidden="true" className="text-emerald-400">🌐</span>
-            <input type="url" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="Paste a public HTTPS website URL to analyze (optional)" maxLength={2048} disabled={loading} aria-label="Website URL to analyze" className="min-w-0 flex-1 bg-transparent py-1 text-sm text-gray-200 outline-none placeholder:text-gray-500 disabled:opacity-50" />
-            {websiteUrl && <button type="button" onClick={() => setWebsiteUrl("")} disabled={loading} aria-label="Clear website URL" className="px-2 text-gray-400 hover:text-white">×</button>}
-          </div>
           {selectedVideo && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center justify-between gap-3 rounded-xl border border-violet-700/60 bg-violet-950/20 p-3 text-sm text-violet-200">
               <span className="truncate">🎬 {selectedVideo.fileName} · {(selectedVideo.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
@@ -1605,6 +1600,7 @@ export default function ChatPage() {
                               "Multiple folder upload": () => developerFolderInputRef.current?.click(),
                               "CSV data": () => spreadsheetInputRef.current?.click(),
                               "JSON / XML API response": () => structuredDataInputRef.current?.click(),
+                              "Public webpage URL": () => setSelectedInputOption("Public webpage URL"),
                             };
                             if (actions[label]) {
                               setInputPickerOpen(false);
@@ -1622,11 +1618,29 @@ export default function ChatPage() {
                   </div>
                 );
               })()}
-              {selectedInputOption && (
+              {selectedInputOption === "Public webpage URL" ? (
+                <div className="mt-2 flex items-center gap-2 rounded-lg border border-emerald-800/60 bg-emerald-950/20 px-2.5 py-2">
+                  <span aria-hidden="true" className="text-emerald-400">🌐</span>
+                  <input
+                    type="url"
+                    value={websiteUrl}
+                    onChange={(event) => setWebsiteUrl(event.target.value)}
+                    placeholder="Paste a public HTTPS website URL"
+                    maxLength={2048}
+                    disabled={loading}
+                    aria-label="Website URL to analyze"
+                    className="min-w-0 flex-1 bg-transparent py-1 text-xs text-gray-200 outline-none placeholder:text-gray-500 disabled:opacity-50"
+                  />
+                  {websiteUrl && (
+                    <button type="button" onClick={() => setWebsiteUrl("")} disabled={loading}
+                      aria-label="Clear website URL" className="px-2 text-gray-400 hover:text-white">×</button>
+                  )}
+                </div>
+              ) : selectedInputOption ? (
                 <p className="mt-2 rounded-md bg-amber-950/20 px-2.5 py-2 text-[11px] text-amber-200/80">
                   {selectedInputOption} — its dedicated input and processing connection will be added in a later step.
                 </p>
-              )}
+              ) : null}
             </section>
           )}
           <form
@@ -1699,7 +1713,6 @@ export default function ChatPage() {
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, EML/Outlook MSG emails, Outlook PST and MBOX mailbox archives (up to 50 emails each; supported PDF, DOCX, TXT, CSV, XLSX, JSON, XML, HTML, PPTX slide text, EPUB, MHTML, developer source files, safe ZIP/TAR/TAR.GZ project archives and image attachments are analyzed automatically), EPUB books, MHTML web archives, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP/TAR/TAR.GZ: 15 MB max. PST: 20 MB max. MBOX: 15 MB max. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
