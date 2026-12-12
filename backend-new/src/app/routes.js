@@ -46,9 +46,25 @@ import {createChatAIDynamicTaskExecutor} from "../modules/ai-utilities/applicati
 import {createTaskCollectionRuntime} from "../modules/task-collections/infrastructure/createTaskCollectionRuntime.js";
 import {createClassificationRuntime} from "../modules/classification-management/infrastructure/createClassificationRuntime.js";
 import {createUserSettingsRuntime} from "../modules/user-settings/infrastructure/createUserSettingsRuntime.js";
+import {createActivityManagementService} from "../modules/activity-management/application/createActivityManagementService.js";
+import {createActivityManagementRouter} from "../modules/activity-management/api/createActivityManagementRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
+ let activityService=null;
+ if(identityRuntime){
+  try{
+   const supabase=databaseRuntime?.getSequelize?.("supabase");
+   if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
+   const activityModels=registerApplicationModels({neon:supabase,prisma:supabase,supabase});
+   activityService=createActivityManagementService({AuditLog:activityModels.supabase.AuditLog,User:activityModels.neon.User,Role:activityModels.neon.Role,logger});
+   api.use(activityService.middleware);
+   api.use("/admin/activity-management",createActivityManagementRouter({authenticate:identityRuntime.authenticate,service:activityService}));
+   logger?.info?.("activity_management.runtime.ready",{storage:"existing_audit_logs"});
+  }catch(error){
+   logger?.warn?.("activity_management.runtime.disabled",{code:error?.code||"ACTIVITY_RUNTIME_DISABLED",message:error?.message});
+  }
+ }
  api.post("/crypto/session",encryption.sessionHandler);
  if(config.encryptionEnabled&&config.encryptionTestEnabled){
   const decryptPayloadHandler=createDecryptPayloadHandler();
