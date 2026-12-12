@@ -115,7 +115,15 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     };
 
     sqliteConnection.transaction(() => {
-      if (operation === "DELETE") {
+      const where = primary.map((key) => quote(key.field) + " = ?").join(" AND ");
+      const existingLocalRow = sqliteConnection.prepare("SELECT 1 FROM " + quote(name) + " WHERE " + where).get(...primary.map((key) => keyValues[key.field]));
+      if (existingLocalRow) {
+        event.sync_status = "CONFLICT";
+        event.last_error = "LOCAL_ROW_ALREADY_EXISTS; existing SQLite data was preserved for reconciliation.";
+      }
+      if (event.sync_status === "CONFLICT") {
+        // Do not overwrite or delete a row already present in the local SQLite store.
+      } else if (operation === "DELETE") {
         // Keep the local snapshot untouched until the delete tombstone is reconciled.
       } else {
         const fields = Object.keys(row);
