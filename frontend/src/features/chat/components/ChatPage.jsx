@@ -804,6 +804,7 @@ export default function ChatPage() {
     setSelectedDocuments([]);
     setSelectedHtmlDocuments([]);
     setSelectedEbook(null);
+    setSelectedMhtml(null);
     setSelectedSpreadsheets([]);
     setSelectedStructuredData([]);
     setSelectedPresentation(null);
@@ -907,6 +908,7 @@ export default function ChatPage() {
       if (documentsToSend.length) setSelectedDocuments(documentsToSend);
       if (htmlDocumentsToSend.length) setSelectedHtmlDocuments(htmlDocumentsToSend);
       if (ebookToSend) setSelectedEbook(ebookToSend);
+      if (mhtmlToSend) setSelectedMhtml(mhtmlToSend);
       if (mhtmlToSend) setSelectedMhtml(mhtmlToSend);
       if (spreadsheetsToSend.length) setSelectedSpreadsheets(spreadsheetsToSend);
       if (structuredDataToSend.length) setSelectedStructuredData(structuredDataToSend);
@@ -1321,6 +1323,12 @@ export default function ChatPage() {
                 </div>
               ))}
               <span className="text-xs text-gray-500">{selectedStructuredData.length}/5 · {(selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
+            </div>
+          )}
+          {selectedMhtml && (
+            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-teal-700/60 bg-teal-950/10 p-2">
+              <span aria-hidden="true">🗃️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedMhtml.fileName} · {(selectedMhtml.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
+              <button type="button" onClick={() => setSelectedMhtml(null)} disabled={loading} className="px-2 text-gray-400" aria-label="Remove MHTML web archive">×</button>
             </div>
           )}
           {selectedMhtml && (
