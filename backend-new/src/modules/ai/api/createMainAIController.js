@@ -5,7 +5,43 @@ import ExcelJS from "exceljs";
 import csvParser from "csv-parser";
 import { Readable } from "node:stream";
 import { inflateRawSync } from "node:zlib";
+import { SaxesParser } from "saxes";
 
+function inspectStructuredJson(value) {
+  const forbidden = new Set(["__proto__", "prototype", "constructor"]), stack = [{ value, depth: 1 }];
+  let nodeCount = 0, objectCount = 0, arrayCount = 0, propertyCount = 0, maxDepth = 0;
+  while (stack.length) {
+    const current = stack.pop(); nodeCount += 1; maxDepth = Math.max(maxDepth, current.depth);
+    if (nodeCount > 20_000) throw Object.assign(new Error("Structured data exceeds the 20,000 node limit."), { code: "CHAT_STRUCTURED_DATA_NODES_TOO_MANY", statusCode: 413 });
+    if (current.depth > 30) throw Object.assign(new Error("Structured data nesting exceeds the 30-level limit."), { code: "CHAT_STRUCTURED_DATA_DEPTH_TOO_DEEP", statusCode: 413 });
+    if (Array.isArray(current.value)) { arrayCount += 1; for (const child of current.value) stack.push({ value: child, depth: current.depth + 1 }); }
+    else if (current.value && typeof current.value === "object") {
+      objectCount += 1;
+      for (const [key, child] of Object.entries(current.value)) {
+        if (forbidden.has(key)) throw Object.assign(new Error("Structured data contains a prohibited property name."), { code: "CHAT_STRUCTURED_DATA_UNSAFE_KEY" });
+        propertyCount += 1; stack.push({ value: child, depth: current.depth + 1 });
+      }
+    }
+  }
+  return { nodeCount, objectCount, arrayCount, propertyCount, maxDepth };
+}
+function inspectStructuredXml(xml) {
+  let nodeCount = 0, attributeCount = 0, textCharacters = 0, depth = 0, maxDepth = 0, parseError = null;
+  const parser = new SaxesParser({ xmlns: true });
+  parser.on("doctype", () => { throw Object.assign(new Error("XML DOCTYPE declarations are not supported."), { code: "CHAT_STRUCTURED_XML_DOCTYPE_FORBIDDEN" }); });
+  parser.on("opentag", (tag) => {
+    depth += 1; maxDepth = Math.max(maxDepth, depth); nodeCount += 1; attributeCount += Object.keys(tag.attributes || {}).length;
+    if (nodeCount > 20_000) throw Object.assign(new Error("XML exceeds the 20,000 element limit."), { code: "CHAT_STRUCTURED_DATA_NODES_TOO_MANY", statusCode: 413 });
+    if (depth > 30) throw Object.assign(new Error("XML nesting exceeds the 30-level limit."), { code: "CHAT_STRUCTURED_DATA_DEPTH_TOO_DEEP", statusCode: 413 });
+  });
+  parser.on("closetag", () => { depth -= 1; });
+  parser.on("text", (value) => { textCharacters += value.length; });
+  parser.on("error", (error) => { parseError = error; });
+  parser.write(xml).close();
+  if (parseError || depth !== 0 || nodeCount === 0) throw Object.assign(new Error("XML is malformed or contains unsupported entities."), { code: "CHAT_STRUCTURED_XML_INVALID" });
+  if (textCharacters > 100_000) throw Object.assign(new Error("XML text exceeds the 100,000 character limit."), { code: "CHAT_STRUCTURED_DATA_TEXT_TOO_LARGE", statusCode: 413 });
+  return { nodeCount, attributeCount, textCharacters, maxDepth };
+}
 const DEVELOPER_TEXT_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cs", ".go", ".rs", ".php", ".rb", ".html", ".css", ".scss", ".vue", ".svelte", ".json", ".xml", ".yaml", ".yml", ".toml", ".ini", ".sql", ".prisma", ".graphql", ".sh", ".bash", ".ps1", ".bat", ".md", ".mdx", ".txt", ".gitignore", ".dockerignore", ".editorconfig", ".npmrc", ".nvmrc", ".properties", ".gradle", ".kt", ".swift", ".dart", ".ipynb"]);
 const DEVELOPER_SKIP_DIRS = new Set(["node_modules", ".git", ".svn", ".hg", "dist", "build", "coverage", ".next", ".nuxt", "vendor", "target", ".venv", "venv", "__pycache__", ".idea", ".vscode"]);
 function extractDeveloperProjectZip(zipBuffer) {
@@ -267,6 +303,66 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_SPREADSHEET_EXTRACTION_FAILED", message: error?.message || "Unable to read this spreadsheet." });
         }
       }
+      const recordStructuredDataEvent = async (action, outcome, details = {}) => {
+        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.structured_data.received", "ai.chat.structured_data.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        catch { /* structured-data logs must never interrupt Chat AI */ }
+      };
+      const rawStructuredData = Array.isArray(req.body?.structuredData) ? req.body.structuredData : [];
+      const structuredData = [];
+      const MAX_STRUCTURED_FILES = 5, MAX_STRUCTURED_FILE_BYTES = 5 * 1024 * 1024, MAX_TOTAL_STRUCTURED_BYTES = 10 * 1024 * 1024;
+      if (req.body?.structuredData !== undefined && (!Array.isArray(rawStructuredData) || rawStructuredData.length < 1 || rawStructuredData.length > MAX_STRUCTURED_FILES)) {
+        await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { code: "CHAT_STRUCTURED_DATA_COUNT_INVALID" });
+        return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_COUNT_INVALID", message: "Attach between 1 and 5 JSON or XML files." });
+      }
+      let totalStructuredDataBytes = 0;
+      for (const [index, item] of rawStructuredData.entries()) {
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/json|text\/xml|application\/xml);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(item?.fileName || `structured-data-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        const extension = fileName.toLowerCase().slice(fileName.lastIndexOf("."));
+        if (!match || ![".json", ".xml"].includes(extension)) {
+          await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, code: "CHAT_STRUCTURED_DATA_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_TYPE_INVALID", message: "Upload JSON or XML files only." });
+        }
+        const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
+        if (!bytes.length || bytes.toString("base64") !== encoded) {
+          await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_STRUCTURED_DATA_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_INVALID", message: "Structured data file is malformed." });
+        }
+        totalStructuredDataBytes += bytes.length;
+        if (bytes.length > MAX_STRUCTURED_FILE_BYTES || totalStructuredDataBytes > MAX_TOTAL_STRUCTURED_BYTES) {
+          await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_STRUCTURED_DATA_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_STRUCTURED_DATA_TOO_LARGE", message: "Each JSON/XML file must be 5 MB or smaller and all structured data files together must be 10 MB or smaller." });
+        }
+        const isJson = extension === ".json" && mimeType === "application/json";
+        const isXml = extension === ".xml" && ["text/xml", "application/xml"].includes(mimeType);
+        if (!isJson && !isXml) {
+          await recordStructuredDataEvent("ai.chat.structured_data.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_STRUCTURED_DATA_MIME_MISMATCH" });
+          return res.status(400).json({ success: false, code: "CHAT_STRUCTURED_DATA_MIME_MISMATCH", message: "The file extension and content type do not match." });
+        }
+        await recordStructuredDataEvent("ai.chat.structured_data.received", "SUCCESS", { inputType: "structured_data", fileName, extension, mimeType, sizeBytes: bytes.length });
+        await recordStructuredDataEvent("ai.chat.structured_data.validated", "SUCCESS", { inputType: "structured_data", fileName, extension, sizeBytes: bytes.length });
+        await recordStructuredDataEvent("ai.chat.structured_data.parsing_started", "STARTED", { fileName, format: extension.slice(1) });
+        try {
+          const sourceText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          if (sourceText.includes("\u0000")) throw Object.assign(new Error("Binary data is not supported."), { code: "CHAT_STRUCTURED_DATA_BINARY" });
+          let canonicalText, metrics;
+          if (isJson) {
+            let parsed;
+            try { parsed = JSON.parse(sourceText); } catch { throw Object.assign(new Error("JSON syntax is invalid. Check commas, quotes, brackets and values."), { code: "CHAT_STRUCTURED_JSON_INVALID" }); }
+            metrics = inspectStructuredJson(parsed); canonicalText = JSON.stringify(parsed, null, 2);
+          } else {
+            if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(sourceText)) throw Object.assign(new Error("XML DOCTYPE and ENTITY declarations are not allowed for security."), { code: "CHAT_STRUCTURED_XML_DOCTYPE_FORBIDDEN" });
+            metrics = inspectStructuredXml(sourceText); canonicalText = sourceText.trim();
+          }
+          if (!canonicalText || canonicalText.length > 100_000 || totalExtractedChars + canonicalText.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Structured data text exceeds the 100,000 character combined extraction limit."), { code: "CHAT_STRUCTURED_DATA_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += canonicalText.length;
+          structuredData.push({ fileName, mimeType, text: canonicalText, sizeBytes: bytes.length, inputType: "structured_data", format: extension.slice(1), metrics });
+          await recordStructuredDataEvent("ai.chat.structured_data.parsed", "SUCCESS", { fileName, format: extension.slice(1), ...metrics, extractedCharacters: canonicalText.length });
+        } catch (error) {
+          await recordStructuredDataEvent("ai.chat.structured_data.parsing_failed", "FAILURE", { fileName, format: extension.slice(1), code: error?.code || "CHAT_STRUCTURED_DATA_PARSE_FAILED" });
+          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_STRUCTURED_DATA_PARSE_FAILED", message: error?.message || "Unable to parse this JSON/XML file." });
+        }
+      }
       const recordDeveloperEvent = async (action, outcome, details = {}) => {
         try {
           await activityService?.record?.({ actorUserId, actorType: ["ai.chat.developer_project.received", "ai.chat.developer_project.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details });
@@ -389,6 +485,56 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         await recordAudioEvent("ai.chat.audio.received", "SUCCESS", { inputType: "audio", fileName, mimeType, sizeBytes: bytes.length });
         await recordAudioEvent("ai.chat.audio.validated", "SUCCESS", { inputType: "audio", fileName, mimeType, sizeBytes: bytes.length });
       }
+      const rawWebsiteUrl = req.body?.websiteUrl;
+      let website = null;
+      let websiteAnalysisDocument = null;
+      const recordWebsiteEvent = async (action, outcome, details = {}) => {
+        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.website.received", "ai.chat.website.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        catch { /* website logs must not interrupt Chat AI */ }
+      };
+      if (rawWebsiteUrl !== undefined && rawWebsiteUrl !== null && String(rawWebsiteUrl).trim()) {
+        let parsedUrl;
+        try { parsedUrl = new URL(String(rawWebsiteUrl).trim()); } catch { parsedUrl = null; }
+        const host = parsedUrl?.hostname?.toLowerCase() || "";
+        const blockedHost = !host || !host.includes(".") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") || host.endsWith(".lan") || host.endsWith(".home.arpa") || host.endsWith(".onion") || host.endsWith(".corp") || /^\d+(?:\.\d+){3}$/.test(host) || host.includes(":");
+        if (!parsedUrl || parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password || parsedUrl.port || blockedHost || parsedUrl.toString().length > 2048) {
+          await recordWebsiteEvent("ai.chat.website.validation_failed", "FAILURE", { code: "CHAT_WEBSITE_URL_INVALID", host: host || null });
+          return res.status(400).json({ success: false, code: "CHAT_WEBSITE_URL_INVALID", message: "Enter a valid public HTTPS website URL (maximum 2048 characters). Private or local addresses are not supported." });
+        }
+        website = { url: parsedUrl.toString(), displayUrl: parsedUrl.origin + parsedUrl.pathname, host };
+        await recordWebsiteEvent("ai.chat.website.received", "SUCCESS", { inputType: "website_url", host });
+        await recordWebsiteEvent("ai.chat.website.validated", "SUCCESS", { inputType: "website_url", host });
+      }
+      const rawVideo = req.body?.video;
+      let video = null;
+      let videoAnalysisDocument = null;
+      const recordVideoEvent = async (action, outcome, details = {}) => {
+        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.video.received", "ai.chat.video.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        catch { /* video logs must not interrupt Chat AI */ }
+      };
+      if (rawVideo !== undefined) {
+        const match = typeof rawVideo?.dataUrl === "string" ? rawVideo.dataUrl.match(/^data:(video\/(?:mp4|webm|quicktime|x-msvideo|x-matroska));base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(rawVideo?.fileName || "video").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        if (!match || typeof mainAIService.analyzeVideo !== "function") {
+          await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName, code: "CHAT_VIDEO_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_VIDEO_TYPE_INVALID", message: "Upload a supported MP4, WEBM, MOV, AVI or MKV video." });
+        }
+        const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
+        const signature = mimeType === "video/mp4" || mimeType === "video/quicktime" ? bytes.subarray(4, 8).toString("ascii") === "ftyp"
+          : mimeType === "video/webm" || mimeType === "video/x-matroska" ? bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
+          : mimeType === "video/x-msvideo" ? bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "AVI ";
+        if (!bytes.length || bytes.toString("base64") !== encoded || !signature) {
+          await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_VIDEO_SIGNATURE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_VIDEO_SIGNATURE_INVALID", message: "Video content does not match its declared file type." });
+        }
+        if (bytes.length > 10 * 1024 * 1024) {
+          await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_VIDEO_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_VIDEO_TOO_LARGE", message: "A video must be 10 MB or smaller." });
+        }
+        video = { fileName, mimeType, data: encoded, sizeBytes: bytes.length };
+        await recordVideoEvent("ai.chat.video.received", "SUCCESS", { inputType: "video", fileName, mimeType, sizeBytes: bytes.length });
+        await recordVideoEvent("ai.chat.video.validated", "SUCCESS", { inputType: "video", fileName, mimeType, sizeBytes: bytes.length });
+      }
       const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
       const hasImageInput = req.body?.images !== undefined || req.body?.image !== undefined;
       const images = [];
@@ -406,7 +552,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
         if (imageBytes.length > MAX_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Each image must be 5 MB or smaller." }); }
         totalImageBytes += imageBytes.length;
-        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
+        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
         const signatureMatches = match[1] === "image/jpeg" ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
           : match[1] === "image/png" ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
           : match[1] === "image/gif" ? ["GIF87a","GIF89a"].includes(imageBytes.subarray(0,6).toString("ascii"))
@@ -414,8 +560,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
         images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
-      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0 && developerProjects.length === 0 && developerFiles.length === 0) || message.length > 4000) {
-        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, spreadsheet or developer project ZIP. Messages must not exceed 4000 characters." });
+      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0 && structuredData.length === 0 && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website) || message.length > 4000) {
+        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, spreadsheet, JSON/XML file, audio, video, website URL or developer project ZIP. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
       if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
@@ -446,13 +592,36 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         } catch { /* audit must not affect Chat AI response */ }
       };
-      if (totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) > 40 * 1024 * 1024) {
+      if (totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) {
         if (audio) await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName: audio.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE" });
+        if (video) await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName: video.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE" });
         return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
       }
       let aiResponseGenerated = false;
       const requestStartedAt = Date.now();
       try {
+        if (website) {
+          await recordWebsiteEvent("ai.chat.website.retrieval_started", "STARTED", { host: website.host });
+          try {
+            const result = await mainAIService.analyzeWebsite({ url: website.url, question: message, responseLanguage });
+            websiteAnalysisDocument = { fileName: website.host, mimeType: "text/plain", text: result.analysis, inputType: "website_analysis" };
+            await recordWebsiteEvent("ai.chat.website.retrieval_completed", "SUCCESS", { host: website.host, extractedCharacters: result.analysis.length, provider: result.provider, model: result.model, durationMs: Date.now() - requestStartedAt });
+          } catch (error) {
+            await recordWebsiteEvent("ai.chat.website.retrieval_failed", "FAILURE", { host: website.host, code: error?.code || "AI_WEBSITE_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
+            throw error;
+          }
+        }
+        if (video) {
+          await recordVideoEvent("ai.chat.video.analysis_started", "STARTED", { fileName: video.fileName, mimeType: video.mimeType, sizeBytes: video.sizeBytes });
+          try {
+            const analysis = await mainAIService.analyzeVideo({ data: video.data, mimeType: video.mimeType, responseLanguage });
+            videoAnalysisDocument = { fileName: video.fileName, mimeType: "text/plain", text: analysis.analysis, inputType: "video_analysis" };
+            await recordVideoEvent("ai.chat.video.analysis_extracted", "SUCCESS", { fileName: video.fileName, analysisCharacters: analysis.analysis.length, provider: analysis.provider, model: analysis.model, durationMs: Date.now() - requestStartedAt });
+          } catch (error) {
+            await recordVideoEvent("ai.chat.video.analysis_failed", "FAILURE", { fileName: video.fileName, code: error?.code || "AI_VIDEO_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
+            throw error;
+          }
+        }
         if (audio) {
           await recordAudioEvent("ai.chat.audio.transcription_started", "STARTED", { fileName: audio.fileName, mimeType: audio.mimeType, sizeBytes: audio.sizeBytes });
           try {
@@ -466,7 +635,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           }
         }
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
-          prompt: audio ? "[Audio attached; transcription omitted from activity log]" : message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : developerProjects.length ? "[Developer project attached]" : developerFiles.length ? "[Developer source files attached]" : ""),
+          prompt: audio ? "[Audio attached; transcription omitted from activity log]" : message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : structuredData.length ? "[Structured data attached]" : developerProjects.length ? "[Developer project attached]" : developerFiles.length ? "[Developer source files attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
         });
@@ -506,17 +675,20 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         for (const document of documents) await audit("ai.chat.document.analysis_started", "STARTED", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length });
         for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_started", "STARTED", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, extractedCharacters: spreadsheet.text.length });
+        for (const item of structuredData) await recordStructuredDataEvent("ai.chat.structured_data.analysis_started", "STARTED", { fileName: item.fileName, format: item.format, extractedCharacters: item.text.length, ...item.metrics });
         for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_started", "STARTED", { inputType: "developer_project_zip", fileName: project.fileName, includedFiles: project.includedFiles, skippedEntries: project.skippedEntries, extractedCharacters: project.text.length });
         for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_started", "STARTED", { inputType: "developer_file", fileName: file.fileName, extractedCharacters: file.text.length });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
         }
         if (audio) await recordAudioEvent("ai.chat.audio.analysis_started", "STARTED", { fileName: audio.fileName, transcriptCharacters: audioTranscription?.length || 0 });
-        const data = (images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio)
+        if (video) await recordVideoEvent("ai.chat.video.claude_analysis_started", "STARTED", { fileName: video.fileName, extractedCharacters: videoAnalysisDocument?.text.length || 0 });
+        if (website) await recordWebsiteEvent("ai.chat.website.claude_analysis_started", "STARTED", { host: website.host, extractedCharacters: websiteAnalysisDocument?.text.length || 0 });
+        const data = (images.length || documents.length || spreadsheets.length || structuredData.length || developerProjects.length || developerFiles.length || audio || video || website)
           ? await mainAIService.generate({
             message,
             images,
-            documents: [...documents, ...spreadsheets, ...developerProjects, ...developerFiles, ...(audioTranscriptDocument ? [audioTranscriptDocument] : [])],
+            documents: [...documents, ...spreadsheets, ...structuredData, ...developerProjects, ...developerFiles, ...(audioTranscriptDocument ? [audioTranscriptDocument] : []), ...(videoAnalysisDocument ? [videoAnalysisDocument] : []), ...(websiteAnalysisDocument ? [websiteAnalysisDocument] : [])],
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
@@ -556,12 +728,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         aiResponseGenerated = true;
         for (const document of documents) await audit("ai.chat.document.analysis_completed", "SUCCESS", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_completed", "SUCCESS", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+        for (const item of structuredData) await recordStructuredDataEvent("ai.chat.structured_data.analysis_completed", "SUCCESS", { fileName: item.fileName, format: item.format, extractedCharacters: item.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_completed", "SUCCESS", { inputType: "developer_project_zip", fileName: project.fileName, includedFiles: project.includedFiles, skippedEntries: project.skippedEntries, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_completed", "SUCCESS", { inputType: "developer_file", fileName: file.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         }
         if (audio) await recordAudioEvent("ai.chat.audio.analysis_completed", "SUCCESS", { fileName: audio.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+        if (video) await recordVideoEvent("ai.chat.video.claude_analysis_completed", "SUCCESS", { fileName: video.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+        if (website) await recordWebsiteEvent("ai.chat.website.claude_analysis_completed", "SUCCESS", { host: website.host, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         if (data?.provider || data?.model) await audit("ai.provider.model.used", "SUCCESS", {
           provider: data.provider ?? null,
           model: data.model ?? null,
@@ -580,7 +755,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}${audio ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length ? "\n" : ""}[Audio attached: ${audio.fileName}]` : ""}`,
+            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${structuredData.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Structured data attached: ${structuredData.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}${audio ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length ? "\n" : ""}[Audio attached: ${audio.fileName}]` : ""}${video ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio ? "\n" : ""}[Video attached: ${video.fileName}]` : ""}${website ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio || video ? "\n" : ""}[Website analyzed: ${website.displayUrl}]` : ""}`,
             assistant: data,
           });
         }
@@ -589,7 +764,10 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       } catch (error) {
         if (documents.length && !aiResponseGenerated) for (const document of documents) await audit("ai.chat.document.analysis_failed", "FAILURE", { inputType: "document", fileName: document.fileName, code: error?.code || "AI_DOCUMENT_ANALYSIS_FAILED" });
         if (spreadsheets.length && !aiResponseGenerated) for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_failed", "FAILURE", { inputType: "spreadsheet", fileName: spreadsheet.fileName, code: error?.code || "AI_SPREADSHEET_ANALYSIS_FAILED" });
+        if (structuredData.length && !aiResponseGenerated) for (const item of structuredData) await recordStructuredDataEvent("ai.chat.structured_data.analysis_failed", "FAILURE", { fileName: item.fileName, format: item.format, code: error?.code || "AI_STRUCTURED_DATA_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (audio && audioTranscription) await recordAudioEvent("ai.chat.audio.analysis_failed", "FAILURE", { fileName: audio.fileName, code: error?.code || "AI_AUDIO_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
+        if (video && videoAnalysisDocument) await recordVideoEvent("ai.chat.video.claude_analysis_failed", "FAILURE", { fileName: video.fileName, code: error?.code || "AI_VIDEO_CLAUDE_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
+        if (website && websiteAnalysisDocument) await recordWebsiteEvent("ai.chat.website.claude_analysis_failed", "FAILURE", { host: website.host, code: error?.code || "AI_WEBSITE_CLAUDE_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (developerProjects.length && !aiResponseGenerated) for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_failed", "FAILURE", { inputType: "developer_project_zip", fileName: project.fileName, code: error?.code || "AI_DEVELOPER_PROJECT_ANALYSIS_FAILED" });
         if (developerFiles.length && !aiResponseGenerated) for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_failed", "FAILURE", { inputType: "developer_file", fileName: file.fileName, code: error?.code || "AI_DEVELOPER_FILE_ANALYSIS_FAILED" });
         if (images.length && !aiResponseGenerated) {
