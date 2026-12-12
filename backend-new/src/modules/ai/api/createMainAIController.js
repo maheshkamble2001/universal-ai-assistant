@@ -70,8 +70,8 @@ function extractPresentationPptx(zipBuffer) {
     const rawName = new TextDecoder("utf-8", { fatal: true }).decode(zipBuffer.subarray(cursor + 46, cursor + 46 + nameLength)).replace(/\\/g, "/"); cursor = next;
     if (!rawName || rawName.startsWith("/") || /^[a-zA-Z]:/.test(rawName) || rawName.split("/").some((part) => part === ".." || part === ".")) throw Object.assign(new Error("PPTX contains an unsafe package path."), { code: "CHAT_PRESENTATION_PACKAGE_PATH_INVALID" });
     if (rawName === "ppt/presentation.xml") hasPresentationXml = true;
-    const mediaMatch = rawName.match(/^ppt\\/media\\/([^/]+)$/i);
-    const slideMatch = rawName.match(/^ppt\\/slides\\/slide(\\d+)\\.xml$/), notesMatch = rawName.match(/^ppt\\/notesSlides\\/notesSlide(\\d+)\\.xml$/);
+    const mediaMatch = rawName.match(/^ppt\/media\/([^/]+)$/i);
+    const slideMatch = rawName.match(/^ppt\/slides\/slide(\d+)\.xml$/), notesMatch = rawName.match(/^ppt\/notesSlides\/notesSlide(\d+)\.xml$/);
     if (mediaMatch) mediaCount += 1;
     if (!slideMatch && !notesMatch && !mediaMatch) continue;
     if (flags & 1 || ![0, 8].includes(method) || uncompressedSize > maxEntryBytes || expandedBytes + uncompressedSize > maxExpandedBytes || (compressedSize === 0 && uncompressedSize > 0) || (compressedSize > 0 && uncompressedSize / compressedSize > 100)) throw Object.assign(new Error("PPTX entry exceeds safe decompression limits or uses unsupported compression."), { code: "CHAT_PRESENTATION_EXPANSION_LIMIT", statusCode: 413 });
@@ -94,7 +94,7 @@ function extractPresentationPptx(zipBuffer) {
       continue;
     }
     const xml = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) throw Object.assign(new Error("PPTX XML external declarations are not allowed."), { code: "CHAT_PRESENTATION_XML_UNSAFE" });
+    if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) throw Object.assign(new Error("PPTX XML external declarations are not allowed."), { code: "CHAT_PRESENTATION_XML_UNSAFE" });
     (slideMatch ? slides : notes).push({ number: Number((slideMatch || notesMatch)[1]), xml });
   }
   if (!hasPresentationXml || slides.length === 0 || slides.length > 100) throw Object.assign(new Error("PPTX package has no valid presentation or has more than 100 slides."), { code: "CHAT_PRESENTATION_SLIDE_COUNT_INVALID" });
@@ -102,7 +102,7 @@ function extractPresentationPptx(zipBuffer) {
   if (new Set(slides.map((item)=>item.number)).size !== slides.length) throw Object.assign(new Error("PPTX contains duplicate slide entries."), { code: "CHAT_PRESENTATION_PACKAGE_INVALID" });
   const sections = []; let extractedCharacters = 0;
   for (const slide of slides) { const values = readPresentationXmlText(slide.xml), section = `\\n\\n===== SLIDE ${slide.number} =====\\n${values.join(" | ")}`; extractedCharacters += section.length; sections.push(section); }
-  for (const note of notes) { const values = readPresentationXmlText(note.xml).filter((value)=>!/^\\d+$/.test(value)); if (values.length) { const section = `\\n\\n===== SPEAKER NOTES ${note.number} =====\\n${values.join(" | ")}`; extractedCharacters += section.length; sections.push(section); } }
+  for (const note of notes) { const values = readPresentationXmlText(note.xml).filter((value)=>!/^\d+$/.test(value)); if (values.length) { const section = `\\n\\n===== SPEAKER NOTES ${note.number} =====\\n${values.join(" | ")}`; extractedCharacters += section.length; sections.push(section); } }
   if (!extractedCharacters && images.length === 0) throw Object.assign(new Error("No readable slide text, speaker notes or supported images were found in this presentation."), { code: "CHAT_PRESENTATION_NO_TEXT" });
   if (extractedCharacters > 100_000) throw Object.assign(new Error("Presentation text exceeds the 100,000 character limit."), { code: "CHAT_PRESENTATION_TEXT_TOO_LARGE", statusCode: 413 });
   return { text: sections.join("").slice(0,100_000), slideCount: slides.length, notesCount: notes.length, mediaCount, images, extractedImageBytes, skippedImageCount, expandedBytes, extractedCharacters };
