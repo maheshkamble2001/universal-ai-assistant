@@ -108,7 +108,9 @@
     "saxes": "^5.0.1",
     "mammoth": "^1.9.1",
     "@kenjiuno/msgreader": "^1.29.0",
-    "pst-extractor": "^1.12.0"
+    "pst-extractor": "^1.12.0",
+    "@hiraokahypertools/pst-extractor": "^0.5.0-alpha.2",
+    "@hiraokahypertools/pst_to_msg": "^0.5.0-alpha.2"
   },
   "devDependencies": {
     "bcryptjs": "^3.0.3",
