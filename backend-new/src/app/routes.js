@@ -222,7 +222,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
   const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,promptOptimizerService,activityService,enabled:config.chatAIDynamicModelSelection});
-  const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor});
+  const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor,activityService});
   let chatDataService=null;
   try {
    const supabase=databaseRuntime?.getSequelize?.("supabase");
