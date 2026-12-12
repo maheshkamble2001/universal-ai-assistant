@@ -1,5 +1,6 @@
 import {DatabaseConnectionManager} from "./connectionManager.js";
 import {registerDefaultDatabaseAdapters} from "../infrastructure/adapters/adapterRegistry.js";
+import {createDatabaseFailoverExecutor} from "./createDatabaseFailoverExecutor.js";
 
 /**
  * Application-level lifecycle for independently configured SQL databases.
@@ -8,6 +9,7 @@ import {registerDefaultDatabaseAdapters} from "../infrastructure/adapters/adapte
 export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null}={}) {
   if(!Array.isArray(definitions)) throw new TypeError("Database definitions must be an array.");
   registerDefaultDatabaseAdapters(manager,{sqliteConnection});
+  const failoverExecutor=createDatabaseFailoverExecutor({databaseRuntime:{getAdapter:(id)=>manager.getConnection(id)},logger});
   let initialized=false;
   async function initialize() {
     if(initialized) return manager.listConnections();
@@ -22,6 +24,7 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
     async initialize(){return initialize();},
     statuses(){return manager.listConnections();},
     getAdapter(id){return manager.getConnection(id);},
+    executeWithFailover(options){return failoverExecutor.execute(options);},
     getSequelize(id){return manager.getSequelize(id);},
     async check(id){return manager.testConnection(id);},
     async close(){return manager.closeAll();}
