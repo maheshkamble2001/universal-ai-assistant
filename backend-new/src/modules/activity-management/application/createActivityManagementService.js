@@ -80,7 +80,6 @@ export function createActivityManagementService({ AuditLog, User, Role, logger =
     const safeOffset = Math.max(0, Number.parseInt(offset, 10) || 0);
     const where = {};
     if (outcome) where.outcome = outcome;
-    if (module) where.entity_type = module;
     const { rows, count } = await AuditLog.findAndCountAll({ where, order: [["created_at", "DESC"], ["id", "DESC"]], limit: safeLimit, offset: safeOffset });
     const userIds = [...new Set(rows.map((row) => Number(toPlain(row).actor_user_id)).filter((id) => Number.isSafeInteger(id) && id > 0))];
     const users = User && userIds.length ? await User.findAll({ where: { id: userIds }, attributes: ["id", "full_name", "email", "role_id"] }) : [];
@@ -99,6 +98,7 @@ export function createActivityManagementService({ AuditLog, User, Role, logger =
         actor: user ? { type: metadata.actorType || "USER", id: user.id, name: user.full_name, email: user.email, role: roleMap.get(Number(user.role_id)) || "Unknown" } : { type: metadata.actorType || "SYSTEM", id: null, name: metadata.actorType || "System", email: null, role: null },
       };
     }).filter((item) => !actorType || String(item.actor.type).toUpperCase() === actorType.toUpperCase())
+      .filter((item) => !module || String(item.metadata.module || "").toLowerCase() === module.toLowerCase())
       .filter((item) => !needle || [item.action, item.entityType, item.outcome, item.actor.name, item.actor.email, item.metadata.module, item.metadata.path].some((v) => String(v || "").toLowerCase().includes(needle)));
     return { items, total: count, limit: safeLimit, offset: safeOffset };
   }
