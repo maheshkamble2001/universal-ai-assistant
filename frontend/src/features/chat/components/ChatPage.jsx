@@ -1509,127 +1509,111 @@ export default function ChatPage() {
               <span className="text-xs text-gray-500">{selectedImages.length}/20 · {(selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
             </div>
           )}
-          <section className="mx-auto mb-3 w-full max-w-3xl">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-gray-500">Add an input source</p>
-              <button
-                type="button"
-                onClick={() => setInputPickerOpen((open) => !open)}
-                aria-expanded={inputPickerOpen}
-                aria-controls="chat-input-options"
-                className="rounded-lg border border-emerald-700/70 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-950/30"
-              >
-                {inputPickerOpen ? "Close input options" : "＋ All input options"}
-              </button>
-            </div>
-            {inputPickerOpen && (
-              <div id="chat-input-options" className="mt-3 rounded-2xl border border-gray-700 bg-gray-900/80 p-3 sm:p-4">
-                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Input categories">
-                  {[
-                    { id: "media", label: "A · Media" },
-                    { id: "documents", label: "B · Documents" },
-                    { id: "developer", label: "C · Developer" },
-                    { id: "external", label: "D · External" },
-                    { id: "data", label: "E · Data" },
-                  ].map((category) => (
-                    <button
-                      key={category.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeInputCategory === category.id}
-                      onClick={() => setActiveInputCategory(category.id)}
-                      className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${activeInputCategory === category.id ? "border-emerald-500 bg-emerald-950/50 text-emerald-300" : "border-gray-700 text-gray-400 hover:border-gray-500"}`}
-                    >
-                      {category.label}
-                    </button>
-                  ))}
-                </div>
-                {(() => {
-                  const options = {
-                    media: [
-                      ["Images", "Image files and camera photos"],
-                      ["Microphone live audio", "Live voice/audio stream"],
-                      ["Audio files", "Recorded audio files"],
-                      ["Screen recording", "Record your screen"],
-                      ["Screen sharing", "Share a live screen"],
-                      ["Video files", "Single or multiple video uploads"],
-                      ["GIF animation analysis", "Animated GIF files"],
-                      ["Live camera video", "Camera video stream"],
-                    ],
-                    documents: [
-                      ["PDF / Scanned PDF (OCR)", "PDF documents and scanned pages"],
-                      ["Word (DOCX)", "Microsoft Word documents"],
-                      ["RTF", "Rich Text Format"],
-                      ["ODT", "OpenDocument Text"],
-                      ["ODS", "OpenDocument Spreadsheet"],
-                      ["Markdown (MD)", "Markdown documents"],
-                      ["LOG", "Application and system log files"],
-                      ["YAML / YML", "YAML configuration and data"],
-                      ["SQL", "SQL scripts and queries"],
-                      ["LaTeX (TEX)", "LaTeX source documents"],
-                      ["TXT / HTML / EPUB / MHTML", "Existing text and web document inputs"],
-                    ],
-                    developer: [
-                      ["GitHub repository URL", "Connect a repository by URL"],
-                      ["Git repository ZIP", "Upload a source repository archive"],
-                      ["Multiple folder upload", "Select more than one project folder"],
-                      ["Source code files", "JS, TS, Python, Java and other code"],
-                      ["Dockerfile", "Docker build configuration"],
-                      ["Docker Compose", "Compose YAML configuration"],
-                      ["Configuration files", ".env.example, TOML, INI and properties"],
-                      ["Database dump files", "SQL and SQLite dump files"],
-                      ["Postman API Collection", "Postman collection JSON"],
-                      ["OpenAPI / Swagger", "API specification files"],
-                    ],
-                    external: [
-                      ["Google Drive", "Files from Google Drive"],
-                      ["OneDrive", "Files from Microsoft OneDrive"],
-                      ["Dropbox", "Files from Dropbox"],
-                      ["GitHub Connector", "Connected GitHub repositories and files"],
-                      ["Cloud storage files", "Files from connected cloud storage"],
-                      ["Public webpage URL", "Analyze a public HTTPS webpage"],
-                      ["YouTube URL / Video", "Video link and its available content"],
-                    ],
-                    data: [
-                      ["JSON / XML API response", "Structured API response data"],
-                      ["Database connection", "Connect to a supported database"],
-                      ["CSV data", "Comma-separated data files"],
-                      ["Excel multiple sheets", "Excel workbooks and worksheets"],
-                      ["ZIP / 7Z / TAR archives", "Compressed data and file archives"],
-                      ["Clipboard Rich Text / HTML", "Paste formatted content and HTML"],
-                    ],
-                  };
-                  return (
-                    <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {options[activeInputCategory].map(([label, description]) => {
-                        const isSelected = selectedInputOption === label;
-                        return (
-                          <button
-                            key={label}
-                            type="button"
-                            onClick={() => setSelectedInputOption(label)}
-                            aria-pressed={isSelected}
-                            className={`flex min-w-0 items-start gap-3 rounded-xl border p-3 text-left transition ${isSelected ? "border-emerald-500 bg-emerald-950/40" : "border-gray-700 bg-gray-950/40 hover:border-gray-500"}`}
-                          >
-                            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${isSelected ? "border-emerald-500 bg-emerald-600 text-white" : "border-gray-600 text-gray-500"}`}>{isSelected ? "✓" : "+"}</span>
-                            <span className="min-w-0">
-                              <span className="block text-sm font-medium text-gray-200">{label}</span>
-                              <span className="mt-1 block text-xs text-gray-500">{description}</span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-                <div className="mt-3 rounded-lg border border-amber-800/50 bg-amber-950/20 px-3 py-2 text-xs text-amber-200/80">
-                  {selectedInputOption
-                    ? `Selected: ${selectedInputOption}. This is the input-option UI only; its picker, processing and AI integration will be added in the next implementation steps.`
-                    : "Choose a category and an input option. Existing chat attachment controls remain available; detailed upload and processing functionality will be connected later."}
-                </div>
+          {inputPickerOpen && (
+            <section id="chat-input-options" className="mx-auto mb-2 w-full max-w-3xl rounded-xl border border-gray-700 bg-gray-900/95 p-2.5 shadow-lg sm:p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-gray-300">Choose input type</p>
+                <button type="button" onClick={() => setInputPickerOpen(false)} className="rounded-md px-2 py-1 text-xs text-gray-400 hover:bg-gray-800 hover:text-white">Close ×</button>
               </div>
-            )}
-          </section>
+              <div className="flex gap-1.5 overflow-x-auto pb-2" role="tablist" aria-label="Input categories">
+                {[
+                  { id: "media", label: "Media" },
+                  { id: "documents", label: "Documents" },
+                  { id: "developer", label: "Developer" },
+                  { id: "external", label: "External" },
+                  { id: "data", label: "Data" },
+                ].map((category) => (
+                  <button key={category.id} type="button" role="tab" aria-selected={activeInputCategory === category.id}
+                    onClick={() => { setActiveInputCategory(category.id); setSelectedInputOption(null); }}
+                    className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${activeInputCategory === category.id ? "bg-emerald-700 text-white" : "bg-gray-800 text-gray-400 hover:text-white"}`}>
+                    {category.label}
+                  </button>
+                ))}
+              </div>
+              {(() => {
+                const options = {
+                  media: [
+                    ["Images", "Photos and image files"], ["Microphone live audio", "Live microphone stream"],
+                    ["Audio files", "Audio uploads"], ["Screen recording", "Screen capture"],
+                    ["Screen sharing", "Share your screen"], ["Video files", "Video uploads"],
+                    ["GIF animation analysis", "Animated GIF"], ["Live camera video", "Camera stream"],
+                  ],
+                  documents: [
+                    ["PDF / Scanned PDF (OCR)", "PDF, including scanned pages"], ["Word (DOCX)", "Word documents"],
+                    ["RTF", "Rich Text Format"], ["ODT", "OpenDocument Text"], ["ODS", "OpenDocument Spreadsheet"],
+                    ["Markdown (MD)", "Markdown files"], ["LOG", "Log files"], ["YAML / YML", "YAML files"],
+                    ["SQL", "SQL scripts"], ["LaTeX (TEX)", "LaTeX source"], ["TXT / HTML / EPUB / MHTML", "Other text and web documents"],
+                  ],
+                  developer: [
+                    ["GitHub repository URL", "Repository URL"], ["Git repository ZIP", "Repository archive"],
+                    ["Multiple folder upload", "Project folders"], ["Source code files", "Code files"],
+                    ["Dockerfile", "Docker build file"], ["Docker Compose", "Compose configuration"],
+                    ["Configuration files", "ENV example, TOML, INI"], ["Database dump files", "SQL / SQLite dumps"],
+                    ["Postman API Collection", "Postman JSON"], ["OpenAPI / Swagger", "API specification"],
+                  ],
+                  external: [
+                    ["Google Drive", "Cloud files"], ["OneDrive", "Microsoft cloud files"],
+                    ["Dropbox", "Dropbox files"], ["GitHub Connector", "Connected repositories"],
+                    ["Cloud storage files", "Other cloud files"], ["Public webpage URL", "HTTPS webpage"],
+                    ["YouTube URL / Video", "Video link"],
+                  ],
+                  data: [
+                    ["JSON / XML API response", "Structured API data"], ["Database connection", "Connect a database"],
+                    ["CSV data", "CSV files"], ["Excel multiple sheets", "Excel workbooks"],
+                    ["ZIP / 7Z / TAR archives", "Compressed archives"], ["Clipboard Rich Text / HTML", "Formatted clipboard content"],
+                  ],
+                };
+                return (
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                    {options[activeInputCategory].map(([label, description]) => {
+                      const selected = selectedInputOption === label;
+                      return (
+                        <button key={label} type="button" title={description} aria-pressed={selected}
+                          onClick={() => {
+                            const actions = {
+                              "Images": () => imageInputRef.current?.click(),
+                              "Audio files": () => audioInputRef.current?.click(),
+                              "Video files": () => videoInputRef.current?.click(),
+                              "PDF / Scanned PDF (OCR)": () => documentInputRef.current?.click(),
+                              "Word (DOCX)": () => documentInputRef.current?.click(),
+                              "RTF": () => documentInputRef.current?.click(),
+                              "ODT": () => documentInputRef.current?.click(),
+                              "ODS": () => spreadsheetInputRef.current?.click(),
+                              "Markdown (MD)": () => documentInputRef.current?.click(),
+                              "LOG": () => documentInputRef.current?.click(),
+                              "YAML / YML": () => documentInputRef.current?.click(),
+                              "SQL": () => documentInputRef.current?.click(),
+                              "LaTeX (TEX)": () => documentInputRef.current?.click(),
+                              "TXT / HTML / EPUB / MHTML": () => htmlDocumentInputRef.current?.click(),
+                              "Git repository ZIP": () => developerProjectInputRef.current?.click(),
+                              "Source code files": () => developerFilesInputRef.current?.click(),
+                              "Multiple folder upload": () => developerFolderInputRef.current?.click(),
+                              "CSV data": () => spreadsheetInputRef.current?.click(),
+                              "JSON / XML API response": () => structuredDataInputRef.current?.click(),
+                            };
+                            if (actions[label]) {
+                              setInputPickerOpen(false);
+                              actions[label]();
+                            } else {
+                              setSelectedInputOption(label);
+                            }
+                          }}
+                          className={`min-w-0 rounded-lg border px-2 py-2 text-left text-xs transition ${selected ? "border-emerald-500 bg-emerald-950/40 text-emerald-200" : "border-gray-700 bg-gray-950/40 text-gray-300 hover:border-gray-500 hover:bg-gray-800"}`}>
+                          <span className="block truncate font-medium">{label}</span>
+                          <span className="mt-0.5 block truncate text-[10px] text-gray-500">{description}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+              {selectedInputOption && (
+                <p className="mt-2 rounded-md bg-amber-950/20 px-2.5 py-2 text-[11px] text-amber-200/80">
+                  {selectedInputOption} — its dedicated input and processing connection will be added in a later step.
+                </p>
+              )}
+            </section>
+          )}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
@@ -1652,25 +1636,11 @@ export default function ChatPage() {
             <input ref={audioInputRef} type="file" accept="audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/aac,audio/flac" onChange={handleAudioSelection} className="hidden" aria-label="Choose audio file" />
             <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska" onChange={handleVideoSelection} className="hidden" aria-label="Choose video file" />
             <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleImageSelection} className="hidden" aria-label="Take a photo" />
-            <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Choose images" aria-label="Choose images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
-            <button type="button" onClick={() => outlookMsgInputRef.current?.click()} disabled={loading} title="Attach Outlook MSG email" aria-label="Attach Outlook MSG email" className="rounded-xl border border-orange-700 px-3 py-3 text-sm text-orange-300 hover:bg-orange-950/30 disabled:opacity-40">📨</button>
-            <button type="button" onClick={() => pstInputRef.current?.click()} disabled={loading} title="Attach Outlook PST mailbox archive" aria-label="Attach Outlook PST mailbox archive" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/30 disabled:opacity-40">📂</button>
-            <button type="button" onClick={() => mboxInputRef.current?.click()} disabled={loading} title="Attach MBOX mailbox archive" aria-label="Attach MBOX mailbox archive" className="rounded-xl border border-rose-700 px-3 py-3 text-sm text-rose-300 hover:bg-rose-950/30 disabled:opacity-40">📬</button>
-            <button type="button" onClick={() => emailInputRef.current?.click()} disabled={loading} title="Attach EML email" aria-label="Attach EML email" className="rounded-xl border border-rose-700 px-3 py-3 text-sm text-rose-300 hover:bg-rose-950/30 disabled:opacity-40">✉️</button>
-            <button type="button" onClick={() => mhtmlInputRef.current?.click()} disabled={loading} title="Attach MHTML web archive" aria-label="Attach MHTML web archive" className="rounded-xl border border-teal-700 px-3 py-3 text-sm text-teal-300 hover:bg-teal-950/30 disabled:opacity-40">🗃️</button>
-            <button type="button" onClick={() => ebookInputRef.current?.click()} disabled={loading} title="Attach EPUB eBook" aria-label="Attach EPUB eBook" className="rounded-xl border border-emerald-700 px-3 py-3 text-sm text-emerald-300 hover:bg-emerald-950/30 disabled:opacity-40">📚</button>
-            <button type="button" onClick={() => htmlDocumentInputRef.current?.click()} disabled={loading} title="Attach HTML or XHTML web documents" aria-label="Attach HTML web documents" className="rounded-xl border border-sky-700 px-3 py-3 text-sm text-sky-300 hover:bg-sky-950/40 disabled:opacity-40">🌐</button>
-            <button type="button" onClick={() => documentInputRef.current?.click()} disabled={loading} title="Attach PDF, DOCX, ODT, TXT, RTF, MD, LOG, YAML, SQL or LaTeX" aria-label="Attach documents" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📄</button>
-            <button type="button" onClick={() => spreadsheetInputRef.current?.click()} disabled={loading} title="Attach CSV, XLSX or ODS" aria-label="Attach spreadsheets" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📊</button>
-            <button type="button" onClick={() => presentationInputRef.current?.click()} disabled={loading} title="Attach PPTX presentation" aria-label="Attach PowerPoint presentation" className="rounded-xl border border-orange-700 px-3 py-3 text-sm text-orange-300 hover:bg-orange-950/30 disabled:opacity-40">📽️</button>
-            <button type="button" onClick={() => structuredDataInputRef.current?.click()} disabled={loading} title="Attach JSON or XML data" aria-label="Attach structured JSON or XML data" className="rounded-xl border border-amber-700 px-3 py-3 text-sm text-amber-300 hover:bg-amber-950/30 disabled:opacity-40">🧩</button>
-            <button type="button" onClick={() => audioInputRef.current?.click()} disabled={loading || audioRecording} title="Attach audio for transcription" aria-label="Attach audio file" className="rounded-xl border border-cyan-700 px-3 py-3 text-sm text-cyan-300 hover:bg-cyan-950/40 disabled:opacity-40">🎵</button>
-            <button type="button" onClick={() => videoInputRef.current?.click()} disabled={loading} title="Attach video for analysis" aria-label="Attach video file" className="rounded-xl border border-violet-700 px-3 py-3 text-sm text-violet-300 hover:bg-violet-950/40 disabled:opacity-40">🎬</button>
-            <button type="button" onClick={toggleAudioRecording} disabled={loading} aria-pressed={audioRecording} title={audioRecording ? "Stop audio recording" : "Record audio"} aria-label={audioRecording ? "Stop audio recording" : "Record audio"} className={`rounded-xl border px-3 py-3 text-sm ${audioRecording ? "border-red-500 bg-red-500/15 text-red-300" : "border-cyan-700 text-cyan-300 hover:bg-cyan-950/40"} disabled:opacity-40`}>{audioRecording ? "■" : "🎙"}</button>
-            <button type="button" onClick={() => developerFilesInputRef.current?.click()} disabled={loading || audioRecording} title="Attach code and configuration files" aria-label="Attach developer source files" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">{"</>"}</button>
-            <button type="button" onClick={() => developerFolderInputRef.current?.click()} disabled={loading || audioRecording} title="Upload a developer project folder" aria-label="Upload developer project folder" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">📁</button>
-            <button type="button" onClick={() => developerProjectInputRef.current?.click()} disabled={loading} title="Analyze a ZIP, TAR or TAR.GZ developer project archive" aria-label="Attach developer project archive" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">🗂️</button>
-            <button type="button" onClick={openCamera} disabled={loading} title="Open live camera" aria-label="Open live camera" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📷</button>
+            <button type="button" onClick={() => setInputPickerOpen((open) => !open)} disabled={loading}
+              aria-expanded={inputPickerOpen} aria-controls="chat-input-options" title="Add an input"
+              aria-label="Add an input" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 disabled:opacity-40">
+              {inputPickerOpen ? "×" : "+"}
+            </button>
             <textarea
               ref={inputRef}
               value={input}
