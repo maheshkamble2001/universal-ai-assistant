@@ -102,7 +102,7 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
     if (typeof deviceId !== "string" || !deviceId.trim()) throw new TypeError("A deviceId is required.");
     if (!Array.isArray(events) || events.length > 100) throw new TypeError("A sync page must contain at most 100 events.");
     const cursorText = String(nextCursor ?? "0");
-    if (!/^\\d+$/.test(cursorText) || !Number.isSafeInteger(Number(cursorText))) throw new TypeError("Invalid next sync cursor.");
+    if (!/^\d+$/.test(cursorText) || !Number.isSafeInteger(Number(cursorText))) throw new TypeError("Invalid next sync cursor.");
     const current = getCursor.get(owner, deviceId)?.cursor || "0";
     const currentNumber = Number(current);
     const pageCursor = Number(cursorText);
