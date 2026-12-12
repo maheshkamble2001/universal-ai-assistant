@@ -180,7 +180,7 @@ export function createMainAIService({
     async analyzeWebsite({ url, question = "", responseLanguage = "auto" } = {}) {
       let target;
       try { target = new URL(url); } catch { throw createMainAIError("Website URL is invalid.", "AI_WEBSITE_URL_INVALID", 400); }
-      if (target.protocol !== "https:" || target.username || target.password || target.port || !target.hostname.includes(".") || target.hostname === "localhost" || target.hostname.endsWith(".local") || target.hostname.endsWith(".internal") || /^\d+(?:\.\d+){3}$/.test(target.hostname) || target.hostname.includes(":")) {
+      if (target.protocol !== "https:" || target.username || target.password || target.port || !target.hostname.includes(".") || target.hostname === "localhost" || target.hostname.endsWith(".localhost") || target.hostname.endsWith(".local") || target.hostname.endsWith(".internal") || target.hostname.endsWith(".test") || target.hostname.endsWith(".invalid") || target.hostname.endsWith(".lan") || target.hostname.endsWith(".home.arpa") || target.hostname.endsWith(".onion") || target.hostname.endsWith(".corp") || /^\d+(?:\.\d+){3}$/.test(target.hostname) || target.hostname.includes(":")) {
         throw createMainAIError("Only public HTTPS website URLs are supported.", "AI_WEBSITE_URL_NOT_ALLOWED", 400);
       }
       let apiKey = String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.GOOGLE_GENAI_API_KEY || "").trim();
