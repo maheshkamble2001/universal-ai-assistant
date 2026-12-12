@@ -1,5 +1,6 @@
 import { Op } from "sequelize";
-export function createSequelizeWorkspaceRepository({ sequelize, Workspace, WorkspaceMember, User } = {}) {
+import { randomInt, randomUUID } from "node:crypto";
+export function createSequelizeWorkspaceRepository({ sequelize, Workspace, WorkspaceMember, User, databaseRuntime = null, sqliteConnection = null, primaryDatabase = "neon" } = {}) {
   if (!sequelize || !Workspace || !WorkspaceMember || !User) throw new TypeError("Sequelize and registered Workspace, WorkspaceMember and User models are required.");
   return Object.freeze({
     async list({ limit = 10, offset = 0, search = "" } = {}) {
@@ -28,27 +29,62 @@ export function createSequelizeWorkspaceRepository({ sequelize, Workspace, Works
       return { count: Number(result.count), rows };
     },
     async create({ name, ownerUserId }) {
-      return sequelize.transaction(async transaction => {
-        const slugBase = name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
-          .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-        let slug = slugBase, suffix = 1;
-        while (await Workspace.findOne({ where: { slug }, attributes: ["id"], transaction })) slug = `${slugBase}-${suffix++}`;
-        const now = new Date().toISOString();
-        const workspace = await Workspace.create({ name, slug, owner_user_id: ownerUserId, created_at: now, updated_at: now }, { transaction });
-        await WorkspaceMember.create({ workspace_id: workspace.id, user_id: ownerUserId, membership_role: "OWNER", created_at: now }, { transaction });
-        const created = await Workspace.findByPk(workspace.id, {
-          attributes: ["id", "name", "slug", "owner_user_id", "created_at", "updated_at"],
-          include: [{ model: User, as: "owner", attributes: ["full_name", "email"], required: false }],
-          transaction,
-        });
-        const item = created.get ? created.get({ plain: true }) : created;
-        return {
-          id: item.id, name: item.name, slug: item.slug, owner_user_id: item.owner_user_id,
-          owner_name: item.owner?.full_name ?? null, owner_email: item.owner?.email ?? null,
-          member_count: await WorkspaceMember.count({ where: { workspace_id: item.id }, transaction }),
-          created_at: item.created_at, updated_at: item.updated_at,
-        };
+      const slugBase = name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "workspace";
+      const now = new Date().toISOString();
+      const buildResult = async (workspace, owner, memberCount = 1) => ({
+        id: workspace.id, name: workspace.name, slug: workspace.slug, owner_user_id: workspace.owner_user_id,
+        owner_name: owner?.full_name ?? null, owner_email: owner?.email ?? null,
+        member_count: memberCount, created_at: workspace.created_at, updated_at: workspace.updated_at,
       });
+      if (!databaseRuntime || !sqliteConnection) {
+        return sequelize.transaction(async transaction => {
+          let slug = slugBase, suffix = 1;
+          while (await Workspace.findOne({ where: { slug }, attributes: ["id"], transaction })) slug = `${slugBase}-${suffix++}`;
+          const workspace = await Workspace.create({ name, slug, owner_user_id: ownerUserId, created_at: now, updated_at: now }, { transaction });
+          await WorkspaceMember.create({ workspace_id: workspace.id, user_id: ownerUserId, membership_role: "OWNER", created_at: now }, { transaction });
+          const created = await Workspace.findByPk(workspace.id, {
+            attributes: ["id", "name", "slug", "owner_user_id", "created_at", "updated_at"],
+            include: [{ model: User, as: "owner", attributes: ["full_name", "email"], required: false }],
+            transaction,
+          });
+          const item = created.get ? created.get({ plain: true }) : created;
+          return buildResult(item, item.owner, await WorkspaceMember.count({ where: { workspace_id: item.id }, transaction }));
+        });
+      }
+
+      const result = await databaseRuntime.executeWriteWithBackup({
+        primaryDatabase, operation: "create-workspace-with-owner", writeOperation: "BATCH_INSERT",
+        tableName: "workspaces", recordKey: "workspace:" + randomUUID(),
+        idempotencyKey: "workspace:create:" + randomUUID(),
+        payload: { __sqliteBatch: true, records: [] },
+        executePrimary: async () => sequelize.transaction(async transaction => {
+          let slug = slugBase, suffix = 1;
+          while (await Workspace.findOne({ where: { slug }, attributes: ["id"], transaction })) slug = `${slugBase}-${suffix++}`;
+          const workspace = await Workspace.create({ name, slug, owner_user_id: ownerUserId, created_at: now, updated_at: now }, { transaction });
+          await WorkspaceMember.create({ workspace_id: workspace.id, user_id: ownerUserId, membership_role: "OWNER", created_at: now }, { transaction });
+          const owner = await User.findByPk(ownerUserId, { attributes: ["full_name", "email"], raw: true, transaction });
+          return buildResult(workspace.get ? workspace.get({ plain: true }) : workspace, owner, 1);
+        }),
+        executeSqliteFallback: () => sqliteConnection.transaction(() => {
+          let id = -randomInt(1, 2147483647);
+          while (sqliteConnection.prepare("SELECT 1 FROM workspaces WHERE id = ?").get(id)) id = -randomInt(1, 2147483647);
+          const slug = `${slugBase}-offline-${randomUUID().slice(0, 8)}`;
+          const workspace = { id, name, slug, owner_user_id: ownerUserId, created_at: now, updated_at: now };
+          const member = { workspace_id: id, user_id: ownerUserId, membership_role: "OWNER", created_at: now };
+          sqliteConnection.prepare("INSERT INTO workspaces (id, name, slug, owner_user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+            .run(id, name, slug, ownerUserId, now, now);
+          sqliteConnection.prepare("INSERT INTO workspace_members (workspace_id, user_id, membership_role, created_at) VALUES (?, ?, ?, ?)")
+            .run(id, ownerUserId, "OWNER", now);
+          const owner = sqliteConnection.prepare("SELECT full_name, email FROM users WHERE id = ?").get(ownerUserId);
+          return { result: buildResult(workspace, owner, 1), records: [workspace, member] };
+        })(),
+        mirror: (data) => (data?.records || []).map((record, index) => ({
+          tableName: index === 0 ? "workspaces" : "workspace_members",
+          record, ownerUserId,
+        })),
+      });
+      return result.mode === "fallback" ? result.data.result : result.data;
     },
   });
 }
