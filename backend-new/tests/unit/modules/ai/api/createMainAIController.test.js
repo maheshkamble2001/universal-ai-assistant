@@ -124,3 +124,33 @@ test("applies the authenticated AI Profile and persists the completed chat turn"
   assert.equal(persisted.conversationId, 9);
   assert.equal(persisted.assistant.reply, "Profile response");
 });
+
+test("extracts additional Markdown text and RTF documents without changing existing document handling", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { received = input; return { reply: "Documents analyzed" }; },
+    },
+  });
+  const markdown = Buffer.from("# Release Notes\\nNew input support").toString("base64");
+  const rtf = Buffer.from(String.raw`{\\rtf1\\ansi Hello\\par World}`, "latin1").toString("base64");
+  const res = responseRecorder();
+
+  await controller.chat({
+    body: {
+      message: "Summarize these files",
+      documents: [
+        { fileName: "README.md", dataUrl: `data:text/plain;base64,${markdown}` },
+        { fileName: "notes.rtf", dataUrl: `data:application/rtf;base64,${rtf}` },
+      ],
+    },
+    requestId: "req-document-expansion",
+  }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(received.documents.length, 2);
+  assert.match(received.documents[0].text, /Release Notes/);
+  assert.match(received.documents[1].text, /Hello\\s+World/);
+});
+
