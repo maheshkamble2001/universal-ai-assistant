@@ -131,6 +131,14 @@ async function start() {
           apiBaseUrl: config.sqliteSyncApiUrl,
           tokenRegistry: identityRuntime.syncAccessTokens,
           encryptionContext: config.encryptionContext,
+          modelsBySource: sqliteBackupModels ? {
+            ...sqliteBackupModels,
+            supabase: {
+              ...sqliteBackupModels.supabase,
+              ...sqliteBackupModels.supabase.taskCollections,
+              ...sqliteBackupModels.supabase.notifications,
+            },
+          } : null,
           logger,
         });
         logger.info("database.sqlite.backup.sync_runtime.ready", { intervalMs: 15000, authentication: "active-user-session-only" });
