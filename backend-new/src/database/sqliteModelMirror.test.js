@@ -61,3 +61,57 @@ test("preserves pre-existing local rows and queues remote changes as conflicts",
     sqlite.close();
   }
 });
+
+
+test("bootstraps existing primary rows into SQLite in batches and does not duplicate events on rerun", async () => {
+  const { sqlite, sequelize, User, result } = await setup();
+  try {
+    const sourceRows = [
+      { id: 11, name: "Existing A" },
+      { id: 12, name: "Existing B" },
+      { id: 13, name: "Existing C" },
+    ];
+    User.findAll = async ({ limit, offset }) => sourceRows.slice(offset, offset + limit);
+    const first = await result.bootstrapExistingRows({ batchSize: 2 });
+    assert.equal(first.scanned, 3);
+    assert.equal(first.mirrored, 3);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM users").get().count, 3);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM app_backup_sync_queue").get().count, 3);
+    const second = await result.bootstrapExistingRows({ batchSize: 2 });
+    assert.equal(second.scanned, 3);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM app_backup_sync_queue").get().count, 3);
+    const queued = sqlite.prepare("SELECT row_json FROM app_backup_sync_queue ORDER BY event_id").all();
+    const cipher = createSqlitePayloadCipher({ encryptionKey: testEncryptionKey });
+    assert.ok(queued.every((row) => cipher.isEncrypted(row.row_json)));
+  } finally {
+    await sequelize.close();
+    sqlite.close();
+  }
+});
+
+test("excludes central sync infrastructure models from hooks and initial snapshot", async () => {
+  const sqlite = new Database(":memory:");
+  const sequelize = new Sequelize("postgres://schema:only@127.0.0.1/schema", { dialect: "postgres", logging: false });
+  sqlite.exec("CREATE TABLE app_sqlite_sync_events (id INTEGER PRIMARY KEY, user_id INTEGER, payload TEXT)");
+  const SyncEvent = sequelize.define("SyncEventMirrorTest", {
+    id: { type: DataTypes.INTEGER, primaryKey: true },
+    user_id: DataTypes.INTEGER,
+    payload: DataTypes.TEXT,
+  }, { tableName: "app_sqlite_sync_events", timestamps: false });
+  let reads = 0;
+  SyncEvent.findAll = async () => { reads += 1; return [{ id: 1, user_id: 5, payload: "do not mirror" }]; };
+  const result = installSqliteModelMirror({
+    sqliteConnection: sqlite, sequelizeConnections: [{ id: "supabase", sequelize }],
+    encryptionKey: testEncryptionKey, logger: { info() {} },
+  });
+  try {
+    assert.equal(result.hookedModels, 0);
+    const snapshot = await result.bootstrapExistingRows();
+    assert.equal(snapshot.scanned, 0);
+    assert.equal(reads, 0);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM app_sqlite_sync_events").get().count, 0);
+  } finally {
+    await sequelize.close();
+    sqlite.close();
+  }
+});
