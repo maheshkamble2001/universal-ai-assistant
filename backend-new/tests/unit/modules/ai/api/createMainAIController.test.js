@@ -390,7 +390,7 @@ test("excludes TAR symbolic links from extracted developer project files", async
   }, res);
   assert.equal(res.statusCode, 200);
   assert.match(JSON.stringify(generatedInput), /export const safe = true/);
-  assert.doesNotMatch(JSON.stringify(generatedInput), /secret-link\.js|\.env/);
+  assert.doesNotMatch(JSON.stringify(generatedInput), /secret-(?:link|hardlink)\.js|\.env/);
 });
 
 test("rejects TAR archives containing Windows drive-qualified paths", async () => {
