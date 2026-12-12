@@ -5,14 +5,24 @@ export function createSequelizeUserRepository({ User, databaseRuntime = null, sq
   if (!User || typeof User.findOne !== "function" || typeof User.create !== "function" || typeof User.findByPk !== "function") {
     throw new TypeError("A registered Sequelize User model is required.");
   }
+  const isOffline = (error) => ["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "DATABASE_UNAVAILABLE"].includes(error?.original?.code || error?.parent?.code || error?.code);
   return Object.freeze({
     async findByEmail(email, { includePassword = false } = {}) {
       const attributes = ["id", "full_name", "email", "role_id", "is_master_admin", "is_active", "created_at", "updated_at"];
       if (includePassword) attributes.push("password_hash");
-      return User.findOne({ where: { email: normalizeEmail(email) }, attributes, raw: true });
+      try { return await User.findOne({ where: { email: normalizeEmail(email) }, attributes, raw: true }); }
+      catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        return sqliteConnection.prepare("SELECT " + attributes.join(", ") + " FROM users WHERE lower(email) = lower(?) LIMIT 1").get(normalizeEmail(email)) || null;
+      }
     },
     async findById(id) {
-      return User.findByPk(id, { attributes: ["id", "full_name", "email", "role_id", "is_master_admin", "is_active", "created_at", "updated_at"], raw: true });
+      const attributes = ["id", "full_name", "email", "role_id", "is_master_admin", "is_active", "created_at", "updated_at"];
+      try { return await User.findByPk(id, { attributes, raw: true }); }
+      catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        return sqliteConnection.prepare("SELECT " + attributes.join(", ") + " FROM users WHERE id = ? LIMIT 1").get(id) || null;
+      }
     },
     async createPublicUser({ name, email, password_hash }) {
       const now = new Date().toISOString();
@@ -89,14 +99,29 @@ export function createSequelizeUserRepository({ User, databaseRuntime = null, sq
       else if (role === "user") where[Op.and] = [...(where[Op.and] || []), { is_master_admin: 0, role_id: { [Op.ne]: USER_ROLES.MASTER_ADMIN } }];
       if (status === "active") where.is_active = 1;
       else if (status === "inactive") where.is_active = 0;
-      return User.findAndCountAll({
-        where,
-        attributes: ["id", "full_name", "email", "role_id", "is_master_admin", "is_active", "created_at"],
-        limit: Math.min(100, Math.max(1, Number(limit) || 25)),
-        offset: Math.max(0, Number(offset) || 0),
-        order: [["id", "DESC"]],
-        raw: true,
-      });
+      try {
+        return await User.findAndCountAll({
+          where,
+          attributes: ["id", "full_name", "email", "role_id", "is_master_admin", "is_active", "created_at"],
+          limit: Math.min(100, Math.max(1, Number(limit) || 25)),
+          offset: Math.max(0, Number(offset) || 0),
+          order: [["id", "DESC"]],
+          raw: true,
+        });
+      } catch (error) {
+        if (!sqliteConnection || !isOffline(error)) throw error;
+        const clauses = [], params = [];
+        if (cleanSearch) { clauses.push("(lower(full_name) LIKE lower(?) OR lower(email) LIKE lower(?))"); params.push("%" + cleanSearch + "%", "%" + cleanSearch + "%"); }
+        if (role === "admin") clauses.push("(is_master_admin = 1 OR role_id = " + USER_ROLES.MASTER_ADMIN + ")");
+        else if (role === "user") clauses.push("(is_master_admin = 0 AND role_id != " + USER_ROLES.MASTER_ADMIN + ")");
+        if (status === "active") clauses.push("is_active = 1");
+        else if (status === "inactive") clauses.push("is_active = 0");
+        const filter = clauses.length ? " WHERE " + clauses.join(" AND ") : "";
+        const count = sqliteConnection.prepare("SELECT COUNT(*) AS count FROM users" + filter).get(...params).count;
+        const rows = sqliteConnection.prepare("SELECT id, full_name, email, role_id, is_master_admin, is_active, created_at FROM users" + filter + " ORDER BY id DESC LIMIT ? OFFSET ?")
+          .all(...params, Math.min(100, Math.max(1, Number(limit) || 25)), Math.max(0, Number(offset) || 0));
+        return { count, rows };
+      }
     },
   });
 }
