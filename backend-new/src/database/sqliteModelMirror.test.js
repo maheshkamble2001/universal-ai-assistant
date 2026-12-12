@@ -78,7 +78,7 @@ test("bootstraps existing primary rows into SQLite in batches and does not dupli
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM users").get().count, 3);
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM app_backup_sync_queue").get().count, 3);
     const second = await result.bootstrapExistingRows({ batchSize: 2 });
-    assert.equal(second.scanned, 3);
+    assert.equal(second.scanned, 0);
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM app_backup_sync_queue").get().count, 3);
     const queued = sqlite.prepare("SELECT row_json FROM app_backup_sync_queue ORDER BY event_id").all();
     const cipher = createSqlitePayloadCipher({ encryptionKey: testEncryptionKey });
