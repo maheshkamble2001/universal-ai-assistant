@@ -5,7 +5,7 @@ import { DataTypes, Sequelize } from "sequelize";
  * connection. Definitions do not create, sync, or alter database tables.
  */
 export function registerProviderRegistryModels(sequelize) {
-  if (!(sequelize instanceof Sequelize)) throw new TypeError("A Prisma Sequelize connection is required.");
+  if (!(sequelize instanceof Sequelize)) throw new TypeError("A Supabase Sequelize connection is required.");
   const define = (name, tableName, attributes) => sequelize.models[name] || sequelize.define(name, attributes, {
     tableName, timestamps: false, freezeTableName: true,
   });
