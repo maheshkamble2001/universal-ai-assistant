@@ -106,7 +106,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       table_name: name,
       operation,
       primary_key_json: JSON.stringify(keyValues),
-      row_json: operation === "DELETE" ? null : JSON.stringify(row),
+      row_json: operation === "DELETE" ? null : JSON.stringify(row, (_key, value) => typeof value === "bigint" ? value.toString() : value),
       sync_status: "PENDING",
       attempts: 0,
       last_error: null,
@@ -122,11 +122,9 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       } else {
         const fields = Object.keys(row);
         if (!fields.length) throw new Error("No compatible columns to mirror for " + name);
-        const updates = fields.filter((field) => !primary.some((key) => key.field === field));
         const conflict = primary.map((key) => quote(key.field)).join(", ");
-        const action = updates.length
-          ? "DO UPDATE SET " + updates.map((field) => quote(field) + " = excluded." + quote(field)).join(", ")
-          : "DO NOTHING";
+        // Never overwrite a pre-existing local row. Conflicting writes remain queued for reconciliation.
+        const action = "DO NOTHING";
         const sql = "INSERT INTO " + quote(name) + " (" + fields.map(quote).join(", ") + ") VALUES (" +
           fields.map(() => "?").join(", ") + ") ON CONFLICT (" + conflict + ") " + action;
         sqliteConnection.prepare(sql).run(...fields.map((field) => row[field]));
