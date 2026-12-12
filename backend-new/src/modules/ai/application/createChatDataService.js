@@ -113,6 +113,94 @@ export function createChatDataService({ models } = {}) {
       return true;
     },
 
+
+    async listAdminAIActivity({ limit = 100, userId = null, search = "" } = {}) {
+      if (!neon?.User || !neon?.Role) {
+        throw httpError("User directory is unavailable for AI activity reporting.", "AI_ACTIVITY_USERS_UNAVAILABLE", 503);
+      }
+      const safeLimit = Math.min(250, Math.max(1, Number.parseInt(limit, 10) || 100));
+      const conversations = await supabase.Conversation.findAll({
+        order: [["updated_at", "DESC"], ["id", "DESC"]],
+        limit: 500,
+      });
+      if (!conversations.length) return { items: [], total: 0, limit: safeLimit };
+      const conversationValues = conversations.map(plain);
+      const conversationIds = conversationValues.map((item) => item.id);
+      const conversationById = new Map(conversationValues.map((item) => [Number(item.id), item]));
+      const messages = await supabase.Message.findAll({
+        where: { conversation_id: conversationIds },
+        order: [["id", "DESC"]],
+        limit: Math.min(2000, safeLimit * 8),
+      });
+      const messageValues = messages.map(plain).sort((a, b) => Number(a.id) - Number(b.id));
+      const userIds = [...new Set(conversationValues.map((item) => Number(item.user_id)).filter(Number.isSafeInteger))];
+      const [users, roles] = await Promise.all([
+        neon.User.findAll({ where: { id: userIds }, attributes: ["id", "full_name", "email", "role_id", "is_active"] }),
+        neon.Role.findAll({ attributes: ["id", "name"] }),
+      ]);
+      const userById = new Map(users.map((item) => { const value = plain(item); return [Number(value.id), value]; }));
+      const roleById = new Map(roles.map((item) => { const value = plain(item); return [Number(value.id), value.name]; }));
+      const redact = (value) => String(value ?? "")
+        .replace(/(Bearer\\s+)[A-Za-z0-9._~+\\/-]+=*/gi, "$1[REDACTED]")
+        .replace(/\\b(sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\\b/g, "[REDACTED_SECRET]")
+        .replace(/((?:api[_-]?key|password|secret|access[_-]?token)\\s*[:=]\\s*)[^\\s,;]+/gi, "$1[REDACTED]");
+      const byConversation = new Map();
+      for (const message of messageValues) {
+        const key = Number(message.conversation_id);
+        if (!byConversation.has(key)) byConversation.set(key, []);
+        byConversation.get(key).push(message);
+      }
+      const items = [];
+      for (const [conversationId, list] of byConversation) {
+        const conversation = conversationById.get(conversationId);
+        if (!conversation) continue;
+        const user = userById.get(Number(conversation.user_id));
+        let pendingInput = null;
+        const pushInteraction = (input, output = null) => {
+          if (!input) return;
+          items.push({
+            id: Number(input.id),
+            conversationId,
+            conversationTitle: conversation.title || "New Chat",
+            requestedAt: input.created_at || conversation.created_at || null,
+            respondedAt: output?.created_at || null,
+            status: output ? "SUCCESS" : "NO_RESPONSE_RECORDED",
+            inputType: "TEXT",
+            input: redact(input.content),
+            output: output ? redact(output.content) : null,
+            provider: output?.provider || null,
+            model: output?.model || null,
+            user: user ? {
+              id: Number(user.id),
+              name: user.full_name || "Unknown User",
+              email: user.email || null,
+              role: roleById.get(Number(user.role_id)) || "Unknown",
+              isActive: Number(user.is_active) === 1,
+            } : { id: Number(conversation.user_id), name: "Unknown User", email: null, role: "Unknown", isActive: false },
+          });
+        };
+        for (const message of list) {
+          if (message.role === "user") {
+            if (pendingInput) pushInteraction(pendingInput);
+            pendingInput = message;
+          } else if (message.role === "assistant" && pendingInput) {
+            pushInteraction(pendingInput, message);
+            pendingInput = null;
+          }
+        }
+        if (pendingInput) pushInteraction(pendingInput);
+      }
+      const needle = String(search || "").trim().toLowerCase();
+      const filtered = items
+        .filter((item) => !userId || Number(item.user.id) === Number(userId))
+        .filter((item) => !needle || [
+          item.user.name, item.user.email, item.user.role, item.input, item.output,
+          item.provider, item.model, item.conversationTitle,
+        ].some((value) => String(value || "").toLowerCase().includes(needle)))
+        .sort((a, b) => String(b.requestedAt || "").localeCompare(String(a.requestedAt || "")));
+      return { items: filtered.slice(0, safeLimit), total: filtered.length, limit: safeLimit };
+    },
+
     async exportConversations(userId) {
       const conversations = await supabase.Conversation.findAll({
         where: { user_id: Number(userId) },
