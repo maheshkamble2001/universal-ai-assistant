@@ -451,13 +451,14 @@ function extractOutlookMsg(fileBuffer) {
     if (extractedAttachments.length >= 10 || (Number.isFinite(contentLength) && (contentLength > 5 * 1024 * 1024 || extractedAttachmentBytes + contentLength > 15 * 1024 * 1024))) continue;
     try {
       const attachment = reader.getAttachment(item), content = attachment?.content;
-      if (content && content.byteLength <= 5 * 1024 * 1024 && extractedAttachmentBytes + content.byteLength <= 15 * 1024 * 1024) { const bytes = Buffer.from(content); extractedAttachments.push({ fileName, mimeType: "application/octet-stream", bytes }); extractedAttachmentBytes += bytes.length; }
+      if (content && content.byteLength <= 5 * 1024 * 1024 && extractedAttachmentBytes + content.byteLength <= 15 * 1024 * 1024) { const bytes = Buffer.from(content); extractedAttachments.push({ fileName, mimeType: safeText(item?.attachMimeTag, 120) || "application/octet-stream", bytes }); extractedAttachmentBytes += bytes.length; }
     } catch { /* unreadable MSG attachments remain listed as metadata only */ }
   }
   if (attachmentMetadataBytes > MAX_ATTACHMENT_METADATA_BYTES) throw Object.assign(new Error("Outlook email attachment metadata exceeds the 20 MB aggregate limit."), { code: "CHAT_MSG_ATTACHMENTS_TOO_LARGE", statusCode: 413 });
   const subject = safeText(info.subject, 500);
   const body = typeof info.body === "string" ? info.body : "";
-  const bodyHtml = typeof info.bodyHTML === "string" ? stripHtml(info.bodyHTML) : "";
+  const htmlSource = typeof info.bodyHtml === "string" ? info.bodyHtml : info.html instanceof Uint8Array ? Buffer.from(info.html).toString("utf8") : "";
+  const bodyHtml = htmlSource ? stripHtml(htmlSource) : "";
   const bodyText = (body.trim() || bodyHtml).trim();
   if (!bodyText) throw Object.assign(new Error("No readable Outlook email body was found. Supported attachments can still be analyzed only when the message body is available."), { code: "CHAT_MSG_EMPTY" });
   const date = safeText(info.clientSubmitTime || info.messageDeliveryTime || info.creationTime || info.lastModificationTime, 120);
