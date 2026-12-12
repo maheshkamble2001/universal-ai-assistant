@@ -89,7 +89,7 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
 
   return Object.freeze({
     classifyTask,
-    async execute({ mode = "main", messages, maxOutputTokens = 2048, thinkingLevel = "medium" } = {}) {
+    async execute({ mode = "main", messages, maxOutputTokens = 2048, thinkingLevel = "medium", chatAIActivity = false, actorUserId = null, requestId = null } = {}) {
       if (!Array.isArray(messages) || messages.length === 0) throw new TypeError("messages must be a non-empty array.");
       const safeMode = ["main", "auto", "all"].includes(mode) ? mode : "main";
       const taskType = classifyTask(messages);
@@ -104,7 +104,7 @@ export function createAIOrchestrator({ registry, mainProviderId = "anthropic", t
       if (!candidates.length) {
         throw Object.assign(new Error("No supported AI provider models are registered for this task."), { code: "AI_NO_ELIGIBLE_PROVIDER", statusCode: 503 });
       }
-      const input = { messages, maxOutputTokens, thinkingLevel };
+      const input = { messages, maxOutputTokens, thinkingLevel, chatAIActivity, actorUserId, requestId };
 
       if (safeMode === "all") {
         const settled = await Promise.allSettled(candidates.map((candidate) => invoke(candidate, input)));
