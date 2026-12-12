@@ -1127,6 +1127,37 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_PST_EXTRACTION_FAILED", message: error?.message || "Unable to extract this Outlook PST mailbox." });
         }
       }
+      const recordPstArchiveEvent = async (action, outcome, details = {}) => {
+        try { await activityService?.record?.({ actorUserId, actorType: action.endsWith(".received") || action.endsWith(".validated") ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        catch { /* PST archive audit must never interrupt Chat AI */ }
+      };
+      const rawPstArchive = req.body?.pstArchive;
+      let pstArchive = null;
+      if (rawPstArchive !== undefined && rawPstArchive !== null) {
+        const match = typeof rawPstArchive?.dataUrl === "string" ? rawPstArchive.dataUrl.match(/^data:application\/vnd\.ms-outlook-pst;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(rawPstArchive?.fileName || "outlook-mailbox.pst").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
+        if (!match || !/\.pst$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded) {
+          await recordPstArchiveEvent("ai.chat.pst_archive.validation_failed", "FAILURE", { fileName, code: "CHAT_PST_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_PST_TYPE_INVALID", message: "Upload a valid Outlook .pst mailbox archive." });
+        }
+        if (bytes.length > 20 * 1024 * 1024) {
+          await recordPstArchiveEvent("ai.chat.pst_archive.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_PST_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_PST_TOO_LARGE", message: "An Outlook PST archive must be 20 MB or smaller in this Chat AI input." });
+        }
+        await recordPstArchiveEvent("ai.chat.pst_archive.received", "SUCCESS", { fileName, sizeBytes: bytes.length });
+        await recordPstArchiveEvent("ai.chat.pst_archive.validated", "SUCCESS", { fileName, sizeBytes: bytes.length });
+        await recordPstArchiveEvent("ai.chat.pst_archive.extraction_started", "STARTED", { fileName });
+        try {
+          const extracted = await extractPstArchive(bytes);
+          if (totalExtractedChars + extracted.text.length > 100_000) throw Object.assign(new Error("Combined extracted email and document text exceeds the 100,000 character limit."), { code: "CHAT_PST_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += extracted.text.length;
+          pstArchive = { fileName, mimeType: "application/vnd.ms-outlook-pst", text: extracted.text, sizeBytes: bytes.length, metrics: extracted, inputType: "pst_archive" };
+          await recordPstArchiveEvent("ai.chat.pst_archive.extracted", "SUCCESS", { fileName, folderCount: extracted.folderCount, availableMessageCount: extracted.availableMessageCount, processedMessageCount: extracted.processedMessageCount, attachmentCount: extracted.attachmentCount, extractedAttachmentCount: extracted.attachments.length, extractedAttachmentBytes: extracted.extractedAttachmentBytes, extractedCharacters: extracted.extractedCharacters, truncated: extracted.truncated });
+        } catch (error) {
+          await recordPstArchiveEvent("ai.chat.pst_archive.extraction_failed", "FAILURE", { fileName, code: error?.code || "CHAT_PST_EXTRACTION_FAILED" });
+          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_PST_EXTRACTION_FAILED", message: error?.message || "Unable to extract this Outlook PST archive." });
+        }
+      }
       const recordSpreadsheetEvent = async (action, outcome, details = {}) => {
         try {
           await activityService?.record?.({
