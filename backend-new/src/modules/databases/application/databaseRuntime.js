@@ -2,7 +2,7 @@ import {createSqliteWriteJournal} from "../backup/createSqliteWriteJournal.js";
 import {createSqliteRecordMirror} from "../backup/createSqliteRecordMirror.js";
 import {DatabaseConnectionManager} from "./connectionManager.js";
 import {registerDefaultDatabaseAdapters} from "../infrastructure/adapters/adapterRegistry.js";
-import {createDatabaseFailoverExecutor} from "./createDatabaseFailoverExecutor.js";
+import {createDatabaseFailoverExecutor,isTransientDatabaseFailure} from "./createDatabaseFailoverExecutor.js";
 
 export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null,closeOwnedSqliteConnection=false}={}) {
   if(!Array.isArray(definitions)) throw new TypeError("Database definitions must be an array.");
@@ -39,7 +39,32 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         const result = await failoverExecutor.execute(options);
         if (result.mode !== "primary") {
           backupJournal.markFailed(options.idempotencyKey, { errorCode: result.fallbackReason || "PRIMARY_UNAVAILABLE" });
-          return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "WAITING_FOR_PRIMARY_SYNC" };
+          const mirror = options.mirror;
+          if (!mirror || typeof mirror !== "object") {
+            return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "MISSING" };
+          }
+          try {
+            const mirrorOperation = String(mirror.operation || options.writeOperation || "").toUpperCase();
+            if (mirrorOperation === "DELETE") {
+              recordMirror.remove({ tableName: options.tableName, recordKey: mirror.recordKey || options.recordKey });
+            } else if (["INSERT", "UPDATE", "UPSERT"].includes(mirrorOperation)) {
+              recordMirror.upsert({ tableName: options.tableName, record: mirror.record });
+            } else {
+              throw Object.assign(new Error("A valid SQLite mirror operation and record are required."), {
+                code: "SQLITE_MIRROR_PAYLOAD_INVALID",
+              });
+            }
+            return { ...result, journalId: intent.id, journalStatus: "PENDING", mirrorStatus: "APPLIED" };
+          } catch (mirrorError) {
+            logger?.error?.("database.failover.sqlite.mirror_failed", {
+              primaryDatabase: options.primaryDatabase, tableName: options.tableName,
+              code: mirrorError?.code || "SQLITE_MIRROR_FAILED",
+            });
+            return {
+              ...result, journalId: intent.id, journalStatus: "PENDING",
+              mirrorStatus: "FAILED", mirrorErrorCode: mirrorError?.code || "SQLITE_MIRROR_FAILED",
+            };
+          }
         }
 
         const mirror = options.mirror;
@@ -75,6 +100,49 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         backupJournal.markFailed(options.idempotencyKey, { errorCode: error?.code || "DATABASE_WRITE_FAILED" });
         throw error;
       }
+    },
+    async replayPendingWrites({ executePrimaryWrite, limit = 100 } = {}) {
+      if (!backupJournal) throw Object.assign(new Error("SQLite durable backup journal is unavailable."), { code: "SQLITE_BACKUP_JOURNAL_UNAVAILABLE" });
+      if (typeof executePrimaryWrite !== "function") throw new TypeError("executePrimaryWrite callback is required for safe journal replay.");
+      const pending = backupJournal.listPending({ limit });
+      let applied = 0, retried = 0, conflicts = 0, skipped = 0;
+      for (const entry of pending) {
+        let adapter;
+        try {
+          adapter = manager.getConnection(entry.primary_database);
+        } catch (error) {
+          backupJournal.markFailed(entry.idempotency_key, {
+            errorCode: error?.code || "DATABASE_UNAVAILABLE",
+            status: isTransientDatabaseFailure(error) ? "PENDING" : "CONFLICT",
+          });
+          if (isTransientDatabaseFailure(error)) retried += 1;
+          else conflicts += 1;
+          continue;
+        }
+        try {
+          await executePrimaryWrite(adapter, {
+            ...entry,
+            idempotencyKey: entry.idempotency_key,
+            primaryDatabase: entry.primary_database,
+            tableName: entry.table_name,
+            operation: entry.operation,
+            recordKey: entry.record_key,
+            payload: entry.payload,
+          });
+          backupJournal.markApplied(entry.idempotency_key);
+          applied += 1;
+        } catch (error) {
+          const transient = isTransientDatabaseFailure(error);
+          backupJournal.markFailed(entry.idempotency_key, {
+            errorCode: error?.code || error?.name || "DATABASE_REPLAY_FAILED",
+            status: transient ? "PENDING" : "CONFLICT",
+          });
+          if (transient) retried += 1;
+          else conflicts += 1;
+        }
+      }
+      skipped = Math.max(0, backupJournal.getPendingCount() - retried);
+      return { selected: pending.length, applied, retried, conflicts, skipped, remaining: backupJournal.getPendingCount() };
     },
     mirrorRecord(input) {
       if (!recordMirror) throw Object.assign(new Error("SQLite record mirror is unavailable."), { code: "SQLITE_RECORD_MIRROR_UNAVAILABLE" });
