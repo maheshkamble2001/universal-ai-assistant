@@ -464,3 +464,23 @@ test("replays a workspace and owner-membership batch atomically through register
     sqlite.close();
   }
 });
+
+
+test("exposes configured Sequelize models for route registration while the primary database is offline", async () => {
+  const manager = new DatabaseConnectionManager();
+  const sequelize = { models: { User: {} } };
+  manager.registerAdapter("postgres", () => ({
+    async connect() { throw Object.assign(new Error("Neon offline"), { code: "ECONNREFUSED" }); },
+    async close() {},
+    getSequelize() { return sequelize; },
+  }));
+  const runtime = createDatabaseRuntime({
+    manager, definitions: [{ id: "neon", name: "Neon", type: "postgres" }],
+  });
+  try {
+    await runtime.initialize();
+    assert.equal(runtime.statuses()[0].status, "DISCONNECTED");
+    assert.equal(runtime.getConfiguredSequelize("neon"), sequelize);
+    assert.throws(() => runtime.getSequelize("neon"), { code: "DATABASE_UNAVAILABLE" });
+  } finally { await runtime.close(); }
+});
