@@ -101,11 +101,12 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         throw error;
       }
     },
-    async replayPendingWrites({ executePrimaryWrite, limit = 100 } = {}) {
+    async replayPendingWrites({ executePrimaryWrite, limit = 100, maxAttempts = 12 } = {}) {
       if (!backupJournal) throw Object.assign(new Error("SQLite durable backup journal is unavailable."), { code: "SQLITE_BACKUP_JOURNAL_UNAVAILABLE" });
       if (typeof executePrimaryWrite !== "function") throw new TypeError("executePrimaryWrite callback is required for safe journal replay.");
       const pending = backupJournal.listPending({ limit });
-      let applied = 0, retried = 0, conflicts = 0, skipped = 0;
+      if (!Number.isInteger(maxAttempts) || maxAttempts < 1) throw new TypeError("maxAttempts must be a positive integer.");
+      let applied = 0, retried = 0, conflicts = 0, dead = 0;
       for (const entry of pending) {
         let adapter;
         try {
@@ -113,10 +114,14 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         } catch (error) {
           backupJournal.markFailed(entry.idempotency_key, {
             errorCode: error?.code || "DATABASE_UNAVAILABLE",
-            status: isTransientDatabaseFailure(error) ? "PENDING" : "CONFLICT",
+            status: isTransientDatabaseFailure(error)
+              ? (entry.attempts + 1 >= maxAttempts ? "DEAD" : "PENDING")
+              : "CONFLICT",
           });
-          if (isTransientDatabaseFailure(error)) retried += 1;
-          else conflicts += 1;
+          if (isTransientDatabaseFailure(error)) {
+            if (entry.attempts + 1 >= maxAttempts) dead += 1;
+            else retried += 1;
+          } else conflicts += 1;
           continue;
         }
         try {
@@ -135,14 +140,15 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
           const transient = isTransientDatabaseFailure(error);
           backupJournal.markFailed(entry.idempotency_key, {
             errorCode: error?.code || error?.name || "DATABASE_REPLAY_FAILED",
-            status: transient ? "PENDING" : "CONFLICT",
+            status: transient ? (entry.attempts + 1 >= maxAttempts ? "DEAD" : "PENDING") : "CONFLICT",
           });
-          if (transient) retried += 1;
-          else conflicts += 1;
+          if (transient) {
+            if (entry.attempts + 1 >= maxAttempts) dead += 1;
+            else retried += 1;
+          } else conflicts += 1;
         }
       }
-      skipped = Math.max(0, backupJournal.getPendingCount() - retried);
-      return { selected: pending.length, applied, retried, conflicts, skipped, remaining: backupJournal.getPendingCount() };
+      return { selected: pending.length, applied, retried, conflicts, dead, remaining: backupJournal.getPendingCount() };
     },
     mirrorRecord(input) {
       if (!recordMirror) throw Object.assign(new Error("SQLite record mirror is unavailable."), { code: "SQLITE_RECORD_MIRROR_UNAVAILABLE" });
