@@ -844,6 +844,7 @@ export default function ChatPage() {
     setSelectedEbook(null);
     setSelectedMhtml(null);
     setSelectedEmail(null);
+    setSelectedOutlookMsg(null);
     setSelectedSpreadsheets([]);
     setSelectedStructuredData([]);
     setSelectedPresentation(null);
@@ -1377,6 +1378,7 @@ export default function ChatPage() {
             <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-rose-700/60 bg-rose-950/10 p-2">
               <span aria-hidden="true">✉️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedEmail.fileName} · {(selectedEmail.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
               <button type="button" onClick={() => setSelectedEmail(null)} disabled={loading} className="px-2 text-gray-400" aria-label="Remove EML email">×</button>
+    setSelectedOutlookMsg(null);
             </div>
           )}
           {selectedMhtml && (
@@ -1498,7 +1500,7 @@ export default function ChatPage() {
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, EML/Outlook MSG emails, EPUB books, MHTML web archives, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, EML and Outlook MSG emails, EPUB books, MHTML web archives, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
