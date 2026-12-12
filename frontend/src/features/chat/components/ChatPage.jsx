@@ -16,6 +16,8 @@ export default function ChatPage() {
 
   const [messages, setMessages] = useState([initialMessage]);
   const [input, setInput] = useState("");
+  const [selectedImage, setSelectedImage] = useState(null);
+  const imageInputRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [aiProgress, setAiProgress] = useState(null);
   const [error, setError] = useState("");
@@ -266,12 +268,37 @@ export default function ChatPage() {
     }
   }
 
+  function handleImageSelection(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowedTypes.includes(file.type)) {
+      setError("Choose a JPEG, PNG, WEBP or GIF image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must be 5 MB or smaller.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setSelectedImage({ dataUrl: reader.result, fileName: file.name, mimeType: file.type, sizeBytes: file.size });
+        setError("");
+      }
+    };
+    reader.onerror = () => setError("Unable to read this image. Please choose it again.");
+    reader.readAsDataURL(file);
+  }
+
   function handleNewChat() {
     if (loading) return;
 
     setConversationId(null);
     setMessages([initialMessage]);
     setInput("");
+    setSelectedImage(null);
     setError("");
     setProviderInfo(null);
     inputRef.current?.focus();
@@ -328,7 +355,8 @@ export default function ChatPage() {
     event.preventDefault();
 
     const message = input.trim();
-    if (!message || loading) return;
+    const imageToSend = selectedImage;
+    if ((!message && !imageToSend) || loading) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -337,8 +365,9 @@ export default function ChatPage() {
     }
 
     setInput("");
+    setSelectedImage(null);
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: message }]);
+    setMessages((previous) => [...previous, { role: "user", content: message, imagePreview: imageToSend?.dataUrl || null }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -380,6 +409,7 @@ export default function ChatPage() {
         token,
         body: {
           message,
+          image: imageToSend ? { dataUrl: imageToSend.dataUrl, fileName: imageToSend.fileName } : undefined,
           conversationId: token && activeConversationId ? activeConversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
@@ -667,7 +697,8 @@ export default function ChatPage() {
                       : "chat-message-assistant rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100"
                   }`}
                 >
-                  {message.content}
+                  {message.imagePreview && <img src={message.imagePreview} alt="Attached image" className="mb-2 max-h-72 max-w-full rounded-lg object-contain" />}
+                  {message.content && <p>{message.content}</p>}
                 </div>
 
                 {message.role === "assistant" && Array.isArray(message.knowledgeSources) && message.knowledgeSources.length > 0 && (
@@ -732,10 +763,22 @@ export default function ChatPage() {
 
         {/* Input */}
         <footer className="chat-divider chat-footer border-t p-4 md:px-8">
+          {selectedImage && (
+            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-3 rounded-xl border border-gray-700 p-2">
+              <img src={selectedImage.dataUrl} alt="Selected image preview" className="h-14 w-14 rounded-lg object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm text-gray-200">{selectedImage.fileName}</p>
+                <p className="text-xs text-gray-500">{(selectedImage.sizeBytes / 1024).toFixed(0)} KB · Image ready</p>
+              </div>
+              <button type="button" onClick={() => setSelectedImage(null)} disabled={loading} className="rounded-lg px-3 py-2 text-sm text-gray-400 hover:bg-gray-800" aria-label="Remove image">×</button>
+            </div>
+          )}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
           >
+            <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleImageSelection} className="hidden" aria-label="Choose an image" />
+            <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Attach image" aria-label="Attach image" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
             <textarea
               ref={inputRef}
               value={input}
@@ -771,7 +814,7 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || !input.trim()}
+              disabled={loading || (!input.trim() && !selectedImage)}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
