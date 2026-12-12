@@ -879,8 +879,10 @@ function extractDeveloperProjectZip(zipBuffer) {
     if (flags & 1) throw Object.assign(new Error("Encrypted ZIP entries are not supported."), { code: "CHAT_DEVELOPER_ZIP_ENCRYPTED" });
     if (![0, 8].includes(method) || uncompressedSize > maxEntryBytes || expandedBytes + uncompressedSize > maxExpandedBytes || (compressedSize === 0 && uncompressedSize > 0) || (compressedSize > 0 && uncompressedSize / compressedSize > 100)) throw Object.assign(new Error("ZIP compression or expanded size exceeds safe limits."), { code: "CHAT_DEVELOPER_ZIP_EXPANSION_LIMIT" });
     if (localOffset + 30 > zipBuffer.length || zipBuffer.readUInt32LE(localOffset) !== 0x04034b50) throw Object.assign(new Error("ZIP local file header is invalid."), { code: "CHAT_DEVELOPER_ZIP_INVALID" });
-    const localNameLength = zipBuffer.readUInt16LE(localOffset + 26), localExtraLength = zipBuffer.readUInt16LE(localOffset + 28), dataOffset = localOffset + 30 + localNameLength + localExtraLength;
-    if (dataOffset + compressedSize > zipBuffer.length) throw Object.assign(new Error("ZIP entry data is truncated."), { code: "CHAT_DEVELOPER_ZIP_INVALID" });
+    const localFlags = zipBuffer.readUInt16LE(localOffset + 6), localMethod = zipBuffer.readUInt16LE(localOffset + 8), localNameLength = zipBuffer.readUInt16LE(localOffset + 26), localExtraLength = zipBuffer.readUInt16LE(localOffset + 28), localNameBytes = zipBuffer.subarray(localOffset + 30, localOffset + 30 + localNameLength), dataOffset = localOffset + 30 + localNameLength + localExtraLength;
+    const localName = new TextDecoder("utf-8", { fatal: true }).decode(localNameBytes).replace(/\\/g, "/");
+    if (localFlags !== flags || localMethod !== method || localName !== rawName) throw Object.assign(new Error("ZIP local and central directory headers do not match."), { code: "CHAT_DEVELOPER_ZIP_HEADER_MISMATCH" });
+    if (dataOffset + compressedSize > centralOffset || dataOffset + compressedSize > zipBuffer.length) throw Object.assign(new Error("ZIP entry data is truncated or overlaps its directory."), { code: "CHAT_DEVELOPER_ZIP_INVALID" });
     const compressed = zipBuffer.subarray(dataOffset, dataOffset + compressedSize);
     const content = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: maxEntryBytes });
     if (content.length !== uncompressedSize) throw Object.assign(new Error("ZIP entry size validation failed."), { code: "CHAT_DEVELOPER_ZIP_ENTRY_INVALID" });
