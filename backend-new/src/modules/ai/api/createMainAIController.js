@@ -42,6 +42,58 @@ function inspectStructuredXml(xml) {
   if (textCharacters > 100_000) throw Object.assign(new Error("XML text exceeds the 100,000 character limit."), { code: "CHAT_STRUCTURED_DATA_TEXT_TOO_LARGE", statusCode: 413 });
   return { nodeCount, attributeCount, textCharacters, maxDepth };
 }
+function readPresentationXmlText(xml) {
+  let capture = false, current = "", paragraphs = [], parseError = null;
+  const parser = new SaxesParser({ xmlns: true });
+  parser.on("doctype", () => { throw Object.assign(new Error("Presentation XML DOCTYPE declarations are not allowed."), { code: "CHAT_PRESENTATION_XML_UNSAFE" }); });
+  parser.on("opentag", (tag) => { if (tag.local === "t") { capture = true; current = ""; } });
+  parser.on("text", (value) => { if (capture) current += value; });
+  parser.on("closetag", (tag) => { if (tag.local === "t" && capture) { if (current.trim()) paragraphs.push(current.trim()); capture = false; current = ""; } });
+  parser.on("error", (error) => { parseError = error; });
+  parser.write(xml).close();
+  if (parseError) throw Object.assign(new Error("Presentation contains malformed XML."), { code: "CHAT_PRESENTATION_XML_INVALID" });
+  return paragraphs;
+}
+function extractPresentationPptx(zipBuffer) {
+  const maxEntries = 500, maxEntryBytes = 2 * 1024 * 1024, maxExpandedBytes = 40 * 1024 * 1024;
+  const minEocd = Math.max(0, zipBuffer.length - 65_557); let eocd = -1;
+  for (let offset = zipBuffer.length - 22; offset >= minEocd; offset -= 1) if (zipBuffer.readUInt32LE(offset) === 0x06054b50) { eocd = offset; break; }
+  if (eocd < 0 || eocd + 22 > zipBuffer.length) throw Object.assign(new Error("Invalid PPTX ZIP package."), { code: "CHAT_PRESENTATION_PACKAGE_INVALID" });
+  const disk = zipBuffer.readUInt16LE(eocd + 4), centralDisk = zipBuffer.readUInt16LE(eocd + 6), diskEntries = zipBuffer.readUInt16LE(eocd + 8), entryCount = zipBuffer.readUInt16LE(eocd + 10), centralSize = zipBuffer.readUInt32LE(eocd + 12), centralOffset = zipBuffer.readUInt32LE(eocd + 16);
+  if (disk !== 0 || centralDisk !== 0 || diskEntries !== entryCount || entryCount === 0 || entryCount > maxEntries || entryCount === 0xffff || centralOffset === 0xffffffff || centralSize === 0xffffffff || centralOffset + centralSize > eocd) throw Object.assign(new Error("PPTX is empty, multi-disk, ZIP64 or exceeds the 500-entry safety limit."), { code: "CHAT_PRESENTATION_PACKAGE_UNSUPPORTED" });
+  const slides = [], notes = []; let cursor = centralOffset, expandedBytes = 0, mediaCount = 0, hasPresentationXml = false;
+  for (let index = 0; index < entryCount; index += 1) {
+    if (cursor + 46 > zipBuffer.length || zipBuffer.readUInt32LE(cursor) !== 0x02014b50) throw Object.assign(new Error("PPTX package directory is malformed."), { code: "CHAT_PRESENTATION_PACKAGE_INVALID" });
+    const flags = zipBuffer.readUInt16LE(cursor + 8), method = zipBuffer.readUInt16LE(cursor + 10), compressedSize = zipBuffer.readUInt32LE(cursor + 20), uncompressedSize = zipBuffer.readUInt32LE(cursor + 24), nameLength = zipBuffer.readUInt16LE(cursor + 28), extraLength = zipBuffer.readUInt16LE(cursor + 30), commentLength = zipBuffer.readUInt16LE(cursor + 32), localOffset = zipBuffer.readUInt32LE(cursor + 42);
+    const next = cursor + 46 + nameLength + extraLength + commentLength;
+    if (next > zipBuffer.length || compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff) throw Object.assign(new Error("PPTX ZIP64 or malformed entries are not supported."), { code: "CHAT_PRESENTATION_PACKAGE_UNSUPPORTED" });
+    const rawName = new TextDecoder("utf-8", { fatal: true }).decode(zipBuffer.subarray(cursor + 46, cursor + 46 + nameLength)).replace(/\\/g, "/"); cursor = next;
+    if (!rawName || rawName.startsWith("/") || /^[a-zA-Z]:/.test(rawName) || rawName.split("/").some((part) => part === ".." || part === ".")) throw Object.assign(new Error("PPTX contains an unsafe package path."), { code: "CHAT_PRESENTATION_PACKAGE_PATH_INVALID" });
+    if (rawName === "ppt/presentation.xml") hasPresentationXml = true;
+    if (rawName.startsWith("ppt/media/") && !rawName.endsWith("/")) mediaCount += 1;
+    const slideMatch = rawName.match(/^ppt\/slides\/slide(\d+)\.xml$/), notesMatch = rawName.match(/^ppt\/notesSlides\/notesSlide(\d+)\.xml$/);
+    if (!slideMatch && !notesMatch) continue;
+    if (flags & 1 || ![0, 8].includes(method) || uncompressedSize > maxEntryBytes || expandedBytes + uncompressedSize > maxExpandedBytes || (compressedSize === 0 && uncompressedSize > 0) || (compressedSize > 0 && uncompressedSize / compressedSize > 100)) throw Object.assign(new Error("PPTX XML entry exceeds safe decompression limits or uses unsupported compression."), { code: "CHAT_PRESENTATION_EXPANSION_LIMIT", statusCode: 413 });
+    if (localOffset + 30 > zipBuffer.length || zipBuffer.readUInt32LE(localOffset) !== 0x04034b50) throw Object.assign(new Error("PPTX local ZIP header is invalid."), { code: "CHAT_PRESENTATION_PACKAGE_INVALID" });
+    const localNameLength = zipBuffer.readUInt16LE(localOffset + 26), localExtraLength = zipBuffer.readUInt16LE(localOffset + 28), dataOffset = localOffset + 30 + localNameLength + localExtraLength;
+    if (dataOffset + compressedSize > zipBuffer.length) throw Object.assign(new Error("PPTX XML entry is truncated."), { code: "CHAT_PRESENTATION_PACKAGE_INVALID" });
+    const compressed = zipBuffer.subarray(dataOffset, dataOffset + compressedSize), bytes = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: maxEntryBytes });
+    if (bytes.length !== uncompressedSize) throw Object.assign(new Error("PPTX XML entry size validation failed."), { code: "CHAT_PRESENTATION_PACKAGE_INVALID" });
+    expandedBytes += bytes.length;
+    const xml = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) throw Object.assign(new Error("PPTX XML external declarations are not allowed."), { code: "CHAT_PRESENTATION_XML_UNSAFE" });
+    (slideMatch ? slides : notes).push({ number: Number((slideMatch || notesMatch)[1]), xml });
+  }
+  if (!hasPresentationXml || slides.length === 0 || slides.length > 100) throw Object.assign(new Error("PPTX package has no valid presentation or has more than 100 slides."), { code: "CHAT_PRESENTATION_SLIDE_COUNT_INVALID" });
+  slides.sort((a,b)=>a.number-b.number); notes.sort((a,b)=>a.number-b.number);
+  if (new Set(slides.map((item)=>item.number)).size !== slides.length) throw Object.assign(new Error("PPTX contains duplicate slide entries."), { code: "CHAT_PRESENTATION_PACKAGE_INVALID" });
+  const sections = []; let extractedCharacters = 0;
+  for (const slide of slides) { const values = readPresentationXmlText(slide.xml), section = `\\n\\n===== SLIDE ${slide.number} =====\\n${values.join(" | ")}`; extractedCharacters += section.length; sections.push(section); }
+  for (const note of notes) { const values = readPresentationXmlText(note.xml).filter((value)=>!/^\\d+$/.test(value)); if (values.length) { const section = `\\n\\n===== SPEAKER NOTES ${note.number} =====\\n${values.join(" | ")}`; extractedCharacters += section.length; sections.push(section); } }
+  if (!extractedCharacters) throw Object.assign(new Error("No readable slide text or speaker notes were found in this presentation."), { code: "CHAT_PRESENTATION_NO_TEXT" });
+  if (extractedCharacters > 100_000) throw Object.assign(new Error("Presentation text exceeds the 100,000 character limit."), { code: "CHAT_PRESENTATION_TEXT_TOO_LARGE", statusCode: 413 });
+  return { text: sections.join("").slice(0,100_000), slideCount: slides.length, notesCount: notes.length, mediaCount, expandedBytes, extractedCharacters };
+}
 const DEVELOPER_TEXT_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".java", ".c", ".h", ".cpp", ".hpp", ".cs", ".go", ".rs", ".php", ".rb", ".html", ".css", ".scss", ".vue", ".svelte", ".json", ".xml", ".yaml", ".yml", ".toml", ".ini", ".sql", ".prisma", ".graphql", ".sh", ".bash", ".ps1", ".bat", ".md", ".mdx", ".txt", ".gitignore", ".dockerignore", ".editorconfig", ".npmrc", ".nvmrc", ".properties", ".gradle", ".kt", ".swift", ".dart", ".ipynb"]);
 const DEVELOPER_SKIP_DIRS = new Set(["node_modules", ".git", ".svn", ".hg", "dist", "build", "coverage", ".next", ".nuxt", "vendor", "target", ".venv", "venv", "__pycache__", ".idea", ".vscode"]);
 function extractDeveloperProjectZip(zipBuffer) {
@@ -450,6 +502,27 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DEVELOPER_PROJECT_EXTRACTION_FAILED", message: error?.message || "Unable to analyze this project ZIP." });
         }
       }
+      const rawPresentation = req.body?.presentation;
+      let presentation = null;
+      const recordPresentationEvent = async (action, outcome, details = {}) => {
+        try { await activityService?.record?.({ actorUserId, actorType: ["ai.chat.presentation.received", "ai.chat.presentation.validated"].includes(action) ? "USER" : "AI", module: "AI", action, entityType: "chat_request", outcome, requestId, details }); }
+        catch { /* presentation logs must never interrupt Chat AI */ }
+      };
+      if (rawPresentation !== undefined && rawPresentation !== null) {
+        const match = typeof rawPresentation?.dataUrl === "string" ? rawPresentation.dataUrl.match(/^data:application\\/vnd\\.openxmlformats-officedocument\\.presentationml\\.presentation;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(rawPresentation?.fileName || "presentation.pptx").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
+        if (!match || !/\\.pptx$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded || bytes.subarray(0,2).toString("ascii") !== "PK") {
+          await recordPresentationEvent("ai.chat.presentation.validation_failed", "FAILURE", { fileName, code: "CHAT_PRESENTATION_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_PRESENTATION_TYPE_INVALID", message: "Upload a valid PPTX presentation file. Legacy PPT files are not supported yet." });
+        }
+        if (bytes.length > 15 * 1024 * 1024) {
+          await recordPresentationEvent("ai.chat.presentation.validation_failed", "FAILURE", { fileName, sizeBytes: bytes.length, code: "CHAT_PRESENTATION_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_PRESENTATION_TOO_LARGE", message: "A presentation must be 15 MB or smaller." });
+        }
+        presentation = { fileName, mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", bytes, sizeBytes: bytes.length };
+        await recordPresentationEvent("ai.chat.presentation.received", "SUCCESS", { inputType: "presentation", fileName, sizeBytes: bytes.length, mimeType: presentation.mimeType });
+        await recordPresentationEvent("ai.chat.presentation.validated", "SUCCESS", { inputType: "presentation", fileName, sizeBytes: bytes.length });
+      }
       const rawAudio = req.body?.audio;
       let audio = null;
       let audioTranscription = null;
@@ -552,7 +625,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
         if (imageBytes.length > MAX_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Each image must be 5 MB or smaller." }); }
         totalImageBytes += imageBytes.length;
-        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
+        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." }); }
         const signatureMatches = match[1] === "image/jpeg" ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
           : match[1] === "image/png" ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
           : match[1] === "image/gif" ? ["GIF87a","GIF89a"].includes(imageBytes.subarray(0,6).toString("ascii"))
@@ -560,8 +633,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
         images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
-      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0 && structuredData.length === 0 && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website) || message.length > 4000) {
-        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, spreadsheet, JSON/XML file, audio, video, website URL or developer project ZIP. Messages must not exceed 4000 characters." });
+      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0 && structuredData.length === 0 && !presentation && developerProjects.length === 0 && developerFiles.length === 0 && !audio && !video && !website) || message.length > 4000) {
+        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document, spreadsheet, JSON/XML file, PPTX presentation, audio, video, website URL or developer project ZIP. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
       if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
@@ -592,10 +665,22 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         } catch { /* audit must not affect Chat AI response */ }
       };
-      if (totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) {
+      if (totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes + totalStructuredDataBytes + (presentation?.sizeBytes || 0) + totalDeveloperProjectBytes + totalDeveloperFileBytes + (audio?.sizeBytes || 0) + (video?.sizeBytes || 0) > 40 * 1024 * 1024) {
         if (audio) await recordAudioEvent("ai.chat.audio.validation_failed", "FAILURE", { fileName: audio.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE" });
         if (video) await recordVideoEvent("ai.chat.video.validation_failed", "FAILURE", { fileName: video.fileName, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE" });
         return res.status(413).json({ success: false, code: "CHAT_ATTACHMENTS_TOTAL_TOO_LARGE", message: "All attached files together must be 40 MB or smaller." });
+      }
+      if (presentation) {
+        await recordPresentationEvent("ai.chat.presentation.extraction_started", "STARTED", { fileName: presentation.fileName, sizeBytes: presentation.sizeBytes });
+        try {
+          const extracted = extractPresentationPptx(presentation.bytes);
+          if (totalExtractedChars + extracted.text.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted file text exceeds the 100,000 character limit."), { code: "CHAT_PRESENTATION_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += extracted.text.length; presentation.text = extracted.text; presentation.metrics = extracted;
+          await recordPresentationEvent("ai.chat.presentation.extracted", "SUCCESS", { fileName: presentation.fileName, slideCount: extracted.slideCount, notesCount: extracted.notesCount, mediaCount: extracted.mediaCount, expandedBytes: extracted.expandedBytes, extractedCharacters: extracted.extractedCharacters });
+        } catch (error) {
+          await recordPresentationEvent("ai.chat.presentation.extraction_failed", "FAILURE", { fileName: presentation.fileName, code: error?.code || "CHAT_PRESENTATION_EXTRACTION_FAILED" });
+          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_PRESENTATION_EXTRACTION_FAILED", message: error?.message || "Unable to read this presentation." });
+        }
       }
       let aiResponseGenerated = false;
       const requestStartedAt = Date.now();
@@ -635,7 +720,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           }
         }
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
-          prompt: audio ? "[Audio attached; transcription omitted from activity log]" : message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : structuredData.length ? "[Structured data attached]" : developerProjects.length ? "[Developer project attached]" : developerFiles.length ? "[Developer source files attached]" : ""),
+          prompt: audio ? "[Audio attached; transcription omitted from activity log]" : message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : structuredData.length ? "[Structured data attached]" : presentation ? "[Presentation attached]" : developerProjects.length ? "[Developer project attached]" : developerFiles.length ? "[Developer source files attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
         });
@@ -676,6 +761,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         for (const document of documents) await audit("ai.chat.document.analysis_started", "STARTED", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length });
         for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_started", "STARTED", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, extractedCharacters: spreadsheet.text.length });
         for (const item of structuredData) await recordStructuredDataEvent("ai.chat.structured_data.analysis_started", "STARTED", { fileName: item.fileName, format: item.format, extractedCharacters: item.text.length, ...item.metrics });
+        if (presentation) await recordPresentationEvent("ai.chat.presentation.analysis_started", "STARTED", { fileName: presentation.fileName, slideCount: presentation.metrics.slideCount, extractedCharacters: presentation.text.length });
         for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_started", "STARTED", { inputType: "developer_project_zip", fileName: project.fileName, includedFiles: project.includedFiles, skippedEntries: project.skippedEntries, extractedCharacters: project.text.length });
         for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_started", "STARTED", { inputType: "developer_file", fileName: file.fileName, extractedCharacters: file.text.length });
         for (const [index, imageItem] of images.entries()) {
@@ -684,11 +770,11 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (audio) await recordAudioEvent("ai.chat.audio.analysis_started", "STARTED", { fileName: audio.fileName, transcriptCharacters: audioTranscription?.length || 0 });
         if (video) await recordVideoEvent("ai.chat.video.claude_analysis_started", "STARTED", { fileName: video.fileName, extractedCharacters: videoAnalysisDocument?.text.length || 0 });
         if (website) await recordWebsiteEvent("ai.chat.website.claude_analysis_started", "STARTED", { host: website.host, extractedCharacters: websiteAnalysisDocument?.text.length || 0 });
-        const data = (images.length || documents.length || spreadsheets.length || structuredData.length || developerProjects.length || developerFiles.length || audio || video || website)
+        const data = (images.length || documents.length || spreadsheets.length || structuredData.length || presentation || developerProjects.length || developerFiles.length || audio || video || website)
           ? await mainAIService.generate({
             message,
             images,
-            documents: [...documents, ...spreadsheets, ...structuredData, ...developerProjects, ...developerFiles, ...(audioTranscriptDocument ? [audioTranscriptDocument] : []), ...(videoAnalysisDocument ? [videoAnalysisDocument] : []), ...(websiteAnalysisDocument ? [websiteAnalysisDocument] : [])],
+            documents: [...documents, ...spreadsheets, ...structuredData, ...(presentation ? [{ fileName: presentation.fileName, mimeType: "text/plain", text: presentation.text, inputType: "presentation" }] : []), ...developerProjects, ...developerFiles, ...(audioTranscriptDocument ? [audioTranscriptDocument] : []), ...(videoAnalysisDocument ? [videoAnalysisDocument] : []), ...(websiteAnalysisDocument ? [websiteAnalysisDocument] : [])],
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
@@ -729,6 +815,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         for (const document of documents) await audit("ai.chat.document.analysis_completed", "SUCCESS", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_completed", "SUCCESS", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const item of structuredData) await recordStructuredDataEvent("ai.chat.structured_data.analysis_completed", "SUCCESS", { fileName: item.fileName, format: item.format, extractedCharacters: item.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+        if (presentation) await recordPresentationEvent("ai.chat.presentation.analysis_completed", "SUCCESS", { fileName: presentation.fileName, slideCount: presentation.metrics.slideCount, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const project of developerProjects) await audit("ai.chat.developer_project.analysis_completed", "SUCCESS", { inputType: "developer_project_zip", fileName: project.fileName, includedFiles: project.includedFiles, skippedEntries: project.skippedEntries, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const file of developerFiles) await audit("ai.chat.developer_file.analysis_completed", "SUCCESS", { inputType: "developer_file", fileName: file.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const [index, imageItem] of images.entries()) {
@@ -755,7 +842,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${structuredData.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Structured data attached: ${structuredData.map((item) => item.fileName).join(", ")}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}${audio ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length ? "\n" : ""}[Audio attached: ${audio.fileName}]` : ""}${video ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio ? "\n" : ""}[Video attached: ${video.fileName}]` : ""}${website ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio || video ? "\n" : ""}[Website analyzed: ${website.displayUrl}]` : ""}`,
+            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${structuredData.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Structured data attached: ${structuredData.map((item) => item.fileName).join(", ")}]` : ""}${presentation ? `${message || images.length || documents.length || spreadsheets.length || structuredData.length ? "\n" : ""}[Presentation attached: ${presentation.fileName}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}${audio ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length ? "\n" : ""}[Audio attached: ${audio.fileName}]` : ""}${video ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio ? "\n" : ""}[Video attached: ${video.fileName}]` : ""}${website ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio || video ? "\n" : ""}[Website analyzed: ${website.displayUrl}]` : ""}`,
             assistant: data,
           });
         }
@@ -765,6 +852,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (documents.length && !aiResponseGenerated) for (const document of documents) await audit("ai.chat.document.analysis_failed", "FAILURE", { inputType: "document", fileName: document.fileName, code: error?.code || "AI_DOCUMENT_ANALYSIS_FAILED" });
         if (spreadsheets.length && !aiResponseGenerated) for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_failed", "FAILURE", { inputType: "spreadsheet", fileName: spreadsheet.fileName, code: error?.code || "AI_SPREADSHEET_ANALYSIS_FAILED" });
         if (structuredData.length && !aiResponseGenerated) for (const item of structuredData) await recordStructuredDataEvent("ai.chat.structured_data.analysis_failed", "FAILURE", { fileName: item.fileName, format: item.format, code: error?.code || "AI_STRUCTURED_DATA_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
+        if (presentation && !aiResponseGenerated) await recordPresentationEvent("ai.chat.presentation.analysis_failed", "FAILURE", { fileName: presentation.fileName, code: error?.code || "AI_PRESENTATION_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (audio && audioTranscription) await recordAudioEvent("ai.chat.audio.analysis_failed", "FAILURE", { fileName: audio.fileName, code: error?.code || "AI_AUDIO_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (video && videoAnalysisDocument) await recordVideoEvent("ai.chat.video.claude_analysis_failed", "FAILURE", { fileName: video.fileName, code: error?.code || "AI_VIDEO_CLAUDE_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (website && websiteAnalysisDocument) await recordWebsiteEvent("ai.chat.website.claude_analysis_failed", "FAILURE", { host: website.host, code: error?.code || "AI_WEBSITE_CLAUDE_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
