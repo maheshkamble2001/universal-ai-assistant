@@ -171,7 +171,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       table_name: name,
       operation,
       primary_key_json: JSON.stringify(keyValues),
-      row_json: operation === "DELETE" ? null : (cipher ? cipher.encrypt(JSON.stringify(row, (_key, value) => typeof value === "bigint" ? value.toString() : value), "queue.row_json") : JSON.stringify(row, (_key, value) => typeof value === "bigint" ? value.toString() : value)),
+      row_json: cipher ? cipher.encrypt(JSON.stringify(row, (_key, value) => typeof value === "bigint" ? value.toString() : value), "queue.row_json") : JSON.stringify(row, (_key, value) => typeof value === "bigint" ? value.toString() : value),
       sync_status: ownerUserId ? "PENDING" : "CONFLICT",
       attempts: 0,
       last_error: ownerUserId ? null : "SYNC_OWNER_UNRESOLVED; event is retained locally and excluded from remote sync.",
