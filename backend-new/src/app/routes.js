@@ -86,7 +86,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    const syncModels=registerSqliteSyncModels(supabase);
    const backupModels=registerSqliteBackupModels();
    const allowedTables=Object.fromEntries(["neon","prisma","supabase"].map((source)=>[source,[...collectRegisteredTableNames(backupModels[source]||{})]]));
-   const pullApplyEngine = sqliteConnection ? createSqlitePullApplyEngine({sqliteConnection,modelsBySource:backupModels}) : null;
+   const pullApplyEngine = sqliteConnection ? createSqlitePullApplyEngine({sqliteConnection,modelsBySource:backupModels,encryptionKey:config.encryptionKey}) : null;
    api.use("/sqlite-sync",createSqliteSyncRouter({models:syncModels,authenticate:identityRuntime.authenticate,encryptionKey:config.encryptionKey,allowedTables,encryptionEnabled:config.encryptionEnabled,pullApplyEngine,logger}));
    logger?.info?.("sqlite_sync.runtime.ready",{transportEncryptionEnabled:config.encryptionEnabled});
   }catch(error){
