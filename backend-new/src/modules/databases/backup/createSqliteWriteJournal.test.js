@@ -1,3 +1,4 @@
+import { createSqlitePayloadCipher } from "../../../database/createSqlitePayloadCipher.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
@@ -47,5 +48,45 @@ test("tracks primary acknowledgement and pending failure attempts", () => {
     const applied = journal.markApplied("a");
     assert.equal(applied.status, "APPLIED");
     assert.equal(journal.getPendingCount(), 0);
+  } finally { sqlite.close(); }
+});
+
+
+test("encrypts journal payloads at rest and decrypts them for replay", () => {
+  const sqlite = new Database(":memory:");
+  const encryptionKey = Buffer.alloc(32, 12);
+  const journal = createSqliteWriteJournal({ sqlite, encryptionKey });
+  try {
+    journal.recordIntent({
+      idempotencyKey: "secure-journal-1", primaryDatabase: "supabase",
+      tableName: "messages", operation: "INSERT", recordKey: "m-secure",
+      payload: { id: "m-secure", content: "private journal content" },
+    });
+    const stored = sqlite.prepare("SELECT payload_json FROM app_write_journal").get().payload_json;
+    assert.equal(createSqlitePayloadCipher({ encryptionKey }).isEncrypted(stored), true);
+    assert.equal(stored.includes("private journal content"), false);
+    assert.deepEqual(journal.get("secure-journal-1").payload, {
+      id: "m-secure", content: "private journal content",
+    });
+    assert.equal(journal.recordIntent({
+      idempotencyKey: "secure-journal-1", primaryDatabase: "supabase",
+      tableName: "messages", operation: "INSERT", recordKey: "m-secure",
+      payload: { id: "m-secure", content: "private journal content" },
+    }).inserted, false);
+  } finally { sqlite.close(); }
+});
+
+test("migrates existing plaintext journal payloads without losing replay data", () => {
+  const sqlite = new Database(":memory:");
+  try {
+    const legacy = createSqliteWriteJournal({ sqlite });
+    legacy.recordIntent({
+      idempotencyKey: "legacy-journal-1", primaryDatabase: "neon",
+      tableName: "users", operation: "UPDATE", recordKey: "5", payload: { id: 5, name: "Legacy" },
+    });
+    const encrypted = createSqliteWriteJournal({ sqlite, encryptionKey: Buffer.alloc(32, 13) });
+    const stored = sqlite.prepare("SELECT payload_json FROM app_write_journal").get().payload_json;
+    assert.equal(createSqlitePayloadCipher({ encryptionKey: Buffer.alloc(32, 13) }).isEncrypted(stored), true);
+    assert.deepEqual(encrypted.get("legacy-journal-1").payload, { id: 5, name: "Legacy" });
   } finally { sqlite.close(); }
 });
