@@ -242,10 +242,14 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const chatAIUtilityService=createAIUtilityService({taskExecutor:chatAITaskExecutor});
   let chatDataService=null;
   try {
+   const supabaseChatDatabase=databaseRuntime.getConfiguredSequelize("supabase");
    const chatModels=registerApplicationModels({
-    neon:databaseRuntime.getConfiguredSequelize("neon"),
+    // Identity and workspace ownership moved to Supabase. Keep the service's
+    // existing identity model group backed by that same primary connection;
+    // AI Profiles remain on Prisma and conversations/messages remain on Supabase.
+    neon:supabaseChatDatabase,
     prisma:databaseRuntime.getConfiguredSequelize("prisma"),
-    supabase:databaseRuntime.getConfiguredSequelize("supabase")
+    supabase:supabaseChatDatabase
    });
    // User Settings is an independent module: its availability must not depend
    // on Chat Data service initialization.
