@@ -285,7 +285,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
 
   installHooks(activeConnections);
 
-  async function bootstrapExistingRows({ batchSize = 200, maxRowsPerModel = Number.MAX_SAFE_INTEGER } = {}) {
+  async function performBootstrapExistingRows({ batchSize = 200, maxRowsPerModel = Number.MAX_SAFE_INTEGER } = {}) {
     if (typeof getSequelizeConnections === "function") {
       const refreshed = getSequelizeConnections();
       activeConnections = Array.isArray(refreshed) ? refreshed : [];
@@ -348,6 +348,17 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       }
     }
     return { scanned, mirrored, skipped, failedModels, availableDatabases: activeConnections.length, hookedDatabases, hookedModels, models: modelResults };
+  }
+
+  let snapshotPromise = null;
+  async function bootstrapExistingRows(options = {}) {
+    if (snapshotPromise) return snapshotPromise;
+    snapshotPromise = performBootstrapExistingRows(options);
+    try {
+      return await snapshotPromise;
+    } finally {
+      snapshotPromise = null;
+    }
   }
 
   logger?.info?.("database.sqlite.model_mirror.installed", { hookedDatabases, hookedModels });
