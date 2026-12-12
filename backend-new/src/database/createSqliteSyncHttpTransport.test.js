@@ -126,7 +126,7 @@ test("requires the configured transport encryption context to match the server c
   });
   await assert.rejects(
     transport.sendBatch({ deviceId: "device-1", events: [{ eventId: "e" }] }),
-    /decrypt|Invalid encrypted/i,
+    /decrypt|Invalid encrypted|unable to authenticate|unsupported state/i,
   );
   transport.close();
 });
