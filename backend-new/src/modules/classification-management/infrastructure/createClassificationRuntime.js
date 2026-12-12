@@ -9,7 +9,7 @@ import { createClassificationManagementRepository } from "./classificationManage
 import { createClassificationManagementService } from "../application/classificationManagementService.js";
 import { createClassificationManagementRouter } from "../api/createClassificationManagementRouter.js";
 
-export function createClassificationRuntime({ supabase, authenticate, mainAIService = null, progressService = null, logger = null } = {}) {
+export function createClassificationRuntime({ supabase, authenticate, mainAIService = null, progressService = null, activityService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerClassificationModels(supabase);
   const repository = createClassificationRepository({ models });
@@ -18,7 +18,7 @@ export function createClassificationRuntime({ supabase, authenticate, mainAIServ
   const managementRepository = createClassificationManagementRepository({ Model: models.managementRegistry });
   const typeRegistryService = createClassificationTypeRegistryService({ repository: typeRegistryRepository, mainAIService, legacyService: service, managementRepository });
   const typeRegistryRouter = createClassificationTypeRegistryRouter({ authenticate, service: typeRegistryService, progressService, logger });
-  const managementService = createClassificationManagementService({ repository: managementRepository, typeRegistryRepository, mainAIService });
+  const managementService = createClassificationManagementService({ repository: managementRepository, typeRegistryRepository, mainAIService, activityService });
   const managementRouter = createClassificationManagementRouter({ authenticate, service: managementService, progressService, logger });
   const router = createClassificationRouter({ authenticate, service, typeRegistryRouter, managementRouter });
   return Object.freeze({ models, repository, service, typeRegistryRepository, typeRegistryService, managementRepository, managementService, router });
