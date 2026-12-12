@@ -25,7 +25,10 @@ test("creates workspace and owner membership atomically in SQLite when Neon is o
   const sqlite = setupSqlite();
   const calls = [];
   const sequelize = { async transaction(work) { throw Object.assign(new Error("Neon offline"), { code: "ECONNREFUSED" }); } };
-  const Workspace = { async findOne() { throw Object.assign(new Error("Neon offline"), { code: "ECONNREFUSED" }); } };
+  const Workspace = {
+    async findOne() { throw Object.assign(new Error("Neon offline"), { code: "ECONNREFUSED" }); },
+    async findAndCountAll() { throw Object.assign(new Error("Neon offline"), { code: "ECONNREFUSED" }); },
+  };
   const WorkspaceMember = {};
   const User = {};
   const databaseRuntime = {
@@ -68,5 +71,30 @@ test("rolls back workspace row if owner membership cannot be inserted locally", 
     await assert.rejects(repository.create({ name: "Must Roll Back", ownerUserId: 7 }));
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM workspaces").get().count, 0);
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM workspace_members").get().count, 0);
+  } finally { sqlite.close(); }
+});
+
+
+test("lists and searches workspaces from SQLite when Neon is offline", async () => {
+  const sqlite = setupSqlite();
+  const sequelize = {};
+  const Workspace = {
+    async findAndCountAll() { throw Object.assign(new Error("Neon offline"), { code: "ECONNREFUSED" }); },
+  };
+  const repository = createSequelizeWorkspaceRepository({
+    sequelize, Workspace, WorkspaceMember: {}, User: {}, sqliteConnection: sqlite,
+  });
+  try {
+    sqlite.prepare("INSERT INTO workspaces VALUES (?, ?, ?, ?, ?, ?)").run(
+      -22, "Offline Design Team", "offline-design-team", 7, "2026-12-12T00:00:00.000Z", "2026-12-12T00:00:00.000Z",
+    );
+    sqlite.prepare("INSERT INTO workspace_members VALUES (?, ?, ?, ?)").run(
+      -22, 7, "OWNER", "2026-12-12T00:00:00.000Z",
+    );
+    const result = await repository.list({ limit: 10, offset: 0, search: "design" });
+    assert.equal(result.count, 1);
+    assert.equal(result.rows[0].name, "Offline Design Team");
+    assert.equal(result.rows[0].owner_name, "Workspace Owner");
+    assert.equal(result.rows[0].member_count, 1);
   } finally { sqlite.close(); }
 });
