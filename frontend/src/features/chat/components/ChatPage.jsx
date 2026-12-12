@@ -24,6 +24,7 @@ export default function ChatPage() {
   const [selectedEmail, setSelectedEmail] = useState(null);
   const [selectedOutlookMsg, setSelectedOutlookMsg] = useState(null);
   const [selectedPst, setSelectedPst] = useState(null);
+  const [selectedMbox, setSelectedMbox] = useState(null);
   const [selectedSpreadsheets, setSelectedSpreadsheets] = useState([]);
   const [selectedStructuredData, setSelectedStructuredData] = useState([]);
   const [selectedPresentation, setSelectedPresentation] = useState(null);
@@ -41,6 +42,7 @@ export default function ChatPage() {
   const emailInputRef = useRef(null);
   const outlookMsgInputRef = useRef(null);
   const pstInputRef = useRef(null);
+  const mboxInputRef = useRef(null);
   const spreadsheetInputRef = useRef(null);
   const structuredDataInputRef = useRef(null);
   const presentationInputRef = useRef(null);
@@ -341,7 +343,7 @@ export default function ChatPage() {
     const currentBytes = selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (files.some((file) => file.size > 5 * 1024 * 1024)) { setError("Each image must be 5 MB or smaller."); return; }
-    if (currentBytes + incomingBytes + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0) + (selectedMhtml?.sizeBytes || 0) + (selectedEmail?.sizeBytes || 0) + (selectedOutlookMsg?.sizeBytes || 0) + (selectedPst?.sizeBytes || 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("All attached images and documents together must be 40 MB or smaller."); return; }
+    if (currentBytes + incomingBytes + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0) + (selectedMhtml?.sizeBytes || 0) + (selectedEmail?.sizeBytes || 0) + (selectedOutlookMsg?.sizeBytes || 0) + (selectedPst?.sizeBytes || 0) + (selectedMbox?.sizeBytes || 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("All attached images and documents together must be 40 MB or smaller."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name || "pasted-image", mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read image."));
@@ -433,7 +435,7 @@ export default function ChatPage() {
     if (files.length > 1 || selectedEmail) { setError("Attach one EML email at a time. Remove the current email before replacing it."); return; }
     const file = files[0];
     if (file.size > 15 * 1024 * 1024) { setError("An EML email file must be 15 MB or smaller."); return; }
-    const otherBytes = selectedImages.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedDocuments.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedHtmlDocuments.reduce((sum,item)=>sum+item.sizeBytes,0)+(selectedEbook?.sizeBytes||0)+(selectedMhtml?.sizeBytes||0)+(selectedPst?.sizeBytes||0)+selectedSpreadsheets.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedStructuredData.reduce((sum,item)=>sum+item.sizeBytes,0)+(selectedPresentation?.sizeBytes||0)+selectedDeveloperFiles.reduce((sum,item)=>sum+item.sizeBytes,0)+(selectedDeveloperProject?.sizeBytes||0)+(selectedAudio?.sizeBytes||0)+(selectedVideo?.sizeBytes||0);
+    const otherBytes = selectedImages.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedDocuments.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedHtmlDocuments.reduce((sum,item)=>sum+item.sizeBytes,0)+(selectedEbook?.sizeBytes||0)+(selectedMhtml?.sizeBytes||0)+(selectedPst?.sizeBytes||0)+(selectedMbox?.sizeBytes||0)+selectedSpreadsheets.reduce((sum,item)=>sum+item.sizeBytes,0)+selectedStructuredData.reduce((sum,item)=>sum+item.sizeBytes,0)+(selectedPresentation?.sizeBytes||0)+selectedDeveloperFiles.reduce((sum,item)=>sum+item.sizeBytes,0)+(selectedDeveloperProject?.sizeBytes||0)+(selectedAudio?.sizeBytes||0)+(selectedVideo?.sizeBytes||0);
     if (otherBytes + file.size > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     const reader = new FileReader();
     reader.onload = () => { if (typeof reader.result !== "string") { setError("Unable to read EML email."); return; } const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, "data:message/rfc822;base64,"); setSelectedEmail({ dataUrl, fileName: file.name, sizeBytes: file.size }); setError(""); };
@@ -470,6 +472,34 @@ export default function ChatPage() {
     reader.readAsDataURL(file);
   }
   function handlePstSelection(event) { addPstFile(event.target.files); event.target.value = ""; }
+  function addMboxFile(fileList) {
+    const files = Array.from(fileList || []).filter((file) => file && /\.(?:mbox|mbx)$/i.test(file.name || ""));
+    if (!files.length) return;
+    if (files.length > 1 || selectedMbox) { setError("Attach one MBOX mailbox archive at a time. Remove the current archive before replacing it."); return; }
+    const file = files[0];
+    if (file.size > 15 * 1024 * 1024) { setError("An MBOX archive must be 15 MB or smaller."); return; }
+    const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0)
+      + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0)
+      + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0)
+      + (selectedEbook?.sizeBytes || 0) + (selectedMhtml?.sizeBytes || 0)
+      + (selectedEmail?.sizeBytes || 0) + (selectedOutlookMsg?.sizeBytes || 0) + (selectedPst?.sizeBytes || 0)
+      + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0)
+      + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0)
+      + (selectedPresentation?.sizeBytes || 0)
+      + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0)
+      + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0);
+    if (otherBytes + file.size > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") { setError("Unable to read MBOX mailbox archive."); return; }
+      const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, "data:application/mbox;base64,");
+      setSelectedMbox({ dataUrl, fileName: file.name, sizeBytes: file.size });
+      setError("");
+    };
+    reader.onerror = () => setError("Unable to read MBOX mailbox archive.");
+    reader.readAsDataURL(file);
+  }
+  function handleMboxSelection(event) { addMboxFile(event.target.files); event.target.value = ""; }
 
   function addSpreadsheetFiles(fileList) {
     const files = Array.from(fileList || []).filter((file) => file && /\.(csv|xlsx)$/i.test(file.name || ""));
@@ -750,7 +780,7 @@ export default function ChatPage() {
   function handleImageDrop(event) {
     event.preventDefault();
     setImageDragActive(false);
-    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addHtmlDocumentFiles(event.dataTransfer?.files); addEbookFile(event.dataTransfer?.files); addMhtmlFile(event.dataTransfer?.files); addEmailFile(event.dataTransfer?.files); addOutlookMsgFile(event.dataTransfer?.files); addPstFile(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); addStructuredDataFiles(event.dataTransfer?.files); addPresentationFile(event.dataTransfer?.files); addDeveloperFiles(Array.from(event.dataTransfer?.files || []).filter((file) => !/\.(json|xml|html?|xhtml)$/i.test(file.name || ""))); addDeveloperProjectFile(event.dataTransfer?.files); addAudioFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("audio/"))); addVideoFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("video/"))); }
+    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addHtmlDocumentFiles(event.dataTransfer?.files); addEbookFile(event.dataTransfer?.files); addMhtmlFile(event.dataTransfer?.files); addEmailFile(event.dataTransfer?.files); addOutlookMsgFile(event.dataTransfer?.files); addPstFile(event.dataTransfer?.files); addMboxFile(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); addStructuredDataFiles(event.dataTransfer?.files); addPresentationFile(event.dataTransfer?.files); addDeveloperFiles(Array.from(event.dataTransfer?.files || []).filter((file) => !/\.(json|xml|html?|xhtml)$/i.test(file.name || ""))); addDeveloperProjectFile(event.dataTransfer?.files); addAudioFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("audio/"))); addVideoFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("video/"))); }
   }
 
   function handleNewChat() {
@@ -767,6 +797,7 @@ export default function ChatPage() {
     setSelectedEmail(null);
     setSelectedOutlookMsg(null);
     setSelectedPst(null);
+    setSelectedMbox(null);
     setSelectedSpreadsheets([]);
     setSelectedStructuredData([]);
     setSelectedPresentation(null);
@@ -839,6 +870,7 @@ export default function ChatPage() {
     const emailToSend = selectedEmail;
     const outlookMsgToSend = selectedOutlookMsg;
     const pstToSend = selectedPst;
+    const mboxToSend = selectedMbox;
     const spreadsheetsToSend = selectedSpreadsheets;
     const structuredDataToSend = selectedStructuredData;
     const presentationToSend = selectedPresentation;
@@ -847,7 +879,7 @@ export default function ChatPage() {
     const audioToSend = selectedAudio;
     const videoToSend = selectedVideo;
     const websiteUrlToSend = websiteUrl.trim();
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -864,6 +896,7 @@ export default function ChatPage() {
     setSelectedEmail(null);
     setSelectedOutlookMsg(null);
     setSelectedPst(null);
+    setSelectedMbox(null);
     setSelectedSpreadsheets([]);
     setSelectedStructuredData([]);
     setSelectedPresentation(null);
@@ -873,7 +906,7 @@ export default function ChatPage() {
     setSelectedVideo(null);
     setWebsiteUrl("");
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
+    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -923,6 +956,7 @@ export default function ChatPage() {
           email: emailToSend ? { dataUrl: emailToSend.dataUrl, fileName: emailToSend.fileName } : undefined,
           outlookMsg: outlookMsgToSend ? { dataUrl: outlookMsgToSend.dataUrl, fileName: outlookMsgToSend.fileName } : undefined,
           pst: pstToSend ? { dataUrl: pstToSend.dataUrl, fileName: pstToSend.fileName } : undefined,
+          mbox: mboxToSend ? { dataUrl: mboxToSend.dataUrl, fileName: mboxToSend.fileName } : undefined,
           spreadsheets: spreadsheetsToSend.length ? spreadsheetsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           structuredData: structuredDataToSend.length ? structuredDataToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           presentation: presentationToSend ? { dataUrl: presentationToSend.dataUrl, fileName: presentationToSend.fileName } : undefined,
@@ -974,6 +1008,7 @@ export default function ChatPage() {
       if (emailToSend) setSelectedEmail(emailToSend);
       if (outlookMsgToSend) setSelectedOutlookMsg(outlookMsgToSend);
       if (pstToSend) setSelectedPst(pstToSend);
+      if (mboxToSend) setSelectedMbox(mboxToSend);
       if (spreadsheetsToSend.length) setSelectedSpreadsheets(spreadsheetsToSend);
       if (structuredDataToSend.length) setSelectedStructuredData(structuredDataToSend);
       if (presentationToSend) setSelectedPresentation(presentationToSend);
@@ -1522,14 +1557,14 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
+              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, EML/Outlook MSG emails and Outlook PST mailbox archives (up to 50 emails; supported PDF, DOCX, TXT, CSV, XLSX, JSON, XML, HTML, PPTX slide text, EPUB, MHTML, developer source files, safe project ZIPs and image attachments are analyzed automatically), EPUB books, MHTML web archives, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. PST: 20 MB max. Combined attachment limit: 40 MB.</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, EML/Outlook MSG emails, Outlook PST and MBOX mailbox archives (up to 50 emails each; supported PDF, DOCX, TXT, CSV, XLSX, JSON, XML, HTML, PPTX slide text, EPUB, MHTML, developer source files, safe project ZIPs and image attachments are analyzed automatically), EPUB books, MHTML web archives, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. PST: 20 MB max. MBOX: 15 MB max. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
