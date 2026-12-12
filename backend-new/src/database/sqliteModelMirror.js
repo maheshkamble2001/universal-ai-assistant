@@ -119,21 +119,30 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
 
     sqliteConnection.transaction(() => {
       const where = primary.map((key) => quote(key.field) + " = ?").join(" AND ");
+      const primaryKeyJson = JSON.stringify(keyValues);
       const existingLocalRow = sqliteConnection.prepare("SELECT 1 FROM " + quote(name) + " WHERE " + where).get(...primary.map((key) => keyValues[key.field]));
-      if (existingLocalRow) {
+      const previouslyMirrored = Boolean(sqliteConnection.prepare(
+        "SELECT 1 FROM sqlite_backup_sync_queue WHERE source_database = ? AND table_name = ? AND primary_key_json = ? AND operation = 'UPSERT' AND sync_status != 'CONFLICT' LIMIT 1"
+      ).get(databaseId, name, primaryKeyJson));
+
+      if (existingLocalRow && !previouslyMirrored) {
         event.sync_status = "CONFLICT";
         event.last_error = "LOCAL_ROW_ALREADY_EXISTS; existing SQLite data was preserved for reconciliation.";
       }
       if (event.sync_status === "CONFLICT") {
-        // Do not overwrite or delete a row already present in the local SQLite store.
+        // Preserve legacy/local rows until an explicit reconciliation resolves the conflict.
       } else if (operation === "DELETE") {
         // Keep the local snapshot untouched until the delete tombstone is reconciled.
       } else {
         const fields = Object.keys(row);
         if (!fields.length) throw new Error("No compatible columns to mirror for " + name);
         const conflict = primary.map((key) => quote(key.field)).join(", ");
-        // Never overwrite a pre-existing local row. Conflicting writes remain queued for reconciliation.
-        const action = "DO NOTHING";
+        const updates = fields
+          .filter((field) => !primary.some((key) => key.field === field))
+          .map((field) => quote(field) + " = excluded." + quote(field));
+        const action = previouslyMirrored && updates.length
+          ? "DO UPDATE SET " + updates.join(", ")
+          : "DO NOTHING";
         const sql = "INSERT INTO " + quote(name) + " (" + fields.map(quote).join(", ") + ") VALUES (" +
           fields.map(() => "?").join(", ") + ") ON CONFLICT (" + conflict + ") " + action;
         sqliteConnection.prepare(sql).run(...fields.map((field) => row[field]));
