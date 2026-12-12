@@ -290,14 +290,14 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/auth",(_req,res)=>res.status(503).json({
    success:false,
    code:"AUTH_RUNTIME_UNAVAILABLE",
-   message:"Login is temporarily unavailable because the authentication runtime did not initialize. Check backend startup logs for identity.runtime.disabled and verify Neon, Redis and JWT_SECRET configuration."
+   message:"Login is temporarily unavailable because the authentication runtime did not initialize. Check backend startup logs for identity.runtime.disabled and verify Supabase, Redis and JWT_SECRET configuration."
   }));
   // Keep AI URLs discoverable when auth dependencies are unavailable.
   // Never expose chat without authentication; return an actionable runtime error instead of 404.
   // Register the Chat endpoint explicitly even when auth dependencies are offline.
   // This makes POST /api/ai/chat discoverable and returns a clear runtime error,
   // rather than allowing the request to fall through to the global 404 handler.
-  api.use("/user-settings",(_req,res)=>res.status(503).json({success:false,code:"USER_SETTINGS_AUTH_RUNTIME_UNAVAILABLE",message:"User settings are unavailable until the authentication runtime is ready. Check Neon, Redis and JWT configuration, then restart backend-new."}));
+  api.use("/user-settings",(_req,res)=>res.status(503).json({success:false,code:"USER_SETTINGS_AUTH_RUNTIME_UNAVAILABLE",message:"User settings are unavailable until the authentication runtime is ready. Check Supabase, Redis and JWT configuration, then restart backend-new."}));
   api.post("/ai/chat",(_req,res)=>res.status(503).json({
    success:false,
    code:"AI_AUTH_RUNTIME_UNAVAILABLE",
