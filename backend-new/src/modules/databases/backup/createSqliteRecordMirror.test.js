@@ -77,3 +77,36 @@ test("queues encrypted owner-scoped fallback upserts and delete tombstones", () 
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM messages").get().count, 0);
   } finally { sqlite.close(); }
 });
+
+
+test("queues atomic multi-table deletes with encrypted before-images and owner identity", () => {
+  const sqlite = new Database(":memory:");
+  sqlite.exec(`
+    CREATE TABLE conversations (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT);
+    CREATE TABLE messages (id INTEGER PRIMARY KEY, conversation_id INTEGER NOT NULL, role TEXT NOT NULL, content TEXT);
+    INSERT INTO conversations VALUES (-1, 77, 'Local chat');
+    INSERT INTO messages VALUES (-2, -1, 'user', 'Local message');
+  `);
+  const encryptionKey = Buffer.alloc(32, 71);
+  const mirror = createSqliteRecordMirror({ sqlite, encryptionKey });
+  try {
+    const conversation = sqlite.prepare("SELECT * FROM conversations WHERE id = -1").get();
+    const message = sqlite.prepare("SELECT * FROM messages WHERE id = -2").get();
+    sqlite.transaction(() => {
+      sqlite.prepare("DELETE FROM messages WHERE conversation_id = -1").run();
+      sqlite.prepare("DELETE FROM conversations WHERE id = -1").run();
+    })();
+    mirror.applyAndQueueBatch([
+      { tableName: "messages", operation: "DELETE", recordKey: { id: -2 }, expectedRecord: message, record: message, sourceDatabase: "supabase", ownerUserId: 77 },
+      { tableName: "conversations", operation: "DELETE", recordKey: { id: -1 }, expectedRecord: conversation, record: conversation, sourceDatabase: "supabase", ownerUserId: 77 },
+    ]);
+    const events = sqlite.prepare("SELECT table_name, operation, owner_user_id, sync_status, row_json FROM app_backup_sync_queue ORDER BY rowid").all();
+    assert.deepEqual(events.map(({ table_name, operation, owner_user_id, sync_status }) => ({ table_name, operation, owner_user_id, sync_status })), [
+      { table_name: "messages", operation: "DELETE", owner_user_id: 77, sync_status: "PENDING" },
+      { table_name: "conversations", operation: "DELETE", owner_user_id: 77, sync_status: "PENDING" },
+    ]);
+    assert.equal(events.every(item => createSqlitePayloadCipher({ encryptionKey }).isEncrypted(item.row_json)), true);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM conversations").get().count, 0);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM messages").get().count, 0);
+  } finally { sqlite.close(); }
+});
