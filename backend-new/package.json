@@ -61,7 +61,7 @@
     "test:sqlite-write-journal": "node --test src/modules/databases/backup/createSqliteWriteJournal.test.js src/modules/databases/application/databaseRuntime.test.js",
     "test:sqlite-model-mirror": "node --test src/database/sqliteModelMirror.test.js",
     "test:sqlite-encryption": "node --test src/database/createSqlitePayloadCipher.test.js src/database/sqliteModelMirror.test.js",
-    "test:sqlite-sync-worker": "node --test src/database/createSqliteBackupSyncWorker.test.js",
+    "test:sqlite-sync-worker": "node --test src/database/createSqliteBackupSyncWorker.test.js src/modules/databases/backup/createSqliteWriteJournal.test.js",
     "test:sqlite-sync-server": "node --test src/modules/sqlite-sync/application/createSqliteSyncService.test.js src/modules/sqlite-sync/infrastructure/registerSqliteSyncModels.test.js src/modules/sqlite-sync/api/createSqliteSyncRouter.test.js src/database/createSqliteSyncHttpTransport.test.js",
     "test:sqlite-sync-transport": "node --test src/database/createSqliteSyncHttpTransport.test.js",
     "test:sqlite-pull-apply": "node --test src/database/createSqlitePullApplyEngine.test.js",
