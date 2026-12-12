@@ -76,7 +76,7 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
       }
       const now = new Date().toISOString();
       const fallbackRecord = {
-        id: offlineId("conversations"), user_id: Number(userId), title: "New Chat",
+        id: databaseRuntime && sqliteConnection ? offlineId("conversations") : null, user_id: Number(userId), title: "New Chat",
         profile_id: selectedProfileId, created_at: now, updated_at: now,
       };
       if (!databaseRuntime || !sqliteConnection) {
@@ -162,8 +162,8 @@ export function createChatDataService({ models, databaseRuntime = null, sqliteCo
         title: current.title === "New Chat" ? userMessage.slice(0, 60) : current.title,
         updated_at: now,
       };
-      const fallbackUserMessage = { id: offlineId("messages"), conversation_id: Number(current.id), role: "user", content: userMessage, provider: null, model: null, created_at: now };
-      const fallbackAssistantMessage = { id: offlineId("messages"), conversation_id: Number(current.id), role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: now };
+      const fallbackUserMessage = { id: databaseRuntime && sqliteConnection ? offlineId("messages") : null, conversation_id: Number(current.id), role: "user", content: userMessage, provider: null, model: null, created_at: now };
+      const fallbackAssistantMessage = { id: databaseRuntime && sqliteConnection ? offlineId("messages") : null, conversation_id: Number(current.id), role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: now };
       if (!databaseRuntime || !sqliteConnection) {
         await supabase.Message.sequelize.transaction(async (transaction) => {
           await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, created_at: now }, { transaction });
