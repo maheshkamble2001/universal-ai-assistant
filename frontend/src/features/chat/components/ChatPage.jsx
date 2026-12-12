@@ -574,21 +574,23 @@ export default function ChatPage() {
   function handlePresentationSelection(event) { addPresentationFile(event.target.files); event.target.value = ""; }
 
   function addDeveloperProjectFile(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\.zip$/i.test(file.name || ""));
+    const files = Array.from(fileList || []).filter((file) => file && /\.(zip|tar|tar\.gz|tgz)$/i.test(file.name || ""));
     if (!files.length) return;
-    if (files.length > 1 || selectedDeveloperProject) { setError("Attach one project ZIP at a time. Remove the current ZIP before replacing it."); return; }
+    if (files.length > 1 || selectedDeveloperProject) { setError("Attach one project archive at a time. Remove the current archive before replacing it."); return; }
     const file = files[0];
     const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0) + (selectedMhtml?.sizeBytes || 0) + (selectedEmail?.sizeBytes || 0) + (selectedOutlookMsg?.sizeBytes || 0) + (selectedPst?.sizeBytes || 0) + (selectedMbox?.sizeBytes || 0);
-    if (file.size > 15 * 1024 * 1024) { setError("Project ZIP must be 15 MB or smaller."); return; }
+    if (file.size > 15 * 1024 * 1024) { setError("Project archive must be 15 MB or smaller."); return; }
     if (file.size + otherBytes > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result !== "string") { setError("Unable to read project ZIP."); return; }
-      const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, "data:application/zip;base64,");
+      if (typeof reader.result !== "string") { setError("Unable to read project archive."); return; }
+      const lowerName = String(file.name || "").toLowerCase();
+      const mimeType = lowerName.endsWith(".zip") ? "application/zip" : lowerName.endsWith(".tar") ? "application/x-tar" : "application/gzip";
+      const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`);
       setSelectedDeveloperProject({ dataUrl, fileName: file.name, sizeBytes: file.size });
       setError("");
     };
-    reader.onerror = () => setError("Unable to read project ZIP. Please try again.");
+    reader.onerror = () => setError("Unable to read project archive. Please try again.");
     reader.readAsDataURL(file);
   }
 
@@ -1519,7 +1521,7 @@ export default function ChatPage() {
             <input ref={spreadsheetInputRef} type="file" accept=".csv,.xlsx,.ods,text/csv,application/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.oasis.opendocument.spreadsheet" multiple onChange={handleSpreadsheetSelection} className="hidden" aria-label="Choose spreadsheets" />
             <input ref={presentationInputRef} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={handlePresentationSelection} className="hidden" aria-label="Choose PowerPoint presentation" />
             <input ref={structuredDataInputRef} type="file" accept=".json,.xml,application/json,text/xml,application/xml" multiple onChange={handleStructuredDataSelection} className="hidden" aria-label="Choose JSON or XML structured data files" />
-            <input ref={developerProjectInputRef} type="file" accept=".zip,application/zip" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project ZIP" />
+            <input ref={developerProjectInputRef} type="file" accept=".zip,.tar,.tar.gz,.tgz,application/zip,application/x-tar,application/gzip" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project archive" />
             <input ref={developerFilesInputRef} type="file" multiple accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.php,.rb,.html,.css,.scss,.vue,.svelte,.json,.xml,.yaml,.yml,.toml,.ini,.sql,.prisma,.graphql,.sh,.ps1,.bat,.md,.mdx,.txt,.gitignore,.dockerignore,.properties,.gradle,.kt,.swift,.dart,.ipynb,Dockerfile,Makefile" onChange={handleDeveloperFilesSelection} className="hidden" aria-label="Choose developer source files" />
             <input ref={audioInputRef} type="file" accept="audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/aac,audio/flac" onChange={handleAudioSelection} className="hidden" aria-label="Choose audio file" />
             <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska" onChange={handleVideoSelection} className="hidden" aria-label="Choose video file" />
@@ -1540,7 +1542,7 @@ export default function ChatPage() {
             <button type="button" onClick={() => videoInputRef.current?.click()} disabled={loading} title="Attach video for analysis" aria-label="Attach video file" className="rounded-xl border border-violet-700 px-3 py-3 text-sm text-violet-300 hover:bg-violet-950/40 disabled:opacity-40">🎬</button>
             <button type="button" onClick={toggleAudioRecording} disabled={loading} aria-pressed={audioRecording} title={audioRecording ? "Stop audio recording" : "Record audio"} aria-label={audioRecording ? "Stop audio recording" : "Record audio"} className={`rounded-xl border px-3 py-3 text-sm ${audioRecording ? "border-red-500 bg-red-500/15 text-red-300" : "border-cyan-700 text-cyan-300 hover:bg-cyan-950/40"} disabled:opacity-40`}>{audioRecording ? "■" : "🎙"}</button>
             <button type="button" onClick={() => developerFilesInputRef.current?.click()} disabled={loading || audioRecording} title="Attach code and configuration files" aria-label="Attach developer source files" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">{"</>"}</button>
-            <button type="button" onClick={() => developerProjectInputRef.current?.click()} disabled={loading} title="Analyze a developer project ZIP" aria-label="Attach developer project ZIP" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">🗂️</button>
+            <button type="button" onClick={() => developerProjectInputRef.current?.click()} disabled={loading} title="Analyze a ZIP, TAR or TAR.GZ developer project archive" aria-label="Attach developer project archive" className="rounded-xl border border-indigo-700 px-3 py-3 text-sm text-indigo-300 hover:bg-indigo-950/40 disabled:opacity-40">🗂️</button>
             <button type="button" onClick={openCamera} disabled={loading} title="Open live camera" aria-label="Open live camera" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📷</button>
             <textarea
               ref={inputRef}
@@ -1585,7 +1587,7 @@ export default function ChatPage() {
             </button>
           </form>
 
-          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, EML/Outlook MSG emails, Outlook PST and MBOX mailbox archives (up to 50 emails each; supported PDF, DOCX, TXT, CSV, XLSX, JSON, XML, HTML, PPTX slide text, EPUB, MHTML, developer source files, safe project ZIPs and image attachments are analyzed automatically), EPUB books, MHTML web archives, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP: 15 MB max. PST: 20 MB max. MBOX: 15 MB max. Combined attachment limit: 40 MB.</p>
+          <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-500">Paste a public HTTPS website URL or attach images, documents, EML/Outlook MSG emails, Outlook PST and MBOX mailbox archives (up to 50 emails each; supported PDF, DOCX, TXT, CSV, XLSX, JSON, XML, HTML, PPTX slide text, EPUB, MHTML, developer source files, safe ZIP/TAR/TAR.GZ project archives and image attachments are analyzed automatically), EPUB books, MHTML web archives, spreadsheets, JSON/XML data, PPTX presentations, audio, video or developer files · Audio/video: 10 MB each. Code files: up to 10. Project ZIP/TAR/TAR.GZ: 15 MB max. PST: 20 MB max. MBOX: 15 MB max. Combined attachment limit: 40 MB.</p>
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
           <p className="mx-auto mt-3 max-w-3xl text-center text-xs text-gray-500">
             AI can make mistakes. Verify important information.
