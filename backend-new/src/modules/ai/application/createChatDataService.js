@@ -10,10 +10,16 @@ export function createChatDataService({ models } = {}) {
   const neon = models?.neon;
   const prisma = models?.prisma;
   const supabase = models?.supabase;
-  const required = [neon?.Workspace, neon?.WorkspaceMember, prisma?.AIProfile, prisma?.AIProvider, supabase?.Conversation, supabase?.Message];
-  if (required.some((model) => !model)) throw new TypeError("Chat data models are incomplete.");
+  if (!supabase?.Conversation || !supabase?.Message) throw new TypeError("Supabase chat models are incomplete.");
+
+  function assertProfileModels() {
+    if (!neon?.Workspace || !neon?.WorkspaceMember || !prisma?.AIProfile || !prisma?.AIProvider) {
+      throw httpError("AI Profiles require connected Neon workspace and Prisma profile databases.", "PROFILE_DATABASE_UNAVAILABLE", 503);
+    }
+  }
 
   async function assertWorkspaceAccess(workspaceId, userId) {
+    assertProfileModels();
     const workspace = await neon.Workspace.findByPk(workspaceId);
     if (!workspace) return false;
     if (Number(plain(workspace).owner_user_id) === Number(userId)) return true;
@@ -32,6 +38,7 @@ export function createChatDataService({ models } = {}) {
 
   return Object.freeze({
     async getProfile(userId, profileId) {
+      assertProfileModels();
       const profile = await getAuthorizedProfile(Number(profileId), userId);
       if (!profile) throw httpError("AI Profile not found or unavailable.", "AI_PROFILE_UNAVAILABLE", 404);
       const provider = await prisma.AIProvider.findByPk(profile.provider_id);
@@ -39,6 +46,7 @@ export function createChatDataService({ models } = {}) {
     },
 
     async listProfiles(userId) {
+      assertProfileModels();
       const workspaces = await neon.Workspace.findAll({ where: { owner_user_id: userId }, attributes: ["id"] });
       const memberships = await neon.WorkspaceMember.findAll({ where: { user_id: userId }, attributes: ["workspace_id"] });
       const workspaceIds = [...new Set([...workspaces.map((item) => plain(item).id), ...memberships.map((item) => plain(item).workspace_id)])];
