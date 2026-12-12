@@ -1,3 +1,4 @@
+import { createSqlitePayloadCipher } from "./createSqlitePayloadCipher.js";
 import { randomUUID } from "node:crypto";
 
 const quote = (value) => "\"" + String(value).replaceAll('"', '""') + "\"";
@@ -53,7 +54,7 @@ function scheduleAfterCommit(options, callback) {
  * overwritten or deleted automatically; those events are marked CONFLICT.
  * This is post-primary-commit capture, not a distributed atomic transaction.
  */
-export function installSqliteModelMirror({ sqliteConnection, sequelizeConnections = [], logger = console } = {}) {
+export function installSqliteModelMirror({ sqliteConnection, sequelizeConnections = [], logger = console, encryptionKey = null, payloadCipher = null } = {}) {
   if (!sqliteConnection || typeof sqliteConnection.prepare !== "function" || typeof sqliteConnection.transaction !== "function") {
     throw new TypeError("A writable better-sqlite3 connection is required.");
   }
@@ -110,6 +111,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     ).get(key).value;
   }
 
+  const cipher = payloadCipher || (encryptionKey ? createSqlitePayloadCipher({ encryptionKey }) : null);
   const installed = new WeakSet();
   let hookedModels = 0;
   let hookedDatabases = 0;
@@ -149,7 +151,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       table_name: name,
       operation,
       primary_key_json: JSON.stringify(keyValues),
-      row_json: operation === "DELETE" ? null : JSON.stringify(row, (_key, value) => typeof value === "bigint" ? value.toString() : value),
+      row_json: operation === "DELETE" ? null : (cipher ? cipher.encrypt(JSON.stringify(row, (_key, value) => typeof value === "bigint" ? value.toString() : value), "queue.row_json") : JSON.stringify(row, (_key, value) => typeof value === "bigint" ? value.toString() : value)),
       sync_status: ownerUserId ? "PENDING" : "CONFLICT",
       attempts: 0,
       last_error: ownerUserId ? null : "SYNC_OWNER_UNRESOLVED; event is retained locally and excluded from remote sync.",
