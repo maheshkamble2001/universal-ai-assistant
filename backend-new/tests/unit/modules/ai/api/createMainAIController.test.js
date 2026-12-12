@@ -2,6 +2,34 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMainAIController } from "../../../../../src/modules/ai/api/createMainAIController.js";
 
+function createStoredZip(entries) {
+  const localParts = [], centralParts = [];
+  let localOffset = 0;
+  for (const [name, content] of entries) {
+    const nameBytes = Buffer.from(name), data = Buffer.from(content);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6); local.writeUInt16LE(0, 8);
+    local.writeUInt32LE(0, 14); local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22); local.writeUInt16LE(nameBytes.length, 26);
+    localParts.push(local, nameBytes, data);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6); central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(0, 10); central.writeUInt32LE(0, 16);
+    central.writeUInt32LE(data.length, 20); central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(nameBytes.length, 28); central.writeUInt32LE(localOffset, 42);
+    centralParts.push(central, nameBytes);
+    localOffset += local.length + nameBytes.length + data.length;
+  }
+  const centralDirectory = Buffer.concat(centralParts);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10); end.writeUInt32LE(centralDirectory.length, 12);
+  end.writeUInt32LE(localOffset, 16);
+  return Buffer.concat([...localParts, centralDirectory, end]);
+}
+
 function responseRecorder() {
   return { statusCode: null, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
 }
@@ -152,5 +180,36 @@ test("extracts additional Markdown text and RTF documents without changing exist
   assert.equal(received.documents.length, 2);
   assert.match(received.documents[0].text, /Release Notes/);
   assert.match(received.documents[1].text, /Hello\s+World/);
+});
+test("extracts OpenDocument text and spreadsheet content", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { received = input; return { reply: "OpenDocument files analyzed" }; },
+    },
+  });
+  const odt = createStoredZip([
+    ["mimetype", "application/vnd.oasis.opendocument.text"],
+    ["content.xml", '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text><text:h>Document heading</text:h><text:p>ODT paragraph</text:p></office:text></office:body></office:document-content>'],
+  ]);
+  const ods = createStoredZip([
+    ["mimetype", "application/vnd.oasis.opendocument.spreadsheet"],
+    ["content.xml", '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:spreadsheet><table:table><table:table-row><table:table-cell><text:p>Name</text:p></table:table-cell><table:table-cell><text:p>Role</text:p></table:table-cell></table:table-row><table:table-row><table:table-cell><text:p>Mahesh</text:p></table:table-cell><table:table-cell><text:p>Developer</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet></office:body></office:document-content>'],
+  ]);
+  const res = responseRecorder();
+
+  await controller.chat({
+    body: {
+      message: "Read these OpenDocument files",
+      documents: [{ fileName: "notes.odt", dataUrl: `data:application/vnd.oasis.opendocument.text;base64,${odt.toString("base64")}` }],
+      spreadsheets: [{ fileName: "people.ods", dataUrl: `data:application/vnd.oasis.opendocument.spreadsheet;base64,${ods.toString("base64")}` }],
+    },
+    requestId: "req-opendocument",
+  }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.match(received.documents.find((item) => item.fileName === "notes.odt").text, /Document heading/);
+  assert.match(received.documents.find((item) => item.fileName === "people.ods").text, /Mahesh\s+Developer/);
 });
 
