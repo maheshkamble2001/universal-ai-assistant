@@ -75,7 +75,7 @@ export function createActivityManagementService({ AuditLog, User, Role, logger =
         durationMs: Date.now() - startedAt,
         ip: req.ip,
         userAgent: req.get?.("user-agent") || null,
-        details: { queryKeys: Object.keys(req.query || {}).slice(0, 30), bodyKeys: Object.keys(req.body || {}).slice(0, 40), ...(path.includes("/ai/chat") ? { prompt: req.body?.message || req.body?.prompt || null } : {}) },
+        details: { queryKeys: Object.keys(req.query || {}).slice(0, 30), bodyKeys: Object.keys(req.body || {}).slice(0, 40) },
       });
     });
     next();
