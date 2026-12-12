@@ -7,7 +7,7 @@ function setup() {
   const sqliteConnection = new Database(":memory:");
   sqliteConnection.exec(`
     CREATE TABLE app_backup_sync_queue (
-      event_id TEXT PRIMARY KEY, device_id TEXT NOT NULL, source_database TEXT NOT NULL,
+      event_id TEXT PRIMARY KEY, device_id TEXT NOT NULL, owner_user_id INTEGER, source_database TEXT NOT NULL,
       table_name TEXT NOT NULL, operation TEXT NOT NULL, primary_key_json TEXT NOT NULL,
       row_json TEXT, sync_status TEXT NOT NULL DEFAULT 'PENDING', attempts INTEGER NOT NULL DEFAULT 0,
       last_error TEXT, created_at TEXT NOT NULL, delivered_at TEXT
@@ -15,8 +15,8 @@ function setup() {
   `);
   const insert = sqliteConnection.prepare(`
     INSERT INTO app_backup_sync_queue
-      (event_id, device_id, source_database, table_name, operation, primary_key_json, row_json, created_at)
-    VALUES (?, 'device-1', 'neon', 'users', 'UPSERT', '{"id":1}', '{"id":1,"name":"A"}', '2026-12-12T00:00:00.000Z')
+      (event_id, device_id, owner_user_id, source_database, table_name, operation, primary_key_json, row_json, created_at)
+    VALUES (?, 'device-1', 1, 'neon', 'users', 'UPSERT', '{"id":1}', '{"id":1,"name":"A"}', '2026-12-12T00:00:00.000Z')
   `);
   return { sqliteConnection, insert };
 }
