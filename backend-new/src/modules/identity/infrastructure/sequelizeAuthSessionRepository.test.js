@@ -23,6 +23,8 @@ function setup() {
     async create() { throw new Error("Primary create must not run in fallback fixture."); },
     async update() { throw new Error("Primary update must not run in fallback fixture."); },
     async findOne() { throw Object.assign(new Error("offline"), { code: "ECONNREFUSED" }); },
+    async findAll() { throw Object.assign(new Error("offline"), { code: "ECONNREFUSED" }); },
+    async count() { throw Object.assign(new Error("offline"), { code: "ECONNREFUSED" }); },
   };
   return { sqlite, calls, databaseRuntime, AuthSession };
 }
@@ -58,5 +60,21 @@ test("revokes an active SQLite auth session when Neon is offline", async () => {
     });
     assert.equal(calls[0].writeOperation, "UPDATE");
     assert.equal(calls[0].ownerUserId, 8);
+  } finally { sqlite.close(); }
+});
+
+
+test("validates and lists active sessions from SQLite during a Neon outage", async () => {
+  const { sqlite, databaseRuntime, AuthSession } = setup();
+  try {
+    sqlite.prepare("INSERT INTO auth_sessions VALUES (?, ?, ?, ?, ?, ?)").run(
+      "session-read", 15, 1, "2026-12-12T00:00:00.000Z", "2026-12-13T00:00:00.000Z", null,
+    );
+    const repository = createSequelizeAuthSessionRepository({ AuthSession, databaseRuntime, sqliteConnection: sqlite });
+    assert.deepEqual(await repository.findActive("session-read", 15), {
+      id: "session-read", user_id: 15, expires_at: "2026-12-13T00:00:00.000Z",
+    });
+    assert.equal(await repository.countActive(), 1);
+    assert.equal((await repository.listActiveForUser(15)).length, 1);
   } finally { sqlite.close(); }
 });
