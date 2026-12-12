@@ -67,7 +67,8 @@
     "test:sqlite-pull-apply": "node --test src/database/createSqlitePullApplyEngine.test.js",
     "test:sqlite-backup-security": "node --test src/database/createSqlitePayloadCipher.test.js src/database/sqliteModelMirror.test.js src/database/createSqlitePullApplyEngine.test.js src/database/createSqliteBackupSyncWorker.test.js src/modules/databases/backup/createSqliteWriteJournal.test.js src/modules/databases/backup/createSqliteRecordMirror.test.js",
     "test:sqlite-sync-runtime": "node --test src/database/createSqliteBackupSyncRuntime.test.js",
-    "test:sqlite-bootstrap": "node --test src/database/sqliteModelMirror.test.js src/database/createSqliteBackupSyncRuntime.test.js src/database/createSqlitePullApplyEngine.test.js"
+    "test:sqlite-bootstrap": "node --test src/database/sqliteModelMirror.test.js src/database/createSqliteBackupSyncRuntime.test.js src/database/createSqlitePullApplyEngine.test.js",
+    "test:chat-data": "node --test src/modules/ai/application/createChatDataService.test.js src/modules/databases/application/databaseRuntime.test.js src/modules/databases/backup/createSqliteRecordMirror.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
