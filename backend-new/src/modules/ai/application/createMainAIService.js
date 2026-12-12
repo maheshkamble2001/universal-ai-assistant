@@ -132,6 +132,9 @@ export function createMainAIService({
       thinkingLevel = "medium",
       mode = "main",
       onProgress = null,
+      chatAIActivity = false,
+      actorUserId = null,
+      requestId = null,
     } = {}) {
       const reportProgress = async (progress, stage) => {
         if (typeof onProgress !== "function") return;
@@ -191,6 +194,9 @@ export function createMainAIService({
             messages,
             maxOutputTokens,
             thinkingLevel: safeThinkingLevel,
+            chatAIActivity,
+            actorUserId,
+            requestId,
           });
           await reportProgress(94, "Processing AI response");
           return Object.freeze({ ...routed, promptOptimization });
