@@ -22,7 +22,9 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
    }
    logAuthStep("validation.succeeded");
    logAuthStep("user_lookup.started");
-   const user=await userRepository.findByEmail(normalizedEmail,{includePassword:true});
+   let user;
+   try{user=await userRepository.findByEmail(normalizedEmail,{includePassword:true});}
+   catch(error){logAuthStep("user_lookup.failed",{code:error?.code||"USER_LOOKUP_FAILED"});throw error;}
    if(!user){logAuthStep("user_lookup.not_found");throw authError("Invalid email or password.");}
    logAuthStep("user_lookup.found",{userId:user.id});
    if(Number(user.is_active)!==1){
@@ -44,8 +46,10 @@ export function createAuthService({userRepository,sessionRepository,sessionStore
    const sessionId=randomUUID(),now=clock(),expiresAt=new Date(now.getTime()+sessionTtlSeconds*1000).toISOString();
    const session={id:sessionId,userId:user.id,createdAt:now.toISOString(),expiresAt};
    logAuthStep("database_session_create.started",{userId:user.id});
-   await sessionRepository.create({id:sessionId,user_id:user.id,is_active:1,created_at:session.createdAt,expires_at:expiresAt,revoked_at:null});
-   logAuthStep("database_session_create.succeeded",{userId:user.id});
+   try{
+    await sessionRepository.create({id:sessionId,user_id:user.id,is_active:1,created_at:session.createdAt,expires_at:expiresAt,revoked_at:null});
+    logAuthStep("database_session_create.succeeded",{userId:user.id});
+   }catch(error){logAuthStep("database_session_create.failed",{userId:user.id,code:error?.code||"SESSION_DATABASE_WRITE_FAILED"});throw error;}
    try{
     logAuthStep("redis_session_save.started",{userId:user.id});
     await sessionStore.save(sessionId,{userId:user.id,roleId:Number(user.role_id),isMasterAdmin:Number(user.is_master_admin)===1,expiresAt},sessionTtlSeconds);
