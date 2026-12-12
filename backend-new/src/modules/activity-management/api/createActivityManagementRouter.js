@@ -13,7 +13,7 @@ export function createActivityManagementRouter({ authenticate, service } = {}) {
         offset: req.query.offset,
         search: typeof req.query.search === "string" ? req.query.search.slice(0, 200) : "",
         actorType: typeof req.query.actorType === "string" ? req.query.actorType.slice(0, 30) : "",
-        module: typeof req.query.module === "string" ? req.query.module.slice(0, 100) : "",
+        module: "AI",
         outcome: typeof req.query.outcome === "string" ? req.query.outcome.slice(0, 40) : "",
       });
       return res.status(200).json({ success: true, data });
