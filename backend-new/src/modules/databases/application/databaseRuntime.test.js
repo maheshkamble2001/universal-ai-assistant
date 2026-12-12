@@ -192,8 +192,9 @@ test("replays pending SQLite fallback writes when the primary database reconnect
   }));
   const sqlite = new Database(":memory:");
   sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
+  const encryptionKey = Buffer.alloc(32, 15);
   const runtime = createDatabaseRuntime({
-    manager, sqliteConnection: sqlite,
+    manager, sqliteConnection: sqlite, encryptionKey,
     definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
   });
   try {
@@ -201,8 +202,8 @@ test("replays pending SQLite fallback writes when the primary database reconnect
     await runtime.executeWriteWithBackup({
       primaryDatabase: "supabase", operation: "create-message", writeOperation: "INSERT",
       tableName: "messages", recordKey: "fallback-2", idempotencyKey: "fallback-request-2",
-      payload: { id: "fallback-2", content: "replay me" },
-      mirror: { operation: "INSERT", record: { id: "fallback-2", content: "replay me" } },
+      payload: { id: "fallback-2", content: "replay me" }, ownerUserId: 10,
+      mirror: { operation: "INSERT", record: { id: "fallback-2", content: "replay me" }, ownerUserId: 10 },
       async executePrimary() { throw new Error("primary callback must not run"); },
       async executeSqliteFallback() { return { id: "fallback-2" }; },
     });
