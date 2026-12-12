@@ -93,7 +93,7 @@ export function createSqliteBackupSyncWorker({
     const events = rows.map(normalizeEvent);
     let response;
     try {
-      response = await transport.sendBatch({ deviceId: events[0].deviceId, events });
+      response = await transport.sendBatch({ userId: firstOwner, deviceId: events[0].deviceId, events });
     } catch (error) {
       response = { acceptedEventIds: [], conflicts: [], error };
     }
