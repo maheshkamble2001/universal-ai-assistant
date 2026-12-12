@@ -509,7 +509,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         catch { /* presentation logs must never interrupt Chat AI */ }
       };
       if (rawPresentation !== undefined && rawPresentation !== null) {
-        const match = typeof rawPresentation?.dataUrl === "string" ? rawPresentation.dataUrl.match(/^data:application\\/vnd\\.openxmlformats-officedocument\\.presentationml\\.presentation;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const match = typeof rawPresentation?.dataUrl === "string" ? rawPresentation.dataUrl.match(/^data:application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation;base64,([A-Za-z0-9+/]+={0,2})$/) : null;
         const fileName = String(rawPresentation?.fileName || "presentation.pptx").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120), encoded = match?.[1] || "", bytes = encoded ? Buffer.from(encoded, "base64") : Buffer.alloc(0);
         if (!match || !/\\.pptx$/i.test(fileName) || !bytes.length || bytes.toString("base64") !== encoded || bytes.subarray(0,2).toString("ascii") !== "PK") {
           await recordPresentationEvent("ai.chat.presentation.validation_failed", "FAILURE", { fileName, code: "CHAT_PRESENTATION_TYPE_INVALID" });
