@@ -91,12 +91,12 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   api.use("/databases",createDatabaseManagementRouter({authenticate:identityRuntime.authenticate,databaseRuntime}));
   api.use("/admin/infrastructure",createInfrastructureRouter({authenticate:identityRuntime.authenticate,redis,config,queueManager,cacheService,workerManager,identityRuntime,getEncryptionSessionStats:encryption.getSessionStats}));
   api.use("/admin/prompt-ai",createPromptProviderSetupRouter({authenticate:identityRuntime.authenticate}));
-  // Managed model records and test history belong to Prisma PostgreSQL.
+  // Managed model records and test history belong to Supabase PostgreSQL.
   // Sequelize definitions do not create or alter existing database tables.
   let managedModels=null;
   try {
    const prisma=databaseRuntime?.getSequelize?.("prisma");
-   if(!prisma)throw Object.assign(new Error("Prisma is unavailable."),{code:"PRISMA_UNAVAILABLE"});
+   if(!prisma)throw Object.assign(new Error("Prisma is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
    managedModels=registerAIModelManagementModels(prisma);
    logger?.info?.("provider_management.models.ready");
   } catch(error) {
@@ -166,11 +166,11 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   } else {
    api.use("/admin/provider-management/models",(_req,res)=>res.status(503).json({
     success:false,code:"MANAGED_AI_MODELS_UNAVAILABLE",
-    message:"Managed AI Models are temporarily unavailable because Prisma PostgreSQL is not connected."
+    message:"Managed AI Models are temporarily unavailable because Supabase PostgreSQL is not connected."
    }));
   }
   api.use("/admin/provider-management",createProviderManagementRouter({authenticate:identityRuntime.authenticate}));
-  // Provider Registry uses the Prisma PostgreSQL ownership boundary. It is mounted
+  // Provider Registry uses the shared Supabase PostgreSQL database. It is mounted
   // only when the Prisma model connection is available; other APIs keep running.
   try {
    const providerModels=registerProviderRegistryModels(databaseRuntime.getSequelize("prisma"));
@@ -186,7 +186,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    logger?.warn?.("provider_registry.runtime.disabled",{code:error?.code||"PROVIDER_REGISTRY_DATABASE_UNAVAILABLE"});
    api.use("/provider-registry",(_req,res)=>res.status(503).json({
     success:false,code:"PROVIDER_REGISTRY_UNAVAILABLE",
-    message:"Provider Registry is temporarily unavailable because its Prisma PostgreSQL database is not connected."
+    message:"Provider Registry is temporarily unavailable because Supabase PostgreSQL is not connected."
    }));
   }
   api.use("/admin/ai-providers/intelligence",createProviderIntelligenceRouter({authenticate:identityRuntime.authenticate,intelligenceService:createDefaultProviderIntelligenceService()}));
@@ -250,7 +250,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    logger?.warn?.("chat_data.runtime.disabled",{code:error?.code||"CHAT_DATA_RUNTIME_DISABLED",message:error?.message});
    api.use("/ai/profiles",(_req,res)=>res.status(503).json({
     success:false,code:"AI_PROFILES_UNAVAILABLE",
-    message:"AI Profiles are temporarily unavailable because Neon workspace access and Prisma profile databases are required."
+    message:"AI Profiles are temporarily unavailable because the Supabase PostgreSQL database is unavailable."
    }));
    api.use("/ai/conversations",(_req,res)=>res.status(503).json({
     success:false,code:"CHAT_CONVERSATIONS_UNAVAILABLE",
