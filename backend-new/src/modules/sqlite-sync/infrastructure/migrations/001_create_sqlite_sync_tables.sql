@@ -1,7 +1,7 @@
 -- Additive central SQLite sync schema for Supabase PostgreSQL.
 -- Safe to run more than once. Existing application tables and rows are untouched.
 
-CREATE TABLE IF NOT EXISTS sqlite_sync_devices (
+CREATE TABLE IF NOT EXISTS app_sqlite_sync_devices (
   device_id TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL,
   device_name TEXT,
@@ -11,13 +11,13 @@ CREATE TABLE IF NOT EXISTS sqlite_sync_devices (
   revoked_at TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_sqlite_sync_devices_user_status
-  ON sqlite_sync_devices (user_id, status);
+CREATE INDEX IF NOT EXISTS idx_app_sqlite_sync_devices_user_status
+  ON app_sqlite_sync_devices (user_id, status);
 
 CREATE TABLE IF NOT EXISTS sqlite_sync_events (
   id BIGSERIAL PRIMARY KEY,
   event_id TEXT NOT NULL,
-  device_id TEXT NOT NULL REFERENCES sqlite_sync_devices(device_id),
+  device_id TEXT NOT NULL REFERENCES app_sqlite_sync_devices(device_id),
   user_id INTEGER NOT NULL,
   source_database TEXT NOT NULL,
   table_name TEXT NOT NULL,
