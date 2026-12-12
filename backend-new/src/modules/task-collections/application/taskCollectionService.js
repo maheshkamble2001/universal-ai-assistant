@@ -4,7 +4,7 @@ function problem(message, code, statusCode) {
   throw Object.assign(new Error(message), { code, statusCode });
 }
 
-export function createTaskCollectionService({ repository } = {}) {
+export function createTaskCollectionService({ repository, activityService = null } = {}) {
   if (!repository || !["listOwned", "findOwnedById", "create", "updateOwned", "archiveOwned"].every(key => typeof repository[key] === "function")) {
     throw new TypeError("A task collection repository is required.");
   }
@@ -35,7 +35,9 @@ export function createTaskCollectionService({ repository } = {}) {
       const validation = validateTaskCollection(input);
       if (!validation.valid) problem(validation.message, validation.code, 400);
       try {
-        return await repository.create({ values: validation.value, ownerUserId: ownerId });
+        const created = await repository.create({ values: validation.value, ownerUserId: ownerId });
+        if (activityService?.record) await activityService.record({ actorUserId: ownerId, actorType: "USER", module: "HUMAN_ACTIVITY", action: "task_collection.created", entityType: "task_collection", entityId: created?.id ?? created?.collection_id ?? null, outcome: "SUCCESS", details: { name: validation.value.name || validation.value.title || null } });
+        return created;
       } catch (error) {
         if (error?.name === "SequelizeUniqueConstraintError" || error?.original?.code === "23505") {
           problem("A collection with conflicting data already exists. Please retry.", "COLLECTION_CONFLICT", 409);
@@ -55,6 +57,7 @@ export function createTaskCollectionService({ repository } = {}) {
       try {
         const updated = await repository.updateOwned({ id: collectionId, ownerUserId: ownerId, values: validation.value });
         if (!updated) problem("Task collection was not found.", "NOT_FOUND", 404);
+        if (activityService?.record) await activityService.record({ actorUserId: ownerId, actorType: "USER", module: "HUMAN_ACTIVITY", action: "task_collection.updated", entityType: "task_collection", entityId: collectionId, outcome: "SUCCESS", details: { updatedFields: Object.keys(input || {}).slice(0, 40) } });
         return updated;
       } catch (error) {
         if (error?.name === "SequelizeUniqueConstraintError" || error?.original?.code === "23505") {
@@ -70,6 +73,7 @@ export function createTaskCollectionService({ repository } = {}) {
       if (!Number.isSafeInteger(collectionId) || collectionId < 1) problem("A valid collection id is required.", "VALIDATION_ERROR", 400);
       const archived = await repository.archiveOwned({ id: collectionId, ownerUserId: ownerId });
       if (!archived) problem("Task collection was not found.", "NOT_FOUND", 404);
+      if (activityService?.record) await activityService.record({ actorUserId: ownerId, actorType: "USER", module: "HUMAN_ACTIVITY", action: "task_collection.archived", entityType: "task_collection", entityId: collectionId, outcome: "SUCCESS" });
       return archived;
     },
   });
