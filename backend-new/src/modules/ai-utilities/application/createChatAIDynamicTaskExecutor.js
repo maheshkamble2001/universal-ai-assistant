@@ -111,6 +111,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
       if (preferredProviderId || preferredModelKey) {
         throw Object.assign(new Error("The selected AI Profile provider/model failed. Choose another profile or try again later."), { code: "AI_PROFILE_PROVIDER_FAILED", statusCode: 502 });
       }
+      await audit("ai.provider.fallback.used", "SUCCESS", { taskType, failedAttempts: failures.length, reason: "ALL_CANDIDATES_FAILED" });
       await reportProgress(90, "Using Main AI fallback");
       return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress });
     },
