@@ -1,4 +1,4 @@
-const MAX_ENCRYPTED_JSON_BYTES = 8 * 1024 * 1024;
+const MAX_ENCRYPTED_JSON_BYTES = 56 * 1024 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -26,7 +26,7 @@ export async function encryptJsonPayload(value, key) {
   if (serialized === undefined) throw new Error("Request payload must be JSON serializable.");
   const plaintext = encoder.encode(serialized);
   if (plaintext.byteLength > MAX_ENCRYPTED_JSON_BYTES) {
-    throw new Error("Encrypted API payload exceeds the 1 MB limit.");
+    throw new Error("Encrypted API payload exceeds the 56 MB limit.");
   }
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = new Uint8Array(await crypto.subtle.encrypt(
