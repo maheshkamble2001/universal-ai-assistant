@@ -18,7 +18,7 @@ export function createSequelizeAuthSessionRepository({AuthSession, databaseRunti
             .run(values.id, values.user_id, values.is_active, values.created_at, values.expires_at, values.revoked_at);
           return values;
         },
-        mirror: (record) => ({ operation: "INSERT", record, ownerUserId: values.user_id }),
+        mirror: () => ({ operation: "INSERT", record: values, ownerUserId: values.user_id }),
       });
       return result.data;
     },
