@@ -101,8 +101,9 @@ export function createSqliteWriteJournal({ sqlite, now = () => new Date().toISOS
       };
       const result = insert.run(values);
       const row = getByKey.get(idempotencyKey);
+      const existingPayloadJson = cipher ? cipher.decrypt(row.payload_json, "journal.payload_json") : row.payload_json;
       if (row.primary_database !== primaryDatabase || row.table_name !== tableName ||
-          row.operation !== operation || decodePayload(row.payload_json) && JSON.stringify(decodePayload(row.payload_json)) !== JSON.stringify(input.payload ?? null)) {
+          row.operation !== operation || existingPayloadJson !== payloadJson) {
         throw Object.assign(new Error("Idempotency key was already used for a different database operation."), {
           code: "SQLITE_JOURNAL_IDEMPOTENCY_CONFLICT",
         });
