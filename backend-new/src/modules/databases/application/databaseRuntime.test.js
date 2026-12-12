@@ -387,3 +387,80 @@ test("refuses an unencrypted SQLite fallback before writing local data", async (
     sqlite.close();
   }
 });
+
+
+test("replays a workspace and owner-membership batch atomically through registered models", async () => {
+  const manager = new DatabaseConnectionManager();
+  const sequelize = new Sequelize("postgres://schema:only@127.0.0.1/schema", { dialect: "postgres", logging: false });
+  const Workspace = sequelize.define("WorkspaceBatchReplay", {
+    id: { type: DataTypes.INTEGER, primaryKey: true },
+    name: DataTypes.TEXT, slug: DataTypes.TEXT, owner_user_id: DataTypes.INTEGER,
+    created_at: DataTypes.TEXT, updated_at: DataTypes.TEXT,
+  }, { tableName: "workspaces", timestamps: false });
+  const WorkspaceMember = sequelize.define("WorkspaceMemberBatchReplay", {
+    workspace_id: { type: DataTypes.INTEGER, primaryKey: true },
+    user_id: { type: DataTypes.INTEGER, primaryKey: true },
+    membership_role: DataTypes.TEXT, created_at: DataTypes.TEXT,
+  }, { tableName: "workspace_members", timestamps: false });
+  const remoteRows = [];
+  Workspace.findOne = async () => null;
+  WorkspaceMember.findOne = async () => null;
+  Workspace.create = async (record) => { remoteRows.push({ table: "workspaces", record }); };
+  WorkspaceMember.create = async (record) => { remoteRows.push({ table: "workspace_members", record }); };
+  sequelize.transaction = async (work) => work({});
+  let offline = true;
+  manager.registerAdapter("postgres", () => ({
+    async connect() { if (offline) throw Object.assign(new Error("Neon offline"), { code: "ECONNREFUSED" }); },
+    async close() {},
+    getSequelize() { return sequelize; },
+  }));
+  const sqlite = new Database(":memory:");
+  sqlite.exec(`
+    CREATE TABLE workspaces (id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, owner_user_id INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE TABLE workspace_members (workspace_id INTEGER NOT NULL, user_id INTEGER NOT NULL, membership_role TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(workspace_id, user_id));
+  `);
+  const encryptionKey = Buffer.alloc(32, 33);
+  const runtime = createDatabaseRuntime({
+    manager, sqliteConnection: sqlite, encryptionKey,
+    definitions: [{ id: "neon", name: "Neon", type: "postgres" }],
+  });
+  const workspace = { id: -91, name: "Offline Team", slug: "offline-team-offline-a1b2c3d4", owner_user_id: 5, created_at: "2026-12-12T00:00:00.000Z", updated_at: "2026-12-12T00:00:00.000Z" };
+  const member = { workspace_id: -91, user_id: 5, membership_role: "OWNER", created_at: workspace.created_at };
+  try {
+    await runtime.initialize();
+    const result = await runtime.executeWriteWithBackup({
+      primaryDatabase: "neon", operation: "create-workspace-with-owner", writeOperation: "INSERT",
+      tableName: "workspaces", recordKey: "workspace:-91", idempotencyKey: "workspace-batch-replay",
+      payload: { __sqliteBatch: true, records: [
+        { tableName: "workspaces", record: workspace },
+        { tableName: "workspace_members", record: member },
+      ] },
+      ownerUserId: 5,
+      async executePrimary() { throw Object.assign(new Error("Neon offline"), { code: "ECONNREFUSED" }); },
+      async executeSqliteFallback() {
+        sqlite.transaction(() => {
+          sqlite.prepare("INSERT INTO workspaces VALUES (?, ?, ?, ?, ?, ?)").run(workspace.id, workspace.name, workspace.slug, workspace.owner_user_id, workspace.created_at, workspace.updated_at);
+          sqlite.prepare("INSERT INTO workspace_members VALUES (?, ?, ?, ?)").run(member.workspace_id, member.user_id, member.membership_role, member.created_at);
+        })();
+        return { records: [
+          { tableName: "workspaces", record: workspace },
+          { tableName: "workspace_members", record: member },
+        ] };
+      },
+      mirror: (data) => data.records.map((item) => ({ ...item, ownerUserId: 5 })),
+    });
+    assert.equal(result.mode, "fallback");
+    assert.equal(result.mirrorStatus, "APPLIED");
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM app_backup_sync_queue").get().count, 2);
+    offline = false;
+    await manager.connect("neon");
+    const replay = await runtime.replayPendingWrites();
+    assert.equal(replay.applied, 1);
+    assert.deepEqual(remoteRows.map(item => item.table), ["workspaces", "workspace_members"]);
+    assert.equal(runtime.getBackupJournal().get("workspace-batch-replay").status, "APPLIED");
+  } finally {
+    await runtime.close();
+    await sequelize.close();
+    sqlite.close();
+  }
+});
