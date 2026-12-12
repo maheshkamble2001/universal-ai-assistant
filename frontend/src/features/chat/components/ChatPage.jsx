@@ -627,7 +627,7 @@ export default function ChatPage() {
   function handleImageDrop(event) {
     event.preventDefault();
     setImageDragActive(false);
-    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); addStructuredDataFiles(event.dataTransfer?.files); addDeveloperFiles(event.dataTransfer?.files); addDeveloperProjectFile(event.dataTransfer?.files); addAudioFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("audio/"))); addVideoFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("video/"))); }
+    if (!loading) { addImageFiles(event.dataTransfer?.files); addDocumentFiles(event.dataTransfer?.files); addSpreadsheetFiles(event.dataTransfer?.files); addStructuredDataFiles(event.dataTransfer?.files); addDeveloperFiles(Array.from(event.dataTransfer?.files || []).filter((file) => !/\.(json|xml)$/i.test(file.name || ""))); addDeveloperProjectFile(event.dataTransfer?.files); addAudioFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("audio/"))); addVideoFile(Array.from(event.dataTransfer?.files || []).find((file) => file.type?.startsWith("video/"))); }
   }
 
   function handleNewChat() {
