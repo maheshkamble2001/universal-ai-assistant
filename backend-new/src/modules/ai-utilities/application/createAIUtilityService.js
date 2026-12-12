@@ -32,7 +32,7 @@ function assertActor(scope, actor) {
   }
 }
 
-export function createAIUtilityService({ taskExecutor } = {}) {
+export function createAIUtilityService({ taskExecutor, activityService = null } = {}) {
   if (!taskExecutor || typeof taskExecutor.execute !== "function") {
     throw new TypeError("A provider-independent task executor is required.");
   }
@@ -61,6 +61,21 @@ export function createAIUtilityService({ taskExecutor } = {}) {
         throw utilityError("Unsupported Main AI execution mode.", "AI_UTILITY_INVALID_MODE", 400);
       }
 
+      const recordChatEvent = async (action, outcome, details = {}) => {
+        if (scope !== AI_UTILITY_SCOPES.CHAT || !activityService?.record) return;
+        try {
+          await activityService.record({
+            actorUserId: actor?.userId ?? null,
+            actorType: "AI",
+            module: "AI",
+            action,
+            entityType: "chat_ai_utility",
+            outcome,
+            requestId,
+            details: { utilityKey: definition.key, ...details },
+          });
+        } catch { /* audit must not change Chat AI execution */ }
+      };
       const history = normalizeConversation(conversationMessages);
       const prompt = [
         `Utility role: ${scope === AI_UTILITY_SCOPES.ADMIN ? "Admin AI Utility" : "Chat AI Utility"}`,
@@ -79,7 +94,10 @@ export function createAIUtilityService({ taskExecutor } = {}) {
         "- Return a clear, actionable result.",
       ].join("\n\n");
 
-      const result = await taskExecutor.execute({
+      await recordChatEvent("ai.chat.utility.execution_started", "STARTED");
+      let result;
+      try {
+        result = await taskExecutor.execute({
         taskType: definition.key,
         utilityScope: scope,
         prompt,
@@ -91,11 +109,16 @@ export function createAIUtilityService({ taskExecutor } = {}) {
         preferredProviderId,
         preferredModelKey,
         requestId,
-      });
+        });
+      } catch (error) {
+        await recordChatEvent("ai.chat.utility.execution_failed", "FAILURE", { code: error?.code || "AI_UTILITY_EXECUTION_FAILED" });
+        throw error;
+      }
       if (!result || typeof result.reply !== "string" || !result.reply.trim()) {
         throw utilityError("The selected AI task executor returned an empty result.", "AI_UTILITY_EMPTY_RESULT", 502);
       }
 
+      await recordChatEvent("ai.chat.utility.execution_completed", "SUCCESS", { provider: result.provider ?? null, model: result.model ?? null });
       return {
         utility: { key: definition.key, name: definition.name, scope },
         result: {
