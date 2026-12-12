@@ -130,6 +130,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     })();
   }
   const installed = new WeakSet();
+  const completedSnapshotModels = new Set();
   let hookedModels = 0;
   let hookedDatabases = 0;
 
@@ -294,6 +295,8 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
     );
     for (const candidate of snapshotCandidates) {
       const { databaseId, model } = candidate;
+      const snapshotKey = databaseId + ":" + tableName(model);
+      if (completedSnapshotModels.has(snapshotKey)) continue;
       const attributes = model.getAttributes();
         const primary = Object.entries(attributes).filter(([, attribute]) => attribute.primaryKey);
         if (!primary.length) { skipped += 1; continue; }
@@ -318,6 +321,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
           }
           scanned += modelScanned;
           mirrored += modelMirrored;
+          completedSnapshotModels.add(snapshotKey);
           modelResults.push({ databaseId, table: tableName(model), scanned: modelScanned, mirrored: modelMirrored });
         } catch (error) {
           failedModels += 1;
