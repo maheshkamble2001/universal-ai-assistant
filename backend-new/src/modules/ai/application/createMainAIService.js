@@ -102,6 +102,42 @@ export function createMainAIService({
   const modelSetup = anthropicRegistry.get(DEFAULT_MODEL);
 
   return Object.freeze({
+    async transcribeAudio({ data, mimeType, responseLanguage = "auto" } = {}) {
+      if (typeof data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || !mimeType) throw createMainAIError("Audio input is invalid.", "AI_AUDIO_INVALID", 400);
+      let apiKey = String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.GOOGLE_GENAI_API_KEY || "").trim();
+      if (credentialResolver) {
+        try {
+          const credential = await credentialResolver.resolve("google-gemini", ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"]);
+          apiKey = credential?.value || apiKey;
+        } catch {
+          throw createMainAIError("Google Gemini transcription credentials could not be loaded.", "AI_AUDIO_CREDENTIAL_UNAVAILABLE", 503);
+        }
+      }
+      if (!apiKey) throw createMainAIError("Audio transcription is not configured. Configure a Google Gemini API key in Provider Management.", "AI_AUDIO_PROVIDER_NOT_CONFIGURED", 503);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 90_000);
+      try {
+        const languageHint = responseLanguage === "mr" ? "Transcribe the speech in Marathi." : responseLanguage === "hi" ? "Transcribe the speech in Hindi." : responseLanguage === "en" ? "Transcribe the speech in English." : "Detect the spoken language and transcribe it faithfully.";
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+          method: "POST", signal: controller.signal,
+          headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ inlineData: { mimeType, data } }, { text: `Transcribe all audible speech accurately. ${languageHint} Return only the transcription, preserving the original wording. If there is no intelligible speech, return an empty transcription.` }] }], generationConfig: { temperature: 0 } }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const status = response.status;
+          throw createMainAIError(status === 429 ? "Google Gemini transcription quota was exceeded." : status === 401 || status === 403 ? "Google Gemini rejected the configured transcription credential." : "Google Gemini could not transcribe this audio.", status === 429 ? "AI_AUDIO_RATE_LIMITED" : "AI_AUDIO_TRANSCRIPTION_FAILED", status === 429 ? 503 : 502);
+        }
+        const transcript = (payload?.candidates?.[0]?.content?.parts || []).map((part) => typeof part?.text === "string" ? part.text : "").join("\n").trim();
+        if (!transcript || /^\[?no (speech|audio|transcription)/i.test(transcript)) throw createMainAIError("No intelligible speech was detected in the audio.", "AI_AUDIO_NO_SPEECH", 422);
+        if (transcript.length > 100_000) throw createMainAIError("Audio transcription exceeds the 100,000 character limit.", "AI_AUDIO_TRANSCRIPT_TOO_LARGE", 413);
+        return Object.freeze({ transcript, provider: "Google Gemini", model: "gemini-2.5-flash" });
+      } catch (error) {
+        if (error?.code && error?.statusCode) throw error;
+        throw createMainAIError(error?.name === "AbortError" ? "Audio transcription timed out." : "Audio transcription could not be completed.", error?.name === "AbortError" ? "AI_AUDIO_TIMEOUT" : "AI_AUDIO_TRANSCRIPTION_FAILED", error?.name === "AbortError" ? 504 : 502, error);
+      } finally { clearTimeout(timeout); }
+    },
+
     async getStatus() {
       const config = resolveMainAIConfig({ env });
       let configured = config.configured;
