@@ -227,7 +227,7 @@ function extractEpubArchive(zipBuffer) {
     if (/<!\s*ENTITY\b/i.test(xhtml)) throw Object.assign(new Error("EPUB chapter contains unsafe XML entity declarations."), { code: "CHAT_EPUB_XML_UNSAFE" });
     let depth = 0, skipDepth = 0, current = "", chunks = [], parseError = null;
     const parser = new SaxesParser({ xmlns: true });
-    parser.on("doctype", () => { throw Object.assign(new Error("EPUB chapter DOCTYPE declarations are not allowed."), { code: "CHAT_EPUB_XML_UNSAFE" }); });
+    parser.on("doctype", () => {});
     parser.on("opentag", (tag) => { depth += 1; if (["script", "style", "svg", "math"].includes(tag.local.toLowerCase())) skipDepth = depth; if (!skipDepth && ["p", "div", "section", "article", "h1", "h2", "h3", "h4", "li", "blockquote", "br"].includes(tag.local.toLowerCase())) chunks.push("\n"); });
     parser.on("text", (value) => { if (!skipDepth) chunks.push(value); });
     parser.on("closetag", () => { if (skipDepth === depth) skipDepth = 0; depth -= 1; });
