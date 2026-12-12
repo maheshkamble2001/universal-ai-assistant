@@ -209,13 +209,11 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
           fields.map(() => "?").join(", ") + ") ON CONFLICT (" + conflict + ") " + action;
         sqliteConnection.prepare(sql).run(...fields.map((field) => row[field]));
       }
-      const existingEvents = operation === "UPSERT"
-        ? sqliteConnection.prepare(`
-            SELECT row_json FROM app_backup_sync_queue
-            WHERE source_database = ? AND table_name = ? AND operation = 'UPSERT'
-              AND primary_key_json = ?
-          `).all(databaseId, name, primaryKeyJson)
-        : [];
+      const existingEvents = sqliteConnection.prepare(`
+        SELECT row_json FROM app_backup_sync_queue
+        WHERE source_database = ? AND table_name = ? AND operation = ?
+          AND primary_key_json = ?
+      `).all(databaseId, name, operation, primaryKeyJson);
       const equivalentEventExists = existingEvents.some((queued) => {
         const queuedJson = queued.row_json == null ? null : (cipher ? cipher.decrypt(queued.row_json, "queue.row_json") : queued.row_json);
         const currentJson = event.row_json == null ? null : (cipher ? cipher.decrypt(event.row_json, "queue.row_json") : event.row_json);
