@@ -70,6 +70,7 @@ test("registers a device and sends encrypted events with bearer and crypto-sessi
   });
 
   const result = await transport.sendBatch({
+    userId: 7,
     deviceId: "device-1",
     events: [{
       eventId: "event-1", sourceDatabase: "neon", tableName: "users",
@@ -100,7 +101,7 @@ test("reuses an unexpired crypto session and does not re-register the same devic
     encryptionContext: ENCRYPTION_CONTEXT,
     fetchImpl,
   });
-  const payload = { deviceId: "device-1", events: [{ eventId: "e" }] };
+  const payload = { userId: 7, deviceId: "device-1", events: [{ eventId: "e" }] };
   await transport.sendBatch(payload);
   await transport.sendBatch(payload);
   assert.equal(requests.filter((item) => item.url.endsWith("/crypto/session")).length, 1);
@@ -125,7 +126,7 @@ test("requires the configured transport encryption context to match the server c
     fetchImpl,
   });
   await assert.rejects(
-    transport.sendBatch({ deviceId: "device-1", events: [{ eventId: "e" }] }),
+    transport.sendBatch({ userId: 7, deviceId: "device-1", events: [{ eventId: "e" }] }),
     /decrypt|Invalid encrypted|unable to authenticate|unsupported state/i,
   );
   transport.close();
