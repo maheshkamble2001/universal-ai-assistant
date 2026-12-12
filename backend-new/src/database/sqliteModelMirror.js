@@ -41,11 +41,11 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
   }
 
   sqliteConnection.exec(`
-    CREATE TABLE IF NOT EXISTS sqlite_backup_metadata (
+    CREATE TABLE IF NOT EXISTS app_backup_metadata (
       key TEXT PRIMARY KEY NOT NULL,
       value TEXT NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS sqlite_backup_sync_queue (
+    CREATE TABLE IF NOT EXISTS app_backup_sync_queue (
       event_id TEXT PRIMARY KEY NOT NULL,
       device_id TEXT NOT NULL,
       source_database TEXT NOT NULL,
@@ -59,17 +59,17 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       created_at TEXT NOT NULL,
       delivered_at TEXT
     );
-    CREATE INDEX IF NOT EXISTS idx_sqlite_backup_sync_queue_pending
-      ON sqlite_backup_sync_queue(sync_status, created_at);
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_sqlite_backup_sync_queue_idempotent
-      ON sqlite_backup_sync_queue(source_database, table_name, operation, primary_key_json, ifnull(row_json, ''));
+    CREATE INDEX IF NOT EXISTS idx_app_backup_sync_queue_pending
+      ON app_backup_sync_queue(sync_status, created_at);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_app_backup_sync_queue_idempotent
+      ON app_backup_sync_queue(source_database, table_name, operation, primary_key_json, ifnull(row_json, ''));
   `);
 
   const deviceId = sqliteConnection.prepare(
-    "SELECT value FROM sqlite_backup_metadata WHERE key = ?"
+    "SELECT value FROM app_backup_metadata WHERE key = ?"
   ).get("device_id")?.value || randomUUID();
   sqliteConnection.prepare(
-    "INSERT OR IGNORE INTO sqlite_backup_metadata (key, value) VALUES (?, ?)"
+    "INSERT OR IGNORE INTO app_backup_metadata (key, value) VALUES (?, ?)"
   ).run("device_id", deviceId);
 
   const installed = new WeakSet();
@@ -122,7 +122,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
       const primaryKeyJson = JSON.stringify(keyValues);
       const existingLocalRow = sqliteConnection.prepare("SELECT 1 FROM " + quote(name) + " WHERE " + where).get(...primary.map((key) => keyValues[key.field]));
       const previouslyMirrored = Boolean(sqliteConnection.prepare(
-        "SELECT 1 FROM sqlite_backup_sync_queue WHERE source_database = ? AND table_name = ? AND primary_key_json = ? AND operation = 'UPSERT' AND sync_status != 'CONFLICT' LIMIT 1"
+        "SELECT 1 FROM app_backup_sync_queue WHERE source_database = ? AND table_name = ? AND primary_key_json = ? AND operation = 'UPSERT' AND sync_status != 'CONFLICT' LIMIT 1"
       ).get(databaseId, name, primaryKeyJson));
 
       if (existingLocalRow && !previouslyMirrored) {
@@ -148,7 +148,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
         sqliteConnection.prepare(sql).run(...fields.map((field) => row[field]));
       }
       sqliteConnection.prepare(`
-        INSERT OR IGNORE INTO sqlite_backup_sync_queue
+        INSERT OR IGNORE INTO app_backup_sync_queue
           (event_id, device_id, source_database, table_name, operation, primary_key_json,
            row_json, sync_status, attempts, last_error, created_at, delivered_at)
         VALUES
