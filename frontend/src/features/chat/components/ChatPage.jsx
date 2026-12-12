@@ -353,7 +353,7 @@ export default function ChatPage() {
     const allowed = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain"]);
     if (files.some((file) => !allowed.has(file.type))) { setError("Choose PDF, DOCX or TXT documents."); return; }
     if (selectedDocuments.length + files.length > 5) { setError("A maximum of 5 documents can be attached to one message."); return; }
-    const currentBytes = selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0);
+    const currentBytes = selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     if (files.some((file) => file.size > 10 * 1024 * 1024)) { setError("Each document must be 10 MB or smaller."); return; }
     if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("Documents must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
@@ -375,7 +375,7 @@ export default function ChatPage() {
     if (!files.length) return;
     if (selectedHtmlDocuments.length + files.length > 5) { setError("A maximum of 5 HTML web documents can be attached to one message."); return; }
     if (files.some((file) => file.type && !["text/html", "application/xhtml+xml", "application/octet-stream"].includes(file.type))) { setError("Choose HTML, HTM or XHTML web documents."); return; }
-    const currentBytes = selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0), incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
+    const currentBytes = selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0), incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
     const otherBytes = selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) + (selectedVideo?.sizeBytes || 0);
     if (files.some((file) => file.size > 5 * 1024 * 1024) || currentBytes + incomingBytes > 15 * 1024 * 1024) { setError("Each HTML document must be 5 MB or smaller and all HTML documents together must be 15 MB or smaller."); return; }
     if (otherBytes + currentBytes + incomingBytes > 40 * 1024 * 1024) { setError("All attachments together must total 40 MB or less."); return; }
@@ -1310,7 +1310,7 @@ export default function ChatPage() {
           {selectedHtmlDocuments.length > 0 && (
             <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-sky-900 bg-sky-950/20 p-2">
               {selectedHtmlDocuments.map((item, index) => <span key={`${item.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300">🌐 {item.fileName} · {(item.sizeBytes / (1024 * 1024)).toFixed(1)} MB<button type="button" onClick={() => setSelectedHtmlDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} aria-label={`Remove HTML document ${index + 1}`}>×</button></span>)}
-              <span className="text-xs text-gray-500">{selectedHtmlDocuments.length}/5 HTML documents · {(selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0) / (1024 * 1024)).toFixed(1)} MB</span>
+              <span className="text-xs text-gray-500">{selectedHtmlDocuments.length}/5 HTML documents · {(selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
             </div>
           )}
           {selectedDocuments.length > 0 && (
