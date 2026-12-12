@@ -1533,7 +1533,8 @@ export default function ChatPage() {
               {(() => {
                 const options = {
                   media: [
-                    ["Images", "Photos and image files"], ["Microphone live audio", "Live microphone stream"],
+                    ["Images", "Photos and image files"], ["Camera photo", "Take a photo"],
+                    ["Microphone live audio", "Live microphone stream"], ["Record audio", "Record an audio clip"],
                     ["Audio files", "Audio uploads"], ["Screen recording", "Screen capture"],
                     ["Screen sharing", "Share your screen"], ["Video files", "Video uploads"],
                     ["GIF animation analysis", "Animated GIF"], ["Live camera video", "Camera stream"],
@@ -1542,7 +1543,11 @@ export default function ChatPage() {
                     ["PDF / Scanned PDF (OCR)", "PDF, including scanned pages"], ["Word (DOCX)", "Word documents"],
                     ["RTF", "Rich Text Format"], ["ODT", "OpenDocument Text"], ["ODS", "OpenDocument Spreadsheet"],
                     ["Markdown (MD)", "Markdown files"], ["LOG", "Log files"], ["YAML / YML", "YAML files"],
-                    ["SQL", "SQL scripts"], ["LaTeX (TEX)", "LaTeX source"], ["TXT / HTML / EPUB / MHTML", "Other text and web documents"],
+                    ["SQL", "SQL scripts"], ["LaTeX (TEX)", "LaTeX source"], ["TXT / HTML / XHTML", "Text and web documents"], ["EPUB eBook", "eBook file"],
+                    ["MHTML web archive", "Saved webpage archive"], ["EML email", "Email message"],
+                    ["Outlook MSG email", "Outlook message"], ["Outlook PST mailbox", "Outlook mailbox archive"],
+                    ["MBOX mailbox", "Mailbox archive"], ["CSV / XLSX / ODS", "Spreadsheet files"],
+                    ["PowerPoint (PPTX)", "Presentation slides"],
                   ],
                   developer: [
                     ["GitHub repository URL", "Repository URL"], ["Git repository ZIP", "Repository archive"],
@@ -1572,6 +1577,8 @@ export default function ChatPage() {
                           onClick={() => {
                             const actions = {
                               "Images": () => imageInputRef.current?.click(),
+                              "Camera photo": () => openCamera(),
+                              "Record audio": () => toggleAudioRecording(),
                               "Audio files": () => audioInputRef.current?.click(),
                               "Video files": () => videoInputRef.current?.click(),
                               "PDF / Scanned PDF (OCR)": () => documentInputRef.current?.click(),
@@ -1584,7 +1591,15 @@ export default function ChatPage() {
                               "YAML / YML": () => documentInputRef.current?.click(),
                               "SQL": () => documentInputRef.current?.click(),
                               "LaTeX (TEX)": () => documentInputRef.current?.click(),
-                              "TXT / HTML / EPUB / MHTML": () => htmlDocumentInputRef.current?.click(),
+                              "TXT / HTML / XHTML": () => htmlDocumentInputRef.current?.click(),
+                              "EPUB eBook": () => ebookInputRef.current?.click(),
+                              "MHTML web archive": () => mhtmlInputRef.current?.click(),
+                              "EML email": () => emailInputRef.current?.click(),
+                              "Outlook MSG email": () => outlookMsgInputRef.current?.click(),
+                              "Outlook PST mailbox": () => pstInputRef.current?.click(),
+                              "MBOX mailbox": () => mboxInputRef.current?.click(),
+                              "CSV / XLSX / ODS": () => spreadsheetInputRef.current?.click(),
+                              "PowerPoint (PPTX)": () => presentationInputRef.current?.click(),
                               "Git repository ZIP": () => developerProjectInputRef.current?.click(),
                               "Source code files": () => developerFilesInputRef.current?.click(),
                               "Multiple folder upload": () => developerFolderInputRef.current?.click(),
