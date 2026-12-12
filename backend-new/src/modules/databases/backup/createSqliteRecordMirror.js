@@ -72,7 +72,8 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
     const explicit = Number(explicitOwner);
     const recordOwners = ["user_id", "owner_user_id", "created_by", "created_by_user_id"]
       .filter((field) => record?.[field] !== undefined && record?.[field] !== null)
-      .map((field) => Number(record[field]));
+      .map((field) => Number(record[field]))
+      .filter((userId) => Number.isSafeInteger(userId) && userId > 0);
     if (Number.isSafeInteger(explicit) && explicit > 0) {
       if (recordOwners.some((userId) => userId !== explicit)) return null;
       if (tableName === "users" && Number(record?.id) !== explicit) return null;
