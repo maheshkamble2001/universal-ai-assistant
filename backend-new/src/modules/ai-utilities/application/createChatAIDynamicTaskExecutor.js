@@ -95,7 +95,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
         await reportProgress(55 + Math.round((candidateIndex / ranked.length) * 30), `Generating with ${candidate.providerId}`);
         try {
           const result = await registry.executeModel(candidate.providerId, candidate.key, {
-            messages, maxOutputTokens, thinkingLevel, actorUserId: actor?.userId ?? null, requestId,
+            messages, maxOutputTokens, thinkingLevel, actorUserId: actor?.userId ?? null, requestId, chatAIActivity: true,
           });
           return {
             reply: result.reply,
