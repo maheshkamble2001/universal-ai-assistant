@@ -136,3 +136,82 @@ test("keeps journal pending when SQLite mirror fails after primary success", asy
     sqlite.close();
   }
 });
+
+
+test("writes through SQLite fallback and preserves a pending replay journal entry", async () => {
+  const manager = new DatabaseConnectionManager();
+  manager.registerAdapter("postgres", () => ({
+    async connect() { throw Object.assign(new Error("database offline"), { code: "ECONNREFUSED" }); },
+    async close() {},
+  }));
+  const sqlite = new Database(":memory:");
+  sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
+  const runtime = createDatabaseRuntime({
+    manager, sqliteConnection: sqlite,
+    definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
+  });
+  try {
+    await runtime.initialize();
+    const result = await runtime.executeWriteWithBackup({
+      primaryDatabase: "supabase", operation: "create-message", writeOperation: "INSERT",
+      tableName: "messages", recordKey: "fallback-1", idempotencyKey: "fallback-request-1",
+      payload: { id: "fallback-1", content: "saved locally" },
+      mirror: { operation: "INSERT", record: { id: "fallback-1", content: "saved locally" } },
+      async executePrimary() { throw new Error("primary callback must not run"); },
+      async executeSqliteFallback() { return { id: "fallback-1" }; },
+    });
+    assert.equal(result.mode, "fallback");
+    assert.equal(result.journalStatus, "PENDING");
+    assert.equal(result.mirrorStatus, "APPLIED");
+    assert.deepEqual(sqlite.prepare("SELECT * FROM messages WHERE id = ?").get("fallback-1"),
+      { id: "fallback-1", content: "saved locally" });
+    assert.equal(runtime.getBackupJournal().getPendingCount(), 1);
+  } finally {
+    await runtime.close();
+    sqlite.close();
+  }
+});
+
+test("replays pending SQLite fallback writes when the primary database reconnects", async () => {
+  const manager = new DatabaseConnectionManager();
+  let offline = true;
+  const remoteWrites = [];
+  manager.registerAdapter("postgres", () => ({
+    async connect() {
+      if (offline) throw Object.assign(new Error("database offline"), { code: "ECONNREFUSED" });
+    },
+    async close() {},
+  }));
+  const sqlite = new Database(":memory:");
+  sqlite.exec("CREATE TABLE messages (id TEXT PRIMARY KEY, content TEXT)");
+  const runtime = createDatabaseRuntime({
+    manager, sqliteConnection: sqlite,
+    definitions: [{ id: "supabase", name: "Supabase", type: "postgres" }],
+  });
+  try {
+    await runtime.initialize();
+    await runtime.executeWriteWithBackup({
+      primaryDatabase: "supabase", operation: "create-message", writeOperation: "INSERT",
+      tableName: "messages", recordKey: "fallback-2", idempotencyKey: "fallback-request-2",
+      payload: { id: "fallback-2", content: "replay me" },
+      mirror: { operation: "INSERT", record: { id: "fallback-2", content: "replay me" } },
+      async executePrimary() { throw new Error("primary callback must not run"); },
+      async executeSqliteFallback() { return { id: "fallback-2" }; },
+    });
+    offline = false;
+    await manager.connect("supabase");
+    const replay = await runtime.replayPendingWrites({
+      async executePrimaryWrite(adapter, entry) {
+        assert.equal(adapter, runtime.getAdapter("supabase"));
+        remoteWrites.push({ key: entry.idempotencyKey, payload: entry.payload });
+      },
+    });
+    assert.deepEqual(replay, { selected: 1, applied: 1, retried: 0, conflicts: 0, dead: 0, remaining: 0 });
+    assert.equal(remoteWrites.length, 1);
+    assert.equal(remoteWrites[0].key, "fallback-request-2");
+    assert.equal(runtime.getBackupJournal().getPendingCount(), 0);
+  } finally {
+    await runtime.close();
+    sqlite.close();
+  }
+});
