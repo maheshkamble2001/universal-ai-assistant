@@ -53,38 +53,50 @@ export function createSequelizeWorkspaceRepository({ sequelize, Workspace, Works
         });
       }
 
+      let fallbackId = -randomInt(1, 2147483647);
+      while (sqliteConnection.prepare("SELECT 1 FROM workspaces WHERE id = ?").get(fallbackId)) fallbackId = -randomInt(1, 2147483647);
+      const fallbackSlug = `${slugBase}-offline-${randomUUID().slice(0, 8)}`;
+      const fallbackWorkspace = { id: fallbackId, name, slug: fallbackSlug, owner_user_id: ownerUserId, created_at: now, updated_at: now };
+      const fallbackMember = { workspace_id: fallbackId, user_id: ownerUserId, membership_role: "OWNER", created_at: now };
       const result = await databaseRuntime.executeWriteWithBackup({
         primaryDatabase, operation: "create-workspace-with-owner", writeOperation: "BATCH_INSERT",
-        tableName: "workspaces", recordKey: "workspace:" + randomUUID(),
-        idempotencyKey: "workspace:create:" + randomUUID(),
-        payload: { __sqliteBatch: true, records: [] },
+        tableName: "workspaces", recordKey: "workspace:" + fallbackId,
+        idempotencyKey: "workspace:create:" + fallbackId,
+        payload: { __sqliteBatch: true, records: [
+          { tableName: "workspaces", record: fallbackWorkspace },
+          { tableName: "workspace_members", record: fallbackMember },
+        ] },
         executePrimary: async () => sequelize.transaction(async transaction => {
           let slug = slugBase, suffix = 1;
           while (await Workspace.findOne({ where: { slug }, attributes: ["id"], transaction })) slug = `${slugBase}-${suffix++}`;
           const workspace = await Workspace.create({ name, slug, owner_user_id: ownerUserId, created_at: now, updated_at: now }, { transaction });
           await WorkspaceMember.create({ workspace_id: workspace.id, user_id: ownerUserId, membership_role: "OWNER", created_at: now }, { transaction });
           const owner = await User.findByPk(ownerUserId, { attributes: ["full_name", "email"], raw: true, transaction });
-          return buildResult(workspace.get ? workspace.get({ plain: true }) : workspace, owner, 1);
+          const item = workspace.get ? workspace.get({ plain: true }) : workspace;
+          return {
+            result: await buildResult(item, owner, 1),
+            records: [
+              { tableName: "workspaces", record: item },
+              { tableName: "workspace_members", record: { workspace_id: item.id, user_id: ownerUserId, membership_role: "OWNER", created_at: now } },
+            ],
+          };
         }),
         executeSqliteFallback: () => sqliteConnection.transaction(() => {
-          let id = -randomInt(1, 2147483647);
-          while (sqliteConnection.prepare("SELECT 1 FROM workspaces WHERE id = ?").get(id)) id = -randomInt(1, 2147483647);
-          const slug = `${slugBase}-offline-${randomUUID().slice(0, 8)}`;
-          const workspace = { id, name, slug, owner_user_id: ownerUserId, created_at: now, updated_at: now };
-          const member = { workspace_id: id, user_id: ownerUserId, membership_role: "OWNER", created_at: now };
           sqliteConnection.prepare("INSERT INTO workspaces (id, name, slug, owner_user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
-            .run(id, name, slug, ownerUserId, now, now);
+            .run(fallbackWorkspace.id, fallbackWorkspace.name, fallbackWorkspace.slug, fallbackWorkspace.owner_user_id, fallbackWorkspace.created_at, fallbackWorkspace.updated_at);
           sqliteConnection.prepare("INSERT INTO workspace_members (workspace_id, user_id, membership_role, created_at) VALUES (?, ?, ?, ?)")
-            .run(id, ownerUserId, "OWNER", now);
+            .run(fallbackMember.workspace_id, fallbackMember.user_id, fallbackMember.membership_role, fallbackMember.created_at);
           const owner = sqliteConnection.prepare("SELECT full_name, email FROM users WHERE id = ?").get(ownerUserId);
-          return { result: buildResult(workspace, owner, 1), records: [workspace, member] };
+          return { result: buildResult(fallbackWorkspace, owner, 1), records: [
+            { tableName: "workspaces", record: fallbackWorkspace },
+            { tableName: "workspace_members", record: fallbackMember },
+          ] };
         })(),
-        mirror: (data) => (data?.records || []).map((record, index) => ({
-          tableName: index === 0 ? "workspaces" : "workspace_members",
-          record, ownerUserId,
+        mirror: (data) => (data?.records || []).map((item) => ({
+          tableName: item.tableName, record: item.record, ownerUserId,
         })),
       });
-      return result.mode === "fallback" ? result.data.result : result.data;
+      return result.data.result;
     },
   });
 }
