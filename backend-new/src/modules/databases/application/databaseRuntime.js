@@ -72,7 +72,17 @@ async function replayWithRegisteredModel(manager, entry) {
         const where = Object.fromEntries(primary.map(([name]) => [name, record[name]]));
         const existing = await model.findOne({ where, transaction, paranoid: false });
         const itemOperation = String(item.operation || "INSERT").toUpperCase();
-        if (itemOperation === "INSERT") {
+        if (itemOperation === "DELETE") {
+          const expected = item.expectedRecord ? normalizeModelRecord(model, item.expectedRecord) : null;
+          if (!existing) {
+            results.push({ tableName: item.tableName, alreadyAbsent: true });
+          } else if (!expected || !recordsEqual(model, existing, expected)) {
+            throw Object.assign(new Error("Remote batch row changed since the local delete; automatic deletion was blocked."), { code: "SQLITE_REPLAY_CONFLICT" });
+          } else {
+            await model.destroy({ where, transaction, individualHooks: true });
+            results.push({ tableName: item.tableName, deleted: true });
+          }
+        } else if (itemOperation === "INSERT") {
           if (existing) {
             if (!recordsEqual(model, existing, record)) {
               throw Object.assign(new Error("A different remote row already uses a batch replay primary key."), { code: "SQLITE_REPLAY_CONFLICT" });
