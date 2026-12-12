@@ -26,6 +26,8 @@ export function createSqliteBackupSyncRuntime({
   encryptionKey = null,
   modelsBySource = null,
   intervalMs = 15000,
+  maxPullPagesPerUser = 20,
+  pullPageSize = 50,
   logger = console,
   fetchImpl = globalThis.fetch,
   createTransport = createSqliteSyncHttpTransport,
@@ -37,6 +39,8 @@ export function createSqliteBackupSyncRuntime({
     throw new TypeError("An in-memory authenticated token registry is required.");
   }
   if (!Number.isInteger(intervalMs) || intervalMs < 1000) throw new TypeError("intervalMs must be at least 1000.");
+  if (!Number.isInteger(maxPullPagesPerUser) || maxPullPagesPerUser < 1 || maxPullPagesPerUser > 100) throw new TypeError("maxPullPagesPerUser must be between 1 and 100.");
+  if (!Number.isInteger(pullPageSize) || pullPageSize < 1 || pullPageSize > 100) throw new TypeError("pullPageSize must be between 1 and 100.");
 
   const transport = createTransport({
     apiBaseUrl,
@@ -58,19 +62,32 @@ export function createSqliteBackupSyncRuntime({
   async function runOnce() {
     const upload = await worker.runOnce();
     let pulled = 0, pullConflicts = 0, pullDuplicates = 0, pullErrors = 0;
+    let pullPages = 0;
     if (pullEngine && typeof transport.pullEvents === "function" && typeof tokenRegistry.getAuthenticatedUserIds === "function") {
       for (const userId of tokenRegistry.getAuthenticatedUserIds()) {
         const deviceId = localDeviceId(sqliteConnection, userId);
-        const cursor = pullEngine.getPersistedCursor({ userId, deviceId });
+        let cursor = pullEngine.getPersistedCursor({ userId, deviceId });
         try {
-          const page = await transport.pullEvents({ userId, deviceId, cursor, limit: 50 });
-          if (page.events.length || page.nextCursor !== cursor) {
-            const result = pullEngine.applyPage({
-              userId, deviceId, events: page.events, nextCursor: page.nextCursor,
-            });
-            pulled += result.applied;
-            pullConflicts += result.conflicts;
-            pullDuplicates += result.duplicates;
+          for (let pageNumber = 0; pageNumber < maxPullPagesPerUser; pageNumber += 1) {
+            const page = await transport.pullEvents({ userId, deviceId, cursor, limit: pullPageSize });
+            if (!page || !Array.isArray(page.events) || typeof page.nextCursor !== "string") {
+              throw Object.assign(new Error("Sync server returned an invalid page."), { code: "SQLITE_SYNC_PAGE_INVALID" });
+            }
+            const nextCursor = page.nextCursor;
+            if (page.events.length || nextCursor !== cursor) {
+              const result = pullEngine.applyPage({
+                userId, deviceId, events: page.events, nextCursor,
+              });
+              pulled += result.applied;
+              pullConflicts += result.conflicts;
+              pullDuplicates += result.duplicates;
+              pullPages += 1;
+            }
+            if (page.hasMore !== true) break;
+            if (!page.events.length || nextCursor === cursor || Number(nextCursor) <= Number(cursor)) {
+              throw Object.assign(new Error("Sync server indicated more pages without advancing the cursor."), { code: "SQLITE_SYNC_PAGE_NO_PROGRESS" });
+            }
+            cursor = nextCursor;
           }
         } catch (error) {
           pullErrors += 1;
