@@ -18,6 +18,7 @@ export function createAIUtilityController({ utilityService, scope, onExecuted, o
           conversationMessages: req.body?.conversationMessages ?? [],
           responseLanguage: req.body?.responseLanguage ?? "auto",
           mode: req.body?.mode ?? "main",
+          requestId: req.requestId || req.id || req.headers["x-request-id"] || null,
         });
         try {
           onExecuted?.({ req, data });
