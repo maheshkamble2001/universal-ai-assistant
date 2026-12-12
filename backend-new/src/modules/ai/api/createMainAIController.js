@@ -942,7 +942,9 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         try {
           if (isPdf) {
             const parsed = await pdfParse(bytes, { max: 0 });
-            extractedText = parsed.text || "";
+            const clientExtractedText = typeof item?.extractedText === "string" ? item.extractedText.trim() : "";
+            if (clientExtractedText.length > 50_000) throw Object.assign(new Error("Client-extracted PDF text exceeds the 50,000 character limit."), { code: "CHAT_PDF_OCR_TEXT_TOO_LARGE", statusCode: 413 });
+            extractedText = clientExtractedText || parsed.text || "";
             pageCount = parsed.numpages ?? null;
           } else if (isDocx) {
             const parsed = await mammoth.extractRawText({ buffer: bytes });
