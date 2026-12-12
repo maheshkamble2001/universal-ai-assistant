@@ -70,6 +70,10 @@ test("queues encrypted owner-scoped fallback upserts and delete tombstones", () 
       { operation: "UPSERT", owner_user_id: 41, sync_status: "PENDING" },
       { operation: "DELETE", owner_user_id: 41, sync_status: "PENDING" },
     ]);
+    const deleteEvent = sqlite.prepare("SELECT row_json FROM app_backup_sync_queue WHERE operation = 'DELETE'").get();
+    assert.deepEqual(JSON.parse(createSqlitePayloadCipher({ encryptionKey }).decrypt(deleteEvent.row_json)), {
+      id: 7, user_id: 41, content: "offline message",
+    });
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM messages").get().count, 0);
   } finally { sqlite.close(); }
 });
