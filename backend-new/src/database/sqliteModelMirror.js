@@ -30,9 +30,10 @@ function scheduleAfterCommit(options, callback) {
 }
 
 /**
- * Mirrors successful Sequelize model mutations into the local SQLite copy.
- * The mirror and its sync queue event are committed together in SQLite.
- * This is a post-primary-commit mirror, not a distributed atomic transaction.
+ * Mirrors newly created Sequelize rows into local SQLite and records every
+ * model mutation in a durable sync queue. Existing local rows are never
+ * overwritten or deleted automatically; those events are marked CONFLICT.
+ * This is post-primary-commit capture, not a distributed atomic transaction.
  */
 export function installSqliteModelMirror({ sqliteConnection, sequelizeConnections = [], logger = console } = {}) {
   if (!sqliteConnection || typeof sqliteConnection.prepare !== "function" || typeof sqliteConnection.transaction !== "function") {
