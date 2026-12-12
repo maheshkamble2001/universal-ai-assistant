@@ -1,4 +1,4 @@
-export function createAuthMiddleware({tokenService,sessionStore,sessionRepository}={}) {
+export function createAuthMiddleware({tokenService,sessionStore,sessionRepository,onAuthenticated=null}={}) {
  if(!tokenService||typeof tokenService.verify!=="function"||!sessionStore||typeof sessionStore.get!=="function"||!sessionRepository||typeof sessionRepository.findActive!=="function") throw new TypeError("Token service, Redis session store and session repository are required.");
  return async function authenticate(req,res,next) {
   const header=String(req.headers.authorization||"");
@@ -16,6 +16,10 @@ export function createAuthMiddleware({tokenService,sessionStore,sessionRepositor
    const roleId=Number(claims.roleId);
    if(!Number.isSafeInteger(roleId)||roleId<=0) return res.status(401).json({success:false,message:"Invalid or expired access token.",code:"INVALID_OR_EXPIRED_TOKEN"});
    req.auth={userId:Number(claims.sub),sessionId:claims.sid,roleId,isMasterAdmin:claims.isMasterAdmin===true};
+   if (typeof onAuthenticated === "function" && Number.isFinite(Number(claims.exp))) {
+    try { onAuthenticated({ userId: req.auth.userId, sessionId: claims.sid, accessToken: match[1], expiresAt: Number(claims.exp) * 1000 }); }
+    catch { /* Token caching is best-effort and must never block an authenticated request. */ }
+   }
    return next();
   } catch(error) {
    if(error?.name==="JsonWebTokenError"||error?.name==="TokenExpiredError"||error?.name==="NotBeforeError") return res.status(401).json({success:false,message:"Invalid or expired access token."});
