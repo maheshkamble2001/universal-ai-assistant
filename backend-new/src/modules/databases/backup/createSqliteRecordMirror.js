@@ -96,8 +96,8 @@ export function createSqliteRecordMirror({ sqlite, encryptionKey = null, payload
     const primaryKeyJson = JSON.stringify(primaryKey);
     const priorEvents = sqlite.prepare(`
       SELECT row_json FROM app_backup_sync_queue
-      WHERE source_database = ? AND table_name = ? AND operation = ? AND primary_key_json = ?
-    `).all(sourceDatabase, tableName, operation, primaryKeyJson);
+      WHERE source_database = ? AND table_name = ? AND operation = ? AND primary_key_json = ? AND owner_user_id IS ?
+    `).all(sourceDatabase, tableName, operation, primaryKeyJson, owner);
     const duplicate = priorEvents.some((row) => {
       const previous = row.row_json == null ? null : (cipher ? cipher.decrypt(row.row_json, "queue.row_json") : row.row_json);
       return previous === rowJson;
