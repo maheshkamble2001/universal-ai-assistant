@@ -206,6 +206,19 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
           fields.map(() => "?").join(", ") + ") ON CONFLICT (" + conflict + ") " + action;
         sqliteConnection.prepare(sql).run(...fields.map((field) => row[field]));
       }
+      const existingEvents = operation === "UPSERT"
+        ? sqliteConnection.prepare(`
+            SELECT row_json FROM app_backup_sync_queue
+            WHERE source_database = ? AND table_name = ? AND operation = 'UPSERT'
+              AND primary_key_json = ? AND sync_status IN ('PENDING', 'DELIVERED', 'DEAD')
+          `).all(databaseId, name, primaryKeyJson)
+        : [];
+      const equivalentEventExists = existingEvents.some((queued) => {
+        const queuedJson = queued.row_json == null ? null : (cipher ? cipher.decrypt(queued.row_json, "queue.row_json") : queued.row_json);
+        const currentJson = event.row_json == null ? null : (cipher ? cipher.decrypt(event.row_json, "queue.row_json") : event.row_json);
+        return queuedJson === currentJson;
+      });
+      if (!equivalentEventExists) {
       sqliteConnection.prepare(`
         INSERT OR IGNORE INTO app_backup_sync_queue
           (event_id, device_id, owner_user_id, source_database, table_name, operation, primary_key_json,
@@ -214,6 +227,7 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
           (@event_id, @device_id, @owner_user_id, @source_database, @table_name, @operation, @primary_key_json,
            @row_json, @sync_status, @attempts, @last_error, @created_at, @delivered_at)
       `).run(event);
+      }
     })();
   }
 
