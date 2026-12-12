@@ -1,6 +1,8 @@
 import { createSqlitePayloadCipher } from "./createSqlitePayloadCipher.js";
 import { createHash } from "node:crypto";
 
+const INTERNAL_SYNC_TABLES = new Set(["app_sqlite_sync_devices", "app_sqlite_sync_events"]);
+
 const quote = (value) => "\"" + String(value).replaceAll('"', '""') + "\"";
 const stableJson = (value) => {
   if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
@@ -56,7 +58,7 @@ export function createSqlitePullApplyEngine({ sqliteConnection, modelsBySource, 
   for (const [source, models] of Object.entries(modelsBySource || {})) {
     for (const model of collectModels(models)) {
       const definition = modelDefinition(model);
-      definitions.set(source + ":" + definition.table, definition);
+      if (!INTERNAL_SYNC_TABLES.has(definition.table)) definitions.set(source + ":" + definition.table, definition);
     }
   }
   if (!definitions.size) throw new TypeError("At least one registered backup model is required.");
