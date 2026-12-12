@@ -358,10 +358,10 @@ export default function ChatPage() {
     event.target.value = "";
   }
   function addDocumentFiles(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\.(pdf|docx|txt)$/i.test(file.name || ""));
+    const files = Array.from(fileList || []).filter((file) => file && /\.(pdf|docx|txt|rtf|md|log|ya?ml|sql|tex)$/i.test(file.name || ""));
     if (!files.length) return;
-    const allowed = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain"]);
-    if (files.some((file) => !allowed.has(file.type))) { setError("Choose PDF, DOCX or TXT documents."); return; }
+    const allowed = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "application/rtf", "text/rtf", "text/markdown", "application/yaml", "text/yaml", "application/sql", "text/x-tex", "application/x-tex", "application/octet-stream", ""]);
+    if (files.some((file) => !allowed.has(file.type))) { setError("Choose PDF, DOCX, TXT, RTF, MD, LOG, YAML, SQL or LaTeX documents."); return; }
     if (selectedDocuments.length + files.length > 5) { setError("A maximum of 5 documents can be attached to one message."); return; }
     const currentBytes = selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0);
     const incomingBytes = files.reduce((sum, file) => sum + file.size, 0);
@@ -369,7 +369,15 @@ export default function ChatPage() {
     if (currentBytes + incomingBytes > 20 * 1024 * 1024 || currentBytes + incomingBytes + selectedImages.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedEbook?.sizeBytes || 0) + (selectedMhtml?.sizeBytes || 0) + (selectedEmail?.sizeBytes || 0) + (selectedOutlookMsg?.sizeBytes || 0) + (selectedPst?.sizeBytes || 0) + (selectedMbox?.sizeBytes || 0) + selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedPresentation?.sizeBytes || 0) + selectedDeveloperFiles.reduce((sum, item) => sum + item.sizeBytes, 0) + (selectedDeveloperProject?.sizeBytes || 0) + (selectedAudio?.sizeBytes || 0) > 40 * 1024 * 1024) { setError("Documents must total 20 MB or less, and all attachments together must total 40 MB or less."); return; }
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result, fileName: file.name, mimeType: file.type, sizeBytes: file.size }) : reject(new Error("Unable to read document."));
+      reader.onload = () => {
+        if (typeof reader.result !== "string") return reject(new Error("Unable to read document."));
+        const extension = String(file.name || "").split(".").pop().toLowerCase();
+        const mimeType = extension === "pdf" ? "application/pdf"
+          : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          : extension === "rtf" ? "application/rtf" : "text/plain";
+        const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`);
+        resolve({ dataUrl, fileName: file.name, mimeType, sizeBytes: file.size });
+      };
       reader.onerror = () => reject(new Error("Unable to read document."));
       reader.readAsDataURL(file);
     }))).then((loaded) => { setSelectedDocuments((previous) => [...previous, ...loaded]); setError(""); })
@@ -1501,7 +1509,7 @@ export default function ChatPage() {
             <input ref={mhtmlInputRef} type="file" accept=".mhtml,.mht,application/x-mimearchive" onChange={handleMhtmlSelection} className="hidden" aria-label="Choose MHTML web archive" />
             <input ref={ebookInputRef} type="file" accept=".epub,application/epub+zip" onChange={handleEbookSelection} className="hidden" aria-label="Choose EPUB eBook" />
             <input ref={htmlDocumentInputRef} type="file" accept=".html,.htm,.xhtml,text/html,application/xhtml+xml" multiple onChange={handleHtmlDocumentSelection} className="hidden" aria-label="Choose HTML web documents" />
-            <input ref={documentInputRef} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" multiple onChange={handleDocumentSelection} className="hidden" aria-label="Choose documents" />
+            <input ref={documentInputRef} type="file" accept=".pdf,.docx,.txt,.rtf,.md,.log,.yaml,.yml,.sql,.tex,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/rtf" multiple onChange={handleDocumentSelection} className="hidden" aria-label="Choose documents" />
             <input ref={spreadsheetInputRef} type="file" accept=".csv,.xlsx,text/csv,application/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onChange={handleSpreadsheetSelection} className="hidden" aria-label="Choose spreadsheets" />
             <input ref={presentationInputRef} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={handlePresentationSelection} className="hidden" aria-label="Choose PowerPoint presentation" />
             <input ref={structuredDataInputRef} type="file" accept=".json,.xml,application/json,text/xml,application/xml" multiple onChange={handleStructuredDataSelection} className="hidden" aria-label="Choose JSON or XML structured data files" />
@@ -1518,7 +1526,7 @@ export default function ChatPage() {
             <button type="button" onClick={() => mhtmlInputRef.current?.click()} disabled={loading} title="Attach MHTML web archive" aria-label="Attach MHTML web archive" className="rounded-xl border border-teal-700 px-3 py-3 text-sm text-teal-300 hover:bg-teal-950/30 disabled:opacity-40">🗃️</button>
             <button type="button" onClick={() => ebookInputRef.current?.click()} disabled={loading} title="Attach EPUB eBook" aria-label="Attach EPUB eBook" className="rounded-xl border border-emerald-700 px-3 py-3 text-sm text-emerald-300 hover:bg-emerald-950/30 disabled:opacity-40">📚</button>
             <button type="button" onClick={() => htmlDocumentInputRef.current?.click()} disabled={loading} title="Attach HTML or XHTML web documents" aria-label="Attach HTML web documents" className="rounded-xl border border-sky-700 px-3 py-3 text-sm text-sky-300 hover:bg-sky-950/40 disabled:opacity-40">🌐</button>
-            <button type="button" onClick={() => documentInputRef.current?.click()} disabled={loading} title="Attach PDF, DOCX or TXT" aria-label="Attach documents" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📄</button>
+            <button type="button" onClick={() => documentInputRef.current?.click()} disabled={loading} title="Attach PDF, DOCX, TXT, RTF, MD, LOG, YAML, SQL or LaTeX" aria-label="Attach documents" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📄</button>
             <button type="button" onClick={() => spreadsheetInputRef.current?.click()} disabled={loading} title="Attach CSV or XLSX" aria-label="Attach spreadsheets" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📊</button>
             <button type="button" onClick={() => presentationInputRef.current?.click()} disabled={loading} title="Attach PPTX presentation" aria-label="Attach PowerPoint presentation" className="rounded-xl border border-orange-700 px-3 py-3 text-sm text-orange-300 hover:bg-orange-950/30 disabled:opacity-40">📽️</button>
             <button type="button" onClick={() => structuredDataInputRef.current?.click()} disabled={loading} title="Attach JSON or XML data" aria-label="Attach structured JSON or XML data" className="rounded-xl border border-amber-700 px-3 py-3 text-sm text-amber-300 hover:bg-amber-950/30 disabled:opacity-40">🧩</button>
