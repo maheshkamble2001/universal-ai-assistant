@@ -25,7 +25,13 @@ export function createSequelizeUserRepository({ User, databaseRuntime = null, sq
         const [updated] = await User.update(values, { where });
         return updated > 0;
       }
-      const current = await User.findByPk(id, { raw: true });
+      let current;
+      try { current = await User.findByPk(id, { raw: true }); }
+      catch (error) {
+        const code = error?.original?.code || error?.parent?.code || error?.code;
+        if (!["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "DATABASE_UNAVAILABLE"].includes(code)) throw error;
+        current = sqliteConnection.prepare("SELECT * FROM users WHERE id = ?").get(id);
+      }
       if (!current || Number(current.role_id) === USER_ROLES.MASTER_ADMIN || Number(current.is_master_admin) === 1) return false;
       const record = { ...current, ...values };
       const result = await databaseRuntime.executeWriteWithBackup({
@@ -49,7 +55,13 @@ export function createSequelizeUserRepository({ User, databaseRuntime = null, sq
         const [updated] = await User.update(values, { where });
         return updated > 0;
       }
-      const current = await User.findByPk(id, { raw: true });
+      let current;
+      try { current = await User.findByPk(id, { raw: true }); }
+      catch (error) {
+        const code = error?.original?.code || error?.parent?.code || error?.code;
+        if (!["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "DATABASE_UNAVAILABLE"].includes(code)) throw error;
+        current = sqliteConnection.prepare("SELECT * FROM users WHERE id = ?").get(id);
+      }
       if (!current || Number(current.role_id) === USER_ROLES.MASTER_ADMIN || Number(current.is_master_admin) === 1) return false;
       const record = { ...current, ...values };
       const result = await databaseRuntime.executeWriteWithBackup({
