@@ -18,11 +18,19 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
       ? result.value
       : {id:definitions[index].id,status:"DISCONNECTED",lastErrorCode:result.reason?.code||"DATABASE_STARTUP_FAILED"});
   }
+  const resolveApplicationDatabase = (id) => {
+    const key = String(id || "").trim().toLowerCase();
+    // Compatibility aliases keep existing modules operational while all
+    // application data is consolidated into the single Supabase database.
+    if (key === "neon" || key === "prisma") return "supabase";
+    return key;
+  };
   return Object.freeze({
     async initialize(){return initialize();},
     statuses(){return manager.listConnections();},
-    getAdapter(id){return manager.getConnection(id);},
-    getSequelize(id){return manager.getSequelize(id);},
+    getAdapter(id){return manager.getConnection(resolveApplicationDatabase(id));},
+    getConnection(id){return manager.getConnection(resolveApplicationDatabase(id));},
+    getSequelize(id){return manager.getSequelize(resolveApplicationDatabase(id));},
     async check(id){return manager.testConnection(id);},
     async close(){return manager.closeAll();}
   });
