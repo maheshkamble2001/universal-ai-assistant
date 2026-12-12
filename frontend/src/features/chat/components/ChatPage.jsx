@@ -19,6 +19,10 @@ export default function ChatPage() {
   const [selectedImages, setSelectedImages] = useState([]);
   const imageInputRef = useRef(null);
   const cameraInputRef = useRef(null);
+  const cameraVideoRef = useRef(null);
+  const cameraStreamRef = useRef(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState("");
   const [imageDragActive, setImageDragActive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [aiProgress, setAiProgress] = useState(null);
@@ -113,10 +117,18 @@ export default function ChatPage() {
 
   useEffect(() => () => {
     recognitionRef.current?.stop?.();
+    cameraStreamRef.current?.getTracks?.().forEach((track) => track.stop());
     if (typeof window !== "undefined" && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
   }, []);
+
+  useEffect(() => {
+    if (cameraOpen && cameraVideoRef.current && cameraStreamRef.current) {
+      cameraVideoRef.current.srcObject = cameraStreamRef.current;
+      cameraVideoRef.current.play?.().catch(() => {});
+    }
+  }, [cameraOpen]);
 
   useEffect(() => {
     if (!userPreferences.voiceOutput || typeof window === "undefined" || !window.speechSynthesis) {
@@ -292,6 +304,66 @@ export default function ChatPage() {
   function handleImageSelection(event) {
     addImageFiles(event.target.files);
     event.target.value = "";
+  }
+
+  async function openCamera() {
+    setCameraError("");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError("Camera access is unavailable. Open this site using HTTPS or localhost in a supported browser.");
+      setCameraOpen(true);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      });
+      cameraStreamRef.current?.getTracks?.().forEach((track) => track.stop());
+      cameraStreamRef.current = stream;
+      setCameraOpen(true);
+    } catch (cameraAccessError) {
+      const reason = cameraAccessError?.name === "NotAllowedError"
+        ? "Camera permission was denied. Allow camera access in your browser settings and try again."
+        : cameraAccessError?.name === "NotFoundError"
+          ? "No camera was found on this device."
+          : cameraAccessError?.name === "NotReadableError"
+            ? "The camera is busy or being used by another application."
+            : "Unable to access the camera. Check browser permissions and try again.";
+      setCameraError(reason);
+      setCameraOpen(true);
+    }
+  }
+
+  function closeCamera() {
+    cameraStreamRef.current?.getTracks?.().forEach((track) => track.stop());
+    cameraStreamRef.current = null;
+    setCameraOpen(false);
+  }
+
+  function captureCameraPhoto() {
+    const video = cameraVideoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError("Camera is not ready yet. Please wait a moment and try again.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      setCameraError("Unable to capture a photo from the camera.");
+      return;
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setCameraError("Unable to create the camera image. Please try again.");
+        return;
+      }
+      const photo = new File([blob], `camera-${Date.now()}.jpg`, { type: "image/jpeg" });
+      addImageFiles([photo]);
+      closeCamera();
+    }, "image/jpeg", 0.9);
   }
 
   function handleImagePaste(event) {
@@ -605,6 +677,26 @@ export default function ChatPage() {
             Drop images here to attach
           </div>
         )}
+        {cameraOpen && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Camera capture">
+            <div className="w-full max-w-2xl rounded-2xl border border-gray-700 bg-gray-950 p-4 shadow-2xl">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-semibold text-white">Take a photo</h3>
+                <button type="button" onClick={closeCamera} className="rounded-lg px-3 py-2 text-gray-300 hover:bg-gray-800" aria-label="Close camera">✕</button>
+              </div>
+              {cameraError ? (
+                <div role="alert" className="rounded-xl border border-red-900 bg-red-950/50 p-4 text-sm text-red-300">{cameraError}</div>
+              ) : (
+                <video ref={cameraVideoRef} autoPlay playsInline muted className="max-h-[65vh] w-full rounded-xl bg-black object-contain" />
+              )}
+              <div className="mt-4 flex justify-end gap-2">
+                <button type="button" onClick={closeCamera} className="rounded-xl border border-gray-700 px-4 py-2 text-sm text-gray-200 hover:bg-gray-800">Cancel</button>
+                {!cameraError && <button type="button" onClick={captureCameraPhoto} className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500">Capture photo</button>}
+                {cameraError && <button type="button" onClick={openCamera} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">Try again</button>}
+              </div>
+            </div>
+          </div>
+        )}
         <header className="chat-divider chat-header flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -810,7 +902,7 @@ export default function ChatPage() {
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
             <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleImageSelection} className="hidden" aria-label="Take a photo" />
             <button type="button" onClick={() => imageInputRef.current?.click()} disabled={loading} title="Choose images" aria-label="Choose images" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">＋</button>
-            <button type="button" onClick={() => cameraInputRef.current?.click()} disabled={loading} title="Take a photo" aria-label="Take a photo" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📷</button>
+            <button type="button" onClick={openCamera} disabled={loading} title="Open live camera" aria-label="Open live camera" className="rounded-xl border border-gray-700 px-3 py-3 text-sm text-gray-300 hover:bg-gray-800 disabled:opacity-40">📷</button>
             <textarea
               ref={inputRef}
               value={input}
