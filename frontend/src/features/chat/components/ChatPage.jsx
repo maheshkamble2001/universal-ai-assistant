@@ -124,10 +124,22 @@ export default function ChatPage() {
   }, []);
 
   useEffect(() => {
-    if (cameraOpen && cameraVideoRef.current && cameraStreamRef.current) {
-      cameraVideoRef.current.srcObject = cameraStreamRef.current;
-      cameraVideoRef.current.play?.().catch(() => {});
-    }
+    if (!cameraOpen || !cameraVideoRef.current || !cameraStreamRef.current) return undefined;
+    const video = cameraVideoRef.current;
+    const stream = cameraStreamRef.current;
+    video.muted = true;
+    video.playsInline = true;
+    video.srcObject = stream;
+    const startPlayback = () => {
+      video.play?.().catch((playError) => {
+        setCameraError(playError?.name === "NotAllowedError"
+          ? "Browser blocked camera playback. Click the preview and allow playback, then try again."
+          : "Unable to start the camera preview. Check browser permissions and try again.");
+      });
+    };
+    if (video.readyState >= 1) startPlayback();
+    else video.onloadedmetadata = startPlayback;
+    return () => { video.onloadedmetadata = null; };
   }, [cameraOpen]);
 
   useEffect(() => {
@@ -308,9 +320,9 @@ export default function ChatPage() {
 
   async function openCamera() {
     setCameraError("");
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError("Camera access is unavailable. Open this site using HTTPS or localhost in a supported browser.");
-      setCameraOpen(true);
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      // Native capture input is a fallback for browsers/devices without live camera APIs.
+      cameraInputRef.current?.click();
       return;
     }
     try {
@@ -329,6 +341,10 @@ export default function ChatPage() {
           : cameraAccessError?.name === "NotReadableError"
             ? "The camera is busy or being used by another application."
             : "Unable to access the camera. Check browser permissions and try again.";
+      // If live camera access is blocked or unavailable, offer the browser's native camera picker.
+      if (["NotAllowedError", "NotFoundError", "NotReadableError", "SecurityError"].includes(cameraAccessError?.name)) {
+        cameraInputRef.current?.click();
+      }
       setCameraError(reason);
       setCameraOpen(true);
     }
@@ -337,7 +353,9 @@ export default function ChatPage() {
   function closeCamera() {
     cameraStreamRef.current?.getTracks?.().forEach((track) => track.stop());
     cameraStreamRef.current = null;
+    if (cameraVideoRef.current) cameraVideoRef.current.srcObject = null;
     setCameraOpen(false);
+    setCameraError("");
   }
 
   function captureCameraPhoto() {
