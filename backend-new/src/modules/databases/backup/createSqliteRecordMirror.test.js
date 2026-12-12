@@ -1,3 +1,4 @@
+import { createSqlitePayloadCipher } from "../../../database/createSqlitePayloadCipher.js";
 import Database from "better-sqlite3";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -38,5 +39,37 @@ test("rejects unknown tables and missing primary keys without schema mutation", 
     assert.throws(() => mirror.upsert({ tableName: "missing", record: { id: 1 } }), { code: "SQLITE_MIRROR_TABLE_MISSING" });
     assert.throws(() => mirror.upsert({ tableName: "notes", record: { body: "no key" } }), /Primary key id is required/);
     assert.equal(sqlite.pragma("table_info(notes)").length, 2);
+  } finally { sqlite.close(); }
+});
+
+
+test("queues encrypted owner-scoped fallback upserts and delete tombstones", () => {
+  const sqlite = new Database(":memory:");
+  sqlite.exec("CREATE TABLE messages (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, content TEXT)");
+  const encryptionKey = Buffer.alloc(32, 16);
+  const mirror = createSqliteRecordMirror({ sqlite, encryptionKey });
+  try {
+    mirror.upsertAndQueue({
+      sourceDatabase: "supabase", ownerUserId: 41, tableName: "messages",
+      record: { id: 7, user_id: 41, content: "offline message" },
+    });
+    mirror.upsertAndQueue({
+      sourceDatabase: "supabase", ownerUserId: 41, tableName: "messages",
+      record: { id: 7, user_id: 41, content: "offline message" },
+    });
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM app_backup_sync_queue").get().count, 1);
+    const queued = sqlite.prepare("SELECT owner_user_id, sync_status, row_json FROM app_backup_sync_queue").get();
+    assert.equal(queued.owner_user_id, 41);
+    assert.equal(queued.sync_status, "PENDING");
+    assert.equal(createSqlitePayloadCipher({ encryptionKey }).isEncrypted(queued.row_json), true);
+    mirror.removeAndQueue({
+      sourceDatabase: "supabase", ownerUserId: 41, tableName: "messages", recordKey: 7,
+    });
+    const events = sqlite.prepare("SELECT operation, owner_user_id, sync_status FROM app_backup_sync_queue ORDER BY rowid").all();
+    assert.deepEqual(events, [
+      { operation: "UPSERT", owner_user_id: 41, sync_status: "PENDING" },
+      { operation: "DELETE", owner_user_id: 41, sync_status: "PENDING" },
+    ]);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM messages").get().count, 0);
   } finally { sqlite.close(); }
 });
