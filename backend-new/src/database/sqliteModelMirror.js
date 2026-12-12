@@ -343,7 +343,6 @@ export function installSqliteModelMirror({ sqliteConnection, sequelizeConnection
           });
           modelResults.push({ databaseId, table: tableName(model), failed: true, scanned: modelScanned });
         }
-      }
     }
     return { scanned, mirrored, skipped, failedModels, availableDatabases: activeConnections.length, hookedDatabases, hookedModels, models: modelResults };
   }
