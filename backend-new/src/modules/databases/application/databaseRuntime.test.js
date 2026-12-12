@@ -234,7 +234,8 @@ test("replays journal entries automatically through the registered Sequelize tab
     content: DataTypes.TEXT,
   }, { tableName: "messages", timestamps: false });
   const replayed = [];
-  Message.upsert = async (record) => { replayed.push(record); };
+  Message.findOne = async () => null;
+  Message.create = async (record) => { replayed.push(record); };
   let offline = true;
   manager.registerAdapter("postgres", () => ({
     async connect() {
