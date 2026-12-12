@@ -265,6 +265,34 @@ test("preserves relative paths for source files uploaded from a project folder",
   assert.match(file.text, /total = \(a, b\)/);
 });
 
+test("extracts safe ZIP developer project archives and excludes secrets", async () => {
+  let received;
+  const controller = createMainAIController({
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { received = input; return { reply: "ZIP analyzed" }; },
+    },
+  });
+  const zip = createStoredZip([
+    ["project/src/index.js", "export const answer = 42;"],
+    ["project/.env", "SECRET=do-not-send"],
+    ["project/node_modules/pkg/index.js", "ignored dependency"],
+  ]);
+  const res = responseRecorder();
+  await controller.chat({
+    body: {
+      message: "Analyze this ZIP project",
+      developerProjects: [{ fileName: "project.zip", dataUrl: `data:application/zip;base64,${zip.toString("base64")}` }],
+    },
+    requestId: "req-project-zip",
+  }, res);
+  assert.equal(res.statusCode, 200);
+  const archive = received.documents.find((item) => item.fileName === "project.zip");
+  assert.match(archive.text, /project\/src\/index\.js/);
+  assert.match(archive.text, /export const answer = 42/);
+  assert.doesNotMatch(archive.text, /SECRET=do-not-send|ignored dependency/);
+});
+
 test("extracts safe TAR and TAR.GZ developer project archives", async () => {
   let received;
   const controller = createMainAIController({
