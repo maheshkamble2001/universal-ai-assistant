@@ -59,7 +59,8 @@
     "test:classification": "node --test tests/unit/database/registerClassificationModels.test.js tests/unit/modules/classification-management/classificationService.test.js tests/unit/modules/classification-management/classificationTypeRegistryService.test.js tests/unit/modules/classification-management/classificationManagementService.test.js",
     "test:sqlite-application-schema": "node --test src/database/ensureApplicationSqliteSchema.test.js",
     "test:sqlite-write-journal": "node --test src/modules/databases/backup/createSqliteWriteJournal.test.js src/modules/databases/application/databaseRuntime.test.js",
-    "test:sqlite-model-mirror": "node --test src/database/sqliteModelMirror.test.js"
+    "test:sqlite-model-mirror": "node --test src/database/sqliteModelMirror.test.js",
+    "test:sqlite-sync-worker": "node --test src/database/createSqliteBackupSyncWorker.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
