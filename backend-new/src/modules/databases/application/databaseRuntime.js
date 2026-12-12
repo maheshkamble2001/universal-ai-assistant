@@ -4,11 +4,11 @@ import {DatabaseConnectionManager} from "./connectionManager.js";
 import {registerDefaultDatabaseAdapters} from "../infrastructure/adapters/adapterRegistry.js";
 import {createDatabaseFailoverExecutor,isTransientDatabaseFailure} from "./createDatabaseFailoverExecutor.js";
 
-export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null,closeOwnedSqliteConnection=false}={}) {
+export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null,encryptionKey=null,closeOwnedSqliteConnection=false}={}) {
   if(!Array.isArray(definitions)) throw new TypeError("Database definitions must be an array.");
   registerDefaultDatabaseAdapters(manager,{sqliteConnection,closeOwnedSqliteConnection});
   const failoverExecutor=createDatabaseFailoverExecutor({databaseRuntime:{getAdapter:(id)=>manager.getConnection(id)},logger});
-  const backupJournal = sqliteConnection ? createSqliteWriteJournal({ sqlite: sqliteConnection }) : null;
+  const backupJournal = sqliteConnection ? createSqliteWriteJournal({ sqlite: sqliteConnection, encryptionKey }) : null;
   const recordMirror = sqliteConnection ? createSqliteRecordMirror({ sqlite: sqliteConnection }) : null;
   let initialized=false;
   async function initialize() {
