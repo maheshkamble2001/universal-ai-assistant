@@ -10,7 +10,23 @@ export function createSqliteSyncRouter({ models, authenticate, encryptionKey, al
       code: "SQLITE_SYNC_ENCRYPTION_REQUIRED",
       message: "SQLite synchronization is disabled until transport encryption is enabled.",
     }));
-    return router;
+  
+  router.post("/events/pull", async (req, res, next) => {
+    try {
+      const result = await service.pullEvents({
+        userId: req.auth?.userId,
+        deviceId: req.body?.deviceId,
+        cursor: req.body?.cursor,
+        limit: req.body?.limit,
+      });
+      return res.status(200).json({ success: true, data: result });
+    } catch (error) {
+      logger?.warn?.("sqlite_sync.pull.failed", { code: error?.code || "SQLITE_SYNC_PULL_FAILED" });
+      return next(error);
+    }
+  });
+
+  return router;
   }
 
   const service = createSqliteSyncService({ models, encryptionKey, allowedTables });
