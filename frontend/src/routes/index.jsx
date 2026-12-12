@@ -26,6 +26,7 @@ const EncryptionManagerPage = lazy(() => import("../features/security/pages/Encr
 const RedisManagerPage = lazy(() => import("../features/security/pages/RedisManagerPage"));
 const SystemOperationsPage = lazy(() => import("../features/system-operations"));
 const AIOperationsPage = lazy(() => import("../features/ai-operations"));
+const AIActivityManagementPage = lazy(() => import("../features/ai-operations/pages/AIActivityManagementPage"));
 const AIEvaluationPage = lazy(() => import("../features/evaluation"));
 const KnowledgeManagementPage = lazy(() => import("../features/knowledge"));
 const DiagnosticsPage = lazy(() => import("../features/diagnostics"));
@@ -112,6 +113,7 @@ export default function AppRoutes() {
           <Route path="security/redis" element={<RedisManagerPage />} />
           <Route path="system-operations" element={<SystemOperationsPage />} />
           <Route path="ai-operations" element={<AIOperationsPage />} />
+          <Route path="ai-activity" element={<AIActivityManagementPage />} />
           <Route path="management-utilities" element={<ManagementUtilitiesPage />} />
           <Route path="ai-evaluation" element={<AIEvaluationPage />} />
           <Route path="knowledge" element={<KnowledgeManagementPage />} />
