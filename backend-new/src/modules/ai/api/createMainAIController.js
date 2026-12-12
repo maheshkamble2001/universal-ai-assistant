@@ -1,6 +1,6 @@
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 
-export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null } = {}) {
+export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
     throw new TypeError("Main AI service is required.");
   }
@@ -48,7 +48,30 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       }
       const progressId = String(req.body?.progressId || "");
       const canReportProgress = progressService && /^[0-9a-f-]{36}$/i.test(progressId);
+      const actorUserId = req.auth?.userId ?? null;
+      const requestId = req.requestId || req.id || req.headers["x-request-id"] || null;
+      const audit = async (action, outcome, details = {}) => {
+        if (!activityService?.record) return;
+        try {
+          await activityService.record({
+            actorUserId,
+            actorType: action.startsWith("ai.chat.") ? (action.includes("prompt") ? "USER" : "AI") : "AI",
+            module: "AI",
+            action,
+            entityType: "chat_request",
+            entityId: req.body?.conversationId ?? null,
+            outcome,
+            requestId,
+            details,
+          });
+        } catch { /* audit must not affect Chat AI response */ }
+      };
       try {
+        await audit("ai.chat.prompt.submitted", "SUCCESS", {
+          prompt: message,
+          responseLanguage,
+          conversationId: req.body?.conversationId ?? null,
+        });
         let effectiveProfileId = req.body?.profileId ?? null;
         let conversationMessages = req.body?.conversationMessages ?? [];
         if (chatDataService && req.body?.conversationId) {
@@ -73,6 +96,11 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         const selectedProfile = chatDataService && effectiveProfileId
           ? await chatDataService.getProfile(req.auth?.userId, effectiveProfileId)
           : null;
+        if (selectedProfile) await audit("ai.chat.profile.selected", "SUCCESS", {
+          profileId: selectedProfile.id,
+          provider: selectedProfile.provider_slug || null,
+          model: selectedProfile.model || null,
+        });
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         const data = chatAIUtilityService
           ? (await chatAIUtilityService.execute({
@@ -105,9 +133,22 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             assistant: data,
           });
         }
+        if (data?.provider || data?.model) await audit("ai.provider.model.used", "SUCCESS", {
+          provider: data.provider ?? null,
+          model: data.model ?? null,
+          conversationId: req.body?.conversationId ?? null,
+        });
+        await audit("ai.chat.response.generated", "SUCCESS", {
+          response: data?.reply ?? data?.response ?? "",
+          provider: data?.provider ?? null,
+          model: data?.model ?? null,
+          usage: data?.usage ?? null,
+          conversationId: req.body?.conversationId ?? null,
+        });
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
+        await audit("ai.chat.response.failed", "FAILURE", { code: error?.code || "AI_REQUEST_FAILED", statusCode: error?.statusCode ?? null, message: error?.message || "Chat AI request failed." });
         if (canReportProgress) {
           try { await progressService.fail(progressId, error?.message || "AI request failed."); } catch { /* progress reporting must not mask the AI error */ }
         }
