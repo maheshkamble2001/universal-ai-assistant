@@ -1,6 +1,9 @@
 import { AI_UTILITY_SCOPES } from "../../ai-utilities/domain/utilityCatalog.js";
 import pdfParse from "pdf-parse";
 import mammoth from "mammoth";
+import ExcelJS from "exceljs";
+import csvParser from "csv-parser";
+import { Readable } from "node:stream";
 
 export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
@@ -115,6 +118,100 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_DOCUMENT_EXTRACTION_FAILED", message: error?.message || "Unable to extract text from this document." });
         }
       }
+      const recordSpreadsheetEvent = async (action, outcome, details = {}) => {
+        try {
+          await activityService?.record?.({
+            actorUserId, actorType: ["ai.chat.spreadsheet.received", "ai.chat.spreadsheet.validated"].includes(action) ? "USER" : "AI",
+            module: "AI", action, entityType: "chat_request", outcome, requestId, details,
+          });
+        } catch { /* spreadsheet audit must never interrupt Chat AI */ }
+      };
+      const rawSpreadsheets = Array.isArray(req.body?.spreadsheets) ? req.body.spreadsheets : [];
+      const spreadsheets = [];
+      const MAX_SPREADSHEETS = 5, MAX_SPREADSHEET_BYTES = 10 * 1024 * 1024, MAX_TOTAL_SPREADSHEET_BYTES = 20 * 1024 * 1024, MAX_SPREADSHEET_ROWS = 5000, MAX_SPREADSHEET_COLUMNS = 100;
+      if (req.body?.spreadsheets !== undefined && (!Array.isArray(rawSpreadsheets) || rawSpreadsheets.length < 1 || rawSpreadsheets.length > MAX_SPREADSHEETS)) {
+        await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { code: "CHAT_SPREADSHEET_COUNT_INVALID" });
+        return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_COUNT_INVALID", message: "Attach between 1 and 5 spreadsheets." });
+      }
+      let totalSpreadsheetBytes = 0;
+      for (let index = 0; index < rawSpreadsheets.length; index += 1) {
+        const item = rawSpreadsheets[index];
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(text\/csv|application\/csv|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const fileName = String(item?.fileName || `spreadsheet-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+        if (!match) {
+          await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, code: "CHAT_SPREADSHEET_TYPE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_TYPE_INVALID", message: "Upload CSV or XLSX spreadsheets only." });
+        }
+        const mimeType = match[1], encoded = match[2], bytes = Buffer.from(encoded, "base64");
+        if (!bytes.length || bytes.toString("base64") !== encoded) {
+          await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_SPREADSHEET_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_INVALID", message: "Spreadsheet data is malformed." });
+        }
+        if (bytes.length > MAX_SPREADSHEET_BYTES || (totalSpreadsheetBytes += bytes.length) > MAX_TOTAL_SPREADSHEET_BYTES) {
+          await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, sizeBytes: bytes.length, code: "CHAT_SPREADSHEET_TOO_LARGE" });
+          return res.status(413).json({ success: false, code: "CHAT_SPREADSHEET_TOO_LARGE", message: "Each spreadsheet must be 10 MB or smaller and all spreadsheets together must be 20 MB or smaller." });
+        }
+        const isXlsx = mimeType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" && bytes.subarray(0, 2).toString("ascii") === "PK";
+        const isCsv = (mimeType === "text/csv" || mimeType === "application/csv") && !bytes.includes(0);
+        if (!(isXlsx || isCsv)) {
+          await recordSpreadsheetEvent("ai.chat.spreadsheet.validation_failed", "FAILURE", { fileName, mimeType, code: "CHAT_SPREADSHEET_SIGNATURE_INVALID" });
+          return res.status(400).json({ success: false, code: "CHAT_SPREADSHEET_SIGNATURE_INVALID", message: "Spreadsheet content does not match its declared file type." });
+        }
+        await recordSpreadsheetEvent("ai.chat.spreadsheet.received", "SUCCESS", { inputType: "spreadsheet", fileName, mimeType, sizeBytes: bytes.length });
+        await recordSpreadsheetEvent("ai.chat.spreadsheet.validated", "SUCCESS", { inputType: "spreadsheet", fileName, mimeType, sizeBytes: bytes.length });
+        await recordSpreadsheetEvent("ai.chat.spreadsheet.extraction_started", "STARTED", { fileName, mimeType });
+        try {
+          let extractedText = "", rowCount = 0, sheetCount = 0, columnCount = 0;
+          if (isXlsx) {
+            const workbook = new ExcelJS.Workbook();
+            await workbook.xlsx.load(bytes);
+            sheetCount = workbook.worksheets.length;
+            for (const worksheet of workbook.worksheets) {
+              extractedText += `\n\n[Sheet: ${worksheet.name}]\n`;
+              let sheetRows = 0;
+              worksheet.eachRow({ includeEmpty: false }, (row) => {
+                sheetRows += 1;
+                if (sheetRows > MAX_SPREADSHEET_ROWS || rowCount >= MAX_SPREADSHEET_ROWS) throw Object.assign(new Error("Spreadsheet exceeds the 5,000 row limit."), { code: "CHAT_SPREADSHEET_ROWS_TOO_MANY", statusCode: 413 });
+                const values = row.values.slice(1, MAX_SPREADSHEET_COLUMNS + 1).map((value) => {
+                  if (value === null || value === undefined) return "";
+                  if (typeof value === "object") {
+                    if ("text" in value) return String(value.text ?? "");
+                    if ("result" in value) return String(value.result ?? "");
+                    if ("richText" in value) return value.richText.map((part) => part.text || "").join("");
+                    return JSON.stringify(value);
+                  }
+                  return String(value);
+                });
+                columnCount = Math.max(columnCount, values.length);
+                extractedText += values.join("\t") + "\n";
+                rowCount += 1;
+                if (extractedText.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Extracted spreadsheet text exceeds the 100,000 character limit."), { code: "CHAT_SPREADSHEET_TEXT_TOO_LARGE", statusCode: 413 });
+              });
+            }
+          } else {
+            const parser = Readable.from([bytes]).pipe(csvParser({ maxRowBytes: 1024 * 1024 }));
+            let headers = null;
+            for await (const row of parser) {
+              if (rowCount >= MAX_SPREADSHEET_ROWS) throw Object.assign(new Error("Spreadsheet exceeds the 5,000 row limit."), { code: "CHAT_SPREADSHEET_ROWS_TOO_MANY", statusCode: 413 });
+              const keys = Object.keys(row);
+              if (!headers) { headers = keys.slice(0, MAX_SPREADSHEET_COLUMNS); columnCount = headers.length; extractedText += headers.join("\t") + "\n"; }
+              extractedText += headers.map((key) => String(row[key] ?? "")).join("\t") + "\n";
+              rowCount += 1;
+              if (extractedText.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Extracted spreadsheet text exceeds the 100,000 character limit."), { code: "CHAT_SPREADSHEET_TEXT_TOO_LARGE", statusCode: 413 });
+            }
+            sheetCount = 1;
+          }
+          extractedText = extractedText.trim();
+          if (!extractedText || rowCount === 0) throw Object.assign(new Error("No spreadsheet rows were found."), { code: "CHAT_SPREADSHEET_EMPTY" });
+          if (totalExtractedChars + extractedText.length > MAX_EXTRACTED_CHARS) throw Object.assign(new Error("Combined extracted file text exceeds the 100,000 character limit."), { code: "CHAT_SPREADSHEET_TEXT_TOO_LARGE", statusCode: 413 });
+          totalExtractedChars += extractedText.length;
+          spreadsheets.push({ fileName, mimeType, text: extractedText, sizeBytes: bytes.length, rowCount, sheetCount, columnCount, inputType: "spreadsheet" });
+          await recordSpreadsheetEvent("ai.chat.spreadsheet.extracted", "SUCCESS", { fileName, mimeType, rowCount, sheetCount, columnCount, extractedCharacters: extractedText.length });
+        } catch (error) {
+          await recordSpreadsheetEvent("ai.chat.spreadsheet.extraction_failed", "FAILURE", { fileName, mimeType, code: error?.code || "CHAT_SPREADSHEET_EXTRACTION_FAILED" });
+          return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_SPREADSHEET_EXTRACTION_FAILED", message: error?.message || "Unable to read this spreadsheet." });
+        }
+      }
       const rawImages = Array.isArray(req.body?.images) ? req.body.images : req.body?.image ? [req.body.image] : [];
       const hasImageInput = req.body?.images !== undefined || req.body?.image !== undefined;
       const images = [];
@@ -132,7 +229,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!imageBytes.length || imageBytes.toString("base64") !== match[2]) { await recordImageValidationFailure("CHAT_IMAGE_INVALID", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_INVALID", message: "Image data is malformed." }); }
         if (imageBytes.length > MAX_IMAGE_BYTES) { await recordImageValidationFailure("CHAT_IMAGE_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGE_TOO_LARGE", message: "Each image must be 5 MB or smaller." }); }
         totalImageBytes += imageBytes.length;
-        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached images and documents together must be 40 MB or smaller." }); }
+        if (totalImageBytes > MAX_TOTAL_IMAGE_BYTES || totalImageBytes + totalDocumentBytes + totalSpreadsheetBytes > 40 * 1024 * 1024) { await recordImageValidationFailure("CHAT_IMAGES_TOTAL_TOO_LARGE", match[1]); return res.status(413).json({ success: false, code: "CHAT_IMAGES_TOTAL_TOO_LARGE", message: "All attached images and documents together must be 40 MB or smaller." }); }
         const signatureMatches = match[1] === "image/jpeg" ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
           : match[1] === "image/png" ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))
           : match[1] === "image/gif" ? ["GIF87a","GIF89a"].includes(imageBytes.subarray(0,6).toString("ascii"))
@@ -140,8 +237,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (!signatureMatches) { await recordImageValidationFailure("CHAT_IMAGE_TYPE_MISMATCH", match[1]); return res.status(400).json({ success: false, code: "CHAT_IMAGE_TYPE_MISMATCH", message: "Image content does not match its declared file type." }); }
         images.push({ mimeType: match[1], data: match[2], fileName: String(imageInput.fileName || `image-${index+1}`).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120), sizeBytes: imageBytes.length });
       }
-      if ((!message && images.length === 0 && documents.length === 0) || message.length > 4000) {
-        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image or document. Messages must not exceed 4000 characters." });
+      if ((!message && images.length === 0 && documents.length === 0 && spreadsheets.length === 0) || message.length > 4000) {
+        return res.status(400).json({ success: false, code: "CHAT_MESSAGE_INVALID", message: "Enter a message or attach an image, document or spreadsheet. Messages must not exceed 4000 characters." });
       }
       const responseLanguage = req.body?.responseLanguage ?? "auto";
       if (!["auto", "en", "mr", "hi"].includes(responseLanguage)) {
@@ -176,7 +273,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const requestStartedAt = Date.now();
       try {
         await audit("ai.chat.prompt.submitted", "SUCCESS", {
-          prompt: message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : ""),
+          prompt: message || (images.length ? "[Images attached]" : documents.length ? "[Documents attached]" : spreadsheets.length ? "[Spreadsheets attached]" : ""),
           responseLanguage,
           conversationId: req.body?.conversationId ?? null,
         });
@@ -215,14 +312,15 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         });
         if (canReportProgress) await progressService.update(progressId, { progress: 3, stage: "Preparing request", status: "running", ownerUserId: req.auth?.userId });
         for (const document of documents) await audit("ai.chat.document.analysis_started", "STARTED", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length });
+        for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_started", "STARTED", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, extractedCharacters: spreadsheet.text.length });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_started", "STARTED", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, mimeType: imageItem.mimeType, sizeBytes: imageItem.sizeBytes });
         }
-        const data = (images.length || documents.length)
+        const data = (images.length || documents.length || spreadsheets.length)
           ? await mainAIService.generate({
             message,
             images,
-            documents,
+            documents: [...documents, ...spreadsheets],
             conversationMessages,
             responseLanguage,
             maxOutputTokens: req.body?.maxOutputTokens,
@@ -261,6 +359,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         });
         aiResponseGenerated = true;
         for (const document of documents) await audit("ai.chat.document.analysis_completed", "SUCCESS", { inputType: "document", fileName: document.fileName, extractedCharacters: document.text.length, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
+        for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_completed", "SUCCESS", { inputType: "spreadsheet", fileName: spreadsheet.fileName, rowCount: spreadsheet.rowCount, sheetCount: spreadsheet.sheetCount, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         for (const [index, imageItem] of images.entries()) {
           await audit("ai.chat.image.analysis_completed", "SUCCESS", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         }
@@ -282,7 +381,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userId: req.auth.userId,
             conversationId: req.body.conversationId,
             profileId: effectiveProfileId,
-            userMessage: `${message}${images.length ? `${message || documents.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}`,
+            userMessage: `${message}${images.length ? `${message || documents.length || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.length ? `${message || images.length || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.map((item) => item.fileName).join(", ")}]` : ""}${spreadsheets.length ? `${message || images.length || documents.length ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}`,
             assistant: data,
           });
         }
@@ -290,6 +389,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
       } catch (error) {
         if (documents.length && !aiResponseGenerated) for (const document of documents) await audit("ai.chat.document.analysis_failed", "FAILURE", { inputType: "document", fileName: document.fileName, code: error?.code || "AI_DOCUMENT_ANALYSIS_FAILED" });
+        if (spreadsheets.length && !aiResponseGenerated) for (const spreadsheet of spreadsheets) await audit("ai.chat.spreadsheet.analysis_failed", "FAILURE", { inputType: "spreadsheet", fileName: spreadsheet.fileName, code: error?.code || "AI_SPREADSHEET_ANALYSIS_FAILED" });
         if (images.length && !aiResponseGenerated) {
           for (const [index, imageItem] of images.entries()) {
             await audit("ai.chat.image.analysis_failed", "FAILURE", { inputType: "image", imageIndex: index + 1, fileName: imageItem.fileName, code: error?.code || "AI_IMAGE_ANALYSIS_FAILED" });
