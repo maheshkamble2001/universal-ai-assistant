@@ -475,7 +475,7 @@ function extractOutlookMsg(fileBuffer) {
 }
 
 function extractOutlookPst(fileBuffer) {
-  const MAX_MESSAGES = 50, MAX_ATTACHMENTS = 10, MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024, MAX_TEXT = 100_000, MAX_DEPTH = 12;
+  const MAX_MESSAGES = 50, MAX_ATTACHMENTS = 10, MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024, MAX_TEXT = 100_000, MAX_DEPTH = 12, MAX_FOLDERS = 200, MAX_SCANNED_ITEMS = 500;
   if (!Buffer.isBuffer(fileBuffer) || fileBuffer.length < 514 || fileBuffer.subarray(0, 4).toString("ascii") !== "!BDN") {
     throw Object.assign(new Error("The file is not a valid Outlook PST mailbox archive."), { code: "CHAT_PST_SIGNATURE_INVALID" });
   }
@@ -486,12 +486,12 @@ function extractOutlookPst(fileBuffer) {
   catch { throw Object.assign(new Error("The Outlook PST file is encrypted, corrupt, incomplete or uses an unsupported format."), { code: "CHAT_PST_PARSE_FAILED" }); }
   const safe = (value, max = 500) => typeof value === "string" ? value.replace(/\u0000/g, "").replace(/[\r\n]+/g, " ").trim().slice(0, max) : "";
   const messages = [], attachments = [];
-  let extractedTextCharacters = 0, extractedAttachmentBytes = 0, scannedMessages = 0, skippedItems = 0;
+  let extractedTextCharacters = 0, extractedAttachmentBytes = 0, scannedMessages = 0, skippedItems = 0, folderCount = 0;
   const collectAttachment = (item) => {
     const fileName = safe(item?.longFilename || item?.filename || "pst-attachment", 180).replace(/[\\/]/g, "_");
     const mimeType = safe(item?.mimeTag, 120) || "application/octet-stream";
     const sizeBytes = Number(item?.filesize || item?.size || 0);
-    if (!fileName || !Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > 5 * 1024 * 1024 || attachments.length >= MAX_ATTACHMENTS || extractedAttachmentBytes + sizeBytes > MAX_ATTACHMENT_BYTES) return null;
+    if (!fileName || !Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || sizeBytes > 5 * 1024 * 1024 || attachments.length >= MAX_ATTACHMENTS || extractedAttachmentBytes + sizeBytes > MAX_ATTACHMENT_BYTES) return null;
     const stream = item.fileInputStream;
     if (!stream || typeof stream.readCompletely !== "function") return null;
     const bytes = Buffer.alloc(sizeBytes);
@@ -501,19 +501,20 @@ function extractOutlookPst(fileBuffer) {
     return { fileName, mimeType, bytes };
   };
   const walk = (folder, pathParts = [], depth = 0) => {
-    if (!folder || depth > MAX_DEPTH || messages.length >= MAX_MESSAGES) return;
+    if (!folder || depth > MAX_DEPTH || messages.length >= MAX_MESSAGES || folderCount >= MAX_FOLDERS || scannedMessages >= MAX_SCANNED_ITEMS) return;
+    folderCount += 1;
     const folderName = safe(folder.displayName, 120);
     const folderPath = [...pathParts, folderName].filter(Boolean).join("/");
     if (folder.hasSubfolders) {
       let children = [];
       try { children = folder.getSubFolders() || []; } catch { children = []; }
-      for (const child of children.slice(0, 100)) {
-        if (messages.length >= MAX_MESSAGES) break;
+      for (const child of children.slice(0, 50)) {
+        if (messages.length >= MAX_MESSAGES || folderCount >= MAX_FOLDERS || scannedMessages >= MAX_SCANNED_ITEMS) break;
         walk(child, [...pathParts, folderName].filter(Boolean), depth + 1);
       }
     }
     const count = Math.max(0, Math.min(Number(folder.contentCount) || 0, 100_000));
-    for (let index = 0; index < count && messages.length < MAX_MESSAGES; index += 1) {
+    for (let index = 0; index < count && messages.length < MAX_MESSAGES && scannedMessages < MAX_SCANNED_ITEMS; index += 1) {
       let item;
       try { item = folder.getNextChild(); } catch { skippedItems += 1; continue; }
       if (!item) break;
@@ -554,7 +555,7 @@ function extractOutlookPst(fileBuffer) {
   try { walk(pst.getRootFolder()); }
   catch { throw Object.assign(new Error("The Outlook PST mailbox could not be traversed safely."), { code: "CHAT_PST_TRAVERSAL_FAILED" }); }
   if (!messages.length) throw Object.assign(new Error("No readable email messages were found in this PST archive."), { code: "CHAT_PST_EMPTY" });
-  return { text: messages.map((item, index) => "===== EMAIL " + (index + 1) + " =====\n" + item.text).join("\n\n"), messages, attachments, messageCount: messages.length, scannedMessages, skippedItems, extractedAttachmentBytes, extractedTextCharacters, truncated: scannedMessages > messages.length || messages.length >= MAX_MESSAGES || extractedTextCharacters >= MAX_TEXT };
+  return { text: messages.map((item, index) => "===== EMAIL " + (index + 1) + " =====\n" + item.text).join("\n\n"), messages, attachments, messageCount: messages.length, scannedMessages, skippedItems, extractedAttachmentBytes, extractedTextCharacters, truncated: scannedMessages > messages.length || messages.length >= MAX_MESSAGES || folderCount >= MAX_FOLDERS || scannedMessages >= MAX_SCANNED_ITEMS || extractedTextCharacters >= MAX_TEXT, folderCount };
 }
 
 function validateEmailOfficeZipArchive(zipBuffer) {
