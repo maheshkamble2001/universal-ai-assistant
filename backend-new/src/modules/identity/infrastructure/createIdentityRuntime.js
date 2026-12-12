@@ -15,9 +15,9 @@ import { createSequelizePermissionRepository } from "../../authorization/infrast
 import { createAuthorizationRouter } from "../../authorization/api/createAuthorizationRouter.js";
 import { createWorkspaceRuntime } from "../../workspaces/infrastructure/createWorkspaceRuntime.js";
 import bcrypt from "bcrypt";
-export function createIdentityRuntime({ neon, redis, jwtSecret, sessionTtlSeconds = 86400 } = {}) {
-  if (!neon || !redis) throw new TypeError("Neon and Redis must be connected to enable authentication.");
-  const models = registerAuthModels(neon);
+export function createIdentityRuntime({ supabase, redis, jwtSecret, sessionTtlSeconds = 86400 } = {}) {
+  if (!supabase || !redis) throw new TypeError("Supabase and Redis must be connected to enable authentication.");
+  const models = registerAuthModels(supabase);
   const userRepository = createSequelizeUserRepository({ User: models.User });
   const sessionRepository = createSequelizeAuthSessionRepository({ AuthSession: models.AuthSession });
   const sessionStore = createRedisSessionStore({ redis });
@@ -31,7 +31,7 @@ export function createIdentityRuntime({ neon, redis, jwtSecret, sessionTtlSecond
   const identityRouter = createIdentityRouter({ authService, userService, authenticate });
   const identityController = createIdentityController({ authService, userService });
   const adminUsersRouter = createAdminUsersRouter({ authenticate, authorizationService, identityController });
-  const workspaceRuntime = createWorkspaceRuntime({ neon, userModel: models.User, authenticate, authorizationService });
+  const workspaceRuntime = createWorkspaceRuntime({ supabase, userModel: models.User, authenticate, authorizationService });
   return Object.freeze({
     models, userService, authService, authenticate, authorizationService,
     router: identityRouter, authorizationRouter, adminUsersRouter,
