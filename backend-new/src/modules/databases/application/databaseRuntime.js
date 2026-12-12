@@ -4,6 +4,47 @@ import {DatabaseConnectionManager} from "./connectionManager.js";
 import {registerDefaultDatabaseAdapters} from "../infrastructure/adapters/adapterRegistry.js";
 import {createDatabaseFailoverExecutor,isTransientDatabaseFailure} from "./createDatabaseFailoverExecutor.js";
 
+function modelTableName(model) {
+  const value = model.getTableName();
+  return typeof value === "string" ? value : value.tableName;
+}
+
+function replayRecordKey(model, recordKey) {
+  const primary = Object.entries(model.getAttributes()).filter(([, attribute]) => attribute.primaryKey);
+  if (!primary.length) throw Object.assign(new Error("Replay model has no primary key."), { code: "SQLITE_REPLAY_MODEL_INVALID" });
+  let parsed;
+  try { parsed = JSON.parse(recordKey); } catch { parsed = recordKey; }
+  const where = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? parsed
+    : primary.length === 1 ? { [primary[0][0]]: parsed } : null;
+  if (!where || primary.some(([name]) => where[name] === undefined || where[name] === null)) {
+    throw Object.assign(new Error("Journal record key does not match the model primary key."), { code: "SQLITE_REPLAY_RECORD_KEY_INVALID" });
+  }
+  return where;
+}
+
+async function replayWithRegisteredModel(manager, entry) {
+  const sequelize = manager.getSequelize(entry.primary_database);
+  const model = Object.values(sequelize.models).find((candidate) =>
+    candidate && typeof candidate.getTableName === "function" && modelTableName(candidate) === entry.table_name
+  );
+  if (!model) throw Object.assign(new Error("No registered Sequelize model matches the journal table."), { code: "SQLITE_REPLAY_MODEL_NOT_FOUND" });
+  if (entry.operation === "DELETE") {
+    const where = replayRecordKey(model, entry.record_key);
+    await model.destroy({ where, individualHooks: true });
+    return { operation: "DELETE", tableName: entry.table_name };
+  }
+  if (!entry.payload || typeof entry.payload !== "object" || Array.isArray(entry.payload)) {
+    throw Object.assign(new Error("Journal payload must be a record object."), { code: "SQLITE_REPLAY_PAYLOAD_INVALID" });
+  }
+  const primary = Object.entries(model.getAttributes()).filter(([, attribute]) => attribute.primaryKey);
+  if (!primary.length || primary.some(([name]) => entry.payload[name] === undefined || entry.payload[name] === null)) {
+    throw Object.assign(new Error("Journal payload is missing model primary keys."), { code: "SQLITE_REPLAY_RECORD_KEY_INVALID" });
+  }
+  await model.upsert(entry.payload, { hooks: true });
+  return { operation: entry.operation, tableName: entry.table_name };
+}
+
 export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnectionManager(),logger=console,sqliteConnection=null,encryptionKey=null,closeOwnedSqliteConnection=false}={}) {
   if(!Array.isArray(definitions)) throw new TypeError("Database definitions must be an array.");
   registerDefaultDatabaseAdapters(manager,{sqliteConnection,closeOwnedSqliteConnection});
@@ -101,9 +142,9 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
         throw error;
       }
     },
-    async replayPendingWrites({ executePrimaryWrite, limit = 100, maxAttempts = 12 } = {}) {
+    async replayPendingWrites({ executePrimaryWrite = null, limit = 100, maxAttempts = 12 } = {}) {
       if (!backupJournal) throw Object.assign(new Error("SQLite durable backup journal is unavailable."), { code: "SQLITE_BACKUP_JOURNAL_UNAVAILABLE" });
-      if (typeof executePrimaryWrite !== "function") throw new TypeError("executePrimaryWrite callback is required for safe journal replay.");
+      if (executePrimaryWrite !== null && typeof executePrimaryWrite !== "function") throw new TypeError("executePrimaryWrite must be a function when supplied.");
       const pending = backupJournal.listPending({ limit });
       if (!Number.isInteger(maxAttempts) || maxAttempts < 1) throw new TypeError("maxAttempts must be a positive integer.");
       let applied = 0, retried = 0, conflicts = 0, dead = 0;
@@ -125,7 +166,7 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
           continue;
         }
         try {
-          await executePrimaryWrite(adapter, {
+          const replayEntry = {
             ...entry,
             idempotencyKey: entry.idempotency_key,
             primaryDatabase: entry.primary_database,
@@ -133,7 +174,9 @@ export function createDatabaseRuntime({definitions=[],manager=new DatabaseConnec
             operation: entry.operation,
             recordKey: entry.record_key,
             payload: entry.payload,
-          });
+          };
+          if (executePrimaryWrite) await executePrimaryWrite(adapter, replayEntry);
+          else await replayWithRegisteredModel(manager, replayEntry);
           backupJournal.markApplied(entry.idempotency_key);
           applied += 1;
         } catch (error) {
