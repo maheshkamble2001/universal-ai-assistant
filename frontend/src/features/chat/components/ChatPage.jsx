@@ -16,6 +16,9 @@ export default function ChatPage() {
   const inputRef = useRef(null);
 
   const [messages, setMessages] = useState([initialMessage]);
+  const [inputPickerOpen, setInputPickerOpen] = useState(false);
+  const [activeInputCategory, setActiveInputCategory] = useState("media");
+  const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [input, setInput] = useState("");
   const [selectedImages, setSelectedImages] = useState([]);
   const [selectedDocuments, setSelectedDocuments] = useState([]);
@@ -1506,6 +1509,127 @@ export default function ChatPage() {
               <span className="text-xs text-gray-500">{selectedImages.length}/20 · {(selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
             </div>
           )}
+          <section className="mx-auto mb-3 w-full max-w-3xl">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-gray-500">Add an input source</p>
+              <button
+                type="button"
+                onClick={() => setInputPickerOpen((open) => !open)}
+                aria-expanded={inputPickerOpen}
+                aria-controls="chat-input-options"
+                className="rounded-lg border border-emerald-700/70 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-950/30"
+              >
+                {inputPickerOpen ? "Close input options" : "＋ All input options"}
+              </button>
+            </div>
+            {inputPickerOpen && (
+              <div id="chat-input-options" className="mt-3 rounded-2xl border border-gray-700 bg-gray-900/80 p-3 sm:p-4">
+                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Input categories">
+                  {[
+                    { id: "media", label: "A · Media" },
+                    { id: "documents", label: "B · Documents" },
+                    { id: "developer", label: "C · Developer" },
+                    { id: "external", label: "D · External" },
+                    { id: "data", label: "E · Data" },
+                  ].map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeInputCategory === category.id}
+                      onClick={() => setActiveInputCategory(category.id)}
+                      className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${activeInputCategory === category.id ? "border-emerald-500 bg-emerald-950/50 text-emerald-300" : "border-gray-700 text-gray-400 hover:border-gray-500"}`}
+                    >
+                      {category.label}
+                    </button>
+                  ))}
+                </div>
+                {(() => {
+                  const options = {
+                    media: [
+                      ["Images", "Image files and camera photos"],
+                      ["Microphone live audio", "Live voice/audio stream"],
+                      ["Audio files", "Recorded audio files"],
+                      ["Screen recording", "Record your screen"],
+                      ["Screen sharing", "Share a live screen"],
+                      ["Video files", "Single or multiple video uploads"],
+                      ["GIF animation analysis", "Animated GIF files"],
+                      ["Live camera video", "Camera video stream"],
+                    ],
+                    documents: [
+                      ["PDF / Scanned PDF (OCR)", "PDF documents and scanned pages"],
+                      ["Word (DOCX)", "Microsoft Word documents"],
+                      ["RTF", "Rich Text Format"],
+                      ["ODT", "OpenDocument Text"],
+                      ["ODS", "OpenDocument Spreadsheet"],
+                      ["Markdown (MD)", "Markdown documents"],
+                      ["LOG", "Application and system log files"],
+                      ["YAML / YML", "YAML configuration and data"],
+                      ["SQL", "SQL scripts and queries"],
+                      ["LaTeX (TEX)", "LaTeX source documents"],
+                      ["TXT / HTML / EPUB / MHTML", "Existing text and web document inputs"],
+                    ],
+                    developer: [
+                      ["GitHub repository URL", "Connect a repository by URL"],
+                      ["Git repository ZIP", "Upload a source repository archive"],
+                      ["Multiple folder upload", "Select more than one project folder"],
+                      ["Source code files", "JS, TS, Python, Java and other code"],
+                      ["Dockerfile", "Docker build configuration"],
+                      ["Docker Compose", "Compose YAML configuration"],
+                      ["Configuration files", ".env.example, TOML, INI and properties"],
+                      ["Database dump files", "SQL and SQLite dump files"],
+                      ["Postman API Collection", "Postman collection JSON"],
+                      ["OpenAPI / Swagger", "API specification files"],
+                    ],
+                    external: [
+                      ["Google Drive", "Files from Google Drive"],
+                      ["OneDrive", "Files from Microsoft OneDrive"],
+                      ["Dropbox", "Files from Dropbox"],
+                      ["GitHub Connector", "Connected GitHub repositories and files"],
+                      ["Cloud storage files", "Files from connected cloud storage"],
+                      ["Public webpage URL", "Analyze a public HTTPS webpage"],
+                      ["YouTube URL / Video", "Video link and its available content"],
+                    ],
+                    data: [
+                      ["JSON / XML API response", "Structured API response data"],
+                      ["Database connection", "Connect to a supported database"],
+                      ["CSV data", "Comma-separated data files"],
+                      ["Excel multiple sheets", "Excel workbooks and worksheets"],
+                      ["ZIP / 7Z / TAR archives", "Compressed data and file archives"],
+                      ["Clipboard Rich Text / HTML", "Paste formatted content and HTML"],
+                    ],
+                  };
+                  return (
+                    <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {options[activeInputCategory].map(([label, description]) => {
+                        const isSelected = selectedInputOption === label;
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => setSelectedInputOption(label)}
+                            aria-pressed={isSelected}
+                            className={`flex min-w-0 items-start gap-3 rounded-xl border p-3 text-left transition ${isSelected ? "border-emerald-500 bg-emerald-950/40" : "border-gray-700 bg-gray-950/40 hover:border-gray-500"}`}
+                          >
+                            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${isSelected ? "border-emerald-500 bg-emerald-600 text-white" : "border-gray-600 text-gray-500"}`}>{isSelected ? "✓" : "+"}</span>
+                            <span className="min-w-0">
+                              <span className="block text-sm font-medium text-gray-200">{label}</span>
+                              <span className="mt-1 block text-xs text-gray-500">{description}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+                <div className="mt-3 rounded-lg border border-amber-800/50 bg-amber-950/20 px-3 py-2 text-xs text-amber-200/80">
+                  {selectedInputOption
+                    ? `Selected: ${selectedInputOption}. This is the input-option UI only; its picker, processing and AI integration will be added in the next implementation steps.`
+                    : "Choose a category and an input option. Existing chat attachment controls remain available; detailed upload and processing functionality will be connected later."}
+                </div>
+              </div>
+            )}
+          </section>
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
