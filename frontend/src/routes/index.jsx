@@ -5,7 +5,8 @@ import ProtectedRoute from "./ProtectedRoute";
 import MasterAdminRoute from "./MasterAdminRoute";
 
 const Login = lazy(() => import("../features/auth"));
-const ChatPage = lazy(() => import("../features/chat"));\nconst StorageManagementPage = lazy(() => import("../features/storage/pages/StorageManagementPage.jsx"));
+const ChatPage = lazy(() => import("../features/chat"));
+const StorageManagementPage = lazy(() => import("../features/storage/pages/StorageManagementPage.jsx"));
 const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
 const UsersPage = lazy(() => import("../features/users"));
 const WorkspacesPage = lazy(() => import("../features/workspaces"));
