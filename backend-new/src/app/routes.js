@@ -47,7 +47,9 @@ import {createTaskCollectionRuntime} from "../modules/task-collections/infrastru
 import {createClassificationRuntime} from "../modules/classification-management/infrastructure/createClassificationRuntime.js";
 import {createUserSettingsRuntime} from "../modules/user-settings/infrastructure/createUserSettingsRuntime.js";
 import {createActivityManagementService} from "../modules/activity-management/application/createActivityManagementService.js";
-import {createActivityManagementRouter} from "../modules/activity-management/api/createActivityManagementRouter.js";\nimport {createStorageDirectoryStructure} from "../modules/storage/infrastructure/directoryStructureManager.js";\nimport {createServerStorageRouter} from "../modules/storage/api/createServerStorageRouter.js";
+import {createActivityManagementRouter} from "../modules/activity-management/api/createActivityManagementRouter.js";
+import {createStorageDirectoryStructure} from "../modules/storage/infrastructure/directoryStructureManager.js";
+import {createServerStorageRouter} from "../modules/storage/api/createServerStorageRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
