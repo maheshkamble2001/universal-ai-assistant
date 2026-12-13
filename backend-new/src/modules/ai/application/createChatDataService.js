@@ -6,45 +6,6 @@ function plain(record) {
   return record?.get ? record.get({ plain: true }) : record;
 }
 
-const MESSAGE_STORAGE_MARKER = "__CHAT_MESSAGE_V1__:";
-
-function encodeStoredMessage(content, storageAttachments = []) {
-  const safeContent = String(content ?? "");
-  const refs = Array.isArray(storageAttachments) ? storageAttachments.filter((item) =>
-    item && typeof item.id === "string" && /^[a-f0-9]{64}$/i.test(item.id)
-  ).map((item) => ({
-    id: item.id,
-    fileName: String(item.fileName || "attachment").slice(0, 255),
-    category: String(item.category || "document").slice(0, 40),
-    mimeType: String(item.mimeType || "application/octet-stream").slice(0, 160),
-    size: Math.max(0, Number(item.size) || 0),
-    provider: "server",
-    inputField: String(item.inputField || "").slice(0, 40),
-    inputIndex: Number.isSafeInteger(Number(item.inputIndex)) ? Number(item.inputIndex) : 0,
-  })) : [];
-  return refs.length ? MESSAGE_STORAGE_MARKER + JSON.stringify({ content: safeContent, storageAttachments: refs }) : safeContent;
-}
-
-function decodeStoredMessage(value) {
-  const raw = String(value ?? "");
-  if (!raw.startsWith(MESSAGE_STORAGE_MARKER)) return { content: raw, storageAttachments: [] };
-  try {
-    const parsed = JSON.parse(raw.slice(MESSAGE_STORAGE_MARKER.length));
-    if (!parsed || typeof parsed.content !== "string" || !Array.isArray(parsed.storageAttachments)) {
-      return { content: raw, storageAttachments: [] };
-    }
-    return { content: parsed.content, storageAttachments: parsed.storageAttachments };
-  } catch {
-    return { content: raw, storageAttachments: [] };
-  }
-}
-
-function presentMessage(record) {
-  const value = plain(record);
-  const decoded = decodeStoredMessage(value?.content);
-  return { ...value, content: decoded.content, storageAttachments: decoded.storageAttachments };
-}
-
 export function createChatDataService({ models, activityService = null } = {}) {
   const neon = models?.neon;
   const prisma = models?.prisma;
@@ -132,7 +93,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
       for (const item of conversations) {
         const conversation = plain(item);
         const last = await supabase.Message.findOne({ where: { conversation_id: conversation.id }, order: [["id", "DESC"]], attributes: ["content"] });
-        output.push({ ...conversation, last_message: last ? decodeStoredMessage(plain(last).content).content : null });
+        output.push({ ...conversation, last_message: last ? plain(last).content : null });
       }
       return output;
     },
@@ -143,10 +104,10 @@ export function createChatDataService({ models, activityService = null } = {}) {
       const conversation = plain(item);
       const messages = await supabase.Message.findAll({ where: { conversation_id: conversation.id }, order: [["id", "ASC"]] });
       if (activityService?.record) await activityService.record({ actorUserId: userId, actorType: "USER", module: "AI", action: "ai.chat.conversation.opened", entityType: "conversation", entityId: conversation.id, outcome: "SUCCESS", details: { messageCount: messages.length } });
-      return { conversation, messages: messages.map(presentMessage) };
+      return { conversation, messages: messages.map(plain) };
     },
 
-    async appendTurn({ userId, conversationId, profileId = null, userMessage, storageAttachments = [], assistant }) {
+    async appendTurn({ userId, conversationId, profileId = null, userMessage, assistant }) {
       if (!conversationId) return null;
       const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
       if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
@@ -155,7 +116,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
       if ((current.profile_id ?? null) !== requestedProfileId) throw httpError("This conversation is linked to a different AI Profile. Start a new conversation to change profiles.", "CONVERSATION_PROFILE_MISMATCH", 409);
       if (requestedProfileId !== null && !await getAuthorizedProfile(requestedProfileId, userId)) throw httpError("AI Profile not found or unavailable.", "AI_PROFILE_UNAVAILABLE", 404);
       const now = new Date().toISOString();
-      await supabase.Message.create({ conversation_id: current.id, role: "user", content: encodeStoredMessage(userMessage, storageAttachments), created_at: now });
+      await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, created_at: now });
       await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: new Date().toISOString() });
       await conversation.update({ title: current.title === "New Chat" ? userMessage.slice(0, 60) : current.title, updated_at: new Date().toISOString() });
 
@@ -215,8 +176,8 @@ export function createChatDataService({ models, activityService = null } = {}) {
             respondedAt: output?.created_at || null,
             status: output ? "SUCCESS" : "NO_RESPONSE_RECORDED",
             inputType: "TEXT",
-            input: redact(decodeStoredMessage(input.content).content),
-            output: output ? redact(decodeStoredMessage(output.content).content) : null,
+            input: redact(input.content),
+            output: output ? redact(output.content) : null,
             provider: output?.provider || null,
             model: output?.model || null,
             user: user ? {
@@ -268,8 +229,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
             const value = plain(message);
             return {
               role: value.role,
-              content: decodeStoredMessage(value.content).content,
-              storageAttachments: decodeStoredMessage(value.content).storageAttachments,
+              content: value.content,
               provider: value.provider ?? null,
               model: value.model ?? null,
               createdAt: value.created_at ?? null,
