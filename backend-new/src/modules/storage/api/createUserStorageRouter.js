@@ -132,9 +132,35 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
     }
   });
 
+  async function cleanupExpiredUploads(userRoot, now = Date.now()) {
+    const uploadsRoot = path.join(userRoot, "temporary", "uploads");
+    let entries = [];
+    try { entries = await fs.readdir(uploadsRoot, { withFileTypes: true }); }
+    catch (error) { if (error?.code === "ENOENT") return 0; throw error; }
+    let removed = 0;
+    for (const entry of entries.slice(0, 100)) {
+      if (!entry.isDirectory() || !/^[0-9a-f-]{36}$/i.test(entry.name)) continue;
+      const directory = path.join(uploadsRoot, entry.name);
+      try {
+        const manifest = JSON.parse(await fs.readFile(path.join(directory, "manifest.json"), "utf8"));
+        if (Number(manifest.userId) === Number(path.basename(path.dirname(path.dirname(userRoot)))) ||
+            !Number.isFinite(Number(manifest.createdAt))) continue;
+        if (now - Number(manifest.createdAt) > 60 * 60 * 1000) {
+          await fs.rm(directory, { recursive: true, force: true });
+          removed += 1;
+        }
+      } catch (error) {
+        if (error?.code === "ENOENT" || error instanceof SyntaxError) continue;
+        throw error;
+      }
+    }
+    return removed;
+  }
+
   router.post("/uploads/init", async (req, res, next) => {
     try {
       const { userRoot } = await getUserStorage(req);
+      await cleanupExpiredUploads(userRoot);
       const category = String(req.body?.category || "document");
       if (!CATEGORY_DIRECTORIES[category]) return res.status(400).json({ success: false, code: "STORAGE_CATEGORY_INVALID", message: "Unsupported storage category." });
       const fileName = safeFileName(req.body?.fileName);
@@ -154,6 +180,24 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
         size, chunkSize, totalChunks, createdAt: Date.now(), userId: Number(req.auth.userId),
       }), { flag: "wx", mode: 0o600 });
       return res.status(201).json({ success: true, data: { uploadId, chunkSize, totalChunks } });
+    } catch (error) { return next(error); }
+  });
+
+  router.post("/uploads/:uploadId/cancel", async (req, res, next) => {
+    try {
+      const { userRoot } = await getUserStorage(req);
+      const { uploadId } = req.params;
+      if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return res.status(400).json({ success: false, code: "STORAGE_UPLOAD_ID_INVALID", message: "Upload identifier is invalid." });
+      const uploadDirectory = path.join(userRoot, "temporary", "uploads", uploadId);
+      let manifest;
+      try { manifest = JSON.parse(await fs.readFile(path.join(uploadDirectory, "manifest.json"), "utf8")); }
+      catch (error) {
+        if (error?.code === "ENOENT") return res.status(404).json({ success: false, code: "STORAGE_UPLOAD_NOT_FOUND", message: "Upload session was not found." });
+        throw error;
+      }
+      if (Number(manifest.userId) !== Number(req.auth.userId)) return res.status(404).json({ success: false, code: "STORAGE_UPLOAD_NOT_FOUND", message: "Upload session was not found." });
+      await fs.rm(uploadDirectory, { recursive: true, force: true });
+      return res.json({ success: true, data: { uploadId, cancelled: true } });
     } catch (error) { return next(error); }
   });
 
