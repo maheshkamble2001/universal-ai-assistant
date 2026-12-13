@@ -84,6 +84,7 @@ export default function ChatPage() {
   const [loading, setLoading] = useState(false);
   const [aiProgress, setAiProgress] = useState(null);
   const [storageUploadProgress, setStorageUploadProgress] = useState(null);
+  const storageUploadControllerRef = useRef(null);
   const [storageFileBusy, setStorageFileBusy] = useState("");
   const [error, setError] = useState("");
   const [providerInfo, setProviderInfo] = useState(null);
@@ -979,11 +980,22 @@ export default function ChatPage() {
       let serverStorageAttachments = [];
       if (storageCandidates.length) {
         storedAttachments = await persistChatAttachmentsToLocalStorage(storageCandidates);
+        storageUploadControllerRef.current = new AbortController();
         try {
-          serverStorageAttachments = await uploadChatAttachmentsToServerStorage(storageCandidates, { token, onProgress: (progress) => setStorageUploadProgress(progress) });
+          serverStorageAttachments = await uploadChatAttachmentsToServerStorage(storageCandidates, {
+            token,
+            signal: storageUploadControllerRef.current.signal,
+            onProgress: (progress) => setStorageUploadProgress(progress),
+          });
         } catch (storageUploadError) {
+          if (storageUploadError?.name === "AbortError") {
+            setStorageUploadProgress(null);
+            throw storageUploadError;
+          }
           console.warn("Chat attachment server storage upload failed; preserving the existing attachment request path.", storageUploadError);
           setStorageUploadProgress({ error: storageUploadError.message || "Server Storage upload failed." });
+        } finally {
+          storageUploadControllerRef.current = null;
         }
         if (storedAttachments.length || serverStorageAttachments.length) {
           setMessages((previous) => previous.map((item) => item.id === outgoingMessageId
@@ -1479,7 +1491,7 @@ export default function ChatPage() {
           )}
         </header>
 
-        {storageUploadProgress && !storageUploadProgress.error && <div className="mx-auto mb-2 max-w-3xl rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-100"><div className="flex items-center justify-between gap-3"><span className="truncate">Saving attachment: {storageUploadProgress.fileName || "File"}</span><span>{storageUploadProgress.totalBytes ? Math.round((storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 0}%</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-800"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${storageUploadProgress.totalBytes ? Math.min(100, (storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 3}%` }} /></div></div>}
+        {storageUploadProgress && !storageUploadProgress.error && <div className="mx-auto mb-2 max-w-3xl rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-100"><div className="flex items-center justify-between gap-3"><span className="truncate">Saving attachment: {storageUploadProgress.fileName || "File"}</span><div className="flex items-center gap-3"><span>{storageUploadProgress.totalBytes ? Math.round((storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 0}%</span><button type="button" onClick={() => storageUploadControllerRef.current?.abort()} className="rounded-md border border-emerald-600/50 px-2 py-1 hover:bg-emerald-900/60">Cancel</button></div></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-800"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${storageUploadProgress.totalBytes ? Math.min(100, (storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 3}%` }} /></div></div>}
         {storageUploadProgress?.error && <p role="status" className="mx-auto mb-2 max-w-3xl text-xs text-amber-300">Server Storage upload unavailable. Using the existing attachment transfer path. {storageUploadProgress.error}</p>}
         {/* Messages */}
         <section className="chat-messages flex-1 overflow-y-auto px-4 py-6 md:px-8">
