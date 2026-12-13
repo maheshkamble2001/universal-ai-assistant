@@ -10,6 +10,7 @@ import MarkdownInputEnvironment from "./input-environments/documents/MarkdownInp
 import TextMessageInputEnvironment from "./input-environments/messages/TextMessageInputEnvironment.jsx";
 import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
 import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
+import AttachmentPreviewContent from "./input-environments/shared/AttachmentPreviewContent.jsx";
 
 export default function ChatPage() {
   const { settings } = useTheme();
@@ -1833,12 +1834,7 @@ export default function ChatPage() {
                   <button type="button" onClick={() => setSelectedAttachmentPreview(null)} aria-label="Close preview" className="rounded-md px-2 py-1 text-gray-400 hover:bg-gray-800">×</button>
                 </header>
                 <div className="min-h-0 flex-1 overflow-auto p-3">
-                  {selectedAttachmentPreview.textContent ? <pre className="whitespace-pre-wrap break-words text-xs text-gray-200">{selectedAttachmentPreview.textContent}</pre>
-                    : String(selectedAttachmentPreview.mimeType || "").startsWith("image/") && selectedAttachmentPreview.dataUrl ? <img src={selectedAttachmentPreview.dataUrl} alt={selectedAttachmentPreview.fileName || "Attachment"} className="mx-auto max-h-[70vh] max-w-full object-contain" />
-                    : String(selectedAttachmentPreview.mimeType || "").startsWith("audio/") && selectedAttachmentPreview.dataUrl ? <audio controls src={selectedAttachmentPreview.dataUrl} className="w-full" />
-                    : String(selectedAttachmentPreview.mimeType || "").startsWith("video/") && selectedAttachmentPreview.dataUrl ? <video controls src={selectedAttachmentPreview.dataUrl} className="max-h-[70vh] w-full" />
-                    : selectedAttachmentPreview.dataUrl ? <iframe title={selectedAttachmentPreview.fileName || "Attachment preview"} src={selectedAttachmentPreview.dataUrl} className="h-[70vh] w-full rounded-lg bg-white" />
-                    : <p className="text-sm text-gray-400">A preview is not available for this input type yet.</p>}
+                  <AttachmentPreviewContent item={selectedAttachmentPreview} />
                 </div>
               </section>
             </div>
