@@ -1081,6 +1081,15 @@ export default function ChatPage() {
     }
   }
 
+  function canRetryChatMessage(messageIndex) {
+    const message = messages[messageIndex];
+    if (!message) return false;
+    const userIndex = message.role === "user"
+      ? messageIndex
+      : messages.slice(0, messageIndex).map((item, index) => item.role === "user" ? index : -1).filter((index) => index >= 0).at(-1);
+    return userIndex != null && userIndex >= 0 && !messages[userIndex].hasAttachments;
+  }
+
   async function retryChatMessage(messageIndex) {
     if (loading) return;
     const target = messages[messageIndex];
@@ -1412,7 +1421,7 @@ export default function ChatPage() {
                   <div className={`mt-2 flex flex-wrap items-center gap-2 border-t pt-2 ${message.role === "user" ? "border-white/15" : "border-gray-700"}`}>
                     <button type="button" onClick={() => void copyChatMessage(message.content)} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title="Copy message">Copy</button>
                     <button type="button" onClick={() => void shareChatMessage(message.content)} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title="Share message">Share</button>
-                    <button type="button" onClick={() => void retryChatMessage(index)} disabled={loading || (message.role === "user" && message.hasAttachments)} title={message.hasAttachments ? "Retry requires the original attachment payload" : "Retry this request"} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-35">Retry</button>
+                    <button type="button" onClick={() => void retryChatMessage(index)} disabled={loading || !canRetryChatMessage(index)} title={canRetryChatMessage(index) ? "Retry this request" : "Retry is unavailable for messages with attachments or no previous request"} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-35">Retry</button>
                   </div>
                 </div>
 
