@@ -17,7 +17,7 @@ test("creates the standard storage directory tree automatically", async (t) => {
   const result = await createStorageDirectoryStructure({ rootPath: selectedRoot });
 
   assert.equal(result.directories.length, STORAGE_DIRECTORY_LAYOUT.length);
-  assert.equal(result.createdCount, STORAGE_DIRECTORY_LAYOUT.length);
+  assert.equal(result.ensuredCount, STORAGE_DIRECTORY_LAYOUT.length);
   assert.equal(result.rootPath, await fs.realpath(selectedRoot));
 
   for (const relativePath of STORAGE_DIRECTORY_LAYOUT) {
@@ -47,6 +47,10 @@ test("rejects missing roots and unsafe relative directory entries", async (t) =>
   await assert.rejects(
     createStorageDirectoryStructure({ rootPath: " " }),
     /root path is required/i,
+  );
+  await assert.rejects(
+    createStorageDirectoryStructure({ rootPath: path.parse(tempRoot).root }),
+    /filesystem root cannot be used/i,
   );
   await assert.rejects(
     createStorageDirectoryStructure({ rootPath: tempRoot, directoryLayout: ["../outside"] }),
