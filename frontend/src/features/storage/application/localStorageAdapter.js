@@ -32,9 +32,9 @@ function decodeStorageAttachment(item) {
 
 function safeStorageFileName(value) {
   const name = String(value || "attachment").normalize("NFKC")
-    .replace(/[\\u0000-\\u001f\\u007f]/g, "")
-    .replace(/[\\\\/:*?"<>|]/g, "_")
-    .replace(/^\\.+/, "")
+    .replace(/[\x00-\x1f\x7f]/g, "")
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .replace(/^\.+/, "")
     .trim();
   return (name || "attachment").slice(0, 180);
 }
