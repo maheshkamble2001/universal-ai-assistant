@@ -11,3 +11,72 @@ export async function listLocalStorageFiles({query="",category="all",limit=300}=
 export async function readLocalStorageFile(relativePath){const root=await handleStore("readonly");if(!root)throw new Error("Select a local storage folder first.");await ensurePermission(root,false);const parts=String(relativePath).split("/");if(!parts.length||parts.some(part=>!part||part==="."||part===".."))throw new Error("Invalid relative file path.");let directory=root;for(const part of parts.slice(0,-1))directory=await directory.getDirectoryHandle(part);const handle=await directory.getFileHandle(parts.at(-1));return handle.getFile();}
 export async function writeLocalStorageFile(relativePath,file){const root=await handleStore("readwrite");if(!root)throw new Error("Select a local storage folder first.");await ensurePermission(root,true);const parts=String(relativePath).split("/");if(!parts.length||parts.some(part=>!part||part==="."||part===".."))throw new Error("Invalid relative file path.");const directory=parts.length>1?await ensureDirectory(root,parts.slice(0,-1).join("/")):root;const handle=await directory.getFileHandle(parts.at(-1),{create:true});const writable=await handle.createWritable();try{await writable.write(file);}finally{await writable.close();}return true;}
 export async function getLocalStorageDirectoryName(){const handle=await handleStore("readonly");return handle?.name||null;}
+
+
+function decodeStorageAttachment(item) {
+  if (typeof item.textContent === "string") {
+    return new Blob([item.textContent], { type: item.mimeType || "text/plain;charset=utf-8" });
+  }
+  if (typeof item.dataUrl !== "string") throw new Error("Attachment content is unavailable for storage.");
+  const match = /^data:([^;,]+)?(;base64)?,([\\s\\S]*)$/.exec(item.dataUrl);
+  if (!match) throw new Error("Attachment data URL is invalid.");
+  const mimeType = item.mimeType || match[1] || "application/octet-stream";
+  if (match[2]) {
+    const binary = atob(match[3]);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return new Blob([bytes], { type: mimeType });
+  }
+  return new Blob([decodeURIComponent(match[3])], { type: mimeType });
+}
+
+function safeStorageFileName(value) {
+  const name = String(value || "attachment").normalize("NFKC")
+    .replace(/[\\u0000-\\u001f\\u007f]/g, "")
+    .replace(/[\\\\/:*?"<>|]/g, "_")
+    .replace(/^\\.+/, "")
+    .trim();
+  return (name || "attachment").slice(0, 180);
+}
+
+/**
+ * Persist Chat AI attachments in the user-selected local storage folder.
+ * It never prompts for permission during message submission: the user must
+ * grant/reconnect folder access from Storage Management first.
+ */
+export async function persistChatAttachmentsToLocalStorage(attachments = []) {
+  const root = await handleStore("readonly");
+  if (!root || !attachments.length) return [];
+  const permission = await root.queryPermission({ mode: "readwrite" });
+  if (permission !== "granted") {
+    throw new Error("Your Storage folder needs permission. Open Storage Manager and reconnect the selected folder, then send the message again.");
+  }
+
+  const saved = [];
+  const now = new Date();
+  const datePath = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`;
+  for (const item of attachments) {
+    const categoryPath = DIRECTORY_LAYOUT.includes(item.storageDirectory)
+      ? item.storageDirectory
+      : "documents/text";
+    const directory = await ensureDirectory(root, `${categoryPath}/${datePath}`);
+    const blob = decodeStorageAttachment(item);
+    const fileName = safeStorageFileName(item.fileName);
+    const uniqueName = `${Date.now()}-${globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}-${fileName}`;
+    const fileHandle = await directory.getFileHandle(uniqueName, { create: true });
+    const writable = await fileHandle.createWritable();
+    try { await writable.write(blob); }
+    finally { await writable.close(); }
+    const relativePath = `${categoryPath}/${datePath}/${uniqueName}`;
+    saved.push({
+      id: relativePath,
+      provider: "local-browser",
+      relativePath,
+      fileName: fileName,
+      mimeType: blob.type || item.mimeType || "application/octet-stream",
+      size: blob.size,
+      category: categoryPath.split("/")[0],
+    });
+  }
+  return saved;
+}
