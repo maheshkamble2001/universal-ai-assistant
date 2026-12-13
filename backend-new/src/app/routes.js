@@ -47,7 +47,7 @@ import {createTaskCollectionRuntime} from "../modules/task-collections/infrastru
 import {createClassificationRuntime} from "../modules/classification-management/infrastructure/createClassificationRuntime.js";
 import {createUserSettingsRuntime} from "../modules/user-settings/infrastructure/createUserSettingsRuntime.js";
 import {createActivityManagementService} from "../modules/activity-management/application/createActivityManagementService.js";
-import {createActivityManagementRouter} from "../modules/activity-management/api/createActivityManagementRouter.js";
+import {createActivityManagementRouter} from "../modules/activity-management/api/createActivityManagementRouter.js";\nimport {createStorageDirectoryStructure} from "../modules/storage/infrastructure/directoryStructureManager.js";\nimport {createServerStorageRouter} from "../modules/storage/api/createServerStorageRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -321,6 +321,12 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
      ?"Classification database is not connected. Check the Supabase connection status in /health and backend database startup logs."
      :"Classification API could not initialize. Check the backend log entry classification_management.runtime.disabled."
    }));
+  }
+  if(config.serverStorageRoot){
+   api.use("/storage",createServerStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
+   void createStorageDirectoryStructure({rootPath:config.serverStorageRoot})
+    .then(result=>logger?.info?.("storage.server_provider.ready",{ensuredDirectories:result.ensuredCount}))
+    .catch(error=>logger?.warn?.("storage.server_provider.disabled",{code:error?.code||"SERVER_STORAGE_INIT_FAILED",message:error?.message}));
   }
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
