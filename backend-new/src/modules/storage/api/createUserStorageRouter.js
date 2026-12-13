@@ -139,12 +139,12 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
       if (!CATEGORY_DIRECTORIES[category]) return res.status(400).json({ success: false, code: "STORAGE_CATEGORY_INVALID", message: "Unsupported storage category." });
       const fileName = safeFileName(req.body?.fileName);
       const size = Number(req.body?.size);
-      const chunkSize = 256 * 1024;
+      const chunkSize = 1024 * 1024;
       const totalChunks = Number(req.body?.totalChunks);
       if (!Number.isSafeInteger(size) || size < 1 || size > 40 * 1024 * 1024 ||
-          !Number.isSafeInteger(totalChunks) || totalChunks < 1 || totalChunks > 160 ||
+          !Number.isSafeInteger(totalChunks) || totalChunks < 1 || totalChunks > 40 ||
           totalChunks !== Math.ceil(size / chunkSize)) {
-        return res.status(413).json({ success: false, code: "STORAGE_UPLOAD_SIZE_INVALID", message: "Uploads must be between 1 byte and 40 MB and use 256 KB chunks." });
+        return res.status(413).json({ success: false, code: "STORAGE_UPLOAD_SIZE_INVALID", message: "Uploads must be between 1 byte and 40 MB and use 1 MB chunks." });
       }
       const uploadId = randomUUID();
       const uploadDirectory = path.join(userRoot, "temporary", "uploads", uploadId);
