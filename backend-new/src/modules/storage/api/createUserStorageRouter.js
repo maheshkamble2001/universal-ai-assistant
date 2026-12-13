@@ -173,11 +173,17 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
       const bytes = decodeBase64(req.body?.contentBase64);
       const expectedBytes = index === manifest.totalChunks - 1 ? manifest.size - index * manifest.chunkSize : manifest.chunkSize;
       if (!bytes || bytes.length !== expectedBytes || bytes.length > manifest.chunkSize) return res.status(400).json({ success: false, code: "STORAGE_CHUNK_SIZE_INVALID", message: "Chunk content or size is invalid." });
-      await fs.writeFile(path.join(uploadDirectory, String(index).padStart(4, "0") + ".part"), bytes, { flag: "wx", mode: 0o600 });
-      return res.status(200).json({ success: true, data: { uploadId, chunkIndex: index, receivedBytes: bytes.length } });
+      const chunkPath = path.join(uploadDirectory, String(index).padStart(4, "0") + ".part");
+      try {
+        await fs.writeFile(chunkPath, bytes, { flag: "wx", mode: 0o600 });
+      } catch (writeError) {
+        if (writeError?.code !== "EEXIST") throw writeError;
+        const existingBytes = await fs.readFile(chunkPath);
+        if (!existingBytes.equals(bytes)) return res.status(409).json({ success: false, code: "STORAGE_CHUNK_CONFLICT", message: "A different payload was already received for this upload chunk." });
+      }
+      return res.status(200).json({ success: true, data: { uploadId, chunkIndex: index, receivedBytes: bytes.length, duplicate: false } });
     } catch (error) {
       if (error?.code === "ENOENT") return res.status(404).json({ success: false, code: "STORAGE_UPLOAD_NOT_FOUND", message: "Upload session was not found." });
-      if (error?.code === "EEXIST") return res.status(409).json({ success: false, code: "STORAGE_CHUNK_ALREADY_RECEIVED", message: "This upload chunk was already received." });
       return next(error);
     }
   });
