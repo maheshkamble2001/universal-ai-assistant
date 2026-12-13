@@ -5,7 +5,7 @@ import { apiRequest, buildQueryString } from "./adminApi.js";
 
 const originalFetch = globalThis.fetch;
 const originalSessionStorage = globalThis.sessionStorage;
-const originalCrypto = globalThis.crypto;
+const originalCryptoDescriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");
 
 function setToken(token = "test-access-token") {
   globalThis.sessionStorage = {
@@ -17,8 +17,8 @@ function setToken(token = "test-access-token") {
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  if (originalCrypto === undefined) delete globalThis.crypto;
-  else globalThis.crypto = originalCrypto;
+  if (originalCryptoDescriptor) Object.defineProperty(globalThis, "crypto", originalCryptoDescriptor);
+  else delete globalThis.crypto;
   if (originalSessionStorage === undefined) {
     delete globalThis.sessionStorage;
   } else {
@@ -39,7 +39,7 @@ test("admin API rejects requests when no access token exists", async () => {
 
 test("admin API reports HTTP status when an error response contains malformed JSON", async () => {
   setToken();
-  globalThis.crypto = webcrypto;
+  Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true, writable: true });
   let requestCount = 0;
   globalThis.fetch = async (url) => {
     requestCount += 1;
