@@ -61,11 +61,23 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
 
     for (let index = 0; index < totalChunks; index += 1) {
       const chunk = new Uint8Array(await blob.slice(index * CHUNK_SIZE, Math.min((index + 1) * CHUNK_SIZE, blob.size)).arrayBuffer());
-      const response = await secureApiRequest(`/storage/user/uploads/${uploadId}/chunks/${index}`, {
-        method: "POST", token,
-        body: { contentBase64: encodeBase64(chunk) },
-      });
-      if (!response?.success) throw new Error("Server Storage did not accept an attachment chunk.");
+      let response = null;
+      let lastChunkError = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          response = await secureApiRequest(`/storage/user/uploads/${uploadId}/chunks/${index}`, {
+            method: "POST", token,
+            body: { contentBase64: encodeBase64(chunk) },
+          });
+          if (response?.success) break;
+          throw new Error("Server Storage did not accept an attachment chunk.");
+        } catch (chunkError) {
+          lastChunkError = chunkError;
+          if (attempt === 2 || chunkError?.status === 400 || chunkError?.status === 401 || chunkError?.status === 403 || chunkError?.status === 404 || chunkError?.status === 413) throw chunkError;
+          await new Promise((resolve) => window.setTimeout(resolve, 250 * (attempt + 1)));
+        }
+      }
+      if (!response?.success) throw lastChunkError || new Error("Server Storage did not accept an attachment chunk.");
       completedBytes += chunk.length;
       onProgress?.({ completedBytes, totalBytes, fileName: item.fileName, chunkIndex: index + 1, totalChunks });
     }
