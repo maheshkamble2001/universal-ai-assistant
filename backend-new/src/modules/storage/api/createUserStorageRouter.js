@@ -83,10 +83,15 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
       const relativeDirectory = path.join(directory, String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, "0"));
       const absoluteDirectory = path.join(userRoot, relativeDirectory);
       await fs.mkdir(absoluteDirectory, { recursive: true });
+      const [realRoot, realDirectory] = await Promise.all([fs.realpath(userRoot), fs.realpath(absoluteDirectory)]);
+      const directoryRelative = path.relative(realRoot, realDirectory);
+      if (directoryRelative === ".." || directoryRelative.startsWith(".." + path.sep) || path.isAbsolute(directoryRelative)) {
+        throw Object.assign(new Error("Storage directory resolved outside the authenticated user's root."), { code: "STORAGE_PATH_ESCAPE" });
+      }
       const storedName = randomUUID() + "_" + fileName;
-      const absolutePath = path.join(absoluteDirectory, storedName);
+      const absolutePath = path.join(realDirectory, storedName);
       await fs.writeFile(absolutePath, bytes, { flag: "wx", mode: 0o600 });
-      const relativePath = path.relative(userRoot, absolutePath).split(path.sep).join("/");
+      const relativePath = path.relative(realRoot, absolutePath).split(path.sep).join("/");
       const id = createHash("sha256").update(relativePath.split(path.sep).join("/")).digest("hex");
       logger?.info?.("storage.user_file.saved", { userId, category, size: bytes.length });
       return res.status(201).json({ success: true, data: { id, fileName, category, size: bytes.length, mimeType: req.body?.mimeType || "application/octet-stream", relativePath } });
