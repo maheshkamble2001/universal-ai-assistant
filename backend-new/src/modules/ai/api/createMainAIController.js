@@ -8,6 +8,9 @@ import { inflateRawSync, gunzipSync } from "node:zlib";
 import { SaxesParser } from "saxes";
 import MsgReader from "@kenjiuno/msgreader";
 import PSTExtractor from "pst-extractor";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { createServerStorageService } from "../../storage/infrastructure/createServerStorageService.js";
 
 function extractOpenDocumentArchive(zipBuffer, expectedMimeType, format) {
   const maxEntries = 500, maxEntryBytes = 10 * 1024 * 1024, maxExpandedBytes = 30 * 1024 * 1024;
@@ -913,7 +916,7 @@ function extractDeveloperProjectZip(zipBuffer) {
 }
 
 
-export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null } = {}) {
+export function createMainAIController({ mainAIService, chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") {
     throw new TypeError("Main AI service is required.");
   }
@@ -948,6 +951,65 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
       const actorUserId = req.auth?.userId ?? null;
       const requestId = req.requestId || req.id || req.headers["x-request-id"] || null;
+      const storageReferences = req.body?.storageAttachments;
+      if (storageReferences !== undefined) {
+        if (!Array.isArray(storageReferences) || storageReferences.length < 1 || storageReferences.length > 100) {
+          return res.status(400).json({ success: false, code: "CHAT_STORAGE_REFERENCES_INVALID", message: "Storage attachment references are invalid." });
+        }
+        if (!serverStorageRoot || !Number.isSafeInteger(Number(actorUserId)) || Number(actorUserId) < 1) {
+          return res.status(503).json({ success: false, code: "CHAT_STORAGE_UNAVAILABLE", message: "Authenticated server storage is not configured for Chat AI." });
+        }
+        try {
+          const userRoot = path.join(path.resolve(serverStorageRoot), "users", String(actorUserId));
+          const storageService = createServerStorageService({ rootPath: userRoot });
+          const arrayFields = new Set(["images", "documents", "htmlDocuments", "spreadsheets", "structuredData", "developerProjects", "developerFiles"]);
+          const singleFields = new Set(["ebook", "mhtml", "email", "outlookMsg", "pst", "mbox", "presentation", "audio", "video"]);
+          const seen = new Set();
+          let totalStorageBytes = 0;
+          for (const reference of storageReferences) {
+            const field = String(reference?.inputField || "");
+            const fileId = String(reference?.id || "");
+            const fileName = String(reference?.fileName || "attachment").slice(0, 180);
+            if ((!arrayFields.has(field) && !singleFields.has(field)) || !/^[a-f0-9]{64}$/.test(fileId)) {
+              throw Object.assign(new Error("A Chat attachment reference is invalid."), { code: "CHAT_STORAGE_REFERENCE_INVALID", statusCode: 400 });
+            }
+            const index = reference?.inputIndex === null || reference?.inputIndex === undefined ? null : Number(reference.inputIndex);
+            if (arrayFields.has(field) && (!Number.isSafeInteger(index) || index < 0 || index > 99)) {
+              throw Object.assign(new Error("A Chat attachment index is invalid."), { code: "CHAT_STORAGE_REFERENCE_INVALID", statusCode: 400 });
+            }
+            if (singleFields.has(field) && index !== null) {
+              throw Object.assign(new Error("A single-file attachment must not include an array index."), { code: "CHAT_STORAGE_REFERENCE_INVALID", statusCode: 400 });
+            }
+            const uniqueKey = field + ":" + (index === null ? "single" : index);
+            if (seen.has(uniqueKey)) throw Object.assign(new Error("Duplicate Chat attachment references were received."), { code: "CHAT_STORAGE_REFERENCE_DUPLICATE", statusCode: 400 });
+            seen.add(uniqueKey);
+            const file = await storageService.resolveFile(fileId);
+            if (!file) throw Object.assign(new Error("A referenced file was not found in your server storage."), { code: "CHAT_STORAGE_FILE_NOT_FOUND", statusCode: 404 });
+            totalStorageBytes += file.size;
+            if (totalStorageBytes > 40 * 1024 * 1024) throw Object.assign(new Error("Combined Chat storage attachments exceed 40 MB."), { code: "CHAT_STORAGE_ATTACHMENTS_TOO_LARGE", statusCode: 413 });
+            const bytes = await fs.readFile(file.absolutePath);
+            const attachment = { fileName, dataUrl: "data:" + file.mimeType + ";base64," + bytes.toString("base64") };
+            if (arrayFields.has(field)) {
+              const values = Array.isArray(req.body[field]) ? [...req.body[field]] : [];
+              values[index] = attachment;
+              req.body[field] = values;
+            } else {
+              if (req.body[field] !== undefined && req.body[field] !== null) throw Object.assign(new Error("The request contains both inline and Storage references for the same attachment."), { code: "CHAT_STORAGE_REFERENCE_CONFLICT", statusCode: 400 });
+              req.body[field] = attachment;
+            }
+          }
+          try {
+            await activityService?.record?.({ actorUserId, actorType: "USER", module: "AI", action: "ai.chat.storage_attachments.resolved", entityType: "chat_request", outcome: "SUCCESS", requestId, details: { attachmentCount: storageReferences.length, totalBytes: totalStorageBytes } });
+          } catch { /* storage attachment audit must not interrupt Chat AI */ }
+        } catch (error) {
+          const status = Number(error?.statusCode);
+          return res.status(status >= 400 && status <= 599 ? status : 400).json({
+            success: false,
+            code: error?.code || "CHAT_STORAGE_ATTACHMENT_RESOLUTION_FAILED",
+            message: error?.message || "Chat attachments could not be loaded from Storage.",
+          });
+        }
+      }
       const recordImageValidationFailure = async (code, mimeType = null) => {
         try {
           await activityService?.record?.({
