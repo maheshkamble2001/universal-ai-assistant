@@ -298,10 +298,17 @@ export default function ChatPage() {
 
       setMessages(
         savedMessages.length > 0
-          ? savedMessages.map((item) => ({
-              role: item.role,
-              content: item.content,
-            }))
+          ? savedMessages.map((item) => {
+              const storageReferences = Array.isArray(item.storageAttachments) ? item.storageAttachments : [];
+              return {
+                id: item.id,
+                role: item.role,
+                content: item.content,
+                serverStorageAttachments: storageReferences,
+                hasAttachments: storageReferences.length > 0,
+                attachmentNames: storageReferences.map((attachment) => attachment.fileName).filter(Boolean),
+              };
+            })
           : [initialMessage],
       );
 
@@ -980,7 +987,7 @@ export default function ChatPage() {
         }
         if (storedAttachments.length || serverStorageAttachments.length) {
           setMessages((previous) => previous.map((item) => item.id === outgoingMessageId
-            ? { ...item, storageAttachments: storedAttachments, serverStorageAttachments }
+            ? { ...item, storageAttachments: storedAttachments, serverStorageAttachments, hasAttachments: Boolean(item.hasAttachments || serverStorageAttachments.length), attachmentNames: [...new Set([...(item.attachmentNames || []), ...serverStorageAttachments.map((attachment) => attachment.fileName).filter(Boolean)])] }
             : item));
         }
       }
