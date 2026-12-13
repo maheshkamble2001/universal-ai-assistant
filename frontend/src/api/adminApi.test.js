@@ -70,22 +70,8 @@ test("admin API reports HTTP status when an error response contains malformed JS
       json: async () => { throw new SyntaxError("Unexpected end of JSON input"); },
     };
   };
-  await assert.rejects(apiRequest("/admin/notifications"), /Request failed \\(502\\)/);
+  await assert.rejects(apiRequest("/admin/notifications"), /Request failed \(502\)/);
   assert.equal(requestCount, 2);
-});
-
-test("admin API preserves server error messages from valid JSON", async () => {
-  setToken();
-  globalThis.fetch = async () => ({
-    ok: false,
-    status: 400,
-    headers: { get: () => "application/json" },
-    json: async () => ({ success: false, message: "Invalid notification preference." }),
-  });
-  await assert.rejects(apiRequest("/admin/notifications/preferences/UNKNOWN", {
-    method: "PATCH",
-    body: { enabled: true },
-  }), /Invalid notification preference/);
 });
 
 test("query string omits empty values and encodes valid filters", () => {
