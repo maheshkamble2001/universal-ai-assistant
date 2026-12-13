@@ -431,7 +431,7 @@ export default function ChatPage() {
   }
   function handleHtmlDocumentSelection(event) { addHtmlDocumentFiles(event.target.files); event.target.value = ""; }
   function addEbookFile(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\\.epub$/i.test(file.name || ""));
+    const files = Array.from(fileList || []).filter((file) => file && /\.epub$/i.test(file.name || ""));
     if (!files.length) return;
     if (files.length > 1 || selectedEbook) { setError("Attach one EPUB eBook at a time. Remove the current eBook before replacing it."); return; }
     const file = files[0];
@@ -1137,7 +1137,7 @@ export default function ChatPage() {
       const endpoint = `/storage/user/files/${encodeURIComponent(attachment.id)}/content${mode === "download" ? "?download=true" : ""}`;
       const result = await secureApiBlobRequest(endpoint, { token });
       const mimeType = attachment.mimeType || result.contentType;
-      const textPreview = mode === "preview" && (mimeType.startsWith("text/") || /json|xml|javascript|sql|yaml/.test(mimeType) || /\\.(json|xml|ya?ml|sql|md|txt|log|js|jsx|ts|tsx|py|java|c|cpp|html|css|eml)$/i.test(attachment.fileName || ""));
+      const textPreview = mode === "preview" && (mimeType.startsWith("text/") || /json|xml|javascript|sql|yaml/.test(mimeType) || /\.(json|xml|ya?ml|sql|md|txt|log|js|jsx|ts|tsx|py|java|c|cpp|html|css|eml)$/i.test(attachment.fileName || ""));
       if (mode === "download") {
         const url = URL.createObjectURL(result.blob);
         const anchor = document.createElement("a");
