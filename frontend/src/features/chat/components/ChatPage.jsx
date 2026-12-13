@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { secureApiRequest } from "../../../lib/secureTransport.js";
 import { persistChatAttachmentsToLocalStorage } from "../../storage/application/localStorageAdapter.js";
+import { uploadChatAttachmentsToServerStorage } from "../../storage/application/serverStorageUpload.js";
 import useTheme from "../../../hooks/useTheme";
 import { Link, useLocation } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
@@ -915,17 +916,17 @@ export default function ChatPage() {
     const videoToSend = selectedVideo;
     const websiteUrlToSend = websiteUrl.trim();
     const storageCandidates = [
-      ...imagesToSend.map((item) => ({ ...item, storageDirectory: "images/original" })),
-      ...allDocumentsToSend.map((item) => ({ ...item, storageDirectory: "documents/text" })),
-      ...htmlDocumentsToSend.map((item) => ({ ...item, storageDirectory: "documents/text" })),
-      ...[ebookToSend, mhtmlToSend, emailToSend, outlookMsgToSend, pstToSend, mboxToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "documents/text" })),
-      ...spreadsheetsToSend.map((item) => ({ ...item, storageDirectory: "documents/spreadsheets" })),
-      ...structuredDataToSend.map((item) => ({ ...item, storageDirectory: "documents/text" })),
-      ...[presentationToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "documents/presentations" })),
-      ...[developerProjectToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "archives" })),
-      ...developerFilesToSend.map((item) => ({ ...item, storageDirectory: "developer-files" })),
-      ...[audioToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "audio/original" })),
-      ...[videoToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "videos/original" })),
+      ...imagesToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "images/original", inputField: "images", inputIndex })),
+      ...allDocumentsToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/text", inputField: "documents", inputIndex })),
+      ...htmlDocumentsToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/text", inputField: "htmlDocuments", inputIndex })),
+      ...[["ebook", ebookToSend], ["mhtml", mhtmlToSend], ["email", emailToSend], ["outlookMsg", outlookMsgToSend], ["pst", pstToSend], ["mbox", mboxToSend]].filter(([, item]) => Boolean(item)).map(([inputField, item]) => ({ ...item, storageDirectory: "documents/text", inputField })),
+      ...spreadsheetsToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/spreadsheets", inputField: "spreadsheets", inputIndex })),
+      ...structuredDataToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/text", inputField: "structuredData", inputIndex })),
+      ...[presentationToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "documents/presentations", inputField: "presentation" })),
+      ...[developerProjectToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "archives", inputField: "developerProjects", inputIndex: 0 })),
+      ...developerFilesToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "developer-files", inputField: "developerFiles", inputIndex })),
+      ...[audioToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "audio/original", inputField: "audio" })),
+      ...[videoToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "videos/original", inputField: "video" })),
     ];
     if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && !txtToSend && !markdownToSend && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
 
@@ -964,11 +965,18 @@ export default function ChatPage() {
     let progressPollInFlight = false;
 
     try {
+      let storedAttachments = [];
+      let serverStorageAttachments = [];
       if (storageCandidates.length) {
-        const storedAttachments = await persistChatAttachmentsToLocalStorage(storageCandidates);
-        if (storedAttachments.length) {
+        storedAttachments = await persistChatAttachmentsToLocalStorage(storageCandidates);
+        try {
+          serverStorageAttachments = await uploadChatAttachmentsToServerStorage(storageCandidates, { token });
+        } catch (storageUploadError) {
+          console.warn("Chat attachment server storage upload failed; preserving the existing attachment request path.", storageUploadError);
+        }
+        if (storedAttachments.length || serverStorageAttachments.length) {
           setMessages((previous) => previous.map((item) => item.id === outgoingMessageId
-            ? { ...item, storageAttachments: storedAttachments }
+            ? { ...item, storageAttachments: storedAttachments, serverStorageAttachments }
             : item));
         }
       }
@@ -1007,22 +1015,23 @@ export default function ChatPage() {
         token,
         body: {
           message,
-          images: imagesToSend.length ? imagesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
-          documents: allDocumentsToSend.length ? allDocumentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
-          htmlDocuments: htmlDocumentsToSend.length ? htmlDocumentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
-          ebook: ebookToSend ? { dataUrl: ebookToSend.dataUrl, fileName: ebookToSend.fileName } : undefined,
-          mhtml: mhtmlToSend ? { dataUrl: mhtmlToSend.dataUrl, fileName: mhtmlToSend.fileName } : undefined,
-          email: emailToSend ? { dataUrl: emailToSend.dataUrl, fileName: emailToSend.fileName } : undefined,
-          outlookMsg: outlookMsgToSend ? { dataUrl: outlookMsgToSend.dataUrl, fileName: outlookMsgToSend.fileName } : undefined,
-          pst: pstToSend ? { dataUrl: pstToSend.dataUrl, fileName: pstToSend.fileName } : undefined,
-          mbox: mboxToSend ? { dataUrl: mboxToSend.dataUrl, fileName: mboxToSend.fileName } : undefined,
-          spreadsheets: spreadsheetsToSend.length ? spreadsheetsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
-          structuredData: structuredDataToSend.length ? structuredDataToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
-          presentation: presentationToSend ? { dataUrl: presentationToSend.dataUrl, fileName: presentationToSend.fileName } : undefined,
-          developerProjects: developerProjectToSend ? [{ dataUrl: developerProjectToSend.dataUrl, fileName: developerProjectToSend.fileName }] : undefined,
-          developerFiles: developerFilesToSend.length ? developerFilesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
-          audio: audioToSend ? { dataUrl: audioToSend.dataUrl, fileName: audioToSend.fileName } : undefined,
-          video: videoToSend ? { dataUrl: videoToSend.dataUrl, fileName: videoToSend.fileName } : undefined,
+          storageAttachments: serverStorageAttachments.length ? serverStorageAttachments : undefined,
+          images: serverStorageAttachments.length ? undefined : imagesToSend.length ? imagesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          documents: serverStorageAttachments.length ? undefined : allDocumentsToSend.length ? allDocumentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          htmlDocuments: serverStorageAttachments.length ? undefined : htmlDocumentsToSend.length ? htmlDocumentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          ebook: serverStorageAttachments.length ? undefined : ebookToSend ? { dataUrl: ebookToSend.dataUrl, fileName: ebookToSend.fileName } : undefined,
+          mhtml: serverStorageAttachments.length ? undefined : mhtmlToSend ? { dataUrl: mhtmlToSend.dataUrl, fileName: mhtmlToSend.fileName } : undefined,
+          email: serverStorageAttachments.length ? undefined : emailToSend ? { dataUrl: emailToSend.dataUrl, fileName: emailToSend.fileName } : undefined,
+          outlookMsg: serverStorageAttachments.length ? undefined : outlookMsgToSend ? { dataUrl: outlookMsgToSend.dataUrl, fileName: outlookMsgToSend.fileName } : undefined,
+          pst: serverStorageAttachments.length ? undefined : pstToSend ? { dataUrl: pstToSend.dataUrl, fileName: pstToSend.fileName } : undefined,
+          mbox: serverStorageAttachments.length ? undefined : mboxToSend ? { dataUrl: mboxToSend.dataUrl, fileName: mboxToSend.fileName } : undefined,
+          spreadsheets: serverStorageAttachments.length ? undefined : spreadsheetsToSend.length ? spreadsheetsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          structuredData: serverStorageAttachments.length ? undefined : structuredDataToSend.length ? structuredDataToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          presentation: serverStorageAttachments.length ? undefined : presentationToSend ? { dataUrl: presentationToSend.dataUrl, fileName: presentationToSend.fileName } : undefined,
+          developerProjects: serverStorageAttachments.length ? undefined : developerProjectToSend ? [{ dataUrl: developerProjectToSend.dataUrl, fileName: developerProjectToSend.fileName }] : undefined,
+          developerFiles: serverStorageAttachments.length ? undefined : developerFilesToSend.length ? developerFilesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          audio: serverStorageAttachments.length ? undefined : audioToSend ? { dataUrl: audioToSend.dataUrl, fileName: audioToSend.fileName } : undefined,
+          video: serverStorageAttachments.length ? undefined : videoToSend ? { dataUrl: videoToSend.dataUrl, fileName: videoToSend.fileName } : undefined,
           websiteUrl: websiteUrlToSend || undefined,
           conversationId: token && activeConversationId ? activeConversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
