@@ -157,7 +157,9 @@ async function sendRequest(endpoint, options, method, token, session) {
   });
   const contentType = response.headers.get('content-type') || '';
   let result = null;
-  if (contentType.includes('application/json')) {
+  if (options.responseType === 'blob' && response.ok) {
+    result = await response.blob();
+  } else if (contentType.includes('application/json')) {
     result = await response.json().catch(() => null);
     if (session && result?.version === 1) {
       result = await decryptPayload(result, session.key);
