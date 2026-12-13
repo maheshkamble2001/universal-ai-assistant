@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { secureApiRequest } from "../../../lib/secureTransport.js";
+import { secureApiRequest, secureApiBlobRequest } from "../../../lib/secureTransport.js";
 import { persistChatAttachmentsToLocalStorage } from "../../storage/application/localStorageAdapter.js";
 import { uploadChatAttachmentsToServerStorage } from "../../storage/application/serverStorageUpload.js";
 import useTheme from "../../../hooks/useTheme";
@@ -83,6 +83,8 @@ export default function ChatPage() {
   const [imageDragActive, setImageDragActive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [aiProgress, setAiProgress] = useState(null);
+  const [storageUploadProgress, setStorageUploadProgress] = useState(null);
+  const [storageFileBusy, setStorageFileBusy] = useState("");
   const [error, setError] = useState("");
   const [providerInfo, setProviderInfo] = useState(null);
 
@@ -961,6 +963,7 @@ export default function ChatPage() {
     setMessages((previous) => [...previous, { id: outgoingMessageId, storageAttachments: [], role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", allDocumentsToSend.length ? `[Documents attached: ${allDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl), hasAttachments: Boolean(imagesToSend.length || allDocumentsToSend.length || htmlDocumentsToSend.length || ebookToSend || mhtmlToSend || emailToSend || outlookMsgToSend || pstToSend || mboxToSend || spreadsheetsToSend.length || structuredDataToSend.length || presentationToSend || developerProjectToSend || developerFilesToSend.length || audioToSend || videoToSend || websiteUrlToSend), attachmentNames: [...imagesToSend, ...allDocumentsToSend, ...htmlDocumentsToSend, ...spreadsheetsToSend, ...structuredDataToSend, ...developerFilesToSend].map((item) => item.fileName).filter(Boolean), markdownAttachment: markdownToSend ? { fileName: markdownToSend.fileName, textContent: markdownToSend.textContent } : null }]);
     setLoading(true);
     setAiProgress(null);
+    setStorageUploadProgress(storageCandidates.length ? { completedBytes: 0, totalBytes: 0, fileName: "Preparing attachments" } : null);
     let progressPollTimer = null;
     let progressPollInFlight = false;
 
@@ -970,9 +973,10 @@ export default function ChatPage() {
       if (storageCandidates.length) {
         storedAttachments = await persistChatAttachmentsToLocalStorage(storageCandidates);
         try {
-          serverStorageAttachments = await uploadChatAttachmentsToServerStorage(storageCandidates, { token });
+          serverStorageAttachments = await uploadChatAttachmentsToServerStorage(storageCandidates, { token, onProgress: (progress) => setStorageUploadProgress(progress) });
         } catch (storageUploadError) {
           console.warn("Chat attachment server storage upload failed; preserving the existing attachment request path.", storageUploadError);
+          setStorageUploadProgress({ error: storageUploadError.message || "Server Storage upload failed." });
         }
         if (storedAttachments.length || serverStorageAttachments.length) {
           setMessages((previous) => previous.map((item) => item.id === outgoingMessageId
@@ -1120,7 +1124,38 @@ export default function ChatPage() {
 
   function canRetryChatMessage(messageIndex) {
     const message = messages[messageIndex];
-    return Boolean(message && message.role === "user" && !message.hasAttachments && String(message.content || "").trim());
+    const hasRestorableStorageAttachments = Array.isArray(message?.serverStorageAttachments) && message.serverStorageAttachments.length > 0;
+    return Boolean(message && message.role === "user" && (!message.hasAttachments || hasRestorableStorageAttachments) && (String(message.content || "").trim() || hasRestorableStorageAttachments));
+  }
+
+  async function openServerStorageAttachment(attachment, mode = "preview") {
+    if (!attachment?.id || storageFileBusy) return;
+    setStorageFileBusy(attachment.id);
+    try {
+      const token = getToken();
+      const endpoint = `/storage/user/files/${encodeURIComponent(attachment.id)}/content${mode === "download" ? "?download=true" : ""}`;
+      const result = await secureApiBlobRequest(endpoint, { token });
+      const url = URL.createObjectURL(result.blob);
+      if (mode === "download") {
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = attachment.fileName || "attachment";
+        anchor.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } else {
+        setSelectedAttachmentPreview({
+          fileName: attachment.fileName,
+          mimeType: attachment.mimeType || result.contentType,
+          sizeBytes: attachment.size,
+          dataUrl: url,
+          objectUrl: true,
+        });
+      }
+    } catch (fileError) {
+      setError(fileError.message || "Unable to fetch this attachment from Server Storage.");
+    } finally {
+      setStorageFileBusy("");
+    }
   }
 
   async function retryChatMessage(messageIndex) {
@@ -1128,8 +1163,9 @@ export default function ChatPage() {
     const userMessage = messages[messageIndex];
     if (!userMessage || userMessage.role !== "user") return;
     const userIndex = messageIndex;
-    if (userMessage.hasAttachments) {
-      setError("This message contains attachments. Retry is unavailable until the original attachment payload is retained for this message.");
+    const storageReferences = Array.isArray(userMessage.serverStorageAttachments) ? userMessage.serverStorageAttachments : [];
+    if (userMessage.hasAttachments && storageReferences.length === 0) {
+      setError("This message has no retained Server Storage references, so it cannot be retried.");
       return;
     }
     const requestText = String(userMessage.content || "").trim();
@@ -1143,6 +1179,7 @@ export default function ChatPage() {
         token,
         body: {
           message: requestText,
+          storageAttachments: storageReferences.length ? storageReferences : undefined,
           conversationId: token && conversationId ? conversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
           responseLanguage,
@@ -1421,6 +1458,8 @@ export default function ChatPage() {
           )}
         </header>
 
+        {storageUploadProgress && !storageUploadProgress.error && <div className="mx-auto mb-2 max-w-3xl rounded-xl border border-emerald-700/40 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-100"><div className="flex items-center justify-between gap-3"><span className="truncate">Saving attachment: {storageUploadProgress.fileName || "File"}</span><span>{storageUploadProgress.totalBytes ? Math.round((storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 0}%</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-800"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${storageUploadProgress.totalBytes ? Math.min(100, (storageUploadProgress.completedBytes / storageUploadProgress.totalBytes) * 100) : 3}%` }} /></div></div>}
+        {storageUploadProgress?.error && <p role="status" className="mx-auto mb-2 max-w-3xl text-xs text-amber-300">Server Storage upload unavailable. Using the existing attachment transfer path. {storageUploadProgress.error}</p>}
         {/* Messages */}
         <section className="chat-messages flex-1 overflow-y-auto px-4 py-6 md:px-8">
           <div className="mx-auto max-w-3xl space-y-6">
@@ -1452,7 +1491,7 @@ export default function ChatPage() {
                     message={message}
                     onRetry={() => void retryChatMessage(index)}
                     retryDisabled={loading || !canRetryChatMessage(index)}
-                    retryTitle={canRetryChatMessage(index) ? "Retry this message" : "Retry is unavailable for messages with attachments or empty text"}
+                    retryTitle={canRetryChatMessage(index) ? "Retry this message" : "Retry is unavailable for attachments without retained Server Storage references or empty text"}
                   />
                 </div>
 
