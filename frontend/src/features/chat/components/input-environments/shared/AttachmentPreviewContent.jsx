@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import SpreadsheetPreview from "./SpreadsheetPreview.jsx";
+import PresentationPreview from "./PresentationPreview.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -91,7 +92,7 @@ export default function AttachmentPreviewContent({ item }) {
     </div>;
   }
   if (/\.(xlsx|ods)$/i.test(name)) return <SpreadsheetPreview item={item} />;
-  if (/\.pptx$/i.test(name)) return <FileDetails item={item} note="PowerPoint file is attached. Slide rendering is not currently connected; the original presentation remains available to download and send to AI." />;
+  if (/\.pptx$/i.test(name)) return <PresentationPreview item={item} />;
   if (/\.(msg|pst|mbox|mbx)$/i.test(name)) return <FileDetails item={item} note="This mail container is attached. Its structured message parser is not connected to this preview yet; the original file remains available to download and send to AI." />;
   if (/\.(epub|mhtml|mht|zip|tar|tgz|gz)$/i.test(name)) return <FileDetails item={item} note="This is a packaged/archive format. A safe content renderer is not connected yet; the original file remains available to download and send to AI." />;
   if (decoded) return <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-4 font-mono text-xs text-gray-200">{decoded}</pre>;
