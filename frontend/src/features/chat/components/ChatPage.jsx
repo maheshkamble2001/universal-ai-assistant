@@ -23,6 +23,7 @@ export default function ChatPage() {
   const [inputPickerOpen, setInputPickerOpen] = useState(false);
   const [activeInputCategory, setActiveInputCategory] = useState("media");
   const [selectedInputOption, setSelectedInputOption] = useState(null);
+  const [inputOptionSearch, setInputOptionSearch] = useState("");
   const [input, setInput] = useState("");
   const [selectedImages, setSelectedImages] = useState([]);
   const [selectedDocuments, setSelectedDocuments] = useState([]);
@@ -1614,7 +1615,7 @@ export default function ChatPage() {
                   { id: "data", label: "Data" },
                 ].map((category) => (
                   <button key={category.id} type="button" role="tab" aria-selected={activeInputCategory === category.id}
-                    onClick={() => { setActiveInputCategory(category.id); setSelectedInputOption(null); }}
+                    onClick={() => setActiveInputCategory(category.id)}
                     className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${activeInputCategory === category.id ? "bg-emerald-700 text-white" : "bg-gray-800 text-gray-400 hover:text-white"}`}>
                     {category.label}
                   </button>
@@ -1658,9 +1659,19 @@ export default function ChatPage() {
                     ["ZIP / 7Z / TAR archives", "Compressed archives"], ["Clipboard Rich Text / HTML", "Formatted clipboard content"],
                   ],
                 };
+                const visibleOptions = options[activeInputCategory].filter(([label, description]) =>
+                  (label + " " + description).toLowerCase().includes(inputOptionSearch.trim().toLowerCase())
+                );
                 return (
-                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                    {options[activeInputCategory].map(([label, description]) => {
+                  <>
+                    <label className="mb-2 block">
+                      <span className="sr-only">Search input types</span>
+                      <input type="search" value={inputOptionSearch} onChange={(event) => setInputOptionSearch(event.target.value)}
+                        placeholder="Search input types..." aria-label="Search input types"
+                        className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 outline-none placeholder:text-gray-500 focus:border-emerald-600" />
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                    {visibleOptions.map(([label, description]) => {
                       const selected = selectedInputOption === label;
                       return (
                         <button key={label} type="button" title={description} aria-pressed={selected}
@@ -1710,10 +1721,14 @@ export default function ChatPage() {
                         </button>
                       );
                     })}
-                  </div>
+                    {visibleOptions.length === 0 && <p className="col-span-full rounded-lg border border-dashed border-gray-700 p-4 text-center text-xs text-gray-500">No input types match your search.</p>}
+                    </div>
+                  </>
                 );
               })()}
-              {selectedInputOption === "TXT file" ? (
+            </section>
+          )}
+          {selectedInputOption === "TXT file" ? (
                 <TxtInputEnvironment value={selectedTxt} onChange={setSelectedTxt} disabled={loading} onError={setError} />
               ) : selectedInputOption === "Markdown (MD)" ? (
                 <MarkdownInputEnvironment value={selectedMarkdown} onChange={setSelectedMarkdown} disabled={loading} onError={setError} />
@@ -1740,8 +1755,6 @@ export default function ChatPage() {
                   {selectedInputOption} — its dedicated input and processing connection will be added in a later step.
                 </p>
               ) : null}
-            </section>
-          )}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
