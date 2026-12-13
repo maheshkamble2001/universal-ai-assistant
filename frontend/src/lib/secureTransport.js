@@ -162,7 +162,11 @@ async function sendRequest(endpoint, options, method, token, session) {
     if (session && result?.version === 1) {
       result = await decryptPayload(result, session.key);
     } else if (session && result?.code !== SESSION_REQUIRED_CODE) {
-      throw new Error('The server returned an unencrypted API response while encryption is enabled.');
+      // A malformed/empty error body must still preserve its HTTP status.
+      // No plaintext payload is accepted here; only the status is surfaced.
+      if (response.ok || result !== null) {
+        throw new Error('The server returned an unencrypted API response while encryption is enabled.');
+      }
     }
   } else if (session) {
     throw new Error('The server returned a non-JSON response while encryption is enabled.');
