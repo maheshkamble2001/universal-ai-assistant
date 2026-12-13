@@ -42,12 +42,13 @@ function encodeBase64(bytes) {
  * Uploads Chat attachments through encrypted JSON requests. Each chunk is
  * independently encrypted by secureApiRequest; no multipart/plaintext upload.
  */
-export async function uploadChatAttachmentsToServerStorage(attachments = [], { token, onProgress } = {}) {
+export async function uploadChatAttachmentsToServerStorage(attachments = [], { token, onProgress, signal } = {}) {
   const uploaded = [];
   let completedBytes = 0;
   const totalBytes = attachments.reduce((sum, item) => sum + attachmentBlob(item).size, 0);
 
   for (const item of attachments) {
+    if (signal?.aborted) throw new DOMException("Upload cancelled.", "AbortError");
     const blob = attachmentBlob(item);
     if (!blob.size || blob.size > MAX_FILE_SIZE) throw new Error("Each server-stored Chat attachment must be between 1 byte and 40 MB.");
     const totalChunks = Math.ceil(blob.size / CHUNK_SIZE);
@@ -59,7 +60,9 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
     const uploadId = initialized?.data?.uploadId;
     if (!initialized?.success || !uploadId) throw new Error("Server Storage could not initialize the attachment upload.");
 
+    try {
     for (let index = 0; index < totalChunks; index += 1) {
+      if (signal?.aborted) throw new DOMException("Upload cancelled.", "AbortError");
       const chunk = new Uint8Array(await blob.slice(index * CHUNK_SIZE, Math.min((index + 1) * CHUNK_SIZE, blob.size)).arrayBuffer());
       let response = null;
       let lastChunkError = null;
@@ -68,6 +71,7 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
           response = await secureApiRequest(`/storage/user/uploads/${uploadId}/chunks/${index}`, {
             method: "POST", token,
             body: { contentBase64: encodeBase64(chunk) },
+            signal,
           });
           if (response?.success) break;
           throw new Error("Server Storage did not accept an attachment chunk.");
@@ -82,7 +86,8 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
       onProgress?.({ completedBytes, totalBytes, fileName: item.fileName, chunkIndex: index + 1, totalChunks });
     }
 
-    const completed = await secureApiRequest(`/storage/user/uploads/${uploadId}/complete`, { method: "POST", token, body: {} });
+    if (signal?.aborted) throw new DOMException("Upload cancelled.", "AbortError");
+    const completed = await secureApiRequest(`/storage/user/uploads/${uploadId}/complete`, { method: "POST", token, body: {}, signal });
     if (!completed?.success || !completed?.data?.id) throw new Error("Server Storage could not complete the attachment upload.");
     uploaded.push({
       ...completed.data,
@@ -90,6 +95,19 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
       inputField: item.inputField || null,
       inputIndex: Number.isSafeInteger(item.inputIndex) ? item.inputIndex : null,
     });
+    } catch (error) {
+      if (signal?.aborted || error?.name === "AbortError") {
+        try {
+          await secureApiRequest(`/storage/user/uploads/${uploadId}/cancel`, {
+            method: "POST", token, body: {},
+          });
+        } catch (cancelError) {
+          console.warn("Unable to cancel the server storage upload session.", cancelError);
+        }
+        throw new DOMException("Upload cancelled.", "AbortError");
+      }
+      throw error;
+    }
   }
   return uploaded;
 }
