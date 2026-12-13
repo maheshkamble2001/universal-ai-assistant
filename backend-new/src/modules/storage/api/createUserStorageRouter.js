@@ -93,8 +93,13 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
       await fs.writeFile(absolutePath, bytes, { flag: "wx", mode: 0o600 });
       const relativePath = path.relative(realRoot, absolutePath).split(path.sep).join("/");
       const id = createHash("sha256").update(relativePath.split(path.sep).join("/")).digest("hex");
+      const storedFile = await service.resolveFile(id);
+      if (!storedFile) {
+        await fs.rm(absolutePath, { force: true });
+        throw Object.assign(new Error("Stored file could not be resolved after upload."), { code: "STORAGE_FILE_INDEX_FAILED" });
+      }
       logger?.info?.("storage.user_file.saved", { userId, category, size: bytes.length });
-      return res.status(201).json({ success: true, data: { id, fileName, category, size: bytes.length, mimeType: req.body?.mimeType || "application/octet-stream", relativePath } });
+      return res.status(201).json({ success: true, data: { id, fileName, category, size: bytes.length, mimeType: storedFile.mimeType } });
     } catch (error) { return next(error); }
   });
 
