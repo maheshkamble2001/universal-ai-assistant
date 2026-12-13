@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { secureApiRequest } from "../../../lib/secureTransport.js";
+import { persistChatAttachmentsToLocalStorage } from "../../storage/application/localStorageAdapter.js";
 import useTheme from "../../../hooks/useTheme";
 import { Link, useLocation } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
@@ -913,6 +914,19 @@ export default function ChatPage() {
     const audioToSend = selectedAudio;
     const videoToSend = selectedVideo;
     const websiteUrlToSend = websiteUrl.trim();
+    const storageCandidates = [
+      ...imagesToSend.map((item) => ({ ...item, storageDirectory: "images/original" })),
+      ...allDocumentsToSend.map((item) => ({ ...item, storageDirectory: "documents/text" })),
+      ...htmlDocumentsToSend.map((item) => ({ ...item, storageDirectory: "documents/text" })),
+      ...[ebookToSend, mhtmlToSend, emailToSend, outlookMsgToSend, pstToSend, mboxToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "documents/text" })),
+      ...spreadsheetsToSend.map((item) => ({ ...item, storageDirectory: "documents/spreadsheets" })),
+      ...structuredDataToSend.map((item) => ({ ...item, storageDirectory: "documents/text" })),
+      ...[presentationToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "documents/presentations" })),
+      ...[developerProjectToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "archives" })),
+      ...developerFilesToSend.map((item) => ({ ...item, storageDirectory: "developer-files" })),
+      ...[audioToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "audio/original" })),
+      ...[videoToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "videos/original" })),
+    ];
     if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && !txtToSend && !markdownToSend && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
 
     const token = getToken();
@@ -942,13 +956,22 @@ export default function ChatPage() {
     setSelectedVideo(null);
     setWebsiteUrl("");
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", allDocumentsToSend.length ? `[Documents attached: ${allDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl), hasAttachments: Boolean(imagesToSend.length || allDocumentsToSend.length || htmlDocumentsToSend.length || ebookToSend || mhtmlToSend || emailToSend || outlookMsgToSend || pstToSend || mboxToSend || spreadsheetsToSend.length || structuredDataToSend.length || presentationToSend || developerProjectToSend || developerFilesToSend.length || audioToSend || videoToSend || websiteUrlToSend), attachmentNames: [...imagesToSend, ...allDocumentsToSend, ...htmlDocumentsToSend, ...spreadsheetsToSend, ...structuredDataToSend, ...developerFilesToSend].map((item) => item.fileName).filter(Boolean), markdownAttachment: markdownToSend ? { fileName: markdownToSend.fileName, textContent: markdownToSend.textContent } : null }]);
+    const outgoingMessageId = globalThis.crypto?.randomUUID?.() || `chat-message-${Date.now()}`;
+    setMessages((previous) => [...previous, { id: outgoingMessageId, storageAttachments: [], role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", allDocumentsToSend.length ? `[Documents attached: ${allDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl), hasAttachments: Boolean(imagesToSend.length || allDocumentsToSend.length || htmlDocumentsToSend.length || ebookToSend || mhtmlToSend || emailToSend || outlookMsgToSend || pstToSend || mboxToSend || spreadsheetsToSend.length || structuredDataToSend.length || presentationToSend || developerProjectToSend || developerFilesToSend.length || audioToSend || videoToSend || websiteUrlToSend), attachmentNames: [...imagesToSend, ...allDocumentsToSend, ...htmlDocumentsToSend, ...spreadsheetsToSend, ...structuredDataToSend, ...developerFilesToSend].map((item) => item.fileName).filter(Boolean), markdownAttachment: markdownToSend ? { fileName: markdownToSend.fileName, textContent: markdownToSend.textContent } : null }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
     let progressPollInFlight = false;
 
     try {
+      if (storageCandidates.length) {
+        const storedAttachments = await persistChatAttachmentsToLocalStorage(storageCandidates);
+        if (storedAttachments.length) {
+          setMessages((previous) => previous.map((item) => item.id === outgoingMessageId
+            ? { ...item, storageAttachments: storedAttachments }
+            : item));
+        }
+      }
       let activeConversationId = conversationId;
 
       if (token && !activeConversationId) {
