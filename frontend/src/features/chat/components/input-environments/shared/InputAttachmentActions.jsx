@@ -15,10 +15,17 @@ function ActionButton({ type, label, onClick, disabled = false }) {
   </button>;
 }
 
-export default function InputAttachmentActions({ item, onPreview, onRemove, disabled = false }) {\n  const [actionStatus, setActionStatus] = useState("");\n  const runAction = async (action) => {\n    setActionStatus("");\n    try { await action(); }\n    catch (error) { setActionStatus(error?.message || "This attachment action is not supported by the current browser."); }\n  };
+export default function InputAttachmentActions({ item, onPreview, onRemove, disabled = false }) {
+  const [actionStatus, setActionStatus] = useState("");
+  const runAction = async (action) => {
+    setActionStatus("");
+    try { await action(); }
+    catch (error) { setActionStatus(error?.message || "This action is not supported by the current browser."); }
+  };
   const getBlob = async () => {
     if (!item?.dataUrl) return null;
     const response = await fetch(item.dataUrl);
+    if (!response.ok) throw new Error("Unable to read attachment data.");
     return response.blob();
   };
   const copy = async () => {
@@ -29,7 +36,9 @@ export default function InputAttachmentActions({ item, onPreview, onRemove, disa
     const blob = await getBlob();
     if (blob && navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
       await navigator.clipboard.write([new ClipboardItem({ [blob.type || "application/octet-stream"]: blob })]);
+      return;
     }
+    throw new Error("Copy is unavailable for this file in the current browser.");
   };
   const share = async () => {
     const blob = await getBlob();
@@ -40,7 +49,11 @@ export default function InputAttachmentActions({ item, onPreview, onRemove, disa
         return;
       }
     }
-    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(item?.textContent || item?.fileName || ""); return; }\n    throw new Error("Sharing is not supported by this browser.");
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(item?.textContent || item?.fileName || "");
+      return;
+    }
+    throw new Error("Sharing is not supported by this browser.");
   };
   const download = async () => {
     if (!item?.dataUrl) throw new Error("The attachment data is unavailable.");
@@ -59,5 +72,6 @@ export default function InputAttachmentActions({ item, onPreview, onRemove, disa
     <ActionButton type="share" label="Share attachment" onClick={() => void runAction(share)} disabled={disabled}/>
     <ActionButton type="download" label="Download attachment" onClick={() => void runAction(download)} disabled={disabled || !item?.dataUrl}/>
     <ActionButton type="remove" label="Remove attachment" onClick={onRemove} disabled={disabled}/>
+    {actionStatus && <span role="status" className="max-w-40 text-[10px] text-amber-300">{actionStatus}</span>}
   </div>;
 }
