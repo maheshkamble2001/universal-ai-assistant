@@ -31,7 +31,11 @@ function assertRootPath(rootPath) {
     throw new TypeError("Storage root path contains an invalid null character.");
   }
 
-  return path.resolve(rootPath.trim());
+  const resolvedPath = path.resolve(rootPath.trim());
+  if (path.parse(resolvedPath).root === resolvedPath) {
+    throw new TypeError("A filesystem root cannot be used as the storage directory. Select a dedicated folder.");
+  }
+  return resolvedPath;
 }
 
 function isPathInside(parentPath, childPath) {
@@ -102,7 +106,6 @@ export async function createStorageDirectoryStructure({
   return {
     rootPath: realRoot,
     directories: created,
-    createdCount: created.length,
-    alreadyExistedOrCreated: true,
+    ensuredCount: created.length,
   };
 }
