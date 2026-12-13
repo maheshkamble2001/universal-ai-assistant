@@ -50,6 +50,7 @@ import {createActivityManagementService} from "../modules/activity-management/ap
 import {createActivityManagementRouter} from "../modules/activity-management/api/createActivityManagementRouter.js";
 import {createStorageDirectoryStructure} from "../modules/storage/infrastructure/directoryStructureManager.js";
 import {createServerStorageRouter} from "../modules/storage/api/createServerStorageRouter.js";
+import {createUserStorageRouter} from "../modules/storage/api/createUserStorageRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
@@ -326,6 +327,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   }
   if(config.serverStorageRoot){
    api.use("/storage",createServerStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
+   api.use("/storage/user",createUserStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
    void createStorageDirectoryStructure({rootPath:config.serverStorageRoot})
     .then(result=>logger?.info?.("storage.server_provider.ready",{ensuredDirectories:result.ensuredCount}))
     .catch(error=>logger?.warn?.("storage.server_provider.disabled",{code:error?.code||"SERVER_STORAGE_INIT_FAILED",message:error?.message}));
