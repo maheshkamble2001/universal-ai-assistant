@@ -31,6 +31,13 @@ jobs:
         working-directory: backend
         run: npm test
 
+      - name: Test backend-new Chat Storage persistence
+        run: |
+          node --check backend-new/src/modules/ai/application/createChatDataService.js
+          node --check backend-new/src/modules/ai/application/createChatDataService.test.js
+          node --check backend-new/src/modules/ai/api/createMainAIController.js
+          node --test backend-new/src/modules/ai/application/createChatDataService.test.js
+
   backend-new-ai-utilities:
     runs-on: ubuntu-latest
     steps:
