@@ -5,7 +5,7 @@ import {chooseLocalStorageDirectory,listLocalStorageFiles,readLocalStorageFile,g
 const ICONS={image:Image,video:Video,audio:Music,document:FileText,developer:Code,archive:Archive,other:FileText};
 function formatSize(bytes){if(bytes<1024)return bytes+" B";if(bytes<1024**2)return(bytes/1024).toFixed(1)+" KB";if(bytes<1024**3)return(bytes/1024**2).toFixed(1)+" MB";return(bytes/1024**3).toFixed(2)+" GB";}
 export default function StorageManagementPage(){
- const [folder,setFolder]=useState(""),[items,setItems]=useState([]),[query,setQuery]=useState(""),[category,setCategory]=useState("all"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[preview,setPreview]=useState(null);
+ const [folder,setFolder]=useState(""),[items,setItems]=useState([]),[query,setQuery]=useState(""),[category,setCategory]=useState("all"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[preview,setPreview]=useState(null),[previewText,setPreviewText]=useState("");
  const refresh=useCallback(async()=>{setBusy(true);setError("");try{const rows=await listLocalStorageFiles({query,category});setItems(rows);}catch(e){setError(e.message||"Could not read selected folder.");}finally{setBusy(false);}},[query,category]);
  useEffect(()=>{getLocalStorageDirectoryName().then(name=>{if(name)setFolder(name);}).catch(()=>{});},[]);
  useEffect(()=>{if(folder)refresh();},[folder,refresh]);
