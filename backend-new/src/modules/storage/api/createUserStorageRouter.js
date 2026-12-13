@@ -132,5 +132,99 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
     }
   });
 
+  router.post("/uploads/init", async (req, res, next) => {
+    try {
+      const { userRoot } = await getUserStorage(req);
+      const category = String(req.body?.category || "document");
+      if (!CATEGORY_DIRECTORIES[category]) return res.status(400).json({ success: false, code: "STORAGE_CATEGORY_INVALID", message: "Unsupported storage category." });
+      const fileName = safeFileName(req.body?.fileName);
+      const size = Number(req.body?.size);
+      const chunkSize = 256 * 1024;
+      const totalChunks = Number(req.body?.totalChunks);
+      if (!Number.isSafeInteger(size) || size < 1 || size > 40 * 1024 * 1024 ||
+          !Number.isSafeInteger(totalChunks) || totalChunks < 1 || totalChunks > 160 ||
+          totalChunks !== Math.ceil(size / chunkSize)) {
+        return res.status(413).json({ success: false, code: "STORAGE_UPLOAD_SIZE_INVALID", message: "Uploads must be between 1 byte and 40 MB and use 256 KB chunks." });
+      }
+      const uploadId = randomUUID();
+      const uploadDirectory = path.join(userRoot, "temporary", "uploads", uploadId);
+      await fs.mkdir(uploadDirectory, { recursive: true, mode: 0o700 });
+      await fs.writeFile(path.join(uploadDirectory, "manifest.json"), JSON.stringify({
+        uploadId, category, fileName, mimeType: String(req.body?.mimeType || "application/octet-stream").slice(0, 160),
+        size, chunkSize, totalChunks, createdAt: Date.now(), userId: Number(req.auth.userId),
+      }), { flag: "wx", mode: 0o600 });
+      return res.status(201).json({ success: true, data: { uploadId, chunkSize, totalChunks } });
+    } catch (error) { return next(error); }
+  });
+
+  router.post("/uploads/:uploadId/chunks/:chunkIndex", async (req, res, next) => {
+    try {
+      const { userRoot } = await getUserStorage(req);
+      const { uploadId, chunkIndex } = req.params;
+      if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return res.status(400).json({ success: false, code: "STORAGE_UPLOAD_ID_INVALID", message: "Upload identifier is invalid." });
+      const index = Number(chunkIndex);
+      const uploadDirectory = path.join(userRoot, "temporary", "uploads", uploadId);
+      const manifest = JSON.parse(await fs.readFile(path.join(uploadDirectory, "manifest.json"), "utf8"));
+      if (Number(manifest.userId) !== Number(req.auth.userId) || Date.now() - manifest.createdAt > 60 * 60 * 1000) {
+        await fs.rm(uploadDirectory, { recursive: true, force: true });
+        return res.status(410).json({ success: false, code: "STORAGE_UPLOAD_EXPIRED", message: "Upload session expired. Start the upload again." });
+      }
+      if (!Number.isSafeInteger(index) || index < 0 || index >= manifest.totalChunks) return res.status(400).json({ success: false, code: "STORAGE_CHUNK_INDEX_INVALID", message: "Chunk index is invalid." });
+      const bytes = decodeBase64(req.body?.contentBase64);
+      const expectedBytes = index === manifest.totalChunks - 1 ? manifest.size - index * manifest.chunkSize : manifest.chunkSize;
+      if (!bytes || bytes.length !== expectedBytes || bytes.length > manifest.chunkSize) return res.status(400).json({ success: false, code: "STORAGE_CHUNK_SIZE_INVALID", message: "Chunk content or size is invalid." });
+      await fs.writeFile(path.join(uploadDirectory, String(index).padStart(4, "0") + ".part"), bytes, { flag: "wx", mode: 0o600 });
+      return res.status(200).json({ success: true, data: { uploadId, chunkIndex: index, receivedBytes: bytes.length } });
+    } catch (error) {
+      if (error?.code === "ENOENT") return res.status(404).json({ success: false, code: "STORAGE_UPLOAD_NOT_FOUND", message: "Upload session was not found." });
+      if (error?.code === "EEXIST") return res.status(409).json({ success: false, code: "STORAGE_CHUNK_ALREADY_RECEIVED", message: "This upload chunk was already received." });
+      return next(error);
+    }
+  });
+
+  router.post("/uploads/:uploadId/complete", async (req, res, next) => {
+    try {
+      const { userId, userRoot, service } = await getUserStorage(req);
+      const { uploadId } = req.params;
+      if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return res.status(400).json({ success: false, code: "STORAGE_UPLOAD_ID_INVALID", message: "Upload identifier is invalid." });
+      const uploadDirectory = path.join(userRoot, "temporary", "uploads", uploadId);
+      const manifestPath = path.join(uploadDirectory, "manifest.json");
+      const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
+      if (Number(manifest.userId) !== userId || Date.now() - manifest.createdAt > 60 * 60 * 1000) {
+        await fs.rm(uploadDirectory, { recursive: true, force: true });
+        return res.status(410).json({ success: false, code: "STORAGE_UPLOAD_EXPIRED", message: "Upload session expired. Start the upload again." });
+      }
+      const chunks = [];
+      for (let index = 0; index < manifest.totalChunks; index += 1) {
+        chunks.push(await fs.readFile(path.join(uploadDirectory, String(index).padStart(4, "0") + ".part")));
+      }
+      const bytes = Buffer.concat(chunks);
+      if (bytes.length !== manifest.size) return res.status(400).json({ success: false, code: "STORAGE_UPLOAD_INCOMPLETE", message: "Some upload chunks are missing or invalid." });
+      const now = new Date();
+      const relativeDirectory = path.join(CATEGORY_DIRECTORIES[manifest.category], String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, "0"));
+      const absoluteDirectory = path.join(userRoot, relativeDirectory);
+      await fs.mkdir(absoluteDirectory, { recursive: true });
+      const [realRoot, realDirectory] = await Promise.all([fs.realpath(userRoot), fs.realpath(absoluteDirectory)]);
+      const directoryRelative = path.relative(realRoot, realDirectory);
+      if (directoryRelative === ".." || directoryRelative.startsWith(".." + path.sep) || path.isAbsolute(directoryRelative)) throw Object.assign(new Error("Storage directory resolved outside the authenticated user's root."), { code: "STORAGE_PATH_ESCAPE" });
+      const storedName = randomUUID() + "_" + manifest.fileName;
+      const absolutePath = path.join(realDirectory, storedName);
+      await fs.writeFile(absolutePath, bytes, { flag: "wx", mode: 0o600 });
+      const relativePath = path.relative(realRoot, absolutePath).split(path.sep).join("/");
+      const id = createHash("sha256").update(relativePath).digest("hex");
+      const storedFile = await service.resolveFile(id);
+      if (!storedFile) {
+        await fs.rm(absolutePath, { force: true });
+        throw Object.assign(new Error("Stored file could not be resolved after upload."), { code: "STORAGE_FILE_INDEX_FAILED" });
+      }
+      await fs.rm(uploadDirectory, { recursive: true, force: true });
+      logger?.info?.("storage.user_file.chunk_upload_completed", { userId, category: manifest.category, size: bytes.length });
+      return res.status(201).json({ success: true, data: { id, fileName: manifest.fileName, category: manifest.category, size: bytes.length, mimeType: storedFile.mimeType } });
+    } catch (error) {
+      if (error?.code === "ENOENT") return res.status(409).json({ success: false, code: "STORAGE_UPLOAD_INCOMPLETE", message: "Some upload chunks are missing." });
+      return next(error);
+    }
+  });
+
   return router;
 }
