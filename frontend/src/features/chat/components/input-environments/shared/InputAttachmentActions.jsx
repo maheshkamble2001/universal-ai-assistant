@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 const icons = {
   preview: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></>,
@@ -15,7 +15,7 @@ function ActionButton({ type, label, onClick, disabled = false }) {
   </button>;
 }
 
-export default function InputAttachmentActions({ item, onPreview, onRemove, disabled = false }) {
+export default function InputAttachmentActions({ item, onPreview, onRemove, disabled = false }) {\n  const [actionStatus, setActionStatus] = useState("");\n  const runAction = async (action) => {\n    setActionStatus("");\n    try { await action(); }\n    catch (error) { setActionStatus(error?.message || "This attachment action is not supported by the current browser."); }\n  };
   const getBlob = async () => {
     if (!item?.dataUrl) return null;
     const response = await fetch(item.dataUrl);
@@ -40,12 +40,12 @@ export default function InputAttachmentActions({ item, onPreview, onRemove, disa
         return;
       }
     }
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(item?.textContent || item?.fileName || "");
+    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(item?.textContent || item?.fileName || ""); return; }\n    throw new Error("Sharing is not supported by this browser.");
   };
   const download = async () => {
-    if (!item?.dataUrl) return;
+    if (!item?.dataUrl) throw new Error("The attachment data is unavailable.");
     const blob = await getBlob();
-    if (!blob) return;
+    if (!blob) throw new Error("Unable to prepare the attachment for download.");
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -55,9 +55,9 @@ export default function InputAttachmentActions({ item, onPreview, onRemove, disa
   };
   return <div className="flex shrink-0 items-center gap-1">
     <ActionButton type="preview" label="Preview attachment" onClick={() => onPreview?.(item)} disabled={disabled}/>
-    <ActionButton type="copy" label="Copy attachment content" onClick={() => void copy()} disabled={disabled || (!item?.textContent && !item?.dataUrl)}/>
-    <ActionButton type="share" label="Share attachment" onClick={() => void share()} disabled={disabled}/>
-    <ActionButton type="download" label="Download attachment" onClick={() => void download()} disabled={disabled || !item?.dataUrl}/>
+    <ActionButton type="copy" label="Copy attachment content" onClick={() => void runAction(copy)} disabled={disabled || (!item?.textContent && !item?.dataUrl)}/>
+    <ActionButton type="share" label="Share attachment" onClick={() => void runAction(share)} disabled={disabled}/>
+    <ActionButton type="download" label="Download attachment" onClick={() => void runAction(download)} disabled={disabled || !item?.dataUrl}/>
     <ActionButton type="remove" label="Remove attachment" onClick={onRemove} disabled={disabled}/>
   </div>;
 }
