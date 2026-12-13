@@ -6,6 +6,7 @@ import { translate } from "../../../i18n/translations";
 import LoadingProgress from "../../../components/common/LoadingProgress";
 import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
 import TxtInputEnvironment from "./input-environments/documents/TxtInputEnvironment.jsx";
+import MarkdownInputEnvironment from "./input-environments/documents/MarkdownInputEnvironment.jsx";
 import TextMessageInputEnvironment from "./input-environments/messages/TextMessageInputEnvironment.jsx";
 
 export default function ChatPage() {
@@ -25,6 +26,7 @@ export default function ChatPage() {
   const [selectedImages, setSelectedImages] = useState([]);
   const [selectedDocuments, setSelectedDocuments] = useState([]);
   const [selectedTxt, setSelectedTxt] = useState(null);
+  const [selectedMarkdown, setSelectedMarkdown] = useState(null);
   const [selectedHtmlDocuments, setSelectedHtmlDocuments] = useState([]);
   const [selectedEbook, setSelectedEbook] = useState(null);
   const [selectedMhtml, setSelectedMhtml] = useState(null);
@@ -889,7 +891,8 @@ export default function ChatPage() {
     const imagesToSend = selectedImages;
     const documentsToSend = selectedDocuments;
     const txtToSend = selectedTxt;
-    const allDocumentsToSend = txtToSend ? [...documentsToSend, txtToSend] : documentsToSend;
+    const markdownToSend = selectedMarkdown;
+    const allDocumentsToSend = [...documentsToSend, ...[txtToSend, markdownToSend].filter(Boolean)];
     const htmlDocumentsToSend = selectedHtmlDocuments;
     const ebookToSend = selectedEbook;
     const mhtmlToSend = selectedMhtml;
@@ -905,7 +908,7 @@ export default function ChatPage() {
     const audioToSend = selectedAudio;
     const videoToSend = selectedVideo;
     const websiteUrlToSend = websiteUrl.trim();
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && !txtToSend && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && !txtToSend && !markdownToSend && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -916,6 +919,7 @@ export default function ChatPage() {
     setInput("");
     setSelectedImages([]);
     setSelectedDocuments([]);
+    setSelectedMarkdown(null);
     setSelectedHtmlDocuments([]);
     setSelectedEbook(null);
     setSelectedMhtml(null);
@@ -932,7 +936,7 @@ export default function ChatPage() {
     setSelectedVideo(null);
     setWebsiteUrl("");
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", allDocumentsToSend.length ? `[Documents attached: ${allDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
+    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", allDocumentsToSend.length ? `[Documents attached: ${allDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl), hasAttachments: Boolean(imagesToSend.length || allDocumentsToSend.length || htmlDocumentsToSend.length || ebookToSend || mhtmlToSend || emailToSend || outlookMsgToSend || pstToSend || mboxToSend || spreadsheetsToSend.length || structuredDataToSend.length || presentationToSend || developerProjectToSend || developerFilesToSend.length || audioToSend || videoToSend || websiteUrlToSend), attachmentNames: [...imagesToSend, ...allDocumentsToSend, ...htmlDocumentsToSend, ...spreadsheetsToSend, ...structuredDataToSend, ...developerFilesToSend].map((item) => item.fileName).filter(Boolean) }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -1029,6 +1033,7 @@ export default function ChatPage() {
       if (imagesToSend.length) setSelectedImages(imagesToSend);
       if (documentsToSend.length) setSelectedDocuments(documentsToSend);
       if (txtToSend) setSelectedTxt(txtToSend);
+      if (markdownToSend) setSelectedMarkdown(markdownToSend);
       if (htmlDocumentsToSend.length) setSelectedHtmlDocuments(htmlDocumentsToSend);
       if (ebookToSend) setSelectedEbook(ebookToSend);
       if (mhtmlToSend) setSelectedMhtml(mhtmlToSend);
@@ -1050,6 +1055,78 @@ export default function ChatPage() {
       setAiProgress(null);
       setLoading(false);
       inputRef.current?.focus();
+    }
+  }
+
+  async function copyChatMessage(content) {
+    try {
+      await navigator.clipboard.writeText(String(content || ""));
+      setVoiceStatus("Message copied to clipboard.");
+    } catch {
+      setError("Clipboard access was blocked by the browser.");
+    }
+  }
+
+  async function shareChatMessage(content) {
+    const text = String(content || "");
+    try {
+      if (navigator.share) await navigator.share({ title: "AI Assistant message", text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setVoiceStatus("Sharing is unavailable; message copied instead.");
+      }
+    } catch (shareError) {
+      if (shareError?.name !== "AbortError") setError("Unable to share this message.");
+    }
+  }
+
+  async function retryChatMessage(messageIndex) {
+    if (loading) return;
+    const target = messages[messageIndex];
+    if (!target) return;
+    const userIndex = target.role === "user"
+      ? messageIndex
+      : messages.slice(0, messageIndex).map((item, index) => item.role === "user" ? index : -1).filter((index) => index >= 0).at(-1);
+    if (userIndex == null || userIndex < 0) return;
+    const userMessage = messages[userIndex];
+    if (userMessage.hasAttachments) {
+      setError("This message contains attachments. Retry is unavailable until the original attachment payload is retained for this message.");
+      return;
+    }
+    const requestText = String(userMessage.content || "").trim();
+    if (!requestText) return;
+    setLoading(true);
+    setError("");
+    try {
+      const token = getToken();
+      const result = await secureApiRequest("/ai/chat", {
+        method: "POST",
+        token,
+        body: {
+          message: requestText,
+          conversationId: token && conversationId ? conversationId : undefined,
+          profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
+          responseLanguage,
+          conversationMessages: messages.slice(0, userIndex)
+            .filter((item) => (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.trim() && item.content !== initialMessage.content)
+            .slice(-20)
+            .map(({ role, content }) => ({ role, content })),
+        },
+      });
+      const reply = result?.data?.reply;
+      if (result?.success !== true || typeof reply !== "string" || !reply.trim()) {
+        throw new Error(result?.message || "Unable to regenerate the AI response.");
+      }
+      setMessages((previous) => [...previous, {
+        role: "assistant",
+        content: reply.trim(),
+        knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
+      }]);
+      setProviderInfo({ provider: result.data.provider, model: result.data.model });
+    } catch (retryError) {
+      setError(retryError.message || "Unable to retry this message.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -1329,6 +1406,11 @@ export default function ChatPage() {
                 >
                   {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <img key={imageIndex} src={src} alt={`Attached image ${imageIndex + 1}`} className="mb-2 mr-2 inline-block max-h-40 max-w-[45%] rounded-lg object-contain" />)}
                   {message.content && <p>{message.content}</p>}
+                  <div className={`mt-2 flex flex-wrap items-center gap-2 border-t pt-2 ${message.role === "user" ? "border-white/15" : "border-gray-700"}`}>
+                    <button type="button" onClick={() => void copyChatMessage(message.content)} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title="Copy message">Copy</button>
+                    <button type="button" onClick={() => void shareChatMessage(message.content)} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title="Share message">Share</button>
+                    <button type="button" onClick={() => void retryChatMessage(index)} disabled={loading || (message.role === "user" && message.hasAttachments)} title={message.hasAttachments ? "Retry requires the original attachment payload" : "Retry this request"} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-35">Retry</button>
+                  </div>
                 </div>
 
                 {message.role === "assistant" && Array.isArray(message.knowledgeSources) && message.knowledgeSources.length > 0 && (
@@ -1588,7 +1670,7 @@ export default function ChatPage() {
                               "RTF": () => documentInputRef.current?.click(),
                               "ODT": () => documentInputRef.current?.click(),
                               "ODS": () => spreadsheetInputRef.current?.click(),
-                              "Markdown (MD)": () => documentInputRef.current?.click(),
+                              "Markdown (MD)": () => setSelectedInputOption("Markdown (MD)"),
                               "LOG": () => documentInputRef.current?.click(),
                               "YAML / YML": () => documentInputRef.current?.click(),
                               "SQL": () => documentInputRef.current?.click(),
@@ -1627,6 +1709,8 @@ export default function ChatPage() {
               })()}
               {selectedInputOption === "TXT file" ? (
                 <TxtInputEnvironment value={selectedTxt} onChange={setSelectedTxt} disabled={loading} onError={setError} />
+              ) : selectedInputOption === "Markdown (MD)" ? (
+                <MarkdownInputEnvironment value={selectedMarkdown} onChange={setSelectedMarkdown} disabled={loading} onError={setError} />
               ) : selectedInputOption === "Public webpage URL" ? (
                 <div className="mt-2 flex items-center gap-2 rounded-lg border border-emerald-800/60 bg-emerald-950/20 px-2.5 py-2">
                   <span aria-hidden="true" className="text-emerald-400">🌐</span>
@@ -1713,7 +1797,7 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
+              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && !selectedMarkdown && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
