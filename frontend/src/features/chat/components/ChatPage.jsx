@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
 import LoadingProgress from "../../../components/common/LoadingProgress";
 import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
+import TxtInputEnvironment from "./input-environments/documents/TxtInputEnvironment.jsx";
 
 export default function ChatPage() {
   const { settings } = useTheme();
@@ -22,6 +23,7 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [selectedImages, setSelectedImages] = useState([]);
   const [selectedDocuments, setSelectedDocuments] = useState([]);
+  const [selectedTxt, setSelectedTxt] = useState(null);
   const [selectedHtmlDocuments, setSelectedHtmlDocuments] = useState([]);
   const [selectedEbook, setSelectedEbook] = useState(null);
   const [selectedMhtml, setSelectedMhtml] = useState(null);
@@ -811,6 +813,7 @@ export default function ChatPage() {
     setInput("");
     setSelectedImages([]);
     setSelectedDocuments([]);
+    setSelectedTxt(null);
     setSelectedHtmlDocuments([]);
     setSelectedEbook(null);
     setSelectedMhtml(null);
@@ -884,6 +887,8 @@ export default function ChatPage() {
     const message = input.trim();
     const imagesToSend = selectedImages;
     const documentsToSend = selectedDocuments;
+    const txtToSend = selectedTxt;
+    const allDocumentsToSend = txtToSend ? [...documentsToSend, txtToSend] : documentsToSend;
     const htmlDocumentsToSend = selectedHtmlDocuments;
     const ebookToSend = selectedEbook;
     const mhtmlToSend = selectedMhtml;
@@ -899,7 +904,7 @@ export default function ChatPage() {
     const audioToSend = selectedAudio;
     const videoToSend = selectedVideo;
     const websiteUrlToSend = websiteUrl.trim();
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && !txtToSend && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -926,7 +931,7 @@ export default function ChatPage() {
     setSelectedVideo(null);
     setWebsiteUrl("");
     setError("");
-    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", documentsToSend.length ? `[Documents attached: ${documentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
+    setMessages((previous) => [...previous, { role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", allDocumentsToSend.length ? `[Documents attached: ${allDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl) }]);
     setLoading(true);
     setAiProgress(null);
     let progressPollTimer = null;
@@ -969,7 +974,7 @@ export default function ChatPage() {
         body: {
           message,
           images: imagesToSend.length ? imagesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
-          documents: documentsToSend.length ? documentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
+          documents: allDocumentsToSend.length ? allDocumentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           htmlDocuments: htmlDocumentsToSend.length ? htmlDocumentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           ebook: ebookToSend ? { dataUrl: ebookToSend.dataUrl, fileName: ebookToSend.fileName } : undefined,
           mhtml: mhtmlToSend ? { dataUrl: mhtmlToSend.dataUrl, fileName: mhtmlToSend.fileName } : undefined,
@@ -1022,6 +1027,7 @@ export default function ChatPage() {
     } catch (err) {
       if (imagesToSend.length) setSelectedImages(imagesToSend);
       if (documentsToSend.length) setSelectedDocuments(documentsToSend);
+      if (txtToSend) setSelectedTxt(txtToSend);
       if (htmlDocumentsToSend.length) setSelectedHtmlDocuments(htmlDocumentsToSend);
       if (ebookToSend) setSelectedEbook(ebookToSend);
       if (mhtmlToSend) setSelectedMhtml(mhtmlToSend);
@@ -1538,7 +1544,7 @@ export default function ChatPage() {
                     ["PDF / Scanned PDF (OCR)", "PDF, including scanned pages"], ["Word (DOCX)", "Word documents"],
                     ["RTF", "Rich Text Format"], ["ODT", "OpenDocument Text"], ["ODS", "OpenDocument Spreadsheet"],
                     ["Markdown (MD)", "Markdown files"], ["LOG", "Log files"], ["YAML / YML", "YAML files"],
-                    ["SQL", "SQL scripts"], ["LaTeX (TEX)", "LaTeX source"], ["TXT / HTML / XHTML", "Text and web documents"], ["EPUB eBook", "eBook file"],
+                    ["SQL", "SQL scripts"], ["LaTeX (TEX)", "LaTeX source"], ["TXT file", "Plain-text file"], ["HTML / XHTML", "Web documents"], ["EPUB eBook", "eBook file"],
                     ["MHTML web archive", "Saved webpage archive"], ["EML email", "Email message"],
                     ["Outlook MSG email", "Outlook message"], ["Outlook PST mailbox", "Outlook mailbox archive"],
                     ["MBOX mailbox", "Mailbox archive"], ["CSV / XLSX / ODS", "Spreadsheet files"],
@@ -1586,7 +1592,7 @@ export default function ChatPage() {
                               "YAML / YML": () => documentInputRef.current?.click(),
                               "SQL": () => documentInputRef.current?.click(),
                               "LaTeX (TEX)": () => documentInputRef.current?.click(),
-                              "TXT / HTML / XHTML": () => htmlDocumentInputRef.current?.click(),
+                              "HTML / XHTML": () => htmlDocumentInputRef.current?.click(),
                               "EPUB eBook": () => ebookInputRef.current?.click(),
                               "MHTML web archive": () => mhtmlInputRef.current?.click(),
                               "EML email": () => emailInputRef.current?.click(),
@@ -1618,7 +1624,9 @@ export default function ChatPage() {
                   </div>
                 );
               })()}
-              {selectedInputOption === "Public webpage URL" ? (
+              {selectedInputOption === "TXT file" ? (
+                <TxtInputEnvironment value={selectedTxt} onChange={setSelectedTxt} disabled={loading} onError={setError} />
+              ) : selectedInputOption === "Public webpage URL" ? (
                 <div className="mt-2 flex items-center gap-2 rounded-lg border border-emerald-800/60 bg-emerald-950/20 px-2.5 py-2">
                   <span aria-hidden="true" className="text-emerald-400">🌐</span>
                   <input
@@ -1706,7 +1714,7 @@ export default function ChatPage() {
             </button>
             <button
               type="submit"
-              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
+              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
               className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {loading ? "..." : "Send"}
