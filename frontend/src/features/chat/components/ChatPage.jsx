@@ -1129,6 +1129,13 @@ export default function ChatPage() {
     return Boolean(message && message.role === "user" && (!message.hasAttachments || hasRestorableStorageAttachments) && (String(message.content || "").trim() || hasRestorableStorageAttachments));
   }
 
+  function closeSelectedAttachmentPreview() {
+    setSelectedAttachmentPreview((previous) => {
+      if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
+      return null;
+    });
+  }
+
   async function openServerStorageAttachment(attachment, mode = "preview") {
     if (!attachment?.id || storageFileBusy) return;
     setStorageFileBusy(attachment.id);
@@ -1146,10 +1153,17 @@ export default function ChatPage() {
         anchor.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       } else if (textPreview) {
-        setSelectedAttachmentPreview({ fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, textContent: await result.blob.text() });
+        const textContent = await result.blob.text();
+        setSelectedAttachmentPreview((previous) => {
+          if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
+          return { fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, textContent };
+        });
       } else {
         const url = URL.createObjectURL(result.blob);
-        setSelectedAttachmentPreview({ fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, dataUrl: url, objectUrl: true });
+        setSelectedAttachmentPreview((previous) => {
+          if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
+          return { fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, dataUrl: url, objectUrl: true };
+        });
       }
     } catch (fileError) {
       setError(fileError.message || "Unable to fetch this attachment from Server Storage.");
@@ -1899,11 +1913,11 @@ export default function ChatPage() {
           </form>
 
           {selectedAttachmentPreview && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Attachment preview" onClick={(event) => { if (event.target === event.currentTarget) setSelectedAttachmentPreview(null); }}>
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Attachment preview" onClick={(event) => { if (event.target === event.currentTarget) closeSelectedAttachmentPreview(); }}>
               <section className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-950 shadow-2xl">
                 <header className="flex items-center justify-between gap-3 border-b border-gray-800 p-3">
                   <p className="min-w-0 truncate text-sm font-medium text-gray-200">{selectedAttachmentPreview.fileName || "Attachment preview"}</p>
-                  <button type="button" onClick={() => setSelectedAttachmentPreview(null)} aria-label="Close preview" className="rounded-md px-2 py-1 text-gray-400 hover:bg-gray-800">×</button>
+                  <button type="button" onClick={closeSelectedAttachmentPreview} aria-label="Close preview" className="rounded-md px-2 py-1 text-gray-400 hover:bg-gray-800">×</button>
                 </header>
                 <div className="min-h-0 flex-1 overflow-auto p-3">
                   <AttachmentPreviewContent item={selectedAttachmentPreview} />
