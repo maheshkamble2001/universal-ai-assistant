@@ -1,7 +1,7 @@
 import { Router } from "express";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServerStorageService } from "../infrastructure/createServerStorageService.js";
 import { createStorageDirectoryStructure } from "../infrastructure/directoryStructureManager.js";
 
@@ -87,11 +87,7 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
       const absolutePath = path.join(absoluteDirectory, storedName);
       await fs.writeFile(absolutePath, bytes, { flag: "wx", mode: 0o600 });
       const relativePath = path.relative(userRoot, absolutePath).split(path.sep).join("/");
-      const id = (await service.list({ limit: 200 })).items.find((item) => item.relativePath === relativePath)?.id;
-      if (!id) {
-        await fs.rm(absolutePath, { force: true });
-        throw Object.assign(new Error("Stored file could not be indexed."), { code: "STORAGE_FILE_INDEX_FAILED" });
-      }
+      const id = createHash("sha256").update(relativePath.split(path.sep).join("/")).digest("hex");
       logger?.info?.("storage.user_file.saved", { userId, category, size: bytes.length });
       return res.status(201).json({ success: true, data: { id, fileName, category, size: bytes.length, mimeType: req.body?.mimeType || "application/octet-stream", relativePath } });
     } catch (error) { return next(error); }
