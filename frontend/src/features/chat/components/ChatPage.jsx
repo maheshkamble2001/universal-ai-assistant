@@ -6,6 +6,7 @@ import { translate } from "../../../i18n/translations";
 import LoadingProgress from "../../../components/common/LoadingProgress";
 import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
 import TxtInputEnvironment from "./input-environments/documents/TxtInputEnvironment.jsx";
+import TextMessageInputEnvironment from "./input-environments/messages/TextMessageInputEnvironment.jsx";
 
 export default function ChatPage() {
   const { settings } = useTheme();
@@ -1678,10 +1679,10 @@ export default function ChatPage() {
               aria-label="Add an input" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 disabled:opacity-40">
               {inputPickerOpen ? "×" : "+"}
             </button>
-            <textarea
-              ref={inputRef}
+            <TextMessageInputEnvironment
               value={input}
-              onChange={(event) => setInput(event.target.value)}
+              onChange={setInput}
+              inputRef={inputRef}
               onPaste={handleImagePaste}
               onKeyDown={(event) => {
                 if (
@@ -1696,10 +1697,8 @@ export default function ChatPage() {
               placeholder={selectedProfile
                 ? `Message ${selectedProfile.name}...`
                 : "Message your AI assistant..."}
-              rows={1}
-              maxLength={4000}
               disabled={loading}
-              className="chat-composer max-h-40 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm outline-none disabled:opacity-50"
+              maxLength={4000}
             />
 
             <button
