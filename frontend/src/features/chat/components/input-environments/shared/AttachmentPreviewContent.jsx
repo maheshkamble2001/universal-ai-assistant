@@ -47,7 +47,7 @@ export default function AttachmentPreviewContent({ item }) {
   const name = String(item?.fileName || "").toLowerCase();
   const mime = String(item?.mimeType || "").toLowerCase();
   const decoded = useMemo(() => item?.textContent || (item?.dataUrl && (
-    mime.startsWith("text/") || /\.(eml|csv|json|xml|ya?ml|sql|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml)$/i.test(name)
+    mime.startsWith("text/") || /\.(eml|csv|json|xml|ya?ml|sql|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml|csv)$/i.test(name)
   ) ? decodeDataUrl(item.dataUrl) : ""), [item, mime, name]);
   const codeLike = /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|prisma|graphql|json|xml|ya?ml|toml|ini|md|mdx|txt|log)$/i.test(name);
   const csvRows = useMemo(() => /\.csv$/i.test(name) && decoded ? parseCsv(decoded) : [], [name, decoded]);
