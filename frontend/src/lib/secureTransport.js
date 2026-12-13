@@ -168,6 +168,8 @@ async function sendRequest(endpoint, options, method, token, session) {
         throw new Error('The server returned an unencrypted API response while encryption is enabled.');
       }
     }
+  } else if (options.responseType === 'blob') {
+    result = await response.blob();
   } else if (session) {
     throw new Error('The server returned a non-JSON response while encryption is enabled.');
   }
@@ -194,6 +196,35 @@ export async function secureApiRequest(endpoint, options = {}) {
       throw error;
     }
     return result;
+  }
+  throw new Error('Unable to renew the encrypted API session.');
+}
+
+/**
+ * Authenticated binary download/preview using the same encrypted request
+ * session and encrypted query parameters as secureApiRequest.
+ */
+export async function secureApiBlobRequest(endpoint, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD'].includes(method)) throw new TypeError('Binary storage requests currently support GET and HEAD only.');
+  const token = options.token || sessionStorage.getItem('accessToken');
+  let session = await getSession();
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { response, result } = await sendRequest(endpoint, { ...options, responseType: 'blob' }, method, token, session);
+    if (session && result?.code === SESSION_REQUIRED_CODE && attempt === 0) {
+      activeSession = null;
+      sessionPromise = null;
+      session = await getSession();
+      continue;
+    }
+    if (!response.ok) {
+      const error = new Error(result?.message || 'Binary request failed (' + response.status + ').');
+      error.status = response.status;
+      error.data = result;
+      throw error;
+    }
+    return { blob: result, contentType: response.headers.get('content-type') || 'application/octet-stream' };
   }
   throw new Error('Unable to renew the encrypted API session.');
 }
