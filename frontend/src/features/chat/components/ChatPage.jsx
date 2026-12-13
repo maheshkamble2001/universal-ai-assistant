@@ -1095,6 +1095,7 @@ export default function ChatPage() {
     } finally {
       if (progressPollTimer) window.clearInterval(progressPollTimer);
       setAiProgress(null);
+      setStorageUploadProgress(null);
       setLoading(false);
       inputRef.current?.focus();
     }
@@ -1135,21 +1136,20 @@ export default function ChatPage() {
       const token = getToken();
       const endpoint = `/storage/user/files/${encodeURIComponent(attachment.id)}/content${mode === "download" ? "?download=true" : ""}`;
       const result = await secureApiBlobRequest(endpoint, { token });
-      const url = URL.createObjectURL(result.blob);
+      const mimeType = attachment.mimeType || result.contentType;
+      const textPreview = mode === "preview" && (mimeType.startsWith("text/") || /json|xml|javascript|sql|yaml/.test(mimeType) || /\\.(json|xml|ya?ml|sql|md|txt|log|js|jsx|ts|tsx|py|java|c|cpp|html|css|eml)$/i.test(attachment.fileName || ""));
       if (mode === "download") {
+        const url = URL.createObjectURL(result.blob);
         const anchor = document.createElement("a");
         anchor.href = url;
         anchor.download = attachment.fileName || "attachment";
         anchor.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } else if (textPreview) {
+        setSelectedAttachmentPreview({ fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, textContent: await result.blob.text() });
       } else {
-        setSelectedAttachmentPreview({
-          fileName: attachment.fileName,
-          mimeType: attachment.mimeType || result.contentType,
-          sizeBytes: attachment.size,
-          dataUrl: url,
-          objectUrl: true,
-        });
+        const url = URL.createObjectURL(result.blob);
+        setSelectedAttachmentPreview({ fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, dataUrl: url, objectUrl: true });
       }
     } catch (fileError) {
       setError(fileError.message || "Unable to fetch this attachment from Server Storage.");
