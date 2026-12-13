@@ -143,7 +143,7 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
       const directory = path.join(uploadsRoot, entry.name);
       try {
         const manifest = JSON.parse(await fs.readFile(path.join(directory, "manifest.json"), "utf8"));
-        if (Number(manifest.userId) === Number(path.basename(path.dirname(path.dirname(userRoot)))) ||
+        if (Number(manifest.userId) !== Number(path.basename(userRoot)) ||
             !Number.isFinite(Number(manifest.createdAt))) continue;
         if (now - Number(manifest.createdAt) > 60 * 60 * 1000) {
           await fs.rm(directory, { recursive: true, force: true });
