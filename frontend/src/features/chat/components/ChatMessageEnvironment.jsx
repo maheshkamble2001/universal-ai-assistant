@@ -1,5 +1,23 @@
 import { useState } from "react";
 
+const ACTION_ICONS = {
+  preview: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  copy: <><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></>,
+  share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4" /></>,
+  download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5M12 15V3" /></>,
+};
+
+function IconAction({ icon, label, onClick }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label}
+      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-current/15 opacity-80 transition hover:bg-black/15 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {ACTION_ICONS[icon]}
+      </svg>
+    </button>
+  );
+}
+
 function formatMessageType(message) {
   const content = String(message?.content || "");
   if (message?.markdownAttachment) return "Markdown document";
@@ -51,10 +69,10 @@ export default function ChatMessageEnvironment({ message, onRetry, retryDisabled
   return (
     <>
       <div className={`mt-2 flex flex-wrap items-center gap-2 border-t pt-2 ${isUser ? "border-white/15" : "border-gray-700"}`}>
-        <button type="button" onClick={() => setPreviewOpen(true)} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title={`Preview ${isUser ? "sent message" : "AI response"}`}>Preview</button>
-        <button type="button" onClick={() => void copyContent()} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title="Copy message">Copy</button>
-        <button type="button" onClick={() => void shareContent()} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title="Share message">Share</button>
-        <button type="button" onClick={downloadContent} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title="Download message">Download</button>
+        <IconAction icon="preview" label={`Preview ${isUser ? "sent message" : "AI response"}`} onClick={() => setPreviewOpen(true)} />
+        <IconAction icon="copy" label="Copy message" onClick={() => void copyContent()} />
+        <IconAction icon="share" label="Share message" onClick={() => void shareContent()} />
+        <IconAction icon="download" label="Download message" onClick={downloadContent} />
         {isUser && (
           <button type="button" onClick={onRetry} disabled={retryDisabled} title={retryTitle} aria-label="Retry message" className="inline-flex h-7 w-7 items-center justify-center rounded-md opacity-80 transition hover:bg-black/15 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-35">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -69,9 +87,9 @@ export default function ChatMessageEnvironment({ message, onRetry, retryDisabled
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 p-4">
               <div><h3 className="text-sm font-semibold">{title} Environment</h3><p className="mt-1 text-[11px] text-gray-400">{type}{message?.attachmentNames?.length ? ` · ${message.attachmentNames.length} attachment(s)` : ""}</p></div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void copyContent()} className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs">Copy</button>
-                <button type="button" onClick={() => void shareContent()} className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs">Share</button>
-                <button type="button" onClick={downloadContent} className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs">Download</button>
+                <IconAction icon="copy" label="Copy message" onClick={() => void copyContent()} />
+                <IconAction icon="share" label="Share message" onClick={() => void shareContent()} />
+                <IconAction icon="download" label="Download message" onClick={downloadContent} />
                 <button type="button" onClick={() => setPreviewOpen(false)} className="rounded-lg bg-gray-800 px-3 py-1.5 text-xs">Close ×</button>
               </div>
             </header>
