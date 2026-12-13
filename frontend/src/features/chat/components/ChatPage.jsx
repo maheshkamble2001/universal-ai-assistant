@@ -9,6 +9,7 @@ import TxtInputEnvironment from "./input-environments/documents/TxtInputEnvironm
 import MarkdownInputEnvironment from "./input-environments/documents/MarkdownInputEnvironment.jsx";
 import TextMessageInputEnvironment from "./input-environments/messages/TextMessageInputEnvironment.jsx";
 import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
+import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
 
 export default function ChatPage() {
   const { settings } = useTheme();
@@ -24,6 +25,7 @@ export default function ChatPage() {
   const [activeInputCategory, setActiveInputCategory] = useState("media");
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
+  const [selectedAttachmentPreview, setSelectedAttachmentPreview] = useState(null);
   const [input, setInput] = useState("");
   const [selectedImages, setSelectedImages] = useState([]);
   const [selectedDocuments, setSelectedDocuments] = useState([]);
@@ -1512,7 +1514,7 @@ export default function ChatPage() {
               {selectedSpreadsheets.map((spreadsheet, index) => (
                 <div key={`${spreadsheet.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
                   <span aria-hidden="true">📊</span><span className="max-w-40 truncate text-xs text-gray-300">{spreadsheet.fileName}</span>
-                  <button type="button" onClick={() => setSelectedSpreadsheets((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} className="px-2 text-gray-400" aria-label={`Remove spreadsheet ${index + 1}`}>×</button>
+                  <InputAttachmentActions item={spreadsheet} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedSpreadsheets((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
               <span className="text-xs text-gray-500">{selectedSpreadsheets.length}/5 · {(selectedSpreadsheets.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
@@ -1529,7 +1531,7 @@ export default function ChatPage() {
               {selectedStructuredData.map((item, index) => (
                 <div key={`${item.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
                   <span aria-hidden="true">🧩</span><span className="max-w-40 truncate text-xs text-gray-300">{item.fileName}</span>
-                  <button type="button" onClick={() => setSelectedStructuredData((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} className="px-2 text-gray-400" aria-label={`Remove structured data ${index + 1}`}>×</button>
+                  <InputAttachmentActions item={item} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedStructuredData((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
               <span className="text-xs text-gray-500">{selectedStructuredData.length}/5 · {(selectedStructuredData.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
@@ -1582,7 +1584,7 @@ export default function ChatPage() {
               {selectedDocuments.map((document, index) => (
                 <div key={`${document.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-3 py-2">
                   <span aria-hidden="true">📄</span><span className="max-w-40 truncate text-xs text-gray-300">{document.fileName}</span>
-                  <button type="button" onClick={() => setSelectedDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} className="px-2 text-gray-400" aria-label={`Remove document ${index + 1}`}>×</button>
+                  <InputAttachmentActions item={document} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
               <span className="text-xs text-gray-500">{selectedDocuments.length}/5 · {(selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
@@ -1594,7 +1596,7 @@ export default function ChatPage() {
                 <div key={`${image.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 p-1">
                   <img src={image.dataUrl} alt={`Selected image ${index + 1}`} className="h-12 w-12 rounded object-cover" />
                   <span className="max-w-24 truncate text-xs text-gray-300">{image.fileName}</span>
-                  <button type="button" onClick={() => setSelectedImages((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} className="px-2 text-gray-400" aria-label={`Remove image ${index + 1}`}>×</button>
+                  <InputAttachmentActions item={image} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedImages((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} />
                 </div>
               ))}
               <span className="text-xs text-gray-500">{selectedImages.length}/20 · {(selectedImages.reduce((sum, image) => sum + image.sizeBytes, 0) / (1024 * 1024)).toFixed(1)} MB</span>
@@ -1823,6 +1825,24 @@ export default function ChatPage() {
             </button>
           </form>
 
+          {selectedAttachmentPreview && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Attachment preview" onClick={(event) => { if (event.target === event.currentTarget) setSelectedAttachmentPreview(null); }}>
+              <section className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-950 shadow-2xl">
+                <header className="flex items-center justify-between gap-3 border-b border-gray-800 p-3">
+                  <p className="min-w-0 truncate text-sm font-medium text-gray-200">{selectedAttachmentPreview.fileName || "Attachment preview"}</p>
+                  <button type="button" onClick={() => setSelectedAttachmentPreview(null)} aria-label="Close preview" className="rounded-md px-2 py-1 text-gray-400 hover:bg-gray-800">×</button>
+                </header>
+                <div className="min-h-0 flex-1 overflow-auto p-3">
+                  {selectedAttachmentPreview.textContent ? <pre className="whitespace-pre-wrap break-words text-xs text-gray-200">{selectedAttachmentPreview.textContent}</pre>
+                    : String(selectedAttachmentPreview.mimeType || "").startsWith("image/") && selectedAttachmentPreview.dataUrl ? <img src={selectedAttachmentPreview.dataUrl} alt={selectedAttachmentPreview.fileName || "Attachment"} className="mx-auto max-h-[70vh] max-w-full object-contain" />
+                    : String(selectedAttachmentPreview.mimeType || "").startsWith("audio/") && selectedAttachmentPreview.dataUrl ? <audio controls src={selectedAttachmentPreview.dataUrl} className="w-full" />
+                    : String(selectedAttachmentPreview.mimeType || "").startsWith("video/") && selectedAttachmentPreview.dataUrl ? <video controls src={selectedAttachmentPreview.dataUrl} className="max-h-[70vh] w-full" />
+                    : selectedAttachmentPreview.dataUrl ? <iframe title={selectedAttachmentPreview.fileName || "Attachment preview"} src={selectedAttachmentPreview.dataUrl} className="h-[70vh] w-full rounded-lg bg-white" />
+                    : <p className="text-sm text-gray-400">A preview is not available for this input type yet.</p>}
+                </div>
+              </section>
+            </div>
+          )}
           {voiceStatus && <p role="status" className="mx-auto mt-2 max-w-3xl text-center text-xs text-gray-400">{voiceStatus}</p>}
         </footer>
       </main>
