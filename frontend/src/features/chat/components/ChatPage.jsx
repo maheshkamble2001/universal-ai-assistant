@@ -8,6 +8,7 @@ import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
 import TxtInputEnvironment from "./input-environments/documents/TxtInputEnvironment.jsx";
 import MarkdownInputEnvironment from "./input-environments/documents/MarkdownInputEnvironment.jsx";
 import TextMessageInputEnvironment from "./input-environments/messages/TextMessageInputEnvironment.jsx";
+import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
 
 export default function ChatPage() {
   const { settings } = useTheme();
@@ -1410,18 +1411,12 @@ export default function ChatPage() {
                   {message.content && <p>{message.content}</p>}
                   {Array.isArray(message.attachmentNames) && message.attachmentNames.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{message.attachmentNames.map((name, attachmentIndex) => <span key={`${name}-${attachmentIndex}`} className="rounded-md border border-white/15 bg-black/10 px-2 py-1 text-[10px]">{name}</span>)}</div>}
                   {message.markdownAttachment && <details className="mt-2 rounded-lg border border-white/15 bg-black/10 p-2"><summary className="cursor-pointer text-[11px] font-medium">{message.markdownAttachment.fileName} · Markdown preview</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5">{message.markdownAttachment.textContent}</pre><div className="mt-2 flex gap-2"><button type="button" onClick={() => void copyChatMessage(message.markdownAttachment.textContent)} className="rounded-md border border-white/15 px-2 py-1 text-[10px]">Copy Markdown</button><button type="button" onClick={() => { const blob = new Blob([message.markdownAttachment.textContent], { type: "text/markdown;charset=utf-8" }); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = message.markdownAttachment.fileName || "document.md"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }} className="rounded-md border border-white/15 px-2 py-1 text-[10px]">Download Markdown</button></div></details>}
-                  <div className={`mt-2 flex flex-wrap items-center gap-2 border-t pt-2 ${message.role === "user" ? "border-white/15" : "border-gray-700"}`}>
-                    <button type="button" onClick={() => void copyChatMessage(message.content)} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title="Copy message" aria-label="Copy message">Copy</button>
-                    <button type="button" onClick={() => void shareChatMessage(message.content)} className="rounded-md px-2 py-1 text-[10px] opacity-80 transition hover:bg-black/15 hover:opacity-100" title="Share message" aria-label="Share message">Share</button>
-                    {message.role === "user" && (
-                      <button type="button" onClick={() => void retryChatMessage(index)} disabled={loading || !canRetryChatMessage(index)} title={canRetryChatMessage(index) ? "Retry this message" : "Retry is unavailable for messages with attachments or empty text"} aria-label="Retry message" className="inline-flex h-7 w-7 items-center justify-center rounded-md opacity-80 transition hover:bg-black/15 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-35">
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
-                          <path d="M3 3v5h5" />
-                        </svg>
-                      </button>
-                    )}
-                  </div>
+                  <ChatMessageEnvironment
+                    message={message}
+                    onRetry={() => void retryChatMessage(index)}
+                    retryDisabled={loading || !canRetryChatMessage(index)}
+                    retryTitle={canRetryChatMessage(index) ? "Retry this message" : "Retry is unavailable for messages with attachments or empty text"}
+                  />
                 </div>
 
                 {message.role === "assistant" && Array.isArray(message.knowledgeSources) && message.knowledgeSources.length > 0 && (
