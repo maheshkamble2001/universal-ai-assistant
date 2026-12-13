@@ -47,10 +47,10 @@ export default function AttachmentPreviewContent({ item }) {
   const name = String(item?.fileName || "").toLowerCase();
   const mime = String(item?.mimeType || "").toLowerCase();
   const decoded = useMemo(() => item?.textContent || (item?.dataUrl && (
-    mime.startsWith("text/") || /\\.(eml|csv|json|xml|ya?ml|sql|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml)$/i.test(name)
+    mime.startsWith("text/") || /\.(eml|csv|json|xml|ya?ml|sql|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml)$/i.test(name)
   ) ? decodeDataUrl(item.dataUrl) : ""), [item, mime, name]);
-  const codeLike = /\\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|prisma|graphql|json|xml|ya?ml|toml|ini|md|mdx|txt|log)$/i.test(name);
-  const csvRows = useMemo(() => /\\.csv$/i.test(name) && decoded ? parseCsv(decoded) : [], [name, decoded]);
+  const codeLike = /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|prisma|graphql|json|xml|ya?ml|toml|ini|md|mdx|txt|log)$/i.test(name);
+  const csvRows = useMemo(() => /\.csv$/i.test(name) && decoded ? parseCsv(decoded) : [], [name, decoded]);
 
   if (decoded && codeLike) {
     return <div className="overflow-hidden rounded-lg border border-gray-800">
@@ -58,7 +58,7 @@ export default function AttachmentPreviewContent({ item }) {
       <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words bg-gray-950 p-4 font-mono text-xs leading-5 text-gray-200">{decoded}</pre>
     </div>;
   }
-  if (/\\.csv$/i.test(name) && csvRows.length) {
+  if (/\.csv$/i.test(name) && csvRows.length) {
     return <div className="max-h-[70vh] overflow-auto rounded-lg border border-gray-700">
       <p className="sticky top-0 bg-gray-900 px-3 py-2 text-xs text-gray-400">CSV table preview · first {csvRows.length} rows · up to 20 columns</p>
       <table className="min-w-full border-collapse text-left text-xs">
@@ -77,10 +77,10 @@ export default function AttachmentPreviewContent({ item }) {
   if (mime.startsWith("image/") && item.dataUrl) return <img src={item.dataUrl} alt={item.fileName || "Image attachment"} className="mx-auto max-h-[72vh] max-w-full object-contain" />;
   if (mime.startsWith("audio/") && item.dataUrl) return <audio controls src={item.dataUrl} className="w-full" />;
   if (mime.startsWith("video/") && item.dataUrl) return <video controls src={item.dataUrl} className="max-h-[72vh] w-full" />;
-  if ((mime === "text/html" || mime === "application/xhtml+xml" || /\\.(html?|xhtml)$/i.test(name)) && item.dataUrl) {
+  if ((mime === "text/html" || mime === "application/xhtml+xml" || /\.(html?|xhtml)$/i.test(name)) && item.dataUrl) {
     return <iframe title={item.fileName || "HTML preview"} src={item.dataUrl} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full rounded-lg bg-white" />;
   }
-  if (decoded && /\\.eml$/i.test(name)) {
+  if (decoded && /\.eml$/i.test(name)) {
     const headersEnd = decoded.search(/\\r?\\n\\r?\\n/);
     const headers = headersEnd >= 0 ? decoded.slice(0, headersEnd) : decoded;
     const body = headersEnd >= 0 ? decoded.slice(headersEnd).trim() : "No message body was found.";
@@ -89,10 +89,10 @@ export default function AttachmentPreviewContent({ item }) {
       <p className="mb-2 mt-4 font-semibold text-emerald-300">Message body (raw MIME)</p><pre className="whitespace-pre-wrap break-words">{body}</pre>
     </div>;
   }
-  if (/\\.(xlsx|ods)$/i.test(name)) return <FileDetails item={item} note="Workbook file is attached. A spreadsheet parser is not currently connected, so this preview shows file details only; the original workbook remains available to download and send to AI." />;
-  if (/\\.pptx$/i.test(name)) return <FileDetails item={item} note="PowerPoint file is attached. Slide rendering is not currently connected; the original presentation remains available to download and send to AI." />;
-  if (/\\.(msg|pst|mbox|mbx)$/i.test(name)) return <FileDetails item={item} note="This mail container is attached. Its structured message parser is not connected to this preview yet; the original file remains available to download and send to AI." />;
-  if (/\\.(epub|mhtml|mht|zip|tar|tgz|gz)$/i.test(name)) return <FileDetails item={item} note="This is a packaged/archive format. A safe content renderer is not connected yet; the original file remains available to download and send to AI." />;
+  if (/\.(xlsx|ods)$/i.test(name)) return <FileDetails item={item} note="Workbook file is attached. A spreadsheet parser is not currently connected, so this preview shows file details only; the original workbook remains available to download and send to AI." />;
+  if (/\.pptx$/i.test(name)) return <FileDetails item={item} note="PowerPoint file is attached. Slide rendering is not currently connected; the original presentation remains available to download and send to AI." />;
+  if (/\.(msg|pst|mbox|mbx)$/i.test(name)) return <FileDetails item={item} note="This mail container is attached. Its structured message parser is not connected to this preview yet; the original file remains available to download and send to AI." />;
+  if (/\.(epub|mhtml|mht|zip|tar|tgz|gz)$/i.test(name)) return <FileDetails item={item} note="This is a packaged/archive format. A safe content renderer is not connected yet; the original file remains available to download and send to AI." />;
   if (decoded) return <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-4 font-mono text-xs text-gray-200">{decoded}</pre>;
   return <FileDetails item={item} note="A dedicated content preview is not available for this format yet. You can still download or share the original attachment." />;
 }
