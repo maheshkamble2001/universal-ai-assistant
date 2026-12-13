@@ -46,7 +46,8 @@ function safeStorageFileName(value) {
  */
 export async function persistChatAttachmentsToLocalStorage(attachments = []) {
   const root = await handleStore("readonly");
-  if (!root || !attachments.length) return [];
+  if (!attachments.length) return [];
+  if (!root) throw new Error("Select your Storage folder in Storage Manager before sending file attachments.");
   const permission = await root.queryPermission({ mode: "readwrite" });
   if (permission !== "granted") {
     throw new Error("Your Storage folder needs permission. Open Storage Manager and reconnect the selected folder, then send the message again.");
