@@ -29,7 +29,6 @@ function MarkdownPreview({ source }) {
   let list = [];
   let code = [];
   let inCode = false;
-  let codeLanguage = "";
 
   const flushParagraph = () => {
     if (paragraph.length) {
@@ -49,9 +48,9 @@ function MarkdownPreview({ source }) {
       flushParagraph(); flushList();
       if (inCode) {
         blocks.push(<pre key={`code-${blocks.length}`} className="my-2 overflow-x-auto rounded-lg bg-black/40 p-3 text-xs leading-6"><code>{code.join("\n")}</code></pre>);
-        code = []; inCode = false; codeLanguage = "";
+        code = []; inCode = false;
       } else {
-        inCode = true; codeLanguage = line.trim().slice(3);
+        inCode = true;
       }
       return;
     }
