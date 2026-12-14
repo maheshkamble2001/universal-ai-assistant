@@ -154,28 +154,49 @@ function validateEnvelope(source, rootName, recordName) {
 function parseTopLevelRecords(lines, recordName) {
   const records = [];
   let active = null;
+  let alarms = [];
+  let alarm = null;
   let depth = 0;
   for (const line of lines) {
     if (new RegExp("^BEGIN:" + recordName + "$", "i").test(line)) {
       if (active) return { error: "Nested " + recordName + " records are not supported." };
       active = [];
+      alarms = [];
+      alarm = null;
+      depth = 1;
+      continue;
+    }
+    if (active && recordName === "VTODO" && /^BEGIN:VALARM$/i.test(line) && depth === 1) {
+      alarm = [];
+      depth = 2;
+      continue;
+    }
+    if (active && recordName === "VTODO" && /^END:VALARM$/i.test(line)) {
+      if (!alarm || depth !== 2) return { error: "Found an unmatched VALARM end marker." };
+      alarms.push(parseProperties(alarm));
+      alarm = null;
       depth = 1;
       continue;
     }
     if (active && /^BEGIN:/i.test(line)) {
+      if (recordName === "VTODO" && depth === 2) return { error: "Nested VTODO alarm components are not supported." };
       depth += 1;
       continue;
     }
     if (active && /^END:/i.test(line)) {
       depth -= 1;
       if (depth === 0) {
-        records.push(parseProperties(active));
+        const record = parseProperties(active);
+        if (recordName === "VTODO") record.alarms = alarms;
+        records.push(record);
         active = null;
       }
       continue;
     }
     if (active && depth === 1) active.push(line);
+    else if (alarm && depth === 2) alarm.push(line);
   }
+  if (alarm) return { error: "The file contains an incomplete VALARM component." };
   if (active) return { error: "The file contains an incomplete " + recordName + " record." };
   return { records };
 }
