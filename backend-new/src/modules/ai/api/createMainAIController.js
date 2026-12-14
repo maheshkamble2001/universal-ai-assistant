@@ -955,6 +955,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const requestId = req.requestId || req.id || req.headers?.["x-request-id"] || null;
       const storageReferences = req.body?.storageAttachments;
       let persistedUserMessage = null;
+      let turnCompleted = false;
       if (chatDataService && actorUserId && req.body?.conversationId) {
         const fileNames = [];
         for (const [field, value] of Object.entries(req.body || {})) {
@@ -2133,11 +2134,12 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             assistant: data,
             assistantAttachments: Array.isArray(data?.generatedFiles) ? data.generatedFiles : [],
           });
+          turnCompleted = true;
         }
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data, userMessageId: persistedUserMessage?.id ?? null });
       } catch (error) {
-        if (!aiResponseGenerated && persistedUserMessage?.id && chatDataService?.failTurn) {
+        if (!turnCompleted && persistedUserMessage?.id && chatDataService?.failTurn) {
           try {
             await chatDataService.failTurn({
               userId: req.auth.userId,
