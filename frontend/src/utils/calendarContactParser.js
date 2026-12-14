@@ -27,20 +27,43 @@ function parseRecords(source, recordName) {
   const lines = unfoldCalendarContactLines(source);
   const records = [];
   let active = null;
+  let alarm = null;
+  let alarms = [];
   for (const line of lines) {
+    if (recordName === "VEVENT" && active && /^BEGIN:VALARM$/i.test(line)) {
+      if (alarm) return { error: "Nested VALARM records are not supported." };
+      alarm = [];
+      continue;
+    }
+    if (recordName === "VEVENT" && /^END:VALARM$/i.test(line)) {
+      if (!alarm) return { error: "Found an unmatched END:VALARM marker." };
+      alarms.push(parseProperties(alarm));
+      alarm = null;
+      continue;
+    }
+    if (alarm) { alarm.push(line); continue; }
     if (new RegExp("^BEGIN:" + recordName + "$", "i").test(line)) {
       if (active) return { error: "Nested " + recordName + " records are not supported." };
       active = [];
+      alarms = [];
       continue;
     }
     if (new RegExp("^END:" + recordName + "$", "i").test(line)) {
       if (!active) return { error: "Found an unmatched END:" + recordName + " marker." };
-      records.push(parseProperties(active));
+      if (recordName === "VEVENT" && alarms.length) {
+        const event = parseProperties(active);
+        event.alarms = alarms;
+        records.push(event);
+      } else {
+        records.push(parseProperties(active));
+      }
       active = null;
+      alarms = [];
       continue;
     }
     if (active) active.push(line);
   }
+  if (alarm) return { error: "The file contains an incomplete VALARM record." };
   if (active) return { error: "The file contains an incomplete " + recordName + " record." };
   return { records };
 }
