@@ -267,9 +267,10 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [packageError, setPackageError] = useState("");
+  const loadedDataUrlRef = useRef("");
 
   useEffect(() => {
-    if (!value?.dataUrl || entries.length) return undefined;
+    if (!value?.dataUrl || loadedDataUrlRef.current === value.dataUrl) return undefined;
     let active = true;
     (async () => {
       try {
@@ -288,13 +289,13 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
         if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) throw new Error("ODT XML external declarations are not allowed.");
         const parsed = new DOMParser().parseFromString(xml, "application/xml");
         if (parsed.querySelector("parsererror")) throw new Error("ODT content.xml is malformed.");
-        if (active) { setEntries(packageEntries); setContentDraft(xml); setEditing(false); }
+        if (active) { setEntries(packageEntries); setContentDraft(xml); setEditing(false); loadedDataUrlRef.current = value.dataUrl; }
       } catch (error) {
         if (active) setPackageError(error?.message || "Unable to open stored ODT package.");
       }
     })();
     return () => { active = false; };
-  }, [value?.dataUrl, entries.length]);
+  }, [value?.dataUrl]);
 
   async function load(file) {
     if (!file) return;
