@@ -5,30 +5,32 @@ const RTF_MIME = "application/rtf";
 const ODT_MIME = "application/vnd.oasis.opendocument.text";
 
 function decodeRtf(source) {
+  const slash = String.fromCharCode(92);
   return String(source || "")
-    .replace(/\\\\'[0-9a-f]{2}/gi, (value) => String.fromCharCode(parseInt(value.slice(2), 16)))
-    .replace(/\\\\u(-?\\d+)\\??/g, (_match, value) => String.fromCharCode((Number(value) + 65536) % 65536))
-    .replace(/\\\\(par|line)\\b ?/gi, "\\n")
-    .replace(/\\\\tab\\b ?/gi, "\\t")
-    .replace(/\\\\([\\\\{}])/g, "$1")
-    .replace(/\\\\[a-zA-Z]+-?\\d* ?/g, "")
+    .replace(new RegExp(slash + "'[0-9a-f]{2}", "gi"), (value) => String.fromCharCode(parseInt(value.slice(2), 16)))
+    .replace(new RegExp(slash + "u(-?\\d+)\\??", "g"), (_match, value) => String.fromCharCode((Number(value) + 65536) % 65536))
+    .replace(new RegExp(slash + "(par|line)\\b ?", "gi"), "\n")
+    .replace(new RegExp(slash + "tab\\b ?", "gi"), "\t")
+    .replace(new RegExp(slash + "([\\\\{}])", "g"), "$1")
+    .replace(new RegExp(slash + "[a-zA-Z]+-?\\d* ?", "g"), "")
     .replace(/[{}]/g, "")
-    .replace(/\\r/g, "");
+    .replace(/\r/g, "");
 }
 
 function encodeRtf(text) {
-  const escaped = String(text).replace(/[\\\\{}]/g, (char) => "\\\\" + char)
-    .replace(/\\r\\n|\\r|\\n/g, "\\\\par ")
-    .replace(/\\t/g, "\\\\tab ");
+  const slash = String.fromCharCode(92);
+  const escaped = String(text).replace(/[\\\\{}]/g, (char) => slash + char)
+    .replace(/\r\n|\r|\n/g, slash + "par ")
+    .replace(/\t/g, slash + "tab ");
   const unicodeSafe = Array.from(escaped).map((char) => {
     const code = char.codePointAt(0);
     if (code <= 0x7f) return char;
-    if (code <= 0xffff) return "\\\\u" + (code > 32767 ? code - 65536 : code) + "?";
+    if (code <= 0xffff) return slash + "u" + (code > 32767 ? code - 65536 : code) + "?";
     const adjusted = code - 0x10000;
     const high = 0xd800 + (adjusted >> 10), low = 0xdc00 + (adjusted & 0x3ff);
-    return "\\\\u" + (high - 65536) + "?\\\\u" + (low - 65536) + "?";
+    return slash + "u" + (high - 65536) + "?" + slash + "u" + (low - 65536) + "?";
   }).join("");
-  return "{\\\\rtf1\\\\ansi\\\\deff0 {\\\\fonttbl {\\\\f0 Arial;}}\\\\viewkind4\\\\f0\\\\fs22 " + unicodeSafe + "}";
+  return "{" + slash + "rtf1" + slash + "ansi" + slash + "deff0 {" + slash + "fonttbl {" + slash + "f0 Arial;}}" + slash + "viewkind4" + slash + "f0" + slash + "fs22 " + unicodeSafe + "}";
 }
 
 function makeDataUrl(text, mimeType) {
@@ -70,7 +72,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
 
   function download() {
     if (!value) return;
-    const url = URL.createObjectURL(new Blob([value.dataUrl ? decodeURIComponent(escape(atob(value.dataUrl.split(",")[1] || ""))) : encodeRtf(text)], { type: RTF_MIME }));
+    const url = URL.createObjectURL(new Blob([encodeRtf(text)], { type: RTF_MIME }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = value.fileName || "document.rtf"; anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
