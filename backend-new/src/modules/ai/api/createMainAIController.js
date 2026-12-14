@@ -974,6 +974,8 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             userMessage: initialContent,
             attachments: Array.isArray(storageReferences) ? storageReferences : [],
             idempotencyKey: req.body?.idempotencyKey || requestId,
+            retryOfMessageId: req.body?.retryOfMessageId ?? null,
+            retryAttempt: req.body?.retryAttempt === true,
           });
           if (persistedUserMessage?.duplicateRequest) {
             if (persistedUserMessage.existingAssistant) {
