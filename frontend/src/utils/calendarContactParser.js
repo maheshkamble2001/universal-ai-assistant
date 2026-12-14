@@ -118,7 +118,7 @@ export function parseContactSource(source) {
   if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_BYTES) {
     return { error: "Calendar/contact preview is limited to 2 MB." };
   }
-  const lines = unfoldCalendarContactLines(text);
+  const lines = unfoldCalendarContactLines(text.replace(/=\r?\n/g, ""));
   const starts = lines.filter((line) => /^BEGIN:VCARD$/i.test(line)).length;
   const ends = lines.filter((line) => /^END:VCARD$/i.test(line)).length;
   if (!starts || starts !== ends) return { error: "The file must contain complete BEGIN:VCARD / END:VCARD blocks." };
@@ -137,7 +137,7 @@ export function parseContactSource(source) {
       active = null;
       continue;
     }
-    if (active) active.push(line.replace(/=\r?\n/g, ""));
+    if (active) active.push(line);
   }
   if (active) return { error: "The file contains an incomplete VCARD record." };
   return { records };
