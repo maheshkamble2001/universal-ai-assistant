@@ -9,6 +9,7 @@ import EpubInputEnvironment from "./EpubInputEnvironment.jsx";
 import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
 import PstInputEnvironment from "./PstInputEnvironment.jsx";
 import MsgInputEnvironment from "./MsgInputEnvironment.jsx";
+import CalendarContactAttachmentPreview from "./CalendarContactAttachmentPreview.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -425,7 +426,7 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   const name = String(item?.fileName || "").toLowerCase();
   const mime = String(item?.mimeType || "").toLowerCase();
   const decoded = useMemo(() => item?.textContent || (item?.dataUrl && (
-    mime.startsWith("text/") || /\.(eml|mbox|mbx|mhtml|mht|csv|json|xml|ya?ml|sql|tex|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml|csv)$/i.test(name)
+    mime.startsWith("text/") || /\.(eml|mbox|mbx|mhtml|mht|csv|ics|vcf|json|xml|ya?ml|sql|tex|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml|csv)$/i.test(name)
   ) ? decodeDataUrl(item.dataUrl) : ""), [item, mime, name]);
   const codeLike = /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|tex|prisma|graphql|json|xml|ya?ml|toml|ini|md|mdx|txt|log)$/i.test(name);
   const structuredPreview = useMemo(() => {
@@ -459,6 +460,9 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   }
   if (/\.eml$/i.test(name) && decoded) {
     return <EmailInputEnvironment source={decoded} />;
+  }
+  if (/\.(ics|vcf)$/i.test(name) && decoded) {
+    return <CalendarContactAttachmentPreview fileName={item.fileName} source={decoded} />;
   }
   if (/\.(mhtml|mht)$/i.test(name) && decoded) {
     return <MhtmlInputEnvironment source={decoded} fileName={item.fileName} />;
