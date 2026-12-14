@@ -230,6 +230,24 @@ function CalendarAvailability({ availability, index }) {
   </article>;
 }
 
+function CalendarLocationResource({ properties, index, kind }) {
+  const value = (name) => unescapeText(getValue(properties, name));
+  const isLocation = kind === "location";
+  return <article className="rounded-lg border border-teal-900/50 bg-teal-950/10 p-3">
+    <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {value("NAME") || (isLocation ? "Unnamed location" : "Unnamed resource")}</h4>
+    <dl className="mt-2">
+      <Field label="Description" value={value("DESCRIPTION")} />
+      <Field label={isLocation ? "Location type" : "Resource type"} value={value(isLocation ? "LOCATION-TYPE" : "RESOURCE-TYPE") || value("TYPE")} />
+      <Field label="Coordinates" value={value("GEO")} />
+      <Field label="Address" value={value("ADDRESS")} />
+      <Field label="Capacity" value={value("CAPACITY")} />
+      <Field label="Feature" value={value("FEATURE")} />
+      <Field label="URL" value={value("URL")} />
+      <Field label="UID" value={value("UID")} />
+    </dl>
+  </article>;
+}
+
 function ContactCard({ properties, index }) {
   const name = formatVCardName(properties);
   const emails = formatTypedValues(properties, "EMAIL");
@@ -272,7 +290,7 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="border-b border-gray-800 bg-gray-900 p-3">
       <h3 className="text-sm font-semibold">{fileName || (isCalendar ? "Calendar events" : "Contacts")}</h3>
-      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar preview" : "vCard contact preview"} · {parsed.records.length + (parsed.todos?.length || 0) + (parsed.journals?.length || 0) + (parsed.timezones?.length || 0) + (parsed.freebusy?.length || 0) + (parsed.availabilities?.length || 0)} component(s)</p>
+      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar preview" : "vCard contact preview"} · {parsed.records.length + (parsed.todos?.length || 0) + (parsed.journals?.length || 0) + (parsed.timezones?.length || 0) + (parsed.freebusy?.length || 0) + (parsed.availabilities?.length || 0) + (parsed.locations?.length || 0) + (parsed.resources?.length || 0)} component(s)</p>
       {isCalendar && (() => {
         const method = parsed.metadata?.method || "";
         const calendarName = parsed.metadata?.calendarName || "";
@@ -291,7 +309,9 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
         {(parsed.timezones || []).map((record, index) => <CalendarTimeZone key={"timezone-" + index} timezone={record} index={index} />)}
         {(parsed.freebusy || []).map((record, index) => <CalendarFreeBusy key={"freebusy-" + index} properties={record} index={index} />)}
         {(parsed.availabilities || []).map((record, index) => <CalendarAvailability key={"availability-" + index} availability={record} index={index} />)}
-        {!parsed.records.length && !parsed.todos?.length && !parsed.journals?.length && !parsed.timezones?.length && !parsed.freebusy?.length && !parsed.availabilities?.length && <p className="text-xs text-gray-400">No calendar components were found.</p>}
+        {(parsed.locations || []).map((record, index) => <CalendarLocationResource key={"location-" + index} properties={record} index={index} kind="location" />)}
+        {(parsed.resources || []).map((record, index) => <CalendarLocationResource key={"resource-" + index} properties={record} index={index} kind="resource" />)}
+        {!parsed.records.length && !parsed.todos?.length && !parsed.journals?.length && !parsed.timezones?.length && !parsed.freebusy?.length && !parsed.availabilities?.length && !parsed.locations?.length && !parsed.resources?.length && <p className="text-xs text-gray-400">No calendar components were found.</p>}
       </> : parsed.records.map((record, index) => <ContactCard key={index} properties={record} index={index} />)}
     </div>
     <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">
