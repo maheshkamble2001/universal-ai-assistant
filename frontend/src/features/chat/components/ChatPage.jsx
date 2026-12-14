@@ -420,7 +420,7 @@ export default function ChatPage() {
       return;
     }
     const files = incomingFiles;
-    const allowed = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "application/rtf", "text/rtf", "application/vnd.oasis.opendocument.text", "text/markdown", "application/yaml", "text/yaml", "application/sql", "text/x-tex", "application/x-tex", "application/octet-stream", ""]);
+    const allowed = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "application/rtf", "text/rtf", "application/vnd.oasis.opendocument.text", "text/markdown", "text/x-markdown", "application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml", "application/sql", "application/x-sql", "text/x-sql", "text/x-tex", "application/x-tex", "application/octet-stream", ""]);
     if (files.some((file) => !allowed.has(file.type))) { setError("Choose PDF, DOCX, ODT, TXT, RTF, MD, LOG, YAML, SQL or LaTeX documents."); return; }
     if (selectedDocuments.length + files.length > 5) { setError("A maximum of 5 documents can be attached to one message."); return; }
     const currentBytes = selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0);
