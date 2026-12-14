@@ -99,6 +99,14 @@ test("deduplicates requests, tracks failures, and retries the same user message"
   assert.equal(duplicate.duplicateRequest, true);
   assert.equal(models.supabase.Message.rows.length, 1);
 
+  const explicitRetry = await service.beginTurn({
+    userId: 7, conversationId: conversation.id, userMessage: "Review these files.",
+    attachments, idempotencyKey: "client-message-1", retryAttempt: true,
+  });
+  assert.equal(explicitRetry.id, first.id);
+  assert.equal(explicitRetry.processing_status, "pending");
+  assert.equal(models.supabase.Message.rows.length, 1);
+
   await service.failTurn({
     userId: 7, conversationId: conversation.id, userMessageId: first.id,
     error: new Error("Temporary provider failure"),
