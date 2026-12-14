@@ -973,7 +973,15 @@ export default function ChatPage() {
       ...allDocumentsToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/text", inputField: "documents", inputIndex })),
       ...htmlDocumentsToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/text", inputField: "htmlDocuments", inputIndex })),
       ...[["ebook", ebookToSend], ["mhtml", mhtmlToSend], ["email", emailToSend], ["outlookMsg", outlookMsgToSend], ["pst", pstToSend], ["mbox", mboxToSend]].filter(([, item]) => Boolean(item)).map(([inputField, item]) => ({ ...item, storageDirectory: "documents/text", inputField })),
-      ...spreadsheetsToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/spreadsheets", inputField: "spreadsheets", inputIndex })),
+      ...spreadsheetsToSend.map((item, inputIndex) => ({
+        ...item,
+        storageDirectory: "documents/spreadsheets",
+        inputField: "spreadsheets",
+        inputIndex,
+        versionGroupId: item.versionGroupId || globalThis.crypto?.randomUUID?.() || null,
+        versionNumber: Number.isSafeInteger(item.versionNumber) && item.versionNumber > 0 ? item.versionNumber : 1,
+        parentStorageFileId: item.parentStorageFileId || null,
+      })),
       ...structuredDataToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/text", inputField: "structuredData", inputIndex })),
       ...[presentationToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "documents/presentations", inputField: "presentation" })),
       ...[developerProjectToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "archives", inputField: "developerProjects", inputIndex: 0 })),
@@ -1223,6 +1231,23 @@ export default function ChatPage() {
         anchor.download = attachment.fileName || "attachment";
         anchor.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } else if (/\.(xlsx|ods)$/i.test(attachment.fileName || "") || /spreadsheet/.test(mimeType)) {
+        const reader = new FileReader();
+        const dataUrl = await new Promise((resolve, reject) => {
+          reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to prepare the spreadsheet preview."));
+          reader.onerror = () => reject(new Error("Unable to prepare the spreadsheet preview."));
+          reader.readAsDataURL(result.blob);
+        });
+        setSelectedAttachmentPreview((previous) => {
+          if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
+          return {
+            fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, dataUrl,
+            storageReference: attachment,
+            versionGroupId: attachment.versionGroupId || null,
+            versionNumber: attachment.versionNumber || 1,
+            parentStorageFileId: attachment.id,
+          };
+        });
       } else if (textPreview) {
         const textContent = await result.blob.text();
         setSelectedAttachmentPreview((previous) => {
@@ -2013,9 +2038,19 @@ export default function ChatPage() {
                 <div className="min-h-0 flex-1 overflow-auto p-3">
                   <AttachmentPreviewContent
                     item={selectedAttachmentPreview}
-                    onReplace={selectedSpreadsheets.includes(selectedAttachmentPreview) ? (replacement) => {
-                      setSelectedSpreadsheets((current) => current.map((spreadsheet) => spreadsheet === selectedAttachmentPreview ? replacement : spreadsheet));
-                      setSelectedAttachmentPreview(replacement);
+                    onReplace={selectedSpreadsheets.includes(selectedAttachmentPreview) || selectedAttachmentPreview.storageReference ? (replacement) => {
+                      const storageReference = selectedAttachmentPreview.storageReference || null;
+                      const nextVersion = {
+                        ...replacement,
+                        storageDirectory: "documents/spreadsheets",
+                        versionGroupId: selectedAttachmentPreview.versionGroupId || globalThis.crypto?.randomUUID?.() || null,
+                        versionNumber: storageReference ? (Number(selectedAttachmentPreview.versionNumber) || 1) + 1 : (Number(selectedAttachmentPreview.versionNumber) || 1),
+                        parentStorageFileId: storageReference?.id || selectedAttachmentPreview.parentStorageFileId || null,
+                      };
+                      setSelectedSpreadsheets((current) => current.includes(selectedAttachmentPreview)
+                        ? current.map((spreadsheet) => spreadsheet === selectedAttachmentPreview ? nextVersion : spreadsheet)
+                        : [...current, nextVersion]);
+                      setSelectedAttachmentPreview(nextVersion);
                     } : undefined}
                   />
                 </div>
