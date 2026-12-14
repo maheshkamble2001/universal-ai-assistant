@@ -143,7 +143,7 @@ function detectRasterMime(bytes) {
 }
 
 function decodeValidatedBase64(value, expectedMime) {
-  const normalized = String(value || "").replace(/\\s/g, "");
+  const normalized = String(value || "").replace(/\s/g, "");
   if (!normalized || normalized.length > 1400000 || normalized.length % 4 !== 0 ||
       !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(normalized)) return "";
   try {
@@ -159,7 +159,7 @@ export function getVCardPhotoSource(properties) {
   const photo = properties.find((property) => property.name === "PHOTO");
   if (!photo) return { source: "", external: "" };
   const value = String(photo.value || "").trim();
-  const dataUri = value.match(/^data:(image\\/(?:jpeg|png|gif|webp));base64,([a-z0-9+/=\\r\\n]+)$/i);
+  const dataUri = value.match(/^data:(image\/(?:jpeg|png|gif|webp));base64,([a-z0-9+/=\\r\\n]+)$/i);
   if (dataUri) {
     const mime = dataUri[1].toLowerCase();
     const validated = decodeValidatedBase64(dataUri[2], mime);
@@ -172,7 +172,7 @@ export function getVCardPhotoSource(properties) {
     const validated = decodeValidatedBase64(value, safeMime);
     return validated ? { source: "data:" + safeMime + ";base64," + validated, external: "" } : { source: "", external: "" };
   }
-  if (/^https?:\\/\\//i.test(value) || /^urn:/i.test(value)) return { source: "", external: value };
+  if (/^https?:\/\//i.test(value) || /^urn:/i.test(value)) return { source: "", external: value };
   return { source: "", external: "" };
 }
 
