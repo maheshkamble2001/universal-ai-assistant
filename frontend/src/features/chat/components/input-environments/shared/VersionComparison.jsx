@@ -3,6 +3,7 @@ import { parseOds, parseXlsx } from "./SpreadsheetPreview.jsx";
 import { decodeRtf } from "../documents/RichDocumentInputEnvironments.jsx";
 function bytes(dataUrl) { const payload=String(dataUrl||"").split(",",2)[1]; if(!payload) throw new Error("Version content is unavailable."); const raw=atob(payload); return Uint8Array.from(raw,c=>c.charCodeAt(0)); }
 function text(dataUrl) { return new TextDecoder("utf-8").decode(bytes(dataUrl)); }
+function columnLabel(index) { let value=index+1,label=""; while(value>0){const remainder=(value-1)%26;label=String.fromCharCode(65+remainder)+label;value=Math.floor((value-1)/26);} return label; }
 function compareSheets(a,b) {
  const old=new Map(a.sheets.map(s=>[s.sheetName,s])), next=new Map(b.sheets.map(s=>[s.sheetName,s])), out=[];
  for(const name of new Set([...old.keys(),...next.keys()])) {
@@ -11,7 +12,7 @@ function compareSheets(a,b) {
   if(!y){out.push({type:"removed-sheet",sheet:name,detail:"Sheet removed"});continue;}
   for(let r=0;r<Math.max(x.rows.length,y.rows.length);r++) for(let c=0;c<Math.max(x.rows[r]?.length||0,y.rows[r]?.length||0);c++){
    const before=String(x.rows[r]?.[c]??""), after=String(y.rows[r]?.[c]??"");
-   if(before!==after) out.push({type:!before?"added":!after?"removed":"changed",sheet:name,cell:`${String.fromCharCode(65+c)}${r+1}`,before,after});
+   if(before!==after) out.push({type:!before?"added":!after?"removed":"changed",sheet:name,cell:`${columnLabel(c)}${r+1}`,before,after});
   }
  }
  return out;
