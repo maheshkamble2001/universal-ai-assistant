@@ -51,9 +51,12 @@ import {createActivityManagementRouter} from "../modules/activity-management/api
 import {createStorageDirectoryStructure} from "../modules/storage/infrastructure/directoryStructureManager.js";
 import {createServerStorageRouter} from "../modules/storage/api/createServerStorageRouter.js";
 import {createUserStorageRouter} from "../modules/storage/api/createUserStorageRouter.js";
+import {createStorageRuntime} from "../modules/storage/infrastructure/createStorageRuntime.js";
+import {createStorageProvidersRouter} from "../modules/storage/api/createStorageProvidersRouter.js";
 
 export function registerRoutes(app,{logger,config,redis,databaseRuntime,identityRuntime=null,queueManager=null,cacheService=null,workerManager=null}){
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
+ const storageRuntime=createStorageRuntime({config,logger});
  let activityService=null;
  if(identityRuntime){
   try{
@@ -324,6 +327,10 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
      ?"Classification database is not connected. Check the Supabase connection status in /health and backend database startup logs."
      :"Classification API could not initialize. Check the backend log entry classification_management.runtime.disabled."
    }));
+  }
+  if(storageRuntime.listProviders().length){
+   api.use("/storage/providers",createStorageProvidersRouter({authenticate:identityRuntime.authenticate,storageRuntime}));
+   logger?.info?.("storage.providers.runtime.ready",{providers:storageRuntime.listProviders().map(provider=>provider.id)});
   }
   if(config.serverStorageRoot){
    api.use("/storage",createServerStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
