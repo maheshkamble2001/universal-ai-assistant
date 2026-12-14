@@ -111,6 +111,71 @@ function CalendarEvent({ properties, index }) {
   </article>;
 }
 
+function CalendarTask({ properties, index }) {
+  const value = (name) => unescapeText(getValue(properties, name));
+  const due = properties.find((property) => property.name === "DUE");
+  const start = properties.find((property) => property.name === "DTSTART");
+  const completed = properties.find((property) => property.name === "COMPLETED");
+  return <article className="rounded-lg border border-gray-800 bg-gray-900/60 p-3">
+    <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {value("SUMMARY") || "Untitled task"}</h4>
+    <dl className="mt-2">
+      <Field label="Status" value={value("STATUS")} />
+      <Field label="Priority" value={value("PRIORITY")} />
+      <Field label="Start" value={formatCalendarDate(start?.value, start?.params)} />
+      <Field label="Due" value={formatCalendarDate(due?.value, due?.params)} />
+      <Field label="Completed" value={formatCalendarDate(completed?.value, completed?.params)} />
+      <Field label="Percent complete" value={value("PERCENT-COMPLETE") && value("PERCENT-COMPLETE") + "%"} />
+      <Field label="Assigned to" value={properties.filter((property) => property.name === "ATTENDEE").map(formatCalendarPerson).join("\\n")} />
+      <Field label="Organizer" value={formatCalendarPerson(properties.find((property) => property.name === "ORGANIZER"))} />
+      <Field label="Description" value={value("DESCRIPTION")} />
+      <Field label="Location" value={value("LOCATION")} />
+      <Field label="Categories" value={value("CATEGORIES")} />
+      <Field label="Task ID" value={value("UID")} />
+    </dl>
+  </article>;
+}
+
+function CalendarJournal({ properties, index }) {
+  const value = (name) => unescapeText(getValue(properties, name));
+  const date = properties.find((property) => property.name === "DTSTART");
+  return <article className="rounded-lg border border-gray-800 bg-gray-900/60 p-3">
+    <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {value("SUMMARY") || "Untitled journal entry"}</h4>
+    <dl className="mt-2">
+      <Field label="Date" value={formatCalendarDate(date?.value, date?.params)} />
+      <Field label="Status" value={value("STATUS")} />
+      <Field label="Description" value={value("DESCRIPTION")} />
+      <Field label="Categories" value={value("CATEGORIES")} />
+      <Field label="Entry ID" value={value("UID")} />
+      <Field label="Last updated" value={formatCalendarDate(value("LAST-MODIFIED"))} />
+    </dl>
+  </article>;
+}
+
+function CalendarTimeZone({ timezone, index }) {
+  const properties = timezone.properties || [];
+  const value = (name) => unescapeText(getValue(properties, name));
+  return <article className="rounded-lg border border-sky-900/50 bg-sky-950/10 p-3">
+    <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {value("TZID") || "Unnamed time zone"}</h4>
+    <dl className="mt-2">
+      <Field label="Location" value={value("TZNAME")} />
+      <Field label="URL" value={value("TZURL")} />
+      <Field label="Last updated" value={formatCalendarDate(value("LAST-MODIFIED"))} />
+      {(timezone.observances || []).map((observance, observanceIndex) => {
+        const observanceValue = (name) => unescapeText(getValue(observance.properties, name));
+        return <div key={observanceIndex} className="mt-2 rounded-md border border-gray-800 p-2">
+          <p className="text-[11px] font-semibold text-sky-200">{observance.type === "DAYLIGHT" ? "Daylight saving time" : "Standard time"}</p>
+          <Field label="Name" value={observanceValue("TZNAME")} />
+          <Field label="Starts" value={formatCalendarDate(observance.properties.find((property) => property.name === "DTSTART")?.value)} />
+          <Field label="Offset from" value={observanceValue("TZOFFSETFROM")} />
+          <Field label="Offset to" value={observanceValue("TZOFFSETTO")} />
+          <Field label="Repeat rule" value={observanceValue("RRULE")} />
+          <Field label="R dates" value={observance.properties.filter((property) => property.name === "RDATE").map((property) => property.value).join(", ")} />
+        </div>;
+      })}
+    </dl>
+  </article>;
+}
+
 function ContactCard({ properties, index }) {
   const name = formatVCardName(properties);
   const emails = formatTypedValues(properties, "EMAIL");
@@ -153,7 +218,7 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="border-b border-gray-800 bg-gray-900 p-3">
       <h3 className="text-sm font-semibold">{fileName || (isCalendar ? "Calendar events" : "Contacts")}</h3>
-      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar event preview" : "vCard contact preview"} · {parsed.records.length} record(s)</p>
+      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar preview" : "vCard contact preview"} · {parsed.records.length + (parsed.todos?.length || 0) + (parsed.journals?.length || 0) + (parsed.timezones?.length || 0)} component(s)</p>
       {isCalendar && (() => {
         const method = parsed.metadata?.method || "";
         const calendarName = parsed.metadata?.calendarName || "";
@@ -171,7 +236,7 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
         : <p className="text-xs text-gray-400">No {isCalendar ? "VEVENT" : "VCARD"} records were found.</p>}
     </div>
     <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">
-      Read-only preview. Recurring calendar events are shown as their recurrence rule; individual future occurrences are not expanded.
+      Read-only preview. Recurring events and time-zone rules are shown as source rules; future occurrences are not expanded or calculated.
     </footer>
   </section>;
 }
