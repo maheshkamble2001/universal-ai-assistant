@@ -1238,6 +1238,20 @@ export default function ChatPage() {
           reader.onerror = () => reject(new Error("Unable to prepare the spreadsheet preview."));
           reader.readAsDataURL(result.blob);
         });
+        const matchingVersions = messages
+          .flatMap((message) => [
+            ...(Array.isArray(message.serverStorageAttachments) ? message.serverStorageAttachments : []),
+            ...(Array.isArray(message.generatedFiles) ? message.generatedFiles : []),
+          ])
+          .filter((candidate) => candidate?.id && (
+            candidate.id === attachment.id ||
+            (attachment.versionGroupId && candidate.versionGroupId === attachment.versionGroupId)
+          ));
+        const availableVersions = Array.from(
+          new Map([...matchingVersions, attachment].map((candidate) => [candidate.id, candidate])).values(),
+        ).sort((left, right) =>
+          (Number(left.versionNumber) || 1) - (Number(right.versionNumber) || 1),
+        );
         setSelectedAttachmentPreview((previous) => {
           if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
           return {
@@ -1246,6 +1260,7 @@ export default function ChatPage() {
             versionGroupId: attachment.versionGroupId || null,
             versionNumber: attachment.versionNumber || 1,
             parentStorageFileId: attachment.id,
+            availableVersions,
           };
         });
       } else if (textPreview) {
@@ -2036,6 +2051,27 @@ export default function ChatPage() {
                   <button type="button" onClick={closeSelectedAttachmentPreview} aria-label="Close preview" className="rounded-md px-2 py-1 text-gray-400 hover:bg-gray-800">×</button>
                 </header>
                 <div className="min-h-0 flex-1 overflow-auto p-3">
+                  {Array.isArray(selectedAttachmentPreview.availableVersions) && selectedAttachmentPreview.availableVersions.length > 1 && (
+                    <section className="mb-3 rounded-xl border border-gray-800 bg-gray-900/70 p-3">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-gray-200">Stored spreadsheet versions</p>
+                        <span className="text-[10px] text-gray-500">{selectedAttachmentPreview.availableVersions.length} versions</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedAttachmentPreview.availableVersions.map((version) => (
+                          <button
+                            key={version.id}
+                            type="button"
+                            disabled={Boolean(storageFileBusy) || version.id === selectedAttachmentPreview.storageReference?.id}
+                            onClick={() => void openServerStorageAttachment(version, "preview")}
+                            className={`rounded-lg border px-3 py-1.5 text-xs disabled:cursor-default disabled:opacity-50 ${version.id === selectedAttachmentPreview.storageReference?.id ? "border-emerald-600 bg-emerald-950/50 text-emerald-200" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
+                          >
+                            v{Number(version.versionNumber) || 1}
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  )}
                   <AttachmentPreviewContent
                     item={selectedAttachmentPreview}
                     onReplace={selectedSpreadsheets.includes(selectedAttachmentPreview) || selectedAttachmentPreview.storageReference ? (replacement) => {
@@ -2045,7 +2081,9 @@ export default function ChatPage() {
                         storageReference: null,
                         storageDirectory: "documents/spreadsheets",
                         versionGroupId: selectedAttachmentPreview.versionGroupId || globalThis.crypto?.randomUUID?.() || null,
-                        versionNumber: storageReference ? (Number(selectedAttachmentPreview.versionNumber) || 1) + 1 : (Number(selectedAttachmentPreview.versionNumber) || 1),
+                        versionNumber: storageReference
+                          ? Math.max(0, ...(selectedAttachmentPreview.availableVersions || []).map((version) => Number(version.versionNumber) || 1)) + 1
+                          : (Number(selectedAttachmentPreview.versionNumber) || 1),
                         parentStorageFileId: storageReference?.id || selectedAttachmentPreview.parentStorageFileId || null,
                       };
                       setSelectedSpreadsheets((current) => current.includes(selectedAttachmentPreview)
