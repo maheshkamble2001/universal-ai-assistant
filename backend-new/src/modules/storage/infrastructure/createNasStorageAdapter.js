@@ -9,6 +9,7 @@ export function createNasStorageAdapter({ rootPath, fileSystem } = {}) {
   return createFilesystemStorageAdapter({
     id: "nas-mounted",
     rootPath,
+    createRootIfMissing: false,
     ...(fileSystem ? { fileSystem } : {}),
   });
 }
