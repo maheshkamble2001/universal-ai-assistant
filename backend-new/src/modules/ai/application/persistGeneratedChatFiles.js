@@ -8,7 +8,8 @@ const MAX_TOTAL_BYTES = 40 * 1024 * 1024;
 function safeFileName(value, index) {
   const name = String(value || `generated-file-${index + 1}`)
     .normalize("NFKC")
-    .replace(/[\\/\\\\\\0-\\x1f\\x7f]/g, "_")
+    .replace(/[\\/]/g, "_")
+    .replace(/[\\0-\\x1f\\x7f]/g, "_")
     .replace(/[^a-zA-Z0-9._() -]/g, "_")
     .replace(/^\.+/, "")
     .slice(0, 120);
@@ -55,23 +56,28 @@ export async function persistGeneratedChatFiles({ responseData, providerManager,
   if (!providerManager || typeof providerManager.put !== "function" || typeof providerManager.getDefaultProviderId !== "function") {
     throw Object.assign(new Error("Storage provider is not configured for generated Chat files."), { code: "CHAT_STORAGE_PROVIDER_UNAVAILABLE", statusCode: 503 });
   }
+  const numericUserId = Number(userId);
+  if (!Number.isSafeInteger(numericUserId) || numericUserId < 1) throw new TypeError("An authenticated user id is required for generated file storage.");
   const providerId = providerManager.getDefaultProviderId();
   if (!providerId) throw Object.assign(new Error("No default Storage provider is configured."), { code: "CHAT_STORAGE_PROVIDER_UNAVAILABLE", statusCode: 503 });
   const year = now.getUTCFullYear();
   const month = String(now.getUTCMonth() + 1).padStart(2, "0");
   let totalBytes = 0;
   const storedFiles = [];
+  const storedKeys = [];
+  try {
   for (const [index, raw] of files.entries()) {
     const file = decodeGeneratedFile(raw, index);
     totalBytes += file.bytes.length;
     if (totalBytes > MAX_TOTAL_BYTES) throw Object.assign(new Error("Combined generated files exceed 40 MB."), { code: "CHAT_GENERATED_FILES_TOO_LARGE", statusCode: 413 });
-    const key = `users/${Number(userId)}/ai-generated/${year}/${month}/${randomUUID()}_${file.fileName}`;
+    const key = `users/${numericUserId}/ai-generated/${year}/${month}/${randomUUID()}_${file.fileName}`;
     await providerManager.put({
       key,
       body: file.bytes,
       contentType: file.mimeType,
       metadata: { ownerUserId: String(userId), category: "ai-generated", originalFileName: file.fileName },
     }, providerId);
+    storedKeys.push(key);
     storedFiles.push({
       id: createStorageFileReference(providerId, key),
       fileName: file.fileName,
@@ -82,4 +88,10 @@ export async function persistGeneratedChatFiles({ responseData, providerManager,
     });
   }
   return storedFiles;
+  } catch (error) {
+    if (typeof providerManager.deleteFile === "function") {
+      await Promise.allSettled(storedKeys.map((key) => providerManager.deleteFile({ key }, providerId)));
+    }
+    throw error;
+  }
 }
