@@ -1,0 +1,139 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { unzipEntry, xmlDocument } from "./SpreadsheetPreview.jsx";
+
+const MAX_EPUB_BYTES = 50 * 1024 * 1024;
+const decoder = new TextDecoder("utf-8", { fatal: false });
+
+function readDataUrl(dataUrl) {
+  const payload = String(dataUrl || "").split(",", 2)[1];
+  if (!payload) throw new Error("EPUB file data is missing.");
+  if (payload.length > Math.ceil(MAX_EPUB_BYTES * 4 / 3) + 8) throw new Error("EPUB exceeds the 50 MB preview limit.");
+  const binary = atob(payload);
+  if (binary.length > MAX_EPUB_BYTES) throw new Error("EPUB exceeds the 50 MB preview limit.");
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function resolveArchivePath(base, target) {
+  const cleanTarget = String(target || "").split("#")[0].split("?")[0];
+  const combined = cleanTarget.startsWith("/") ? cleanTarget.slice(1) : (base ? base + "/" : "") + cleanTarget;
+  const parts = [];
+  for (const part of combined.replace(/\\/g, "/").split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") {
+      if (!parts.length) throw new Error("EPUB contains an invalid archive path.");
+      parts.pop();
+    } else parts.push(part);
+  }
+  return parts.join("/");
+}
+
+function elementText(node, localName) {
+  return node?.getElementsByTagNameNS("*", localName)?.[0]?.textContent?.trim() || "";
+}
+
+export async function parseEpub(bytes) {
+  const containerBytes = await unzipEntry(bytes, "META-INF/container.xml");
+  if (!containerBytes) throw new Error("EPUB package container was not found.");
+  const container = xmlDocument(containerBytes);
+  const packagePath = container.getElementsByTagNameNS("*", "rootfile")[0]?.getAttribute("full-path");
+  if (!packagePath) throw new Error("EPUB package document path is missing.");
+  const safePackagePath = resolveArchivePath("", packagePath);
+  const packageBytes = await unzipEntry(bytes, safePackagePath);
+  if (!packageBytes) throw new Error("EPUB package document could not be read.");
+  const pkg = xmlDocument(packageBytes);
+  const title = elementText(pkg, "title") || "Untitled EPUB";
+  const creator = elementText(pkg, "creator");
+  const manifest = new Map();
+  const packageDirectory = safePackagePath.includes("/") ? safePackagePath.slice(0, safePackagePath.lastIndexOf("/")) : "";
+  for (const item of Array.from(pkg.getElementsByTagNameNS("*", "item"))) {
+    const id = item.getAttribute("id");
+    const href = item.getAttribute("href");
+    if (!id || !href) continue;
+    manifest.set(id, {
+      path: resolveArchivePath(packageDirectory, href),
+      mediaType: item.getAttribute("media-type") || "",
+      properties: item.getAttribute("properties") || "",
+    });
+  }
+  const spine = Array.from(pkg.getElementsByTagNameNS("*", "itemref"));
+  const chapters = [];
+  for (const [index, reference] of spine.entries()) {
+    if (chapters.length >= 100) break;
+    const entry = manifest.get(reference.getAttribute("idref"));
+    if (!entry || !/(xhtml|html)/i.test(entry.mediaType)) continue;
+    const chapterBytes = await unzipEntry(bytes, entry.path);
+    if (!chapterBytes) continue;
+    const html = decoder.decode(chapterBytes);
+    const document = new DOMParser().parseFromString(html, "application/xhtml+xml");
+    if (document.querySelector("parsererror")) {
+      const fallback = new DOMParser().parseFromString(html, "text/html");
+      chapters.push({ title: elementText(fallback, "title") || "Chapter " + (index + 1), html });
+    } else {
+      chapters.push({ title: elementText(document, "title") || "Chapter " + (index + 1), html });
+    }
+  }
+  if (!chapters.length) throw new Error("No readable XHTML chapters were found in this EPUB.");
+  return { title, creator, chapters };
+}
+
+export default function EpubInputEnvironment({ item }) {
+  const [book, setBook] = useState(null);
+  const [chapterIndex, setChapterIndex] = useState(0);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    setBook(null);
+    setChapterIndex(0);
+    (async () => {
+      try {
+        const parsed = await parseEpub(readDataUrl(item?.dataUrl));
+        if (active) setBook(parsed);
+      } catch (cause) {
+        if (active) setError(cause?.message || "Unable to preview this EPUB.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [item?.dataUrl, item?.fileName]);
+
+  const chapter = book?.chapters?.[chapterIndex];
+  const chapterHtml = useMemo(() => {
+    if (!chapter?.html) return "";
+    const parsed = new DOMParser().parseFromString(chapter.html, "text/html");
+    parsed.querySelectorAll("script, iframe, object, embed, form, base").forEach((node) => node.remove());
+    parsed.querySelectorAll("*").forEach((node) => {
+      Array.from(node.attributes).forEach((attribute) => {
+        if (/^on/i.test(attribute.name) || ((attribute.name === "href" || attribute.name === "src") && /^\\s*javascript:/i.test(attribute.value))) {
+          node.removeAttribute(attribute.name);
+        }
+      });
+    });
+    return "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>body{font:16px/1.7 Georgia,serif;max-width:850px;margin:2rem auto;padding:0 1.25rem;color:#222}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body>" + parsed.body.innerHTML + "</body></html>";
+  }, [chapter]);
+
+  if (loading) return <p role="status" className="p-6 text-center text-sm text-gray-400">Reading EPUB book…</p>;
+  if (error) return <div className="p-5"><p role="alert" className="text-sm text-amber-300">{error}</p><p className="mt-2 text-xs text-gray-500">The original EPUB remains attached and can still be downloaded or sent to AI.</p></div>;
+  if (!book || !chapter) return null;
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
+      <header className="border-b border-gray-800 bg-gray-900 p-4">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">EPUB reader preview</p>
+        <h3 className="mt-1 text-base font-semibold">{book.title}</h3>
+        {book.creator && <p className="mt-1 text-xs text-gray-400">{book.creator}</p>}
+      </header>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 p-3">
+        <button type="button" onClick={() => setChapterIndex((current) => Math.max(0, current - 1))} disabled={chapterIndex === 0} className="rounded-lg border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Previous chapter</button>
+        <span className="text-center text-[11px] text-gray-400">{chapterIndex + 1} / {book.chapters.length} · {chapter.title}</span>
+        <button type="button" onClick={() => setChapterIndex((current) => Math.min(book.chapters.length - 1, current + 1))} disabled={chapterIndex >= book.chapters.length - 1} className="rounded-lg border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Next chapter</button>
+      </div>
+      <iframe title={book.title + " - " + chapter.title} srcDoc={chapterHtml} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full bg-white" />
+      <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safe chapter preview. Scripts and active embedded content are disabled. EPUB navigation follows the book's reading order.</footer>
+    </section>
+  );
+}
