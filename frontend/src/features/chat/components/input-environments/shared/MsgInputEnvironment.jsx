@@ -6,6 +6,7 @@ import SpreadsheetPreview from "./SpreadsheetPreview.jsx";
 import PresentationPreview from "./PresentationPreview.jsx";
 import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
 import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
+import { extractDocxText } from "../../../utils/docxTextExtractor.js";
 
 
 const MAX_MSG_BYTES = 50 * 1024 * 1024;
@@ -92,6 +93,8 @@ export default function MsgInputEnvironment({ item }) {
   const [showHeaders, setShowHeaders] = useState(false);
   const [bodyMode, setBodyMode] = useState("text");
   const [attachmentPreviewMode, setAttachmentPreviewMode] = useState(true);
+  const [docxPreviewText, setDocxPreviewText] = useState("");
+  const [docxPreviewError, setDocxPreviewError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -154,6 +157,20 @@ export default function MsgInputEnvironment({ item }) {
     return () => { active = false; };
   }, [item?.dataUrl]);
 
+  useEffect(() => {
+    let active = true;
+    setDocxPreviewText("");
+    setDocxPreviewError("");
+    if (!selected?.bytes || !selected.fileName.toLowerCase().endsWith(".docx")) return () => { active = false; };
+    if (selected.bytes.byteLength > 5 * 1024 * 1024) {
+      setDocxPreviewError("DOCX inline text preview is limited to 5 MB.");
+      return () => { active = false; };
+    }
+    extractDocxText(new File([selected.bytes], selected.fileName, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }))
+      .then((value) => { if (active) setDocxPreviewText(value); })
+      .catch((error) => { if (active) setDocxPreviewError(error?.message || "Unable to extract DOCX text."); });
+    return () => { active = false; };
+  }, [selected]);
   const selected = attachmentData[selectedAttachment] || null;
   const selectedDataUrl = useMemo(() => {
     if (!selected?.bytes || selected.bytes.length > MAX_INLINE_ATTACHMENT_BYTES) return "";
