@@ -305,7 +305,7 @@ test("keeps standalone locations, resources and participants separate from event
     "BEGIN:VRESOURCE", "UID:standalone-resource", "NAME:Shared projector", "END:VRESOURCE",
     "BEGIN:PARTICIPANT", "UID:standalone-person", "CN:Directory participant", "END:PARTICIPANT",
     "END:VCALENDAR",
-  ].join("\\n");
+  ].join("\n");
   const result = parseCalendarSource(source);
   assert.equal(result.error, undefined);
   assert.equal(result.records[0].locations.length, 1);
