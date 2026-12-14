@@ -13,7 +13,7 @@ const calendar = [
   "DTSTART;TZID=Asia/Kolkata:20261215T103000",
   "DTEND;TZID=Asia/Kolkata:20261215T113000",
   "ATTENDEE;CN=Mahesh;PARTSTAT=ACCEPTED:mailto:mahesh@example.com",
-  "DESCRIPTION:Review API\, database and\nsecurity",
+  "DESCRIPTION:Review API" + String.fromCharCode(92) + ", database and" + String.fromCharCode(92) + "nsecurity",
   "END:VEVENT",
   "END:VCALENDAR",
 ].join("\r\n");
