@@ -9,7 +9,7 @@ function dataUrlBytes(dataUrl) {
   if (!payload) throw new Error("Workbook data is missing.");
   const binary = atob(payload);
   const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(0);
   return bytes;
 }
 
@@ -27,7 +27,6 @@ async function unzipEntry(bytes, wantedName) {
   const endOffset = findEndOfCentralDirectory(bytes);
   const entryCount = view.getUint16(endOffset + 10, true);
   let cursor = view.getUint32(endOffset + 16, true);
-  const decoderUtf8 = new TextDecoder("utf-8");
   for (let index = 0; index < entryCount; index += 1) {
     if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error("Workbook directory is malformed.");
     const method = view.getUint16(cursor + 10, true);
@@ -36,7 +35,7 @@ async function unzipEntry(bytes, wantedName) {
     const extraLength = view.getUint16(cursor + 30, true);
     const commentLength = view.getUint16(cursor + 32, true);
     const localOffset = view.getUint32(cursor + 42, true);
-    const entryName = decoderUtf8.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+    const entryName = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
     if (entryName === wantedName) {
       if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("Workbook entry is malformed.");
       const localNameLength = view.getUint16(localOffset + 26, true);
@@ -84,83 +83,149 @@ async function parseXlsx(bytes) {
   const workbookBytes = await unzipEntry(bytes, "xl/workbook.xml");
   if (!workbookBytes) throw new Error("No Excel workbook information was found.");
   const workbook = xmlDocument(workbookBytes);
-  const sheetNode = workbook.getElementsByTagNameNS("*", "sheet")[0];
-  if (!sheetNode) throw new Error("No worksheet was found in this workbook.");
-  const relationshipId = sheetNode.getAttribute("r:id") || sheetNode.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+  const sheetNodes = Array.from(workbook.getElementsByTagNameNS("*", "sheet")).slice(0, 50);
+  if (!sheetNodes.length) throw new Error("No worksheet was found in this workbook.");
   const relBytes = await unzipEntry(bytes, "xl/_rels/workbook.xml.rels");
   if (!relBytes) throw new Error("Workbook sheet references are missing.");
   const rels = xmlDocument(relBytes);
-  const relation = Array.from(rels.getElementsByTagNameNS("*", "Relationship")).find((node) => node.getAttribute("Id") === relationshipId);
-  if (!relation) throw new Error("The first worksheet could not be located.");
-  const target = relation.getAttribute("Target") || "";
-  const sheetPath = normalizePath(target.startsWith("/") ? target.slice(1) : `xl/${target}`);
-  const sheetBytes = await unzipEntry(bytes, sheetPath);
-  if (!sheetBytes) throw new Error("The first worksheet is empty or unavailable.");
   const sharedBytes = await unzipEntry(bytes, "xl/sharedStrings.xml");
   const sharedStrings = sharedBytes ? Array.from(xmlDocument(sharedBytes).getElementsByTagNameNS("*", "si")).map(textOf) : [];
-  const sheet = xmlDocument(sheetBytes);
-  const rows = [];
-  for (const rowNode of Array.from(sheet.getElementsByTagNameNS("*", "row")).slice(0, MAX_ROWS)) {
-    const cells = [];
-    for (const cellNode of Array.from(rowNode.children).filter((node) => node.localName === "c")) {
-      const index = columnIndex(cellNode.getAttribute("r"));
-      if (index >= MAX_COLUMNS) continue;
-      const type = cellNode.getAttribute("t");
-      const valueNode = Array.from(cellNode.children).find((node) => node.localName === "v");
-      let value = type === "inlineStr" ? textOf(cellNode) : valueNode?.textContent || "";
-      if (type === "s") value = sharedStrings[Number(value)] ?? value;
-      if (type === "b") value = value === "1" ? "TRUE" : "FALSE";
-      cells[index] = value;
+  const sheets = [];
+  for (const [sheetIndex, sheetNode] of sheetNodes.entries()) {
+    const relationshipId = sheetNode.getAttribute("r:id") || sheetNode.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+    const relation = Array.from(rels.getElementsByTagNameNS("*", "Relationship")).find((node) => node.getAttribute("Id") === relationshipId);
+    if (!relation) continue;
+    const target = relation.getAttribute("Target") || "";
+    const sheetPath = normalizePath(target.startsWith("/") ? target.slice(1) : "xl/" + target);
+    const sheetBytes = await unzipEntry(bytes, sheetPath);
+    if (!sheetBytes) continue;
+    const sheet = xmlDocument(sheetBytes);
+    const rows = [];
+    for (const rowNode of Array.from(sheet.getElementsByTagNameNS("*", "row")).slice(0, MAX_ROWS)) {
+      const cells = [];
+      for (const cellNode of Array.from(rowNode.children).filter((node) => node.localName === "c")) {
+        const index = columnIndex(cellNode.getAttribute("r"));
+        if (index >= MAX_COLUMNS) continue;
+        const type = cellNode.getAttribute("t");
+        const valueNode = Array.from(cellNode.children).find((node) => node.localName === "v");
+        let value = type === "inlineStr" ? textOf(cellNode) : valueNode?.textContent || "";
+        if (type === "s") value = sharedStrings[Number(value)] ?? value;
+        if (type === "b") value = value === "1" ? "TRUE" : "FALSE";
+        cells[index] = value;
+      }
+      rows.push(Array.from({ length: Math.min(MAX_COLUMNS, Math.max(cells.length, 1)) }, (_, index) => cells[index] ?? ""));
     }
-    rows.push(Array.from({ length: Math.min(MAX_COLUMNS, Math.max(cells.length, 1)) }, (_, index) => cells[index] ?? ""));
+    sheets.push({ sheetName: sheetNode.getAttribute("name") || "Sheet " + (sheetIndex + 1), rows });
   }
-  return { sheetName: sheetNode.getAttribute("name") || "Sheet 1", rows };
+  return { sheets };
 }
 
-function parseOds(bytes) {
-  return unzipEntry(bytes, "content.xml").then((contentBytes) => {
-    if (!contentBytes) throw new Error("ODS content.xml was not found.");
-    const document = xmlDocument(contentBytes);
-    const tables = Array.from(document.getElementsByTagNameNS("*", "table"));
-    if (!tables.length) throw new Error("No sheets were found in this ODS workbook.");
-    const sheets = tables.slice(0, 50).map((table, sheetIndex) => {
-      const rows = [];
-      for (const rowNode of Array.from(table.children).filter((node) => node.localName === "table-row")) {
-        const row = [];
-        for (const cellNode of Array.from(rowNode.children).filter((node) => ["table-cell", "covered-table-cell"].includes(node.localName))) {
-          const repeat = Math.min(Number(cellNode.getAttributeNS("urn:oasis:names:tc:opendocument:xmlns:table:1.0", "number-columns-repeated") || cellNode.getAttribute("table:number-columns-repeated") || 1), MAX_COLUMNS);
-          const paragraph = Array.from(cellNode.getElementsByTagNameNS("*", "p")).map((node) => node.textContent || "").join("\n");
-          const value = cellNode.getAttribute("office:value") || cellNode.getAttribute("office:string-value") || paragraph;
-          for (let count = 0; count < repeat && row.length < MAX_COLUMNS; count += 1) row.push(value);
-        }
-        const repeatedRows = Math.min(Number(rowNode.getAttribute("table:number-rows-repeated") || 1), MAX_ROWS - rows.length);
-        for (let count = 0; count < repeatedRows && rows.length < MAX_ROWS; count += 1) rows.push(row.slice());
-        if (rows.length >= MAX_ROWS) break;
+async function parseOds(bytes) {
+  const contentBytes = await unzipEntry(bytes, "content.xml");
+  if (!contentBytes) throw new Error("ODS content.xml was not found.");
+  const document = xmlDocument(contentBytes);
+  const tables = Array.from(document.getElementsByTagNameNS("*", "table"));
+  if (!tables.length) throw new Error("No sheets were found in this ODS workbook.");
+  const sheets = tables.slice(0, 50).map((table, sheetIndex) => {
+    const rows = [];
+    for (const rowNode of Array.from(table.children).filter((node) => node.localName === "table-row")) {
+      const row = [];
+      for (const cellNode of Array.from(rowNode.children).filter((node) => ["table-cell", "covered-table-cell"].includes(node.localName))) {
+        const repeat = Math.min(Number(cellNode.getAttributeNS("urn:oasis:names:tc:opendocument:xmlns:table:1.0", "number-columns-repeated") || cellNode.getAttribute("table:number-columns-repeated") || 1), MAX_COLUMNS);
+        const paragraph = Array.from(cellNode.getElementsByTagNameNS("*", "p")).map((node) => node.textContent || "").join("\n");
+        const value = cellNode.getAttribute("office:value") || cellNode.getAttribute("office:string-value") || paragraph;
+        for (let count = 0; count < repeat && row.length < MAX_COLUMNS; count += 1) row.push(value);
       }
-      return { sheetName: table.getAttribute("table:name") || "Sheet " + (sheetIndex + 1), rows };
-    });
-    return { sheets };
+      const repeatedRows = Math.min(Number(rowNode.getAttribute("table:number-rows-repeated") || 1), MAX_ROWS - rows.length);
+      for (let count = 0; count < repeatedRows && rows.length < MAX_ROWS; count += 1) rows.push(row.slice());
+      if (rows.length >= MAX_ROWS) break;
+    }
+    return { sheetName: table.getAttribute("table:name") || "Sheet " + (sheetIndex + 1), rows };
   });
+  return { sheets };
+}
+
+function xmlEscape(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function createStoredZip(entries) {
+  const encoder = new TextEncoder();
+  const localParts = [], centralParts = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const name = encoder.encode(entry.name);
+    const data = encoder.encode(entry.content);
+    const crc = crc32(data);
+    const local = new Uint8Array(30 + name.length + data.length);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true); lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+    lv.setUint16(26, name.length, true); local.set(name, 30); local.set(data, 30 + name.length);
+    const central = new Uint8Array(46 + name.length);
+    const cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true); cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true); central.set(name, 46);
+    localParts.push(local); centralParts.push(central); offset += local.length;
+  }
+  const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+  return new Blob([...localParts, ...centralParts, end], { type: "application/vnd.oasis.opendocument.spreadsheet" });
+}
+
+function createOdsBlob(sheets) {
+  const tableXml = sheets.map((sheet) => {
+    const rows = sheet.rows.map((row) => "<table:table-row>" + row.map((value) =>
+      '<table:table-cell office:value-type="string"><text:p>' + xmlEscape(value) + "</text:p></table:table-cell>"
+    ).join("") + "</table:table-row>").join("");
+    return '<table:table table:name="' + xmlEscape(sheet.sheetName) + '">' + rows + "</table:table>";
+  }).join("");
+  const content = '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.3"><office:body><office:spreadsheet>' +
+    tableXml + "</office:spreadsheet></office:body></office:document-content>";
+  const manifest = '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">' +
+    '<manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/>' +
+    '<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>';
+  return createStoredZip([
+    { name: "mimetype", content: "application/vnd.oasis.opendocument.spreadsheet" },
+    { name: "content.xml", content },
+    { name: "META-INF/manifest.xml", content: manifest },
+  ]);
 }
 
 export default function SpreadsheetPreview({ item }) {
-  const [result, setResult] = useState(null);
+  const [sheets, setSheets] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [activeSheetIndex, setActiveSheetIndex] = useState(0);
   const [selectedCell, setSelectedCell] = useState(null);
   const [rowStart, setRowStart] = useState(1);
+  const [editValue, setEditValue] = useState("");
+  const [edited, setEdited] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setError(""); setResult(null);
+    setLoading(true); setError(""); setSheets([]); setEdited(false);
     setActiveSheetIndex(0); setSelectedCell(null); setRowStart(1);
     (async () => {
       try {
         const bytes = dataUrlBytes(item?.dataUrl);
-        const isOds = /\.ods$/i.test(item?.fileName || "");
-        const parsed = isOds ? await parseOds(bytes) : await parseXlsx(bytes);
-        if (active) setResult(isOds ? parsed : { sheets: [parsed] });
+        const parsed = /\.ods$/i.test(item?.fileName || "") ? await parseOds(bytes) : await parseXlsx(bytes);
+        if (active) setSheets(parsed.sheets);
       } catch (cause) {
         if (active) setError(cause?.message || "Unable to preview this workbook.");
       } finally { if (active) setLoading(false); }
@@ -168,10 +233,6 @@ export default function SpreadsheetPreview({ item }) {
     return () => { active = false; };
   }, [item?.dataUrl, item?.fileName]);
 
-  if (loading) return <p role="status" className="p-6 text-center text-sm text-gray-400">Reading workbook…</p>;
-  if (error) return <div className="p-5"><p role="alert" className="text-sm text-amber-300">{error}</p><p className="mt-2 text-xs text-gray-500">The original workbook is still attached and can be downloaded or sent to AI.</p></div>;
-
-  const sheets = result?.sheets || [];
   const activeSheet = sheets[activeSheetIndex];
   const rows = activeSheet?.rows || [];
   const columnLabel = (index) => {
@@ -181,6 +242,50 @@ export default function SpreadsheetPreview({ item }) {
   };
   const visibleRows = rows.slice(rowStart - 1, rowStart - 1 + 50);
   const selectedValue = selectedCell ? rows[selectedCell.row]?.[selectedCell.column] ?? "" : "";
+
+  function chooseCell(row, column) {
+    setSelectedCell({ row, column });
+    setEditValue(String(rows[row]?.[column] ?? ""));
+  }
+
+  function updateSelectedCell() {
+    if (!selectedCell) return;
+    setSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : {
+      ...sheet,
+      rows: sheet.rows.map((row, rowIndex) => rowIndex !== selectedCell.row ? row : row.map((cell, columnIndex) => columnIndex === selectedCell.column ? editValue : cell)),
+    }));
+    setEdited(true);
+  }
+
+  function addRow() {
+    if (rows.length >= MAX_ROWS) return;
+    setSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : { ...sheet, rows: [...sheet.rows, Array(Math.max(1, ...sheet.rows.map((row) => row.length))).fill("")] }));
+    setEdited(true);
+  }
+
+  function addColumn() {
+    const width = Math.max(0, ...rows.map((row) => row.length));
+    if (width >= MAX_COLUMNS) return;
+    setSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : { ...sheet, rows: sheet.rows.map((row) => [...row, ""]) }));
+    setEdited(true);
+  }
+
+  function downloadOds() {
+    try {
+      const blob = createOdsBlob(sheets);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = (item?.fileName || "spreadsheet.ods").replace(/\.(xlsx|ods)$/i, "") + "-edited.ods";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (cause) {
+      setError(cause?.message || "Unable to export the edited ODS workbook.");
+    }
+  }
+
+  if (loading) return <p role="status" className="p-6 text-center text-sm text-gray-400">Reading workbook…</p>;
+  if (error) return <div className="p-5"><p role="alert" className="text-sm text-amber-300">{error}</p><p className="mt-2 text-xs text-gray-500">The original workbook is still attached and can be downloaded or sent to AI.</p></div>;
   if (!sheets.length) return <p className="p-6 text-center text-sm text-gray-400">No worksheets were found.</p>;
 
   return <div className="max-h-[72vh] overflow-auto rounded-lg border border-gray-700">
@@ -194,19 +299,31 @@ export default function SpreadsheetPreview({ item }) {
       <label htmlFor="spreadsheet-row-start">Start row</label>
       <input id="spreadsheet-row-start" type="number" min="1" max={Math.max(1, rows.length - 49)} value={rowStart} onChange={(event) => setRowStart(Math.max(1, Math.min(Number(event.target.value) || 1, Math.max(1, rows.length - 49))))} className="w-16 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-gray-200" />
       <span>Showing rows {rowStart}–{Math.min(rows.length, rowStart + 49)}</span>
-      {selectedCell && <span className="ml-auto text-emerald-300">Selected: {columnLabel(selectedCell.column)}{selectedCell.row + 1} = {String(selectedValue).slice(0, 80)}</span>}
     </div>
-    {rows.length === 0 ? <p className="p-6 text-center text-sm text-gray-400">This worksheet does not contain visible rows. Select another sheet to continue.</p> : <table className="min-w-full border-collapse text-left text-xs"><tbody>
+    {rows.length === 0 ? <p className="p-6 text-center text-sm text-gray-400">This worksheet does not contain visible rows. Add a row to start editing.</p> : <table className="min-w-full border-collapse text-left text-xs"><tbody>
       {visibleRows.map((row, visibleIndex) => {
         const rowIndex = rowStart - 1 + visibleIndex;
         return <tr key={rowIndex} className={rowIndex === 0 ? "bg-emerald-950/50 text-emerald-100" : "text-gray-300"}>
           <th className="sticky left-0 border border-gray-800 bg-gray-900 px-2 py-2 text-right text-[10px] text-gray-500">{rowIndex + 1}</th>
           {row.map((cell, cellIndex) => <td key={cellIndex} className="max-w-64 border border-gray-800 p-0">
-            <button type="button" title={columnLabel(cellIndex) + (rowIndex + 1) + ": " + String(cell)} onClick={() => setSelectedCell({ row: rowIndex, column: cellIndex })} className={\`block min-h-8 w-full whitespace-pre-wrap px-3 py-2 text-left \${selectedCell?.row === rowIndex && selectedCell?.column === cellIndex ? "bg-emerald-800/70 text-white ring-1 ring-inset ring-emerald-400" : rowIndex === 0 ? "font-semibold text-emerald-100" : "text-gray-300 hover:bg-gray-800"}\`}>{cell}</button>
+            <button type="button" title={columnLabel(cellIndex) + (rowIndex + 1) + ": " + String(cell)} onClick={() => chooseCell(rowIndex, cellIndex)} className={\`block min-h-8 w-full whitespace-pre-wrap px-3 py-2 text-left \${selectedCell?.row === rowIndex && selectedCell?.column === cellIndex ? "bg-emerald-800/70 text-white ring-1 ring-inset ring-emerald-400" : rowIndex === 0 ? "font-semibold text-emerald-100" : "text-gray-300 hover:bg-gray-800"}\`}>{cell}</button>
           </td>)}
         </tr>;
       })}
     </tbody></table>}
-    <p className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Read-only workbook preview · up to 50 sheets, 100 rows per sheet and 20 columns. Formulas are shown as stored values, not executed. Select a cell to inspect its address and value.</p>
+    {selectedCell && <div className="border-t border-gray-800 bg-gray-900/70 p-3">
+      <label className="mb-1 block text-xs text-gray-400" htmlFor="spreadsheet-cell-editor">Edit cell {columnLabel(selectedCell.column)}{selectedCell.row + 1}</label>
+      <div className="flex flex-wrap gap-2">
+        <input id="spreadsheet-cell-editor" value={editValue} onChange={(event) => setEditValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") updateSelectedCell(); }} className="min-w-0 flex-1 rounded-md border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-gray-100" />
+        <button type="button" onClick={updateSelectedCell} className="rounded-md bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-600">Apply cell</button>
+      </div>
+    </div>}
+    <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 bg-gray-950 p-3">
+      <button type="button" onClick={addRow} disabled={rows.length >= MAX_ROWS} className="rounded-md border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Add row</button>
+      <button type="button" onClick={addColumn} disabled={Math.max(0, ...rows.map((row) => row.length)) >= MAX_COLUMNS} className="rounded-md border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Add column</button>
+      <button type="button" onClick={downloadOds} className="ml-auto rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600">Download edited ODS</button>
+      {edited && <span className="w-full text-[11px] text-emerald-300">Unsaved edits · download to save a new ODS copy. Original attachment remains unchanged.</span>}
+    </div>
+    <p className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Local editing preview · up to 50 sheets, 100 rows per sheet and 20 columns. Export creates a new ODS file; original file remains unchanged. XLSX files can be previewed and exported as ODS.</p>
   </div>;
 }
