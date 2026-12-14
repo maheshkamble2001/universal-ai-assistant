@@ -76,6 +76,9 @@ function CalendarEvent({ properties, index }) {
   const attendees = properties.filter((property) => property.name === "ATTENDEE").map(formatCalendarPerson);
   const organizer = formatCalendarPerson(properties.find((property) => property.name === "ORGANIZER"));
   const recurrence = getValue(properties, "RRULE");
+  const linkedLocations = properties.locations || [];
+  const linkedResources = properties.resources || [];
+  const linkedParticipants = properties.participants || [];
   return <article className="rounded-lg border border-gray-800 bg-gray-900/60 p-3">
     <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {summary}</h4>
     <dl className="mt-2">
@@ -97,6 +100,9 @@ function CalendarEvent({ properties, index }) {
       <Field label="Privacy" value={getValue(properties, "CLASS")} />
       <Field label="Sequence" value={getValue(properties, "SEQUENCE")} />
       <Field label="Repeat rule" value={recurrence} />
+      <Field label="Linked locations" value={linkedLocations.map((item) => unescapeText(getValue(item, "NAME")) || getValue(item, "UID")).filter(Boolean).join("\n")} />
+      <Field label="Linked resources" value={linkedResources.map((item) => unescapeText(getValue(item, "NAME")) || getValue(item, "UID")).filter(Boolean).join("\n")} />
+      <Field label="Linked participants" value={linkedParticipants.map((item) => unescapeText(getValue(item, "CN")) || getValue(item, "CALENDAR-ADDRESS") || getValue(item, "UID")).filter(Boolean).join("\n")} />
       {(properties.alarms || []).map((alarm, alarmIndex) => {
         const alarmValue = (name) => alarm.find((property) => property.name === name)?.value || "";
         return <div key={alarmIndex} className="mt-2 rounded-md border border-amber-900/50 bg-amber-950/20 p-2">
