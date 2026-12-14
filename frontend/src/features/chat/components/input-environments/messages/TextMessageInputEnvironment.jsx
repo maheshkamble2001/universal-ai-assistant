@@ -16,46 +16,46 @@ export default function TextMessageInputEnvironment({
   const wordCount = message.trim() ? message.trim().split(/\\s+/).length : 0;
 
   return (
-    <div className="relative min-w-0 flex-1">
-      <div className="flex min-w-0 items-end gap-1">
-        <textarea
-          ref={inputRef}
-          value={message}
-          onChange={(event) => onChange(event.target.value)}
-          onPaste={onPaste}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder || "Message your AI assistant..."}
-          rows={1}
-          maxLength={maxLength}
-          disabled={disabled}
-          aria-label="Text message"
-          className="chat-composer max-h-40 min-h-11 min-w-0 flex-1 resize-y bg-transparent px-3 py-3 text-sm outline-none disabled:opacity-50"
-        />
-        <button
-          type="button"
-          onClick={() => setPreviewOpen((open) => !open)}
-          disabled={disabled || !message.trim()}
-          aria-expanded={previewOpen}
-          aria-label={previewOpen ? "Close message preview" : "Preview text message"}
-          title="Preview message"
-          className="mb-1 shrink-0 rounded-lg border border-gray-700 px-2 py-2 text-[11px] text-gray-300 transition hover:border-emerald-600 hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-35"
-        >
-          {previewOpen ? "Hide" : "Preview"}
-        </button>
-      </div>
+    <div className="relative w-full min-w-0">
+      <textarea
+        ref={inputRef}
+        value={message}
+        onChange={(event) => onChange(event.target.value)}
+        onPaste={onPaste}
+        onKeyDown={onKeyDown}
+        placeholder={placeholder || "Message your AI assistant..."}
+        rows={2}
+        maxLength={maxLength}
+        disabled={disabled}
+        aria-label="Text message"
+        className="chat-composer block max-h-48 min-h-14 w-full min-w-0 resize-none overflow-y-auto bg-transparent px-2 py-3 text-sm leading-6 text-current outline-none placeholder:text-gray-500 disabled:opacity-50"
+      />
 
-      <div className="flex items-center justify-between gap-2 px-3 pb-1 text-[10px] text-gray-500">
-        <span>{wordCount} words · {characterCount}/{maxLength} characters</span>
-        {message.length > 0 && (
+      <div className="flex min-h-7 items-center justify-between gap-2 px-2 pb-1 text-[10px] text-gray-500">
+        <span className="truncate">{wordCount} words · {characterCount}/{maxLength} characters</span>
+        <div className="flex shrink-0 items-center gap-3">
+          {message.length > 0 && (
+            <button
+              type="button"
+              onClick={() => { onChange(""); setPreviewOpen(false); }}
+              disabled={disabled}
+              className="text-gray-400 transition hover:text-white disabled:opacity-40"
+            >
+              Clear
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => { onChange(""); setPreviewOpen(false); }}
-            disabled={disabled}
-            className="text-gray-400 transition hover:text-white disabled:opacity-40"
+            onClick={() => setPreviewOpen((open) => !open)}
+            disabled={disabled || !message.trim()}
+            aria-expanded={previewOpen}
+            aria-label={previewOpen ? "Close message preview" : "Preview text message"}
+            title="Preview message"
+            className="rounded-md px-2 py-1 text-[10px] text-gray-400 transition hover:bg-gray-800 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-30"
           >
-            Clear
+            {previewOpen ? "Hide preview" : "Preview"}
           </button>
-        )}
+        </div>
       </div>
 
       {previewOpen && message.trim() && (
