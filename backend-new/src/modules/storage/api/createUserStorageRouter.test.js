@@ -51,10 +51,16 @@ test("provider-backed Chat uploads can be browsed and fetched only by their owne
     },
   }));
 
+  const originalBytes = Buffer.from("original spreadsheet bytes");
+  const original = await request(app).post("/api/storage/user/files")
+    .set("x-user-id", "17")
+    .send({ fileName: "budget.ods", mimeType: "application/vnd.oasis.opendocument.spreadsheet", category: "spreadsheet", contentBase64: originalBytes.toString("base64") });
+  assert.equal(original.status, 201);
+
   const bytes = Buffer.from("provider-backed attachment");
   const init = await request(app).post("/api/storage/user/uploads/init")
     .set("x-user-id", "17")
-    .send({ fileName: "budget-edited.ods", mimeType: "application/vnd.oasis.opendocument.spreadsheet", size: bytes.length, totalChunks: 1, category: "spreadsheet", versionGroupId: "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11", versionNumber: 2, parentStorageFileId: "sp1_previous_version" });
+    .send({ fileName: "budget-edited.ods", mimeType: "application/vnd.oasis.opendocument.spreadsheet", size: bytes.length, totalChunks: 1, category: "spreadsheet", versionGroupId: "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11", versionNumber: 2, parentStorageFileId: original.body.data.id });
   assert.equal(init.status, 201);
   assert.equal(init.body.data.provider, "supabase-storage");
 
@@ -71,24 +77,33 @@ test("provider-backed Chat uploads can be browsed and fetched only by their owne
   assert.match(completed.body.data.id, /^sp1_/);
   assert.equal(completed.body.data.versionGroupId, "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11");
   assert.equal(completed.body.data.versionNumber, 2);
-  assert.equal(completed.body.data.parentStorageFileId, "sp1_previous_version");
+  assert.equal(completed.body.data.parentStorageFileId, original.body.data.id);
 
   const browse = await request(app).get("/api/storage/user/browse").set("x-user-id", "17");
   assert.equal(browse.status, 200);
-  assert.equal(browse.body.items.length, 1);
+  assert.equal(browse.body.items.length, 2);
   assert.equal(browse.body.items[0].provider, "supabase-storage");
   assert.equal(browse.body.items[0].name, "budget-edited.ods");
-  assert.equal(browse.body.items[0].versionGroupId, "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11");
-  assert.equal(browse.body.items[0].versionNumber, 2);
-  assert.equal(browse.body.items[0].parentStorageFileId, "sp1_previous_version");
+  const editedBrowseItem = browse.body.items.find((item) => item.id === completed.body.data.id);
+  assert.equal(editedBrowseItem.versionGroupId, "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11");
+  assert.equal(editedBrowseItem.versionNumber, 2);
+  assert.equal(editedBrowseItem.parentStorageFileId, original.body.data.id);
 
   const history = await request(app)
     .get("/api/storage/user/versions/7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11")
     .set("x-user-id", "17");
   assert.equal(history.status, 200);
-  assert.equal(history.body.data.versions.length, 1);
-  assert.equal(history.body.data.versions[0].id, completed.body.data.id);
-  assert.equal(history.body.data.versions[0].versionNumber, 2);
+  assert.equal(history.body.data.versions.length, 2);
+  assert.deepEqual(history.body.data.versions.map((item) => item.versionNumber), [1, 2]);
+  assert.equal(history.body.data.versions[0].id, original.body.data.id);
+  assert.equal(history.body.data.versions[1].id, completed.body.data.id);
+
+  const historyFromOriginal = await request(app)
+    .get(`/api/storage/user/files/${encodeURIComponent(original.body.data.id)}/versions`)
+    .set("x-user-id", "17");
+  assert.equal(historyFromOriginal.status, 200);
+  assert.equal(historyFromOriginal.body.data.versionGroupId, "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11");
+  assert.deepEqual(historyFromOriginal.body.data.versions.map((item) => item.versionNumber), [1, 2]);
 
   const otherHistory = await request(app)
     .get("/api/storage/user/versions/7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11")
