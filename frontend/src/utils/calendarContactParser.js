@@ -254,12 +254,18 @@ export function parseCalendarSource(source) {
     return result;
   }, {});
   if (counts.error) return { error: counts.error };
-  const availableStarts = lines.filter((line) => /^BEGIN:AVAILABLE$/i.test(line)).length;\n  const availableEnds = lines.filter((line) => /^END:AVAILABLE$/i.test(line)).length;\n  if (availableStarts !== availableEnds) return { error: "The file contains an incomplete AVAILABLE component." };\n  if (availableStarts > MAX_RECORDS) return { error: "The preview supports up to " + MAX_RECORDS + " AVAILABLE components." };\n  if (!componentNames.some((name) => counts[name])) return { error: "No supported calendar components were found." };
+  const availableStarts = lines.filter((line) => /^BEGIN:AVAILABLE$/i.test(line)).length;
+  const availableEnds = lines.filter((line) => /^END:AVAILABLE$/i.test(line)).length;
+  if (availableStarts !== availableEnds) return { error: "The file contains an incomplete AVAILABLE component." };
+  if (availableStarts > MAX_RECORDS) return { error: "The preview supports up to " + MAX_RECORDS + " AVAILABLE components." };
+  if (!componentNames.some((name) => counts[name])) return { error: "No supported calendar components were found." };
   const events = counts.VEVENT ? parseRecords(text, "VEVENT") : { records: [] };
   const todos = counts.VTODO ? parseTopLevelRecords(lines, "VTODO") : { records: [] };
   const journals = counts.VJOURNAL ? parseTopLevelRecords(lines, "VJOURNAL") : { records: [] };
   const timezones = counts.VTIMEZONE ? parseTimeZoneRecords(lines) : { records: [] };
-  for (const result of [events, todos, journals, timezones]) if (result.error) return result;
+  const freebusy = counts.VFREEBUSY ? parseTopLevelRecords(lines, "VFREEBUSY") : { records: [] };
+  const availabilities = counts.VAVAILABILITY ? parseAvailabilityRecords(lines) : { records: [] };
+  for (const result of [events, todos, journals, timezones, freebusy, availabilities]) if (result.error) return result;
   const method = lines.find((line) => /^METHOD:/i.test(line))?.slice(7) || "";
   const calendarName = lines.find((line) => /^X-WR-CALNAME:/i.test(line))?.slice(13) || "";
   return {
@@ -267,6 +273,8 @@ export function parseCalendarSource(source) {
     todos: todos.records,
     journals: journals.records,
     timezones: timezones.records,
+    freebusy: freebusy.records,
+    availabilities: availabilities.records,
     metadata: { method, calendarName },
   };
 }
