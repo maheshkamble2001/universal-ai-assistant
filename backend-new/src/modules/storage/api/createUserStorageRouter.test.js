@@ -54,7 +54,7 @@ test("provider-backed Chat uploads can be browsed and fetched only by their owne
   const bytes = Buffer.from("provider-backed attachment");
   const init = await request(app).post("/api/storage/user/uploads/init")
     .set("x-user-id", "17")
-    .send({ fileName: "note.txt", mimeType: "text/plain", size: bytes.length, totalChunks: 1, category: "document" });
+    .send({ fileName: "budget-edited.ods", mimeType: "application/vnd.oasis.opendocument.spreadsheet", size: bytes.length, totalChunks: 1, category: "spreadsheet", versionGroupId: "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11", versionNumber: 2, parentStorageFileId: "sp1_previous_version" });
   assert.equal(init.status, 201);
   assert.equal(init.body.data.provider, "supabase-storage");
 
@@ -69,11 +69,15 @@ test("provider-backed Chat uploads can be browsed and fetched only by their owne
   assert.equal(completed.status, 201);
   assert.equal(completed.body.data.provider, "supabase-storage");
   assert.match(completed.body.data.id, /^sp1_/);
+  assert.equal(completed.body.data.versionGroupId, "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11");
+  assert.equal(completed.body.data.versionNumber, 2);
+  assert.equal(completed.body.data.parentStorageFileId, "sp1_previous_version");
 
   const browse = await request(app).get("/api/storage/user/browse").set("x-user-id", "17");
   assert.equal(browse.status, 200);
   assert.equal(browse.body.items.length, 1);
   assert.equal(browse.body.items[0].provider, "supabase-storage");
+  assert.equal(browse.body.items[0].name, "budget-edited.ods");
 
   const ownFetch = await request(app).get(`/api/storage/user/files/${completed.body.data.id}/content`).set("x-user-id", "17");
   assert.equal(ownFetch.status, 200);
