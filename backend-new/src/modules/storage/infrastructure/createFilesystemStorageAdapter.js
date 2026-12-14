@@ -58,7 +58,7 @@ export function createFilesystemStorageAdapter({ id = "server-filesystem", rootP
     },
     async list({ prefix = "", limit = 100 } = {}) {
       const safePrefix = prefix ? normalizeKey(prefix.replace(/\/$/, "")) : "";
-      const realRoot = await resolveRoot();
+      const realRoot = await resolveRoot(createRootIfMissing);
       const results = [];
       async function walk(directory, relative = "") {
         const entries = await fileSystem.readdir(directory, { withFileTypes: true });
@@ -89,7 +89,7 @@ export function createFilesystemStorageAdapter({ id = "server-filesystem", rootP
       return true;
     },
     async health() {
-      const realRoot = await resolveRoot();
+      const realRoot = await resolveRoot(createRootIfMissing);
       await fileSystem.access(realRoot);
       return { available: true, details: { rootConfigured: true } };
     },
