@@ -55,7 +55,15 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
     const category = categoryForDirectory(item.storageDirectory);
     const initialized = await secureApiRequest("/storage/user/uploads/init", {
       method: "POST", token,
-      body: { fileName: item.fileName, mimeType: blob.type || item.mimeType || "application/octet-stream", size: blob.size, totalChunks, category },
+      body: {
+        fileName: item.fileName, mimeType: blob.type || item.mimeType || "application/octet-stream",
+        size: blob.size, totalChunks, category,
+        ...(category === "spreadsheet" && item.versionGroupId ? {
+          versionGroupId: item.versionGroupId,
+          versionNumber: item.versionNumber,
+          parentStorageFileId: item.parentStorageFileId || null,
+        } : {}),
+      },
     });
     const uploadId = initialized?.data?.uploadId;
     if (!initialized?.success || !uploadId) throw new Error("Server Storage could not initialize the attachment upload.");
@@ -94,6 +102,11 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
       provider: completed.data.provider || "server",
       inputField: item.inputField || null,
       inputIndex: Number.isSafeInteger(item.inputIndex) ? item.inputIndex : null,
+      ...(category === "spreadsheet" && item.versionGroupId ? {
+        versionGroupId: item.versionGroupId,
+        versionNumber: item.versionNumber,
+        parentStorageFileId: item.parentStorageFileId || null,
+      } : {}),
     });
     } catch (error) {
       if (signal?.aborted || error?.name === "AbortError") {
