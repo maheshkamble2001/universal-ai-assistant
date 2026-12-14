@@ -103,8 +103,8 @@ test("supports vCard 2.1, 3.0 and 4.0 records without dropping version metadata"
   const result = parseContactSource(source);
   assert.equal(result.error, undefined);
   assert.deepEqual(result.records.map((record) => record.find((field) => field.name === "VERSION").value), ["2.1", "3.0", "4.0"]);
-  assert.equal(result.records[0].find((field) => field.name === "EMAIL").params.PREF, undefined);
-  assert.equal(result.records[0].find((field) => field.name === "EMAIL").params.INTERNET, undefined);
+  assert.equal(result.records[0].find((field) => field.name === "EMAIL").params.TYPE, "INTERNET,PREF");
+  assert.equal(result.records[0].find((field) => field.name === "EMAIL").value, "legacy@example.com");
   assert.equal(getVCardPhotoSource(result.records[2]).external, "https://example.com/contact.jpg");
 });
 
