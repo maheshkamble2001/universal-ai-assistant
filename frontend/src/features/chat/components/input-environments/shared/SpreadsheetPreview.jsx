@@ -367,7 +367,7 @@ export default function SpreadsheetPreview({ item, onReplace }) {
       onReplace({
         ...item,
         dataUrl,
-        fileName: (item?.fileName || "spreadsheet").replace(/\\.(xlsx|ods)$/i, "") + "-edited.ods",
+        fileName: (item?.fileName || "spreadsheet").replace(/\.(xlsx|ods)$/i, "") + "-edited.ods",
         mimeType: "application/vnd.oasis.opendocument.spreadsheet",
         sizeBytes: blob.size,
       });
