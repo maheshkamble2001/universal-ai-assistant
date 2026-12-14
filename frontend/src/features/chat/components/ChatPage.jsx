@@ -1227,7 +1227,7 @@ export default function ChatPage() {
     });
   }
 
-  async function restoreServerStorageDocumentVersion(version) {
+  async function restoreStoredFileVersion(version) {
     if (!version?.id || !selectedAttachmentPreview?.versionGroupId || storageFileBusy) return;
     setStorageFileBusy(version.id);
     try {
@@ -2173,7 +2173,7 @@ export default function ChatPage() {
                               v{Number(version.versionNumber) || 1}
                             </button>
                             <button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(version, "download")} className="rounded-md px-2 py-1.5 text-[10px] text-gray-400 hover:bg-gray-800 disabled:opacity-40">Download</button>
-                            <button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void restoreServerStorageDocumentVersion(version)} className="rounded-md border border-emerald-800 px-2 py-1.5 text-[10px] text-emerald-300 hover:bg-emerald-950/50 disabled:opacity-40">Restore</button>
+                            <button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void restoreStoredFileVersion(version)} className="rounded-md border border-emerald-800 px-2 py-1.5 text-[10px] text-emerald-300 hover:bg-emerald-950/50 disabled:opacity-40">Restore</button>
                           </div>
                         ))}
                       </div>
