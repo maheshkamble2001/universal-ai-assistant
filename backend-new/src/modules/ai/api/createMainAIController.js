@@ -950,7 +950,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
     async chat(req, res) {
       let message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
       const actorUserId = req.auth?.userId ?? null;
-      const requestId = req.requestId || req.id || req.headers["x-request-id"] || null;
+      const requestId = req.requestId || req.id || req.headers?.["x-request-id"] || null;
       const storageReferences = req.body?.storageAttachments;
       if (storageReferences !== undefined) {
         if (!Array.isArray(storageReferences) || storageReferences.length < 1 || storageReferences.length > 100) {
