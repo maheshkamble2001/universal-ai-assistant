@@ -26,3 +26,20 @@ test("rejects unsafe Supabase object keys", async () => {
   const adapter = createSupabaseStorageAdapter({ url: "https://example.supabase.co", bucket: "files", serviceKey: "secret", fetchImpl: async () => new Response("{}", { status: 200 }) });
   await assert.rejects(adapter.get({ key: "../private.txt" }), { code: "STORAGE_KEY_INVALID" });
 });
+
+test("recursively lists nested Supabase Storage folders", async () => {
+  const adapter = createSupabaseStorageAdapter({
+    url: "https://example.supabase.co", bucket: "user-files", serviceKey: "server-secret",
+    fetchImpl: async (url, options = {}) => {
+      if (!url.endsWith("/object/list/user-files")) return new Response("{}", { status: 200 });
+      const body = JSON.parse(options.body || "{}");
+      if (body.prefix === "users/7") return new Response(JSON.stringify([{ name: "images", id: null, metadata: null }]), { status: 200 });
+      if (body.prefix === "users/7/images") return new Response(JSON.stringify([{ name: "photo.png", id: "file-id", metadata: { size: 123 } }]), { status: 200 });
+      return new Response("[]", { status: 200 });
+    },
+  });
+  const items = await adapter.list({ prefix: "users/7/", limit: 10 });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].key, "users/7/images/photo.png");
+  assert.equal(items[0].size, 123);
+});
