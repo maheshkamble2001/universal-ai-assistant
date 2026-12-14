@@ -1245,7 +1245,8 @@ export default function ChatPage() {
         body: {
           message: requestText,
           idempotencyKey: userMessage.idempotencyKey || String(userMessage.id),
-          retryOfMessageId: userMessage.serverMessageId || userMessage.id,
+          retryOfMessageId: userMessage.serverMessageId ? Number(userMessage.serverMessageId) : undefined,
+          retryAttempt: true,
           storageAttachments: storageReferences.length ? storageReferences : undefined,
           conversationId: token && conversationId ? conversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
