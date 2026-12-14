@@ -107,3 +107,16 @@ paths. The Storage Manager UI displays this status as a read-only panel.
 These are location / transport choices, not separate per-feature storage implementations.
 Chat attachments must use the central Storage API rather than adding new filesystem code
 inside individual input-type handlers.
+
+
+## Default, optional, fallback and category routing
+
+Only one healthy provider is needed for server-side Chat AI file storage. Other providers are optional. Configure providers with server-side environment variables; credentials and server/NAS paths must never be sent from the browser.
+
+- `STORAGE_DEFAULT_PROVIDER`: preferred default provider ID (for example `server-filesystem` or `supabase-storage`).
+- `STORAGE_FALLBACK_PROVIDERS`: comma-separated ordered provider IDs used when the preferred provider fails its health check (for example `supabase-storage,nas-mounted`).
+- `STORAGE_CATEGORY_PROVIDER_MAP`: optional JSON object mapping a file category to a provider ID (for example `{"image":"supabase-storage","video":"s3-compatible","document":"server-filesystem" }`).
+
+Routing order is category-specific provider, default provider, then fallback providers. Each candidate is health-checked before an upload begins. If no configured provider is healthy, the API returns `STORAGE_PROVIDER_UNAVAILABLE` (503); it does not silently discard files or attempt to write to an unconfigured location. The selected provider ID is stored in each file reference, so later reads continue to fetch from the original provider.
+
+The browser's Local System Storage folder is separate and remains user-granted browser storage. It is not a server provider and cannot be used as a backend fallback unless the browser explicitly uploads the file bytes to the server.
