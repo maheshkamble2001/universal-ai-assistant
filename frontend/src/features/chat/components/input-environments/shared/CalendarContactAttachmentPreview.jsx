@@ -248,6 +248,31 @@ function CalendarLocationResource({ properties, index, kind }) {
   </article>;
 }
 
+function CalendarParticipant({ properties, index }) {
+  const value = (name) => unescapeText(getValue(properties, name));
+  const identity = value("CALENDAR-ADDRESS") || value("EMAIL") || value("UID") || "Unnamed participant";
+  return <article className="rounded-lg border border-cyan-900/50 bg-cyan-950/10 p-3">
+    <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {value("CN") || identity}</h4>
+    <dl className="mt-2">
+      <Field label="Calendar address" value={value("CALENDAR-ADDRESS")} />
+      <Field label="Email" value={value("EMAIL")} />
+      <Field label="Phone" value={value("PHONE")} />
+      <Field label="Participant type" value={value("PARTICIPANT-TYPE") || value("CUTYPE")} />
+      <Field label="Role" value={value("ROLE")} />
+      <Field label="Participation" value={value("PARTSTAT")} />
+      <Field label="Expectation" value={value("EXPECT")} />
+      <Field label="RSVP" value={value("RSVP")} />
+      <Field label="Delegated to" value={value("DELEGATED-TO")} />
+      <Field label="Delegated from" value={value("DELEGATED-FROM")} />
+      <Field label="Member" value={value("MEMBER")} />
+      <Field label="Directory" value={value("DIR")} />
+      <Field label="URL" value={value("URL")} />
+      <Field label="UID" value={value("UID")} />
+      <Field label="Description" value={value("DESCRIPTION")} />
+    </dl>
+  </article>;
+}
+
 function ContactCard({ properties, index }) {
   const name = formatVCardName(properties);
   const emails = formatTypedValues(properties, "EMAIL");
@@ -290,7 +315,7 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="border-b border-gray-800 bg-gray-900 p-3">
       <h3 className="text-sm font-semibold">{fileName || (isCalendar ? "Calendar events" : "Contacts")}</h3>
-      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar preview" : "vCard contact preview"} · {parsed.records.length + (parsed.todos?.length || 0) + (parsed.journals?.length || 0) + (parsed.timezones?.length || 0) + (parsed.freebusy?.length || 0) + (parsed.availabilities?.length || 0) + (parsed.locations?.length || 0) + (parsed.resources?.length || 0)} component(s)</p>
+      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar preview" : "vCard contact preview"} · {parsed.records.length + (parsed.todos?.length || 0) + (parsed.journals?.length || 0) + (parsed.timezones?.length || 0) + (parsed.freebusy?.length || 0) + (parsed.availabilities?.length || 0) + (parsed.locations?.length || 0) + (parsed.resources?.length || 0) + (parsed.participants?.length || 0)} component(s)</p>
       {isCalendar && (() => {
         const method = parsed.metadata?.method || "";
         const calendarName = parsed.metadata?.calendarName || "";
@@ -311,7 +336,8 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
         {(parsed.availabilities || []).map((record, index) => <CalendarAvailability key={"availability-" + index} availability={record} index={index} />)}
         {(parsed.locations || []).map((record, index) => <CalendarLocationResource key={"location-" + index} properties={record} index={index} kind="location" />)}
         {(parsed.resources || []).map((record, index) => <CalendarLocationResource key={"resource-" + index} properties={record} index={index} kind="resource" />)}
-        {!parsed.records.length && !parsed.todos?.length && !parsed.journals?.length && !parsed.timezones?.length && !parsed.freebusy?.length && !parsed.availabilities?.length && !parsed.locations?.length && !parsed.resources?.length && <p className="text-xs text-gray-400">No calendar components were found.</p>}
+        {(parsed.participants || []).map((record, index) => <CalendarParticipant key={"participant-" + index} properties={record} index={index} />)}
+        {!parsed.records.length && !parsed.todos?.length && !parsed.journals?.length && !parsed.timezones?.length && !parsed.freebusy?.length && !parsed.availabilities?.length && !parsed.locations?.length && !parsed.resources?.length && !parsed.participants?.length && <p className="text-xs text-gray-400">No calendar components were found.</p>}
       </> : parsed.records.map((record, index) => <ContactCard key={index} properties={record} index={index} />)}
     </div>
     <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">
