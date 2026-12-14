@@ -72,6 +72,8 @@ paths. The Storage Manager UI displays this status as a read-only panel.
 - User-scoped browse/search aggregates files from all registered providers. File references
   carry a provider id and an owner-scoped object key; the API validates the authenticated
   user's `users/{userId}/` prefix before every fetch.
+- Storage Manager UI now browses, searches, previews and downloads provider-backed files
+  separately from the browser-local folder. Provider health and configured default are visible.
 - Chunk assembly happens in a per-user OS temporary directory and is removed after a
   successful completion or explicit cancellation. Expired chunks are cleaned during a
   subsequent upload initialization. The completed file is written only to the selected
