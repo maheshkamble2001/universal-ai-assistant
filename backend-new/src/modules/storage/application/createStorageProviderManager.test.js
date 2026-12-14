@@ -53,3 +53,14 @@ test("reports health independently for each provider", async () => {
   assert.equal(status[1].available, false);
   assert.equal(status[1].errorCode, "CLOUD_OFFLINE");
 });
+
+test("normalizes missing object errors across provider adapters", async () => {
+  const manager = createStorageProviderManager();
+  manager.register(adapter("cloud-object", {
+    async get() { throw Object.assign(new Error("missing"), { name: "NoSuchKey" }); },
+  }));
+  await assert.rejects(manager.getFile({ key: "users/1/missing.txt" }), {
+    code: "STORAGE_FILE_NOT_FOUND",
+    statusCode: 404,
+  });
+});
