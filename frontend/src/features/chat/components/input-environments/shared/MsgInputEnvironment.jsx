@@ -8,6 +8,7 @@ import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
 import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
 import { extractDocxText } from "../../../../../utils/docxTextExtractor.js";
 import { extractOdtTextFromBytes } from "../documents/RichDocumentInputEnvironments.jsx";
+import CalendarContactAttachmentPreview from "./CalendarContactAttachmentPreview.jsx";
 
 
 const MAX_MSG_BYTES = 50 * 1024 * 1024;
@@ -51,7 +52,7 @@ function formatBytes(value) {
 
 function getAttachmentMimeType(fileName) {
   const extension = String(fileName || "").split(".").pop().toLowerCase();
-  const types = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ods: "application/vnd.oasis.opendocument.spreadsheet", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", zip: "application/zip", tar: "application/x-tar", gz: "application/gzip", tgz: "application/gzip", csv: "text/csv", txt: "text/plain", md: "text/markdown", json: "application/json", xml: "application/xml", html: "text/html", htm: "text/html", mp3: "audio/mpeg", wav: "audio/wav", mp4: "video/mp4", webm: "video/webm" };
+  const types = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ods: "application/vnd.oasis.opendocument.spreadsheet", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", zip: "application/zip", tar: "application/x-tar", gz: "application/gzip", tgz: "application/gzip", csv: "text/csv", ics: "text/calendar", vcf: "text/vcard", txt: "text/plain", md: "text/markdown", json: "application/json", xml: "application/xml", html: "text/html", htm: "text/html", mp3: "audio/mpeg", wav: "audio/wav", mp4: "video/mp4", webm: "video/webm" };
   return types[extension] || "application/octet-stream";
 }
 function sanitizeEmailHtml(source) {
@@ -200,7 +201,7 @@ export default function MsgInputEnvironment({ item }) {
   const selectedText = useMemo(() => {
     if (!selected?.bytes) return "";
     const extension = selected.fileName.split(".").pop().toLowerCase();
-    if (["txt","md","csv","json","xml","html","htm","eml","log","yaml","yml","sql","js","jsx","ts","tsx","py","java","css","scss","sh","ps1","ini","toml"].includes(extension)) return new TextDecoder("utf-8", { fatal: false }).decode(selected.bytes);
+    if (["txt","md","csv","ics","vcf","json","xml","html","htm","eml","log","yaml","yml","sql","js","jsx","ts","tsx","py","java","css","scss","sh","ps1","ini","toml"].includes(extension)) return new TextDecoder("utf-8", { fatal: false }).decode(selected.bytes);
     return "";
   }, [selected]);
   const previewItem = selected?.bytes && selectedDataUrl ? { fileName: selected.fileName, mimeType: selected.mimeType || "application/octet-stream", sizeBytes: selected.size, dataUrl: selectedDataUrl, textContent: selectedText || undefined } : null;
@@ -274,6 +275,7 @@ export default function MsgInputEnvironment({ item }) {
               selected.fileName.toLowerCase().endsWith(".pptx") ? <PresentationPreview item={previewItem} /> :
               [".zip", ".tar", ".tgz", ".tar.gz", ".gz"].some((extension) => selected.fileName.toLowerCase().endsWith(extension)) ? <ArchiveInputEnvironment item={previewItem} /> :
               selected.fileName.toLowerCase().endsWith(".csv") && selectedText ? <CsvInputEnvironment item={previewItem} source={selectedText} /> :
+              [".ics", ".vcf"].some((extension) => selected.fileName.toLowerCase().endsWith(extension)) && selectedText ? <CalendarContactAttachmentPreview fileName={selected.fileName} source={selectedText} /> :
               ["png", "jpg", "jpeg", "gif", "webp", "bmp"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) ? <img src={attachmentUrl} alt={selected.fileName} className="max-h-72 max-w-full rounded-lg object-contain" /> :
               selected.fileName.toLowerCase().endsWith(".pdf") ? <iframe title={selected.fileName} src={attachmentUrl} className="h-72 w-full rounded-lg bg-white" /> :
               [".rtf", ".odt"].some((extension) => selected.fileName.toLowerCase().endsWith(extension)) ? (richAttachmentText ? <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-3 text-xs text-gray-200">{richAttachmentText}</pre> : <p className="text-[10px] text-amber-300">{richAttachmentError || "Extracting document text…"}</p>) :
