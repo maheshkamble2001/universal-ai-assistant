@@ -126,15 +126,109 @@ function validateEnvelope(source, rootName, recordName) {
   return { text, lines };
 }
 
+function parseTopLevelRecords(lines, recordName) {
+  const records = [];
+  let active = null;
+  let depth = 0;
+  for (const line of lines) {
+    if (new RegExp("^BEGIN:" + recordName + "$", "i").test(line)) {
+      if (active) return { error: "Nested " + recordName + " records are not supported." };
+      active = [];
+      depth = 1;
+      continue;
+    }
+    if (active && /^BEGIN:/i.test(line)) {
+      depth += 1;
+      continue;
+    }
+    if (active && /^END:/i.test(line)) {
+      depth -= 1;
+      if (depth === 0) {
+        records.push(parseProperties(active));
+        active = null;
+      }
+      continue;
+    }
+    if (active && depth === 1) active.push(line);
+  }
+  if (active) return { error: "The file contains an incomplete " + recordName + " record." };
+  return { records };
+}
+
+function parseTimeZoneRecords(lines) {
+  const records = [];
+  let active = null;
+  let child = null;
+  let depth = 0;
+  for (const line of lines) {
+    if (/^BEGIN:VTIMEZONE$/i.test(line)) {
+      if (active) return { error: "Nested VTIMEZONE records are not supported." };
+      active = [];
+      depth = 1;
+      continue;
+    }
+    if (active && /^BEGIN:(STANDARD|DAYLIGHT)$/i.test(line)) {
+      child = { type: line.slice(6).toUpperCase(), properties: [] };
+      depth = 2;
+      continue;
+    }
+    if (active && /^END:(STANDARD|DAYLIGHT)$/i.test(line)) {
+      if (!child) return { error: "Found an unmatched timezone observance end marker." };
+      child.properties = parseProperties(child.properties);
+      active.push(child);
+      child = null;
+      depth = 1;
+      continue;
+    }
+    if (active && /^END:VTIMEZONE$/i.test(line)) {
+      if (child) return { error: "The file contains an incomplete timezone observance." };
+      records.push({ properties: parseProperties(active), observances: active.filter((item) => item && item.type) });
+      active = null;
+      depth = 0;
+      continue;
+    }
+    if (active && depth === 2 && child) child.properties.push(line);
+    else if (active && depth === 1 && !/^BEGIN:|^END:/i.test(line)) active.push(line);
+  }
+  if (active) return { error: "The file contains an incomplete VTIMEZONE record." };
+  return { records };
+}
+
 export function parseCalendarSource(source) {
-  const checked = validateEnvelope(source, "VCALENDAR", "VEVENT");
-  if (checked.error) return checked;
-  const parsed = parseRecords(checked.text, "VEVENT");
-  if (parsed.error) return parsed;
-  if (!parsed.records.length) return { error: "No complete VEVENT records were found." };
-  const method = checked.lines.find((line) => /^METHOD:/i.test(line))?.slice(7) || "";
-  const calendarName = checked.lines.find((line) => /^X-WR-CALNAME:/i.test(line))?.slice(13) || "";
-  return { records: parsed.records, metadata: { method, calendarName } };
+  const text = String(source || "");
+  if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_BYTES) {
+    return { error: "Calendar/contact preview is limited to 2 MB." };
+  }
+  const lines = unfoldCalendarContactLines(text);
+  const rootStart = lines.filter((line) => /^BEGIN:VCALENDAR$/i.test(line)).length;
+  const rootEnd = lines.filter((line) => /^END:VCALENDAR$/i.test(line)).length;
+  if (rootStart !== 1 || rootEnd !== 1) {
+    return { error: "The file must contain exactly one complete BEGIN:VCALENDAR / END:VCALENDAR block." };
+  }
+  const componentNames = ["VEVENT", "VTODO", "VJOURNAL", "VTIMEZONE"];
+  const counts = componentNames.reduce((result, name) => {
+    result[name] = lines.filter((line) => new RegExp("^BEGIN:" + name + "$", "i").test(line)).length;
+    const ends = lines.filter((line) => new RegExp("^END:" + name + "$", "i").test(line)).length;
+    if (result[name] !== ends) result.error = "The file contains an incomplete " + name + " component.";
+    if (result[name] > MAX_RECORDS) result.error = "The preview supports up to " + MAX_RECORDS + " " + name + " components.";
+    return result;
+  }, {});
+  if (counts.error) return { error: counts.error };
+  if (!componentNames.some((name) => counts[name])) return { error: "No supported calendar components were found." };
+  const events = counts.VEVENT ? parseRecords(text, "VEVENT") : { records: [] };
+  const todos = counts.VTODO ? parseTopLevelRecords(lines, "VTODO") : { records: [] };
+  const journals = counts.VJOURNAL ? parseTopLevelRecords(lines, "VJOURNAL") : { records: [] };
+  const timezones = counts.VTIMEZONE ? parseTimeZoneRecords(lines) : { records: [] };
+  for (const result of [events, todos, journals, timezones]) if (result.error) return result;
+  const method = lines.find((line) => /^METHOD:/i.test(line))?.slice(7) || "";
+  const calendarName = lines.find((line) => /^X-WR-CALNAME:/i.test(line))?.slice(13) || "";
+  return {
+    records: events.records,
+    todos: todos.records,
+    journals: journals.records,
+    timezones: timezones.records,
+    metadata: { method, calendarName },
+  };
 }
 
 function detectRasterMime(bytes) {
