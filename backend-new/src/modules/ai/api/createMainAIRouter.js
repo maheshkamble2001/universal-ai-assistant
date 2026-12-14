@@ -3,14 +3,14 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
 
   const router = Router();
   const chatLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "CHAT_RATE_LIMITED", message: "Too many chat requests. Please try again later." } });
-  const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot });
+  const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager });
 
   // Keep the profile endpoint available under the primary /ai router as well.
   // This is a defensive fallback when the optional Chat Data router cannot mount.
