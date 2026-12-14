@@ -202,7 +202,7 @@ function parseMimeEntity(raw, depth = 0) {
   if (mediaType.startsWith("multipart/")) {
     const boundary = parameters.boundary;
     if (!boundary) return { bodies: [], attachments: [] };
-    const escapedBoundary = boundary.replace(/[.*+?^$()|[\]\\]/g, "\\function HtmlDocumentEnvironment({ item, source, onReplace }) {");
+    const escapedBoundary = boundary.split("").map((character) => /[.*+?^$()|[\]\\]/.test(character) ? "\\" + character : character).join("");
     const chunks = body.split(new RegExp("(?:^|\\r?\\n)--" + escapedBoundary + "(?:--)?[ \\t]*(?:\\r?\\n|$)"));
     const results = chunks.slice(1).filter((chunk) => chunk.trim() && !/^--/.test(chunk.trim())).map((chunk) => parseMimeEntity(chunk, depth + 1));
     return { bodies: results.flatMap((result) => result.bodies), attachments: results.flatMap((result) => result.attachments) };
