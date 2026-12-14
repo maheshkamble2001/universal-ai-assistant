@@ -1,4 +1,4 @@
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 
 const CATEGORIES=[
   ["image","Images"],["video","Videos"],["audio","Audio"],["voice","Voice"],
@@ -14,6 +14,7 @@ export default function StorageRoutingSettings({providerStatus}){
   const [fallbacks,setFallbacks]=useState([]);
   const [categoryMap,setCategoryMap]=useState({});
   const [copied,setCopied]=useState(false);
+  useEffect(()=>{if(!defaultId&&providerStatus?.selectedProviderId)setDefaultId(providerStatus.selectedProviderId);},[defaultId,providerStatus?.selectedProviderId]);
   const envText=useMemo(()=>{
     const map=Object.fromEntries(Object.entries(categoryMap).filter(([,id])=>id));
     return [
