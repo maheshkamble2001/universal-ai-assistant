@@ -300,7 +300,7 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
     setBusy(true); setPackageError("");
     try {
       if (new Blob([contentDraft]).size > MAX_BYTES) throw new Error("Edited ODT content.xml must remain within 10 MB.");
-      if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(contentDraft)) throw new Error("ODT XML external declarations are not allowed.");
+      if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(contentDraft)) throw new Error("ODT XML external declarations are not allowed.");
       const parsed = new DOMParser().parseFromString(contentDraft, "application/xml");
       if (parsed.querySelector("parsererror")) throw new Error("content.xml is not valid XML.");
       const encoder = new TextEncoder();
