@@ -332,11 +332,16 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   logger?.info?.("storage.providers.runtime.ready",{providers:storageRuntime.listProviders().map(provider=>provider.id)});
   if(config.serverStorageRoot){
    api.use("/storage",createServerStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
-   api.use("/storage/user",createUserStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
    void createStorageDirectoryStructure({rootPath:config.serverStorageRoot})
     .then(result=>logger?.info?.("storage.server_provider.ready",{ensuredDirectories:result.ensuredCount}))
     .catch(error=>logger?.warn?.("storage.server_provider.disabled",{code:error?.code||"SERVER_STORAGE_INIT_FAILED",message:error?.message}));
   }
+  api.use("/storage/user",createUserStorageRouter({
+   authenticate:identityRuntime.authenticate,
+   providerManager:storageRuntime.providerManager,
+   tempRoot:config.storageTempRoot,
+   logger
+  }));
   api.use("/auth",identityRuntime.router);
   if(identityRuntime.authorizationRouter)api.use("/authorization",identityRuntime.authorizationRouter);
   if(identityRuntime.adminUsersRouter)api.use("/admin",identityRuntime.adminUsersRouter);
