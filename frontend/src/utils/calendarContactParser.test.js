@@ -12,7 +12,7 @@ const calendar = [
   "SUMMARY:Architecture review",
   "DTSTART;TZID=Asia/Kolkata:20261215T103000",
   "DTEND;TZID=Asia/Kolkata:20261215T113000",
-  "ATTENDEE;CN=Mahesh;PARTSTAT=ACCEPTED:mailto:mahesh@example.com",
+  `ATTENDEE;CN="Doe; Jane: CEO";PARTSTAT=ACCEPTED:mailto:mahesh@example.com`,
   "DESCRIPTION:Review API" + String.fromCharCode(92) + ", database and" + String.fromCharCode(92) + "nsecurity",
   "END:VEVENT",
   "END:VCALENDAR",
@@ -27,6 +27,7 @@ test("parses calendar metadata, timezone parameters and escaped event text", () 
   const fields = result.records[0];
   assert.equal(fields.find((field) => field.name === "SUMMARY").value, "Architecture review");
   assert.equal(fields.find((field) => field.name === "DTSTART").params.TZID, "Asia/Kolkata");
+  assert.equal(fields.find((field) => field.name === "ATTENDEE").params.CN, "Doe; Jane: CEO");
   assert.equal(fields.find((field) => field.name === "DESCRIPTION").value, "Review API\\, database and\\nsecurity");
 });
 
@@ -86,6 +87,36 @@ test("parses VALARM reminders nested inside calendar events", () => {
 test("decodes only supported embedded raster vCard photos", () => {
   const properties = [{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "/9j/4AAQSkZJRg==" }];
   assert.equal(getVCardPhotoSource(properties).source, "data:image/jpeg;base64,/9j/4AAQSkZJRg==");
+  assert.equal(getVCardPhotoSource([{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "not-valid-base64!" }]).source, "");
+  assert.equal(getVCardPhotoSource([{ name: "PHOTO", params: { ENCODING: "b", TYPE: "PNG" }, value: "/9j/4AAQSkZJRg==" }]).source, "");
+  assert.equal(getVCardPhotoSource([{ name: "PHOTO", params: {}, value: "data:image/png;base64,/9j/4AAQSkZJRg==" }]).source, "");
   assert.equal(getVCardPhotoSource([{ name: "PHOTO", params: { TYPE: "SVG" }, value: "PHN2Zz4=" }]).source, "");
   assert.equal(getVCardPhotoSource([{ name: "PHOTO", params: {}, value: "https://example.com/photo.jpg" }]).external, "https://example.com/photo.jpg");
+});
+
+test("supports vCard 2.1, 3.0 and 4.0 records without dropping version metadata", () => {
+  const source = [
+    "BEGIN:VCARD", "VERSION:2.1", "FN:Legacy Contact", "EMAIL;INTERNET;PREF:legacy@example.com", "END:VCARD",
+    "BEGIN:VCARD", "VERSION:3.0", "FN:Modern Contact", "END:VCARD",
+    "BEGIN:VCARD", "VERSION:4.0", "FN:Current Contact", "PHOTO;VALUE=uri;MEDIATYPE=image/jpeg:https://example.com/contact.jpg", "END:VCARD",
+  ].join("\\r\\n");
+  const result = parseContactSource(source);
+  assert.equal(result.error, undefined);
+  assert.deepEqual(result.records.map((record) => record.find((field) => field.name === "VERSION").value), ["2.1", "3.0", "4.0"]);
+  assert.equal(result.records[0].find((field) => field.name === "EMAIL").params.PREF, undefined);
+  assert.equal(result.records[0].find((field) => field.name === "EMAIL").params.INTERNET, undefined);
+  assert.equal(getVCardPhotoSource(result.records[2]).external, "https://example.com/contact.jpg");
+});
+
+test("preserves quoted-printable vCard metadata and handles folded soft lines", () => {
+  const source = [
+    "BEGIN:VCARD", "VERSION:2.1", "FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=4D=61=68=65=73=68",
+    "NOTE;ENCODING=QUOTED-PRINTABLE:First=20line=3D",
+    "=20continued", "END:VCARD",
+  ].join("\\r\\n");
+  const result = parseContactSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.records[0].find((field) => field.name === "FN").params.CHARSET, "UTF-8");
+  assert.equal(result.records[0].find((field) => field.name === "FN").params.ENCODING, "QUOTED-PRINTABLE");
+  assert.equal(result.records[0].find((field) => field.name === "NOTE").value, "First=20line=3D=20continued");
 });
