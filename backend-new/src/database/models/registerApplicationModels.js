@@ -364,6 +364,7 @@ export function registerApplicationModels({ neon, prisma, supabase }) {
     conversation_id: { type: DataTypes.INTEGER, allowNull: false },
     role: { type: DataTypes.TEXT, allowNull: false },
     content: { type: DataTypes.TEXT, allowNull: false },
+    attachments: { type: DataTypes.JSON, allowNull: false, defaultValue: [] },
     provider: { type: DataTypes.TEXT, allowNull: true },
     model: { type: DataTypes.TEXT, allowNull: true },
     created_at: { type: DataTypes.TEXT, allowNull: false },
