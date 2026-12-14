@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import SpreadsheetPreview from "./SpreadsheetPreview.jsx";
 import PresentationPreview from "./PresentationPreview.jsx";
+import SourceCodeInputEnvironment from "./SourceCodeInputEnvironment.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -127,10 +128,7 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
     </div>;
   }
   if (decoded && codeLike) {
-    return <div className="overflow-hidden rounded-lg border border-gray-800">
-      <div className="border-b border-gray-800 bg-gray-900 px-3 py-2 text-[11px] text-gray-400">{item.fileName} · source/text preview</div>
-      <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words bg-gray-950 p-4 font-mono text-xs leading-5 text-gray-200">{decoded}</pre>
-    </div>;
+    return <SourceCodeInputEnvironment item={item} source={decoded} onReplace={onReplace} />;
   }
   if (/\.csv$/i.test(name) && csvRows.length) {
     return <div className="max-h-[70vh] overflow-auto rounded-lg border border-gray-700">
