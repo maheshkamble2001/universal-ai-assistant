@@ -102,7 +102,7 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
       provider: completed.data.provider || "server",
       inputField: item.inputField || null,
       inputIndex: Number.isSafeInteger(item.inputIndex) ? item.inputIndex : null,
-      ...(category === "spreadsheet" && item.versionGroupId ? {
+      ...(["spreadsheet", "document"].includes(category) && item.versionGroupId ? {
         versionGroupId: item.versionGroupId,
         versionNumber: item.versionNumber,
         parentStorageFileId: item.parentStorageFileId || null,
