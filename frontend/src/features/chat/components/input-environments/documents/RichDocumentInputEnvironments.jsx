@@ -50,11 +50,11 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
 
   async function load(file) {
     if (!file) return;
-    if (!/\\.rtf$/i.test(file.name || "")) return onError?.("RTF Environment accepts .rtf files only.");
+    if (!/\.rtf$/i.test(file.name || "")) return onError?.("RTF Environment accepts .rtf files only.");
     if (file.size > MAX_BYTES) return onError?.("An RTF file must be 10 MB or smaller.");
     try {
       const raw = await file.text();
-      if (!/^\\{\\\\rtf[0-9]?/i.test(raw.slice(0, 32))) throw new Error("The selected file does not have a valid RTF signature.");
+      if (!new RegExp("^\\\\{" + String.fromCharCode(92) + "rtf[0-9]?", "i").test(raw.slice(0, 32))) throw new Error("The selected file does not have a valid RTF signature.");
       const textContent = decodeRtf(raw);
       onChange({ dataUrl: await makeDataUrl(raw, RTF_MIME), fileName: file.name, mimeType: RTF_MIME, sizeBytes: file.size, textContent, wordCount: textContent.trim() ? textContent.trim().split(/\\s+/).length : 0, characterCount: textContent.length, lineCount: textContent ? textContent.split(/\\r\\n|\\r|\\n/).length : 0 });
       onError?.("");
@@ -93,7 +93,7 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
 
   async function load(file) {
     if (!file) return;
-    if (!/\\.odt$/i.test(file.name || "")) return onError?.("ODT Environment accepts .odt files only.");
+    if (!/\.odt$/i.test(file.name || "")) return onError?.("ODT Environment accepts .odt files only.");
     if (file.size > MAX_BYTES) return onError?.("An ODT file must be 10 MB or smaller.");
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
