@@ -140,7 +140,7 @@ function normalizePath(path) {
   return parts.join("/");
 }
 
-async function parseXlsx(bytes) {
+export async function parseXlsx(bytes) {
   const workbookBytes = await unzipEntry(bytes, "xl/workbook.xml");
   if (!workbookBytes) throw new Error("No Excel workbook information was found.");
   const workbook = xmlDocument(workbookBytes);
@@ -181,7 +181,7 @@ async function parseXlsx(bytes) {
   return { sheets };
 }
 
-async function parseOds(bytes) {
+export async function parseOds(bytes) {
   const contentBytes = await unzipEntry(bytes, "content.xml");
   if (!contentBytes) throw new Error("ODS content.xml was not found.");
   const document = xmlDocument(contentBytes);
