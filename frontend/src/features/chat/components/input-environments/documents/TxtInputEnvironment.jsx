@@ -12,6 +12,55 @@ export default function TxtInputEnvironment({ value, onChange, disabled = false,
   const fileInputRef = useRef(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [history, setHistory] = useState([]);
+  const [future, setFuture] = useState([]);
+  const [findText, setFindText] = useState("");
+  const [replaceText, setReplaceText] = useState("");
+
+  function updateText(nextText, record = true) {
+    if (record && nextText !== (value?.textContent || "")) {
+      setHistory((previous) => [...previous.slice(-99), value?.textContent || ""]);
+      setFuture([]);
+    }
+    setDraft(nextText);
+    const blob = new Blob([nextText], { type: "text/plain;charset=utf-8" });
+    const reader = new FileReader();
+    reader.onload = () => onChange({
+      ...(value || {}),
+      dataUrl: typeof reader.result === "string" ? reader.result : "",
+      fileName: value?.fileName || "document.txt",
+      mimeType: "text/plain",
+      sizeBytes: blob.size,
+      textContent: nextText,
+      wordCount: nextText.trim() ? nextText.trim().split(/\s+/).length : 0,
+      characterCount: nextText.length,
+      lineCount: nextText.length ? nextText.split(/\r\n|\r|\n/).length : 0,
+    });
+    reader.readAsDataURL(blob);
+  }
+
+  function undoEdit() {
+    if (!history.length) return;
+    const previous = history[history.length - 1];
+    setHistory((items) => items.slice(0, -1));
+    setFuture((items) => [...items, value?.textContent || ""]);
+    updateText(previous, false);
+  }
+
+  function redoEdit() {
+    if (!future.length) return;
+    const next = future[future.length - 1];
+    setFuture((items) => items.slice(0, -1));
+    setHistory((items) => [...items, value?.textContent || ""]);
+    updateText(next, false);
+  }
+
+  function replaceMatches() {
+    const current = value?.textContent || "";
+    if (!findText) return;
+    updateText(current.split(findText).join(replaceText));
+  }
 
   async function loadFile(file) {
     if (!file) return;
@@ -38,6 +87,9 @@ export default function TxtInputEnvironment({ value, onChange, disabled = false,
           reader.readAsDataURL(file);
         }),
       ]);
+      setDraft(textContent);
+      setHistory([]);
+      setFuture([]);
       onChange({
         dataUrl,
         fileName: file.name,
@@ -108,7 +160,14 @@ export default function TxtInputEnvironment({ value, onChange, disabled = false,
               <button type="button" onClick={downloadContent} className="rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-300 hover:bg-gray-800">Download</button>
             </div>
           </div>
-          <pre className="mt-3 max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-md bg-black/30 p-2.5 font-mono text-[11px] leading-relaxed text-gray-300">{(value.textContent || "").slice(0, 3000)}{value.characterCount > 3000 ? "\n… Preview truncated. Open full preview to read the complete file." : ""}</pre>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            <button type="button" disabled={disabled || !history.length} onClick={undoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
+            <button type="button" disabled={disabled || !future.length} onClick={redoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Redo</button>
+            <input value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="Find text" aria-label="Find text in TXT" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
+            <input value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label="Replace TXT text with" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
+            <button type="button" disabled={disabled || !findText} onClick={replaceMatches} className="rounded border border-sky-800 px-2 py-1 text-[10px] text-sky-200 disabled:opacity-40">Replace all</button>
+          </div>
+          <textarea value={value.textContent || ""} onChange={(event) => updateText(event.target.value)} disabled={disabled} spellCheck="false" aria-label="Edit TXT attachment" className="mt-3 min-h-56 w-full resize-y rounded-md border border-gray-700 bg-black/30 p-3 font-mono text-xs leading-relaxed text-gray-200 outline-none focus:border-sky-600 disabled:opacity-50" />
         </div>
       )}
       {previewOpen && value && (
@@ -122,7 +181,7 @@ export default function TxtInputEnvironment({ value, onChange, disabled = false,
                 <button type="button" onClick={() => setPreviewOpen(false)} className="rounded-md bg-gray-800 px-3 py-1.5 text-xs text-white" aria-label="Close preview">Close ×</button>
               </div>
             </div>
-            <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-xs leading-relaxed text-gray-200">{value.textContent}</pre>
+            <textarea readOnly value={value.textContent || ""} className="min-h-0 flex-1 resize-none overflow-auto whitespace-pre-wrap break-words bg-transparent p-4 font-mono text-xs leading-relaxed text-gray-200 outline-none" />
           </div>
         </div>
       )}
