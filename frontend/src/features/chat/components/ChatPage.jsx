@@ -970,7 +970,17 @@ export default function ChatPage() {
     const websiteUrlToSend = websiteUrl.trim();
     const storageCandidates = [
       ...imagesToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "images/original", inputField: "images", inputIndex })),
-      ...allDocumentsToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/text", inputField: "documents", inputIndex })),
+      ...allDocumentsToSend.map((item, inputIndex) => ({
+        ...item,
+        storageDirectory: "documents/text",
+        inputField: "documents",
+        inputIndex,
+        ...(/\.(rtf|odt)$/i.test(item.fileName || "") ? {
+          versionGroupId: item.versionGroupId || globalThis.crypto?.randomUUID?.() || null,
+          versionNumber: Number.isSafeInteger(item.versionNumber) && item.versionNumber > 0 ? item.versionNumber : 1,
+          parentStorageFileId: item.parentStorageFileId || null,
+        } : {}),
+      })),
       ...htmlDocumentsToSend.map((item, inputIndex) => ({ ...item, storageDirectory: "documents/text", inputField: "htmlDocuments", inputIndex })),
       ...[["ebook", ebookToSend], ["mhtml", mhtmlToSend], ["email", emailToSend], ["outlookMsg", outlookMsgToSend], ["pst", pstToSend], ["mbox", mboxToSend]].filter(([, item]) => Boolean(item)).map(([inputField, item]) => ({ ...item, storageDirectory: "documents/text", inputField })),
       ...spreadsheetsToSend.map((item, inputIndex) => ({
@@ -1231,6 +1241,43 @@ export default function ChatPage() {
         anchor.download = attachment.fileName || "attachment";
         anchor.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } else if (/\.(rtf|odt)$/i.test(attachment.fileName || "")) {
+        const textContent = /\.rtf$/i.test(attachment.fileName || "") ? await result.blob.text() : "";
+        let availableVersions = [attachment];
+        let resolvedVersionGroupId = attachment.versionGroupId || null;
+        try {
+          const history = await secureApiRequest(
+            "/storage/user/files/" + encodeURIComponent(attachment.id) + "/versions?category=document",
+            { token },
+          );
+          const storedVersions = history?.success === true && Array.isArray(history.data?.versions)
+            ? history.data.versions.map((item) => ({
+              ...item,
+              fileName: item.fileName || item.name || attachment.fileName || "document",
+              sizeBytes: Number(item.size) || 0,
+            }))
+            : [];
+          resolvedVersionGroupId = history?.data?.versionGroupId || resolvedVersionGroupId;
+          availableVersions = Array.from(
+            new Map([...storedVersions, attachment].filter((item) => item?.id).map((item) => [item.id, item])).values(),
+          ).sort((left, right) => (Number(left.versionNumber) || 1) - (Number(right.versionNumber) || 1));
+        } catch {
+          // Keep the document preview usable when optional version history is unavailable.
+        }
+        setSelectedAttachmentPreview((previous) => {
+          if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
+          return {
+            fileName: attachment.fileName,
+            mimeType,
+            sizeBytes: Number(attachment.size) || result.blob.size,
+            textContent,
+            storageReference: attachment,
+            versionGroupId: resolvedVersionGroupId,
+            versionNumber: attachment.versionNumber || 1,
+            parentStorageFileId: attachment.id,
+            availableVersions,
+          };
+        });
       } else if (/\.(xlsx|ods)$/i.test(attachment.fileName || "") || /spreadsheet/.test(mimeType)) {
         const reader = new FileReader();
         const dataUrl = await new Promise((resolve, reject) => {
@@ -2059,7 +2106,7 @@ export default function ChatPage() {
                   {Array.isArray(selectedAttachmentPreview.availableVersions) && selectedAttachmentPreview.availableVersions.length > 1 && (
                     <section className="mb-3 rounded-xl border border-gray-800 bg-gray-900/70 p-3">
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold text-gray-200">Stored spreadsheet versions</p>
+                        <p className="text-xs font-semibold text-gray-200">Stored file versions</p>
                         <span className="text-[10px] text-gray-500">{selectedAttachmentPreview.availableVersions.length} versions</span>
                       </div>
                       <div className="flex flex-wrap gap-2">
