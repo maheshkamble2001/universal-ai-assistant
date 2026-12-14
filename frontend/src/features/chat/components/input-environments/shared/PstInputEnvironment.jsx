@@ -45,6 +45,7 @@ function readFolderTree(root) {
           attachmentCount: message.getAttachmentEntries?.().length || 0,
           recipients: message.getAllRecipients?.() || [],
           properties: message.getAllProperties?.() || {},
+          parserMessage: message,
         });
       } catch {
         // Skip an individual malformed message while keeping other folders readable.
@@ -77,6 +78,7 @@ export default function PstInputEnvironment({ item }) {
   const [selectedFolder, setSelectedFolder] = useState("");
   const [selectedMessage, setSelectedMessage] = useState("");
   const [mode, setMode] = useState("plain");
+  const [selectedAttachmentIndex, setSelectedAttachmentIndex] = useState(0);
   const [truncated, setTruncated] = useState(false);
 
   useEffect(() => {
@@ -119,6 +121,34 @@ export default function PstInputEnvironment({ item }) {
 
   const propertyDate = selected ? firstValue(selected.properties, ["DeliveryTime", "ClientSubmitTime", "CreationTime"]) : "";
   const dateLabel = propertyDate instanceof Date ? propertyDate.toLocaleString() : String(propertyDate || "");
+  const attachments = useMemo(() => {
+    if (!selected?.parserMessage) return [];
+    try {
+      return (selected.parserMessage.getAttachmentEntries?.() || []).map((entry, index) => {
+        let detail = {};
+        try { detail = selected.parserMessage.getAttachment(index) || {}; } catch { /* Preserve metadata when an attachment is damaged. */ }
+        const data = detail.attachDataBinary || detail.attachDataObject || null;
+        const filename = detail.attachLongFilename || detail.attachFilename || entry.attachLongFilename || entry.attachFilename || "attachment-" + (index + 1);
+        const mimeType = detail.attachMimeTag || "application/octet-stream";
+        const buffer = data instanceof ArrayBuffer ? data : ArrayBuffer.isView(data) ? data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) : null;
+        return { index, filename: String(filename), mimeType: String(mimeType), size: buffer?.byteLength || Number(detail.attachSize) || 0, buffer };
+      });
+    } catch { return []; }
+  }, [selected?.id]);
+  const activeAttachment = attachments[selectedAttachmentIndex] || null;
+  const attachmentUrl = useMemo(() => activeAttachment?.buffer ? URL.createObjectURL(new Blob([activeAttachment.buffer], { type: activeAttachment.mimeType })) : "", [activeAttachment]);
+  useEffect(() => () => { if (attachmentUrl) URL.revokeObjectURL(attachmentUrl); }, [attachmentUrl]);
+  useEffect(() => { setSelectedAttachmentIndex(0); }, [selected?.id]);
+  const downloadAttachment = () => {
+    if (!activeAttachment?.buffer) return;
+    const url = URL.createObjectURL(new Blob([activeAttachment.buffer], { type: activeAttachment.mimeType }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = activeAttachment.filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
 
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 bg-gray-900 p-3">
@@ -145,12 +175,29 @@ export default function PstInputEnvironment({ item }) {
         {selected ? <>
           <h3 className="break-words text-base font-semibold">{selected.subject}</h3>
           {dateLabel && <p className="mt-2 text-[10px] text-gray-500">{dateLabel}</p>}
-          <p className="mt-2 text-[10px] text-gray-400">{selected.attachmentCount} attachment(s)</p>
+          <p className="mt-2 text-[10px] text-gray-400">{attachments.length} attachment(s)</p>
           <div className="mt-4 flex gap-2 border-b border-gray-800 pb-2">
             <button type="button" onClick={() => setMode("plain")} disabled={!selected.body} className={"rounded-lg px-3 py-1.5 text-xs disabled:opacity-40 " + (mode === "plain" ? "bg-emerald-800" : "hover:bg-gray-800")}>Plain text</button>
             <button type="button" onClick={() => setMode("html")} disabled={!selected.html} className={"rounded-lg px-3 py-1.5 text-xs disabled:opacity-40 " + (mode === "html" ? "bg-emerald-800" : "hover:bg-gray-800")}>HTML body</button>
           </div>
           {mode === "html" && selected.html ? <iframe title={selected.subject + " email body"} srcDoc={selected.html} sandbox="" referrerPolicy="no-referrer" className="mt-3 h-[48vh] w-full rounded-lg bg-white" /> : <pre className="mt-3 max-h-[48vh] overflow-auto whitespace-pre-wrap break-words text-sm leading-6 text-gray-200">{selected.body || "No readable message body was found."}</pre>}
+          {attachments.length > 0 && <section className="mt-5 border-t border-gray-800 pt-4">
+            <h4 className="mb-2 text-xs font-semibold text-gray-200">Attachments</h4>
+            <div className="flex flex-wrap gap-2">
+              {attachments.map((attachment) => <button key={attachment.index} type="button" onClick={() => setSelectedAttachmentIndex(attachment.index)} className={"max-w-full truncate rounded-lg border px-3 py-2 text-left text-[11px] " + (selectedAttachmentIndex === attachment.index ? "border-emerald-700 bg-emerald-950/50 text-emerald-100" : "border-gray-700 text-gray-300 hover:bg-gray-800")}>
+                {attachment.filename} · {(attachment.size / 1024).toFixed(1)} KB
+              </button>)}
+            </div>
+            {activeAttachment && <div className="mt-3 rounded-lg border border-gray-800 bg-gray-900/60 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0"><p className="break-all text-xs font-medium">{activeAttachment.filename}</p><p className="mt-1 text-[10px] text-gray-500">{activeAttachment.mimeType} · {(activeAttachment.size / 1024).toFixed(1)} KB</p></div>
+                <button type="button" onClick={downloadAttachment} disabled={!activeAttachment.buffer} className="rounded-lg bg-emerald-800 px-3 py-2 text-xs text-white hover:bg-emerald-700 disabled:opacity-40">Download</button>
+              </div>
+              {attachmentUrl && activeAttachment.mimeType.startsWith("image/") && <img src={attachmentUrl} alt={activeAttachment.filename} className="mt-3 max-h-72 max-w-full rounded-lg object-contain" />}
+              {attachmentUrl && activeAttachment.mimeType === "application/pdf" && <iframe title={activeAttachment.filename} src={attachmentUrl} className="mt-3 h-72 w-full rounded-lg bg-white" />}
+              {!activeAttachment.buffer && <p className="mt-2 text-[10px] text-amber-300">Parser did not expose readable binary data for this attachment. Metadata is shown; original PST remains unchanged.</p>}
+            </div>}
+          </section>}
         </> : <p className="p-5 text-xs text-gray-500">Select a message to preview.</p>}
       </main>
     </div>}
