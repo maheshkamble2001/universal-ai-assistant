@@ -231,6 +231,9 @@ test("extracts additional Markdown text and RTF documents without changing exist
     },
   });
   const markdown = Buffer.from("# Release Notes\nNew input support").toString("base64");
+  const yaml = Buffer.from("name: Assistant\nversion: 1").toString("base64");
+  const sql = Buffer.from("SELECT id, name FROM users;").toString("base64");
+  const latex = Buffer.from("\\section{Overview}\nChat input support").toString("base64");
   const rtf = Buffer.from("{\\rtf1\\ansi Hello\\par World}", "latin1").toString("base64");
   const res = responseRecorder();
 
@@ -239,6 +242,9 @@ test("extracts additional Markdown text and RTF documents without changing exist
       message: "Summarize these files",
       documents: [
         { fileName: "README.md", dataUrl: `data:text/plain;base64,${markdown}` },
+        { fileName: "config.yaml", dataUrl: `data:text/plain;base64,${yaml}` },
+        { fileName: "query.sql", dataUrl: `data:text/plain;base64,${sql}` },
+        { fileName: "overview.tex", dataUrl: `data:text/plain;base64,${latex}` },
         { fileName: "notes.rtf", dataUrl: `data:application/rtf;base64,${rtf}` },
       ],
     },
@@ -246,9 +252,12 @@ test("extracts additional Markdown text and RTF documents without changing exist
   }, res);
 
   assert.equal(res.statusCode, 200);
-  assert.equal(received.documents.length, 2);
+  assert.equal(received.documents.length, 5);
   assert.match(received.documents[0].text, /Release Notes/);
-  assert.match(received.documents[1].text, /Hello\s+World/);
+  assert.match(received.documents.find((item) => item.fileName === "config.yaml").text, /name: Assistant/);
+  assert.match(received.documents.find((item) => item.fileName === "query.sql").text, /SELECT id, name FROM users/);
+  assert.match(received.documents.find((item) => item.fileName === "overview.tex").text, /section\\{Overview\\}/);
+  assert.match(received.documents.find((item) => item.fileName === "notes.rtf").text, /Hello\\s+World/);
 });
 test("extracts OpenDocument text and spreadsheet content", async () => {
   let received;
