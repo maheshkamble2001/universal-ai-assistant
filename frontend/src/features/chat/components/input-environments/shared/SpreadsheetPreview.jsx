@@ -207,7 +207,7 @@ function createOdsBlob(sheets) {
   ]);
 }
 
-export default function SpreadsheetPreview({ item }) {
+export default function SpreadsheetPreview({ item, onReplace }) {
   const [sheets, setSheets] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -283,6 +283,29 @@ export default function SpreadsheetPreview({ item }) {
     }
   }
 
+  async function useEditedWorkbook() {
+    if (!onReplace) return;
+    try {
+      const blob = createOdsBlob(sheets);
+      const reader = new FileReader();
+      const dataUrl = await new Promise((resolve, reject) => {
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to prepare the edited workbook."));
+        reader.onerror = () => reject(new Error("Unable to prepare the edited workbook."));
+        reader.readAsDataURL(blob);
+      });
+      onReplace({
+        ...item,
+        dataUrl,
+        fileName: (item?.fileName || "spreadsheet").replace(/\\.(xlsx|ods)$/i, "") + "-edited.ods",
+        mimeType: "application/vnd.oasis.opendocument.spreadsheet",
+        sizeBytes: blob.size,
+      });
+      setEdited(false);
+    } catch (cause) {
+      setError(cause?.message || "Unable to attach the edited workbook.");
+    }
+  }
+
   if (loading) return <p role="status" className="p-6 text-center text-sm text-gray-400">Reading workbook…</p>;
   if (error) return <div className="p-5"><p role="alert" className="text-sm text-amber-300">{error}</p><p className="mt-2 text-xs text-gray-500">The original workbook is still attached and can be downloaded or sent to AI.</p></div>;
   if (!sheets.length) return <p className="p-6 text-center text-sm text-gray-400">No worksheets were found.</p>;
@@ -320,7 +343,7 @@ export default function SpreadsheetPreview({ item }) {
     <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 bg-gray-950 p-3">
       <button type="button" onClick={addRow} disabled={rows.length >= MAX_ROWS} className="rounded-md border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Add row</button>
       <button type="button" onClick={addColumn} disabled={Math.max(0, ...rows.map((row) => row.length)) >= MAX_COLUMNS} className="rounded-md border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Add column</button>
-      <button type="button" onClick={downloadOds} className="ml-auto rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600">Download edited ODS</button>
+      <button type="button" onClick={downloadOds} className="ml-auto rounded-md border border-emerald-700 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-950">Download edited ODS</button>{onReplace && <button type="button" onClick={useEditedWorkbook} className="rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600">Use edited file in chat</button>}
       {edited && <span className="w-full text-[11px] text-emerald-300">Unsaved edits · download to save a new ODS copy. Original attachment remains unchanged.</span>}
     </div>
     <p className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Local editing preview · up to 50 sheets, 100 rows per sheet and 20 columns. Export creates a new ODS file; original file remains unchanged. XLSX files can be previewed and exported as ODS.</p>
