@@ -230,10 +230,13 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
       })()}
     </header>
     <div className="grid gap-3 p-3">
-      {parsed.records.length ? parsed.records.map((record, index) => isCalendar
-        ? <CalendarEvent key={index} properties={record} index={index} />
-        : <ContactCard key={index} properties={record} index={index} />)
-        : <p className="text-xs text-gray-400">No {isCalendar ? "VEVENT" : "VCARD"} records were found.</p>}
+      {isCalendar ? <>
+        {parsed.records.map((record, index) => <CalendarEvent key={"event-" + index} properties={record} index={index} />)}
+        {(parsed.todos || []).map((record, index) => <CalendarTask key={"todo-" + index} properties={record} index={index} />)}
+        {(parsed.journals || []).map((record, index) => <CalendarJournal key={"journal-" + index} properties={record} index={index} />)}
+        {(parsed.timezones || []).map((record, index) => <CalendarTimeZone key={"timezone-" + index} timezone={record} index={index} />)}
+        {!parsed.records.length && !parsed.todos?.length && !parsed.journals?.length && !parsed.timezones?.length && <p className="text-xs text-gray-400">No calendar components were found.</p>}
+      </> : parsed.records.map((record, index) => <ContactCard key={index} properties={record} index={index} />)}
     </div>
     <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">
       Read-only preview. Recurring events and time-zone rules are shown as source rules; future occurrences are not expanded or calculated.
