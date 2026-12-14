@@ -114,6 +114,181 @@ function PdfInputEnvironment({ item }) {
   );
 }
 
+function decodeMimeHeader(value) {
+  return String(value || "").replace(/=\?([^?]+)\?([bq])\?([^?]*)\?=/gi, (_, charset, encoding, payload) => {
+    try {
+      const bytes = encoding.toLowerCase() === "b"
+        ? Uint8Array.from(atob(payload), (character) => character.charCodeAt(0))
+        : Uint8Array.from(payload.replace(/_/g, " ").replace(/=([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))), (character) => character.charCodeAt(0));
+      return new TextDecoder(charset, { fatal: false }).decode(bytes);
+    } catch { return payload; }
+  });
+}
+
+function parseMimeHeaders(source) {
+  const headers = {};
+  const unfolded = String(source || "").replace(/\r?\n[ \t]+/g, " ");
+  for (const line of unfolded.split(/\r?\n/)) {
+    const separator = line.indexOf(":");
+    if (separator <= 0) continue;
+    const key = line.slice(0, separator).trim().toLowerCase();
+    headers[key] = headers[key] ? headers[key] + ", " + line.slice(separator + 1).trim() : line.slice(separator + 1).trim();
+  }
+  return headers;
+}
+
+function splitMimeParameters(value) {
+  const parts = String(value || "").split(";");
+  const parameters = {};
+  for (const part of parts.slice(1)) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    parameters[part.slice(0, separator).trim().toLowerCase()] = part.slice(separator + 1).trim().replace(/^"|"$/g, "");
+  }
+  return parameters;
+}
+
+function decodeQuotedPrintable(source) {
+  return String(source || "").replace(/=(?:\r?\n)|=([0-9a-f]{2})/gi, (match, hex) =>
+    hex ? String.fromCharCode(parseInt(hex, 16)) : "");
+}
+
+function decodeMimeText(source, transferEncoding, charset) {
+  let bytes;
+  const encoding = String(transferEncoding || "").toLowerCase();
+  try {
+    if (encoding === "base64") {
+      const binary = atob(String(source || "").replace(/\s/g, ""));
+      bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    } else if (encoding === "quoted-printable") {
+      const binary = decodeQuotedPrintable(source);
+      bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    } else {
+      bytes = new TextEncoder().encode(String(source || ""));
+    }
+    return new TextDecoder(charset || "utf-8", { fatal: false }).decode(bytes);
+  } catch { return String(source || ""); }
+}
+
+function parseMimeEntity(raw, depth = 0) {
+  if (depth > 12) return { bodies: [], attachments: [] };
+  const source = String(raw || "").replace(/^\uFEFF/, "");
+  const separator = source.search(/\r?\n\r?\n/);
+  const headerText = separator >= 0 ? source.slice(0, separator) : "";
+  const body = separator >= 0 ? source.slice(separator).replace(/^\r?\n\r?\n/, "") : source;
+  const headers = parseMimeHeaders(headerText);
+  const contentType = headers["content-type"] || "text/plain";
+  const mediaType = contentType.split(";")[0].trim().toLowerCase();
+  const parameters = splitMimeParameters(contentType);
+  const disposition = headers["content-disposition"] || "";
+  const dispositionParameters = splitMimeParameters(disposition);
+  const fileName = decodeMimeHeader(dispositionParameters.filename || parameters.name || "");
+  const transferEncoding = headers["content-transfer-encoding"] || "";
+  const isAttachment = /^attachment\b/i.test(disposition) || Boolean(fileName);
+
+  if (mediaType.startsWith("multipart/")) {
+    const boundary = parameters.boundary;
+    if (!boundary) return { bodies: [], attachments: [] };
+    const escapedBoundary = boundary.replace(/[.*+?^$()|[\]\\]/g, "\\function HtmlDocumentEnvironment({ item, source, onReplace }) {");
+    const chunks = body.split(new RegExp("(?:^|\\r?\\n)--" + escapedBoundary + "(?:--)?[ \\t]*(?:\\r?\\n|$)"));
+    const results = chunks.slice(1).filter((chunk) => chunk.trim() && !/^--/.test(chunk.trim())).map((chunk) => parseMimeEntity(chunk, depth + 1));
+    return { bodies: results.flatMap((result) => result.bodies), attachments: results.flatMap((result) => result.attachments) };
+  }
+
+  if (isAttachment || (!mediaType.startsWith("text/") && mediaType !== "message/rfc822")) {
+    const binary = decodeMimeText(body, transferEncoding, "iso-8859-1");
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const blob = new Blob([bytes], { type: mediaType || "application/octet-stream" });
+    const byteString = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
+    return {
+      bodies: [],
+      attachments: [{
+        fileName: fileName || ("attachment-" + (depth + 1)),
+        mimeType: mediaType || "application/octet-stream",
+        sizeBytes: blob.size,
+        dataUrl: "data:" + (mediaType || "application/octet-stream") + ";base64," + btoa(byteString),
+      }],
+    };
+  }
+
+  return { bodies: [{ type: mediaType, content: decodeMimeText(body, transferEncoding, parameters.charset || "utf-8") }], attachments: [] };
+}
+
+function parseEmlMessage(source) {
+  const separator = String(source || "").search(/\r?\n\r?\n/);
+  const headers = parseMimeHeaders(separator >= 0 ? source.slice(0, separator) : source);
+  const parsed = parseMimeEntity(source);
+  const plain = parsed.bodies.find((part) => part.type === "text/plain");
+  const html = parsed.bodies.find((part) => part.type === "text/html");
+  return {
+    headers,
+    subject: decodeMimeHeader(headers.subject || "(No subject)"),
+    from: decodeMimeHeader(headers.from || "Unknown sender"),
+    to: decodeMimeHeader(headers.to || "Unknown recipient"),
+    date: headers.date || "Unknown date",
+    plainBody: plain ? plain.content : "",
+    htmlBody: html ? html.content : "",
+    attachments: parsed.attachments,
+  };
+}
+
+function EmailInputEnvironment({ source }) {
+  const parsed = useMemo(() => parseEmlMessage(source), [source]);
+  const [bodyMode, setBodyMode] = useState("plain");
+  const [showHeaders, setShowHeaders] = useState(false);
+  const hasPlain = Boolean(parsed.plainBody.trim());
+  const hasHtml = Boolean(parsed.htmlBody.trim());
+
+  useEffect(() => {
+    setBodyMode(hasPlain ? "plain" : "html");
+    setShowHeaders(false);
+  }, [source, hasPlain]);
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
+      <header className="space-y-2 border-b border-gray-800 bg-gray-900 p-4">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">Email message preview</p>
+        <h3 className="break-words text-base font-semibold">{parsed.subject}</h3>
+        <dl className="grid gap-2 text-xs sm:grid-cols-[5rem_1fr]">
+          <dt className="text-gray-500">From</dt><dd className="break-words">{parsed.from}</dd>
+          <dt className="text-gray-500">To</dt><dd className="break-words">{parsed.to}</dd>
+          <dt className="text-gray-500">Date</dt><dd className="break-words">{parsed.date}</dd>
+        </dl>
+        <button type="button" onClick={() => setShowHeaders((value) => !value)} className="rounded-lg border border-gray-700 px-3 py-1.5 text-[11px] text-gray-300 hover:bg-gray-800">
+          {showHeaders ? "Hide raw headers" : "Show raw headers"}
+        </button>
+        {showHeaders && <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-3 text-[10px] text-gray-400">{Object.entries(parsed.headers).map(([key, value]) => key + ": " + value).join("\n")}</pre>}
+      </header>
+      <div className="flex flex-wrap items-center gap-2 border-b border-gray-800 p-3">
+        <button type="button" onClick={() => setBodyMode("plain")} disabled={!hasPlain} className={"rounded-lg px-3 py-1.5 text-xs " + (bodyMode === "plain" ? "bg-emerald-800 text-white" : "text-gray-300 hover:bg-gray-800") + " disabled:opacity-40"}>Plain text</button>
+        <button type="button" onClick={() => setBodyMode("html")} disabled={!hasHtml} className={"rounded-lg px-3 py-1.5 text-xs " + (bodyMode === "html" ? "bg-emerald-800 text-white" : "text-gray-300 hover:bg-gray-800") + " disabled:opacity-40"}>HTML body</button>
+      </div>
+      <div className="min-h-40 p-4">
+        {bodyMode === "html" && hasHtml ? (
+          <iframe title={parsed.subject + " HTML email body"} srcDoc={parsed.htmlBody} sandbox="" referrerPolicy="no-referrer" className="h-[55vh] w-full rounded-lg bg-white" />
+        ) : hasPlain ? (
+          <pre className="whitespace-pre-wrap break-words text-sm leading-6 text-gray-200">{parsed.plainBody}</pre>
+        ) : hasHtml ? (
+          <iframe title={parsed.subject + " HTML email body"} srcDoc={parsed.htmlBody} sandbox="" referrerPolicy="no-referrer" className="h-[55vh] w-full rounded-lg bg-white" />
+        ) : <p className="text-xs text-gray-400">No readable email body was found in this message.</p>}
+      </div>
+      <section className="border-t border-gray-800 p-4">
+        <div className="mb-3 flex items-center justify-between gap-2"><h4 className="text-xs font-semibold text-gray-200">Attachments</h4><span className="text-[10px] text-gray-500">{parsed.attachments.length} file(s)</span></div>
+        {parsed.attachments.length ? (
+          <ul className="space-y-2">{parsed.attachments.map((attachment, index) => (
+            <li key={attachment.fileName + "-" + index} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-800 bg-gray-900/60 p-3">
+              <div className="min-w-0"><p className="break-all text-xs font-medium">{attachment.fileName}</p><p className="mt-1 text-[10px] text-gray-500">{attachment.mimeType} · {(attachment.sizeBytes / 1024).toFixed(1)} KB</p>
+                {attachment.mimeType.startsWith("image/") && <img src={attachment.dataUrl} alt={attachment.fileName} className="mt-2 max-h-36 max-w-full rounded object-contain" />}
+              </div>
+              <a href={attachment.dataUrl} download={attachment.fileName} className="shrink-0 rounded-lg border border-emerald-800 px-3 py-1.5 text-[11px] text-emerald-300 hover:bg-emerald-950">Download</a>
+            </li>
+          ))}</ul>
+        ) : <p className="text-xs text-gray-500">No MIME attachments were found.</p>}
+      </section>
+    </section>
+  );
+}
+
 function HtmlDocumentEnvironment({ item, source, onReplace }) {
   const [draft, setDraft] = useState(source);
   const [mode, setMode] = useState("preview");
@@ -191,14 +366,8 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   if ((mime === "text/html" || mime === "application/xhtml+xml" || /\.(html?|xhtml)$/i.test(name)) && (decoded || item.dataUrl)) {
     return <HtmlDocumentEnvironment item={item} source={decoded || decodeDataUrl(item.dataUrl)} onReplace={onReplace} />;
   }
-  if (decoded && /\.eml$/i.test(name)) {
-    const headersEnd = decoded.search(/\\r?\\n\\r?\\n/);
-    const headers = headersEnd >= 0 ? decoded.slice(0, headersEnd) : decoded;
-    const body = headersEnd >= 0 ? decoded.slice(headersEnd).trim() : "No message body was found.";
-    return <div className="max-h-[72vh] overflow-auto rounded-lg border border-gray-700 p-4 text-xs text-gray-200">
-      <p className="mb-2 font-semibold text-emerald-300">Email headers</p><pre className="whitespace-pre-wrap break-words text-gray-400">{headers}</pre>
-      <p className="mb-2 mt-4 font-semibold text-emerald-300">Message body (raw MIME)</p><pre className="whitespace-pre-wrap break-words">{body}</pre>
-    </div>;
+  if (/\.eml$/i.test(name) && decoded) {
+    return <EmailInputEnvironment source={decoded} />;
   }
   if (/\.(xlsx|ods)$/i.test(name)) return <SpreadsheetPreview item={item} onReplace={onReplace} />;
   if (/\.pptx$/i.test(name)) return <PresentationPreview item={item} />;
