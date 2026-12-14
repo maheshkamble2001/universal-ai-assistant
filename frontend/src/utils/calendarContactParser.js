@@ -134,20 +134,46 @@ export function parseCalendarSource(source) {
   return { records: parsed.records, metadata: { method, calendarName } };
 }
 
+function detectRasterMime(bytes) {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => bytes[index] === byte)) return "image/png";
+  if (bytes.length >= 6 && String.fromCharCode(...bytes.slice(0, 6)).match(/^GIF8[79]a$/)) return "image/gif";
+  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "image/webp";
+  return "";
+}
+
+function decodeValidatedBase64(value, expectedMime) {
+  const normalized = String(value || "").replace(/\\s/g, "");
+  if (!normalized || normalized.length > 1400000 || normalized.length % 4 !== 0 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(normalized)) return "";
+  try {
+    const binary = atob(normalized);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    return detectRasterMime(bytes) === expectedMime ? normalized : "";
+  } catch {
+    return "";
+  }
+}
+
 export function getVCardPhotoSource(properties) {
   const photo = properties.find((property) => property.name === "PHOTO");
   if (!photo) return { source: "", external: "" };
   const value = String(photo.value || "").trim();
+  const dataUri = value.match(/^data:(image\\/(?:jpeg|png|gif|webp));base64,([a-z0-9+/=\\r\\n]+)$/i);
+  if (dataUri) {
+    const mime = dataUri[1].toLowerCase();
+    const validated = decodeValidatedBase64(dataUri[2], mime);
+    return validated ? { source: "data:" + mime + ";base64," + validated, external: "" } : { source: "", external: "" };
+  }
   const mediaType = String(photo.params.MEDIATYPE || photo.params.TYPE || "").toLowerCase();
   const mime = mediaType.includes("/") ? mediaType : ({ jpeg: "image/jpeg", jpg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp" }[mediaType] || "");
   const safeMime = ["image/jpeg", "image/png", "image/gif", "image/webp"].includes(mime) ? mime : "";
-  if (/^data:image\/(jpeg|png|gif|webp);base64,/i.test(value) && value.length <= 1400000) {
-    return { source: value, external: "" };
+  if (/^(?:b|base64)$/i.test(photo.params.ENCODING || "") && safeMime) {
+    const validated = decodeValidatedBase64(value, safeMime);
+    return validated ? { source: "data:" + safeMime + ";base64," + validated, external: "" } : { source: "", external: "" };
   }
-  if (/^(?:b|base64)$/i.test(photo.params.ENCODING || "") && safeMime && /^[a-z0-9+/=\r\n]+$/i.test(value) && value.length <= 1400000) {
-    return { source: "data:" + safeMime + ";base64," + value.replace(/\s/g, ""), external: "" };
-  }
-  return { source: "", external: value && !/^data:/i.test(value) ? value : "" };
+  if (/^https?:\\/\\//i.test(value) || /^urn:/i.test(value)) return { source: "", external: value };
+  return { source: "", external: "" };
 }
 
 export function parseContactSource(source) {
