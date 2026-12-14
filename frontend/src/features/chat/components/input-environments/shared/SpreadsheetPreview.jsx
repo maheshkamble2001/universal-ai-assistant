@@ -216,10 +216,13 @@ export default function SpreadsheetPreview({ item, onReplace }) {
   const [rowStart, setRowStart] = useState(1);
   const [editValue, setEditValue] = useState("");
   const [edited, setEdited] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [future, setFuture] = useState([]);
+  const [sheetNameDraft, setSheetNameDraft] = useState("");
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setError(""); setSheets([]); setEdited(false);
+    setLoading(true); setError(""); setSheets([]); setEdited(false); setHistory([]); setFuture([]);
     setActiveSheetIndex(0); setSelectedCell(null); setRowStart(1);
     (async () => {
       try {
@@ -241,6 +244,74 @@ export default function SpreadsheetPreview({ item, onReplace }) {
     return label;
   };
   const visibleRows = rows.slice(rowStart - 1, rowStart - 1 + 50);
+
+  function commitSheets(updater) {
+    setSheets((current) => {
+      const next = updater(current);
+      if (next === current) return current;
+      setHistory((previous) => [...previous.slice(-49), current]);
+      setFuture([]);
+      setEdited(true);
+      return next;
+    });
+  }
+
+  function undoEdit() {
+    setHistory((previous) => {
+      if (!previous.length) return previous;
+      const restored = previous[previous.length - 1];
+      setSheets((current) => { setFuture((next) => [...next, current]); return restored; });
+      return previous.slice(0, -1);
+    });
+    setEdited(true);
+  }
+
+  function redoEdit() {
+    setFuture((previous) => {
+      if (!previous.length) return previous;
+      const restored = previous[previous.length - 1];
+      setSheets((current) => { setHistory((next) => [...next, current]); return restored; });
+      return previous.slice(0, -1);
+    });
+    setEdited(true);
+  }
+
+  function addSheet() {
+    if (sheets.length >= 50) return;
+    let number = sheets.length + 1;
+    let name = "Sheet " + number;
+    while (sheets.some((sheet) => sheet.sheetName.toLowerCase() === name.toLowerCase())) name = "Sheet " + (++number);
+    commitSheets((current) => [...current, { sheetName: name, rows: [[""]] }]);
+    setActiveSheetIndex(sheets.length);
+    setSelectedCell({ row: 0, column: 0 });
+    setEditValue("");
+  }
+
+  function renameSheet() {
+    const nextName = sheetNameDraft.trim();
+    if (!nextName || sheets.some((sheet, index) => index !== activeSheetIndex && sheet.sheetName.toLowerCase() === nextName.toLowerCase())) return;
+    commitSheets((current) => current.map((sheet, index) => index === activeSheetIndex ? { ...sheet, sheetName: nextName } : sheet));
+    setSheetNameDraft("");
+  }
+
+  function deleteSheet() {
+    if (sheets.length <= 1) return;
+    commitSheets((current) => current.filter((_, index) => index !== activeSheetIndex));
+    setActiveSheetIndex(Math.max(0, activeSheetIndex - 1));
+    setSelectedCell(null);
+  }
+
+  function deleteRow() {
+    if (!selectedCell || !rows.length) return;
+    commitSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : { ...sheet, rows: sheet.rows.filter((_, rowIndex) => rowIndex !== selectedCell.row) }));
+    setSelectedCell(null);
+  }
+
+  function deleteColumn() {
+    if (!selectedCell || !rows.length) return;
+    commitSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : { ...sheet, rows: sheet.rows.map((row) => row.filter((_, columnIndex) => columnIndex !== selectedCell.column)) }));
+    setSelectedCell(null);
+  }
 
   function chooseCell(row, column) {
     setSelectedCell({ row, column });
@@ -340,12 +411,25 @@ export default function SpreadsheetPreview({ item, onReplace }) {
         <button type="button" onClick={updateSelectedCell} className="rounded-md bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-600">Apply cell</button>
       </div>
     </div>}
+    <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 bg-gray-900/70 p-3">
+      <button type="button" onClick={undoEdit} disabled={!history.length} className="rounded-md border border-gray-700 px-2.5 py-1.5 text-xs text-gray-200 disabled:opacity-40">Undo</button>
+      <button type="button" onClick={redoEdit} disabled={!future.length} className="rounded-md border border-gray-700 px-2.5 py-1.5 text-xs text-gray-200 disabled:opacity-40">Redo</button>
+      <span className="mx-1 h-5 border-l border-gray-700" />
+      <button type="button" onClick={deleteRow} disabled={!selectedCell} className="rounded-md border border-gray-700 px-2.5 py-1.5 text-xs text-gray-200 disabled:opacity-40">Delete selected row</button>
+      <button type="button" onClick={deleteColumn} disabled={!selectedCell} className="rounded-md border border-gray-700 px-2.5 py-1.5 text-xs text-gray-200 disabled:opacity-40">Delete selected column</button>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 border-b border-gray-800 bg-gray-900/70 p-3">
+      <input aria-label="New sheet name" value={sheetNameDraft} onChange={(event) => setSheetNameDraft(event.target.value)} placeholder="Rename active sheet" className="min-w-0 flex-1 rounded-md border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-100" />
+      <button type="button" onClick={renameSheet} disabled={!sheetNameDraft.trim()} className="rounded-md border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Rename sheet</button>
+      <button type="button" onClick={addSheet} disabled={sheets.length >= 50} className="rounded-md border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Add sheet</button>
+      <button type="button" onClick={deleteSheet} disabled={sheets.length <= 1} className="rounded-md border border-red-900 px-3 py-2 text-xs text-red-300 disabled:opacity-40">Delete sheet</button>
+    </div>
     <div className="flex flex-wrap items-center gap-2 border-t border-gray-800 bg-gray-950 p-3">
       <button type="button" onClick={addRow} disabled={rows.length >= MAX_ROWS} className="rounded-md border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Add row</button>
       <button type="button" onClick={addColumn} disabled={Math.max(0, ...rows.map((row) => row.length)) >= MAX_COLUMNS} className="rounded-md border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Add column</button>
       <button type="button" onClick={downloadOds} className="ml-auto rounded-md border border-emerald-700 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-950">Download edited ODS</button>{onReplace && <button type="button" onClick={useEditedWorkbook} className="rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600">Use edited file in chat</button>}
       {edited && <span className="w-full text-[11px] text-emerald-300">Unsaved edits · download to save a new ODS copy. Original attachment remains unchanged.</span>}
     </div>
-    <p className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Local editing preview · up to 50 sheets, 100 rows per sheet and 20 columns. Export creates a new ODS file; original file remains unchanged. XLSX files can be previewed and exported as ODS.</p>
+    <p className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Local editing preview · up to 50 sheets, 100 rows per sheet and 20 columns. Undo/redo is available during this preview session. Export creates a new ODS file; original file remains unchanged. XLSX files can be previewed and exported as ODS.</p>
   </div>;
 }
