@@ -78,6 +78,60 @@ test("persists a user message before AI completion and leaves it when generation
   assert.equal(history.messages[1].content, "I reviewed both files.");
 });
 
+test("deduplicates requests, tracks failures, and retries the same user message", async () => {
+  const { service, models } = setup();
+  const conversation = await service.createConversation({ userId: 7 });
+  const attachments = [
+    { id: "sp1_image_ref", fileName: "one.png", mimeType: "image/png" },
+    { id: "sp1_pdf_ref", fileName: "notes.pdf", mimeType: "application/pdf" },
+  ];
+  const first = await service.beginTurn({
+    userId: 7, conversationId: conversation.id, userMessage: "Review these files.",
+    attachments, idempotencyKey: "client-message-1",
+  });
+  assert.equal(first.processing_status, "pending");
+  assert.equal(first.attachments.length, 2);
+
+  const duplicate = await service.beginTurn({
+    userId: 7, conversationId: conversation.id, userMessage: "Review these files.",
+    attachments, idempotencyKey: "client-message-1",
+  });
+  assert.equal(duplicate.duplicateRequest, true);
+  assert.equal(models.supabase.Message.rows.length, 1);
+
+  await service.failTurn({
+    userId: 7, conversationId: conversation.id, userMessageId: first.id,
+    error: new Error("Temporary provider failure"),
+  });
+  assert.equal(first.processing_status, "failed");
+
+  const retry = await service.beginTurn({
+    userId: 7, conversationId: conversation.id, userMessage: "Review these files.",
+    attachments, idempotencyKey: "client-message-1",
+  });
+  assert.equal(retry.id, first.id);
+  assert.equal(retry.processing_status, "pending");
+  assert.equal(models.supabase.Message.rows.length, 1);
+
+  await service.completeTurn({
+    userId: 7, conversationId: conversation.id, userMessageId: first.id,
+    assistant: { reply: "Reviewed.", provider: "Anthropic", model: "claude-haiku" },
+  });
+  await service.completeTurn({
+    userId: 7, conversationId: conversation.id, userMessageId: first.id,
+    assistant: { reply: "Duplicate response must not be inserted." },
+  });
+  assert.equal(first.processing_status, "completed");
+  assert.equal(models.supabase.Message.rows.length, 2);
+
+  const completedDuplicate = await service.beginTurn({
+    userId: 7, conversationId: conversation.id, userMessage: "Review these files.",
+    attachments, idempotencyKey: "client-message-1",
+  });
+  assert.equal(completedDuplicate.duplicateRequest, true);
+  assert.equal(completedDuplicate.existingAssistant.content, "Reviewed.");
+});
+
 test("creates, reads, appends, and deletes only an owned conversation", async () => {
   const { service, models } = setup();
   const conversation = await service.createConversation({ userId: 7, profileId: 4 });
