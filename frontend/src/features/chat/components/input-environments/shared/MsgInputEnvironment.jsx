@@ -46,6 +46,11 @@ function formatBytes(value) {
   return (size / (1024 * 1024)).toFixed(2) + " MB";
 }
 
+function getAttachmentMimeType(fileName) {
+  const extension = String(fileName || "").split(".").pop().toLowerCase();
+  const types = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ods: "application/vnd.oasis.opendocument.spreadsheet", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", zip: "application/zip", tar: "application/x-tar", gz: "application/gzip", tgz: "application/gzip", csv: "text/csv", txt: "text/plain", md: "text/markdown", json: "application/json", xml: "application/xml", html: "text/html", htm: "text/html", mp3: "audio/mpeg", wav: "audio/wav", mp4: "video/mp4", webm: "video/webm" };
+  return types[extension] || "application/octet-stream";
+}
 function sanitizeEmailHtml(source) {
   try {
     const documentNode = new DOMParser().parseFromString(String(source || ""), "text/html");
@@ -131,6 +136,7 @@ export default function MsgInputEnvironment({ item }) {
           index,
           fileName: String(result?.fileName || entry.fileName || entry.fileNameShort || "attachment-" + (index + 1)),
           size: bytes?.byteLength || Number(entry.contentLength) || 0,
+          mimeType: getAttachmentMimeType(result?.fileName || entry.fileName || entry.fileNameShort),
           bytes,
         };
       });
@@ -226,8 +232,22 @@ export default function MsgInputEnvironment({ item }) {
             <div className="min-w-0"><p className="break-all text-xs font-medium">{selected.fileName}</p><p className="mt-1 text-[10px] text-gray-500">{formatBytes(selected.size)}</p></div>
             <button type="button" onClick={downloadAttachment} disabled={!selected.bytes} className="rounded-lg bg-emerald-800 px-3 py-2 text-xs text-white hover:bg-emerald-700 disabled:opacity-40">Download</button>
           </div>
-          {attachmentUrl && /\.(png|jpe?g|gif|webp|bmp)$/i.test(selected.fileName) && <img src={attachmentUrl} alt={selected.fileName} className="mt-3 max-h-72 max-w-full rounded-lg object-contain" />}
-          {attachmentUrl && /\.pdf$/i.test(selected.fileName) && <iframe title={selected.fileName} src={attachmentUrl} className="mt-3 h-72 w-full rounded-lg bg-white" />}
+          {selected.bytes && <div className="mt-3">
+            <button type="button" onClick={() => setAttachmentPreviewMode((value) => !value)} className="mb-2 rounded-md border border-gray-700 px-2 py-1 text-[10px] text-gray-300">{attachmentPreviewMode ? "Hide inline preview" : "Show inline preview"}</button>
+            {attachmentPreviewMode && previewItem && (
+              (selected.fileName.toLowerCase().endsWith(".xlsx") || selected.fileName.toLowerCase().endsWith(".ods")) ? <SpreadsheetPreview item={previewItem} /> :
+              selected.fileName.toLowerCase().endsWith(".pptx") ? <PresentationPreview item={previewItem} /> :
+              [".zip", ".tar", ".tgz", ".tar.gz", ".gz"].some((extension) => selected.fileName.toLowerCase().endsWith(extension)) ? <ArchiveInputEnvironment item={previewItem} /> :
+              selected.fileName.toLowerCase().endsWith(".csv") && selectedText ? <CsvInputEnvironment item={previewItem} source={selectedText} /> :
+              ["png", "jpg", "jpeg", "gif", "webp", "bmp"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) ? <img src={attachmentUrl} alt={selected.fileName} className="max-h-72 max-w-full rounded-lg object-contain" /> :
+              selected.fileName.toLowerCase().endsWith(".pdf") ? <iframe title={selected.fileName} src={attachmentUrl} className="h-72 w-full rounded-lg bg-white" /> :
+              ["html", "htm", "svg"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) && selectedText ? <iframe title={selected.fileName} srcDoc={selectedText} sandbox="" referrerPolicy="no-referrer" className="h-72 w-full rounded-lg bg-white" /> :
+              ["txt", "md", "json", "xml", "log", "yaml", "yml", "sql", "js", "jsx", "ts", "tsx", "py", "java", "css", "scss", "sh", "ps1", "ini", "toml"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) && selectedText ? <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-3 text-xs text-gray-200">{selectedText}</pre> :
+              ["mp3", "wav", "ogg", "m4a", "aac"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) ? <audio controls src={selectedDataUrl} className="w-full" /> :
+              ["mp4", "webm", "mov"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) ? <video controls src={selectedDataUrl} className="max-h-72 w-full" /> :
+              <p className="text-[10px] text-gray-500">Inline preview is not available for this file type yet. Download the attachment to open it.</p>
+            )}
+          </div>}
           {!selected.bytes && <p className="mt-2 text-[10px] text-amber-300">Attachment metadata is available, but its binary content could not be extracted.</p>}
         </div>}
       </section>}
