@@ -111,12 +111,12 @@ test("supports vCard 2.1, 3.0 and 4.0 records without dropping version metadata"
 test("preserves quoted-printable vCard metadata and handles folded soft lines", () => {
   const source = [
     "BEGIN:VCARD", "VERSION:2.1", "FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=4D=61=68=65=73=68",
-    "NOTE;ENCODING=QUOTED-PRINTABLE:First=20line=3D",
+    "NOTE;ENCODING=QUOTED-PRINTABLE:First=20line=",
     "=20continued", "END:VCARD",
   ].join("\\r\\n");
   const result = parseContactSource(source);
   assert.equal(result.error, undefined);
   assert.equal(result.records[0].find((field) => field.name === "FN").params.CHARSET, "UTF-8");
   assert.equal(result.records[0].find((field) => field.name === "FN").params.ENCODING, "QUOTED-PRINTABLE");
-  assert.equal(result.records[0].find((field) => field.name === "NOTE").value, "First=20line=3D=20continued");
+  assert.equal(result.records[0].find((field) => field.name === "NOTE").value, "First=20line=20continued");
 });
