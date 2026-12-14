@@ -15,6 +15,7 @@ import TextMessageInputEnvironment from "./input-environments/messages/TextMessa
 import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
 import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
 import AttachmentPreviewContent from "./input-environments/shared/AttachmentPreviewContent.jsx";
+import VersionComparison from "./input-environments/shared/VersionComparison.jsx";
 
 export default function ChatPage() {
   const { settings } = useTheme();
@@ -36,6 +37,8 @@ export default function ChatPage() {
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
   const [selectedAttachmentPreview, setSelectedAttachmentPreview] = useState(null);
+  const [versionCompareAnchor, setVersionCompareAnchor] = useState(null);
+  const [versionComparison, setVersionComparison] = useState(null);
   const [input, setInput] = useState("");
   const [selectedImages, setSelectedImages] = useState([]);
   const [selectedDocuments, setSelectedDocuments] = useState([]);
@@ -1269,6 +1272,45 @@ export default function ChatPage() {
     }
   }
 
+  async function selectVersionForComparison(version) {
+    if (!version?.id || storageFileBusy) return;
+    if (!versionCompareAnchor) {
+      setVersionCompareAnchor(version);
+      setVoiceStatus(`Version v${Number(version.versionNumber) || 1} selected. Select another version to compare.`);
+      return;
+    }
+    if (versionCompareAnchor.id === version.id) {
+      setVersionCompareAnchor(null);
+      setVoiceStatus("Version comparison selection cleared.");
+      return;
+    }
+    setStorageFileBusy("version-comparison");
+    try {
+      const token = getToken();
+      const [leftResult, rightResult] = await Promise.all([
+        secureApiBlobRequest(`/storage/user/files/${encodeURIComponent(versionCompareAnchor.id)}/content`, { token }),
+        secureApiBlobRequest(`/storage/user/files/${encodeURIComponent(version.id)}/content`, { token }),
+      ]);
+      const toDataUrl = (blob) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to read version content."));
+        reader.onerror = () => reject(new Error("Unable to read version content."));
+        reader.readAsDataURL(blob);
+      });
+      const [leftDataUrl, rightDataUrl] = await Promise.all([toDataUrl(leftResult.blob), toDataUrl(rightResult.blob)]);
+      setVersionComparison({
+        left: { ...versionCompareAnchor, dataUrl: leftDataUrl },
+        right: { ...version, dataUrl: rightDataUrl },
+      });
+      setVersionCompareAnchor(null);
+      setVoiceStatus("");
+    } catch (compareError) {
+      setError(compareError?.message || "Unable to load versions for comparison.");
+    } finally {
+      setStorageFileBusy("");
+    }
+  }
+
   async function openServerStorageAttachment(attachment, mode = "preview") {
     if (!attachment?.id || storageFileBusy) return;
     setStorageFileBusy(attachment.id);
@@ -2174,11 +2216,13 @@ export default function ChatPage() {
                             </button>
                             <button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(version, "download")} className="rounded-md px-2 py-1.5 text-[10px] text-gray-400 hover:bg-gray-800 disabled:opacity-40">Download</button>
                             <button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void restoreStoredFileVersion(version)} className="rounded-md border border-emerald-800 px-2 py-1.5 text-[10px] text-emerald-300 hover:bg-emerald-950/50 disabled:opacity-40">Restore</button>
+                            <button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void selectVersionForComparison(version)} className={`rounded-md border px-2 py-1.5 text-[10px] disabled:opacity-40 ${versionCompareAnchor?.id === version.id ? "border-sky-500 text-sky-200" : "border-gray-700 text-gray-400 hover:bg-gray-800"}`}>{versionCompareAnchor?.id === version.id ? "Selected" : "Compare"}</button>
                           </div>
                         ))}
                       </div>
                     </section>
                   )}
+                  {versionComparison && <VersionComparison left={versionComparison.left} right={versionComparison.right} onClose={() => setVersionComparison(null)} />}
                   <AttachmentPreviewContent
                     key={selectedAttachmentPreview.storageReference?.id || selectedAttachmentPreview.fileName}
                     item={selectedAttachmentPreview}
