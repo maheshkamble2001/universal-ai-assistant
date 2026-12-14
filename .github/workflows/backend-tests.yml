@@ -38,6 +38,14 @@ jobs:
           node --check backend-new/src/modules/ai/api/createMainAIController.js
           node --test backend-new/src/modules/ai/application/createChatDataService.test.js
 
+      - name: Test backend-new Storage provider adapters
+        run: |
+          node --check backend-new/src/modules/storage/application/createStorageProviderManager.js
+          node --check backend-new/src/modules/storage/infrastructure/createFilesystemStorageAdapter.js
+          node --check backend-new/src/modules/storage/infrastructure/createSupabaseStorageAdapter.js
+          node --check backend-new/src/modules/storage/infrastructure/createS3CompatibleStorageAdapter.js
+          node --test backend-new/src/modules/storage/application/createStorageProviderManager.test.js backend-new/src/modules/storage/infrastructure/createFilesystemStorageAdapter.test.js backend-new/src/modules/storage/infrastructure/createSupabaseStorageAdapter.test.js backend-new/src/modules/storage/infrastructure/createS3CompatibleStorageAdapter.test.js
+
   backend-new-ai-utilities:
     runs-on: ubuntu-latest
     steps:
