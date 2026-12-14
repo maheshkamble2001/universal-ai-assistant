@@ -12,7 +12,6 @@ export default function TxtInputEnvironment({ value, onChange, disabled = false,
   const fileInputRef = useRef(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  const [draft, setDraft] = useState("");
   const [history, setHistory] = useState([]);
   const [future, setFuture] = useState([]);
   const [findText, setFindText] = useState("");
@@ -23,7 +22,6 @@ export default function TxtInputEnvironment({ value, onChange, disabled = false,
       setHistory((previous) => [...previous.slice(-99), value?.textContent || ""]);
       setFuture([]);
     }
-    setDraft(nextText);
     const blob = new Blob([nextText], { type: "text/plain;charset=utf-8" });
     const reader = new FileReader();
     reader.onload = () => onChange({
@@ -87,7 +85,6 @@ export default function TxtInputEnvironment({ value, onChange, disabled = false,
           reader.readAsDataURL(file);
         }),
       ]);
-      setDraft(textContent);
       setHistory([]);
       setFuture([]);
       onChange({
