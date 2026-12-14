@@ -48,6 +48,7 @@ function categoryForKey(key) {
   if (parts[2] === "documents") return "document";
   if (parts[2] === "developer-files") return "developer";
   if (parts[2] === "archives") return "archive";
+  if (parts[2] === "ai-generated") return "ai-generated";
   return "other";
 }
 
