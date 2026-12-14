@@ -301,6 +301,37 @@ function EmailInputEnvironment({ source }) {
   );
 }
 
+
+function MhtmlInputEnvironment({ source, fileName }) {
+  const parsed = useMemo(() => {
+    const result = parseMimeEntity(source);
+    const html = result.bodies.find((part) => part.type === "text/html");
+    const plain = result.bodies.find((part) => part.type === "text/plain");
+    return { html: html?.content || "", plain: plain?.content || "", resources: result.attachments || [] };
+  }, [source]);
+  const [mode, setMode] = useState("preview");
+  const content = parsed.html || parsed.plain;
+  return (
+    <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 bg-gray-900 p-3">
+        <div><p className="text-xs font-semibold">{fileName || "MHTML document"}</p><p className="mt-1 text-[10px] text-gray-500">MHTML / MIME web archive</p></div>
+        <div className="flex gap-1">
+          <button type="button" onClick={() => setMode("preview")} className={"rounded-lg px-3 py-1.5 text-xs " + (mode === "preview" ? "bg-emerald-800 text-white" : "text-gray-300 hover:bg-gray-800")}>Preview</button>
+          <button type="button" onClick={() => setMode("source")} className={"rounded-lg px-3 py-1.5 text-xs " + (mode === "source" ? "bg-emerald-800 text-white" : "text-gray-300 hover:bg-gray-800")}>Source</button>
+        </div>
+      </header>
+      {!content ? <div className="p-5 text-xs text-gray-400">No readable HTML or text part was found in this MHTML file.</div> : mode === "source" ? (
+        <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words p-4 text-xs text-gray-200">{content}</pre>
+      ) : parsed.html ? (
+        <iframe title={fileName || "MHTML preview"} srcDoc={parsed.html} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full bg-white" />
+      ) : <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words p-4 text-sm text-gray-200">{parsed.plain}</pre>}
+      <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">
+        {parsed.resources.length} embedded resource(s) detected. Resource links such as Content-Location and CID are not yet rewritten in the preview.
+      </footer>
+    </section>
+  );
+}
+
 function HtmlDocumentEnvironment({ item, source, onReplace }) {
   const [draft, setDraft] = useState(source);
   const [mode, setMode] = useState("preview");
@@ -346,7 +377,7 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   const name = String(item?.fileName || "").toLowerCase();
   const mime = String(item?.mimeType || "").toLowerCase();
   const decoded = useMemo(() => item?.textContent || (item?.dataUrl && (
-    mime.startsWith("text/") || /\.(eml|csv|json|xml|ya?ml|sql|tex|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml|csv)$/i.test(name)
+    mime.startsWith("text/") || /\.(eml|mhtml|mht|csv|json|xml|ya?ml|sql|tex|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml|csv)$/i.test(name)
   ) ? decodeDataUrl(item.dataUrl) : ""), [item, mime, name]);
   const codeLike = /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|tex|prisma|graphql|json|xml|ya?ml|toml|ini|md|mdx|txt|log)$/i.test(name);
   const structuredPreview = useMemo(() => {
@@ -380,6 +411,9 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   }
   if (/\.eml$/i.test(name) && decoded) {
     return <EmailInputEnvironment source={decoded} />;
+  }
+  if (/\.(mhtml|mht)$/i.test(name) && decoded) {
+    return <MhtmlInputEnvironment source={decoded} fileName={item.fileName} />;
   }
   if (/\.(xlsx|ods)$/i.test(name)) return <SpreadsheetPreview item={item} onReplace={onReplace} />;
   if (/\.pptx$/i.test(name)) return <PresentationPreview item={item} />;
