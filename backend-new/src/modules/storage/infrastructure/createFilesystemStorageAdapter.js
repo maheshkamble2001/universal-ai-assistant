@@ -8,8 +8,8 @@ function isInside(root, candidate) {
 }
 
 function normalizeKey(value) {
-  if (typeof value !== "string" || !value.trim() || value.includes("\\0")) throw new TypeError("A safe storage key is required.");
-  const normalized = value.replace(/\\\\/g, "/");
+  if (typeof value !== "string" || !value.trim() || value.includes("\0")) throw new TypeError("A safe storage key is required.");
+  const normalized = value.replace(/\\/g, "/");
   if (normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized) || normalized.split("/").some((part) => !part || part === "." || part === "..")) {
     throw Object.assign(new Error("Storage key must be a safe relative path."), { code: "STORAGE_KEY_INVALID" });
   }
@@ -20,7 +20,6 @@ function normalizeKey(value) {
 export function createFilesystemStorageAdapter({ id = "server-filesystem", rootPath, fileSystem = fs } = {}) {
   if (typeof rootPath !== "string" || !rootPath.trim()) throw new TypeError("A dedicated filesystem storage root is required.");
   const root = path.resolve(rootPath);
-
   async function resolveRoot(create = false) {
     if (create) await fileSystem.mkdir(root, { recursive: true });
     const realRoot = await fileSystem.realpath(root);
@@ -28,7 +27,6 @@ export function createFilesystemStorageAdapter({ id = "server-filesystem", rootP
     if (!stat.isDirectory()) throw new Error("Configured storage root is not a directory.");
     return realRoot;
   }
-
   async function resolveKey(key, { createParent = false } = {}) {
     const safeKey = normalizeKey(key);
     const realRoot = await resolveRoot(createParent);
@@ -39,7 +37,6 @@ export function createFilesystemStorageAdapter({ id = "server-filesystem", rootP
     if (!isInside(realRoot, realParent)) throw Object.assign(new Error("Storage parent resolves outside the configured root."), { code: "STORAGE_PATH_ESCAPE" });
     return { safeKey, realRoot, candidate };
   }
-
   return Object.freeze({
     id,
     type: id === "nas-mounted" ? "nas" : "filesystem",
@@ -60,7 +57,7 @@ export function createFilesystemStorageAdapter({ id = "server-filesystem", rootP
       return { key: resolved.safeKey, body: await fileSystem.readFile(realFile), size: stat.size, modifiedAt: stat.mtime.toISOString() };
     },
     async list({ prefix = "", limit = 100 } = {}) {
-      const safePrefix = prefix ? normalizeKey(prefix.replace(/\\/$/, "")) : "";
+      const safePrefix = prefix ? normalizeKey(prefix.replace(/\/$/, "")) : "";
       const realRoot = await resolveRoot();
       const results = [];
       async function walk(directory, relative = "") {
