@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import {createHash} from "node:crypto";
 
-const MIME_TYPES=Object.freeze({
+export const MIME_TYPES=Object.freeze({
  ".avif":"image/avif",".bmp":"image/bmp",".gif":"image/gif",".heic":"image/heic",".jpeg":"image/jpeg",".jpg":"image/jpeg",".png":"image/png",".svg":"image/svg+xml",".webp":"image/webp",
  ".mp4":"video/mp4",".mov":"video/quicktime",".mkv":"video/x-matroska",".webm":"video/webm",".avi":"video/x-msvideo",
  ".aac":"audio/aac",".flac":"audio/flac",".m4a":"audio/mp4",".mp3":"audio/mpeg",".ogg":"audio/ogg",".wav":"audio/wav",
@@ -17,7 +17,7 @@ const MIME_TYPES=Object.freeze({
 const HIDDEN_DIRS=new Set(["temporary","metadata"]);
 function fileId(relativePath){return createHash("sha256").update(relativePath.split(path.sep).join("/")).digest("hex");}
 function categoryFor(relativePath){const top=relativePath.split(path.sep)[0];if(top==="images")return "image";if(top==="videos")return "video";if(top==="audio"||top==="voice")return "audio";if(top==="documents")return "document";if(top==="developer-files")return "developer";if(top==="archives")return "archive";return "other";}
-function mimeFor(filePath){return MIME_TYPES[path.extname(filePath).toLowerCase()]||"application/octet-stream";}
+export function mimeFor(filePath){return MIME_TYPES[path.extname(filePath).toLowerCase()]||"application/octet-stream";}
 function inside(root,candidate){const rel=path.relative(root,candidate);return rel===""||(!rel.startsWith(".."+path.sep)&&rel!==".."&&!path.isAbsolute(rel));}
 export function createServerStorageService({rootPath,fileSystem=fs,maxResults=200}={}){
  if(typeof rootPath!=="string"||!rootPath.trim())throw new TypeError("SERVER_STORAGE_ROOT is required.");
