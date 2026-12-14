@@ -47,7 +47,7 @@ jobs:
           node --check backend-new/src/modules/storage/infrastructure/createStorageRuntime.js
           node --check backend-new/src/modules/storage/api/createStorageProvidersRouter.js
           node --check backend-new/src/app/routes.js
-          node --test backend-new/src/modules/storage/application/createStorageProviderManager.test.js backend-new/src/modules/storage/infrastructure/createFilesystemStorageAdapter.test.js backend-new/src/modules/storage/infrastructure/createSupabaseStorageAdapter.test.js backend-new/src/modules/storage/infrastructure/createS3CompatibleStorageAdapter.test.js backend-new/src/modules/storage/infrastructure/createStorageRuntime.test.js backend-new/src/core/config/env.test.js
+          node --test backend-new/src/modules/storage/application/createStorageProviderManager.test.js backend-new/src/modules/storage/infrastructure/createFilesystemStorageAdapter.test.js backend-new/src/modules/storage/infrastructure/createSupabaseStorageAdapter.test.js backend-new/src/modules/storage/infrastructure/createS3CompatibleStorageAdapter.test.js backend-new/src/modules/storage/infrastructure/createStorageRuntime.test.js backend-new/tests/unit/core/config/env.test.js
 
   backend-new-ai-utilities:
     runs-on: ubuntu-latest
