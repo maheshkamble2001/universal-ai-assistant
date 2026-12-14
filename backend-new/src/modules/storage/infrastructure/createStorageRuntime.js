@@ -14,6 +14,8 @@ export function createStorageRuntime({ config, logger = null, fetchImpl = fetch 
   if (!config || typeof config !== "object") throw new TypeError("Storage runtime config is required.");
   const manager = createStorageProviderManager({
     defaultProviderId: config.storageDefaultProviderId || null,
+    fallbackProviderIds: config.storageFallbackProviderIds || [],
+    categoryProviderMap: config.storageCategoryProviderMap || {},
     logger,
   });
 
