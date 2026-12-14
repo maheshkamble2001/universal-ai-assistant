@@ -113,12 +113,12 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
 
   async function applyRtfSource() {
     const raw = sourceDraft;
-    if (!/^\\\\rtf[0-9]?/i.test(raw.trimStart())) return onError?.("RTF source must begin with a valid RTF header.");
+    if (!/^\\rtf[0-9]?/i.test(raw.trimStart())) return onError?.("RTF source must begin with a valid RTF header.");
     let depth = 0;
     let escaped = false;
     for (const char of raw) {
       if (escaped) { escaped = false; continue; }
-      if (char === "\\\\") { escaped = true; continue; }
+      if (char === "\\") { escaped = true; continue; }
       if (char === "{") depth += 1;
       if (char === "}") depth -= 1;
       if (depth < 0) return onError?.("RTF source has an unmatched closing brace.");
@@ -156,7 +156,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
         <p className="mb-2 text-[10px] text-gray-400">{value.fileName} · {value.wordCount || 0} words · {value.lineCount || 0} lines · {value.characterCount || 0} characters</p>
         <div className="mb-2 flex flex-wrap gap-1.5">
           <button type="button" disabled={disabled} onClick={() => setEditorMode("text")} className={`rounded border px-2 py-1 text-[10px] ${editorMode === "text" ? "border-violet-700 text-violet-200" : "border-gray-700 text-gray-400"}`}>Text editor</button>
-          <button type="button" disabled={disabled} onClick={() => { setSourceDraft(value?.dataUrl ? atob(value.dataUrl.split(",")[1] || "") : ""); setEditorMode("source"); }} className={`rounded border px-2 py-1 text-[10px] ${editorMode === "source" ? "border-violet-700 text-violet-200" : "border-gray-700 text-gray-400"}`}>RTF source</button>
+          <button type="button" disabled={disabled} onClick={() => { setSourceDraft(value?.dataUrl ? new TextDecoder("utf-8").decode(Uint8Array.from(atob(value.dataUrl.split(",")[1] || ""), (character) => character.charCodeAt(0))) : ""); setEditorMode("source"); }} className={`rounded border px-2 py-1 text-[10px] ${editorMode === "source" ? "border-violet-700 text-violet-200" : "border-gray-700 text-gray-400"}`}>RTF source</button>
           <button type="button" disabled={disabled || !history.length || editorMode !== "text"} onClick={undoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
           <button type="button" disabled={disabled || !future.length || editorMode !== "text"} onClick={redoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Redo</button>
           <input value={findText} disabled={editorMode !== "text"} onChange={(event) => setFindText(event.target.value)} placeholder="Find text" aria-label="Find text in RTF" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
