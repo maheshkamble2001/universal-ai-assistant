@@ -1,26 +1,71 @@
 import { Router } from "express";
 
-/** Read-only provider status endpoint; credentials and native paths are never returned. */
-export function createStorageProvidersRouter({ authenticate, storageRuntime } = {}) {
+const SETTING_KEY = "storage.routing";
+
+function isMasterAdmin(req) {
+  return Number(req.auth?.roleId ?? req.auth?.role_id) === 1 && req.auth?.isMasterAdmin === true;
+}
+
+/** Storage provider status and Master Admin-only routing configuration. */
+export function createStorageProvidersRouter({ authenticate, storageRuntime, AdminSetting = null } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Storage authentication middleware is required.");
   if (!storageRuntime || typeof storageRuntime.listProviders !== "function" || typeof storageRuntime.health !== "function") {
     throw new TypeError("Storage runtime is required.");
   }
   const router = Router();
   router.use(authenticate);
-  router.get("/", async (_req, res) => {
-    const [providers, health] = await Promise.all([
-      Promise.resolve(storageRuntime.listProviders()),
-      storageRuntime.health(),
-    ]);
-    return res.json({
-      success: true,
-      data: {
-        selectedProviderId: storageRuntime.providerManager.getDefaultProviderId(),
-        providers,
-        health,
-      },
-    });
+
+  router.get("/", async (_req, res, next) => {
+    try {
+      const [providers, health] = await Promise.all([
+        Promise.resolve(storageRuntime.listProviders()),
+        storageRuntime.health(),
+      ]);
+      const saved = AdminSetting ? await AdminSetting.findByPk(SETTING_KEY) : null;
+      let persistedRouting = null;
+      try { persistedRouting = saved?.setting_value ? JSON.parse(saved.setting_value) : null; } catch { persistedRouting = null; }
+      return res.json({
+        success: true,
+        data: {
+          selectedProviderId: storageRuntime.providerManager.getDefaultProviderId(),
+          routing: storageRuntime.providerManager.getRoutingConfiguration?.() || null,
+          persistedRouting,
+          providers,
+          health,
+        },
+      });
+    } catch (error) { return next(error); }
+  });
+
+  router.put("/routing", async (req, res, next) => {
+    try {
+      if (!isMasterAdmin(req)) return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only Master Admin can change system-wide storage routing." });
+      if (!AdminSetting) return res.status(503).json({ success: false, code: "STORAGE_SETTINGS_UNAVAILABLE", message: "Existing admin settings storage is unavailable." });
+      const input = req.body?.routing;
+      if (!input || typeof input !== "object" || Array.isArray(input)) return res.status(400).json({ success: false, code: "STORAGE_ROUTING_INVALID", message: "A routing configuration object is required." });
+      const routing = storageRuntime.providerManager.updateRoutingConfiguration(input);
+      const now = new Date().toISOString();
+      const actorId = Number(req.auth?.userId) || null;
+      const existing = await AdminSetting.findByPk(SETTING_KEY);
+      const values = {
+        setting_key: SETTING_KEY,
+        setting_value: JSON.stringify(routing),
+        value_type: "JSON",
+        category: "STORAGE",
+        updated_by: actorId,
+        updated_at: now,
+      };
+      if (existing) await existing.update(values);
+      else await AdminSetting.create(values);
+      return res.json({ success: true, message: "Storage routing configuration saved.", data: routing });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 500).json({
+        success: false,
+        code: error?.code || "STORAGE_ROUTING_SAVE_FAILED",
+        message: error?.message || "Storage routing could not be saved.",
+      });
+    }
   });
   return router;
 }
