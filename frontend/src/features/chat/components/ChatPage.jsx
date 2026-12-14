@@ -10,6 +10,7 @@ import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
 import TxtInputEnvironment from "./input-environments/documents/TxtInputEnvironment.jsx";
 import MarkdownInputEnvironment from "./input-environments/documents/MarkdownInputEnvironment.jsx";
 import PlainTextDocumentInputEnvironment from "./input-environments/documents/PlainTextDocumentInputEnvironment.jsx";
+import { RtfInputEnvironment, OdtInputEnvironment } from "./input-environments/documents/RichDocumentInputEnvironments.jsx";
 import TextMessageInputEnvironment from "./input-environments/messages/TextMessageInputEnvironment.jsx";
 import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
 import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
@@ -41,6 +42,7 @@ export default function ChatPage() {
   const [selectedTxt, setSelectedTxt] = useState(null);
   const [selectedMarkdown, setSelectedMarkdown] = useState(null);
   const [selectedPlainTextDocument, setSelectedPlainTextDocument] = useState(null);
+  const [selectedRichDocument, setSelectedRichDocument] = useState(null);
   const [selectedHtmlDocuments, setSelectedHtmlDocuments] = useState([]);
   const [selectedEbook, setSelectedEbook] = useState(null);
   const [selectedMhtml, setSelectedMhtml] = useState(null);
@@ -947,7 +949,8 @@ export default function ChatPage() {
     const txtToSend = selectedTxt;
     const markdownToSend = selectedMarkdown;
     const plainTextDocumentToSend = selectedPlainTextDocument;
-    const allDocumentsToSend = [...documentsToSend, ...[txtToSend, markdownToSend, plainTextDocumentToSend].filter(Boolean)];
+    const richDocumentToSend = selectedRichDocument;
+    const allDocumentsToSend = [...documentsToSend, ...[txtToSend, markdownToSend, plainTextDocumentToSend, richDocumentToSend].filter(Boolean)];
     const htmlDocumentsToSend = selectedHtmlDocuments;
     const ebookToSend = selectedEbook;
     const mhtmlToSend = selectedMhtml;
@@ -976,7 +979,7 @@ export default function ChatPage() {
       ...[audioToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "audio/original", inputField: "audio" })),
       ...[videoToSend].filter(Boolean).map((item) => ({ ...item, storageDirectory: "videos/original", inputField: "video" })),
     ];
-    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && !txtToSend && !markdownToSend && !plainTextDocumentToSend && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
+    if ((!message && imagesToSend.length === 0 && documentsToSend.length === 0 && !txtToSend && !markdownToSend && !plainTextDocumentToSend && !richDocumentToSend && htmlDocumentsToSend.length === 0 && !ebookToSend && !mhtmlToSend && !emailToSend && !outlookMsgToSend && !pstToSend && !mboxToSend && spreadsheetsToSend.length === 0 && structuredDataToSend.length === 0 && !presentationToSend && !developerProjectToSend && developerFilesToSend.length === 0 && !audioToSend && !videoToSend && !websiteUrlToSend) || loading || audioRecording) return;
 
     const token = getToken();
     if (selectedProfileId && !token) {
@@ -990,6 +993,7 @@ export default function ChatPage() {
     setSelectedTxt(null);
     setSelectedMarkdown(null);
     setSelectedPlainTextDocument(null);
+    setSelectedRichDocument(null);
     setSelectedHtmlDocuments([]);
     setSelectedEbook(null);
     setSelectedMhtml(null);
@@ -1895,6 +1899,10 @@ export default function ChatPage() {
                 <TxtInputEnvironment value={selectedTxt} onChange={setSelectedTxt} disabled={loading} onError={setError} />
               ) : selectedInputOption === "Markdown (MD)" ? (
                 <MarkdownInputEnvironment value={selectedMarkdown} onChange={setSelectedMarkdown} disabled={loading} onError={setError} />
+              ) : selectedInputOption === "RTF" ? (
+                <RtfInputEnvironment value={selectedRichDocument} onChange={setSelectedRichDocument} disabled={loading} onError={setError} />
+              ) : selectedInputOption === "ODT" ? (
+                <OdtInputEnvironment value={selectedRichDocument} onChange={setSelectedRichDocument} disabled={loading} onError={setError} />
               ) : ["LOG", "YAML / YML", "SQL", "LaTeX (TEX)"].includes(selectedInputOption) ? (
                 <PlainTextDocumentInputEnvironment format={selectedInputOption} value={selectedPlainTextDocument} onChange={setSelectedPlainTextDocument} disabled={loading} onError={setError} />
               ) : selectedInputOption === "Public webpage URL" ? (
@@ -1983,7 +1991,7 @@ export default function ChatPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && !selectedMarkdown && !selectedPlainTextDocument && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
+                  disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && !selectedMarkdown && !selectedPlainTextDocument && !selectedRichDocument && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
                   className="chat-send-button min-w-20 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {loading ? "Sending…" : "Send"}
