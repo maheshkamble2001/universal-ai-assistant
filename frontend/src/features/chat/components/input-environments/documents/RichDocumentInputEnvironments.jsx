@@ -107,10 +107,11 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
   }
 
   function download() {
-    if (!value) return;
-    const url = URL.createObjectURL(new Blob([encodeRtf(text)], { type: RTF_MIME }));
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = value.fileName || "document.rtf"; anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!value?.dataUrl) return;
+    const anchor = document.createElement("a");
+    anchor.href = value.dataUrl;
+    anchor.download = value.fileName || "document.rtf";
+    anchor.click();
   }
 
   return <section className="mt-2 rounded-xl border border-violet-800/70 bg-violet-950/10 p-3" aria-label="RTF input environment">
