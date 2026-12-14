@@ -261,3 +261,34 @@ test("rejects incomplete PARTICIPANT components", () => {
   const source = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:x\nBEGIN:PARTICIPANT\nCN:Alex\nEND:VEVENT\nEND:VCALENDAR";
   assert.match(parseCalendarSource(source).error, /incomplete PARTICIPANT/);
 });
+
+
+test("associates nested locations, resources and participants with their VEVENT", () => {
+  const source = [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "BEGIN:VEVENT", "UID:linked-event", "SUMMARY:Planning",
+    "BEGIN:VLOCATION", "UID:linked-room", "NAME:Room B", "END:VLOCATION",
+    "BEGIN:VRESOURCE", "UID:linked-screen", "NAME:Screen", "END:VRESOURCE",
+    "BEGIN:PARTICIPANT", "UID:linked-person", "CN:Sam", "END:PARTICIPANT",
+    "END:VEVENT", "END:VCALENDAR",
+  ].join("\r\n");
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.records.length, 1);
+  assert.equal(result.records[0].locations[0].find((field) => field.name === "NAME").value, "Room B");
+  assert.equal(result.records[0].resources[0].find((field) => field.name === "NAME").value, "Screen");
+  assert.equal(result.records[0].participants[0].find((field) => field.name === "CN").value, "Sam");
+});
+
+test("keeps nested subcomponents isolated between separate events", () => {
+  const source = [
+    "BEGIN:VCALENDAR",
+    "BEGIN:VEVENT", "UID:first", "BEGIN:PARTICIPANT", "CN:First", "END:PARTICIPANT", "END:VEVENT",
+    "BEGIN:VEVENT", "UID:second", "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\n");
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.records[0].participants.length, 1);
+  assert.equal(result.records[1].participants.length, 0);
+});
