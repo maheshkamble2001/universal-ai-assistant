@@ -37,6 +37,7 @@ jobs:
           node --check backend-new/src/modules/ai/application/createChatDataService.test.js
           node --check backend-new/src/modules/ai/api/createMainAIController.js
           node --check backend-new/src/modules/ai/application/persistGeneratedChatFiles.js
+          node --check backend-new/scripts/migrate-chat-message-attachments.mjs
           node --test backend-new/src/modules/ai/application/createChatDataService.test.js
 
       - name: Install backend-new dependencies for storage tests
