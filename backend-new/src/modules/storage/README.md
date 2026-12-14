@@ -78,3 +78,19 @@ paths. The Storage Manager UI displays this status as a read-only panel.
 - AI-generated file persistence and durable chat attachment metadata are not enabled yet.
   The latter requires an additive column on the existing messages table; no schema change is
   made without explicit approval.
+
+## Physical storage mapping
+
+- External HDD / SSD / USB: select it as the browser-local folder, or mount it on the
+  backend host and configure `SERVER_STORAGE_ROOT` to its dedicated directory.
+- SAN volumes: mount the block volume on the backend host first, then use the server
+  filesystem adapter. The application does not format disks or manage SAN zoning.
+- SMB / NFS NAS: mount the share through the host OS and configure `NAS_STORAGE_ROOT`.
+  The NAS adapter refuses to create a missing mount-point directory, preventing a
+  misconfigured mount from silently writing to the host's local disk.
+- Local browser folders: remain a separate browser-controlled adapter; the backend
+  cannot access a browser-selected path directly.
+
+These are location / transport choices, not separate per-feature storage implementations.
+Chat attachments must use the central Storage API rather than adding new filesystem code
+inside individual input-type handlers.
