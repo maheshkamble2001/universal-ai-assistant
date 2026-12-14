@@ -58,8 +58,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
  const storageRuntime=createStorageRuntime({config,logger});
  let activityService=null;
+ let storageAdminSetting=null;
  if(identityRuntime){
-  let storageAdminSetting=null;
   try{
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
