@@ -24,16 +24,31 @@ try {
   const queryInterface = sequelize.getQueryInterface();
   await sequelize.transaction(async (transaction) => {
     const columns = await queryInterface.describeTable("messages", { transaction });
-    if (Object.hasOwn(columns, "attachments")) {
-      console.log("Chat attachments migration already applied; no schema changes were made.");
-      return;
+    const additions = [
+      ["attachments", { type: DataTypes.JSON, allowNull: false, defaultValue: [] }],
+      ["idempotency_key", { type: DataTypes.TEXT, allowNull: true }],
+      ["processing_status", { type: DataTypes.TEXT, allowNull: false, defaultValue: "completed" }],
+      ["processing_error", { type: DataTypes.TEXT, allowNull: true }],
+    ];
+    const added = [];
+    for (const [column, definition] of additions) {
+      if (Object.hasOwn(columns, column)) continue;
+      await queryInterface.addColumn("messages", column, definition, { transaction });
+      added.push(column);
     }
-    await queryInterface.addColumn("messages", "attachments", {
-      type: DataTypes.JSON,
-      allowNull: false,
-      defaultValue: [],
-    }, { transaction });
-    console.log("Added messages.attachments on the Supabase application database.");
+    const indexes = await queryInterface.showIndex("messages", { transaction });
+    const indexName = "messages_conversation_idempotency_role_uq";
+    if (!indexes.some((index) => index.name === indexName)) {
+      await queryInterface.addIndex("messages", ["conversation_id", "idempotency_key", "role"], {
+        name: indexName,
+        unique: true,
+        transaction,
+      });
+      added.push(indexName);
+    }
+    console.log(added.length
+      ? `Added chat message schema elements: ${added.join(", ")} on Supabase.`
+      : "Chat message schema is already up to date; no schema changes were made.");
   });
 } finally {
   await runtime.close();
