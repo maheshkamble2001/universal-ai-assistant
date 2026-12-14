@@ -107,7 +107,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
       return { conversation, messages: messages.map(plain) };
     },
 
-    async appendTurn({ userId, conversationId, profileId = null, userMessage, assistant, attachments = [] }) {
+    async appendTurn({ userId, conversationId, profileId = null, userMessage, assistant, attachments = [], assistantAttachments = [] }) {
       if (!conversationId) return null;
       const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
       if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
@@ -118,7 +118,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
       const normalizedAttachments = Array.isArray(attachments) ? attachments.filter((item) => item && typeof item.id === "string" && typeof item.fileName === "string").slice(0, 100) : [];
       const now = new Date().toISOString();
       await supabase.Message.create({ conversation_id: current.id, role: "user", content: userMessage, attachments: normalizedAttachments, created_at: now });
-      await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, attachments: [], provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: new Date().toISOString() });
+      await supabase.Message.create({ conversation_id: current.id, role: "assistant", content: assistant.reply, attachments: Array.isArray(assistantAttachments) ? assistantAttachments.filter((item) => item && typeof item.id === "string" && typeof item.fileName === "string").slice(0, 20) : [], provider: assistant.provider ?? null, model: assistant.model ?? null, created_at: new Date().toISOString() });
       await conversation.update({ title: current.title === "New Chat" ? userMessage.slice(0, 60) : current.title, updated_at: new Date().toISOString() });
 
       return true;
