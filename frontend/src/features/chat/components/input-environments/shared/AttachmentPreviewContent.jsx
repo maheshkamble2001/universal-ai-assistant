@@ -4,6 +4,7 @@ import PresentationPreview from "./PresentationPreview.jsx";
 import SourceCodeInputEnvironment from "./SourceCodeInputEnvironment.jsx";
 import StructuredDataInputEnvironment from "./StructuredDataInputEnvironment.jsx";
 import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
+import { RtfInputEnvironment, OdtInputEnvironment } from "../documents/RichDocumentInputEnvironments.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -109,6 +110,12 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   }
   if (/\.csv$/i.test(name) && decoded) {
     return <CsvInputEnvironment item={item} source={decoded} onReplace={onReplace} />;
+  }
+  if (/\.rtf$/i.test(name) && item.dataUrl) {
+    return <RtfInputEnvironment value={item} onChange={onReplace} />;
+  }
+  if (/\.odt$/i.test(name) && item.dataUrl) {
+    return <OdtInputEnvironment value={item} onChange={onReplace} />;
   }
   if (mime === "application/pdf" || name.endsWith(".pdf")) {
     return item.dataUrl ? <iframe title={item.fileName || "PDF preview"} src={item.dataUrl} className="h-[72vh] w-full rounded-lg bg-white" /> : <FileDetails item={item} note="PDF preview cannot open because the file data is unavailable." />;
