@@ -979,7 +979,11 @@ export default function ChatPage() {
       let storedAttachments = [];
       let serverStorageAttachments = [];
       if (storageCandidates.length) {
-        storedAttachments = await persistChatAttachmentsToLocalStorage(storageCandidates);
+        try {
+          storedAttachments = await persistChatAttachmentsToLocalStorage(storageCandidates);
+        } catch (localStorageError) {
+          console.warn("Optional browser-local Storage copy was skipped; continuing with configured server Storage or the existing Chat attachment path.", localStorageError);
+        }
         storageUploadControllerRef.current = new AbortController();
         try {
           serverStorageAttachments = await uploadChatAttachmentsToServerStorage(storageCandidates, {
