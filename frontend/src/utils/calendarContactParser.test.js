@@ -224,12 +224,12 @@ test("parses nested VLOCATION and VRESOURCE calendar components", () => {
   ].join("\r\n");
   const result = parseCalendarSource(source);
   assert.equal(result.error, undefined);
-  assert.equal(result.locations.length, 1);
-  assert.equal(result.locations[0].find((field) => field.name === "NAME").value, "Conference Room A");
-  assert.equal(result.locations[0].find((field) => field.name === "GEO").value, "18.5204;73.8567");
-  assert.equal(result.resources.length, 1);
-  assert.equal(result.resources[0].find((field) => field.name === "RESOURCE-TYPE").value, "EQUIPMENT");
-  assert.equal(result.resources[0].find((field) => field.name === "CAPACITY").value, "1");
+  assert.equal(result.locations.length, 0);
+  assert.equal(result.records[0].locations[0].find((field) => field.name === "NAME").value, "Conference Room A");
+  assert.equal(result.records[0].locations[0].find((field) => field.name === "GEO").value, "18.5204;73.8567");
+  assert.equal(result.resources.length, 0);
+  assert.equal(result.records[0].resources[0].find((field) => field.name === "RESOURCE-TYPE").value, "EQUIPMENT");
+  assert.equal(result.records[0].resources[0].find((field) => field.name === "CAPACITY").value, "1");
 });
 
 test("rejects incomplete VLOCATION and VRESOURCE components", () => {
@@ -251,10 +251,10 @@ test("parses PARTICIPANT components and their scheduling identity fields", () =>
   ].join("\r\n");
   const result = parseCalendarSource(source);
   assert.equal(result.error, undefined);
-  assert.equal(result.participants.length, 1);
-  assert.equal(result.participants[0].find((field) => field.name === "CN").value, "Alex");
-  assert.equal(result.participants[0].find((field) => field.name === "PARTSTAT").value, "ACCEPTED");
-  assert.equal(result.participants[0].find((field) => field.name === "CALENDAR-ADDRESS").value, "mailto:alex@example.com");
+  assert.equal(result.participants.length, 0);
+  assert.equal(result.records[0].participants[0].find((field) => field.name === "CN").value, "Alex");
+  assert.equal(result.records[0].participants[0].find((field) => field.name === "PARTSTAT").value, "ACCEPTED");
+  assert.equal(result.records[0].participants[0].find((field) => field.name === "CALENDAR-ADDRESS").value, "mailto:alex@example.com");
 });
 
 test("rejects incomplete PARTICIPANT components", () => {
@@ -291,4 +291,29 @@ test("keeps nested subcomponents isolated between separate events", () => {
   assert.equal(result.error, undefined);
   assert.equal(result.records[0].participants.length, 1);
   assert.equal(result.records[1].participants.length, 0);
+});
+
+
+test("keeps standalone locations, resources and participants separate from event children", () => {
+  const source = [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "BEGIN:VEVENT", "UID:event-1",
+    "BEGIN:VLOCATION", "UID:event-room", "NAME:Event room", "END:VLOCATION",
+    "BEGIN:PARTICIPANT", "UID:event-person", "CN:Event participant", "END:PARTICIPANT",
+    "END:VEVENT",
+    "BEGIN:VLOCATION", "UID:standalone-room", "NAME:Shared room", "END:VLOCATION",
+    "BEGIN:VRESOURCE", "UID:standalone-resource", "NAME:Shared projector", "END:VRESOURCE",
+    "BEGIN:PARTICIPANT", "UID:standalone-person", "CN:Directory participant", "END:PARTICIPANT",
+    "END:VCALENDAR",
+  ].join("\\n");
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.records[0].locations.length, 1);
+  assert.equal(result.records[0].participants.length, 1);
+  assert.equal(result.locations.length, 1);
+  assert.equal(result.locations[0].find((field) => field.name === "NAME").value, "Shared room");
+  assert.equal(result.resources.length, 1);
+  assert.equal(result.resources[0].find((field) => field.name === "NAME").value, "Shared projector");
+  assert.equal(result.participants.length, 1);
+  assert.equal(result.participants[0].find((field) => field.name === "CN").value, "Directory participant");
 });
