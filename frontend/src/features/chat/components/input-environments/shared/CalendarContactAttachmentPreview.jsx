@@ -134,19 +134,19 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
   const isCalendar = /\.ics$/i.test(String(fileName || ""));
   const parsed = useMemo(() => {
     const text = String(source || "");
-    if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_BYTES) throw new Error("Calendar/contact preview is limited to 2 MB.");
+    if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_BYTES) return { error: "Calendar/contact preview is limited to 2 MB." };
     const root = isCalendar ? "VCALENDAR" : "VCARD";
-    if (!new RegExp("^BEGIN:" + root + "$", "im").test(text)) throw new Error("The file does not contain a valid " + root + " record.");
-    return isCalendar ? parseCalendar(text) : parseContacts(text);
+    if (!new RegExp("^BEGIN:" + root + "$", "im").test(text)) return { error: "The file does not contain a valid " + root + " record." };
+    return { records: isCalendar ? parseCalendar(text) : parseContacts(text) };
   }, [source, isCalendar]);
-  if (parsed instanceof Error) return <div role="alert" className="rounded-lg border border-red-900/60 p-4 text-xs text-red-300">{parsed.message}</div>;
+  if (parsed.error) return <div role="alert" className="rounded-lg border border-red-900/60 p-4 text-xs text-red-300">{parsed.error}</div>;
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="border-b border-gray-800 bg-gray-900 p-3">
       <h3 className="text-sm font-semibold">{fileName || (isCalendar ? "Calendar events" : "Contacts")}</h3>
-      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar event preview" : "vCard contact preview"} · {parsed.length} record(s)</p>
+      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar event preview" : "vCard contact preview"} · {parsed.records.length} record(s)</p>
     </header>
     <div className="grid gap-3 p-3">
-      {parsed.length ? parsed.map((record, index) => isCalendar
+      {parsed.records.length ? parsed.records.map((record, index) => isCalendar
         ? <CalendarEvent key={index} properties={record} index={index} />
         : <ContactCard key={index} properties={record} index={index} />)
         : <p className="text-xs text-gray-400">No {isCalendar ? "VEVENT" : "VCARD"} records were found.</p>}
