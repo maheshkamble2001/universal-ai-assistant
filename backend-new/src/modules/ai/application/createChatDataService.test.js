@@ -46,6 +46,38 @@ test("lists only enabled AI Profiles belonging to the authenticated user's works
   assert.equal(profiles[0].provider_name, "Anthropic");
 });
 
+test("persists a user message before AI completion and leaves it when generation fails", async () => {
+  const { service, models } = setup();
+  const conversation = await service.createConversation({ userId: 7, profileId: 4 });
+  const attachments = [
+    { id: "sp1_image_ref", fileName: "one.png", mimeType: "image/png" },
+    { id: "sp1_pdf_ref", fileName: "notes.pdf", mimeType: "application/pdf" },
+  ];
+  const pending = await service.beginTurn({
+    userId: 7,
+    conversationId: conversation.id,
+    profileId: 4,
+    userMessage: "Please inspect these files.",
+    attachments,
+  });
+  let history = await service.getConversation(7, conversation.id);
+  assert.equal(history.messages.length, 1);
+  assert.equal(history.messages[0].role, "user");
+  assert.equal(history.messages[0].attachments.length, 2);
+  assert.equal(history.messages[0].id, pending.id);
+
+  await service.completeTurn({
+    userId: 7,
+    conversationId: conversation.id,
+    userMessageId: pending.id,
+    assistant: { reply: "I reviewed both files.", provider: "Anthropic", model: "claude-haiku" },
+  });
+  history = await service.getConversation(7, conversation.id);
+  assert.equal(history.messages.length, 2);
+  assert.equal(history.messages[1].role, "assistant");
+  assert.equal(history.messages[1].content, "I reviewed both files.");
+});
+
 test("creates, reads, appends, and deletes only an owned conversation", async () => {
   const { service, models } = setup();
   const conversation = await service.createConversation({ userId: 7, profileId: 4 });
