@@ -17,6 +17,37 @@ function compareSheets(a,b) {
  }
  return out;
 }
+async function extractOdtText(dataUrl) {
+ const input=bytes(dataUrl),view=new DataView(input.buffer,input.byteOffset,input.byteLength);
+ const start=Math.max(0,input.length-65557);let end=-1;
+ for(let offset=input.length-22;offset>=start;offset-=1){if(view.getUint32(offset,true)===0x06054b50){end=offset;break;}}
+ if(end<0)throw new Error("Invalid ODT ZIP directory.");
+ const count=view.getUint16(end+10,true),centralOffset=view.getUint32(end+16,true),centralSize=view.getUint32(end+12,true);
+ if(!count||count>500||count===0xffff||centralOffset+centralSize>end)throw new Error("ODT package exceeds supported limits.");
+ let cursor=centralOffset,xmlBytes=null;const decoder=new TextDecoder("utf-8",{fatal:true});
+ for(let i=0;i<count;i+=1){
+  if(cursor+46>input.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error("ODT central directory is malformed.");
+  const flags=view.getUint16(cursor+8,true),method=view.getUint16(cursor+10,true),compressedSize=view.getUint32(cursor+20,true),size=view.getUint32(cursor+24,true);
+  const nameLength=view.getUint16(cursor+28,true),extraLength=view.getUint16(cursor+30,true),commentLength=view.getUint16(cursor+32,true),localOffset=view.getUint32(cursor+42,true);
+  const name=decoder.decode(input.subarray(cursor+46,cursor+46+nameLength));cursor+=46+nameLength+extraLength+commentLength;
+  if(name!=="content.xml")continue;
+  if(flags&1||![0,8].includes(method)||size>10485760||compressedSize>input.length)throw new Error("ODT content.xml uses unsupported compression or exceeds limits.");
+  if(localOffset+30>input.length||view.getUint32(localOffset,true)!==0x04034b50)throw new Error("ODT local entry header is malformed.");
+  const dataOffset=localOffset+30+view.getUint16(localOffset+26,true)+view.getUint16(localOffset+28,true);
+  if(dataOffset+compressedSize>input.length)throw new Error("ODT content.xml is truncated.");
+  const compressed=input.subarray(dataOffset,dataOffset+compressedSize);
+  if(method===0)xmlBytes=compressed.slice();else{if(typeof DecompressionStream==="undefined")throw new Error("This browser cannot decompress ODT packages.");const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));xmlBytes=new Uint8Array(await new Response(stream).arrayBuffer());}
+  if(xmlBytes.length!==size)throw new Error("ODT content.xml size validation failed.");
+  break;
+ }
+ if(!xmlBytes)throw new Error("ODT content.xml was not found.");
+ const xml=decoder.decode(xmlBytes);
+ if(xml.includes("<!DOCTYPE")||xml.includes("<!ENTITY"))throw new Error("ODT XML external declarations are not allowed.");
+ const parsed=new DOMParser().parseFromString(xml,"application/xml");
+ if(parsed.querySelector("parsererror"))throw new Error("ODT content.xml is malformed.");
+ const nodes=Array.from(parsed.getElementsByTagNameNS("*","p")).concat(Array.from(parsed.getElementsByTagNameNS("*","h")));
+ return nodes.map(node=>node.textContent||"").join("\n");
+}
 function compareText(a,b) {
  const x=a.split(/\r\n|\r|\n/),y=b.split(/\r\n|\r|\n/);
  if((x.length+1)*(y.length+1)>1500000){const out=[];for(let i=0;i<Math.max(x.length,y.length);i++)if(x[i]!==y[i])out.push({type:x[i]===undefined?"added":y[i]===undefined?"removed":"changed",line:i+1,before:x[i]??"",after:y[i]??""});return out;}
@@ -34,6 +65,7 @@ export default function VersionComparison({left,right,onClose}) {
  useEffect(()=>{let active=true;(async()=>{try{
   const name=left.fileName||right.fileName||""; let changes,kind;
   if(/\.(xlsx|ods)$/i.test(name)){const parse=/\.ods$/i.test(name)?parseOds:parseXlsx;const [a,b]=await Promise.all([parse(bytes(left.dataUrl)),parse(bytes(right.dataUrl))]);changes=compareSheets(a,b);kind="Spreadsheet cell comparison";}
+  else if(/\.odt$/i.test(name)){const [a,b]=await Promise.all([extractOdtText(left.dataUrl),extractOdtText(right.dataUrl)]);changes=compareText(a,b);kind="ODT paragraph comparison";}
   else if(/\.(rtf|txt|md|log|ya?ml|sql|tex|html|css|js|jsx|ts|tsx|json|xml|csv)$/i.test(name)){const decode=item=>{const raw=text(item.dataUrl);return /\.rtf$/i.test(item.fileName||"")?decodeRtf(raw):raw;};changes=compareText(decode(left),decode(right));kind="Text line comparison";}
   else throw new Error("या file format साठी content-level comparison उपलब्ध नाही. Download करून तुलना करा.");
   if(active)setResult({changes,kind});
