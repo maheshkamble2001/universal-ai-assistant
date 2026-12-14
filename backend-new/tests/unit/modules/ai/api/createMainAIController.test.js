@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { createMainAIController } from "../../../../../src/modules/ai/api/createMainAIController.js";
+import { createStorageFileReference } from "../../../../../src/modules/storage/application/storageFileReference.js";
 
 function testCrc32(buffer) {
   let crc = 0xffffffff;
@@ -83,6 +84,38 @@ test("returns generated chat response", async () => {
   await controller.chat({ body: { message: "Hello", responseLanguage: "en" }, requestId: "req-1" }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.data.reply, "Echo: Hello");
+});
+
+test("resolves provider-backed Chat attachment references before AI processing", async () => {
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j8WQAAAAASUVORK5CYII=", "base64");
+  const fileId = createStorageFileReference("supabase-storage", "users/42/images/original/pixel.png");
+  let generatedInput;
+  const controller = createMainAIController({
+    providerManager: {
+      getFile: async ({ key }, providerId) => {
+        assert.equal(providerId, "supabase-storage");
+        assert.equal(key, "users/42/images/original/pixel.png");
+        return { body: png, contentType: "image/png" };
+      },
+    },
+    mainAIService: {
+      getStatus: () => ({}),
+      generate: async (input) => { generatedInput = input; return { reply: "Image received" }; },
+    },
+  });
+  const res = responseRecorder();
+  await controller.chat({
+    auth: { userId: 42, roleId: 2 },
+    body: {
+      message: "Describe this image",
+      storageAttachments: [{ id: fileId, fileName: "pixel.png", inputField: "images", inputIndex: 0 }],
+    },
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.reply, "Image received");
+  assert.equal(generatedInput.images.length, 1);
+  assert.equal(generatedInput.images[0].mimeType, "image/png");
+  assert.equal(generatedInput.images[0].data, png.toString("base64"));
 });
 
 test("returns safe provider failure details", async () => {
