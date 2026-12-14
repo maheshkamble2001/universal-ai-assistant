@@ -954,6 +954,68 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       const actorUserId = req.auth?.userId ?? null;
       const requestId = req.requestId || req.id || req.headers?.["x-request-id"] || null;
       const storageReferences = req.body?.storageAttachments;
+      let persistedUserMessage = null;
+      if (chatDataService && actorUserId && req.body?.conversationId) {
+        const fileNames = [];
+        for (const [field, value] of Object.entries(req.body || {})) {
+          if (["images", "documents", "htmlDocuments", "spreadsheets", "structuredData", "developerProjects", "developerFiles"].includes(field) && Array.isArray(value)) {
+            for (const item of value) if (item?.fileName) fileNames.push(String(item.fileName).slice(0, 180));
+          } else if (value && typeof value === "object" && typeof value.fileName === "string") {
+            fileNames.push(value.fileName.slice(0, 180));
+          }
+        }
+        const initialContent = [message, ...[...new Set(fileNames)].map((name) => `[Attachment: ${name}]`)].filter(Boolean).join("\\n");
+        try {
+          persistedUserMessage = await chatDataService.beginTurn({
+            userId: actorUserId,
+            conversationId: req.body.conversationId,
+            profileId: req.body?.profileId ?? null,
+            userMessage: initialContent,
+            attachments: Array.isArray(storageReferences) ? storageReferences : [],
+            idempotencyKey: req.body?.idempotencyKey || requestId,
+          });
+          if (persistedUserMessage?.duplicateRequest) {
+            if (persistedUserMessage.existingAssistant) {
+              const previousAssistant = persistedUserMessage.existingAssistant;
+              return res.status(200).json({
+                success: true,
+                message: "The previous Chat AI request was already completed.",
+                duplicate: true,
+                data: {
+                  reply: previousAssistant.content,
+                  provider: previousAssistant.provider ?? null,
+                  model: previousAssistant.model ?? null,
+                  generatedFiles: Array.isArray(previousAssistant.attachments) ? previousAssistant.attachments : [],
+                },
+                userMessageId: persistedUserMessage.id,
+              });
+            }
+            return res.status(409).json({
+              success: false,
+              code: "CHAT_REQUEST_ALREADY_IN_PROGRESS",
+              message: "This Chat AI request is already being processed.",
+              userMessageId: persistedUserMessage.id,
+            });
+          }
+          res.once("finish", () => {
+            if (Number(res.statusCode) >= 400 && persistedUserMessage?.id) {
+              void chatDataService.failTurn({
+                userId: actorUserId,
+                conversationId: req.body.conversationId,
+                userMessageId: persistedUserMessage.id,
+                error: `Chat request validation or processing failed (HTTP ${res.statusCode}).`,
+              }).catch((persistenceError) => console.error("Unable to persist failed Chat AI request status.", persistenceError));
+            }
+          });
+        } catch (persistenceError) {
+          const status = Number(persistenceError?.statusCode);
+          return res.status(status >= 400 && status <= 599 ? status : 500).json({
+            success: false,
+            code: persistenceError?.code || "CHAT_MESSAGE_PERSISTENCE_FAILED",
+            message: persistenceError?.message || "Unable to persist this chat message.",
+          });
+        }
+      }
       if (storageReferences !== undefined) {
         if (!Array.isArray(storageReferences) || storageReferences.length < 1 || storageReferences.length > 100) {
           return res.status(400).json({ success: false, code: "CHAT_STORAGE_REFERENCES_INVALID", message: "Storage attachment references are invalid." });
@@ -1976,39 +2038,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (email) await recordEmailEvent("ai.chat.email.analysis_started", "STARTED", { fileName: email.fileName, attachmentCount: email.metrics.attachmentCount, extractedCharacters: email.text.length });
         if (outlookMsg) await recordOutlookMsgEvent("ai.chat.outlook_msg.analysis_started", "STARTED", { fileName: outlookMsg.fileName, attachmentCount: outlookMsg.metrics.attachmentCount, extractedCharacters: outlookMsg.text.length });
         const persistedUserMessageContent = `${message}${images.length ? `${message || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.some((item) => !["email_attachment", "pst", "mbox"].includes(item.inputType)) ? `${message || images.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.filter((item) => !["email_attachment", "pst", "mbox"].includes(item.inputType)).map((item) => item.fileName).join(", ")}]` : ""}${htmlDocuments.length ? `${message || images.length || documents.length || ebook || mhtml || email || spreadsheets.length ? "\n" : ""}[HTML documents attached: ${htmlDocuments.map((item) => item.fileName).join(", ")}]` : ""}${ebook ? `${message || images.length || documents.length || htmlDocuments.length ? "\n" : ""}[eBook attached: ${ebook.fileName}]` : ""}${mhtml ? `${message || images.length || documents.length || htmlDocuments.length || ebook ? "\n" : ""}[MHTML web archive attached: ${mhtml.fileName}]` : ""}${email ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email ? "\n" : ""}[Email attached: ${email.fileName}]` : ""}${outlookMsg ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg ? "\n" : ""}[Outlook MSG attached: ${outlookMsg.fileName}]` : ""}${pst ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg ? "\n" : ""}[Outlook PST mailbox attached: ${pst.fileName} · ${pst.metrics.messageCount} emails extracted]` : ""}${mbox ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || pst ? "\n" : ""}[MBOX mailbox attached: ${mbox.fileName} · ${mbox.metrics.messages} emails extracted]` : ""}${spreadsheets.length ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${structuredData.length ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length ? "\n" : ""}[Structured data attached: ${structuredData.map((item) => item.fileName).join(", ")}]` : ""}${presentation ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length || structuredData.length ? "\n" : ""}[Presentation attached: ${presentation.fileName}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}${audio ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length ? "\n" : ""}[Audio attached: ${audio.fileName}]` : ""}${video ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio ? "\n" : ""}[Video attached: ${video.fileName}]` : ""}${website ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio || video ? "\n" : ""}[Website analyzed: ${website.displayUrl}]` : ""}${emailAttachmentRecords.length ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length ? "\n" : ""}[Email attachments analyzed: ${emailAttachmentRecords.map((item) => item.fileName).join(", ")}]` : ""}`;
-        if (chatDataService && req.auth?.userId && req.body?.conversationId) {
-          persistedUserMessage = await chatDataService.beginTurn({
-            userId: req.auth.userId,
-            conversationId: req.body.conversationId,
-            profileId: effectiveProfileId,
-            userMessage: persistedUserMessageContent,
-            attachments: Array.isArray(storageReferences) ? storageReferences : [],
-            idempotencyKey: req.body?.idempotencyKey || requestId,
-          });
-          if (persistedUserMessage?.duplicateRequest) {
-            if (persistedUserMessage.existingAssistant) {
-              const previousAssistant = persistedUserMessage.existingAssistant;
-              return res.status(200).json({
-                success: true,
-                message: "The previous Chat AI request was already completed.",
-                duplicate: true,
-                data: {
-                  reply: previousAssistant.content,
-                  provider: previousAssistant.provider ?? null,
-                  model: previousAssistant.model ?? null,
-                  generatedFiles: Array.isArray(previousAssistant.attachments) ? previousAssistant.attachments : [],
-                },
-                userMessageId: persistedUserMessage.id,
-              });
-            }
-            return res.status(409).json({
-              success: false,
-              code: "CHAT_REQUEST_ALREADY_IN_PROGRESS",
-              message: "This Chat AI request is already being processed.",
-              userMessageId: persistedUserMessage.id,
-            });
-          }
-        }
         const data = (images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || mbox || spreadsheets.length || structuredData.length || presentation || developerProjects.length || developerFiles.length || audio || video || website)
           ? await mainAIService.generate({
             message,
