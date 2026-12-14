@@ -50,6 +50,8 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
   const [future, setFuture] = useState([]);
   const [findText, setFindText] = useState("");
   const [replaceText, setReplaceText] = useState("");
+  const [editorMode, setEditorMode] = useState("text");
+  const [sourceDraft, setSourceDraft] = useState("");
   const revisionRef = useRef(0);
   const text = value?.textContent || "";
 
@@ -62,6 +64,8 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
       if (!new RegExp("^\\\\{" + String.fromCharCode(92) + "rtf[0-9]?", "i").test(raw.slice(0, 32))) throw new Error("The selected file does not have a valid RTF signature.");
       const textContent = decodeRtf(raw);
       revisionRef.current += 1;
+      setSourceDraft(raw);
+      setEditorMode("text");
       setHistory([]);
       setFuture([]);
       onChange({ dataUrl: await makeDataUrl(raw, RTF_MIME), fileName: file.name, mimeType: RTF_MIME, sizeBytes: file.size, textContent, wordCount: textContent.trim() ? textContent.trim().split(/\s+/).length : 0, characterCount: textContent.length, lineCount: textContent ? textContent.split(/\r\n|\r|\n/).length : 0 });
@@ -80,6 +84,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
       const raw = encodeRtf(next);
       const dataUrl = await makeDataUrl(raw, RTF_MIME);
       if (revision !== revisionRef.current) return;
+      setSourceDraft(raw);
       onChange({ ...value, dataUrl, mimeType: RTF_MIME, sizeBytes: new Blob([raw]).size, textContent: next, wordCount: next.trim() ? next.trim().split(/\s+/).length : 0, characterCount: next.length, lineCount: next ? next.split(/\r\n|\r|\n/).length : 0, edited: true });
       onError?.("");
     } catch (error) { if (revision === revisionRef.current) onError?.(error?.message || "Unable to update RTF content."); }
@@ -106,6 +111,33 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
     void edit(text.split(findText).join(replaceText));
   }
 
+  async function applyRtfSource() {
+    const raw = sourceDraft;
+    if (!/^\\\\rtf[0-9]?/i.test(raw.trimStart())) return onError?.("RTF source must begin with a valid RTF header.");
+    let depth = 0;
+    let escaped = false;
+    for (const char of raw) {
+      if (escaped) { escaped = false; continue; }
+      if (char === "\\\\") { escaped = true; continue; }
+      if (char === "{") depth += 1;
+      if (char === "}") depth -= 1;
+      if (depth < 0) return onError?.("RTF source has an unmatched closing brace.");
+    }
+    if (depth !== 0) return onError?.("RTF source has unclosed groups.");
+    if (new Blob([raw]).size > MAX_BYTES) return onError?.("Edited RTF source must remain within 10 MB.");
+    const revision = ++revisionRef.current;
+    try {
+      const dataUrl = await makeDataUrl(raw, RTF_MIME);
+      if (revision !== revisionRef.current) return;
+      const textContent = decodeRtf(raw);
+      setHistory([]);
+      setFuture([]);
+      onChange({ ...value, dataUrl, mimeType: RTF_MIME, sizeBytes: new Blob([raw]).size, textContent, wordCount: textContent.trim() ? textContent.trim().split(/\\s+/).length : 0, characterCount: textContent.length, lineCount: textContent ? textContent.split(/\\r\\n|\\r|\\n/).length : 0, edited: true });
+      onError?.("");
+      setEditorMode("text");
+    } catch (error) { onError?.(error?.message || "Unable to apply RTF source."); }
+  }
+
   function download() {
     if (!value?.dataUrl) return;
     const anchor = document.createElement("a");
@@ -123,14 +155,22 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
       <div className="mt-3">
         <p className="mb-2 text-[10px] text-gray-400">{value.fileName} · {value.wordCount || 0} words · {value.lineCount || 0} lines · {value.characterCount || 0} characters</p>
         <div className="mb-2 flex flex-wrap gap-1.5">
-          <button type="button" disabled={disabled || !history.length} onClick={undoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
-          <button type="button" disabled={disabled || !future.length} onClick={redoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Redo</button>
-          <input value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="Find text" aria-label="Find text in RTF" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
-          <input value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label="Replace RTF text with" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
-          <button type="button" disabled={disabled || !findText || !text.includes(findText)} onClick={replaceMatches} className="rounded border border-violet-800 px-2 py-1 text-[10px] text-violet-200 disabled:opacity-40">Replace all</button>
+          <button type="button" disabled={disabled} onClick={() => setEditorMode("text")} className={`rounded border px-2 py-1 text-[10px] ${editorMode === "text" ? "border-violet-700 text-violet-200" : "border-gray-700 text-gray-400"}`}>Text editor</button>
+          <button type="button" disabled={disabled} onClick={() => { setSourceDraft(value?.dataUrl ? atob(value.dataUrl.split(",")[1] || "") : ""); setEditorMode("source"); }} className={`rounded border px-2 py-1 text-[10px] ${editorMode === "source" ? "border-violet-700 text-violet-200" : "border-gray-700 text-gray-400"}`}>RTF source</button>
+          <button type="button" disabled={disabled || !history.length || editorMode !== "text"} onClick={undoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
+          <button type="button" disabled={disabled || !future.length || editorMode !== "text"} onClick={redoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Redo</button>
+          <input value={findText} disabled={editorMode !== "text"} onChange={(event) => setFindText(event.target.value)} placeholder="Find text" aria-label="Find text in RTF" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
+          <input value={replaceText} disabled={editorMode !== "text"} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label="Replace RTF text with" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
+          <button type="button" disabled={disabled || editorMode !== "text" || !findText || !text.includes(findText)} onClick={replaceMatches} className="rounded border border-violet-800 px-2 py-1 text-[10px] text-violet-200 disabled:opacity-40">Replace all</button>
         </div>
-        <textarea value={text} onChange={(event) => void edit(event.target.value)} disabled={disabled} spellCheck={false} aria-label="RTF extracted text editor" className="min-h-56 w-full rounded-lg border border-gray-700 bg-gray-950/80 p-3 font-mono text-xs leading-6 text-gray-200" />
-        <p className="mt-1 text-[10px] text-gray-500">Editing regenerates a clean RTF document from extracted text. Original formatting, tables, images and embedded objects are not retained in the regenerated file; the uploaded original remains unchanged until you send or download the edited version.</p>
+        {editorMode === "text" ? <>
+          <textarea value={text} onChange={(event) => void edit(event.target.value)} disabled={disabled} spellCheck={false} aria-label="RTF extracted text editor" className="min-h-56 w-full rounded-lg border border-gray-700 bg-gray-950/80 p-3 font-mono text-xs leading-6 text-gray-200" />
+          <p className="mt-1 text-[10px] text-gray-500">Text editing regenerates a simple RTF document and does not retain the original rich formatting. To preserve and manually adjust formatting codes, use the RTF source editor.</p>
+        </> : <>
+          <textarea value={sourceDraft} onChange={(event) => setSourceDraft(event.target.value)} disabled={disabled} spellCheck={false} aria-label="RTF source editor" className="min-h-72 w-full rounded-lg border border-gray-700 bg-gray-950/80 p-3 font-mono text-xs leading-5 text-gray-200" />
+          <div className="mt-2 flex justify-end"><button type="button" disabled={disabled || !sourceDraft.trim()} onClick={() => void applyRtfSource()} className="rounded-lg bg-violet-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Apply RTF source</button></div>
+          <p className="mt-1 text-[10px] text-gray-500">This source editor keeps RTF control groups, styles, tables and embedded resource references unless you change or remove them. The source is checked for a valid header and balanced groups before applying.</p>
+        </>}
       </div>}
   </section>;
 }
