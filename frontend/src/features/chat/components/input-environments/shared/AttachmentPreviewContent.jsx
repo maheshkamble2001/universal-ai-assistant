@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import SpreadsheetPreview from "./SpreadsheetPreview.jsx";
 import PresentationPreview from "./PresentationPreview.jsx";
 
@@ -63,6 +63,47 @@ function FileDetails({ item, note }) {
   </div>;
 }
 
+function HtmlDocumentEnvironment({ item, source, onReplace }) {
+  const [draft, setDraft] = useState(source);
+  const [mode, setMode] = useState("preview");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  useEffect(() => { setDraft(source); setMode("preview"); setSaveError(""); }, [item, source]);
+  async function saveChanges() {
+    if (!onReplace) return;
+    setSaving(true); setSaveError("");
+    try {
+      const blob = new Blob([draft], { type: "text/html;charset=utf-8" });
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to prepare edited HTML."));
+        reader.onerror = () => reject(new Error("Unable to prepare edited HTML."));
+        reader.readAsDataURL(blob);
+      });
+      onReplace({ ...item, dataUrl, textContent: draft, mimeType: "text/html", sizeBytes: blob.size, edited: true });
+      setMode("preview");
+    } catch (error) { setSaveError(error?.message || "Unable to save HTML changes."); }
+    finally { setSaving(false); }
+  }
+  return <div className="overflow-hidden rounded-xl border border-gray-700">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 bg-gray-900 p-2">
+      <div className="flex gap-1">
+        <button type="button" onClick={() => setMode("preview")} className={"rounded-lg px-3 py-1.5 text-xs " + (mode === "preview" ? "bg-emerald-800 text-white" : "text-gray-300 hover:bg-gray-800")}>Live preview</button>
+        <button type="button" onClick={() => setMode("editor")} className={"rounded-lg px-3 py-1.5 text-xs " + (mode === "editor" ? "bg-emerald-800 text-white" : "text-gray-300 hover:bg-gray-800")}>HTML editor</button>
+      </div>
+      <span className="text-[11px] text-gray-500">{new Blob([draft]).size.toLocaleString()} bytes</span>
+    </div>
+    {mode === "editor" ? <div className="p-3">
+      <textarea value={draft} onChange={(event) => setDraft(event.target.value)} spellCheck={false} aria-label="HTML source editor" className="min-h-[60vh] w-full resize-y rounded-lg border border-gray-700 bg-gray-950 p-3 font-mono text-xs leading-5 text-gray-200 outline-none focus:border-emerald-600" />
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-xs text-amber-300">Scripts are disabled in the live preview for safety.</p>
+        <button type="button" onClick={() => void saveChanges()} disabled={!onReplace || saving || draft === source} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{saving ? "Saving…" : "Save changes to input"}</button>
+      </div>
+      {saveError && <p role="alert" className="mt-2 text-xs text-red-300">{saveError}</p>}
+    </div> : <iframe title={item.fileName || "HTML live preview"} srcDoc={draft} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full bg-white" />}
+  </div>;
+}
+
 export default function AttachmentPreviewContent({ item, onReplace }) {
   const name = String(item?.fileName || "").toLowerCase();
   const mime = String(item?.mimeType || "").toLowerCase();
@@ -110,8 +151,8 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   if (mime.startsWith("image/") && item.dataUrl) return <img src={item.dataUrl} alt={item.fileName || "Image attachment"} className="mx-auto max-h-[72vh] max-w-full object-contain" />;
   if (mime.startsWith("audio/") && item.dataUrl) return <audio controls src={item.dataUrl} className="w-full" />;
   if (mime.startsWith("video/") && item.dataUrl) return <video controls src={item.dataUrl} className="max-h-[72vh] w-full" />;
-  if ((mime === "text/html" || mime === "application/xhtml+xml" || /\.(html?|xhtml)$/i.test(name)) && item.dataUrl) {
-    return <iframe title={item.fileName || "HTML preview"} src={item.dataUrl} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full rounded-lg bg-white" />;
+  if ((mime === "text/html" || mime === "application/xhtml+xml" || /\.(html?|xhtml)$/i.test(name)) && (decoded || item.dataUrl)) {
+    return <HtmlDocumentEnvironment item={item} source={decoded || decodeDataUrl(item.dataUrl)} onReplace={onReplace} />;
   }
   if (decoded && /\.eml$/i.test(name)) {
     const headersEnd = decoded.search(/\\r?\\n\\r?\\n/);
