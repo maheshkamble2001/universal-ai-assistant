@@ -30,7 +30,7 @@ function findEndOfCentralDirectory(bytes) {
   throw new Error("This workbook is not a supported ZIP-based spreadsheet.");
 }
 
-async function unzipEntry(bytes, wantedName) {
+export async function unzipEntry(bytes, wantedName) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const endOffset = findEndOfCentralDirectory(bytes);
   const entryCount = view.getUint16(endOffset + 10, true);
@@ -113,7 +113,7 @@ async function unzipEntry(bytes, wantedName) {
   return null;
 }
 
-function xmlDocument(bytes) {
+export function xmlDocument(bytes) {
   const xml = new DOMParser().parseFromString(decoder.decode(bytes), "application/xml");
   if (xml.querySelector("parsererror")) throw new Error("Workbook XML is invalid.");
   return xml;
