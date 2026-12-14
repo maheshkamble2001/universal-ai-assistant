@@ -1,0 +1,75 @@
+const REQUIRED_OPERATIONS = Object.freeze(["put", "get", "list", "delete", "health"]);
+
+function validateProvider(provider) {
+  if (!provider || typeof provider !== "object") throw new TypeError("A storage provider adapter is required.");
+  const id = String(provider.id || "").trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(id)) throw new TypeError("Storage provider id must be a stable lowercase identifier.");
+  for (const operation of REQUIRED_OPERATIONS) {
+    if (typeof provider[operation] !== "function") {
+      throw new TypeError(`Storage provider "${id}" must implement ${operation}().`);
+    }
+  }
+  return Object.freeze({ ...provider, id });
+}
+
+/**
+ * Central provider registry used by Chat AI and other application modules.
+ * Provider adapters own credentials and transport details; callers only use
+ * provider-neutral file references and never receive physical filesystem paths.
+ */
+export function createStorageProviderManager({ defaultProviderId = null, logger = null } = {}) {
+  const providers = new Map();
+  let selectedProviderId = defaultProviderId ? String(defaultProviderId).toLowerCase() : null;
+
+  function register(provider) {
+    const adapter = validateProvider(provider);
+    if (providers.has(adapter.id)) throw new Error(`Storage provider "${adapter.id}" is already registered.`);
+    providers.set(adapter.id, adapter);
+    if (!selectedProviderId) selectedProviderId = adapter.id;
+    return adapter.id;
+  }
+
+  function get(providerId = selectedProviderId) {
+    const id = String(providerId || "").toLowerCase();
+    const provider = providers.get(id);
+    if (!provider) {
+      const error = new Error(id ? `Storage provider "${id}" is not configured.` : "No default storage provider is configured.");
+      error.code = "STORAGE_PROVIDER_UNAVAILABLE";
+      error.statusCode = 503;
+      throw error;
+    }
+    return provider;
+  }
+
+  function select(providerId) {
+    const provider = get(providerId);
+    selectedProviderId = provider.id;
+    return selectedProviderId;
+  }
+
+  async function health(providerId) {
+    const targets = providerId ? [get(providerId)] : [...providers.values()];
+    return Promise.all(targets.map(async (provider) => {
+      try {
+        const result = await provider.health();
+        return { id: provider.id, type: provider.type || "custom", configured: true, available: result?.available !== false, details: result?.details || null };
+      } catch (error) {
+        logger?.warn?.("storage.provider.health_failed", { providerId: provider.id, code: error?.code || "STORAGE_PROVIDER_HEALTH_FAILED" });
+        return { id: provider.id, type: provider.type || "custom", configured: true, available: false, errorCode: error?.code || "STORAGE_PROVIDER_HEALTH_FAILED" };
+      }
+    }));
+  }
+
+  return Object.freeze({
+    register,
+    get,
+    select,
+    getDefaultProviderId: () => selectedProviderId,
+    list: () => [...providers.values()].map(({ id, type, capabilities = [] }) => ({ id, type: type || "custom", capabilities: [...capabilities] })),
+    health,
+    put: (input, providerId) => get(providerId).put(input),
+    getFile: (input, providerId) => get(providerId).get(input),
+    listFiles: (input, providerId) => get(providerId).list(input),
+    deleteFile: (input, providerId) => get(providerId).delete(input),
+  });
+}
