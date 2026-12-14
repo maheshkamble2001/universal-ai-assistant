@@ -167,6 +167,7 @@ test("applies the authenticated AI Profile and persists the completed chat turn"
       },
     },
     chatDataService: {
+      getConversation: async () => ({ conversation: { profile_id: 4 }, messages: [] }),
       getProfile: async (userId, profileId) => ({
         id: profileId, provider_slug: "anthropic", model: "claude-haiku",
         system_instructions: "Be concise.",
