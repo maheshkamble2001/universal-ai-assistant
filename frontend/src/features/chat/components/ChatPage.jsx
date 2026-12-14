@@ -2079,7 +2079,12 @@ export default function ChatPage() {
                   )}
                   <AttachmentPreviewContent
                     item={selectedAttachmentPreview}
-                    onReplace={selectedSpreadsheets.includes(selectedAttachmentPreview) || selectedAttachmentPreview.storageReference ? (replacement) => {
+                    onReplace={selectedHtmlDocuments.includes(selectedAttachmentPreview)
+                      ? (replacement) => {
+                        setSelectedHtmlDocuments((current) => current.map((document) => document === selectedAttachmentPreview ? replacement : document));
+                        setSelectedAttachmentPreview(replacement);
+                      }
+                      : selectedSpreadsheets.includes(selectedAttachmentPreview) || selectedAttachmentPreview.storageReference ? (replacement) => {
                       const storageReference = selectedAttachmentPreview.storageReference || null;
                       const nextVersion = {
                         ...replacement,
