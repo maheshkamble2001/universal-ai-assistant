@@ -8,8 +8,8 @@ const FORMATS = {
 };
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const countWords = (text) => text.trim() ? text.trim().split(/\\s+/).length : 0;
-const countLines = (text) => text ? text.split(/\\r\\n|\\r|\\n/).length : 0;
+const countWords = (text) => text.trim() ? text.trim().split(/\s+/).length : 0;
+const countLines = (text) => text ? text.split(/\r\n|\r|\n/).length : 0;
 
 function toDataUrl(text) {
   return new Promise((resolve, reject) => {
@@ -44,7 +44,7 @@ export default function PlainTextDocumentInputEnvironment({ format, value, onCha
     }
     try {
       const textContent = await file.text();
-      if (textContent.includes("\\u0000")) throw new Error("The selected file is not a readable plain-text document.");
+      if (textContent.includes("\u0000")) throw new Error("The selected file is not a readable plain-text document.");
       const dataUrl = await toDataUrl(textContent);
       onChange({
         dataUrl, fileName: file.name, mimeType: config.mimeType, sizeBytes: new Blob([textContent]).size,
