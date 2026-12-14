@@ -34,5 +34,5 @@ test("registration is idempotent on the same Prisma connection", async () => {
 });
 
 test("rejects a non-Sequelize connection", () => {
-  assert.throws(() => registerAIModelManagementModels({}), /Prisma Sequelize connection/);
+  assert.throws(() => registerAIModelManagementModels({}), /Supabase Sequelize connection/);
 });
