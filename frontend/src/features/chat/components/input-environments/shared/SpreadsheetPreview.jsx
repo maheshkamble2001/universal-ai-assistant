@@ -182,7 +182,6 @@ export default function SpreadsheetPreview({ item }) {
   const visibleRows = rows.slice(rowStart - 1, rowStart - 1 + 50);
   const selectedValue = selectedCell ? rows[selectedCell.row]?.[selectedCell.column] ?? "" : "";
   if (!sheets.length) return <p className="p-6 text-center text-sm text-gray-400">No worksheets were found.</p>;
-  if (!rows.length) return <p className="p-6 text-center text-sm text-gray-400">This worksheet does not contain visible rows.</p>;
 
   return <div className="max-h-[72vh] overflow-auto rounded-lg border border-gray-700">
     <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-gray-900 px-3 py-2 text-xs text-gray-300">
@@ -197,7 +196,7 @@ export default function SpreadsheetPreview({ item }) {
       <span>Showing rows {rowStart}–{Math.min(rows.length, rowStart + 49)}</span>
       {selectedCell && <span className="ml-auto text-emerald-300">Selected: {columnLabel(selectedCell.column)}{selectedCell.row + 1} = {String(selectedValue).slice(0, 80)}</span>}
     </div>
-    <table className="min-w-full border-collapse text-left text-xs"><tbody>
+    {rows.length === 0 ? <p className="p-6 text-center text-sm text-gray-400">This worksheet does not contain visible rows. Select another sheet to continue.</p> : <table className="min-w-full border-collapse text-left text-xs"><tbody>
       {visibleRows.map((row, visibleIndex) => {
         const rowIndex = rowStart - 1 + visibleIndex;
         return <tr key={rowIndex} className={rowIndex === 0 ? "bg-emerald-950/50 text-emerald-100" : "text-gray-300"}>
@@ -207,7 +206,7 @@ export default function SpreadsheetPreview({ item }) {
           </td>)}
         </tr>;
       })}
-    </tbody></table>
+    </tbody></table>}
     <p className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Read-only workbook preview · up to 50 sheets, 100 rows per sheet and 20 columns. Formulas are shown as stored values, not executed. Select a cell to inspect its address and value.</p>
   </div>;
 }
