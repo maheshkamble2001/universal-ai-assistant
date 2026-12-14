@@ -2,6 +2,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import MsgReader from "@kenjiuno/msgreader";
 import { decompressRTF } from "@kenjiuno/decompressrtf";
 import { decodeRtf } from "../documents/RichDocumentInputEnvironments.jsx";
+import SpreadsheetPreview from "./SpreadsheetPreview.jsx";
+import PresentationPreview from "./PresentationPreview.jsx";
+import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
+import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
+
 
 const MAX_MSG_BYTES = 50 * 1024 * 1024;
 const MAX_ATTACHMENTS = 100;
@@ -80,6 +85,7 @@ export default function MsgInputEnvironment({ item }) {
   const [selectedAttachment, setSelectedAttachment] = useState(0);
   const [showHeaders, setShowHeaders] = useState(false);
   const [bodyMode, setBodyMode] = useState("text");
+  const [attachmentPreviewMode, setAttachmentPreviewMode] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -142,6 +148,19 @@ export default function MsgInputEnvironment({ item }) {
   }, [item?.dataUrl]);
 
   const selected = attachmentData[selectedAttachment] || null;
+  const selectedDataUrl = useMemo(() => {
+    if (!selected?.bytes) return "";
+    let binary = "";
+    for (let offset = 0; offset < selected.bytes.length; offset += 32768) binary += String.fromCharCode(...selected.bytes.subarray(offset, offset + 32768));
+    return "data:" + (selected.mimeType || "application/octet-stream") + ";base64," + btoa(binary);
+  }, [selected]);
+  const selectedText = useMemo(() => {
+    if (!selected?.bytes) return "";
+    const extension = selected.fileName.split(".").pop().toLowerCase();
+    if (["txt","md","csv","json","xml","html","htm","eml","log","yaml","yml","sql","js","jsx","ts","tsx","py","java","css","scss","sh","ps1","ini","toml"].includes(extension)) return new TextDecoder("utf-8", { fatal: false }).decode(selected.bytes);
+    return "";
+  }, [selected]);
+  const previewItem = selected?.bytes ? { fileName: selected.fileName, mimeType: selected.mimeType || "application/octet-stream", sizeBytes: selected.size, dataUrl: selectedDataUrl, textContent: selectedText || undefined } : null;
   const attachmentUrl = useMemo(() => {
     if (!selected?.bytes) return "";
     return URL.createObjectURL(new Blob([selected.bytes]));
