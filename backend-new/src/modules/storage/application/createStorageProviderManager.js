@@ -20,6 +20,8 @@ function validateProvider(provider) {
 export function createStorageProviderManager({ defaultProviderId = null, fallbackProviderIds = [], categoryProviderMap = {}, logger = null } = {}) {
   const providers = new Map();
   let selectedProviderId = defaultProviderId ? String(defaultProviderId).toLowerCase() : null;
+  let activeFallbackProviderIds = [...fallbackProviderIds].map((id) => String(id).toLowerCase());
+  let activeCategoryProviderMap = { ...categoryProviderMap };
 
   function register(provider) {
     const adapter = validateProvider(provider);
@@ -43,9 +45,9 @@ export function createStorageProviderManager({ defaultProviderId = null, fallbac
 
   async function resolveProviderId({ category = null } = {}) {
     const preferred = [
-      category && categoryProviderMap?.[category],
+      category && activeCategoryProviderMap?.[category],
       selectedProviderId,
-      ...fallbackProviderIds,
+      ...activeFallbackProviderIds,
     ].filter((id, index, values) => id && values.indexOf(id) === index);
     for (const id of preferred) {
       const provider = providers.get(String(id).toLowerCase());
@@ -61,6 +63,21 @@ export function createStorageProviderManager({ defaultProviderId = null, fallbac
     error.code = "STORAGE_PROVIDER_UNAVAILABLE";
     error.statusCode = 503;
     throw error;
+  }
+
+  function updateRoutingConfiguration({ defaultProviderId: nextDefault, fallbackProviderIds: nextFallbacks = [], categoryProviderMap: nextCategoryMap = {} } = {}) {
+    const normalizedDefault = String(nextDefault || "").trim().toLowerCase();
+    if (!providers.has(normalizedDefault)) throw Object.assign(new Error("Default storage provider is not configured."), { code: "STORAGE_PROVIDER_UNAVAILABLE", statusCode: 400 });
+    if (!Array.isArray(nextFallbacks) || nextFallbacks.some((id) => typeof id !== "string" || !providers.has(id.toLowerCase()))) throw Object.assign(new Error("Fallback providers must reference configured providers."), { code: "STORAGE_ROUTING_INVALID", statusCode: 400 });
+    if (!nextCategoryMap || typeof nextCategoryMap !== "object" || Array.isArray(nextCategoryMap) || Object.entries(nextCategoryMap).some(([category, id]) => !/^[a-z][a-z0-9-]{0,31}$/.test(category) || typeof id !== "string" || !providers.has(id.toLowerCase()))) throw Object.assign(new Error("Category routing must reference configured providers."), { code: "STORAGE_ROUTING_INVALID", statusCode: 400 });
+    selectedProviderId = normalizedDefault;
+    activeFallbackProviderIds = [...new Set(nextFallbacks.map((id) => id.toLowerCase()).filter((id) => id !== normalizedDefault))];
+    activeCategoryProviderMap = Object.fromEntries(Object.entries(nextCategoryMap).map(([category, id]) => [category, id.toLowerCase()]));
+    return getRoutingConfiguration();
+  }
+
+  function getRoutingConfiguration() {
+    return { defaultProviderId: selectedProviderId, fallbackProviderIds: [...activeFallbackProviderIds], categoryProviderMap: { ...activeCategoryProviderMap } };
   }
 
   function select(providerId) {
@@ -86,6 +103,8 @@ export function createStorageProviderManager({ defaultProviderId = null, fallbac
     register,
     get,
     select,
+    updateRoutingConfiguration,
+    getRoutingConfiguration,
     getDefaultProviderId: () => selectedProviderId,
     resolveProviderId,
     list: () => [...providers.values()].map(({ id, type, capabilities = [] }) => ({ id, type: type || "custom", capabilities: [...capabilities] })),
