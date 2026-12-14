@@ -300,7 +300,7 @@ export default function ChatPage() {
       setMessages(
         savedMessages.length > 0
           ? savedMessages.map((item) => {
-              const storageReferences = Array.isArray(item.storageAttachments) ? item.storageAttachments : [];
+              const storageReferences = Array.isArray(item.attachments) ? item.attachments : [];
               return {
                 id: item.id,
                 role: item.role,
