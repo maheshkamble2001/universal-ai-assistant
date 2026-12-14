@@ -11,3 +11,19 @@ test("accepts provider health intervals from one minute to one day",()=>{assert.
 test("rejects unsafe provider health check intervals",()=>{assert.throws(()=>loadConfig({PROVIDER_HEALTH_CHECK_INTERVAL_MS:"59999"}),/PROVIDER_HEALTH_CHECK_INTERVAL_MS/);assert.throws(()=>loadConfig({PROVIDER_HEALTH_CHECK_INTERVAL_MS:"86400001"}),/PROVIDER_HEALTH_CHECK_INTERVAL_MS/);assert.throws(()=>loadConfig({PROVIDER_HEALTH_CHECK_INTERVAL_MS:"abc"}),/PROVIDER_HEALTH_CHECK_INTERVAL_MS/);});
 
 test("Chat AI dynamic model selection is isolated behind an explicit false-by-default flag",()=>{assert.equal(loadConfig({}).chatAIDynamicModelSelection,false);assert.equal(loadConfig({CHAT_AI_DYNAMIC_MODEL_SELECTION:"true"}).chatAIDynamicModelSelection,true);assert.throws(()=>loadConfig({CHAT_AI_DYNAMIC_MODEL_SELECTION:"enabled"}),/CHAT_AI_DYNAMIC_MODEL_SELECTION/);});
+
+test("loads server, NAS, Supabase Storage and S3 provider settings without exposing defaults",()=>{
+ const c=loadConfig({
+  SERVER_STORAGE_ROOT:"/srv/uaa",NAS_STORAGE_ROOT:"/mnt/nas/uaa",STORAGE_DEFAULT_PROVIDER:"server-filesystem",
+  SUPABASE_STORAGE_URL:"https://project.supabase.co",SUPABASE_STORAGE_BUCKET:"user-files",SUPABASE_SERVICE_ROLE_KEY:"server-only",
+  S3_ENDPOINT:"https://s3.example.test",S3_REGION:"auto",S3_BUCKET:"uaa-files",S3_ACCESS_KEY_ID:"access",S3_SECRET_ACCESS_KEY:"secret",S3_FORCE_PATH_STYLE:"true"
+ });
+ assert.equal(c.serverStorageRoot,"/srv/uaa");assert.equal(c.nasStorageRoot,"/mnt/nas/uaa");
+ assert.equal(c.storageDefaultProviderId,"server-filesystem");assert.equal(c.supabaseStorageBucket,"user-files");
+ assert.equal(c.supabaseServiceRoleKey,"server-only");assert.equal(c.s3Bucket,"uaa-files");assert.equal(c.s3ForcePathStyle,true);
+});
+test("rejects insecure Supabase Storage URLs and invalid provider defaults",()=>{
+ assert.throws(()=>loadConfig({SUPABASE_STORAGE_URL:"http://project.supabase.co"}),/HTTPS/);
+ assert.throws(()=>loadConfig({STORAGE_DEFAULT_PROVIDER:"../filesystem"}),/STORAGE_DEFAULT_PROVIDER/);
+ assert.throws(()=>loadConfig({S3_FORCE_PATH_STYLE:"yes"}),/S3_FORCE_PATH_STYLE/);
+});
