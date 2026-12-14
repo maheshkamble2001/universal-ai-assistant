@@ -1,9 +1,9 @@
 import test from "node:test";import assert from "node:assert/strict";import {loadConfig} from "../../../../src/core/config/env.js";
 const validKey="a".repeat(64);
-test("loads defaults and CORS",()=>{const c=loadConfig({CORS_ORIGINS:"https://a.test, http://localhost:5173"});assert.equal(c.port,5000);assert.deepEqual(c.corsOrigins,["https://a.test","http://localhost:5173"]);assert.equal(c.encryptionEnabled,false);assert.equal(c.encryptionContext,"universal-ai-assistant:transport:v1");});
+test("loads defaults and CORS",()=>{const c=loadConfig({CORS_ORIGINS:"https://a.test, http://localhost:5173"});assert.equal(c.port,5001);assert.deepEqual(c.corsOrigins,["https://a.test","http://localhost:5173"]);assert.equal(c.encryptionEnabled,false);assert.equal(c.encryptionContext,"universal-ai-assistant:transport:v1");});
 test("reads encryption toggles and validates backend master key",()=>{const c=loadConfig({ENCRYPTION_ENABLED:"true",REDIS_URL:"redis://localhost:6379",ENCRYPTION_KEY:validKey,VITE_ENCRYPTION_KEY:"test:context"});assert.equal(c.encryptionEnabled,true);assert.equal(c.encryptionKey.length,32);assert.equal(c.encryptionContext,"test:context");});
 test("rejects encryption without Redis or backend master key",()=>{assert.throws(()=>loadConfig({ENCRYPTION_ENABLED:"true",ENCRYPTION_KEY:validKey}),/REDIS_URL/);assert.throws(()=>loadConfig({ENCRYPTION_ENABLED:"true",REDIS_URL:"redis://localhost"}),/ENCRYPTION_KEY/);});
-test("rejects malformed master key, booleans and production test API",()=>{assert.throws(()=>loadConfig({ENCRYPTION_KEY:"short"}),/32 bytes/);assert.throws(()=>loadConfig({ENCRYPTION_ENABLED:"yes"}),/ENCRYPTION_ENABLED/);assert.throws(()=>loadConfig({ENCRYPTION_TEST_API_ENABLED:"true",NODE_ENV:"production"}),/production/);});
+test("rejects malformed master key, booleans and production test API",()=>{assert.throws(()=>loadConfig({ENCRYPTION_KEY:"short"}),/64 hex characters/);assert.throws(()=>loadConfig({ENCRYPTION_ENABLED:"yes"}),/ENCRYPTION_ENABLED/);assert.throws(()=>loadConfig({ENCRYPTION_TEST_API_ENABLED:"true",NODE_ENV:"production"}),/production/);});
 test("rejects invalid port",()=>assert.throws(()=>loadConfig({PORT:"70000"}),/PORT must be/));
 
 test("configures provider health check interval with a safe default",()=>{const c=loadConfig({});assert.equal(c.providerHealthCheckIntervalMs,900000);});
