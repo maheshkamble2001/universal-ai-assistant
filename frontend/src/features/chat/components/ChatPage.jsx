@@ -10,7 +10,7 @@ import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
 import TxtInputEnvironment from "./input-environments/documents/TxtInputEnvironment.jsx";
 import MarkdownInputEnvironment from "./input-environments/documents/MarkdownInputEnvironment.jsx";
 import PlainTextDocumentInputEnvironment from "./input-environments/documents/PlainTextDocumentInputEnvironment.jsx";
-import { RtfInputEnvironment, OdtInputEnvironment } from "./input-environments/documents/RichDocumentInputEnvironments.jsx";
+import { RtfInputEnvironment, OdtInputEnvironment, decodeRtf } from "./input-environments/documents/RichDocumentInputEnvironments.jsx";
 import TextMessageInputEnvironment from "./input-environments/messages/TextMessageInputEnvironment.jsx";
 import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
 import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
@@ -1242,7 +1242,14 @@ export default function ChatPage() {
         anchor.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       } else if (/\.(rtf|odt)$/i.test(attachment.fileName || "")) {
-        const textContent = /\.rtf$/i.test(attachment.fileName || "") ? await result.blob.text() : "";
+        const reader = new FileReader();
+        const dataUrl = await new Promise((resolve, reject) => {
+          reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to prepare the rich document preview."));
+          reader.onerror = () => reject(new Error("Unable to prepare the rich document preview."));
+          reader.readAsDataURL(result.blob);
+        });
+        const rawText = /\.rtf$/i.test(attachment.fileName || "") ? await result.blob.text() : "";
+        const textContent = rawText ? decodeRtf(rawText) : "";
         let availableVersions = [attachment];
         let resolvedVersionGroupId = attachment.versionGroupId || null;
         try {
@@ -1270,6 +1277,7 @@ export default function ChatPage() {
             fileName: attachment.fileName,
             mimeType,
             sizeBytes: Number(attachment.size) || result.blob.size,
+            dataUrl,
             textContent,
             storageReference: attachment,
             versionGroupId: resolvedVersionGroupId,
@@ -2141,7 +2149,19 @@ export default function ChatPage() {
                           setSelectedDeveloperFiles((current) => current.map((file) => file === selectedAttachmentPreview ? replacement : file));
                           setSelectedAttachmentPreview(replacement);
                         }
-                      : selectedSpreadsheets.includes(selectedAttachmentPreview) || selectedAttachmentPreview.storageReference ? (replacement) => {
+                      : selectedAttachmentPreview.storageReference && /\.(rtf|odt)$/i.test(selectedAttachmentPreview.fileName || "") ? (replacement) => {
+                      const storageReference = selectedAttachmentPreview.storageReference;
+                      const nextVersion = {
+                        ...replacement,
+                        storageDirectory: "documents/text",
+                        versionGroupId: selectedAttachmentPreview.versionGroupId || globalThis.crypto?.randomUUID?.() || null,
+                        versionNumber: Math.max(0, ...(selectedAttachmentPreview.availableVersions || []).map((version) => Number(version.versionNumber) || 1)) + 1,
+                        parentStorageFileId: storageReference?.id || selectedAttachmentPreview.parentStorageFileId || null,
+                      };
+                      if (/\.rtf$/i.test(nextVersion.fileName || "")) setSelectedRtf(nextVersion);
+                      else setSelectedOdt(nextVersion);
+                      setSelectedAttachmentPreview(nextVersion);
+                    } : selectedSpreadsheets.includes(selectedAttachmentPreview) || selectedAttachmentPreview.storageReference ? (replacement) => {
                       const storageReference = selectedAttachmentPreview.storageReference || null;
                       const nextVersion = {
                         ...replacement,
