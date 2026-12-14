@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { parseCalendarSource, parseContactSource } from "../../../../../utils/calendarContactParser.js";
+import { getVCardPhotoSource, parseCalendarSource, parseContactSource } from "../../../../../utils/calendarContactParser.js";
 
 function unescapeText(value) {
   return String(value || "").replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\");
@@ -111,27 +111,11 @@ function CalendarEvent({ properties, index }) {
   </article>;
 }
 
-function getContactPhoto(properties) {
-  const photo = properties.find((property) => property.name === "PHOTO");
-  if (!photo) return { source: "", external: "" };
-  const value = String(photo.value || "").trim();
-  const mediaType = String(photo.params.MEDIATYPE || photo.params.TYPE || "").toLowerCase();
-  const mime = mediaType.includes("/") ? mediaType : ({ jpeg: "image/jpeg", jpg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp" }[mediaType] || "");
-  const safeMime = ["image/jpeg", "image/png", "image/gif", "image/webp"].includes(mime) ? mime : "";
-  if (/^data:image\/(jpeg|png|gif|webp);base64,/i.test(value) && value.length <= 1400000) {
-    return { source: value, external: "" };
-  }
-  if (/^(?:b|base64)$/i.test(photo.params.ENCODING || "") && safeMime && /^[a-z0-9+/=\r\n]+$/i.test(value) && value.length <= 1400000) {
-    return { source: "data:" + safeMime + ";base64," + value.replace(/\s/g, ""), external: "" };
-  }
-  return { source: "", external: value && !/^data:/i.test(value) ? value : "" };
-}
-
 function ContactCard({ properties, index }) {
   const name = formatVCardName(properties);
   const emails = formatTypedValues(properties, "EMAIL");
   const phones = formatTypedValues(properties, "TEL");
-  const photo = getContactPhoto(properties);
+  const photo = getVCardPhotoSource(properties);
   const addresses = properties.filter((property) => property.name === "ADR").map((property) => {
     const parts = decodeVCardValue(property).split(";").filter(Boolean);
     const types = String(property.params.TYPE || "").split(",").filter(Boolean);
