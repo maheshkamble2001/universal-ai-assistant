@@ -83,10 +83,14 @@ paths. The Storage Manager UI displays this status as a read-only panel.
 - Supabase recursive object listing, object fetch and write-through are connected to the
   provider-backed Chat attachment path. S3-compatible and filesystem/NAS providers use the
   same manager contract.
-- AI-generated output-file persistence is not yet connected because the current Chat response
-  contract does not expose a standard generated-file collection. Durable chat attachment
-  metadata across reloads also remains pending; it requires an additive nullable column on
-  the existing `messages` table. No schema change is made without explicit approval.
+- Chat AI may return `data.generatedFiles` entries containing `fileName`, `mimeType`, and
+  `bytes`, canonical `base64`, or a matching base64 `dataUrl`. The controller stores these
+  files in the selected provider under `users/{userId}/ai-generated/{year}/{month}/` and
+  replaces inline payloads with owner-scoped file references before returning the response.
+  Remote URLs are intentionally not fetched by the backend. Chat UI exposes preview/download.
+- Durable user attachment references across conversation reloads remain pending; they require
+  an additive nullable column on the existing `messages` table. No schema change is made
+  without explicit approval.
 
 ## Physical storage mapping
 
