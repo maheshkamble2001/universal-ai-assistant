@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import MsgReader from "@kenjiuno/msgreader";
+import { decompressRTF } from "@kenjiuno/decompressrtf";
+import { decodeRtf } from "../documents/RichDocumentInputEnvironments.jsx";
 
 const MAX_MSG_BYTES = 50 * 1024 * 1024;
 const MAX_ATTACHMENTS = 100;
+const MAX_RTF_OUTPUT_BYTES = 5 * 1024 * 1024;
 
 function decodeMsgDataUrl(dataUrl) {
   const [header, payload] = String(dataUrl || "").split(",", 2);
@@ -45,6 +48,7 @@ export default function MsgInputEnvironment({ item }) {
   const [attachmentData, setAttachmentData] = useState([]);
   const [selectedAttachment, setSelectedAttachment] = useState(0);
   const [showHeaders, setShowHeaders] = useState(false);
+  const [bodyMode, setBodyMode] = useState("text");
 
   useEffect(() => {
     let active = true;
@@ -53,6 +57,7 @@ export default function MsgInputEnvironment({ item }) {
     setMessage(null);
     setAttachmentData([]);
     setSelectedAttachment(0);
+    setBodyMode("text");
     try {
       const buffer = decodeMsgDataUrl(item?.dataUrl);
       if (buffer.byteLength > MAX_MSG_BYTES) throw new Error("MSG preview is limited to 50 MB.");
@@ -60,6 +65,26 @@ export default function MsgInputEnvironment({ item }) {
       const parsed = reader.getFileData();
       if (parsed?.error) throw new Error(parsed.error);
       if (!parsed || parsed.dataType !== "msg") throw new Error("This file is not a readable Outlook MSG message.");
+      let htmlBody = String(parsed.bodyHtml || "");
+      if (!htmlBody && parsed.html) {
+        const htmlBytes = asUint8Array(parsed.html);
+        if (htmlBytes) htmlBody = new TextDecoder("utf-8", { fatal: false }).decode(htmlBytes);
+      }
+      let rtfText = "";
+      if (parsed.compressedRtf) {
+        const compressedRtf = asUint8Array(parsed.compressedRtf);
+        if (compressedRtf && compressedRtf.byteLength >= 16) {
+          const header = new DataView(compressedRtf.buffer, compressedRtf.byteOffset, compressedRtf.byteLength);
+          const compressedSize = header.getUint32(0, true);
+          const expectedSize = header.getUint32(4, true);
+          if (compressedSize >= 12 && compressedSize + 4 <= compressedRtf.byteLength && expectedSize <= MAX_RTF_OUTPUT_BYTES) {
+            const decompressed = decompressRTF(Array.from(compressedRtf));
+            if (decompressed.length > MAX_RTF_OUTPUT_BYTES) throw new Error("The decompressed RTF body exceeds the 5 MB preview limit.");
+            const rtfSource = new TextDecoder("windows-1252", { fatal: false }).decode(new Uint8Array(decompressed));
+            rtfText = decodeRtf(rtfSource);
+          }
+        }
+      }
       const attachments = (parsed.attachments || []).slice(0, MAX_ATTACHMENTS).map((entry, index) => {
         let result = null;
         try { result = reader.getAttachment(entry); } catch { /* Preserve attachment metadata if extraction fails. */ }
@@ -72,7 +97,8 @@ export default function MsgInputEnvironment({ item }) {
         };
       });
       if (!active) return;
-      setMessage(parsed);
+      setMessage({ ...parsed, previewHtml: htmlBody, previewRtfText: rtfText });
+      setBodyMode(htmlBody ? "html" : rtfText ? "rtf" : "text");
       setAttachmentData(attachments);
       setStatus("ready");
     } catch (reason) {
@@ -121,8 +147,21 @@ export default function MsgInputEnvironment({ item }) {
         <dt className="text-gray-500">Date</dt><dd className="text-gray-200">{date ? new Date(date).toLocaleString() : "—"}</dd>
       </dl>
       <section className="mt-5 border-t border-gray-800 pt-4">
-        <h4 className="mb-2 text-xs font-semibold text-gray-300">Message body</h4>
-        <pre className="max-h-[52vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-900/70 p-3 text-sm leading-6 text-gray-200">{message.body || "No plain-text body was found in this MSG file."}</pre>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-xs font-semibold text-gray-300">Message body</h4>
+          <div className="flex flex-wrap gap-1">
+            {message.previewHtml && <button type="button" onClick={() => setBodyMode("html")} className={"rounded-md px-2 py-1 text-[10px] " + (bodyMode === "html" ? "bg-emerald-800 text-white" : "text-gray-400 hover:bg-gray-800")}>HTML</button>}
+            {message.body && <button type="button" onClick={() => setBodyMode("text")} className={"rounded-md px-2 py-1 text-[10px] " + (bodyMode === "text" ? "bg-emerald-800 text-white" : "text-gray-400 hover:bg-gray-800")}>Plain text</button>}
+            {message.previewRtfText && <button type="button" onClick={() => setBodyMode("rtf")} className={"rounded-md px-2 py-1 text-[10px] " + (bodyMode === "rtf" ? "bg-emerald-800 text-white" : "text-gray-400 hover:bg-gray-800")}>RTF text</button>}
+          </div>
+        </div>
+        {bodyMode === "html" && message.previewHtml ? (
+          <iframe title="Outlook HTML message body" srcDoc={message.previewHtml} sandbox="" referrerPolicy="no-referrer" className="h-[52vh] w-full rounded-lg bg-white" />
+        ) : bodyMode === "rtf" && message.previewRtfText ? (
+          <pre className="max-h-[52vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-900/70 p-3 text-sm leading-6 text-gray-200">{message.previewRtfText}</pre>
+        ) : (
+          <pre className="max-h-[52vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-900/70 p-3 text-sm leading-6 text-gray-200">{message.body || "No readable message body was found in this MSG file."}</pre>
+        )}
       </section>
       {attachmentData.length > 0 && <section className="mt-5 border-t border-gray-800 pt-4">
         <h4 className="mb-2 text-xs font-semibold text-gray-300">Attachments</h4>
@@ -147,6 +186,6 @@ export default function MsgInputEnvironment({ item }) {
       </section>}
       {attachmentData.length >= MAX_ATTACHMENTS && <p className="mt-3 text-[10px] text-amber-300">Only the first 100 attachments are shown.</p>}
     </div>}
-    <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">MSG parsing is read-only. HTML and RTF body rendering are not included in this preview yet.</footer>
+    <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">MSG parsing is read-only. HTML is rendered in a sandboxed frame; compressed RTF is decompressed and shown as extracted text (rich formatting is not preserved).</footer>
   </section>;
 }
