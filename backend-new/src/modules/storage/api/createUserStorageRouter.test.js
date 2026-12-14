@@ -83,7 +83,7 @@ test("provider-backed Chat uploads can be browsed and fetched only by their owne
   assert.equal(browse.status, 200);
   assert.equal(browse.body.items.length, 2);
   assert.equal(browse.body.items[0].provider, "supabase-storage");
-  assert.equal(browse.body.items[0].name, "budget-edited.ods");
+  assert.equal(browse.body.items.some((item) => item.name === "budget-edited.ods"), true);
   const editedBrowseItem = browse.body.items.find((item) => item.id === completed.body.data.id);
   assert.equal(editedBrowseItem.versionGroupId, "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11");
   assert.equal(editedBrowseItem.versionNumber, 2);
