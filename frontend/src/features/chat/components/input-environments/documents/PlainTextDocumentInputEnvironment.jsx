@@ -107,7 +107,7 @@ export default function PlainTextDocumentInputEnvironment({ format, value, onCha
   }
 
   function normalizeDocument() {
-    const normalized = source.replace(/\\r\\n?/g, "\\n").split("\\n").map((line) => line.replace(/[\\t ]+$/g, "")).join("\\n");
+    const normalized = source.replace(/\r\n?/g, "\n").split("\n").map((line) => line.replace(/[\t ]+$/g, "")).join("\n");
     void updateSource(normalized);
   }
 
