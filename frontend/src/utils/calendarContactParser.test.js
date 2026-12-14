@@ -122,7 +122,59 @@ test("parses VALARM reminders nested inside calendar events", () => {
   assert.equal(result.records[0].alarms[0].find((field) => field.name === "ACTION").value, "DISPLAY");
 });
 
-test("decodes only supported embedded raster vCard photos", () => {
+
+test("parses VFREEBUSY periods with their FBTYPE classifications", () => {
+  const source = [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "BEGIN:VFREEBUSY", "UID:busy-1", "DTSTART:20261214T000000Z", "DTEND:20261215T000000Z",
+    "ORGANIZER:mailto:owner@example.com",
+    "FREEBUSY;FBTYPE=BUSY:20261214T090000Z/20261214T100000Z,20261214T130000Z/20261214T140000Z",
+    "FREEBUSY;FBTYPE=BUSY-TENTATIVE:20261214T150000Z/20261214T153000Z",
+    "END:VFREEBUSY", "END:VCALENDAR",
+  ].join("\\r\\n");
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.freebusy.length, 1);
+  assert.equal(result.freebusy[0].filter((field) => field.name === "FREEBUSY").length, 2);
+  assert.equal(result.freebusy[0].find((field) => field.name === "FREEBUSY").params.FBTYPE, "BUSY");
+});
+
+test("parses VAVAILABILITY with nested AVAILABLE periods", () => {
+  const source = [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "BEGIN:VAVAILABILITY", "UID:availability-1", "SUMMARY:Working hours",
+    "DTSTART;TZID=Asia/Kolkata:20261214T090000", "DTEND;TZID=Asia/Kolkata:20261214T180000",
+    "BUSYTYPE:BUSY-UNAVAILABLE",
+    "BEGIN:AVAILABLE", "DTSTART;TZID=Asia/Kolkata:20261214T100000",
+    "DTEND;TZID=Asia/Kolkata:20261214T130000", "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "END:AVAILABLE",
+    "END:VAVAILABILITY", "END:VCALENDAR",
+  ].join("\\r\\n");
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.availabilities.length, 1);
+  assert.equal(result.availabilities[0].available.length, 1);
+  assert.equal(result.availabilities[0].properties.find((field) => field.name === "BUSYTYPE").value, "BUSY-UNAVAILABLE");
+  assert.equal(result.availabilities[0].available[0].find((field) => field.name === "RRULE").value, "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR");
+});
+
+test("accepts calendars containing only free-busy or availability components", () => {
+  const freebusy = parseCalendarSource("BEGIN:VCALENDAR\\nBEGIN:VFREEBUSY\\nUID:free\\nEND:VFREEBUSY\\nEND:VCALENDAR");
+  const availability = parseCalendarSource("BEGIN:VCALENDAR\\nBEGIN:VAVAILABILITY\\nUID:available\\nBEGIN:AVAILABLE\\nDTSTART:20261214T090000Z\\nEND:AVAILABLE\\nEND:VAVAILABILITY\\nEND:VCALENDAR");
+  assert.equal(freebusy.error, undefined);
+  assert.equal(freebusy.freebusy.length, 1);
+  assert.equal(availability.error, undefined);
+  assert.equal(availability.availabilities[0].available.length, 1);
+});
+
+test("rejects incomplete VFREEBUSY, VAVAILABILITY and AVAILABLE components", () => {
+  const freebusy = "BEGIN:VCALENDAR\\nBEGIN:VFREEBUSY\\nUID:x\\nEND:VCALENDAR";
+  const availability = "BEGIN:VCALENDAR\\nBEGIN:VAVAILABILITY\\nUID:x\\nEND:VCALENDAR";
+  const available = "BEGIN:VCALENDAR\\nBEGIN:VAVAILABILITY\\nBEGIN:AVAILABLE\\nDTSTART:20261214T090000Z\\nEND:VAVAILABILITY\\nEND:VCALENDAR";
+  assert.match(parseCalendarSource(freebusy).error, /incomplete VFREEBUSY/);
+  assert.match(parseCalendarSource(availability).error, /incomplete VAVAILABILITY/);
+  assert.match(parseCalendarSource(available).error, /incomplete AVAILABLE/);
+});
+\ntest("decodes only supported embedded raster vCard photos", () => {
   const properties = [{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "/9j/4AAQSkZJRg==" }];
   assert.equal(getVCardPhotoSource(properties).source, "data:image/jpeg;base64,/9j/4AAQSkZJRg==");
   assert.equal(getVCardPhotoSource([{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "not-valid-base64!" }]).source, "");
