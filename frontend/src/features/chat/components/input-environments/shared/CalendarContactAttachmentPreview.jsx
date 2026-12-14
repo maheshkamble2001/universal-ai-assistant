@@ -33,6 +33,43 @@ function getValue(properties, name) {
   return properties.find((property) => property.name === name)?.value || "";
 }
 
+function decodeVCardValue(property) {
+  if (!property) return "";
+  let value = property.value || "";
+  if (/quoted-printable/i.test(property.params.ENCODING || "")) {
+    const binary = value.replace(/=([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    try { value = new TextDecoder(property.params.CHARSET || "utf-8", { fatal: false }).decode(bytes); }
+    catch { value = binary; }
+  }
+  return unescapeText(value);
+}
+
+function formatTypedValues(properties, name) {
+  return properties.filter((property) => property.name === name).map((property) => {
+    const types = String(property.params.TYPE || "").split(",").filter(Boolean);
+    return (types.length ? "[" + types.join("/") + "] " : "") + decodeVCardValue(property);
+  }).join("\n");
+}
+
+function formatCalendarPerson(property) {
+  if (!property) return "";
+  const address = unescapeText(property.value.replace(/^mailto:/i, ""));
+  const displayName = unescapeText(property.params.CN || "");
+  return displayName && displayName.toLowerCase() !== address.toLowerCase()
+    ? displayName + " <" + address + ">"
+    : address;
+}
+
+function formatVCardName(properties) {
+  const formatted = decodeVCardValue(properties.find((property) => property.name === "FN"));
+  if (formatted) return formatted;
+  const structured = decodeVCardValue(properties.find((property) => property.name === "N"));
+  if (!structured) return "Unnamed contact";
+  const [family, given, additional, prefix, suffix] = structured.split(";");
+  return [prefix, given, additional, family, suffix].filter(Boolean).join(" ") || "Unnamed contact";
+}
+
 function formatCalendarDate(raw, params = {}) {
   if (!raw) return "Not specified";
   const value = String(raw);
@@ -92,8 +129,8 @@ function CalendarEvent({ properties, index }) {
   const summary = unescapeText(getValue(properties, "SUMMARY")) || "Untitled event";
   const start = properties.find((property) => property.name === "DTSTART");
   const end = properties.find((property) => property.name === "DTEND");
-  const attendees = properties.filter((property) => property.name === "ATTENDEE").map((property) => unescapeText(property.value.replace(/^mailto:/i, "")));
-  const organizer = unescapeText(getValue(properties, "ORGANIZER").replace(/^mailto:/i, ""));
+  const attendees = properties.filter((property) => property.name === "ATTENDEE").map(formatCalendarPerson);
+  const organizer = formatCalendarPerson(properties.find((property) => property.name === "ORGANIZER"));
   const recurrence = getValue(properties, "RRULE");
   return <article className="rounded-lg border border-gray-800 bg-gray-900/60 p-3">
     <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {summary}</h4>
@@ -104,28 +141,38 @@ function CalendarEvent({ properties, index }) {
       <Field label="Organizer" value={organizer} />
       <Field label="Attendees" value={attendees.join("\n")} />
       <Field label="Status" value={getValue(properties, "STATUS")} />
+      <Field label="Availability" value={getValue(properties, "TRANSP")} />
       <Field label="Description" value={unescapeText(getValue(properties, "DESCRIPTION"))} />
+      <Field label="Categories" value={unescapeText(getValue(properties, "CATEGORIES"))} />
+      <Field label="Meeting URL" value={unescapeText(getValue(properties, "URL"))} />
+      <Field label="Event ID" value={getValue(properties, "UID")} />
+      <Field label="Sequence" value={getValue(properties, "SEQUENCE")} />
       <Field label="Repeat rule" value={recurrence} />
     </dl>
   </article>;
 }
 
 function ContactCard({ properties, index }) {
-  const name = unescapeText(getValue(properties, "FN") || getValue(properties, "N")) || "Unnamed contact";
-  const emails = properties.filter((property) => property.name === "EMAIL").map((property) => unescapeText(property.value.replace(/^mailto:/i, "")));
-  const phones = properties.filter((property) => property.name === "TEL").map((property) => unescapeText(property.value));
-  const addresses = properties.filter((property) => property.name === "ADR").map((property) => unescapeText(property.value.split(";").filter(Boolean).join(", ")));
+  const name = formatVCardName(properties);
+  const emails = formatTypedValues(properties, "EMAIL");
+  const phones = formatTypedValues(properties, "TEL");
+  const addresses = properties.filter((property) => property.name === "ADR").map((property) => {
+    const parts = decodeVCardValue(property).split(";").filter(Boolean);
+    const types = String(property.params.TYPE || "").split(",").filter(Boolean);
+    return (types.length ? "[" + types.join("/") + "] " : "") + parts.join(", ");
+  }).join("\n");
   return <article className="rounded-lg border border-gray-800 bg-gray-900/60 p-3">
     <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {name}</h4>
     <dl className="mt-2">
-      <Field label="Organization" value={unescapeText(getValue(properties, "ORG"))} />
-      <Field label="Job title" value={unescapeText(getValue(properties, "TITLE"))} />
-      <Field label="Email" value={emails.join("\n")} />
-      <Field label="Phone" value={phones.join("\n")} />
-      <Field label="Address" value={addresses.join("\n")} />
-      <Field label="Website" value={unescapeText(getValue(properties, "URL"))} />
-      <Field label="Birthday" value={getValue(properties, "BDAY")} />
-      <Field label="Notes" value={unescapeText(getValue(properties, "NOTE"))} />
+      <Field label="Organization" value={decodeVCardValue(properties.find((property) => property.name === "ORG"))} />
+      <Field label="Job title" value={decodeVCardValue(properties.find((property) => property.name === "TITLE"))} />
+      <Field label="Email" value={emails} />
+      <Field label="Phone" value={phones} />
+      <Field label="Address" value={addresses} />
+      <Field label="Website" value={decodeVCardValue(properties.find((property) => property.name === "URL"))} />
+      <Field label="Birthday" value={decodeVCardValue(properties.find((property) => property.name === "BDAY"))} />
+      <Field label="Notes" value={decodeVCardValue(properties.find((property) => property.name === "NOTE"))} />
+      <Field label="vCard version" value={getValue(properties, "VERSION")} />
     </dl>
   </article>;
 }
