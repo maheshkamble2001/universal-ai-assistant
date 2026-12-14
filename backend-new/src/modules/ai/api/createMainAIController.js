@@ -1878,6 +1878,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_PRESENTATION_EXTRACTION_FAILED", message: error?.message || "Unable to read this presentation." });
         }
       }
+      let persistedUserMessage = null;
       let aiResponseGenerated = false;
       const requestStartedAt = Date.now();
       try {
@@ -1975,7 +1976,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (email) await recordEmailEvent("ai.chat.email.analysis_started", "STARTED", { fileName: email.fileName, attachmentCount: email.metrics.attachmentCount, extractedCharacters: email.text.length });
         if (outlookMsg) await recordOutlookMsgEvent("ai.chat.outlook_msg.analysis_started", "STARTED", { fileName: outlookMsg.fileName, attachmentCount: outlookMsg.metrics.attachmentCount, extractedCharacters: outlookMsg.text.length });
         const persistedUserMessageContent = `${message}${images.length ? `${message || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length ? "\n" : ""}[Images attached: ${images.map((item) => item.fileName).join(", ")}]` : ""}${documents.some((item) => !["email_attachment", "pst", "mbox"].includes(item.inputType)) ? `${message || images.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length ? "\n" : ""}[Documents attached: ${documents.filter((item) => !["email_attachment", "pst", "mbox"].includes(item.inputType)).map((item) => item.fileName).join(", ")}]` : ""}${htmlDocuments.length ? `${message || images.length || documents.length || ebook || mhtml || email || spreadsheets.length ? "\n" : ""}[HTML documents attached: ${htmlDocuments.map((item) => item.fileName).join(", ")}]` : ""}${ebook ? `${message || images.length || documents.length || htmlDocuments.length ? "\n" : ""}[eBook attached: ${ebook.fileName}]` : ""}${mhtml ? `${message || images.length || documents.length || htmlDocuments.length || ebook ? "\n" : ""}[MHTML web archive attached: ${mhtml.fileName}]` : ""}${email ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email ? "\n" : ""}[Email attached: ${email.fileName}]` : ""}${outlookMsg ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg ? "\n" : ""}[Outlook MSG attached: ${outlookMsg.fileName}]` : ""}${pst ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg ? "\n" : ""}[Outlook PST mailbox attached: ${pst.fileName} · ${pst.metrics.messageCount} emails extracted]` : ""}${mbox ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || pst ? "\n" : ""}[MBOX mailbox attached: ${mbox.fileName} · ${mbox.metrics.messages} emails extracted]` : ""}${spreadsheets.length ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email ? "\n" : ""}[Spreadsheets attached: ${spreadsheets.map((item) => item.fileName).join(", ")}]` : ""}${structuredData.length ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length ? "\n" : ""}[Structured data attached: ${structuredData.map((item) => item.fileName).join(", ")}]` : ""}${presentation ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length || structuredData.length ? "\n" : ""}[Presentation attached: ${presentation.fileName}]` : ""}${developerProjects.length ? `${message || images.length || documents.length || spreadsheets.length ? "\n" : ""}[Developer project attached: ${developerProjects.map((item) => item.fileName).join(", ")}]` : ""}${developerFiles.length ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length || developerProjects.length ? "\n" : ""}[Developer source files attached: ${developerFiles.map((item) => item.fileName).join(", ")}]` : ""}${audio ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length ? "\n" : ""}[Audio attached: ${audio.fileName}]` : ""}${video ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio ? "\n" : ""}[Video attached: ${video.fileName}]` : ""}${website ? `${message || images.length || documents.length || spreadsheets.length || developerProjects.length || developerFiles.length || audio || video ? "\n" : ""}[Website analyzed: ${website.displayUrl}]` : ""}${emailAttachmentRecords.length ? `${message || images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || spreadsheets.length ? "\n" : ""}[Email attachments analyzed: ${emailAttachmentRecords.map((item) => item.fileName).join(", ")}]` : ""}`;
-        let persistedUserMessage = null;
         if (chatDataService && req.auth?.userId && req.body?.conversationId) {
           persistedUserMessage = await chatDataService.beginTurn({
             userId: req.auth.userId,
@@ -1983,7 +1983,31 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             profileId: effectiveProfileId,
             userMessage: persistedUserMessageContent,
             attachments: Array.isArray(storageReferences) ? storageReferences : [],
+            idempotencyKey: req.body?.idempotencyKey || requestId,
           });
+          if (persistedUserMessage?.duplicateRequest) {
+            if (persistedUserMessage.existingAssistant) {
+              const previousAssistant = persistedUserMessage.existingAssistant;
+              return res.status(200).json({
+                success: true,
+                message: "The previous Chat AI request was already completed.",
+                duplicate: true,
+                data: {
+                  reply: previousAssistant.content,
+                  provider: previousAssistant.provider ?? null,
+                  model: previousAssistant.model ?? null,
+                  generatedFiles: Array.isArray(previousAssistant.attachments) ? previousAssistant.attachments : [],
+                },
+                userMessageId: persistedUserMessage.id,
+              });
+            }
+            return res.status(409).json({
+              success: false,
+              code: "CHAT_REQUEST_ALREADY_IN_PROGRESS",
+              message: "This Chat AI request is already being processed.",
+              userMessageId: persistedUserMessage.id,
+            });
+          }
         }
         const data = (images.length || documents.length || htmlDocuments.length || ebook || mhtml || email || outlookMsg || mbox || spreadsheets.length || structuredData.length || presentation || developerProjects.length || developerFiles.length || audio || video || website)
           ? await mainAIService.generate({
@@ -2083,8 +2107,20 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           });
         }
         if (canReportProgress) await progressService.complete(progressId);
-        return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data });
+        return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data, userMessageId: persistedUserMessage?.id ?? null });
       } catch (error) {
+        if (!aiResponseGenerated && persistedUserMessage?.id && chatDataService?.failTurn) {
+          try {
+            await chatDataService.failTurn({
+              userId: req.auth.userId,
+              conversationId: req.body?.conversationId,
+              userMessageId: persistedUserMessage.id,
+              error,
+            });
+          } catch (persistenceError) {
+            console.error("Unable to persist failed Chat AI message status.", persistenceError);
+          }
+        }
         if (!aiResponseGenerated) for (const item of emailAttachmentRecords) await recordEmailAttachmentEvent(item.sourceType, "analysis_failed", "FAILURE", { fileName: item.fileName, extractedType: item.kind, code: error?.code || "EMAIL_ATTACHMENT_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (pst && !aiResponseGenerated) await recordPstEvent("ai.chat.pst.analysis_failed", "FAILURE", { fileName: pst.fileName, messageCount: pst.metrics.messageCount, code: error?.code || "CHAT_PST_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
         if (mbox && !aiResponseGenerated) await recordMboxEvent("ai.chat.mbox.analysis_failed", "FAILURE", { fileName: mbox.fileName, messageCount: mbox.metrics.messages, code: error?.code || "CHAT_MBOX_ANALYSIS_FAILED", durationMs: Date.now() - requestStartedAt });
