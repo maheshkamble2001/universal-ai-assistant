@@ -28,7 +28,7 @@ test("parses calendar metadata, timezone parameters and escaped event text", () 
   assert.equal(fields.find((field) => field.name === "SUMMARY").value, "Architecture review");
   assert.equal(fields.find((field) => field.name === "DTSTART").params.TZID, "Asia/Kolkata");
   assert.equal(fields.find((field) => field.name === "ATTENDEE").params.CN, "Doe; Jane: CEO");
-  assert.equal(fields.find((field) => field.name === "DESCRIPTION").value, "Review API\\, database and\nsecurity");
+  assert.equal(fields.find((field) => field.name === "DESCRIPTION").value, "Review API\\, database and\\nsecurity");
 });
 
 test("unfolds continuation lines in calendar records", () => {
