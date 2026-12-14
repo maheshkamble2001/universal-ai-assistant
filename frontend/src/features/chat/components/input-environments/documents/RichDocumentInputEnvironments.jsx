@@ -95,6 +95,29 @@ async function readOdtPackage(bytes) {
   return entries;
 }
 
+export async function extractOdtTextFromBytes(inputBytes) {
+  const bytes = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes);
+  if (!bytes.length || bytes.length > MAX_BYTES) throw new Error("ODT attachment must be between 1 byte and 10 MB.");
+  const entries = await readOdtPackage(bytes);
+  const mimeEntry = entries.find((entry) => entry.name === "mimetype");
+  const contentEntry = entries.find((entry) => entry.name === "content.xml");
+  if (new TextDecoder().decode(mimeEntry?.bytes || new Uint8Array()).trim() !== ODT_MIME || !contentEntry) throw new Error("The attachment is not a valid OpenDocument Text package.");
+  const xml = new TextDecoder("utf-8", { fatal: true }).decode(contentEntry.bytes);
+  if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) throw new Error("ODT XML external declarations are not allowed.");
+  const parsed = new DOMParser().parseFromString(xml, "application/xml");
+  if (parsed.querySelector("parsererror")) throw new Error("ODT content.xml is malformed.");
+  const textNodes = [...parsed.getElementsByTagNameNS("urn:oasis:names:tc:opendocument:xmlns:text:1.0", "*")];
+  const blocks = [];
+  for (const node of textNodes) {
+    if (node.localName !== "p" && node.localName !== "h") continue;
+    const value = node.textContent || "";
+    if (value.trim()) blocks.push(value);
+  }
+  const text = blocks.join("\\n").trim();
+  if (!text) throw new Error("No readable text was found in the ODT document.");
+  if (text.length > 50000) throw new Error("ODT extracted text exceeds the 50,000 character preview limit.");
+  return text;
+}
 function crc32Bytes(bytes) {
   let crc = 0xffffffff;
   for (const byte of bytes) {
