@@ -238,3 +238,26 @@ test("rejects incomplete VLOCATION and VRESOURCE components", () => {
   assert.match(parseCalendarSource(location).error, /incomplete VLOCATION/);
   assert.match(parseCalendarSource(resource).error, /incomplete VRESOURCE/);
 });
+
+
+test("parses PARTICIPANT components and their scheduling identity fields", () => {
+  const source = [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "BEGIN:VEVENT", "UID:participant-event", "SUMMARY:Project review",
+    "BEGIN:PARTICIPANT", "UID:participant-1", "CALENDAR-ADDRESS:mailto:alex@example.com",
+    "EMAIL:alex@example.com", "CN:Alex", "PARTICIPANT-TYPE:INDIVIDUAL",
+    "ROLE:REQ-PARTICIPANT", "PARTSTAT:ACCEPTED", "EXPECT:FYI",
+    "RSVP:FALSE", "END:PARTICIPANT", "END:VEVENT", "END:VCALENDAR",
+  ].join("\r\n");
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.participants.length, 1);
+  assert.equal(result.participants[0].find((field) => field.name === "CN").value, "Alex");
+  assert.equal(result.participants[0].find((field) => field.name === "PARTSTAT").value, "ACCEPTED");
+  assert.equal(result.participants[0].find((field) => field.name === "CALENDAR-ADDRESS").value, "mailto:alex@example.com");
+});
+
+test("rejects incomplete PARTICIPANT components", () => {
+  const source = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:x\nBEGIN:PARTICIPANT\nCN:Alex\nEND:VEVENT\nEND:VCALENDAR";
+  assert.match(parseCalendarSource(source).error, /incomplete PARTICIPANT/);
+});
