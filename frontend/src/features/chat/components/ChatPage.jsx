@@ -1242,13 +1242,14 @@ export default function ChatPage() {
       const versions = selectedAttachmentPreview.availableVersions || [];
       const latest = versions.reduce((current, item) => (Number(item.versionNumber) || 1) > (Number(current?.versionNumber) || 0) ? item : current, null);
       const fileName = version.fileName || selectedAttachmentPreview.fileName || "restored-document";
+      const isSpreadsheet = /\.(xlsx|ods)$/i.test(fileName);
       const nextVersion = {
         fileName,
         mimeType: version.mimeType || result.contentType || selectedAttachmentPreview.mimeType,
         sizeBytes: result.blob.size,
         dataUrl,
         textContent: /\.rtf$/i.test(fileName) ? decodeRtf(await result.blob.text()) : "",
-        storageDirectory: "documents/text",
+        storageDirectory: isSpreadsheet ? "documents/spreadsheets" : "documents/text",
         versionGroupId: selectedAttachmentPreview.versionGroupId,
         versionNumber: Math.max(0, ...versions.map((item) => Number(item.versionNumber) || 1)) + 1,
         parentStorageFileId: latest?.id || selectedAttachmentPreview.storageReference?.id || null,
@@ -1256,7 +1257,8 @@ export default function ChatPage() {
         availableVersions: versions,
         restoredFromVersionId: version.id,
       };
-      if (/\.rtf$/i.test(fileName)) setSelectedRtf(nextVersion);
+      if (isSpreadsheet) setSelectedSpreadsheets((current) => [...current.filter((item) => item.fileName !== fileName), nextVersion]);
+      else if (/\.rtf$/i.test(fileName)) setSelectedRtf(nextVersion);
       else setSelectedOdt(nextVersion);
       setSelectedAttachmentPreview(nextVersion);
       setVoiceStatus(`Version ${Number(version.versionNumber) || 1} queued as v${nextVersion.versionNumber}. Send the chat message to save it to Storage.`);
