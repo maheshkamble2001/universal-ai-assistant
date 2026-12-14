@@ -170,6 +170,19 @@ function decodeMimeText(source, transferEncoding, charset) {
   } catch { return String(source || ""); }
 }
 
+function decodeMimeBytes(source, transferEncoding) {
+  const encoding = String(transferEncoding || "").toLowerCase();
+  if (encoding === "base64") {
+    const binary = atob(String(source || "").replace(/\s/g, ""));
+    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  }
+  if (encoding === "quoted-printable") {
+    const binary = decodeQuotedPrintable(source);
+    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  }
+  return Uint8Array.from(String(source || ""), (character) => character.charCodeAt(0) & 255);
+}
+
 function parseMimeEntity(raw, depth = 0) {
   if (depth > 12) return { bodies: [], attachments: [] };
   const source = String(raw || "").replace(/^\uFEFF/, "");
@@ -196,8 +209,7 @@ function parseMimeEntity(raw, depth = 0) {
   }
 
   if (isAttachment || (!mediaType.startsWith("text/") && mediaType !== "message/rfc822")) {
-    const binary = decodeMimeText(body, transferEncoding, "iso-8859-1");
-    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const bytes = decodeMimeBytes(body, transferEncoding);
     const blob = new Blob([bytes], { type: mediaType || "application/octet-stream" });
     const byteString = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
     return {
