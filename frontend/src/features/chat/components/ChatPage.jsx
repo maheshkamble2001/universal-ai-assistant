@@ -411,8 +411,15 @@ export default function ChatPage() {
     event.target.value = "";
   }
   function addDocumentFiles(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\.(pdf|docx|odt|txt|rtf|md|log|ya?ml|sql|tex)$/i.test(file.name || ""));
-    if (!files.length) return;
+    const incomingFiles = Array.from(fileList || []).filter(Boolean);
+    if (!incomingFiles.length) return;
+    const supportedDocument = /\.(pdf|docx|odt|txt|rtf|md|log|ya?ml|sql|tex)$/i;
+    const unsupportedFiles = incomingFiles.filter((file) => !supportedDocument.test(file.name || ""));
+    if (unsupportedFiles.length) {
+      setError("Unsupported document format: " + unsupportedFiles.map((file) => file.name).join(", ") + ". Choose PDF, DOCX, ODT, TXT, RTF, MD, LOG, YAML, SQL or LaTeX.");
+      return;
+    }
+    const files = incomingFiles;
     const allowed = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "application/rtf", "text/rtf", "application/vnd.oasis.opendocument.text", "text/markdown", "application/yaml", "text/yaml", "application/sql", "text/x-tex", "application/x-tex", "application/octet-stream", ""]);
     if (files.some((file) => !allowed.has(file.type))) { setError("Choose PDF, DOCX, ODT, TXT, RTF, MD, LOG, YAML, SQL or LaTeX documents."); return; }
     if (selectedDocuments.length + files.length > 5) { setError("A maximum of 5 documents can be attached to one message."); return; }
@@ -426,9 +433,19 @@ export default function ChatPage() {
         try {
           if (typeof reader.result !== "string") return reject(new Error("Unable to read document."));
           const extension = String(file.name || "").split(".").pop().toLowerCase();
-          const mimeType = extension === "pdf" ? "application/pdf"
-            : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            : extension === "rtf" ? "application/rtf" : extension === "odt" ? "application/vnd.oasis.opendocument.text" : "text/plain";
+          const mimeType = ({
+            pdf: "application/pdf",
+            docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            rtf: "application/rtf",
+            odt: "application/vnd.oasis.opendocument.text",
+            md: "text/markdown",
+            log: "text/plain",
+            yaml: "application/yaml",
+            yml: "application/yaml",
+            sql: "application/sql",
+            tex: "application/x-tex",
+            txt: "text/plain",
+          })[extension] || "application/octet-stream";
           const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`);
           const extractedText = extension === "pdf" ? await extractPdfText(file, { ocrLanguages: "eng+hin+mar" }) : null;
           resolve({ dataUrl, fileName: file.name, mimeType, sizeBytes: file.size, ...(extractedText ? { extractedText } : {}) });
