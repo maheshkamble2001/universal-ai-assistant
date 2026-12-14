@@ -95,3 +95,23 @@ test("fails clearly when no configured provider is healthy", async () => {
   manager.register(adapter("supabase-storage", { async health() { return { available: false }; } }));
   await assert.rejects(manager.resolveProviderId(), { code: "STORAGE_PROVIDER_UNAVAILABLE", statusCode: 503 });
 });
+
+test("updates routing configuration at runtime and validates provider references", async () => {
+  const manager = createStorageProviderManager();
+  manager.register(adapter("server-filesystem"));
+  manager.register(adapter("cloud-object"));
+  const routing = manager.updateRoutingConfiguration({
+    defaultProviderId: "server-filesystem",
+    fallbackProviderIds: ["cloud-object"],
+    categoryProviderMap: { image: "cloud-object" },
+  });
+  assert.deepEqual(routing, {
+    defaultProviderId: "server-filesystem",
+    fallbackProviderIds: ["cloud-object"],
+    categoryProviderMap: { image: "cloud-object" },
+  });
+  assert.equal(await manager.resolveProviderId({ category: "image" }), "cloud-object");
+  assert.throws(() => manager.updateRoutingConfiguration({
+    defaultProviderId: "not-configured",
+  }), { code: "STORAGE_PROVIDER_UNAVAILABLE", statusCode: 400 });
+});
