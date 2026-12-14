@@ -23,6 +23,11 @@ function toDataUrl(text) {
 export default function PlainTextDocumentInputEnvironment({ format, value, onChange, disabled = false, onError }) {
   const inputRef = useRef(null);
   const [dragActive, setDragActive] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [future, setFuture] = useState([]);
+  const [findText, setFindText] = useState("");
+  const [replaceText, setReplaceText] = useState("");
+  const revisionRef = useRef(0);
   const config = FORMATS[format];
   const source = String(value?.textContent || "");
   const extensionList = config?.extensions.join(", ") || "";
@@ -56,13 +61,19 @@ export default function PlainTextDocumentInputEnvironment({ format, value, onCha
     }
   }
 
-  async function updateSource(nextSource) {
+  async function updateSource(nextSource, { recordHistory = true } = {}) {
     if (new Blob([nextSource]).size > MAX_BYTES) {
       onError?.("Edited content must remain within the 10 MB limit.");
       return;
     }
+    if (recordHistory && nextSource !== source) {
+      setHistory((previous) => [...previous.slice(-99), source]);
+      setFuture([]);
+    }
+    const revision = ++revisionRef.current;
     try {
       const dataUrl = await toDataUrl(nextSource);
+      if (revision !== revisionRef.current) return;
       onChange({
         ...(value || {}), dataUrl, fileName: value?.fileName || ("document" + config.extensions[0]),
         mimeType: config.mimeType, sizeBytes: new Blob([nextSource]).size, textContent: nextSource,
@@ -70,8 +81,34 @@ export default function PlainTextDocumentInputEnvironment({ format, value, onCha
       });
       onError?.("");
     } catch (error) {
-      onError?.(error?.message || "Unable to update document content.");
+      if (revision === revisionRef.current) onError?.(error?.message || "Unable to update document content.");
     }
+  }
+
+  function undoEdit() {
+    if (!history.length) return;
+    const previous = history[history.length - 1];
+    setHistory((items) => items.slice(0, -1));
+    setFuture((items) => [...items, source]);
+    void updateSource(previous, { recordHistory: false });
+  }
+
+  function redoEdit() {
+    if (!future.length) return;
+    const next = future[future.length - 1];
+    setFuture((items) => items.slice(0, -1));
+    setHistory((items) => [...items.slice(-99), source]);
+    void updateSource(next, { recordHistory: false });
+  }
+
+  function replaceMatches() {
+    if (!findText) return;
+    void updateSource(source.split(findText).join(replaceText));
+  }
+
+  function normalizeDocument() {
+    const normalized = source.replace(/\\r\\n?/g, "\\n").split("\\n").map((line) => line.replace(/[\\t ]+$/g, "")).join("\\n");
+    void updateSource(normalized);
   }
 
   async function copyContent() {
@@ -120,6 +157,16 @@ export default function PlainTextDocumentInputEnvironment({ format, value, onCha
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-400">
             <span className="max-w-[60%] truncate">{value.fileName}</span>
             <span>{stats.lines} lines · {stats.words} words · {stats.characters} characters</span>
+          </div>
+          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            <button type="button" disabled={disabled || !history.length} onClick={undoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
+            <button type="button" disabled={disabled || !future.length} onClick={redoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Redo</button>
+            <button type="button" disabled={disabled || !source} onClick={normalizeDocument} className="rounded border border-cyan-800 px-2 py-1 text-[10px] text-cyan-200 disabled:opacity-40">Normalize lines & trim trailing spaces</button>
+          </div>
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            <input value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="Find exact text" aria-label={"Find text in " + config.label} className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-[11px] text-gray-200" />
+            <input value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label={"Replace text in " + config.label} className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-[11px] text-gray-200" />
+            <button type="button" disabled={disabled || !findText || !source.includes(findText)} onClick={replaceMatches} className="rounded border border-cyan-800 px-2 py-1.5 text-[10px] text-cyan-200 disabled:opacity-40">Replace all</button>
           </div>
           <textarea value={source} onChange={(event) => void updateSource(event.target.value)} disabled={disabled} spellCheck={false}
             aria-label={config.label + " source editor"} className="min-h-56 w-full resize-y rounded-lg border border-gray-700 bg-gray-950/80 p-3 font-mono text-xs leading-6 text-gray-200 outline-none focus:border-cyan-600 disabled:opacity-50"
