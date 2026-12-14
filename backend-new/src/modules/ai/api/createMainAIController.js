@@ -999,7 +999,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             });
           }
           res.once("finish", () => {
-            if (Number(res.statusCode) >= 400 && persistedUserMessage?.id) {
+            if (Number(res.statusCode) >= 400 && !turnCompleted && persistedUserMessage?.id) {
               void chatDataService.failTurn({
                 userId: actorUserId,
                 conversationId: req.body.conversationId,
