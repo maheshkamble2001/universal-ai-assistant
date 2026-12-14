@@ -1013,9 +1013,8 @@ export default function ChatPage() {
         try {
           activeConversationId = await createConversation(token, selectedProfileId);
         } catch (historyError) {
-          // Chat generation remains available even when conversation persistence is not mounted.
-          console.warn("Chat history is unavailable; continuing without persistence:", historyError);
-          activeConversationId = null;
+          // Do not return a successful AI response that cannot be linked to saved chat history.
+          throw new Error(`Unable to save this conversation before sending the message: ${historyError?.message || "Chat history is unavailable."}`);
         }
       }
 
