@@ -1940,7 +1940,6 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           return res.status(Number(error?.statusCode) === 413 ? 413 : 400).json({ success: false, code: error?.code || "CHAT_PRESENTATION_EXTRACTION_FAILED", message: error?.message || "Unable to read this presentation." });
         }
       }
-      let persistedUserMessage = null;
       let aiResponseGenerated = false;
       const requestStartedAt = Date.now();
       try {
