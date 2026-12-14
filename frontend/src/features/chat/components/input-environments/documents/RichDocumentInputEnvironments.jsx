@@ -86,7 +86,25 @@ async function readOdtPackage(bytes) {
     else {
       if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot decompress ODT packages.");
       const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-      content = new Uint8Array(await new Response(stream).arrayBuffer());
+      const reader = stream.getReader();
+      const chunks = [];
+      let actualSize = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          actualSize += value.byteLength;
+          if (actualSize > size || actualSize > MAX_BYTES) {
+            await reader.cancel();
+            throw new Error("ODT entry expands beyond its declared or permitted size.");
+          }
+          chunks.push(value);
+        }
+      } finally { reader.releaseLock(); }
+      if (actualSize !== size) throw new Error("ODT entry size validation failed.");
+      content = new Uint8Array(actualSize);
+      let outputOffset = 0;
+      for (const chunk of chunks) { content.set(chunk, outputOffset); outputOffset += chunk.byteLength; }
     }
     if (content.length !== size) throw new Error("ODT entry size validation failed.");
     expanded += content.length;
