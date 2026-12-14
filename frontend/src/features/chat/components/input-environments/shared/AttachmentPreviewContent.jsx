@@ -20,24 +20,6 @@ function decodeDataUrl(dataUrl) {
   }
 }
 
-function parseCsv(source) {
-  const rows = [];
-  let row = [], cell = "", quoted = false;
-  for (let index = 0; index < source.length && rows.length < 101; index += 1) {
-    const character = source[index];
-    if (character === '"' && quoted && source[index + 1] === '"') { cell += '"'; index += 1; }
-    else if (character === '"') quoted = !quoted;
-    else if (character === "," && !quoted) { row.push(cell); cell = ""; }
-    else if ((character === "\n" || character === "\r") && !quoted) {
-      if (character === "\r" && source[index + 1] === "\n") index += 1;
-      row.push(cell); rows.push(row); row = []; cell = "";
-    } else cell += character;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows.slice(0, 100).map((values) => values.slice(0, 20));
-}
-
-
 function formatStructuredPreview(source, extension) {
   if (extension === "json") {
     try { return { valid: true, content: JSON.stringify(JSON.parse(source), null, 2), message: "Valid JSON" }; }
@@ -114,7 +96,6 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
     mime.startsWith("text/") || /\.(eml|csv|json|xml|ya?ml|sql|tex|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml|csv)$/i.test(name)
   ) ? decodeDataUrl(item.dataUrl) : ""), [item, mime, name]);
   const codeLike = /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|tex|prisma|graphql|json|xml|ya?ml|toml|ini|md|mdx|txt|log)$/i.test(name);
-  const csvRows = useMemo(() => /\.csv$/i.test(name) && decoded ? parseCsv(decoded) : [], [name, decoded]);
   const structuredPreview = useMemo(() => {
     const extension = name.endsWith(".json") ? "json" : name.endsWith(".xml") ? "xml" : "";
     return extension && decoded ? formatStructuredPreview(decoded, extension) : null;
