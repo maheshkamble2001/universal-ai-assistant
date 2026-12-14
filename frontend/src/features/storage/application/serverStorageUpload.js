@@ -58,7 +58,7 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
       body: {
         fileName: item.fileName, mimeType: blob.type || item.mimeType || "application/octet-stream",
         size: blob.size, totalChunks, category,
-        ...(category === "spreadsheet" && item.versionGroupId ? {
+        ...(["spreadsheet", "document"].includes(category) && item.versionGroupId ? {
           versionGroupId: item.versionGroupId,
           versionNumber: item.versionNumber,
           parentStorageFileId: item.parentStorageFileId || null,
