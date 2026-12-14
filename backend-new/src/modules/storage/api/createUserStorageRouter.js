@@ -162,7 +162,7 @@ export function createUserStorageRouter({
     };
   }
 
-  async function storeUserFile(userId, { category, fileName, mimeType, bytes }) {
+  async function storeUserFile(userId, { category, fileName, mimeType, bytes, versionGroupId = null, versionNumber = null, parentStorageFileId = null }) {
     const directory = CATEGORY_DIRECTORIES[category];
     if (!directory) throw Object.assign(new Error("Unsupported storage category."), { code: "STORAGE_CATEGORY_INVALID", statusCode: 400 });
     const providerId = typeof providerManager.resolveProviderId === "function"
@@ -174,7 +174,7 @@ export function createUserStorageRouter({
       key,
       body: bytes,
       contentType: String(mimeType || mimeFor(fileName) || "application/octet-stream").slice(0, 160),
-      metadata: { ownerUserId: String(userId), category, originalFileName: safeFileName(fileName) },
+      metadata: { ownerUserId: String(userId), category, originalFileName: safeFileName(fileName), ...(versionGroupId ? { versionGroupId, versionNumber, parentStorageFileId } : {}) },
     }, providerId);
     return {
       id: createStorageFileReference(providerId, key),
@@ -183,6 +183,7 @@ export function createUserStorageRouter({
       size: Number(stored?.size) || bytes.length,
       mimeType: stored?.contentType || mimeType || mimeFor(fileName),
       provider: providerId,
+      ...(versionGroupId ? { versionGroupId, versionNumber, parentStorageFileId } : {}),
     };
   }
 
@@ -280,6 +281,14 @@ export function createUserStorageRouter({
         ? await providerManager.resolveProviderId({ category })
         : selectedProviderId();
       const fileName = safeFileName(req.body?.fileName);
+      const versionGroupId = req.body?.versionGroupId == null ? null : String(req.body.versionGroupId);
+      const versionNumber = req.body?.versionNumber == null ? null : Number(req.body.versionNumber);
+      const parentStorageFileId = req.body?.parentStorageFileId == null ? null : String(req.body.parentStorageFileId);
+      if (versionGroupId !== null && (category !== "spreadsheet" || !/^[0-9a-f-]{36}$/i.test(versionGroupId) ||
+          !Number.isSafeInteger(versionNumber) || versionNumber < 1 || versionNumber > 10000 ||
+          (parentStorageFileId !== null && (parentStorageFileId.length > 512 || !/^[A-Za-z0-9_-]+$/.test(parentStorageFileId))))) {
+        return res.status(400).json({ success: false, code: "STORAGE_VERSION_METADATA_INVALID", message: "Spreadsheet version metadata is invalid." });
+      }
       const size = Number(req.body?.size);
       const totalChunks = Number(req.body?.totalChunks);
       if (!Number.isSafeInteger(size) || size < 1 || size > MAX_CHUNKED_FILE_BYTES ||
@@ -293,6 +302,7 @@ export function createUserStorageRouter({
       await fs.writeFile(path.join(uploadDirectory, "manifest.json"), JSON.stringify({
         uploadId, category, fileName, mimeType: String(req.body?.mimeType || mimeFor(fileName)).slice(0, 160),
         size, chunkSize: CHUNK_SIZE, totalChunks, createdAt: Date.now(), userId,
+        versionGroupId, versionNumber, parentStorageFileId,
       }), { flag: "wx", mode: 0o600 });
       return res.status(201).json({ success: true, data: { uploadId, chunkSize: CHUNK_SIZE, totalChunks, provider: uploadProviderId } });
     } catch (error) { return next(error); }
@@ -369,6 +379,9 @@ export function createUserStorageRouter({
         fileName: manifest.fileName,
         mimeType: manifest.mimeType,
         bytes,
+        versionGroupId: manifest.versionGroupId || null,
+        versionNumber: manifest.versionNumber || null,
+        parentStorageFileId: manifest.parentStorageFileId || null,
       });
       await fs.rm(uploadDirectory, { recursive: true, force: true });
       logger?.info?.("storage.user_file.chunk_upload_completed", { userId, category: manifest.category, size: bytes.length, provider: data.provider });
