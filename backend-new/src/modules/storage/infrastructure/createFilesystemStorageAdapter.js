@@ -17,11 +17,11 @@ function normalizeKey(value) {
 }
 
 /** Filesystem adapter for a dedicated server directory or an OS-mounted NAS share. */
-export function createFilesystemStorageAdapter({ id = "server-filesystem", rootPath, fileSystem = fs } = {}) {
+export function createFilesystemStorageAdapter({ id = "server-filesystem", rootPath, fileSystem = fs, createRootIfMissing = true } = {}) {
   if (typeof rootPath !== "string" || !rootPath.trim()) throw new TypeError("A dedicated filesystem storage root is required.");
   const root = path.resolve(rootPath);
   async function resolveRoot(create = false) {
-    if (create) await fileSystem.mkdir(root, { recursive: true });
+    if (create && createRootIfMissing) await fileSystem.mkdir(root, { recursive: true });
     const realRoot = await fileSystem.realpath(root);
     const stat = await fileSystem.stat(realRoot);
     if (!stat.isDirectory()) throw new Error("Configured storage root is not a directory.");
