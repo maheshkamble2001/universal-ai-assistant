@@ -136,7 +136,22 @@ function CalendarTask({ properties, index }) {
       <Field label="Description" value={value("DESCRIPTION")} />
       <Field label="Location" value={value("LOCATION")} />
       <Field label="Categories" value={value("CATEGORIES")} />
+      <Field label="Repeat rule" value={value("RRULE")} />
+      <Field label="Created" value={formatCalendarDate(value("CREATED"))} />
+      <Field label="Last updated" value={formatCalendarDate(value("LAST-MODIFIED"))} />
+      <Field label="URL" value={value("URL")} />
+      <Field label="Related item" value={value("RELATED-TO")} />
       <Field label="Task ID" value={value("UID")} />
+      {(properties.alarms || []).map((alarm, alarmIndex) => {
+        const alarmValue = (name) => unescapeText(getValue(alarm, name));
+        return <div key={"task-reminder-" + alarmIndex} className="mt-2 rounded-md border border-amber-900/50 bg-amber-950/20 p-2">
+          <p className="text-[11px] font-semibold text-amber-200">Reminder {alarmIndex + 1}</p>
+          <Field label="Trigger" value={alarmValue("TRIGGER")} />
+          <Field label="Action" value={alarmValue("ACTION")} />
+          <Field label="Description" value={alarmValue("DESCRIPTION")} />
+          <Field label="Repeat" value={alarmValue("REPEAT") && alarmValue("DURATION") ? alarmValue("REPEAT") + " × " + alarmValue("DURATION") : ""} />
+        </div>;
+      })}
     </dl>
   </article>;
 }
