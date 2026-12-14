@@ -155,6 +155,46 @@ function parseTopLevelRecords(lines, recordName) {
   return { records };
 }
 
+function parseAvailabilityRecords(lines) {
+  const records = [];
+  let active = null;
+  let available = null;
+  let depth = 0;
+  for (const line of lines) {
+    if (/^BEGIN:VAVAILABILITY$/i.test(line)) {
+      if (active) return { error: "Nested VAVAILABILITY records are not supported." };
+      active = { properties: [], available: [] };
+      depth = 1;
+      continue;
+    }
+    if (active && /^BEGIN:AVAILABLE$/i.test(line)) {
+      if (available || depth !== 1) return { error: "Invalid nested AVAILABLE component." };
+      available = [];
+      depth = 2;
+      continue;
+    }
+    if (active && /^END:AVAILABLE$/i.test(line)) {
+      if (!available) return { error: "Found an unmatched END:AVAILABLE marker." };
+      active.available.push(parseProperties(available));
+      available = null;
+      depth = 1;
+      continue;
+    }
+    if (active && /^END:VAVAILABILITY$/i.test(line)) {
+      if (available) return { error: "The file contains an incomplete AVAILABLE component." };
+      records.push(active);
+      active = null;
+      depth = 0;
+      continue;
+    }
+    if (available) available.push(line);
+    else if (active && depth === 1 && !/^BEGIN:|^END:/i.test(line)) active.properties.push(line);
+  }
+  if (available) return { error: "The file contains an incomplete AVAILABLE component." };
+  if (active) return { error: "The file contains an incomplete VAVAILABILITY record." };
+  return { records };
+}
+
 function parseTimeZoneRecords(lines) {
   const records = [];
   let active = null;
@@ -205,7 +245,7 @@ export function parseCalendarSource(source) {
   if (rootStart !== 1 || rootEnd !== 1) {
     return { error: "The file must contain exactly one complete BEGIN:VCALENDAR / END:VCALENDAR block." };
   }
-  const componentNames = ["VEVENT", "VTODO", "VJOURNAL", "VTIMEZONE"];
+  const componentNames = ["VEVENT", "VTODO", "VJOURNAL", "VTIMEZONE", "VFREEBUSY", "VAVAILABILITY"];
   const counts = componentNames.reduce((result, name) => {
     result[name] = lines.filter((line) => new RegExp("^BEGIN:" + name + "$", "i").test(line)).length;
     const ends = lines.filter((line) => new RegExp("^END:" + name + "$", "i").test(line)).length;
@@ -214,7 +254,7 @@ export function parseCalendarSource(source) {
     return result;
   }, {});
   if (counts.error) return { error: counts.error };
-  if (!componentNames.some((name) => counts[name])) return { error: "No supported calendar components were found." };
+  const availableStarts = lines.filter((line) => /^BEGIN:AVAILABLE$/i.test(line)).length;\n  const availableEnds = lines.filter((line) => /^END:AVAILABLE$/i.test(line)).length;\n  if (availableStarts !== availableEnds) return { error: "The file contains an incomplete AVAILABLE component." };\n  if (availableStarts > MAX_RECORDS) return { error: "The preview supports up to " + MAX_RECORDS + " AVAILABLE components." };\n  if (!componentNames.some((name) => counts[name])) return { error: "No supported calendar components were found." };
   const events = counts.VEVENT ? parseRecords(text, "VEVENT") : { records: [] };
   const todos = counts.VTODO ? parseTopLevelRecords(lines, "VTODO") : { records: [] };
   const journals = counts.VJOURNAL ? parseTopLevelRecords(lines, "VJOURNAL") : { records: [] };
