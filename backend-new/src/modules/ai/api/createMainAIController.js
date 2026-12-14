@@ -12,6 +12,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { mimeFor } from "../../storage/infrastructure/createServerStorageService.js";
 import { parseStorageFileReference } from "../../storage/application/storageFileReference.js";
+import { persistGeneratedChatFiles } from "../application/persistGeneratedChatFiles.js";
 
 function extractOpenDocumentArchive(zipBuffer, expectedMimeType, format) {
   const maxEntries = 500, maxEntryBytes = 10 * 1024 * 1024, maxExpandedBytes = 30 * 1024 * 1024;
@@ -2015,6 +2016,19 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
           requestId,
         });
         aiResponseGenerated = true;
+        if (Array.isArray(data?.generatedFiles) && data.generatedFiles.length) {
+          const persistedGeneratedFiles = await persistGeneratedChatFiles({
+            responseData: data,
+            providerManager,
+            userId: actorUserId,
+          });
+          data.generatedFiles = persistedGeneratedFiles;
+          await audit("ai.chat.generated_files.stored", "SUCCESS", {
+            fileCount: persistedGeneratedFiles.length,
+            totalBytes: persistedGeneratedFiles.reduce((sum, item) => sum + item.size, 0),
+            provider: providerManager?.getDefaultProviderId?.() || null,
+          });
+        }
         for (const item of emailAttachmentRecords) await recordEmailAttachmentEvent(item.sourceType, "analysis_completed", "SUCCESS", { fileName: item.fileName, extractedType: item.kind, extractedCharacters: item.extractedCharacters || null, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         if (pst) await recordPstEvent("ai.chat.pst.analysis_completed", "SUCCESS", { fileName: pst.fileName, messageCount: pst.metrics.messageCount, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
         if (mbox) await recordMboxEvent("ai.chat.mbox.analysis_completed", "SUCCESS", { fileName: mbox.fileName, messageCount: mbox.metrics.messages, provider: data?.provider ?? null, model: data?.model ?? null, durationMs: Date.now() - requestStartedAt });
