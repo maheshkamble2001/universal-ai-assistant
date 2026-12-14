@@ -1165,6 +1165,8 @@ export default function ChatPage() {
       if (documentsToSend.length) setSelectedDocuments(documentsToSend);
       if (txtToSend) setSelectedTxt(txtToSend);
       if (markdownToSend) setSelectedMarkdown(markdownToSend);
+      if (rtfToSend) setSelectedRtf(rtfToSend);
+      if (odtToSend) setSelectedOdt(odtToSend);
       if (htmlDocumentsToSend.length) setSelectedHtmlDocuments(htmlDocumentsToSend);
       if (ebookToSend) setSelectedEbook(ebookToSend);
       if (mhtmlToSend) setSelectedMhtml(mhtmlToSend);
@@ -2133,6 +2135,7 @@ export default function ChatPage() {
                     </section>
                   )}
                   <AttachmentPreviewContent
+                    key={selectedAttachmentPreview.storageReference?.id || selectedAttachmentPreview.fileName}
                     item={selectedAttachmentPreview}
                     onReplace={selectedHtmlDocuments.includes(selectedAttachmentPreview)
                       ? (replacement) => {
