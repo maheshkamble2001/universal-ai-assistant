@@ -1227,6 +1227,46 @@ export default function ChatPage() {
     });
   }
 
+  async function restoreServerStorageDocumentVersion(version) {
+    if (!version?.id || !selectedAttachmentPreview?.versionGroupId || storageFileBusy) return;
+    setStorageFileBusy(version.id);
+    try {
+      const token = getToken();
+      const result = await secureApiBlobRequest(`/storage/user/files/${encodeURIComponent(version.id)}/content`, { token });
+      const reader = new FileReader();
+      const dataUrl = await new Promise((resolve, reject) => {
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to prepare the restored document."));
+        reader.onerror = () => reject(new Error("Unable to prepare the restored document."));
+        reader.readAsDataURL(result.blob);
+      });
+      const versions = selectedAttachmentPreview.availableVersions || [];
+      const latest = versions.reduce((current, item) => (Number(item.versionNumber) || 1) > (Number(current?.versionNumber) || 0) ? item : current, null);
+      const fileName = version.fileName || selectedAttachmentPreview.fileName || "restored-document";
+      const nextVersion = {
+        fileName,
+        mimeType: version.mimeType || result.contentType || selectedAttachmentPreview.mimeType,
+        sizeBytes: result.blob.size,
+        dataUrl,
+        textContent: /\.rtf$/i.test(fileName) ? decodeRtf(await result.blob.text()) : "",
+        storageDirectory: "documents/text",
+        versionGroupId: selectedAttachmentPreview.versionGroupId,
+        versionNumber: Math.max(0, ...versions.map((item) => Number(item.versionNumber) || 1)) + 1,
+        parentStorageFileId: latest?.id || selectedAttachmentPreview.storageReference?.id || null,
+        storageReference: selectedAttachmentPreview.storageReference || latest || null,
+        availableVersions: versions,
+        restoredFromVersionId: version.id,
+      };
+      if (/\.rtf$/i.test(fileName)) setSelectedRtf(nextVersion);
+      else setSelectedOdt(nextVersion);
+      setSelectedAttachmentPreview(nextVersion);
+      setVoiceStatus(`Version ${Number(version.versionNumber) || 1} queued as v${nextVersion.versionNumber}. Send the chat message to save it to Storage.`);
+    } catch (error) {
+      setError(error?.message || "Unable to restore this document version.");
+    } finally {
+      setStorageFileBusy(null);
+    }
+  }
+
   async function openServerStorageAttachment(attachment, mode = "preview") {
     if (!attachment?.id || storageFileBusy) return;
     setStorageFileBusy(attachment.id);
@@ -2121,15 +2161,18 @@ export default function ChatPage() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {selectedAttachmentPreview.availableVersions.map((version) => (
-                          <button
-                            key={version.id}
-                            type="button"
-                            disabled={Boolean(storageFileBusy) || version.id === selectedAttachmentPreview.storageReference?.id}
-                            onClick={() => void openServerStorageAttachment(version, "preview")}
-                            className={`rounded-lg border px-3 py-1.5 text-xs disabled:cursor-default disabled:opacity-50 ${version.id === selectedAttachmentPreview.storageReference?.id ? "border-emerald-600 bg-emerald-950/50 text-emerald-200" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
-                          >
-                            v{Number(version.versionNumber) || 1}
-                          </button>
+                          <div key={version.id} className="flex flex-wrap items-center gap-1 rounded-lg border border-gray-800 p-1">
+                            <button
+                              type="button"
+                              disabled={Boolean(storageFileBusy)}
+                              onClick={() => void openServerStorageAttachment(version, "preview")}
+                              className={`rounded-md px-2 py-1.5 text-xs ${version.id === selectedAttachmentPreview.storageReference?.id ? "bg-emerald-950/50 text-emerald-200" : "text-gray-300 hover:bg-gray-800"}`}
+                            >
+                              v{Number(version.versionNumber) || 1}
+                            </button>
+                            <button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(version, "download")} className="rounded-md px-2 py-1.5 text-[10px] text-gray-400 hover:bg-gray-800 disabled:opacity-40">Download</button>
+                            <button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void restoreServerStorageDocumentVersion(version)} className="rounded-md border border-emerald-800 px-2 py-1.5 text-[10px] text-emerald-300 hover:bg-emerald-950/50 disabled:opacity-40">Restore</button>
+                          </div>
                         ))}
                       </div>
                     </section>
