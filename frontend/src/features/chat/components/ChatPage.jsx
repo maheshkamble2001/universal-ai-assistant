@@ -1239,31 +1239,31 @@ export default function ChatPage() {
           reader.readAsDataURL(result.blob);
         });
         let availableVersions = [attachment];
-        if (attachment.versionGroupId) {
-          try {
-            const history = await secureApiRequest(
-              `/storage/user/versions/${encodeURIComponent(attachment.versionGroupId)}`,
-              { token },
-            );
-            const storedVersions = history?.success === true && Array.isArray(history.data?.versions)
-              ? history.data.versions
-              : [];
-            availableVersions = Array.from(
-              new Map([...storedVersions, attachment].filter((item) => item?.id).map((item) => [item.id, item])).values(),
-            ).sort((left, right) =>
-              (Number(left.versionNumber) || 1) - (Number(right.versionNumber) || 1),
-            );
-          } catch {
-            // Keep the current file preview usable if the optional version-history request fails.
-          }
+        let resolvedVersionGroupId = attachment.versionGroupId || null;
+        try {
+          const history = await secureApiRequest(
+            `/storage/user/files/${encodeURIComponent(attachment.id)}/versions`,
+            { token },
+          );
+          const storedVersions = history?.success === true && Array.isArray(history.data?.versions)
+            ? history.data.versions
+            : [];
+          resolvedVersionGroupId = history?.data?.versionGroupId || resolvedVersionGroupId;
+          availableVersions = Array.from(
+            new Map([...storedVersions, attachment].filter((item) => item?.id).map((item) => [item.id, item])).values(),
+          ).sort((left, right) =>
+            (Number(left.versionNumber) || 1) - (Number(right.versionNumber) || 1),
+          );
+        } catch {
+          // Keep the current file preview usable if the optional version-history request fails.
         }
         setSelectedAttachmentPreview((previous) => {
           if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
           return {
             fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, dataUrl,
             storageReference: attachment,
-            versionGroupId: attachment.versionGroupId || null,
-            versionNumber: attachment.versionNumber || 1,
+            versionGroupId: resolvedVersionGroupId,
+            versionNumber: attachment.versionNumber || (availableVersions.find((version) => version.id === attachment.id)?.versionNumber) || 1,
             parentStorageFileId: attachment.id,
             availableVersions,
           };
