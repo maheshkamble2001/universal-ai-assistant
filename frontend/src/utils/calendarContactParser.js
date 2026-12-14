@@ -67,43 +67,68 @@ function parseRecords(source, recordName) {
   const lines = unfoldCalendarContactLines(source);
   const records = [];
   let active = null;
-  let alarm = null;
+  let child = null;
   let alarms = [];
+  let locations = [];
+  let resources = [];
+  let participants = [];
+
   for (const line of lines) {
-    if (recordName === "VEVENT" && active && /^BEGIN:VALARM$/i.test(line)) {
-      if (alarm) return { error: "Nested VALARM records are not supported." };
-      alarm = [];
-      continue;
-    }
-    if (recordName === "VEVENT" && /^END:VALARM$/i.test(line)) {
-      if (!alarm) return { error: "Found an unmatched END:VALARM marker." };
-      alarms.push(parseProperties(alarm));
-      alarm = null;
-      continue;
-    }
-    if (alarm) { alarm.push(line); continue; }
-    if (new RegExp("^BEGIN:" + recordName + "$", "i").test(line)) {
-      if (active) return { error: "Nested " + recordName + " records are not supported." };
-      active = [];
-      alarms = [];
-      continue;
-    }
-    if (new RegExp("^END:" + recordName + "$", "i").test(line)) {
-      if (!active) return { error: "Found an unmatched END:" + recordName + " marker." };
-      if (recordName === "VEVENT" && alarms.length) {
-        const event = parseProperties(active);
-        event.alarms = alarms;
-        records.push(event);
-      } else {
-        records.push(parseProperties(active));
+    if (!active) {
+      if (new RegExp("^BEGIN:" + recordName + "$", "i").test(line)) {
+        active = [];
+        alarms = [];
+        locations = [];
+        resources = [];
+        participants = [];
       }
-      active = null;
-      alarms = [];
       continue;
     }
-    if (active) active.push(line);
+
+    const childStart = line.match(/^BEGIN:(VALARM|VLOCATION|VRESOURCE|PARTICIPANT)$/i);
+    if (childStart) {
+      if (child) return { error: "Nested calendar subcomponents are not supported." };
+      child = { type: childStart[1].toUpperCase(), properties: [] };
+      continue;
+    }
+
+    const childEnd = line.match(/^END:(VALARM|VLOCATION|VRESOURCE|PARTICIPANT)$/i);
+    if (childEnd) {
+      const type = childEnd[1].toUpperCase();
+      if (!child || child.type !== type) return { error: "Found an unmatched " + type + " end marker." };
+      const parsed = parseProperties(child.properties);
+      if (type === "VALARM") alarms.push(parsed);
+      if (type === "VLOCATION") locations.push(parsed);
+      if (type === "VRESOURCE") resources.push(parsed);
+      if (type === "PARTICIPANT") participants.push(parsed);
+      child = null;
+      continue;
+    }
+
+    if (child) {
+      if (/^BEGIN:|^END:/i.test(line)) return { error: "Unsupported nested calendar subcomponent." };
+      child.properties.push(line);
+      continue;
+    }
+
+    if (new RegExp("^END:" + recordName + "$", "i").test(line)) {
+      const record = parseProperties(active);
+      if (recordName === "VEVENT") {
+        record.alarms = alarms;
+        record.locations = locations;
+        record.resources = resources;
+        record.participants = participants;
+      }
+      records.push(record);
+      active = null;
+      continue;
+    }
+
+    if (/^BEGIN:|^END:/i.test(line)) return { error: "Unsupported nested " + recordName + " component." };
+    active.push(line);
   }
-  if (alarm) return { error: "The file contains an incomplete VALARM record." };
+
+  if (child) return { error: "The file contains an incomplete " + child.type + " component." };
   if (active) return { error: "The file contains an incomplete " + recordName + " record." };
   return { records };
 }
