@@ -328,10 +328,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
      :"Classification API could not initialize. Check the backend log entry classification_management.runtime.disabled."
    }));
   }
-  if(storageRuntime.listProviders().length){
-   api.use("/storage/providers",createStorageProvidersRouter({authenticate:identityRuntime.authenticate,storageRuntime}));
-   logger?.info?.("storage.providers.runtime.ready",{providers:storageRuntime.listProviders().map(provider=>provider.id)});
-  }
+  api.use("/storage/providers",createStorageProvidersRouter({authenticate:identityRuntime.authenticate,storageRuntime}));
+  logger?.info?.("storage.providers.runtime.ready",{providers:storageRuntime.listProviders().map(provider=>provider.id)});
   if(config.serverStorageRoot){
    api.use("/storage",createServerStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
    api.use("/storage/user",createUserStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
