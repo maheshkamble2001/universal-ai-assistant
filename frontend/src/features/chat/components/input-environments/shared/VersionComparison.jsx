@@ -58,6 +58,41 @@ function compareRow(before,after,oldIndex,newIndex,sheet,out){
   if(left!==right)out.push({type:!left?"added":!right?"removed":"changed",sheet,cell:columnLabel(col)+(newIndex+1),before:left,after:right});
  }
 }
+async function extractOdtText(dataUrl) {
+ const input=bytes(dataUrl),view=new DataView(input.buffer,input.byteOffset,input.byteLength);
+ const min=Math.max(0,input.length-65557);let end=-1;
+ for(let i=input.length-22;i>=min;i--)if(view.getUint32(i,true)===0x06054b50){end=i;break;}
+ if(end<0)throw new Error("Invalid ODT archive: ZIP directory was not found.");
+ const count=view.getUint16(end+10,true),directorySize=view.getUint32(end+12,true),directoryOffset=view.getUint32(end+16,true);
+ if(count>500||directoryOffset+directorySize>input.length)throw new Error("ODT archive exceeds the supported limits.");
+ let offset=directoryOffset,entry=null;
+ for(let i=0;i<count;i++){
+  if(offset+46>input.length||view.getUint32(offset,true)!==0x02014b50)throw new Error("Invalid ODT ZIP directory.");
+  const method=view.getUint16(offset+10,true),compressed=view.getUint32(offset+20,true),nameLength=view.getUint16(offset+28,true),extraLength=view.getUint16(offset+30,true),commentLength=view.getUint16(offset+32,true),localOffset=view.getUint32(offset+42,true);
+  if(offset+46+nameLength+extraLength+commentLength>input.length)throw new Error("Invalid ODT ZIP entry.");
+  const name=new TextDecoder().decode(input.slice(offset+46,offset+46+nameLength));
+  if(name==="content.xml"){entry={method,compressed,localOffset};}
+  offset+=46+nameLength+extraLength+commentLength;
+ }
+ if(!entry||entry.compressed>10*1024*1024)throw new Error("ODT content.xml is missing or too large.");
+ const local=entry.localOffset;
+ if(local+30>input.length||view.getUint32(local,true)!==0x04034b50)throw new Error("Invalid ODT content entry.");
+ const nameLength=view.getUint16(local+26,true),extraLength=view.getUint16(local+28,true),start=local+30+nameLength+extraLength,finish=start+entry.compressed;
+ if(finish>input.length)throw new Error("Invalid ODT content bounds.");
+ const compressed=input.slice(start,finish);let raw;
+ if(entry.method===0)raw=compressed;
+ else if(entry.method===8){
+  if(typeof DecompressionStream==="undefined")throw new Error("This browser cannot decompress ODT content.");
+  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  raw=new Uint8Array(await new Response(stream).arrayBuffer());
+ }else throw new Error("Unsupported ODT compression method.");
+ if(raw.length>10*1024*1024)throw new Error("ODT content exceeds the 10 MB extraction limit.");
+ const xml=new TextDecoder("utf-8",{fatal:true}).decode(raw);
+ if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw new Error("Unsafe ODT XML declarations are not supported.");
+ const document=new DOMParser().parseFromString(xml,"application/xml");
+ if(document.querySelector("parsererror"))throw new Error("ODT content.xml is malformed.");
+ return Array.from(document.getElementsByTagName("*")).filter(node=>/^(p|h)$/.test(node.localName)).map(node=>node.textContent||"").join("\n");
+}
 function compareText(a,b) {
  const x=a.split(/\r\n|\r|\n/),y=b.split(/\r\n|\r|\n/);
  if((x.length+1)*(y.length+1)>1500000){const out=[];for(let i=0;i<Math.max(x.length,y.length);i++)if(x[i]!==y[i])out.push({type:x[i]===undefined?"added":y[i]===undefined?"removed":"changed",line:i+1,before:x[i]??"",after:y[i]??""});return out;}
