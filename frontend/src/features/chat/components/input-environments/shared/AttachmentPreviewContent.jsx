@@ -5,6 +5,7 @@ import SourceCodeInputEnvironment from "./SourceCodeInputEnvironment.jsx";
 import StructuredDataInputEnvironment from "./StructuredDataInputEnvironment.jsx";
 import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
 import { RtfInputEnvironment, OdtInputEnvironment } from "../documents/RichDocumentInputEnvironments.jsx";
+import EpubInputEnvironment from "./EpubInputEnvironment.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -415,6 +416,7 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   if (/\.(mhtml|mht)$/i.test(name) && decoded) {
     return <MhtmlInputEnvironment source={decoded} fileName={item.fileName} />;
   }
+  if (/\.epub$/i.test(name)) return <EpubInputEnvironment item={item} />;
   if (/\.(xlsx|ods)$/i.test(name)) return <SpreadsheetPreview item={item} onReplace={onReplace} />;
   if (/\.pptx$/i.test(name)) return <PresentationPreview item={item} />;
   if (/\.(msg|pst|mbox|mbx)$/i.test(name)) return <FileDetails item={item} note="This mail container is attached. Its structured message parser is not connected to this preview yet; the original file remains available to download and send to AI." />;
