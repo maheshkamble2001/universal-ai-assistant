@@ -113,7 +113,7 @@ export function createUserStorageRouter({
   }
 
   function versionMetadataFromKey(key) {
-    const match = /\/versions\/([0-9a-f-]{36})\/v([1-9][0-9]{0,3})\/(p[A-Za-z0-9_-]+)\//i.exec(key);
+    const match = /\/versions\/([0-9a-f-]{36})\/v([1-9][0-9]{0,3})\/(p[A-Za-z0-9_-]*)\//i.exec(key);
     if (!match) return null;
     let parentStorageFileId = null;
     try { parentStorageFileId = Buffer.from(match[3].slice(1), "base64url").toString("utf8") || null; } catch {}
