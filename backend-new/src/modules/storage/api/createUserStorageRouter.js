@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { mimeFor } from "../infrastructure/createServerStorageService.js";
+import { createStorageFileReference, parseStorageFileReference } from "../application/storageFileReference.js";
 
 const MAX_FILE_BYTES = 12 * 1024 * 1024;
 const MAX_CHUNKED_FILE_BYTES = 40 * 1024 * 1024;
@@ -37,21 +38,6 @@ function decodeBase64(value, maxBytes = MAX_FILE_BYTES) {
   const buffer = Buffer.from(normalized, "base64");
   if (!buffer.length || buffer.length > maxBytes || buffer.toString("base64") !== normalized) return null;
   return buffer;
-}
-
-function createFileId(providerId, key) {
-  return "sp1_" + Buffer.from(JSON.stringify({ providerId, key }), "utf8").toString("base64url");
-}
-
-function parseFileId(fileId, userId) {
-  if (typeof fileId !== "string" || !fileId.startsWith("sp1_") || fileId.length > 2048) return null;
-  try {
-    const value = JSON.parse(Buffer.from(fileId.slice(4), "base64url").toString("utf8"));
-    if (typeof value.providerId !== "string" || typeof value.key !== "string" ||
-        !value.key.startsWith(`users/${userId}/`) || value.key.includes("\\0") ||
-        value.key.replace(/\\\\/g, "/").split("/").some((part) => !part || part === "." || part === "..")) return null;
-    return value;
-  } catch { return null; }
 }
 
 function categoryForKey(key) {
@@ -108,7 +94,7 @@ export function createUserStorageRouter({
   }
 
   async function resolveStoredFile(userId, fileId) {
-    const ref = parseFileId(fileId, userId);
+    const ref = parseStorageFileReference(fileId, userId);
     if (!ref) return null;
     const stored = await providerManager.getFile({ key: ref.key }, ref.providerId);
     const body = toBuffer(stored.body);
@@ -138,7 +124,7 @@ export function createUserStorageRouter({
         const relativePath = item.key.slice(prefix.length);
         const fileCategory = categoryForKey(item.key);
         return {
-          id: createFileId(providerId, item.key),
+          id: createStorageFileReference(providerId, item.key),
           name,
           relativePath,
           category: fileCategory,
@@ -172,7 +158,7 @@ export function createUserStorageRouter({
       metadata: { ownerUserId: String(userId), category, originalFileName: safeFileName(fileName) },
     }, providerId);
     return {
-      id: createFileId(providerId, key),
+      id: createStorageFileReference(providerId, key),
       fileName: safeFileName(fileName),
       category,
       size: Number(stored?.size) || bytes.length,
