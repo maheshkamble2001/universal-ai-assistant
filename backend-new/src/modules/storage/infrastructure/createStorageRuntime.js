@@ -35,21 +35,25 @@ export function createStorageRuntime({ config, logger = null, fetchImpl = fetch 
     }));
   }
   if (config.s3Bucket && config.s3AccessKeyId && config.s3SecretAccessKey) {
-    const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require("@aws-sdk/client-s3");
-    const client = new S3Client({
-      region: config.s3Region || "auto",
-      endpoint: config.s3Endpoint || undefined,
-      forcePathStyle: config.s3ForcePathStyle,
-      credentials: {
-        accessKeyId: config.s3AccessKeyId,
-        secretAccessKey: config.s3SecretAccessKey,
-      },
-    });
-    manager.register(createS3CompatibleStorageAdapter({
-      client,
-      bucket: config.s3Bucket,
-      commands: { PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command },
-    }));
+    try {
+      const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require("@aws-sdk/client-s3");
+      const client = new S3Client({
+        region: config.s3Region || "auto",
+        endpoint: config.s3Endpoint || undefined,
+        forcePathStyle: config.s3ForcePathStyle,
+        credentials: {
+          accessKeyId: config.s3AccessKeyId,
+          secretAccessKey: config.s3SecretAccessKey,
+        },
+      });
+      manager.register(createS3CompatibleStorageAdapter({
+        client,
+        bucket: config.s3Bucket,
+        commands: { PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command },
+      }));
+    } catch (error) {
+      logger?.warn?.("storage.s3_provider.disabled", { code: error?.code || "S3_STORAGE_SDK_UNAVAILABLE" });
+    }
   }
 
   return Object.freeze({
