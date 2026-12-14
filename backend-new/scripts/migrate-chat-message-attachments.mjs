@@ -25,7 +25,7 @@ try {
   await sequelize.transaction(async (transaction) => {
     const columns = await queryInterface.describeTable("messages", { transaction });
     const additions = [
-      ["attachments", { type: DataTypes.JSON, allowNull: false, defaultValue: [] }],
+      ["attachments", { type: DataTypes.JSONB, allowNull: false, defaultValue: [] }],
       ["idempotency_key", { type: DataTypes.TEXT, allowNull: true }],
       ["processing_status", { type: DataTypes.TEXT, allowNull: false, defaultValue: "completed" }],
       ["processing_error", { type: DataTypes.TEXT, allowNull: true }],
