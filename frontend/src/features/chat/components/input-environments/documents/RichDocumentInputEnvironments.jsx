@@ -145,7 +145,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
     if (file.size > MAX_BYTES) return onError?.("An RTF file must be 10 MB or smaller.");
     try {
       const raw = await file.text();
-      if (!new RegExp("^\\\\{" + String.fromCharCode(92) + "rtf[0-9]?", "i").test(raw.slice(0, 32))) throw new Error("The selected file does not have a valid RTF signature.");
+      if (!/^\\s*\\{\\\\rtf[0-9]?/i.test(raw)) throw new Error("The selected file does not have a valid RTF signature.");
       const textContent = decodeRtf(raw);
       revisionRef.current += 1;
       setSourceDraft(raw);
