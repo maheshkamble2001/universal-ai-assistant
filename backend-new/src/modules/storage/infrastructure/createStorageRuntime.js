@@ -1,4 +1,5 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
 import { createStorageProviderManager } from "../application/createStorageProviderManager.js";
 import { createFilesystemStorageAdapter } from "./createFilesystemStorageAdapter.js";
 import { createNasStorageAdapter } from "./createNasStorageAdapter.js";
@@ -34,6 +35,7 @@ export function createStorageRuntime({ config, logger = null, fetchImpl = fetch 
     }));
   }
   if (config.s3Bucket && config.s3AccessKeyId && config.s3SecretAccessKey) {
+    const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require("@aws-sdk/client-s3");
     const client = new S3Client({
       region: config.s3Region || "auto",
       endpoint: config.s3Endpoint || undefined,
