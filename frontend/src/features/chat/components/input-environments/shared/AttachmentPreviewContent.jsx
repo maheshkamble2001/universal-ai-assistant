@@ -46,7 +46,7 @@ function formatStructuredPreview(source, extension) {
       const parserError = parsed.querySelector("parsererror");
       if (parserError) return { valid: false, content: source, message: parserError.textContent || "Invalid XML" };
       const serialized = new XMLSerializer().serializeToString(parsed);
-      return { valid: true, content: serialized.replace(/>\\s*</g, ">\\n<"), message: "Valid XML" };
+      return { valid: true, content: serialized.replace(/>\s*</g, ">\n<"), message: "Valid XML" };
     } catch (error) { return { valid: false, content: source, message: error.message || "Invalid XML" }; }
   }
   return null;
