@@ -39,3 +39,42 @@ are present. An absent adapter is unavailable; no fake success or implicit fallb
 - Validate object keys and enforce provider-side ownership prefixes.
 - Keep existing server and browser local storage behavior while adapters are integrated.
 - No database schema or migration is required for this adapter foundation.
+
+## Runtime configuration
+
+Set these only in the backend environment (never in frontend `VITE_*` variables):
+
+| Variable | Purpose |
+| --- | --- |
+| `SERVER_STORAGE_ROOT` | Dedicated server filesystem root. |
+| `NAS_STORAGE_ROOT` | Host-mounted SMB/NFS directory. The operating system owns the mount and credentials. |
+| `STORAGE_DEFAULT_PROVIDER` | Explicit provider id, for example `server-filesystem`, `nas-mounted`, `supabase-storage`, or `s3-compatible`. |
+| `SUPABASE_STORAGE_URL` | Supabase project HTTPS URL. |
+| `SUPABASE_STORAGE_BUCKET` | Existing Storage bucket name. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role secret. |
+| `S3_ENDPOINT` | Optional S3-compatible endpoint (R2 / MinIO / other). |
+| `S3_REGION` | S3 region; defaults to `auto`. |
+| `S3_BUCKET` | Existing bucket name. |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Server-only S3 credentials. |
+| `S3_FORCE_PATH_STYLE` | Set `true` for compatible endpoints that require path-style addressing. |
+
+The authenticated `GET /api/storage/providers` endpoint returns configured provider ids,
+capabilities, selected default id and health status only. It never returns secrets or native
+paths. The Storage Manager UI displays this status as a read-only panel.
+
+## Integration status and limitations
+
+- Local browser storage is controlled by the browser's granted directory handle. It is not
+  reachable by the backend process and is not a server provider.
+- Server filesystem uploads and per-user browse/fetch remain available through the existing
+  user-scoped Storage API and are used by the current Chat attachment flow.
+- NAS requires an OS-level SMB/NFS mount before the backend starts. The application does not
+  mount network shares or store NAS login credentials.
+- Supabase and S3-compatible adapters are now configurable and health-checked through the
+  central provider manager. The current legacy chunk-upload endpoints and Chat attachment
+  resolver still use the server filesystem root; cloud/NAS write-through for those endpoints
+  is a separate integration step and must not be represented as active merely because an
+  adapter reports healthy.
+- AI-generated file persistence and durable chat attachment metadata are not enabled yet.
+  The latter requires an additive column on the existing messages table; no schema change is
+  made without explicit approval.
