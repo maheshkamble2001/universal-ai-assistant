@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import SpreadsheetPreview from "./SpreadsheetPreview.jsx";
 import PresentationPreview from "./PresentationPreview.jsx";
 import SourceCodeInputEnvironment from "./SourceCodeInputEnvironment.jsx";
+import StructuredDataInputEnvironment from "./StructuredDataInputEnvironment.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -119,13 +120,7 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   }, [name, decoded]);
 
   if (structuredPreview) {
-    return <div className="overflow-hidden rounded-lg border border-gray-800">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 bg-gray-900 px-3 py-2 text-[11px]">
-        <span className="text-gray-400">{item.fileName} · structured data preview</span>
-        <span className={structuredPreview.valid ? "text-emerald-300" : "text-amber-300"}>{structuredPreview.message}</span>
-      </div>
-      <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words bg-gray-950 p-4 font-mono text-xs leading-5 text-gray-200">{structuredPreview.content}</pre>
-    </div>;
+    return <StructuredDataInputEnvironment item={item} source={decoded} onReplace={onReplace} />;
   }
   if (decoded && codeLike) {
     return <SourceCodeInputEnvironment item={item} source={decoded} onReplace={onReplace} />;
