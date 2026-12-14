@@ -118,7 +118,21 @@ export function createChatDataService({ models, activityService = null } = {}) {
       const key = typeof idempotencyKey === "string" && idempotencyKey.trim() ? idempotencyKey.trim().slice(0, 128) : null;
       if (key) {
         const duplicate = await supabase.Message.findOne({ where: { conversation_id: current.id, role: "user", idempotency_key: key } });
-        if (duplicate) return { ...plain(duplicate), duplicateRequest: true };
+        if (duplicate) {
+          const duplicateValue = plain(duplicate);
+          if (duplicateValue.processing_status === "failed") {
+            await duplicate.update({ processing_status: "pending", processing_error: null });
+            return plain(duplicate);
+          }
+          const existingAssistant = duplicateValue.processing_status === "completed"
+            ? await supabase.Message.findOne({ where: { conversation_id: current.id, role: "assistant", idempotency_key: key } })
+            : null;
+          return {
+            ...duplicateValue,
+            duplicateRequest: true,
+            existingAssistant: existingAssistant ? plain(existingAssistant) : null,
+          };
+        }
       }
       const normalizedAttachments = Array.isArray(attachments)
         ? attachments.filter((item) => item && typeof item.id === "string" && typeof item.fileName === "string").slice(0, 100)
