@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createStorageProviderManager } from "./createStorageProviderManager.js";
+
+function adapter(id, overrides = {}) {
+  return {
+    id, type: "test", capabilities: ["store", "fetch"],
+    async put(input) { return { key: input.key }; },
+    async get(input) { return { key: input.key, body: Buffer.from("file") }; },
+    async list() { return []; },
+    async delete() { return true; },
+    async health() { return { available: true }; },
+    ...overrides,
+  };
+}
+
+test("registers providers and selects the first provider as default", () => {
+  const manager = createStorageProviderManager();
+  manager.register(adapter("server-filesystem"));
+  manager.register(adapter("nas-mounted"));
+  assert.equal(manager.getDefaultProviderId(), "server-filesystem");
+  assert.deepEqual(manager.list().map((item) => item.id), ["server-filesystem", "nas-mounted"]);
+});
+
+test("stores and fetches through the selected provider without exposing provider internals", async () => {
+  const manager = createStorageProviderManager();
+  manager.register(adapter("cloud-object"));
+  assert.deepEqual(await manager.put({ key: "users/1/a.txt" }), { key: "users/1/a.txt" });
+  assert.equal((await manager.getFile({ key: "users/1/a.txt" })).body.toString(), "file");
+});
+
+test("allows explicit provider selection and rejects unconfigured providers", () => {
+  const manager = createStorageProviderManager();
+  manager.register(adapter("server-filesystem"));
+  manager.register(adapter("cloud-object"));
+  assert.equal(manager.select("cloud-object"), "cloud-object");
+  assert.throws(() => manager.get("supabase-storage"), { code: "STORAGE_PROVIDER_UNAVAILABLE", statusCode: 503 });
+});
+
+test("rejects incomplete adapters and duplicate provider identifiers", () => {
+  const manager = createStorageProviderManager();
+  assert.throws(() => manager.register({ id: "broken" }), /must implement put/);
+  manager.register(adapter("server-filesystem"));
+  assert.throws(() => manager.register(adapter("server-filesystem")), /already registered/);
+});
+
+test("reports health independently for each provider", async () => {
+  const manager = createStorageProviderManager();
+  manager.register(adapter("server-filesystem"));
+  manager.register(adapter("cloud-object", { async health() { throw Object.assign(new Error("offline"), { code: "CLOUD_OFFLINE" }); } }));
+  const status = await manager.health();
+  assert.equal(status[0].available, true);
+  assert.equal(status[1].available, false);
+  assert.equal(status[1].errorCode, "CLOUD_OFFLINE");
+});
