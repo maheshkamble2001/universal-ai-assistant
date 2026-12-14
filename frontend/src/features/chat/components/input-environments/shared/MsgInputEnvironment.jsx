@@ -6,7 +6,7 @@ import SpreadsheetPreview from "./SpreadsheetPreview.jsx";
 import PresentationPreview from "./PresentationPreview.jsx";
 import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
 import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
-import { extractDocxText } from "../../../utils/docxTextExtractor.js";
+import { extractDocxText } from "../../../../../utils/docxTextExtractor.js";
 
 
 const MAX_MSG_BYTES = 50 * 1024 * 1024;
@@ -157,6 +157,8 @@ export default function MsgInputEnvironment({ item }) {
     return () => { active = false; };
   }, [item?.dataUrl]);
 
+
+  const selected = attachmentData[selectedAttachment] || null;
   useEffect(() => {
     let active = true;
     setDocxPreviewText("");
@@ -171,7 +173,6 @@ export default function MsgInputEnvironment({ item }) {
       .catch((error) => { if (active) setDocxPreviewError(error?.message || "Unable to extract DOCX text."); });
     return () => { active = false; };
   }, [selected]);
-  const selected = attachmentData[selectedAttachment] || null;
   const selectedDataUrl = useMemo(() => {
     if (!selected?.bytes || selected.bytes.length > MAX_INLINE_ATTACHMENT_BYTES) return "";
     let binary = "";
