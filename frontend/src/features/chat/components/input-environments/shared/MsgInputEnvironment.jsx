@@ -41,6 +41,37 @@ function formatBytes(value) {
   return (size / (1024 * 1024)).toFixed(2) + " MB";
 }
 
+function sanitizeEmailHtml(source) {
+  try {
+    const documentNode = new DOMParser().parseFromString(String(source || ""), "text/html");
+    documentNode.querySelectorAll("script, iframe, frame, object, embed, form, base, link, style, meta[http-equiv]").forEach((node) => node.remove());
+    for (const element of documentNode.querySelectorAll("*")) {
+      for (const attribute of [...element.attributes]) {
+        const name = attribute.name.toLowerCase();
+        const value = attribute.value.trim();
+        if (name.startsWith("on") || ["srcset", "poster", "background", "action", "formaction", "xlink:href"].includes(name)) {
+          element.removeAttribute(attribute.name);
+          continue;
+        }
+        if (name === "src" && !/^data:image\/(?:png|jpe?g|gif|webp|bmp);base64,/i.test(value)) {
+          element.removeAttribute(attribute.name);
+          continue;
+        }
+        if (name === "href" && !/^(?:#|mailto:|tel:)/i.test(value)) {
+          element.removeAttribute(attribute.name);
+          continue;
+        }
+        if (name === "style") {
+          element.setAttribute("style", value.replace(/url\s*\([^)]*\)|expression\s*\([^)]*\)/gi, ""));
+        }
+      }
+    }
+    return documentNode.documentElement.outerHTML;
+  } catch {
+    return "";
+  }
+}
+
 export default function MsgInputEnvironment({ item }) {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
@@ -70,6 +101,7 @@ export default function MsgInputEnvironment({ item }) {
         const htmlBytes = asUint8Array(parsed.html);
         if (htmlBytes) htmlBody = new TextDecoder("utf-8", { fatal: false }).decode(htmlBytes);
       }
+      htmlBody = htmlBody ? sanitizeEmailHtml(htmlBody) : "";
       let rtfText = "";
       if (parsed.compressedRtf) {
         const compressedRtf = asUint8Array(parsed.compressedRtf);
