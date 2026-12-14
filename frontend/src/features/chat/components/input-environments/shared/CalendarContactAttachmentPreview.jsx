@@ -56,9 +56,11 @@ function formatCalendarPerson(property) {
   if (!property) return "";
   const address = unescapeText(property.value.replace(/^mailto:/i, ""));
   const displayName = unescapeText(property.params.CN || "");
-  return displayName && displayName.toLowerCase() !== address.toLowerCase()
+  const identity = displayName && displayName.toLowerCase() !== address.toLowerCase()
     ? displayName + " <" + address + ">"
     : address;
+  const details = [property.params.PARTSTAT, property.params.ROLE, property.params.RSVP === "TRUE" ? "RSVP requested" : ""].filter(Boolean);
+  return identity + (details.length ? " (" + details.join(", ") + ")" : "");
 }
 
 function formatVCardName(properties) {
@@ -101,7 +103,7 @@ function parseCalendar(source) {
 }
 
 function parseContacts(source) {
-  const lines = unfoldLines(source);
+  const lines = unfoldLines(String(source || "").replace(/=\r?\n/g, ""));
   const contacts = [];
   let active = null;
   for (const line of lines) {
