@@ -1907,7 +1907,7 @@ export default function ChatPage() {
               ) : null}
           <form
             onSubmit={handleSendMessage}
-            className="chat-composer-wrap mx-auto flex max-w-3xl items-end gap-3 rounded-2xl border p-2"
+            className="chat-composer-wrap mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-2xl border p-3 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10"
           >
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={handleImageSelection} className="hidden" aria-label="Choose images" />
             <input ref={outlookMsgInputRef} type="file" accept=".msg,application/vnd.ms-outlook" onChange={handleOutlookMsgSelection} className="hidden" aria-label="Choose Outlook MSG email" />
@@ -1927,11 +1927,6 @@ export default function ChatPage() {
             <input ref={audioInputRef} type="file" accept="audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/aac,audio/flac" onChange={handleAudioSelection} className="hidden" aria-label="Choose audio file" />
             <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska" onChange={handleVideoSelection} className="hidden" aria-label="Choose video file" />
             <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleImageSelection} className="hidden" aria-label="Take a photo" />
-            <button type="button" onClick={() => setInputPickerOpen((open) => !open)} disabled={loading}
-              aria-expanded={inputPickerOpen} aria-controls="chat-input-options" title="Add an input"
-              aria-label="Add an input" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 disabled:opacity-40">
-              {inputPickerOpen ? "×" : "+"}
-            </button>
             <TextMessageInputEnvironment
               value={input}
               onChange={setInput}
@@ -1953,24 +1948,33 @@ export default function ChatPage() {
               disabled={loading}
               maxLength={4000}
             />
-
-            <button
-              type="button"
-              onClick={toggleVoiceInput}
-              disabled={loading}
-              aria-pressed={voiceListening}
-              title={voiceListening ? "Stop voice input" : "Start voice input"}
-              className={`rounded-xl border px-3 py-3 text-sm font-semibold transition disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
-            >
-              {voiceListening ? "■" : "🎙"}
-            </button>
-            <button
-              type="submit"
-              disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && !selectedMarkdown && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
-              className="chat-send-button rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {loading ? "..." : "Send"}
-            </button>
+            <div className="flex w-full items-center justify-between gap-2 border-t border-gray-700/60 pt-2">
+              <button type="button" onClick={() => setInputPickerOpen((open) => !open)} disabled={loading}
+                aria-expanded={inputPickerOpen} aria-controls="chat-input-options" title="Add an input"
+                aria-label="Add an input" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 disabled:opacity-40">
+                {inputPickerOpen ? "×" : "+"}
+              </button>
+              <div className="ml-auto flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  disabled={loading}
+                  aria-pressed={voiceListening}
+                  title={voiceListening ? "Stop voice input" : "Start voice input"}
+                  aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl border text-sm transition disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
+                >
+                  {voiceListening ? "■" : "🎙"}
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && !selectedMarkdown && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
+                  className="chat-send-button min-w-20 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {loading ? "Sending…" : "Send"}
+                </button>
+              </div>
+            </div>
           </form>
 
           {selectedAttachmentPreview && (
