@@ -195,8 +195,19 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
     const text = String(source || "");
     if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_BYTES) return { error: "Calendar/contact preview is limited to 2 MB." };
     const root = isCalendar ? "VCALENDAR" : "VCARD";
-    if (!new RegExp("^BEGIN:" + root + "$", "im").test(text)) return { error: "The file does not contain a valid " + root + " record." };
-    return { records: isCalendar ? parseCalendar(text) : parseContacts(text) };
+    const beginRoot = (text.match(new RegExp("^BEGIN:" + root + "\\s*$", "gim")) || []).length;
+    const endRoot = (text.match(new RegExp("^END:" + root + "\\s*$", "gim")) || []).length;
+    if (beginRoot !== 1 || endRoot !== 1) {
+      return { error: "The file must contain exactly one complete BEGIN:" + root + " / END:" + root + " block." };
+    }
+    const recordName = isCalendar ? "VEVENT" : "VCARD";
+    const beginRecords = (text.match(new RegExp("^BEGIN:" + recordName + "\\s*$", "gim")) || []).length;
+    const endRecords = (text.match(new RegExp("^END:" + recordName + "\\s*$", "gim")) || []).length;
+    if (beginRecords !== endRecords) return { error: "The file contains an incomplete " + recordName + " record." };
+    if (beginRecords > MAX_RECORDS) return { error: "The preview supports up to " + MAX_RECORDS + " records per file." };
+    const records = isCalendar ? parseCalendar(text) : parseContacts(text);
+    if (!records.length) return { error: "No complete " + recordName + " records were found." };
+    return { records };
   }, [source, isCalendar]);
   if (parsed.error) return <div role="alert" className="rounded-lg border border-red-900/60 p-4 text-xs text-red-300">{parsed.error}</div>;
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
