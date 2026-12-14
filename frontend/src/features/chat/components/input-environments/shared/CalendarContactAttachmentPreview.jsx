@@ -148,6 +148,11 @@ function CalendarEvent({ properties, index }) {
       <Field label="Categories" value={unescapeText(getValue(properties, "CATEGORIES"))} />
       <Field label="Meeting URL" value={unescapeText(getValue(properties, "URL"))} />
       <Field label="Event ID" value={getValue(properties, "UID")} />
+      <Field label="Original occurrence" value={formatCalendarDate(properties.find((property) => property.name === "RECURRENCE-ID")?.value, properties.find((property) => property.name === "RECURRENCE-ID")?.params)} />
+      <Field label="Created" value={formatCalendarDate(getValue(properties, "CREATED"))} />
+      <Field label="Last updated" value={formatCalendarDate(getValue(properties, "LAST-MODIFIED"))} />
+      <Field label="Priority" value={getValue(properties, "PRIORITY")} />
+      <Field label="Privacy" value={getValue(properties, "CLASS")} />
       <Field label="Sequence" value={getValue(properties, "SEQUENCE")} />
       <Field label="Repeat rule" value={recurrence} />
     </dl>
@@ -168,12 +173,17 @@ function ContactCard({ properties, index }) {
     <dl className="mt-2">
       <Field label="Organization" value={decodeVCardValue(properties.find((property) => property.name === "ORG"))} />
       <Field label="Job title" value={decodeVCardValue(properties.find((property) => property.name === "TITLE"))} />
+      <Field label="Role" value={decodeVCardValue(properties.find((property) => property.name === "ROLE"))} />
+      <Field label="Nickname" value={decodeVCardValue(properties.find((property) => property.name === "NICKNAME"))} />
       <Field label="Email" value={emails} />
       <Field label="Phone" value={phones} />
       <Field label="Address" value={addresses} />
       <Field label="Website" value={decodeVCardValue(properties.find((property) => property.name === "URL"))} />
       <Field label="Birthday" value={decodeVCardValue(properties.find((property) => property.name === "BDAY"))} />
       <Field label="Notes" value={decodeVCardValue(properties.find((property) => property.name === "NOTE"))} />
+      <Field label="Categories" value={decodeVCardValue(properties.find((property) => property.name === "CATEGORIES"))} />
+      <Field label="Time zone" value={decodeVCardValue(properties.find((property) => property.name === "TZ"))} />
+      <Field label="Last updated" value={getValue(properties, "REV")} />
       <Field label="vCard version" value={getValue(properties, "VERSION")} />
     </dl>
   </article>;
@@ -193,6 +203,16 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
     <header className="border-b border-gray-800 bg-gray-900 p-3">
       <h3 className="text-sm font-semibold">{fileName || (isCalendar ? "Calendar events" : "Contacts")}</h3>
       <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar event preview" : "vCard contact preview"} · {parsed.records.length} record(s)</p>
+      {isCalendar && (() => {
+        const lines = unfoldLines(source);
+        const method = lines.find((line) => /^METHOD:/i.test(line))?.slice(7) || "";
+        const calendarName = lines.find((line) => /^X-WR-CALNAME:/i.test(line))?.slice(13) || "";
+        const methodLabels = { REQUEST: "Meeting invitation", CANCEL: "Meeting cancellation", REPLY: "Attendee response", PUBLISH: "Published calendar" };
+        return (method || calendarName) ? <div className="mt-2 flex flex-wrap gap-2">
+          {method && <span className="rounded-md border border-emerald-800/70 bg-emerald-950/40 px-2 py-1 text-[10px] text-emerald-200">{methodLabels[method.toUpperCase()] || method}</span>}
+          {calendarName && <span className="rounded-md border border-gray-700 px-2 py-1 text-[10px] text-gray-300">{unescapeText(calendarName)}</span>}
+        </div> : null;
+      })()}
     </header>
     <div className="grid gap-3 p-3">
       {parsed.records.length ? parsed.records.map((record, index) => isCalendar
