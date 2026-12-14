@@ -965,7 +965,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
             fileNames.push(value.fileName.slice(0, 180));
           }
         }
-        const initialContent = [message, ...[...new Set(fileNames)].map((name) => `[Attachment: ${name}]`)].filter(Boolean).join("\\n");
+        const initialContent = [message, ...[...new Set(fileNames)].map((name) => `[Attachment: ${name}]`)].filter(Boolean).join("\n");
         try {
           persistedUserMessage = await chatDataService.beginTurn({
             userId: actorUserId,
