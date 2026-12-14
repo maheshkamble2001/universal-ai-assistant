@@ -241,7 +241,6 @@ export default function SpreadsheetPreview({ item }) {
     return label;
   };
   const visibleRows = rows.slice(rowStart - 1, rowStart - 1 + 50);
-  const selectedValue = selectedCell ? rows[selectedCell.row]?.[selectedCell.column] ?? "" : "";
 
   function chooseCell(row, column) {
     setSelectedCell({ row, column });
@@ -293,7 +292,7 @@ export default function SpreadsheetPreview({ item }) {
       <span>{activeSheet.sheetName}</span><span>{rows.length} rows · up to {Math.max(1, ...rows.map((row) => row.length))} columns · {sheets.length} sheets</span>
     </div>
     {sheets.length > 1 && <div className="flex gap-1 overflow-x-auto border-b border-gray-800 bg-gray-950 p-2" role="tablist" aria-label="Workbook sheets">
-      {sheets.map((sheet, index) => <button key={sheet.sheetName + index} type="button" role="tab" aria-selected={activeSheetIndex === index} onClick={() => { setActiveSheetIndex(index); setSelectedCell(null); setRowStart(1); }} className={\`shrink-0 rounded-md px-3 py-1.5 text-xs \${activeSheetIndex === index ? "bg-emerald-800 text-white" : "bg-gray-800 text-gray-300 hover:bg-gray-700"}\`}>{sheet.sheetName}</button>)}
+      {sheets.map((sheet, index) => <button key={sheet.sheetName + index} type="button" role="tab" aria-selected={activeSheetIndex === index} onClick={() => { setActiveSheetIndex(index); setSelectedCell(null); setRowStart(1); }} className={`shrink-0 rounded-md px-3 py-1.5 text-xs ${activeSheetIndex === index ? "bg-emerald-800 text-white" : "bg-gray-800 text-gray-300 hover:bg-gray-700"}`}>{sheet.sheetName}</button>)}
     </div>}
     <div className="flex flex-wrap items-center gap-2 border-b border-gray-800 bg-gray-900/70 px-3 py-2 text-[11px] text-gray-400">
       <label htmlFor="spreadsheet-row-start">Start row</label>
@@ -306,7 +305,7 @@ export default function SpreadsheetPreview({ item }) {
         return <tr key={rowIndex} className={rowIndex === 0 ? "bg-emerald-950/50 text-emerald-100" : "text-gray-300"}>
           <th className="sticky left-0 border border-gray-800 bg-gray-900 px-2 py-2 text-right text-[10px] text-gray-500">{rowIndex + 1}</th>
           {row.map((cell, cellIndex) => <td key={cellIndex} className="max-w-64 border border-gray-800 p-0">
-            <button type="button" title={columnLabel(cellIndex) + (rowIndex + 1) + ": " + String(cell)} onClick={() => chooseCell(rowIndex, cellIndex)} className={\`block min-h-8 w-full whitespace-pre-wrap px-3 py-2 text-left \${selectedCell?.row === rowIndex && selectedCell?.column === cellIndex ? "bg-emerald-800/70 text-white ring-1 ring-inset ring-emerald-400" : rowIndex === 0 ? "font-semibold text-emerald-100" : "text-gray-300 hover:bg-gray-800"}\`}>{cell}</button>
+            <button type="button" title={columnLabel(cellIndex) + (rowIndex + 1) + ": " + String(cell)} onClick={() => chooseCell(rowIndex, cellIndex)} className={`block min-h-8 w-full whitespace-pre-wrap px-3 py-2 text-left ${selectedCell?.row === rowIndex && selectedCell?.column === cellIndex ? "bg-emerald-800/70 text-white ring-1 ring-inset ring-emerald-400" : rowIndex === 0 ? "font-semibold text-emerald-100" : "text-gray-300 hover:bg-gray-800"}`}>{cell}</button>
           </td>)}
         </tr>;
       })}
