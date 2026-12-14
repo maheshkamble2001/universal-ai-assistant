@@ -304,6 +304,50 @@ function EmailInputEnvironment({ source }) {
 }
 
 
+function splitMboxMessages(source) {
+  const text = String(source || "").replace(/^\\uFEFF/, "");
+  const pattern = /^From [^\\r\\n]*\\r?\\n/gm;
+  const starts = [];
+  let match;
+  while ((match = pattern.exec(text)) !== null) starts.push({ start: match.index, bodyStart: pattern.lastIndex });
+  if (!starts.length) return /^(From|Subject|Date|Message-ID):/im.test(text) ? [text] : [];
+  return starts.map((entry, index) => text.slice(entry.bodyStart, starts[index + 1]?.start ?? text.length).replace(/\\s+$/, "")).filter((entry) => entry.trim());
+}
+
+function MboxInputEnvironment({ source, fileName }) {
+  const messages = useMemo(() => splitMboxMessages(source).map((raw, index) => ({ id: index + 1, parsed: parseEmlMessage(raw) })), [source]);
+  const [selectedId, setSelectedId] = useState(1);
+  const [mode, setMode] = useState("plain");
+  useEffect(() => { setSelectedId(1); setMode("plain"); }, [source]);
+  const selected = messages.find((entry) => entry.id === selectedId) || messages[0];
+  if (!messages.length) return <FileDetails item={{ fileName, mimeType: "application/mbox" }} note="No valid mbox message separators were detected. The original mailbox remains available to download." />;
+  const message = selected.parsed;
+  return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
+    <header className="border-b border-gray-800 bg-gray-900 p-3"><p className="text-sm font-semibold">{fileName || "MBOX mailbox"}</p><p className="mt-1 text-[10px] text-gray-400">{messages.length} message(s) · read-only preview</p></header>
+    <div className="grid min-h-[420px] md:grid-cols-[minmax(190px,0.85fr)_minmax(0,2fr)]">
+      <aside className="max-h-[55vh] overflow-auto border-b border-gray-800 p-2 md:border-b-0 md:border-r">
+        {messages.map((entry) => <button key={entry.id} type="button" onClick={() => setSelectedId(entry.id)} className={"mb-1 block w-full rounded-lg p-3 text-left " + (selectedId === entry.id ? "bg-emerald-900/50" : "hover:bg-gray-800")}>
+          <p className="truncate text-xs font-semibold">{entry.parsed.subject}</p><p className="mt-1 truncate text-[10px] text-gray-400">{entry.parsed.from}</p><p className="mt-1 text-[10px] text-gray-500">{entry.parsed.date}</p>
+        </button>)}
+      </aside>
+      <main className="min-w-0 p-4">
+        <h3 className="break-words text-base font-semibold">{message.subject}</h3>
+        <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-[3.5rem_1fr]"><dt className="text-gray-500">From</dt><dd className="break-words">{message.from}</dd><dt className="text-gray-500">To</dt><dd className="break-words">{message.to}</dd><dt className="text-gray-500">Date</dt><dd className="break-words">{message.date}</dd></dl>
+        <div className="mt-4 flex gap-2 border-b border-gray-800 pb-2">
+          <button type="button" onClick={() => setMode("plain")} disabled={!message.plainBody} className={"rounded-lg px-3 py-1.5 text-xs disabled:opacity-40 " + (mode === "plain" ? "bg-emerald-800" : "hover:bg-gray-800")}>Plain text</button>
+          <button type="button" onClick={() => setMode("html")} disabled={!message.htmlBody} className={"rounded-lg px-3 py-1.5 text-xs disabled:opacity-40 " + (mode === "html" ? "bg-emerald-800" : "hover:bg-gray-800")}>HTML body</button>
+        </div>
+        {mode === "html" && message.htmlBody ? <iframe title={message.subject + " email body"} srcDoc={message.htmlBody} sandbox="" referrerPolicy="no-referrer" className="mt-3 h-[48vh] w-full rounded-lg bg-white" /> : <pre className="mt-3 max-h-[48vh] overflow-auto whitespace-pre-wrap break-words text-sm leading-6 text-gray-200">{message.plainBody || "No readable message body."}</pre>}
+        <div className="mt-4 border-t border-gray-800 pt-3"><p className="text-xs font-semibold">Attachments: {message.attachments.length}</p>
+          {message.attachments.map((attachment, index) => <div key={attachment.fileName + index} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-900 p-2"><span className="break-all text-xs">{attachment.fileName} · {(attachment.sizeBytes / 1024).toFixed(1)} KB</span><a href={attachment.dataUrl} download={attachment.fileName} className="text-xs text-emerald-300">Download</a></div>)}
+        </div>
+      </main>
+    </div>
+    <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Mailbox messages are parsed locally in the browser; preview is read-only.</footer>
+  </section>;
+}
+
+
 function MhtmlInputEnvironment({ source, fileName }) {
   const parsed = useMemo(() => {
     const result = parseMimeEntity(source);
@@ -379,7 +423,7 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   const name = String(item?.fileName || "").toLowerCase();
   const mime = String(item?.mimeType || "").toLowerCase();
   const decoded = useMemo(() => item?.textContent || (item?.dataUrl && (
-    mime.startsWith("text/") || /\.(eml|mhtml|mht|csv|json|xml|ya?ml|sql|tex|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml|csv)$/i.test(name)
+    mime.startsWith("text/") || /\.(eml|mbox|mbx|mhtml|mht|csv|json|xml|ya?ml|sql|tex|md|mdx|txt|log|js|jsx|ts|tsx|py|java|c|cpp|cs|go|rs|php|rb|css|scss|sh|ps1|toml|ini|prisma|graphql|html|xhtml|csv)$/i.test(name)
   ) ? decodeDataUrl(item.dataUrl) : ""), [item, mime, name]);
   const codeLike = /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|tex|prisma|graphql|json|xml|ya?ml|toml|ini|md|mdx|txt|log)$/i.test(name);
   const structuredPreview = useMemo(() => {
@@ -420,7 +464,7 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   if (/\.epub$/i.test(name)) return <EpubInputEnvironment item={item} />;
   if (/\.(xlsx|ods)$/i.test(name)) return <SpreadsheetPreview item={item} onReplace={onReplace} />;
   if (/\.pptx$/i.test(name)) return <PresentationPreview item={item} />;
-  if (/\.(msg|pst|mbox|mbx)$/i.test(name)) return <FileDetails item={item} note="This mail container is attached. Its structured message parser is not connected to this preview yet; the original file remains available to download and send to AI." />;
+  if (/\.(mbox|mbx)$/i.test(name) && decoded) return <MboxInputEnvironment source={decoded} fileName={item.fileName} />;\n  if (/\.(msg|pst)$/i.test(name)) return <FileDetails item={item} note="This mail container is attached. Its structured message parser is not connected to this preview yet; the original file remains available to download and send to AI." />;
   if (/\.(zip|tar|tgz|tar\.gz|gz)$/i.test(name)) return <ArchiveInputEnvironment item={item} />;
   if (decoded) return <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-4 font-mono text-xs text-gray-200">{decoded}</pre>;
   return <FileDetails item={item} note="A dedicated content preview is not available for this format yet. You can still download or share the original attachment." />;
