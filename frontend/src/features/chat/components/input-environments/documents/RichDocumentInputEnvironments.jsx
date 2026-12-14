@@ -216,7 +216,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
       const textContent = decodeRtf(raw);
       setHistory([]);
       setFuture([]);
-      onChange({ ...value, dataUrl, mimeType: RTF_MIME, sizeBytes: new Blob([raw]).size, textContent, wordCount: textContent.trim() ? textContent.trim().split(/\\s+/).length : 0, characterCount: textContent.length, lineCount: textContent ? textContent.split(/\\r\\n|\\r|\\n/).length : 0, edited: true });
+      onChange({ ...value, dataUrl, mimeType: RTF_MIME, sizeBytes: new Blob([raw]).size, textContent, wordCount: textContent.trim() ? textContent.trim().split(/\s+/).length : 0, characterCount: textContent.length, lineCount: textContent ? textContent.split(/\r\n|\r|\n/).length : 0, edited: true });
       onError?.("");
       setEditorMode("text");
     } catch (error) { onError?.(error?.message || "Unable to apply RTF source."); }
@@ -281,7 +281,7 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
       const contentEntry = packageEntries.find((entry) => entry.name === "content.xml");
       if (new TextDecoder().decode(mimeEntry?.bytes || new Uint8Array()).trim() !== ODT_MIME || !contentEntry) throw new Error("The selected package is not a valid OpenDocument Text file.");
       const xml = new TextDecoder("utf-8", { fatal: true }).decode(contentEntry.bytes);
-      if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) throw new Error("ODT XML external declarations are not allowed.");
+      if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) throw new Error("ODT XML external declarations are not allowed.");
       const parsed = new DOMParser().parseFromString(xml, "application/xml");
       if (parsed.querySelector("parsererror")) throw new Error("ODT content.xml is malformed.");
       setEntries(packageEntries);
