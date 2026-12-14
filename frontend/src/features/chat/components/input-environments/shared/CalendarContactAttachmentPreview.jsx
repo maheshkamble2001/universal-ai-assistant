@@ -176,6 +176,60 @@ function CalendarTimeZone({ timezone, index }) {
   </article>;
 }
 
+function CalendarFreeBusy({ properties, index }) {
+  const value = (name) => unescapeText(getValue(properties, name));
+  const organizer = formatCalendarPerson(properties.find((property) => property.name === "ORGANIZER"));
+  const attendees = properties.filter((property) => property.name === "ATTENDEE").map(formatCalendarPerson);
+  const periods = properties.filter((property) => property.name === "FREEBUSY");
+  return <article className="rounded-lg border border-indigo-900/50 bg-indigo-950/10 p-3">
+    <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {value("SUMMARY") || "Free/busy schedule"}</h4>
+    <dl className="mt-2">
+      <Field label="Start" value={formatCalendarDate(properties.find((property) => property.name === "DTSTART")?.value, properties.find((property) => property.name === "DTSTART")?.params)} />
+      <Field label="End" value={formatCalendarDate(properties.find((property) => property.name === "DTEND")?.value, properties.find((property) => property.name === "DTEND")?.params)} />
+      <Field label="Organizer" value={organizer} />
+      <Field label="Attendees" value={attendees.join("\n")} />
+      <Field label="UID" value={value("UID")} />
+      {periods.map((property, periodIndex) => {
+        const type = property.params.FBTYPE || "BUSY";
+        const entries = property.value.split(",").map((period) => {
+          const [start, end] = period.split("/");
+          return start + (end ? " → " + end : "");
+        });
+        return <Field key={periodIndex} label={type} value={entries.join("\n")} />;
+      })}
+    </dl>
+  </article>;
+}
+
+function CalendarAvailability({ availability, index }) {
+  const properties = availability.properties || [];
+  const value = (name) => unescapeText(getValue(properties, name));
+  const start = properties.find((property) => property.name === "DTSTART");
+  const end = properties.find((property) => property.name === "DTEND");
+  return <article className="rounded-lg border border-violet-900/50 bg-violet-950/10 p-3">
+    <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {value("SUMMARY") || "Availability window"}</h4>
+    <dl className="mt-2">
+      <Field label="Busy type" value={value("BUSYTYPE")} />
+      <Field label="Start" value={formatCalendarDate(start?.value, start?.params)} />
+      <Field label="End" value={formatCalendarDate(end?.value, end?.params)} />
+      <Field label="Description" value={value("DESCRIPTION")} />
+      <Field label="UID" value={value("UID")} />
+    </dl>
+    {(availability.available || []).map((slot, slotIndex) => {
+      const slotStart = slot.find((property) => property.name === "DTSTART");
+      const slotEnd = slot.find((property) => property.name === "DTEND");
+      const slotValue = (name) => unescapeText(getValue(slot, name));
+      return <div key={slotIndex} className="mt-2 rounded-md border border-gray-800 p-2">
+        <p className="text-[11px] font-semibold text-violet-200">Available period {slotIndex + 1}</p>
+        <Field label="Start" value={formatCalendarDate(slotStart?.value, slotStart?.params)} />
+        <Field label="End" value={formatCalendarDate(slotEnd?.value, slotEnd?.params)} />
+        <Field label="Repeat rule" value={slotValue("RRULE")} />
+        <Field label="Description" value={slotValue("SUMMARY") || slotValue("DESCRIPTION")} />
+      </div>;
+    })}
+  </article>;
+}
+
 function ContactCard({ properties, index }) {
   const name = formatVCardName(properties);
   const emails = formatTypedValues(properties, "EMAIL");
@@ -218,7 +272,7 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="border-b border-gray-800 bg-gray-900 p-3">
       <h3 className="text-sm font-semibold">{fileName || (isCalendar ? "Calendar events" : "Contacts")}</h3>
-      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar preview" : "vCard contact preview"} · {parsed.records.length + (parsed.todos?.length || 0) + (parsed.journals?.length || 0) + (parsed.timezones?.length || 0)} component(s)</p>
+      <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar preview" : "vCard contact preview"} · {parsed.records.length + (parsed.todos?.length || 0) + (parsed.journals?.length || 0) + (parsed.timezones?.length || 0) + (parsed.freebusy?.length || 0) + (parsed.availabilities?.length || 0)} component(s)</p>
       {isCalendar && (() => {
         const method = parsed.metadata?.method || "";
         const calendarName = parsed.metadata?.calendarName || "";
