@@ -59,6 +59,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
  const storageRuntime=createStorageRuntime({config,logger});
  let activityService=null;
  if(identityRuntime){
+  let storageAdminSetting=null;
   try{
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
@@ -280,6 +281,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     prisma:supabase,
     supabase
    });
+   storageAdminSetting=userSettingsModels.supabase.AdminSetting;
    const userSettings=createUserSettingsRuntime({models:userSettingsModels.supabase,authenticate:identityRuntime.authenticate});
    api.use("/user-settings",userSettings.router);
    logger?.info?.("user_settings.runtime.ready");
@@ -328,7 +330,15 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
      :"Classification API could not initialize. Check the backend log entry classification_management.runtime.disabled."
    }));
   }
-  api.use("/storage/providers",createStorageProvidersRouter({authenticate:identityRuntime.authenticate,storageRuntime}));
+  if(storageAdminSetting){
+   void storageAdminSetting.findByPk("storage.routing").then((row)=>{
+    if(!row?.setting_value)return;
+    const saved=JSON.parse(row.setting_value);
+    storageRuntime.providerManager.updateRoutingConfiguration(saved);
+    logger?.info?.("storage.routing.loaded",{defaultProviderId:saved.defaultProviderId});
+   }).catch(error=>logger?.warn?.("storage.routing.load_failed",{code:error?.code||"STORAGE_ROUTING_LOAD_FAILED"}));
+  }
+  api.use("/storage/providers",createStorageProvidersRouter({authenticate:identityRuntime.authenticate,storageRuntime,AdminSetting:storageAdminSetting}));
   logger?.info?.("storage.providers.runtime.ready",{providers:storageRuntime.listProviders().map(provider=>provider.id)});
   if(config.serverStorageRoot){
    api.use("/storage",createServerStorageRouter({authenticate:identityRuntime.authenticate,rootPath:config.serverStorageRoot,logger}));
