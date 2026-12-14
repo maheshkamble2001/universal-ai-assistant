@@ -289,7 +289,9 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
         {(parsed.todos || []).map((record, index) => <CalendarTask key={"todo-" + index} properties={record} index={index} />)}
         {(parsed.journals || []).map((record, index) => <CalendarJournal key={"journal-" + index} properties={record} index={index} />)}
         {(parsed.timezones || []).map((record, index) => <CalendarTimeZone key={"timezone-" + index} timezone={record} index={index} />)}
-        {!parsed.records.length && !parsed.todos?.length && !parsed.journals?.length && !parsed.timezones?.length && <p className="text-xs text-gray-400">No calendar components were found.</p>}
+        {(parsed.freebusy || []).map((record, index) => <CalendarFreeBusy key={"freebusy-" + index} properties={record} index={index} />)}
+        {(parsed.availabilities || []).map((record, index) => <CalendarAvailability key={"availability-" + index} availability={record} index={index} />)}
+        {!parsed.records.length && !parsed.todos?.length && !parsed.journals?.length && !parsed.timezones?.length && !parsed.freebusy?.length && !parsed.availabilities?.length && <p className="text-xs text-gray-400">No calendar components were found.</p>}
       </> : parsed.records.map((record, index) => <ContactCard key={index} properties={record} index={index} />)}
     </div>
     <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">
