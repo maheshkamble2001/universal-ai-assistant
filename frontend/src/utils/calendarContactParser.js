@@ -159,7 +159,7 @@ export function getVCardPhotoSource(properties) {
   const photo = properties.find((property) => property.name === "PHOTO");
   if (!photo) return { source: "", external: "" };
   const value = String(photo.value || "").trim();
-  const dataUri = value.match(/^data:(image\/(?:jpeg|png|gif|webp));base64,([a-z0-9+/=\\r\\n]+)$/i);
+  const dataUri = value.match(/^data:(image\/(?:jpeg|png|gif|webp));base64,([a-z0-9+/=\r\n]+)$/i);
   if (dataUri) {
     const mime = dataUri[1].toLowerCase();
     const validated = decodeValidatedBase64(dataUri[2], mime);
