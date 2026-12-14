@@ -2156,6 +2156,7 @@ export default function ChatPage() {
                       const storageReference = selectedAttachmentPreview.storageReference;
                       const nextVersion = {
                         ...replacement,
+                        storageReference,
                         storageDirectory: "documents/text",
                         versionGroupId: selectedAttachmentPreview.versionGroupId || globalThis.crypto?.randomUUID?.() || null,
                         versionNumber: Math.max(0, ...(selectedAttachmentPreview.availableVersions || []).map((version) => Number(version.versionNumber) || 1)) + 1,
