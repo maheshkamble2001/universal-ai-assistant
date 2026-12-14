@@ -1238,20 +1238,25 @@ export default function ChatPage() {
           reader.onerror = () => reject(new Error("Unable to prepare the spreadsheet preview."));
           reader.readAsDataURL(result.blob);
         });
-        const matchingVersions = messages
-          .flatMap((message) => [
-            ...(Array.isArray(message.serverStorageAttachments) ? message.serverStorageAttachments : []),
-            ...(Array.isArray(message.generatedFiles) ? message.generatedFiles : []),
-          ])
-          .filter((candidate) => candidate?.id && (
-            candidate.id === attachment.id ||
-            (attachment.versionGroupId && candidate.versionGroupId === attachment.versionGroupId)
-          ));
-        const availableVersions = Array.from(
-          new Map([...matchingVersions, attachment].map((candidate) => [candidate.id, candidate])).values(),
-        ).sort((left, right) =>
-          (Number(left.versionNumber) || 1) - (Number(right.versionNumber) || 1),
-        );
+        let availableVersions = [attachment];
+        if (attachment.versionGroupId) {
+          try {
+            const history = await secureApiRequest(
+              `/storage/user/versions/${encodeURIComponent(attachment.versionGroupId)}`,
+              { token },
+            );
+            const storedVersions = history?.success === true && Array.isArray(history.data?.versions)
+              ? history.data.versions
+              : [];
+            availableVersions = Array.from(
+              new Map([...storedVersions, attachment].filter((item) => item?.id).map((item) => [item.id, item])).values(),
+            ).sort((left, right) =>
+              (Number(left.versionNumber) || 1) - (Number(right.versionNumber) || 1),
+            );
+          } catch {
+            // Keep the current file preview usable if the optional version-history request fails.
+          }
+        }
         setSelectedAttachmentPreview((previous) => {
           if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
           return {
