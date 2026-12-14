@@ -53,6 +53,9 @@ function parseProperties(lines) {
         const key = part.slice(0, index).toUpperCase();
         const raw = part.slice(index + 1).replace(/^"(.*)"$/s, "$1");
         params[key] = raw;
+      } else if (part.trim()) {
+        const legacyType = part.trim().toUpperCase();
+        params.TYPE = params.TYPE ? params.TYPE + "," + legacyType : legacyType;
       }
     }
     properties.push({ name, params, value: line.slice(separator + 1) });
