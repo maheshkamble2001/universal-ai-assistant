@@ -1,11 +1,13 @@
 import { Router } from "express";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
-import { createHash, randomUUID } from "node:crypto";
-import { createServerStorageService } from "../infrastructure/createServerStorageService.js";
-import { createStorageDirectoryStructure } from "../infrastructure/directoryStructureManager.js";
+import { randomUUID } from "node:crypto";
+import { mimeFor } from "../infrastructure/createServerStorageService.js";
 
 const MAX_FILE_BYTES = 12 * 1024 * 1024;
+const MAX_CHUNKED_FILE_BYTES = 40 * 1024 * 1024;
+const CHUNK_SIZE = 1024 * 1024;
 const CATEGORY_DIRECTORIES = Object.freeze({
   image: "images/original",
   video: "videos/original",
@@ -28,112 +30,219 @@ function safeFileName(value) {
   return name || "attachment";
 }
 
-function decodeBase64(value) {
-  if (typeof value !== "string" || !value || value.length > Math.ceil(MAX_FILE_BYTES * 4 / 3) + 8) return null;
+function decodeBase64(value, maxBytes = MAX_FILE_BYTES) {
+  if (typeof value !== "string" || !value || value.length > Math.ceil(maxBytes * 4 / 3) + 8) return null;
   const normalized = value.replace(/^data:[^,]*;base64,/i, "");
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(normalized)) return null;
   const buffer = Buffer.from(normalized, "base64");
-  if (!buffer.length || buffer.length > MAX_FILE_BYTES || buffer.toString("base64") !== normalized) return null;
+  if (!buffer.length || buffer.length > maxBytes || buffer.toString("base64") !== normalized) return null;
   return buffer;
 }
 
-export function createUserStorageRouter({ authenticate, rootPath, logger } = {}) {
-  if (typeof authenticate !== "function") throw new TypeError("Storage authentication middleware is required.");
-  if (typeof rootPath !== "string" || !rootPath.trim()) throw new TypeError("Server storage root is required.");
+function createFileId(providerId, key) {
+  return "sp1_" + Buffer.from(JSON.stringify({ providerId, key }), "utf8").toString("base64url");
+}
 
+function parseFileId(fileId, userId) {
+  if (typeof fileId !== "string" || !fileId.startsWith("sp1_") || fileId.length > 2048) return null;
+  try {
+    const value = JSON.parse(Buffer.from(fileId.slice(4), "base64url").toString("utf8"));
+    if (typeof value.providerId !== "string" || typeof value.key !== "string" ||
+        !value.key.startsWith(`users/${userId}/`) || value.key.includes("\\0") ||
+        value.key.replace(/\\\\/g, "/").split("/").some((part) => !part || part === "." || part === "..")) return null;
+    return value;
+  } catch { return null; }
+}
+
+function categoryForKey(key) {
+  const parts = key.split("/");
+  if (parts[2] === "images") return "image";
+  if (parts[2] === "videos") return "video";
+  if (parts[2] === "audio" || parts[2] === "voice") return "audio";
+  if (parts[2] === "documents") return "document";
+  if (parts[2] === "developer-files") return "developer";
+  if (parts[2] === "archives") return "archive";
+  return "other";
+}
+
+function displayNameFromKey(key) {
+  return safeFileName(key.split("/").pop().replace(/^[0-9a-f-]{36}_/i, ""));
+}
+
+function toBuffer(value) {
+  if (Buffer.isBuffer(value)) return value;
+  if (value instanceof Uint8Array) return Buffer.from(value);
+  if (typeof value === "string") return Buffer.from(value);
+  throw Object.assign(new Error("Storage provider returned an unsupported file body."), { code: "STORAGE_BODY_INVALID" });
+}
+
+export function createUserStorageRouter({
+  authenticate,
+  providerManager,
+  tempRoot = path.join(os.tmpdir(), "universal-ai-assistant-storage"),
+  logger,
+} = {}) {
+  if (typeof authenticate !== "function") throw new TypeError("Storage authentication middleware is required.");
+  if (!providerManager || typeof providerManager.put !== "function" ||
+      typeof providerManager.getFile !== "function" || typeof providerManager.listFiles !== "function") {
+    throw new TypeError("A configured storage provider manager is required.");
+  }
   const router = Router();
   router.use(authenticate);
 
-  async function getUserStorage(req) {
+  async function getUserContext(req) {
     const userId = Number(req.auth?.userId);
     if (!Number.isSafeInteger(userId) || userId < 1) {
       throw Object.assign(new Error("Authenticated user identity is required."), { statusCode: 401, code: "STORAGE_USER_REQUIRED" });
     }
-    const userRoot = path.join(path.resolve(rootPath), "users", String(userId));
-    await createStorageDirectoryStructure({ rootPath: userRoot });
-    return { userId, userRoot, service: createServerStorageService({ rootPath: userRoot }) };
+    const userTempRoot = path.join(path.resolve(tempRoot), "users", String(userId));
+    await fs.mkdir(path.join(userTempRoot, "temporary", "uploads"), { recursive: true, mode: 0o700 });
+    return { userId, userTempRoot };
+  }
+
+  function selectedProviderId() {
+    const id = providerManager.getDefaultProviderId();
+    if (!id) throw Object.assign(new Error("No default storage provider is configured."), { code: "STORAGE_PROVIDER_UNAVAILABLE", statusCode: 503 });
+    providerManager.get(id);
+    return id;
+  }
+
+  async function resolveStoredFile(userId, fileId) {
+    const ref = parseFileId(fileId, userId);
+    if (!ref) return null;
+    const stored = await providerManager.getFile({ key: ref.key }, ref.providerId);
+    const body = toBuffer(stored.body);
+    const name = displayNameFromKey(ref.key);
+    return {
+      id: fileId,
+      name,
+      category: categoryForKey(ref.key),
+      mimeType: stored.contentType || mimeFor(name),
+      size: body.length,
+      body,
+      etag: stored.etag || null,
+      provider: ref.providerId,
+    };
+  }
+
+  async function listUserFiles(userId, { query = "", category = "all", page = 1, limit = 50 } = {}) {
+    const providerId = selectedProviderId();
+    const prefix = `users/${userId}/`;
+    const result = await providerManager.listFiles({ prefix, limit: 1000 }, providerId);
+    const rawItems = Array.isArray(result) ? result : (Array.isArray(result?.items) ? result.items : []);
+    const normalizedQuery = String(query || "").trim().toLocaleLowerCase();
+    const items = rawItems.filter((item) => typeof item.key === "string" &&
+      item.key.startsWith(prefix) && !item.key.includes("/temporary/") && !item.key.includes("/metadata/"))
+      .map((item) => {
+        const name = displayNameFromKey(item.key);
+        const relativePath = item.key.slice(prefix.length);
+        const fileCategory = categoryForKey(item.key);
+        return {
+          id: createFileId(providerId, item.key),
+          name,
+          relativePath,
+          category: fileCategory,
+          mimeType: mimeFor(name),
+          size: Number(item.size) || 0,
+          modifiedAt: item.modifiedAt || null,
+          provider: providerId,
+        };
+      }).filter((item) =>
+        (category === "all" || item.category === category) &&
+        (!normalizedQuery || item.name.toLocaleLowerCase().includes(normalizedQuery) || item.relativePath.toLocaleLowerCase().includes(normalizedQuery)));
+    const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
+    const safeLimit = Math.min(200, Math.max(1, Number.parseInt(limit, 10) || 50));
+    const start = (safePage - 1) * safeLimit;
+    return {
+      items: items.slice(start, start + safeLimit),
+      pagination: { page: safePage, limit: safeLimit, total: items.length, hasMore: start + safeLimit < items.length },
+    };
+  }
+
+  async function storeUserFile(userId, { category, fileName, mimeType, bytes }) {
+    const directory = CATEGORY_DIRECTORIES[category];
+    if (!directory) throw Object.assign(new Error("Unsupported storage category."), { code: "STORAGE_CATEGORY_INVALID", statusCode: 400 });
+    const providerId = selectedProviderId();
+    const now = new Date();
+    const key = `users/${userId}/${directory}/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID()}_${safeFileName(fileName)}`;
+    const stored = await providerManager.put({
+      key,
+      body: bytes,
+      contentType: String(mimeType || mimeFor(fileName) || "application/octet-stream").slice(0, 160),
+      metadata: { ownerUserId: String(userId), category, originalFileName: safeFileName(fileName) },
+    }, providerId);
+    return {
+      id: createFileId(providerId, key),
+      fileName: safeFileName(fileName),
+      category,
+      size: Number(stored?.size) || bytes.length,
+      mimeType: stored?.contentType || mimeType || mimeFor(fileName),
+      provider: providerId,
+    };
   }
 
   router.get("/browse", async (req, res, next) => {
     try {
-      const { service } = await getUserStorage(req);
-      const data = await service.list({ page: req.query.page, limit: req.query.limit, category: req.query.category || "all" });
-      return res.json({ success: true, ...data });
+      const { userId } = await getUserContext(req);
+      return res.json({ success: true, ...(await listUserFiles(userId, { page: req.query.page, limit: req.query.limit, category: req.query.category || "all" })) });
     } catch (error) { return next(error); }
   });
 
   router.get("/search", async (req, res, next) => {
     try {
-      const { service } = await getUserStorage(req);
-      const data = await service.list({ query: req.query.q || "", page: req.query.page, limit: req.query.limit, category: req.query.category || "all" });
-      return res.json({ success: true, ...data });
+      const { userId } = await getUserContext(req);
+      return res.json({ success: true, ...(await listUserFiles(userId, { query: req.query.q || "", page: req.query.page, limit: req.query.limit, category: req.query.category || "all" })) });
     } catch (error) { return next(error); }
   });
 
   router.post("/files", async (req, res, next) => {
     try {
-      const { userId, userRoot, service } = await getUserStorage(req);
+      const { userId } = await getUserContext(req);
       const category = String(req.body?.category || "document");
-      const directory = CATEGORY_DIRECTORIES[category];
-      if (!directory) return res.status(400).json({ success: false, code: "STORAGE_CATEGORY_INVALID", message: "Unsupported storage category." });
       const bytes = decodeBase64(req.body?.contentBase64);
       if (!bytes) return res.status(413).json({ success: false, code: "STORAGE_UPLOAD_INVALID_OR_TOO_LARGE", message: "File content must be valid base64 and no larger than 12 MB." });
-      const fileName = safeFileName(req.body?.fileName);
-      const now = new Date();
-      const relativeDirectory = path.join(directory, String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, "0"));
-      const absoluteDirectory = path.join(userRoot, relativeDirectory);
-      await fs.mkdir(absoluteDirectory, { recursive: true });
-      const [realRoot, realDirectory] = await Promise.all([fs.realpath(userRoot), fs.realpath(absoluteDirectory)]);
-      const directoryRelative = path.relative(realRoot, realDirectory);
-      if (directoryRelative === ".." || directoryRelative.startsWith(".." + path.sep) || path.isAbsolute(directoryRelative)) {
-        throw Object.assign(new Error("Storage directory resolved outside the authenticated user's root."), { code: "STORAGE_PATH_ESCAPE" });
-      }
-      const storedName = randomUUID() + "_" + fileName;
-      const absolutePath = path.join(realDirectory, storedName);
-      await fs.writeFile(absolutePath, bytes, { flag: "wx", mode: 0o600 });
-      const relativePath = path.relative(realRoot, absolutePath).split(path.sep).join("/");
-      const id = createHash("sha256").update(relativePath.split(path.sep).join("/")).digest("hex");
-      const storedFile = await service.resolveFile(id);
-      if (!storedFile) {
-        await fs.rm(absolutePath, { force: true });
-        throw Object.assign(new Error("Stored file could not be resolved after upload."), { code: "STORAGE_FILE_INDEX_FAILED" });
-      }
-      logger?.info?.("storage.user_file.saved", { userId, category, size: bytes.length });
-      return res.status(201).json({ success: true, data: { id, fileName, category, size: bytes.length, mimeType: storedFile.mimeType } });
+      const data = await storeUserFile(userId, {
+        category, fileName: req.body?.fileName,
+        mimeType: req.body?.mimeType,
+        bytes,
+      });
+      logger?.info?.("storage.user_file.saved", { userId, category, size: bytes.length, provider: data.provider });
+      return res.status(201).json({ success: true, data });
     } catch (error) { return next(error); }
   });
 
   router.get("/files/:fileId/content", async (req, res, next) => {
     try {
-      const { service } = await getUserStorage(req);
-      const file = await service.resolveFile(req.params.fileId);
+      const { userId } = await getUserContext(req);
+      const file = await resolveStoredFile(userId, req.params.fileId);
       if (!file) return res.status(404).json({ success: false, code: "STORAGE_FILE_NOT_FOUND", message: "File was not found in your storage." });
+      const body = file.body;
       res.setHeader("Content-Type", file.mimeType);
-      res.setHeader("Content-Length", String(file.size));
+      res.setHeader("Content-Length", String(body.length));
       res.setHeader("Accept-Ranges", "bytes");
       res.setHeader("Content-Disposition", (req.query.download === "true" ? "attachment" : "inline") + "; filename*=UTF-8''" + encodeURIComponent(file.name));
       const range = req.headers.range;
       if (range) {
         const match = /^bytes=(\d*)-(\d*)$/.exec(range);
         if (!match) return res.status(416).end();
-        const start = match[1] ? Number(match[1]) : Math.max(0, file.size - Number(match[2] || 0));
-        const end = match[2] && match[1] ? Number(match[2]) : file.size - 1;
-        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= file.size) return res.status(416).end();
-        const safeEnd = Math.min(end, file.size - 1);
+        const start = match[1] ? Number(match[1]) : Math.max(0, body.length - Number(match[2] || 0));
+        const end = match[2] && match[1] ? Number(match[2]) : body.length - 1;
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= body.length) return res.status(416).end();
+        const safeEnd = Math.min(end, body.length - 1);
         res.status(206);
-        res.setHeader("Content-Range", `bytes ${start}-${safeEnd}/${file.size}`);
+        res.setHeader("Content-Range", `bytes ${start}-${safeEnd}/${body.length}`);
         res.setHeader("Content-Length", String(safeEnd - start + 1));
-        return (await import("node:fs")).createReadStream(file.absolutePath, { start, end: safeEnd }).on("error", next).pipe(res);
+        return res.end(body.subarray(start, safeEnd + 1));
       }
-      return (await import("node:fs")).createReadStream(file.absolutePath).on("error", next).pipe(res);
+      return res.end(body);
     } catch (error) {
       logger?.warn?.("storage.user_file.fetch_failed", { code: error?.code || "STORAGE_FETCH_FAILED" });
       return next(error);
     }
   });
 
-  async function cleanupExpiredUploads(userRoot, now = Date.now()) {
-    const uploadsRoot = path.join(userRoot, "temporary", "uploads");
+  async function cleanupExpiredUploads(userTempRoot, now = Date.now()) {
+    const uploadsRoot = path.join(userTempRoot, "temporary", "uploads");
     let entries = [];
     try { entries = await fs.readdir(uploadsRoot, { withFileTypes: true }); }
     catch (error) { if (error?.code === "ENOENT") return 0; throw error; }
@@ -143,8 +252,7 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
       const directory = path.join(uploadsRoot, entry.name);
       try {
         const manifest = JSON.parse(await fs.readFile(path.join(directory, "manifest.json"), "utf8"));
-        if (Number(manifest.userId) !== Number(path.basename(userRoot)) ||
-            !Number.isFinite(Number(manifest.createdAt))) continue;
+        if (Number(manifest.userId) !== Number(path.basename(userTempRoot)) || !Number.isFinite(Number(manifest.createdAt))) continue;
         if (now - Number(manifest.createdAt) > 60 * 60 * 1000) {
           await fs.rm(directory, { recursive: true, force: true });
           removed += 1;
@@ -159,43 +267,43 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
 
   router.post("/uploads/init", async (req, res, next) => {
     try {
-      const { userRoot } = await getUserStorage(req);
-      await cleanupExpiredUploads(userRoot);
+      const { userId, userTempRoot } = await getUserContext(req);
+      selectedProviderId();
+      await cleanupExpiredUploads(userTempRoot);
       const category = String(req.body?.category || "document");
       if (!CATEGORY_DIRECTORIES[category]) return res.status(400).json({ success: false, code: "STORAGE_CATEGORY_INVALID", message: "Unsupported storage category." });
       const fileName = safeFileName(req.body?.fileName);
       const size = Number(req.body?.size);
-      const chunkSize = 1024 * 1024;
       const totalChunks = Number(req.body?.totalChunks);
-      if (!Number.isSafeInteger(size) || size < 1 || size > 40 * 1024 * 1024 ||
+      if (!Number.isSafeInteger(size) || size < 1 || size > MAX_CHUNKED_FILE_BYTES ||
           !Number.isSafeInteger(totalChunks) || totalChunks < 1 || totalChunks > 40 ||
-          totalChunks !== Math.ceil(size / chunkSize)) {
+          totalChunks !== Math.ceil(size / CHUNK_SIZE)) {
         return res.status(413).json({ success: false, code: "STORAGE_UPLOAD_SIZE_INVALID", message: "Uploads must be between 1 byte and 40 MB and use 1 MB chunks." });
       }
       const uploadId = randomUUID();
-      const uploadDirectory = path.join(userRoot, "temporary", "uploads", uploadId);
+      const uploadDirectory = path.join(userTempRoot, "temporary", "uploads", uploadId);
       await fs.mkdir(uploadDirectory, { recursive: true, mode: 0o700 });
       await fs.writeFile(path.join(uploadDirectory, "manifest.json"), JSON.stringify({
-        uploadId, category, fileName, mimeType: String(req.body?.mimeType || "application/octet-stream").slice(0, 160),
-        size, chunkSize, totalChunks, createdAt: Date.now(), userId: Number(req.auth.userId),
+        uploadId, category, fileName, mimeType: String(req.body?.mimeType || mimeFor(fileName)).slice(0, 160),
+        size, chunkSize: CHUNK_SIZE, totalChunks, createdAt: Date.now(), userId,
       }), { flag: "wx", mode: 0o600 });
-      return res.status(201).json({ success: true, data: { uploadId, chunkSize, totalChunks } });
+      return res.status(201).json({ success: true, data: { uploadId, chunkSize: CHUNK_SIZE, totalChunks, provider: selectedProviderId() } });
     } catch (error) { return next(error); }
   });
 
   router.post("/uploads/:uploadId/cancel", async (req, res, next) => {
     try {
-      const { userRoot } = await getUserStorage(req);
+      const { userId, userTempRoot } = await getUserContext(req);
       const { uploadId } = req.params;
       if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return res.status(400).json({ success: false, code: "STORAGE_UPLOAD_ID_INVALID", message: "Upload identifier is invalid." });
-      const uploadDirectory = path.join(userRoot, "temporary", "uploads", uploadId);
+      const uploadDirectory = path.join(userTempRoot, "temporary", "uploads", uploadId);
       let manifest;
       try { manifest = JSON.parse(await fs.readFile(path.join(uploadDirectory, "manifest.json"), "utf8")); }
       catch (error) {
         if (error?.code === "ENOENT") return res.status(404).json({ success: false, code: "STORAGE_UPLOAD_NOT_FOUND", message: "Upload session was not found." });
         throw error;
       }
-      if (Number(manifest.userId) !== Number(req.auth.userId)) return res.status(404).json({ success: false, code: "STORAGE_UPLOAD_NOT_FOUND", message: "Upload session was not found." });
+      if (Number(manifest.userId) !== userId) return res.status(404).json({ success: false, code: "STORAGE_UPLOAD_NOT_FOUND", message: "Upload session was not found." });
       await fs.rm(uploadDirectory, { recursive: true, force: true });
       return res.json({ success: true, data: { uploadId, cancelled: true } });
     } catch (error) { return next(error); }
@@ -203,29 +311,28 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
 
   router.post("/uploads/:uploadId/chunks/:chunkIndex", async (req, res, next) => {
     try {
-      const { userRoot } = await getUserStorage(req);
+      const { userId, userTempRoot } = await getUserContext(req);
       const { uploadId, chunkIndex } = req.params;
       if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return res.status(400).json({ success: false, code: "STORAGE_UPLOAD_ID_INVALID", message: "Upload identifier is invalid." });
       const index = Number(chunkIndex);
-      const uploadDirectory = path.join(userRoot, "temporary", "uploads", uploadId);
+      const uploadDirectory = path.join(userTempRoot, "temporary", "uploads", uploadId);
       const manifest = JSON.parse(await fs.readFile(path.join(uploadDirectory, "manifest.json"), "utf8"));
-      if (Number(manifest.userId) !== Number(req.auth.userId) || Date.now() - manifest.createdAt > 60 * 60 * 1000) {
+      if (Number(manifest.userId) !== userId || Date.now() - manifest.createdAt > 60 * 60 * 1000) {
         await fs.rm(uploadDirectory, { recursive: true, force: true });
         return res.status(410).json({ success: false, code: "STORAGE_UPLOAD_EXPIRED", message: "Upload session expired. Start the upload again." });
       }
       if (!Number.isSafeInteger(index) || index < 0 || index >= manifest.totalChunks) return res.status(400).json({ success: false, code: "STORAGE_CHUNK_INDEX_INVALID", message: "Chunk index is invalid." });
-      const bytes = decodeBase64(req.body?.contentBase64);
+      const bytes = decodeBase64(req.body?.contentBase64, CHUNK_SIZE);
       const expectedBytes = index === manifest.totalChunks - 1 ? manifest.size - index * manifest.chunkSize : manifest.chunkSize;
       if (!bytes || bytes.length !== expectedBytes || bytes.length > manifest.chunkSize) return res.status(400).json({ success: false, code: "STORAGE_CHUNK_SIZE_INVALID", message: "Chunk content or size is invalid." });
       const chunkPath = path.join(uploadDirectory, String(index).padStart(4, "0") + ".part");
-      try {
-        await fs.writeFile(chunkPath, bytes, { flag: "wx", mode: 0o600 });
-      } catch (writeError) {
+      try { await fs.writeFile(chunkPath, bytes, { flag: "wx", mode: 0o600 }); }
+      catch (writeError) {
         if (writeError?.code !== "EEXIST") throw writeError;
         const existingBytes = await fs.readFile(chunkPath);
         if (!existingBytes.equals(bytes)) return res.status(409).json({ success: false, code: "STORAGE_CHUNK_CONFLICT", message: "A different payload was already received for this upload chunk." });
       }
-      return res.status(200).json({ success: true, data: { uploadId, chunkIndex: index, receivedBytes: bytes.length, duplicate: false } });
+      return res.status(200).json({ success: true, data: { uploadId, chunkIndex: index, receivedBytes: bytes.length } });
     } catch (error) {
       if (error?.code === "ENOENT") return res.status(404).json({ success: false, code: "STORAGE_UPLOAD_NOT_FOUND", message: "Upload session was not found." });
       return next(error);
@@ -234,10 +341,10 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
 
   router.post("/uploads/:uploadId/complete", async (req, res, next) => {
     try {
-      const { userId, userRoot, service } = await getUserStorage(req);
+      const { userId, userTempRoot } = await getUserContext(req);
       const { uploadId } = req.params;
       if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return res.status(400).json({ success: false, code: "STORAGE_UPLOAD_ID_INVALID", message: "Upload identifier is invalid." });
-      const uploadDirectory = path.join(userRoot, "temporary", "uploads", uploadId);
+      const uploadDirectory = path.join(userTempRoot, "temporary", "uploads", uploadId);
       const manifestPath = path.join(uploadDirectory, "manifest.json");
       const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
       if (Number(manifest.userId) !== userId || Date.now() - manifest.createdAt > 60 * 60 * 1000) {
@@ -250,26 +357,15 @@ export function createUserStorageRouter({ authenticate, rootPath, logger } = {})
       }
       const bytes = Buffer.concat(chunks);
       if (bytes.length !== manifest.size) return res.status(400).json({ success: false, code: "STORAGE_UPLOAD_INCOMPLETE", message: "Some upload chunks are missing or invalid." });
-      const now = new Date();
-      const relativeDirectory = path.join(CATEGORY_DIRECTORIES[manifest.category], String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, "0"));
-      const absoluteDirectory = path.join(userRoot, relativeDirectory);
-      await fs.mkdir(absoluteDirectory, { recursive: true });
-      const [realRoot, realDirectory] = await Promise.all([fs.realpath(userRoot), fs.realpath(absoluteDirectory)]);
-      const directoryRelative = path.relative(realRoot, realDirectory);
-      if (directoryRelative === ".." || directoryRelative.startsWith(".." + path.sep) || path.isAbsolute(directoryRelative)) throw Object.assign(new Error("Storage directory resolved outside the authenticated user's root."), { code: "STORAGE_PATH_ESCAPE" });
-      const storedName = randomUUID() + "_" + manifest.fileName;
-      const absolutePath = path.join(realDirectory, storedName);
-      await fs.writeFile(absolutePath, bytes, { flag: "wx", mode: 0o600 });
-      const relativePath = path.relative(realRoot, absolutePath).split(path.sep).join("/");
-      const id = createHash("sha256").update(relativePath).digest("hex");
-      const storedFile = await service.resolveFile(id);
-      if (!storedFile) {
-        await fs.rm(absolutePath, { force: true });
-        throw Object.assign(new Error("Stored file could not be resolved after upload."), { code: "STORAGE_FILE_INDEX_FAILED" });
-      }
+      const data = await storeUserFile(userId, {
+        category: manifest.category,
+        fileName: manifest.fileName,
+        mimeType: manifest.mimeType,
+        bytes,
+      });
       await fs.rm(uploadDirectory, { recursive: true, force: true });
-      logger?.info?.("storage.user_file.chunk_upload_completed", { userId, category: manifest.category, size: bytes.length });
-      return res.status(201).json({ success: true, data: { id, fileName: manifest.fileName, category: manifest.category, size: bytes.length, mimeType: storedFile.mimeType } });
+      logger?.info?.("storage.user_file.chunk_upload_completed", { userId, category: manifest.category, size: bytes.length, provider: data.provider });
+      return res.status(201).json({ success: true, data });
     } catch (error) {
       if (error?.code === "ENOENT") return res.status(409).json({ success: false, code: "STORAGE_UPLOAD_INCOMPLETE", message: "Some upload chunks are missing." });
       return next(error);
