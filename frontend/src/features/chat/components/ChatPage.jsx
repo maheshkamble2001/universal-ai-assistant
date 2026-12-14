@@ -1081,6 +1081,7 @@ export default function ChatPage() {
           role: "assistant",
           content: reply.trim(),
           knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
+          generatedFiles: Array.isArray(result.data.generatedFiles) ? result.data.generatedFiles : [],
         },
       ]);
 
@@ -1230,6 +1231,7 @@ export default function ChatPage() {
         role: "assistant",
         content: reply.trim(),
         knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
+        generatedFiles: Array.isArray(result.data.generatedFiles) ? result.data.generatedFiles : [],
       }]);
       setProviderInfo({ provider: result.data.provider, model: result.data.model });
     } catch (retryError) {
@@ -1520,6 +1522,7 @@ export default function ChatPage() {
                   {message.content && <p>{message.content}</p>}
                   {Array.isArray(message.attachmentNames) && message.attachmentNames.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{message.attachmentNames.map((name, attachmentIndex) => <span key={`${name}-${attachmentIndex}`} className="rounded-md border border-white/15 bg-black/10 px-2 py-1 text-[10px]">{name}</span>)}</div>}
                   {Array.isArray(message.serverStorageAttachments) && message.serverStorageAttachments.length > 0 && <div className="mt-2 space-y-2">{message.serverStorageAttachments.map((attachment) => <div key={attachment.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/15 bg-black/10 px-2 py-2 text-[11px]"><span className="min-w-0 flex-1 truncate">📎 {attachment.fileName}</span><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(attachment, "preview")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">{storageFileBusy === attachment.id ? "Loading…" : "Preview"}</button><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(attachment, "download")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">Download</button></div>)}</div>}
+                  {Array.isArray(message.generatedFiles) && message.generatedFiles.length > 0 && <div className="mt-3 space-y-2 rounded-xl border border-emerald-700/40 bg-emerald-950/20 p-3"><p className="text-[11px] font-semibold text-emerald-300">AI generated files</p>{message.generatedFiles.map((file) => <div key={file.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-black/10 px-2 py-2 text-[11px]"><span className="min-w-0 flex-1 truncate">✨ {file.fileName} · {formatBytes(file.size)}</span><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(file, "preview")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">Preview</button><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(file, "download")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">Download</button></div>)}</div>}
                   {message.markdownAttachment && <details className="mt-2 rounded-lg border border-white/15 bg-black/10 p-2"><summary className="cursor-pointer text-[11px] font-medium">{message.markdownAttachment.fileName} · Markdown preview</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5">{message.markdownAttachment.textContent}</pre><div className="mt-2 flex gap-2"><button type="button" onClick={() => void copyChatMessage(message.markdownAttachment.textContent)} className="rounded-md border border-white/15 px-2 py-1 text-[10px]">Copy Markdown</button><button type="button" onClick={() => { const blob = new Blob([message.markdownAttachment.textContent], { type: "text/markdown;charset=utf-8" }); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = message.markdownAttachment.fileName || "document.md"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }} className="rounded-md border border-white/15 px-2 py-1 text-[10px]">Download Markdown</button></div></details>}
                   <ChatMessageEnvironment
                     message={message}
