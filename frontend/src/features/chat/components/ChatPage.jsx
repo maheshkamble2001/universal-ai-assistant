@@ -2011,7 +2011,13 @@ export default function ChatPage() {
                   <button type="button" onClick={closeSelectedAttachmentPreview} aria-label="Close preview" className="rounded-md px-2 py-1 text-gray-400 hover:bg-gray-800">×</button>
                 </header>
                 <div className="min-h-0 flex-1 overflow-auto p-3">
-                  <AttachmentPreviewContent item={selectedAttachmentPreview} />
+                  <AttachmentPreviewContent
+                    item={selectedAttachmentPreview}
+                    onReplace={selectedSpreadsheets.includes(selectedAttachmentPreview) ? (replacement) => {
+                      setSelectedSpreadsheets((current) => current.map((spreadsheet) => spreadsheet === selectedAttachmentPreview ? replacement : spreadsheet));
+                      setSelectedAttachmentPreview(replacement);
+                    } : undefined}
+                  />
                 </div>
               </section>
             </div>
