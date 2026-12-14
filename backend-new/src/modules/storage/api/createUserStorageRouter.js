@@ -273,10 +273,12 @@ export function createUserStorageRouter({
   router.post("/uploads/init", async (req, res, next) => {
     try {
       const { userId, userTempRoot } = await getUserContext(req);
-      selectedProviderId();
       await cleanupExpiredUploads(userTempRoot);
       const category = String(req.body?.category || "document");
       if (!CATEGORY_DIRECTORIES[category]) return res.status(400).json({ success: false, code: "STORAGE_CATEGORY_INVALID", message: "Unsupported storage category." });
+      const uploadProviderId = typeof providerManager.resolveProviderId === "function"
+        ? await providerManager.resolveProviderId({ category })
+        : selectedProviderId();
       const fileName = safeFileName(req.body?.fileName);
       const size = Number(req.body?.size);
       const totalChunks = Number(req.body?.totalChunks);
@@ -292,7 +294,7 @@ export function createUserStorageRouter({
         uploadId, category, fileName, mimeType: String(req.body?.mimeType || mimeFor(fileName)).slice(0, 160),
         size, chunkSize: CHUNK_SIZE, totalChunks, createdAt: Date.now(), userId,
       }), { flag: "wx", mode: 0o600 });
-      return res.status(201).json({ success: true, data: { uploadId, chunkSize: CHUNK_SIZE, totalChunks, provider: selectedProviderId() } });
+      return res.status(201).json({ success: true, data: { uploadId, chunkSize: CHUNK_SIZE, totalChunks, provider: uploadProviderId } });
     } catch (error) { return next(error); }
   });
 
