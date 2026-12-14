@@ -305,8 +305,8 @@ function EmailInputEnvironment({ source }) {
 
 
 function splitMboxMessages(source) {
-  const text = String(source || "").replace(/^\\uFEFF/, "");
-  const pattern = /^From [^\\r\\n]*\\r?\\n/gm;
+  const text = String(source || "").replace(/^\uFEFF/, "");
+  const pattern = /^From [^\r\n]*\r?\n/gm;
   const starts = [];
   let match;
   while ((match = pattern.exec(text)) !== null) starts.push({ start: match.index, bodyStart: pattern.lastIndex });
