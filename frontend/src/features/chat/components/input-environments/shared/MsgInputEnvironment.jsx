@@ -7,6 +7,7 @@ import PresentationPreview from "./PresentationPreview.jsx";
 import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
 import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
 import { extractDocxText } from "../../../../../utils/docxTextExtractor.js";
+import { extractOdtTextFromBytes } from "../documents/RichDocumentInputEnvironments.jsx";
 
 
 const MAX_MSG_BYTES = 50 * 1024 * 1024;
@@ -95,6 +96,8 @@ export default function MsgInputEnvironment({ item }) {
   const [attachmentPreviewMode, setAttachmentPreviewMode] = useState(true);
   const [docxPreviewText, setDocxPreviewText] = useState("");
   const [docxPreviewError, setDocxPreviewError] = useState("");
+  const [richAttachmentText, setRichAttachmentText] = useState("");
+  const [richAttachmentError, setRichAttachmentError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -163,14 +166,29 @@ export default function MsgInputEnvironment({ item }) {
     let active = true;
     setDocxPreviewText("");
     setDocxPreviewError("");
-    if (!selected?.bytes || !selected.fileName.toLowerCase().endsWith(".docx")) return () => { active = false; };
-    if (selected.bytes.byteLength > 5 * 1024 * 1024) {
-      setDocxPreviewError("DOCX inline text preview is limited to 5 MB.");
-      return () => { active = false; };
+    setRichAttachmentText("");
+    setRichAttachmentError("");
+    if (!selected?.bytes) return () => { active = false; };
+    const extension = selected.fileName.split(".").pop().toLowerCase();
+    if (extension === "docx") {
+      if (selected.bytes.byteLength > 5 * 1024 * 1024) {
+        setDocxPreviewError("DOCX inline text preview is limited to 5 MB.");
+        return () => { active = false; };
+      }
+      extractDocxText(new File([selected.bytes], selected.fileName, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }))
+        .then((value) => { if (active) setDocxPreviewText(value); })
+        .catch((error) => { if (active) setDocxPreviewError(error?.message || "Unable to extract DOCX text."); });
+    } else if (extension === "rtf") {
+      if (selected.bytes.byteLength > 10 * 1024 * 1024) setRichAttachmentError("RTF inline text preview is limited to 10 MB.");
+      else {
+        try { setRichAttachmentText(decodeRtf(new TextDecoder("windows-1252").decode(selected.bytes))); }
+        catch (error) { setRichAttachmentError(error?.message || "Unable to extract RTF text."); }
+      }
+    } else if (extension === "odt") {
+      extractOdtTextFromBytes(selected.bytes)
+        .then((value) => { if (active) setRichAttachmentText(value); })
+        .catch((error) => { if (active) setRichAttachmentError(error?.message || "Unable to extract ODT text."); });
     }
-    extractDocxText(new File([selected.bytes], selected.fileName, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }))
-      .then((value) => { if (active) setDocxPreviewText(value); })
-      .catch((error) => { if (active) setDocxPreviewError(error?.message || "Unable to extract DOCX text."); });
     return () => { active = false; };
   }, [selected]);
   const selectedDataUrl = useMemo(() => {
@@ -258,6 +276,7 @@ export default function MsgInputEnvironment({ item }) {
               selected.fileName.toLowerCase().endsWith(".csv") && selectedText ? <CsvInputEnvironment item={previewItem} source={selectedText} /> :
               ["png", "jpg", "jpeg", "gif", "webp", "bmp"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) ? <img src={attachmentUrl} alt={selected.fileName} className="max-h-72 max-w-full rounded-lg object-contain" /> :
               selected.fileName.toLowerCase().endsWith(".pdf") ? <iframe title={selected.fileName} src={attachmentUrl} className="h-72 w-full rounded-lg bg-white" /> :
+              [".rtf", ".odt"].some((extension) => selected.fileName.toLowerCase().endsWith(extension)) ? (richAttachmentText ? <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-3 text-xs text-gray-200">{richAttachmentText}</pre> : <p className="text-[10px] text-amber-300">{richAttachmentError || "Extracting document text…"}</p>) :
               selected.fileName.toLowerCase().endsWith(".docx") ? (docxPreviewText ? <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-3 text-xs text-gray-200">{docxPreviewText}</pre> : <p className="text-[10px] text-amber-300">{docxPreviewError || "Extracting Word document text…"}</p>) :
               ["html", "htm", "svg"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) && selectedText ? <iframe title={selected.fileName} srcDoc={selectedText} sandbox="" referrerPolicy="no-referrer" className="h-72 w-full rounded-lg bg-white" /> :
               ["txt", "md", "json", "xml", "log", "yaml", "yml", "sql", "js", "jsx", "ts", "tsx", "py", "java", "css", "scss", "sh", "ps1", "ini", "toml"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) && selectedText ? <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-3 text-xs text-gray-200">{selectedText}</pre> :
