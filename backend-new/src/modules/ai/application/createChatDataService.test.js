@@ -57,8 +57,15 @@ test("creates, reads, appends, and deletes only an owned conversation", async ()
     userMessage: "Hello",
     assistant: { reply: "Hi", provider: "Anthropic", model: "claude-haiku" },
   });
+  const attachments = [
+    { id: "sp1_image_ref", fileName: "one.png", provider: "server-filesystem", inputField: "images", inputIndex: 0 },
+    { id: "sp1_doc_ref", fileName: "notes.pdf", provider: "server-filesystem", inputField: "documents", inputIndex: 0 },
+  ];
+  await service.appendTurn({ userId: 7, conversationId: conversation.id, profileId: 4, userMessage: "Files", attachments, assistant: { reply: "Received" } });
   const history = await service.getConversation(7, conversation.id);
-  assert.equal(history.messages.length, 2);
+  assert.equal(history.messages.length, 4);
+  assert.equal(history.messages[2].attachments.length, 2);
+  assert.equal(history.messages[2].attachments[1].fileName, "notes.pdf");
   assert.equal(history.messages[1].provider, "Anthropic");
   await assert.rejects(service.getConversation(8, conversation.id), { code: "CONVERSATION_NOT_FOUND" });
   await service.deleteConversation(7, conversation.id);
