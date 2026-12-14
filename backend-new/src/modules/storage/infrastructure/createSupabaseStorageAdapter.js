@@ -36,7 +36,7 @@ export function createSupabaseStorageAdapter({ id = "supabase-storage", url, buc
       return { key: safe, body, size: body.length, contentType: response.headers.get("content-type") || "application/octet-stream" };
     },
     async list({ prefix = "", limit = 100, cursor = null } = {}) {
-      const safePrefix = prefix ? safeKey(prefix.replace(/\\/$/, "")) : "";
+      const safePrefix = prefix ? safeKey(prefix.replace(/\/$/, "")) : "";
       const maxItems = Math.min(1000, Math.max(1, Number(limit) || 100));
       const pending = [{ prefix: safePrefix, depth: 0, offset: Number(cursor) || 0 }];
       const visited = new Set();
