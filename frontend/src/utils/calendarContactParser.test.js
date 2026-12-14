@@ -81,7 +81,7 @@ test("parses VTODO tasks, VJOURNAL entries and nested VTIMEZONE observances", ()
     "BEGIN:VTIMEZONE", "TZID:Asia/Kolkata", "X-LIC-LOCATION:Asia/Kolkata",
     "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0530", "TZOFFSETTO:+0530", "TZNAME:IST", "END:STANDARD",
     "END:VTIMEZONE", "END:VCALENDAR",
-  ].join("\\r\\n");
+  ].join("\r\n");
   const result = parseCalendarSource(source);
   assert.equal(result.error, undefined);
   assert.equal(result.records.length, 0);
@@ -97,15 +97,15 @@ test("parses VTODO tasks, VJOURNAL entries and nested VTIMEZONE observances", ()
 });
 
 test("parses a calendar containing only a task or journal component", () => {
-  const source = "BEGIN:VCALENDAR\\nBEGIN:VTODO\\nSUMMARY:Only task\\nEND:VTODO\\nEND:VCALENDAR";
+  const source = "BEGIN:VCALENDAR\nBEGIN:VTODO\nSUMMARY:Only task\nEND:VTODO\nEND:VCALENDAR";
   const result = parseCalendarSource(source);
   assert.equal(result.error, undefined);
   assert.equal(result.todos.length, 1);
 });
 
 test("rejects incomplete VTODO and VTIMEZONE records", () => {
-  const todo = "BEGIN:VCALENDAR\\nBEGIN:VTODO\\nSUMMARY:Incomplete\\nEND:VCALENDAR";
-  const timezone = "BEGIN:VCALENDAR\\nBEGIN:VTIMEZONE\\nTZID:Etc/UTC\\nEND:VCALENDAR";
+  const todo = "BEGIN:VCALENDAR\nBEGIN:VTODO\nSUMMARY:Incomplete\nEND:VCALENDAR";
+  const timezone = "BEGIN:VCALENDAR\nBEGIN:VTIMEZONE\nTZID:Etc/UTC\nEND:VCALENDAR";
   assert.match(parseCalendarSource(todo).error, /incomplete VTODO/);
   assert.match(parseCalendarSource(timezone).error, /incomplete VTIMEZONE/);
 });
