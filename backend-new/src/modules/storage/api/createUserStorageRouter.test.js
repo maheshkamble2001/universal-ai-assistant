@@ -105,6 +105,28 @@ test("provider-backed Chat uploads can be browsed and fetched only by their owne
   assert.equal(historyFromOriginal.body.data.versionGroupId, "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11");
   assert.deepEqual(historyFromOriginal.body.data.versions.map((item) => item.versionNumber), [1, 2]);
 
+  const firstVersionBytes = Buffer.from("tracked first spreadsheet version");
+  const firstVersionGroupId = "2c8b0c31-36c8-4c41-8f53-48a80e6a2d91";
+  const firstVersionInit = await request(app).post("/api/storage/user/uploads/init")
+    .set("x-user-id", "17")
+    .send({ fileName: "tracked.ods", mimeType: "application/vnd.oasis.opendocument.spreadsheet", size: firstVersionBytes.length, totalChunks: 1, category: "spreadsheet", versionGroupId: firstVersionGroupId, versionNumber: 1, parentStorageFileId: null });
+  assert.equal(firstVersionInit.status, 201);
+  const firstVersionChunk = await request(app).post(`/api/storage/user/uploads/${firstVersionInit.body.data.uploadId}/chunks/0`)
+    .set("x-user-id", "17")
+    .send({ contentBase64: firstVersionBytes.toString("base64") });
+  assert.equal(firstVersionChunk.status, 200);
+  const firstVersionComplete = await request(app).post(`/api/storage/user/uploads/${firstVersionInit.body.data.uploadId}/complete`)
+    .set("x-user-id", "17")
+    .send({});
+  assert.equal(firstVersionComplete.status, 201);
+  const firstVersionHistory = await request(app)
+    .get(`/api/storage/user/versions/${firstVersionGroupId}`)
+    .set("x-user-id", "17");
+  assert.equal(firstVersionHistory.status, 200);
+  assert.equal(firstVersionHistory.body.data.versions.length, 1);
+  assert.equal(firstVersionHistory.body.data.versions[0].versionNumber, 1);
+  assert.equal(firstVersionHistory.body.data.versions[0].id, firstVersionComplete.body.data.id);
+
   const otherHistory = await request(app)
     .get("/api/storage/user/versions/7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11")
     .set("x-user-id", "18");
