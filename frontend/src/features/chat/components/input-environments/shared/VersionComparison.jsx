@@ -18,9 +18,16 @@ function compareSheets(a,b) {
  return out;
 }
 function compareText(a,b) {
- const x=a.split(/\r\n|\r|\n/), y=b.split(/\r\n|\r|\n/), out=[];
- for(let i=0;i<Math.max(x.length,y.length);i++) if(x[i]!==y[i]) out.push({type:x[i]===undefined?"added":y[i]===undefined?"removed":"changed",line:i+1,before:x[i]??"",after:y[i]??""});
- return out;
+ const x=a.split(/\r\n|\r|\n/),y=b.split(/\r\n|\r|\n/);
+ if((x.length+1)*(y.length+1)>1500000){const out=[];for(let i=0;i<Math.max(x.length,y.length);i++)if(x[i]!==y[i])out.push({type:x[i]===undefined?"added":y[i]===undefined?"removed":"changed",line:i+1,before:x[i]??"",after:y[i]??""});return out;}
+ const width=y.length+1,table=new Uint32Array((x.length+1)*width);
+ for(let i=x.length-1;i>=0;i--)for(let j=y.length-1;j>=0;j--)table[i*width+j]=x[i]===y[j]?table[(i+1)*width+j+1]+1:Math.max(table[(i+1)*width+j],table[i*width+j+1]);
+ const ops=[];let i=0,j=0;while(i<x.length||j<y.length){
+  if(i<x.length&&j<y.length&&x[i]===y[j]){i++;j++;continue;}
+  if(j<y.length&&(i===x.length||table[i*width+j+1]>=table[(i+1)*width+j]))ops.push({type:"added",line:j+1,after:y[j++ ]});
+  else ops.push({type:"removed",line:i+1,before:x[i++]});
+ }
+ const out=[];for(let k=0;k<ops.length;k++){const current=ops[k],next=ops[k+1];if(current.type==="removed"&&next?.type==="added"){out.push({type:"changed",line:next.line,before:current.before,after:next.after});k++;}else out.push(current);}return out;
 }
 export default function VersionComparison({left,right,onClose}) {
  const [result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(true);
