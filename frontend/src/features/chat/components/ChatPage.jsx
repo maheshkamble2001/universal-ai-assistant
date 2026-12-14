@@ -433,19 +433,11 @@ export default function ChatPage() {
         try {
           if (typeof reader.result !== "string") return reject(new Error("Unable to read document."));
           const extension = String(file.name || "").split(".").pop().toLowerCase();
-          const mimeType = ({
-            pdf: "application/pdf",
-            docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            rtf: "application/rtf",
-            odt: "application/vnd.oasis.opendocument.text",
-            md: "text/markdown",
-            log: "text/plain",
-            yaml: "application/yaml",
-            yml: "application/yaml",
-            sql: "application/sql",
-            tex: "application/x-tex",
-            txt: "text/plain",
-          })[extension] || "application/octet-stream";
+          const mimeType = extension === "pdf" ? "application/pdf"
+            : extension === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            : extension === "rtf" ? "application/rtf"
+            : extension === "odt" ? "application/vnd.oasis.opendocument.text"
+            : "text/plain";
           const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`);
           const extractedText = extension === "pdf" ? await extractPdfText(file, { ocrLanguages: "eng+hin+mar" }) : null;
           resolve({ dataUrl, fileName: file.name, mimeType, sizeBytes: file.size, ...(extractedText ? { extractedText } : {}) });
