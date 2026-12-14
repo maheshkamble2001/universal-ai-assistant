@@ -327,7 +327,7 @@ test("parses VALARM reminders nested inside VTODO tasks", () => {
     "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT30M",
     "DESCRIPTION:Task due soon", "END:VALARM",
     "END:VTODO", "END:VCALENDAR",
-  ].join("\\n");
+  ].join("\n");
   const result = parseCalendarSource(source);
   assert.equal(result.error, undefined);
   assert.equal(result.todos.length, 1);
@@ -340,6 +340,6 @@ test("rejects incomplete VALARM reminders nested inside VTODO tasks", () => {
   const source = [
     "BEGIN:VCALENDAR", "BEGIN:VTODO", "UID:task-1",
     "BEGIN:VALARM", "TRIGGER:-PT10M", "END:VTODO", "END:VCALENDAR",
-  ].join("\\n");
+  ].join("\n");
   assert.match(parseCalendarSource(source).error, /incomplete VALARM/);
 });
