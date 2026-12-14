@@ -43,6 +43,90 @@ function makeDataUrl(text, mimeType) {
   });
 }
 
+function readBlobAsDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to prepare document."));
+    reader.onerror = () => reject(new Error("Unable to prepare document."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function readOdtPackage(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const start = Math.max(0, bytes.length - 65557);
+  let end = -1;
+  for (let offset = bytes.length - 22; offset >= start; offset -= 1) {
+    if (view.getUint32(offset, true) === 0x06054b50) { end = offset; break; }
+  }
+  if (end < 0) throw new Error("Invalid ODT ZIP directory.");
+  const count = view.getUint16(end + 10, true);
+  const centralOffset = view.getUint32(end + 16, true);
+  const centralSize = view.getUint32(end + 12, true);
+  if (!count || count > 500 || count === 0xffff || centralOffset + centralSize > end) throw new Error("ODT package exceeds supported ZIP limits.");
+  const entries = [];
+  let cursor = centralOffset, expanded = 0;
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  for (let index = 0; index < count; index += 1) {
+    if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error("ODT central directory is malformed.");
+    const flags = view.getUint16(cursor + 8, true), method = view.getUint16(cursor + 10, true);
+    const compressedSize = view.getUint32(cursor + 20, true), size = view.getUint32(cursor + 24, true);
+    const nameLength = view.getUint16(cursor + 28, true), extraLength = view.getUint16(cursor + 30, true), commentLength = view.getUint16(cursor + 32, true);
+    const localOffset = view.getUint32(cursor + 42, true);
+    const name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+    cursor += 46 + nameLength + extraLength + commentLength;
+    if (!name || name.startsWith("/") || /^[a-zA-Z]:/.test(name) || name.split("/").some((part) => part === ".." || part === ".")) throw new Error("ODT contains an unsafe package path.");
+    if (flags & 1 || ![0, 8].includes(method) || size > MAX_BYTES || expanded + size > 30 * 1024 * 1024 || (compressedSize && size / compressedSize > 100)) throw new Error("ODT package uses unsupported compression or exceeds safe extraction limits.");
+    if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("ODT local entry header is malformed.");
+    const localNameLength = view.getUint16(localOffset + 26, true), localExtraLength = view.getUint16(localOffset + 28, true);
+    const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
+    const compressed = bytes.subarray(dataOffset, dataOffset + compressedSize);
+    let content;
+    if (method === 0) content = compressed.slice();
+    else {
+      if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot decompress ODT packages.");
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      content = new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    if (content.length !== size) throw new Error("ODT entry size validation failed.");
+    expanded += content.length;
+    entries.push({ name, bytes: content });
+  }
+  return entries;
+}
+
+function crc32Bytes(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function createOdtPackage(entries) {
+  const encoder = new TextEncoder();
+  const ordered = [...entries].sort((a, b) => a.name === "mimetype" ? -1 : b.name === "mimetype" ? 1 : 0);
+  const localParts = [], centralParts = [];
+  let offset = 0;
+  for (const entry of ordered) {
+    const name = encoder.encode(entry.name), data = entry.bytes instanceof Uint8Array ? entry.bytes : encoder.encode(entry.bytes);
+    const crc = crc32Bytes(data), local = new Uint8Array(30 + name.length + data.length), lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true); lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+    lv.setUint16(26, name.length, true); local.set(name, 30); local.set(data, 30 + name.length);
+    const central = new Uint8Array(46 + name.length), cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true); cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true); central.set(name, 46);
+    localParts.push(local); centralParts.push(central); offset += local.length;
+  }
+  const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0), end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, ordered.length, true); ev.setUint16(10, ordered.length, true);
+  ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+  return new Blob([...localParts, ...centralParts, end], { type: ODT_MIME });
+}
+
 export function RtfInputEnvironment({ value, onChange, disabled = false, onError }) {
   const inputRef = useRef(null);
   const [dragActive, setDragActive] = useState(false);
@@ -178,18 +262,60 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
 export function OdtInputEnvironment({ value, onChange, disabled = false, onError }) {
   const inputRef = useRef(null);
   const [dragActive, setDragActive] = useState(false);
+  const [entries, setEntries] = useState([]);
+  const [contentDraft, setContentDraft] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [packageError, setPackageError] = useState("");
 
   async function load(file) {
     if (!file) return;
-    if (!/\.odt$/i.test(file.name || "")) return onError?.("ODT Environment accepts .odt files only.");
+    if (!/\\.odt$/i.test(file.name || "")) return onError?.("ODT Environment accepts .odt files only.");
     if (file.size > MAX_BYTES) return onError?.("An ODT file must be 10 MB or smaller.");
+    setBusy(true); setPackageError("");
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error("The selected file is not a valid OpenDocument ZIP package.");
-      const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to read ODT file.")); reader.onerror = () => reject(new Error("Unable to read ODT file.")); reader.readAsDataURL(file); });
-      onChange({ dataUrl, fileName: file.name, mimeType: ODT_MIME, sizeBytes: file.size, textContent: "", previewStatus: "pending-server-extraction" });
+      const packageEntries = await readOdtPackage(bytes);
+      const mimeEntry = packageEntries.find((entry) => entry.name === "mimetype");
+      const contentEntry = packageEntries.find((entry) => entry.name === "content.xml");
+      if (new TextDecoder().decode(mimeEntry?.bytes || new Uint8Array()).trim() !== ODT_MIME || !contentEntry) throw new Error("The selected package is not a valid OpenDocument Text file.");
+      const xml = new TextDecoder("utf-8", { fatal: true }).decode(contentEntry.bytes);
+      if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) throw new Error("ODT XML external declarations are not allowed.");
+      const parsed = new DOMParser().parseFromString(xml, "application/xml");
+      if (parsed.querySelector("parsererror")) throw new Error("ODT content.xml is malformed.");
+      setEntries(packageEntries);
+      setContentDraft(xml);
+      setEditing(false);
+      onChange({ dataUrl: await readBlobAsDataUrl(file), fileName: file.name, mimeType: ODT_MIME, sizeBytes: file.size, textContent: "", previewStatus: "package-loaded" });
       onError?.("");
-    } catch (error) { onError?.(error?.message || "Unable to read ODT file."); }
+    } catch (error) {
+      setPackageError(error?.message || "Unable to open ODT package.");
+      onError?.(error?.message || "Unable to read ODT file.");
+    } finally { setBusy(false); }
+  }
+
+  async function applyContentXml() {
+    if (!entries.length) return;
+    setBusy(true); setPackageError("");
+    try {
+      if (new Blob([contentDraft]).size > MAX_BYTES) throw new Error("Edited ODT content.xml must remain within 10 MB.");
+      if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(contentDraft)) throw new Error("ODT XML external declarations are not allowed.");
+      const parsed = new DOMParser().parseFromString(contentDraft, "application/xml");
+      if (parsed.querySelector("parsererror")) throw new Error("content.xml is not valid XML.");
+      const encoder = new TextEncoder();
+      const updatedEntries = entries.map((entry) => entry.name === "content.xml" ? { ...entry, bytes: encoder.encode(contentDraft) } : entry);
+      const blob = createOdtPackage(updatedEntries);
+      if (blob.size > MAX_BYTES) throw new Error("Edited ODT package exceeds the 10 MB limit.");
+      const dataUrl = await readBlobAsDataUrl(blob);
+      setEntries(updatedEntries);
+      onChange({ ...value, dataUrl, mimeType: ODT_MIME, sizeBytes: blob.size, textContent: "", edited: true, previewStatus: "package-edited" });
+      setEditing(false);
+      onError?.("");
+    } catch (error) {
+      setPackageError(error?.message || "Unable to apply ODT content changes.");
+      onError?.(error?.message || "Unable to update ODT file.");
+    } finally { setBusy(false); }
   }
 
   function download() {
@@ -198,11 +324,21 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
   }
 
   return <section className="mt-2 rounded-xl border border-orange-800/70 bg-orange-950/10 p-3" aria-label="ODT input environment">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold text-orange-200">ODT Input Environment</h3><p className="text-[11px] text-gray-400">OpenDocument Text · package validation · secure server-side text extraction</p></div>
-      <div className="flex gap-1.5"><button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} className="rounded-lg border border-orange-700 px-3 py-1.5 text-xs text-orange-200">{value ? "Replace ODT" : "Upload ODT"}</button>{value && <button type="button" disabled={disabled} onClick={download} className="rounded-lg border border-gray-700 px-2 py-1.5 text-xs text-gray-300">Download</button>}{value && <button type="button" disabled={disabled} onClick={() => onChange(null)} className="rounded-lg px-2 py-1.5 text-xs text-gray-400">Remove</button>}</div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold text-orange-200">ODT Input Environment</h3><p className="text-[11px] text-gray-400">OpenDocument package editor · keeps other package resources intact · maximum 10 MB</p></div>
+      <div className="flex gap-1.5"><button type="button" disabled={disabled || busy} onClick={() => inputRef.current?.click()} className="rounded-lg border border-orange-700 px-3 py-1.5 text-xs text-orange-200">{value ? "Replace ODT" : "Upload ODT"}</button>{value && <button type="button" disabled={disabled || busy} onClick={download} className="rounded-lg border border-gray-700 px-2 py-1.5 text-xs text-gray-300">Download</button>}{value && <button type="button" disabled={disabled || busy} onClick={() => { setEntries([]); setContentDraft(""); onChange(null); }} className="rounded-lg px-2 py-1.5 text-xs text-gray-400">Remove</button>}</div>
     </div>
-    <input ref={inputRef} type="file" accept=".odt,application/vnd.oasis.opendocument.text" className="hidden" disabled={disabled} onChange={(event) => { void load(event.target.files?.[0]); event.target.value = ""; }} />
-    {!value ? <button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} onDragOver={(event) => { event.preventDefault(); setDragActive(true); }} onDragLeave={() => setDragActive(false)} onDrop={(event) => { event.preventDefault(); setDragActive(false); void load(event.dataTransfer.files?.[0]); }} className={`mt-3 flex min-h-20 w-full items-center justify-center rounded-lg border border-dashed text-xs ${dragActive ? "border-orange-400 bg-orange-900/30" : "border-gray-700 text-gray-400"}`}>Drop an ODT file here or browse</button> :
-      <div className="mt-3 rounded-lg border border-gray-700 bg-gray-950/60 p-3"><p className="text-xs font-medium text-gray-200">{value.fileName}</p><p className="mt-1 text-[10px] text-gray-400">{(value.sizeBytes / 1024).toFixed(1)} KB · OpenDocument ZIP signature verified</p><p className="mt-2 rounded-md bg-orange-950/30 p-2 text-[11px] leading-5 text-orange-100/80">ODT text is extracted securely by the backend when you send this attachment. The original ODT package and formatting are preserved; an in-browser content editor is not available for this binary format.</p></div>}
+    <input ref={inputRef} type="file" accept=".odt,application/vnd.oasis.opendocument.text" className="hidden" disabled={disabled || busy} onChange={(event) => { void load(event.target.files?.[0]); event.target.value = ""; }} />
+    {!value ? <button type="button" disabled={disabled || busy} onClick={() => inputRef.current?.click()} onDragOver={(event) => { event.preventDefault(); setDragActive(true); }} onDragLeave={() => setDragActive(false)} onDrop={(event) => { event.preventDefault(); setDragActive(false); void load(event.dataTransfer.files?.[0]); }} className={`mt-3 flex min-h-20 w-full items-center justify-center rounded-lg border border-dashed text-xs ${dragActive ? "border-orange-400 bg-orange-900/30" : "border-gray-700 text-gray-400"}`}>{busy ? "Opening ODT package…" : "Drop an ODT file here or browse"}</button> :
+      <div className="mt-3 rounded-lg border border-gray-700 bg-gray-950/60 p-3">
+        <p className="text-xs font-medium text-gray-200">{value.fileName}</p>
+        <p className="mt-1 text-[10px] text-gray-400">{(value.sizeBytes / 1024).toFixed(1)} KB · {entries.length} package entries · content.xml {editing ? "editing" : "ready"}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" disabled={disabled || busy || !entries.length} onClick={() => setEditing((current) => !current)} className="rounded-lg border border-orange-700 px-3 py-1.5 text-xs text-orange-200">{editing ? "Close XML editor" : "Edit content.xml"}</button>
+          <button type="button" disabled={disabled || busy || !entries.length || !editing} onClick={() => void applyContentXml()} className="rounded-lg bg-orange-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Building ODT…" : "Apply XML changes"}</button>
+        </div>
+        {editing && <textarea value={contentDraft} onChange={(event) => setContentDraft(event.target.value)} disabled={disabled || busy} spellCheck={false} aria-label="ODT content XML editor" className="mt-3 min-h-[55vh] w-full rounded-lg border border-gray-700 bg-gray-950 p-3 font-mono text-[11px] leading-5 text-gray-200" />}
+        <p className="mt-2 text-[11px] leading-5 text-orange-100/80">The editor changes only content.xml. Images, styles, fonts, metadata and other package entries are carried forward unchanged. ZIP compression is normalized when rebuilding the package; edit XML carefully to retain document structure.</p>
+        {packageError && <p role="alert" className="mt-2 text-xs text-red-300">{packageError}</p>}
+      </div>}
   </section>;
 }
