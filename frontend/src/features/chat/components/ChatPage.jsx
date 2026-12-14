@@ -1245,6 +1245,7 @@ export default function ChatPage() {
         body: {
           message: requestText,
           idempotencyKey: userMessage.idempotencyKey || String(userMessage.id),
+          retryOfMessageId: userMessage.serverMessageId || userMessage.id,
           storageAttachments: storageReferences.length ? storageReferences : undefined,
           conversationId: token && conversationId ? conversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
@@ -1259,7 +1260,9 @@ export default function ChatPage() {
       if (result?.success !== true || typeof reply !== "string" || !reply.trim()) {
         throw new Error(result?.message || "Unable to regenerate the AI response.");
       }
-      setMessages((previous) => [...previous.map((item) => item.id === userMessage.id ? { ...item, processingStatus: "completed", processingError: null } : item), {
+      setMessages((previous) => result.duplicate
+        ? previous.map((item) => item.id === userMessage.id ? { ...item, processingStatus: "completed", processingError: null } : item)
+        : [...previous.map((item) => item.id === userMessage.id ? { ...item, processingStatus: "completed", processingError: null } : item), {
         role: "assistant",
         content: reply.trim(),
         knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
