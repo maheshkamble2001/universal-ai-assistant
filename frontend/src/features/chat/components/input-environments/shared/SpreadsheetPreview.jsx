@@ -118,26 +118,28 @@ async function parseXlsx(bytes) {
 }
 
 function parseOds(bytes) {
-  const rowsBytesPromise = unzipEntry(bytes, "content.xml");
-  return rowsBytesPromise.then((contentBytes) => {
+  return unzipEntry(bytes, "content.xml").then((contentBytes) => {
     if (!contentBytes) throw new Error("ODS content.xml was not found.");
     const document = xmlDocument(contentBytes);
-    const table = document.getElementsByTagNameNS("*", "table")[0];
-    if (!table) throw new Error("No sheet was found in this ODS workbook.");
-    const rows = [];
-    for (const rowNode of Array.from(table.children).filter((node) => node.localName === "table-row")) {
-      const row = [];
-      for (const cellNode of Array.from(rowNode.children).filter((node) => ["table-cell", "covered-table-cell"].includes(node.localName))) {
-        const repeat = Math.min(Number(cellNode.getAttributeNS("urn:oasis:names:tc:opendocument:xmlns:table:1.0", "number-columns-repeated") || cellNode.getAttribute("table:number-columns-repeated") || 1), MAX_COLUMNS);
-        const paragraph = Array.from(cellNode.getElementsByTagNameNS("*", "p")).map((node) => node.textContent || "").join("\n");
-        const value = cellNode.getAttribute("office:value") || cellNode.getAttribute("office:string-value") || paragraph;
-        for (let count = 0; count < repeat && row.length < MAX_COLUMNS; count += 1) row.push(value);
+    const tables = Array.from(document.getElementsByTagNameNS("*", "table"));
+    if (!tables.length) throw new Error("No sheets were found in this ODS workbook.");
+    const sheets = tables.slice(0, 50).map((table, sheetIndex) => {
+      const rows = [];
+      for (const rowNode of Array.from(table.children).filter((node) => node.localName === "table-row")) {
+        const row = [];
+        for (const cellNode of Array.from(rowNode.children).filter((node) => ["table-cell", "covered-table-cell"].includes(node.localName))) {
+          const repeat = Math.min(Number(cellNode.getAttributeNS("urn:oasis:names:tc:opendocument:xmlns:table:1.0", "number-columns-repeated") || cellNode.getAttribute("table:number-columns-repeated") || 1), MAX_COLUMNS);
+          const paragraph = Array.from(cellNode.getElementsByTagNameNS("*", "p")).map((node) => node.textContent || "").join("\n");
+          const value = cellNode.getAttribute("office:value") || cellNode.getAttribute("office:string-value") || paragraph;
+          for (let count = 0; count < repeat && row.length < MAX_COLUMNS; count += 1) row.push(value);
+        }
+        const repeatedRows = Math.min(Number(rowNode.getAttribute("table:number-rows-repeated") || 1), MAX_ROWS - rows.length);
+        for (let count = 0; count < repeatedRows && rows.length < MAX_ROWS; count += 1) rows.push(row.slice());
+        if (rows.length >= MAX_ROWS) break;
       }
-      const repeatedRows = Math.min(Number(rowNode.getAttribute("table:number-rows-repeated") || 1), MAX_ROWS - rows.length);
-      for (let count = 0; count < repeatedRows && rows.length < MAX_ROWS; count += 1) rows.push(row.slice());
-      if (rows.length >= MAX_ROWS) break;
-    }
-    return { sheetName: table.getAttribute("table:name") || "Sheet 1", rows };
+      return { sheetName: table.getAttribute("table:name") || "Sheet " + (sheetIndex + 1), rows };
+    });
+    return { sheets };
   });
 }
 
@@ -145,42 +147,67 @@ export default function SpreadsheetPreview({ item }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [activeSheetIndex, setActiveSheetIndex] = useState(0);
+  const [selectedCell, setSelectedCell] = useState(null);
+  const [rowStart, setRowStart] = useState(1);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
-    setResult(null);
+    setLoading(true); setError(""); setResult(null);
+    setActiveSheetIndex(0); setSelectedCell(null); setRowStart(1);
     (async () => {
       try {
         const bytes = dataUrlBytes(item?.dataUrl);
         const isOds = /\.ods$/i.test(item?.fileName || "");
         const parsed = isOds ? await parseOds(bytes) : await parseXlsx(bytes);
-        if (active) setResult(parsed);
+        if (active) setResult(isOds ? parsed : { sheets: [parsed] });
       } catch (cause) {
         if (active) setError(cause?.message || "Unable to preview this workbook.");
-      } finally {
-        if (active) setLoading(false);
-      }
+      } finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
   }, [item?.dataUrl, item?.fileName]);
 
   if (loading) return <p role="status" className="p-6 text-center text-sm text-gray-400">Reading workbook…</p>;
   if (error) return <div className="p-5"><p role="alert" className="text-sm text-amber-300">{error}</p><p className="mt-2 text-xs text-gray-500">The original workbook is still attached and can be downloaded or sent to AI.</p></div>;
-  if (!result?.rows?.length) return <p className="p-6 text-center text-sm text-gray-400">This workbook does not contain visible rows in its first sheet.</p>;
+
+  const sheets = result?.sheets || [];
+  const activeSheet = sheets[activeSheetIndex];
+  const rows = activeSheet?.rows || [];
+  const columnLabel = (index) => {
+    let value = index + 1, label = "";
+    while (value > 0) { const remainder = (value - 1) % 26; label = String.fromCharCode(65 + remainder) + label; value = Math.floor((value - 1) / 26); }
+    return label;
+  };
+  const visibleRows = rows.slice(rowStart - 1, rowStart - 1 + 50);
+  const selectedValue = selectedCell ? rows[selectedCell.row]?.[selectedCell.column] ?? "" : "";
+  if (!sheets.length) return <p className="p-6 text-center text-sm text-gray-400">No worksheets were found.</p>;
+  if (!rows.length) return <p className="p-6 text-center text-sm text-gray-400">This worksheet does not contain visible rows.</p>;
 
   return <div className="max-h-[72vh] overflow-auto rounded-lg border border-gray-700">
-    <div className="sticky top-0 z-10 flex items-center justify-between bg-gray-900 px-3 py-2 text-xs text-gray-300">
-      <span>{result.sheetName}</span><span>{result.rows.length} rows · up to {MAX_COLUMNS} columns</span>
+    <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-gray-900 px-3 py-2 text-xs text-gray-300">
+      <span>{activeSheet.sheetName}</span><span>{rows.length} rows · up to {Math.max(1, ...rows.map((row) => row.length))} columns · {sheets.length} sheets</span>
     </div>
-    <table className="min-w-full border-collapse text-left text-xs">
-      <tbody>{result.rows.map((row, rowIndex) => <tr key={rowIndex} className={rowIndex === 0 ? "bg-emerald-950/50 text-emerald-100" : "text-gray-300"}>
-        {row.map((cell, cellIndex) => rowIndex === 0
-          ? <th key={cellIndex} className="border border-gray-800 px-3 py-2 font-semibold">{cell}</th>
-          : <td key={cellIndex} className="max-w-64 whitespace-pre-wrap border border-gray-800 px-3 py-2">{cell}</td>)}
-      </tr>)}</tbody>
-    </table>
-    <p className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safe read-only preview of the first sheet · limited to {MAX_ROWS} rows and {MAX_COLUMNS} columns. Formulas are shown as stored values, not executed.</p>
+    {sheets.length > 1 && <div className="flex gap-1 overflow-x-auto border-b border-gray-800 bg-gray-950 p-2" role="tablist" aria-label="Workbook sheets">
+      {sheets.map((sheet, index) => <button key={sheet.sheetName + index} type="button" role="tab" aria-selected={activeSheetIndex === index} onClick={() => { setActiveSheetIndex(index); setSelectedCell(null); setRowStart(1); }} className={\`shrink-0 rounded-md px-3 py-1.5 text-xs \${activeSheetIndex === index ? "bg-emerald-800 text-white" : "bg-gray-800 text-gray-300 hover:bg-gray-700"}\`}>{sheet.sheetName}</button>)}
+    </div>}
+    <div className="flex flex-wrap items-center gap-2 border-b border-gray-800 bg-gray-900/70 px-3 py-2 text-[11px] text-gray-400">
+      <label htmlFor="spreadsheet-row-start">Start row</label>
+      <input id="spreadsheet-row-start" type="number" min="1" max={Math.max(1, rows.length - 49)} value={rowStart} onChange={(event) => setRowStart(Math.max(1, Math.min(Number(event.target.value) || 1, Math.max(1, rows.length - 49))))} className="w-16 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-gray-200" />
+      <span>Showing rows {rowStart}–{Math.min(rows.length, rowStart + 49)}</span>
+      {selectedCell && <span className="ml-auto text-emerald-300">Selected: {columnLabel(selectedCell.column)}{selectedCell.row + 1} = {String(selectedValue).slice(0, 80)}</span>}
+    </div>
+    <table className="min-w-full border-collapse text-left text-xs"><tbody>
+      {visibleRows.map((row, visibleIndex) => {
+        const rowIndex = rowStart - 1 + visibleIndex;
+        return <tr key={rowIndex} className={rowIndex === 0 ? "bg-emerald-950/50 text-emerald-100" : "text-gray-300"}>
+          <th className="sticky left-0 border border-gray-800 bg-gray-900 px-2 py-2 text-right text-[10px] text-gray-500">{rowIndex + 1}</th>
+          {row.map((cell, cellIndex) => <td key={cellIndex} className="max-w-64 border border-gray-800 p-0">
+            <button type="button" title={columnLabel(cellIndex) + (rowIndex + 1) + ": " + String(cell)} onClick={() => setSelectedCell({ row: rowIndex, column: cellIndex })} className={\`block min-h-8 w-full whitespace-pre-wrap px-3 py-2 text-left \${selectedCell?.row === rowIndex && selectedCell?.column === cellIndex ? "bg-emerald-800/70 text-white ring-1 ring-inset ring-emerald-400" : rowIndex === 0 ? "font-semibold text-emerald-100" : "text-gray-300 hover:bg-gray-800"}\`}>{cell}</button>
+          </td>)}
+        </tr>;
+      })}
+    </tbody></table>
+    <p className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Read-only workbook preview · up to 50 sheets, 100 rows per sheet and 20 columns. Formulas are shown as stored values, not executed. Select a cell to inspect its address and value.</p>
   </div>;
 }
