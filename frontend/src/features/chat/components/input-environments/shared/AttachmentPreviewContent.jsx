@@ -49,6 +49,71 @@ function FileDetails({ item, note }) {
   </div>;
 }
 
+function PdfInputEnvironment({ item }) {
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState(100);
+
+  useEffect(() => {
+    setPage(1);
+    setZoom(100);
+  }, [item?.fileName, item?.dataUrl]);
+
+  const pdfUrl = useMemo(() => {
+    if (!item?.dataUrl) return "";
+    return `${item.dataUrl}#page=${page}&zoom=${zoom}`;
+  }, [item?.dataUrl, page, zoom]);
+
+  const changePage = (value) => {
+    const nextPage = Number.parseInt(value, 10);
+    if (Number.isFinite(nextPage) && nextPage >= 1) setPage(nextPage);
+  };
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 bg-gray-900 p-3">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-semibold text-gray-100">{item.fileName || "PDF document"}</p>
+          <p className="mt-1 text-[11px] text-gray-400">PDF preview · Native browser PDF viewer</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border border-gray-700 p-1" aria-label="PDF page navigation">
+            <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={page <= 1} aria-label="Previous PDF page"
+              className="rounded px-2 py-1 text-xs text-gray-200 hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40">←</button>
+            <label className="flex items-center gap-1 text-[11px] text-gray-400">
+              Page
+              <input type="number" min="1" step="1" value={page} onChange={(event) => changePage(event.target.value)}
+                aria-label="PDF page number" className="w-14 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-center text-xs text-gray-100" />
+            </label>
+            <button type="button" onClick={() => setPage((current) => current + 1)}
+              aria-label="Next PDF page" className="rounded px-2 py-1 text-xs text-gray-200 hover:bg-gray-800">→</button>
+          </div>
+          <div className="flex items-center gap-1 rounded-lg border border-gray-700 p-1" aria-label="PDF zoom controls">
+            <button type="button" onClick={() => setZoom((current) => Math.max(50, current - 10))}
+              disabled={zoom <= 50} aria-label="Zoom out PDF"
+              className="rounded px-2 py-1 text-xs text-gray-200 hover:bg-gray-800 disabled:opacity-40">−</button>
+            <span className="min-w-12 text-center text-[11px] tabular-nums text-gray-300">{zoom}%</span>
+            <button type="button" onClick={() => setZoom((current) => Math.min(200, current + 10))}
+              disabled={zoom >= 200} aria-label="Zoom in PDF"
+              className="rounded px-2 py-1 text-xs text-gray-200 hover:bg-gray-800 disabled:opacity-40">+</button>
+            <button type="button" onClick={() => { setPage(1); setZoom(100); }}
+              className="rounded px-2 py-1 text-[11px] text-emerald-300 hover:bg-gray-800">Reset</button>
+          </div>
+        </div>
+      </div>
+      {pdfUrl ? (
+        <iframe key={pdfUrl} title={item.fileName || "PDF preview"} src={pdfUrl}
+          className="h-[72vh] w-full bg-white" />
+      ) : (
+        <div className="p-6"><FileDetails item={item} note="PDF preview cannot open because the file data is unavailable." /></div>
+      )}
+      <p className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">
+        Page and zoom controls use the browser's built-in PDF viewer. Available controls may vary by browser.
+      </p>
+    </section>
+  );
+}
+
 function HtmlDocumentEnvironment({ item, source, onReplace }) {
   const [draft, setDraft] = useState(source);
   const [mode, setMode] = useState("preview");
@@ -118,7 +183,7 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
     return <OdtInputEnvironment value={item} onChange={onReplace} />;
   }
   if (mime === "application/pdf" || name.endsWith(".pdf")) {
-    return item.dataUrl ? <iframe title={item.fileName || "PDF preview"} src={item.dataUrl} className="h-[72vh] w-full rounded-lg bg-white" /> : <FileDetails item={item} note="PDF preview cannot open because the file data is unavailable." />;
+    return <PdfInputEnvironment item={item} />;
   }
   if (mime.startsWith("image/") && item.dataUrl) return <img src={item.dataUrl} alt={item.fileName || "Image attachment"} className="mx-auto max-h-[72vh] max-w-full object-contain" />;
   if (mime.startsWith("audio/") && item.dataUrl) return <audio controls src={item.dataUrl} className="w-full" />;
