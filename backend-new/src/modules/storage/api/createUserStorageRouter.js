@@ -165,7 +165,9 @@ export function createUserStorageRouter({
   async function storeUserFile(userId, { category, fileName, mimeType, bytes }) {
     const directory = CATEGORY_DIRECTORIES[category];
     if (!directory) throw Object.assign(new Error("Unsupported storage category."), { code: "STORAGE_CATEGORY_INVALID", statusCode: 400 });
-    const providerId = selectedProviderId();
+    const providerId = typeof providerManager.resolveProviderId === "function"
+      ? await providerManager.resolveProviderId({ category })
+      : selectedProviderId();
     const now = new Date();
     const key = `users/${userId}/${directory}/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID()}_${safeFileName(fileName)}`;
     const stored = await providerManager.put({
