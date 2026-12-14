@@ -1,8 +1,5 @@
 import React, { useMemo } from "react";
-import { parseCalendarSource, parseContactSource, unfoldCalendarContactLines } from "../../../../../utils/calendarContactParser.js";
-
-const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
-const MAX_RECORDS = 100;
+import { parseCalendarSource, parseContactSource } from "../../../../../utils/calendarContactParser.js";
 
 function unescapeText(value) {
   return String(value || "").replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\");
@@ -212,7 +209,6 @@ export default function CalendarContactAttachmentPreview({ fileName, source }) {
       <h3 className="text-sm font-semibold">{fileName || (isCalendar ? "Calendar events" : "Contacts")}</h3>
       <p className="mt-1 text-[10px] text-gray-500">{isCalendar ? "iCalendar event preview" : "vCard contact preview"} · {parsed.records.length} record(s)</p>
       {isCalendar && (() => {
-        const lines = unfoldCalendarContactLines(source);
         const method = parsed.metadata?.method || "";
         const calendarName = parsed.metadata?.calendarName || "";
         const methodLabels = { REQUEST: "Meeting invitation", CANCEL: "Meeting cancellation", REPLY: "Attendee response", PUBLISH: "Published calendar" };
