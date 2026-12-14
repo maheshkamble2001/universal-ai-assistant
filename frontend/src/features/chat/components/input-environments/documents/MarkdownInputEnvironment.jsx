@@ -148,7 +148,16 @@ export default function MarkdownInputEnvironment({ value, onChange, disabled = f
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function updateSource(nextSource) {
+  const [history, setHistory] = useState([]);
+  const [future, setFuture] = useState([]);
+  const [findText, setFindText] = useState("");
+  const [replaceText, setReplaceText] = useState("");
+
+  function updateSource(nextSource, record = true) {
+    if (record && nextSource !== source) {
+      setHistory((previous) => [...previous.slice(-99), source]);
+      setFuture([]);
+    }
     const blob = new Blob([nextSource], { type: "text/markdown;charset=utf-8" });
     const reader = new FileReader();
     reader.onload = () => onChange({
@@ -163,6 +172,31 @@ export default function MarkdownInputEnvironment({ value, onChange, disabled = f
       lineCount: nextSource.length ? nextSource.split(/\r\n|\r|\n/).length : 0,
     });
     reader.readAsDataURL(blob);
+  }
+
+  function undoEdit() {
+    if (!history.length) return;
+    const previous = history[history.length - 1];
+    setHistory((items) => items.slice(0, -1));
+    setFuture((items) => [...items, source]);
+    updateSource(previous, false);
+  }
+
+  function redoEdit() {
+    if (!future.length) return;
+    const next = future[future.length - 1];
+    setFuture((items) => items.slice(0, -1));
+    setHistory((items) => [...items, source]);
+    updateSource(next, false);
+  }
+
+  function applyFormatting(prefix, suffix = "") {
+    updateSource(source ? prefix + source + suffix : prefix.trimEnd());
+  }
+
+  function replaceMatches() {
+    if (!findText) return;
+    updateSource(source.split(findText).join(replaceText));
   }
 
   return (
@@ -186,6 +220,19 @@ export default function MarkdownInputEnvironment({ value, onChange, disabled = f
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <div className="min-w-0">
           <div className="mb-1 flex items-center justify-between"><label className="text-xs font-medium text-gray-300">Markdown editor</label><span className="text-[10px] text-gray-500">{source.length} characters · {value?.lineCount || 0} lines</span></div>
+          <div className="mb-2 flex flex-wrap gap-1">
+            <button type="button" disabled={disabled} onClick={() => applyFormatting("# ")} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300">H1</button>
+            <button type="button" disabled={disabled} onClick={() => applyFormatting("**", "**")} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300">Bold</button>
+            <button type="button" disabled={disabled} onClick={() => applyFormatting("*", "*")} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300">Italic</button>
+            <button type="button" disabled={disabled} onClick={() => applyFormatting("- ")} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300">List</button>
+            <button type="button" disabled={disabled || !history.length} onClick={undoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
+            <button type="button" disabled={disabled || !future.length} onClick={redoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Redo</button>
+          </div>
+          <div className="mb-2 flex flex-wrap gap-1">
+            <input value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="Find text" aria-label="Find text in Markdown" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
+            <input value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label="Replace Markdown text with" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
+            <button type="button" disabled={disabled || !findText} onClick={replaceMatches} className="rounded border border-emerald-800 px-2 py-1 text-[10px] text-emerald-200 disabled:opacity-40">Replace all</button>
+          </div>
           <textarea value={source} onChange={(event) => updateSource(event.target.value)} disabled={disabled} spellCheck="false" placeholder={"# Heading\n\nWrite **Markdown** here...\n\n- List item\n- Another item"} className="min-h-56 w-full resize-y rounded-lg border border-gray-700 bg-gray-950/70 p-3 font-mono text-xs leading-6 text-gray-200 outline-none focus:border-emerald-600 disabled:opacity-50" />
         </div>
         <div className="min-w-0">
