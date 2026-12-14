@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const RTF_MIME = "application/rtf";
 const ODT_MIME = "application/vnd.oasis.opendocument.text";
 
-function decodeRtf(source) {
+export function decodeRtf(source) {
   const slash = String.fromCharCode(92);
   return String(source || "")
     .replace(new RegExp(slash + "'[0-9a-f]{2}", "gi"), (value) => String.fromCharCode(parseInt(value.slice(2), 16)))
@@ -267,6 +267,34 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [packageError, setPackageError] = useState("");
+
+  useEffect(() => {
+    if (!value?.dataUrl || entries.length) return undefined;
+    let active = true;
+    (async () => {
+      try {
+        const match = /^data:[^,]*;base64,([\\s\\S]+)$/i.exec(value.dataUrl);
+        if (!match) throw new Error("ODT attachment data is invalid.");
+        const binary = atob(match[1]);
+        if (binary.length > MAX_BYTES) throw new Error("ODT file exceeds the 10 MB editor limit.");
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        const packageEntries = await readOdtPackage(bytes);
+        const mimeEntry = packageEntries.find((entry) => entry.name === "mimetype");
+        const contentEntry = packageEntries.find((entry) => entry.name === "content.xml");
+        if (new TextDecoder().decode(mimeEntry?.bytes || new Uint8Array()).trim() !== ODT_MIME || !contentEntry) {
+          throw new Error("The stored package is not a valid OpenDocument Text file.");
+        }
+        const xml = new TextDecoder("utf-8", { fatal: true }).decode(contentEntry.bytes);
+        if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) throw new Error("ODT XML external declarations are not allowed.");
+        const parsed = new DOMParser().parseFromString(xml, "application/xml");
+        if (parsed.querySelector("parsererror")) throw new Error("ODT content.xml is malformed.");
+        if (active) { setEntries(packageEntries); setContentDraft(xml); setEditing(false); }
+      } catch (error) {
+        if (active) setPackageError(error?.message || "Unable to open stored ODT package.");
+      }
+    })();
+    return () => { active = false; };
+  }, [value?.dataUrl, entries.length]);
 
   async function load(file) {
     if (!file) return;
