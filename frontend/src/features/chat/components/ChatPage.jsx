@@ -2084,6 +2084,11 @@ export default function ChatPage() {
                         setSelectedHtmlDocuments((current) => current.map((document) => document === selectedAttachmentPreview ? replacement : document));
                         setSelectedAttachmentPreview(replacement);
                       }
+                      : selectedStructuredData.includes(selectedAttachmentPreview)
+                        ? (replacement) => {
+                          setSelectedStructuredData((current) => current.map((file) => file === selectedAttachmentPreview ? replacement : file));
+                          setSelectedAttachmentPreview(replacement);
+                        }
                       : selectedDeveloperFiles.includes(selectedAttachmentPreview)
                         ? (replacement) => {
                           setSelectedDeveloperFiles((current) => current.map((file) => file === selectedAttachmentPreview ? replacement : file));
