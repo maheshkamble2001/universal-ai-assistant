@@ -45,7 +45,7 @@ function FileDetails({ item, note }) {
   </div>;
 }
 
-export default function AttachmentPreviewContent({ item }) {
+export default function AttachmentPreviewContent({ item, onReplace }) {
   const name = String(item?.fileName || "").toLowerCase();
   const mime = String(item?.mimeType || "").toLowerCase();
   const decoded = useMemo(() => item?.textContent || (item?.dataUrl && (
@@ -91,7 +91,7 @@ export default function AttachmentPreviewContent({ item }) {
       <p className="mb-2 mt-4 font-semibold text-emerald-300">Message body (raw MIME)</p><pre className="whitespace-pre-wrap break-words">{body}</pre>
     </div>;
   }
-  if (/\.(xlsx|ods)$/i.test(name)) return <SpreadsheetPreview item={item} />;
+  if (/\.(xlsx|ods)$/i.test(name)) return <SpreadsheetPreview item={item} onReplace={onReplace} />;
   if (/\.pptx$/i.test(name)) return <PresentationPreview item={item} />;
   if (/\.(msg|pst|mbox|mbx)$/i.test(name)) return <FileDetails item={item} note="This mail container is attached. Its structured message parser is not connected to this preview yet; the original file remains available to download and send to AI." />;
   if (/\.(epub|mhtml|mht|zip|tar|tgz|gz)$/i.test(name)) return <FileDetails item={item} note="This is a packaged/archive format. A safe content renderer is not connected yet; the original file remains available to download and send to AI." />;
