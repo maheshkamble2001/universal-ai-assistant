@@ -29,7 +29,8 @@
     "zod": "^4.6.7",
     "zustand": "^5.1.0",
     "pst-parser": "^0.0.7",
-    "@kenjiuno/msgreader": "^1.29.0"
+    "@kenjiuno/msgreader": "^1.29.0",
+    "@kenjiuno/decompressrtf": "^0.1.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",
