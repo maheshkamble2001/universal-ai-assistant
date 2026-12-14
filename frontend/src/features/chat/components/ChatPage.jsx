@@ -323,6 +323,10 @@ export default function ChatPage() {
         }));
         return {
           id: item.id,
+          serverMessageId: item.id,
+          idempotencyKey: item.idempotency_key || null,
+          processingStatus: item.processing_status || "completed",
+          processingError: item.processing_error || null,
           role: item.role,
           content: item.content,
           serverStorageAttachments: storageReferences.filter((attachment) => attachment.category !== "ai-generated"),
@@ -990,7 +994,7 @@ export default function ChatPage() {
     setWebsiteUrl("");
     setError("");
     const outgoingMessageId = globalThis.crypto?.randomUUID?.() || `chat-message-${Date.now()}`;
-    setMessages((previous) => [...previous, { id: outgoingMessageId, storageAttachments: [], role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", allDocumentsToSend.length ? `[Documents attached: ${allDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl), hasAttachments: Boolean(imagesToSend.length || allDocumentsToSend.length || htmlDocumentsToSend.length || ebookToSend || mhtmlToSend || emailToSend || outlookMsgToSend || pstToSend || mboxToSend || spreadsheetsToSend.length || structuredDataToSend.length || presentationToSend || developerProjectToSend || developerFilesToSend.length || audioToSend || videoToSend || websiteUrlToSend), attachmentNames: [...imagesToSend, ...allDocumentsToSend, ...htmlDocumentsToSend, ...spreadsheetsToSend, ...structuredDataToSend, ...developerFilesToSend].map((item) => item.fileName).filter(Boolean), markdownAttachment: markdownToSend ? { fileName: markdownToSend.fileName, textContent: markdownToSend.textContent } : null }]);
+    setMessages((previous) => [...previous, { id: outgoingMessageId, idempotencyKey: outgoingMessageId, processingStatus: "pending", storageAttachments: [], role: "user", content: [message, imagesToSend.length ? `[Images attached: ${imagesToSend.map((item) => item.fileName).join(", ")}]` : "", allDocumentsToSend.length ? `[Documents attached: ${allDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", htmlDocumentsToSend.length ? `[HTML documents attached: ${htmlDocumentsToSend.map((item) => item.fileName).join(", ")}]` : "", ebookToSend ? `[eBook attached: ${ebookToSend.fileName}]` : "", mhtmlToSend ? `[MHTML web archive attached: ${mhtmlToSend.fileName}]` : "", emailToSend ? `[Email attached: ${emailToSend.fileName}]` : "", outlookMsgToSend ? `[Outlook MSG attached: ${outlookMsgToSend.fileName}]` : "", pstToSend ? `[Outlook PST mailbox attached: ${pstToSend.fileName}]` : "", mboxToSend ? `[MBOX mailbox attached: ${mboxToSend.fileName}]` : "", spreadsheetsToSend.length ? `[Spreadsheets attached: ${spreadsheetsToSend.map((item) => item.fileName).join(", ")}]` : "", structuredDataToSend.length ? `[Structured data attached: ${structuredDataToSend.map((item) => item.fileName).join(", ")}]` : "", presentationToSend ? `[Presentation attached: ${presentationToSend.fileName}]` : "", developerProjectToSend ? `[Developer project attached: ${developerProjectToSend.fileName}]` : "", developerFilesToSend.length ? `[Developer source files attached: ${developerFilesToSend.map((item) => item.fileName).join(", ")}]` : "", audioToSend ? `[Audio attached: ${audioToSend.fileName}]` : "", videoToSend ? `[Video attached: ${videoToSend.fileName}]` : "", websiteUrlToSend ? `[Website URL: ${websiteUrlToSend}]` : ""].filter(Boolean).join("\n"), imagePreviews: imagesToSend.map((image) => image.dataUrl), hasAttachments: Boolean(imagesToSend.length || allDocumentsToSend.length || htmlDocumentsToSend.length || ebookToSend || mhtmlToSend || emailToSend || outlookMsgToSend || pstToSend || mboxToSend || spreadsheetsToSend.length || structuredDataToSend.length || presentationToSend || developerProjectToSend || developerFilesToSend.length || audioToSend || videoToSend || websiteUrlToSend), attachmentNames: [...imagesToSend, ...allDocumentsToSend, ...htmlDocumentsToSend, ...spreadsheetsToSend, ...structuredDataToSend, ...developerFilesToSend].map((item) => item.fileName).filter(Boolean), markdownAttachment: markdownToSend ? { fileName: markdownToSend.fileName, textContent: markdownToSend.textContent } : null }]);
     setLoading(true);
     setAiProgress(null);
     setStorageUploadProgress(storageCandidates.length ? { completedBytes: 0, totalBytes: 0, fileName: "Preparing attachments" } : null);
@@ -1063,6 +1067,7 @@ export default function ChatPage() {
         token,
         body: {
           message,
+          idempotencyKey: outgoingMessageId,
           storageAttachments: serverStorageAttachments.length ? serverStorageAttachments : undefined,
           images: serverStorageAttachments.length ? undefined : imagesToSend.length ? imagesToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
           documents: serverStorageAttachments.length ? undefined : allDocumentsToSend.length ? allDocumentsToSend.map(({ dataUrl, fileName }) => ({ dataUrl, fileName })) : undefined,
@@ -1101,7 +1106,7 @@ export default function ChatPage() {
       }
 
       setMessages((previous) => [
-        ...previous,
+        ...previous.map((item) => item.id === outgoingMessageId ? { ...item, processingStatus: "completed", processingError: null, serverMessageId: result.userMessageId ?? item.serverMessageId } : item),
         {
           role: "assistant",
           content: reply.trim(),
@@ -1117,6 +1122,7 @@ export default function ChatPage() {
 
       if (token && activeConversationId) await loadConversations();
     } catch (err) {
+      setMessages((previous) => previous.map((item) => item.id === outgoingMessageId ? { ...item, processingStatus: "failed", processingError: err.message || "AI request failed." } : item));
       if (imagesToSend.length) setSelectedImages(imagesToSend);
       if (documentsToSend.length) setSelectedDocuments(documentsToSend);
       if (txtToSend) setSelectedTxt(txtToSend);
@@ -1238,6 +1244,7 @@ export default function ChatPage() {
         token,
         body: {
           message: requestText,
+          idempotencyKey: userMessage.idempotencyKey || String(userMessage.id),
           storageAttachments: storageReferences.length ? storageReferences : undefined,
           conversationId: token && conversationId ? conversationId : undefined,
           profileId: selectedProfileId ? Number(selectedProfileId) : undefined,
@@ -1252,7 +1259,7 @@ export default function ChatPage() {
       if (result?.success !== true || typeof reply !== "string" || !reply.trim()) {
         throw new Error(result?.message || "Unable to regenerate the AI response.");
       }
-      setMessages((previous) => [...previous, {
+      setMessages((previous) => [...previous.map((item) => item.id === userMessage.id ? { ...item, processingStatus: "completed", processingError: null } : item), {
         role: "assistant",
         content: reply.trim(),
         knowledgeSources: Array.isArray(result.data.knowledgeSources) ? result.data.knowledgeSources : [],
@@ -1260,6 +1267,7 @@ export default function ChatPage() {
       }]);
       setProviderInfo({ provider: result.data.provider, model: result.data.model });
     } catch (retryError) {
+      setMessages((previous) => previous.map((item) => item.id === userMessage.id ? { ...item, processingStatus: "failed", processingError: retryError.message || "Unable to retry this message." } : item));
       setError(retryError.message || "Unable to retry this message.");
     } finally {
       setLoading(false);
