@@ -61,73 +61,6 @@ function formatCalendarDate(raw, params = {}) {
   return date + " " + time + zone;
 }
 
-function formatCalendarPerson(property) {
-  if (!property) return "";
-  const address = unescapeText(property.value.replace(/^mailto:/i, ""));
-  const displayName = unescapeText(property.params.CN || "");
-  const identity = displayName && displayName.toLowerCase() !== address.toLowerCase()
-    ? displayName + " <" + address + ">"
-    : address;
-  const details = [property.params.PARTSTAT, property.params.ROLE, property.params.RSVP === "TRUE" ? "RSVP requested" : ""].filter(Boolean);
-  return identity + (details.length ? " (" + details.join(", ") + ")" : "");
-}
-
-function formatVCardName(properties) {
-  const formatted = decodeVCardValue(properties.find((property) => property.name === "FN"));
-  if (formatted) return formatted;
-  const structured = decodeVCardValue(properties.find((property) => property.name === "N"));
-  if (!structured) return "Unnamed contact";
-  const [family, given, additional, prefix, suffix] = structured.split(";");
-  return [prefix, given, additional, family, suffix].filter(Boolean).join(" ") || "Unnamed contact";
-}
-
-function formatCalendarDate(raw, params = {}) {
-  if (!raw) return "Not specified";
-  const value = String(raw);
-  if (/^\d{8}$/.test(value)) return value.slice(0, 4) + "-" + value.slice(4, 6) + "-" + value.slice(6, 8) + " (all day)";
-  const match = value.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/);
-  if (!match) return unescapeText(value);
-  const [, year, month, day, hour, minute, second = "00", utc] = match;
-  const date = year + "-" + month + "-" + day;
-  const time = hour + ":" + minute + ":" + second;
-  const zone = utc ? " UTC" : params.TZID ? " (" + params.TZID + ")" : " (local/floating time)";
-  return date + " " + time + zone;
-}
-
-function parseCalendar(source) {
-  const lines = unfoldCalendarContactLines(source);
-  const events = [];
-  let active = null;
-  for (const line of lines) {
-    if (/^BEGIN:VEVENT$/i.test(line)) { if (!active) active = []; continue; }
-    if (/^END:VEVENT$/i.test(line)) {
-      if (active) events.push(parseProperties(active));
-      active = null;
-      if (events.length >= MAX_RECORDS) break;
-      continue;
-    }
-    if (active) active.push(line);
-  }
-  return events;
-}
-
-function parseContacts(source) {
-  const lines = unfoldLines(String(source || "").replace(/=\r?\n/g, ""));
-  const contacts = [];
-  let active = null;
-  for (const line of lines) {
-    if (/^BEGIN:VCARD$/i.test(line)) { if (!active) active = []; continue; }
-    if (/^END:VCARD$/i.test(line)) {
-      if (active) contacts.push(parseProperties(active));
-      active = null;
-      if (contacts.length >= MAX_RECORDS) break;
-      continue;
-    }
-    if (active) active.push(line);
-  }
-  return contacts;
-}
-
 function Field({ label, value }) {
   if (!value) return null;
   return <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-2 border-b border-gray-800/80 py-2 last:border-0">
@@ -164,14 +97,41 @@ function CalendarEvent({ properties, index }) {
       <Field label="Privacy" value={getValue(properties, "CLASS")} />
       <Field label="Sequence" value={getValue(properties, "SEQUENCE")} />
       <Field label="Repeat rule" value={recurrence} />
+      {(properties.alarms || []).map((alarm, alarmIndex) => {
+        const alarmValue = (name) => alarm.find((property) => property.name === name)?.value || "";
+        return <div key={alarmIndex} className="mt-2 rounded-md border border-amber-900/50 bg-amber-950/20 p-2">
+          <p className="text-[11px] font-semibold text-amber-200">Reminder {alarmIndex + 1}</p>
+          <Field label="Trigger" value={alarmValue("TRIGGER")} />
+          <Field label="Action" value={alarmValue("ACTION")} />
+          <Field label="Description" value={unescapeText(alarmValue("DESCRIPTION"))} />
+          <Field label="Repeat" value={alarmValue("REPEAT") && alarmValue("DURATION") ? alarmValue("REPEAT") + " × " + alarmValue("DURATION") : ""} />
+        </div>;
+      })}
     </dl>
   </article>;
+}
+
+function getContactPhoto(properties) {
+  const photo = properties.find((property) => property.name === "PHOTO");
+  if (!photo) return { source: "", external: "" };
+  const value = String(photo.value || "").trim();
+  const mediaType = String(photo.params.MEDIATYPE || photo.params.TYPE || "").toLowerCase();
+  const mime = mediaType.includes("/") ? mediaType : ({ jpeg: "image/jpeg", jpg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp" }[mediaType] || "");
+  const safeMime = ["image/jpeg", "image/png", "image/gif", "image/webp"].includes(mime) ? mime : "";
+  if (/^data:image\/(jpeg|png|gif|webp);base64,/i.test(value) && value.length <= 1400000) {
+    return { source: value, external: "" };
+  }
+  if (/^(?:b|base64)$/i.test(photo.params.ENCODING || "") && safeMime && /^[a-z0-9+/=\r\n]+$/i.test(value) && value.length <= 1400000) {
+    return { source: "data:" + safeMime + ";base64," + value.replace(/\s/g, ""), external: "" };
+  }
+  return { source: "", external: value && !/^data:/i.test(value) ? value : "" };
 }
 
 function ContactCard({ properties, index }) {
   const name = formatVCardName(properties);
   const emails = formatTypedValues(properties, "EMAIL");
   const phones = formatTypedValues(properties, "TEL");
+  const photo = getContactPhoto(properties);
   const addresses = properties.filter((property) => property.name === "ADR").map((property) => {
     const parts = decodeVCardValue(property).split(";").filter(Boolean);
     const types = String(property.params.TYPE || "").split(",").filter(Boolean);
@@ -179,6 +139,8 @@ function ContactCard({ properties, index }) {
   }).join("\n");
   return <article className="rounded-lg border border-gray-800 bg-gray-900/60 p-3">
     <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {name}</h4>
+    {photo.source && <img src={photo.source} alt={name + " contact"} loading="lazy" className="mt-2 h-24 w-24 rounded-lg border border-gray-700 object-cover" />}
+    {photo.external && <p className="mt-2 break-all text-[10px] text-gray-500">External photo reference (not loaded): {photo.external}</p>}
     <dl className="mt-2">
       <Field label="Organization" value={decodeVCardValue(properties.find((property) => property.name === "ORG"))} />
       <Field label="Job title" value={decodeVCardValue(properties.find((property) => property.name === "TITLE"))} />
