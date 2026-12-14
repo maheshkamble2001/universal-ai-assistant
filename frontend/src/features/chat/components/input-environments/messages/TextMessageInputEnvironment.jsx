@@ -13,7 +13,7 @@ export default function TextMessageInputEnvironment({
   const [previewOpen, setPreviewOpen] = useState(false);
   const message = String(value || "");
   const characterCount = message.length;
-  const wordCount = message.trim() ? message.trim().split(/\\s+/).length : 0;
+  const wordCount = message.trim() ? message.trim().split(/\s+/).length : 0;
 
   return (
     <div className="relative w-full min-w-0">
