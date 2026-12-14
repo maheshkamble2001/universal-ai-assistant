@@ -9,7 +9,7 @@ function safeFileName(value, index) {
   const name = String(value || `generated-file-${index + 1}`)
     .normalize("NFKC")
     .replace(/[\\/]/g, "_")
-    .replace(/[\\0-\\x1f\\x7f]/g, "_")
+    .replace(/[\x00-\x1f\x7f]/g, "_")
     .replace(/[^a-zA-Z0-9._() -]/g, "_")
     .replace(/^\.+/, "")
     .slice(0, 120);
