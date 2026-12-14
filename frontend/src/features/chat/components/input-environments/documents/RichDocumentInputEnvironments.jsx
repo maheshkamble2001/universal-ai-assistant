@@ -274,7 +274,7 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
     let active = true;
     (async () => {
       try {
-        const match = /^data:[^,]*;base64,([\\s\\S]+)$/i.exec(value.dataUrl);
+        const match = /^data:[^,]*;base64,([\s\S]+)$/i.exec(value.dataUrl);
         if (!match) throw new Error("ODT attachment data is invalid.");
         const binary = atob(match[1]);
         if (binary.length > MAX_BYTES) throw new Error("ODT file exceeds the 10 MB editor limit.");
@@ -286,7 +286,7 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
           throw new Error("The stored package is not a valid OpenDocument Text file.");
         }
         const xml = new TextDecoder("utf-8", { fatal: true }).decode(contentEntry.bytes);
-        if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) throw new Error("ODT XML external declarations are not allowed.");
+        if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) throw new Error("ODT XML external declarations are not allowed.");
         const parsed = new DOMParser().parseFromString(xml, "application/xml");
         if (parsed.querySelector("parsererror")) throw new Error("ODT content.xml is malformed.");
         if (active) { setEntries(packageEntries); setContentDraft(xml); setEditing(false); loadedDataUrlRef.current = value.dataUrl; }
