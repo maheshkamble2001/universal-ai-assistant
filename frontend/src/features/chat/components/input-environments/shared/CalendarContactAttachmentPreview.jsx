@@ -100,9 +100,9 @@ function CalendarEvent({ properties, index }) {
       <Field label="Privacy" value={getValue(properties, "CLASS")} />
       <Field label="Sequence" value={getValue(properties, "SEQUENCE")} />
       <Field label="Repeat rule" value={recurrence} />
-      <Field label="Linked locations" value={linkedLocations.map((item) => unescapeText(getValue(item, "NAME")) || getValue(item, "UID")).filter(Boolean).join("\n")} />
-      <Field label="Linked resources" value={linkedResources.map((item) => unescapeText(getValue(item, "NAME")) || getValue(item, "UID")).filter(Boolean).join("\n")} />
-      <Field label="Linked participants" value={linkedParticipants.map((item) => unescapeText(getValue(item, "CN")) || getValue(item, "CALENDAR-ADDRESS") || getValue(item, "UID")).filter(Boolean).join("\n")} />
+      {linkedLocations.map((item, childIndex) => <CalendarLocationResource key={"event-location-" + childIndex} properties={item} index={childIndex} kind="location" />)}
+      {linkedResources.map((item, childIndex) => <CalendarLocationResource key={"event-resource-" + childIndex} properties={item} index={childIndex} kind="resource" />)}
+      {linkedParticipants.map((item, childIndex) => <CalendarParticipant key={"event-participant-" + childIndex} properties={item} index={childIndex} />)}
       {(properties.alarms || []).map((alarm, alarmIndex) => {
         const alarmValue = (name) => alarm.find((property) => property.name === name)?.value || "";
         return <div key={alarmIndex} className="mt-2 rounded-md border border-amber-900/50 bg-amber-950/20 p-2">
