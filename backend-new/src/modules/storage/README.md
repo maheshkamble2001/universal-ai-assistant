@@ -66,18 +66,25 @@ paths. The Storage Manager UI displays this status as a read-only panel.
 
 - Local browser storage is controlled by the browser's granted directory handle. It is not
   reachable by the backend process and is not a server provider.
-- Server filesystem uploads and per-user browse/fetch remain available through the existing
-  user-scoped Storage API and are used by the current Chat attachment flow.
+- Chat attachment uploads now use the central provider manager. The configured
+  `STORAGE_DEFAULT_PROVIDER` receives new files; the returned provider reference is used
+  by Chat AI to fetch the bytes again before input validation and model execution.
+- User-scoped browse/search aggregates files from all registered providers. File references
+  carry a provider id and an owner-scoped object key; the API validates the authenticated
+  user's `users/{userId}/` prefix before every fetch.
+- Chunk assembly happens in a per-user OS temporary directory and is removed after a
+  successful completion or explicit cancellation. Expired chunks are cleaned during a
+  subsequent upload initialization. The completed file is written only to the selected
+  provider.
 - NAS requires an OS-level SMB/NFS mount before the backend starts. The application does not
   mount network shares or store NAS login credentials.
-- Supabase and S3-compatible adapters are now configurable and health-checked through the
-  central provider manager. The current legacy chunk-upload endpoints and Chat attachment
-  resolver still use the server filesystem root; cloud/NAS write-through for those endpoints
-  is a separate integration step and must not be represented as active merely because an
-  adapter reports healthy.
-- AI-generated file persistence and durable chat attachment metadata are not enabled yet.
-  The latter requires an additive column on the existing messages table; no schema change is
-  made without explicit approval.
+- Supabase recursive object listing, object fetch and write-through are connected to the
+  provider-backed Chat attachment path. S3-compatible and filesystem/NAS providers use the
+  same manager contract.
+- AI-generated output-file persistence is not yet connected because the current Chat response
+  contract does not expose a standard generated-file collection. Durable chat attachment
+  metadata across reloads also remains pending; it requires an additive nullable column on
+  the existing `messages` table. No schema change is made without explicit approval.
 
 ## Physical storage mapping
 
