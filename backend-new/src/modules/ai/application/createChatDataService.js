@@ -107,6 +107,55 @@ export function createChatDataService({ models, activityService = null } = {}) {
       return { conversation, messages: messages.map(plain) };
     },
 
+    async beginTurn({ userId, conversationId, profileId = null, userMessage, attachments = [] }) {
+      if (!conversationId) return null;
+      const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
+      if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
+      const current = plain(conversation);
+      const requestedProfileId = profileId === null || profileId === undefined || profileId === "" ? null : Number(profileId);
+      if ((current.profile_id ?? null) !== requestedProfileId) throw httpError("This conversation is linked to a different AI Profile. Start a new conversation to change profiles.", "CONVERSATION_PROFILE_MISMATCH", 409);
+      if (requestedProfileId !== null && !await getAuthorizedProfile(requestedProfileId, userId)) throw httpError("AI Profile not found or unavailable.", "AI_PROFILE_UNAVAILABLE", 404);
+      const normalizedAttachments = Array.isArray(attachments)
+        ? attachments.filter((item) => item && typeof item.id === "string" && typeof item.fileName === "string").slice(0, 100)
+        : [];
+      const created = await supabase.Message.create({
+        conversation_id: current.id,
+        role: "user",
+        content: String(userMessage || ""),
+        attachments: normalizedAttachments,
+        created_at: new Date().toISOString(),
+      });
+      await conversation.update({
+        title: current.title === "New Chat" ? String(userMessage || "").slice(0, 60) : current.title,
+        updated_at: new Date().toISOString(),
+      });
+      return plain(created);
+    },
+
+    async completeTurn({ userId, conversationId, userMessageId, assistant, assistantAttachments = [] }) {
+      if (!conversationId || !userMessageId) return null;
+      const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
+      if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
+      const userMessage = await supabase.Message.findOne({
+        where: { id: Number(userMessageId), conversation_id: Number(conversationId), role: "user" },
+      });
+      if (!userMessage) throw httpError("The pending user message could not be found.", "CHAT_PENDING_MESSAGE_NOT_FOUND", 404);
+      const normalizedAttachments = Array.isArray(assistantAttachments)
+        ? assistantAttachments.filter((item) => item && typeof item.id === "string" && typeof item.fileName === "string").slice(0, 20)
+        : [];
+      await supabase.Message.create({
+        conversation_id: Number(conversationId),
+        role: "assistant",
+        content: String(assistant?.reply ?? assistant?.response ?? ""),
+        attachments: normalizedAttachments,
+        provider: assistant?.provider ?? null,
+        model: assistant?.model ?? null,
+        created_at: new Date().toISOString(),
+      });
+      await conversation.update({ updated_at: new Date().toISOString() });
+      return true;
+    },
+
     async appendTurn({ userId, conversationId, profileId = null, userMessage, assistant, attachments = [], assistantAttachments = [] }) {
       if (!conversationId) return null;
       const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
