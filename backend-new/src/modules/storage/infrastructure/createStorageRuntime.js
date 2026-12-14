@@ -1,0 +1,58 @@
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { createStorageProviderManager } from "../application/createStorageProviderManager.js";
+import { createFilesystemStorageAdapter } from "./createFilesystemStorageAdapter.js";
+import { createNasStorageAdapter } from "./createNasStorageAdapter.js";
+import { createSupabaseStorageAdapter } from "./createSupabaseStorageAdapter.js";
+import { createS3CompatibleStorageAdapter } from "./createS3CompatibleStorageAdapter.js";
+
+/**
+ * Creates the server-side storage provider registry from private runtime config.
+ * Missing providers remain unavailable; the manager never silently changes providers.
+ */
+export function createStorageRuntime({ config, logger = null, fetchImpl = fetch } = {}) {
+  if (!config || typeof config !== "object") throw new TypeError("Storage runtime config is required.");
+  const manager = createStorageProviderManager({
+    defaultProviderId: config.storageDefaultProviderId || null,
+    logger,
+  });
+
+  if (config.serverStorageRoot) {
+    manager.register(createFilesystemStorageAdapter({
+      id: "server-filesystem",
+      rootPath: config.serverStorageRoot,
+    }));
+  }
+  if (config.nasStorageRoot) {
+    manager.register(createNasStorageAdapter({ rootPath: config.nasStorageRoot }));
+  }
+  if (config.supabaseStorageUrl && config.supabaseStorageBucket && config.supabaseServiceRoleKey) {
+    manager.register(createSupabaseStorageAdapter({
+      url: config.supabaseStorageUrl,
+      bucket: config.supabaseStorageBucket,
+      serviceKey: config.supabaseServiceRoleKey,
+      fetchImpl,
+    }));
+  }
+  if (config.s3Bucket && config.s3AccessKeyId && config.s3SecretAccessKey) {
+    const client = new S3Client({
+      region: config.s3Region || "auto",
+      endpoint: config.s3Endpoint || undefined,
+      forcePathStyle: config.s3ForcePathStyle,
+      credentials: {
+        accessKeyId: config.s3AccessKeyId,
+        secretAccessKey: config.s3SecretAccessKey,
+      },
+    });
+    manager.register(createS3CompatibleStorageAdapter({
+      client,
+      bucket: config.s3Bucket,
+      commands: { PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command },
+    }));
+  }
+
+  return Object.freeze({
+    providerManager: manager,
+    listProviders: () => manager.list(),
+    health: (providerId) => manager.health(providerId),
+  });
+}
