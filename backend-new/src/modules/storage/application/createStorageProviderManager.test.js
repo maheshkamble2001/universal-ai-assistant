@@ -64,3 +64,34 @@ test("normalizes missing object errors across provider adapters", async () => {
     statusCode: 404,
   });
 });
+
+
+test("routes a category to its configured provider when healthy", async () => {
+  const manager = createStorageProviderManager({
+    defaultProviderId: "server-filesystem",
+    categoryProviderMap: { image: "supabase-storage" },
+  });
+  manager.register(adapter("server-filesystem"));
+  manager.register(adapter("supabase-storage"));
+  assert.equal(await manager.resolveProviderId({ category: "image" }), "supabase-storage");
+});
+
+test("uses configured fallback when the default provider is unavailable", async () => {
+  const manager = createStorageProviderManager({
+    defaultProviderId: "server-filesystem",
+    fallbackProviderIds: ["supabase-storage"],
+  });
+  manager.register(adapter("server-filesystem", { async health() { return { available: false }; } }));
+  manager.register(adapter("supabase-storage"));
+  assert.equal(await manager.resolveProviderId(), "supabase-storage");
+});
+
+test("fails clearly when no configured provider is healthy", async () => {
+  const manager = createStorageProviderManager({
+    defaultProviderId: "server-filesystem",
+    fallbackProviderIds: ["supabase-storage"],
+  });
+  manager.register(adapter("server-filesystem", { async health() { throw new Error("offline"); } }));
+  manager.register(adapter("supabase-storage", { async health() { return { available: false }; } }));
+  await assert.rejects(manager.resolveProviderId(), { code: "STORAGE_PROVIDER_UNAVAILABLE", statusCode: 503 });
+});
