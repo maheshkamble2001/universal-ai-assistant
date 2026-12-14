@@ -5,18 +5,55 @@ export function unfoldCalendarContactLines(source) {
   return String(source || "").replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r?\n/);
 }
 
+function splitOutsideQuotes(value, delimiter) {
+  const parts = [];
+  let current = "";
+  let quoted = false;
+  let escaped = false;
+  for (const character of String(value || "")) {
+    if (character === '"' && !escaped) quoted = !quoted;
+    if (character === delimiter && !quoted) {
+      parts.push(current);
+      current = "";
+    } else {
+      current += character;
+    }
+    escaped = character === "\\" && !escaped;
+    if (character !== "\\") escaped = false;
+  }
+  parts.push(current);
+  return parts;
+}
+
+function findValueSeparator(line) {
+  let quoted = false;
+  let escaped = false;
+  for (let index = 0; index < line.length; index += 1) {
+    const character = line[index];
+    if (character === '"' && !escaped) quoted = !quoted;
+    if (character === ":" && !quoted) return index;
+    escaped = character === "\\" && !escaped;
+    if (character !== "\\") escaped = false;
+  }
+  return -1;
+}
+
 function parseProperties(lines) {
   const properties = [];
   for (const line of lines) {
     if (!line || /^BEGIN:/i.test(line) || /^END:/i.test(line)) continue;
-    const separator = line.indexOf(":");
+    const separator = findValueSeparator(line);
     if (separator < 1) continue;
-    const descriptor = line.slice(0, separator).split(";");
+    const descriptor = splitOutsideQuotes(line.slice(0, separator), ";");
     const name = descriptor.shift().split(".").pop().toUpperCase();
     const params = {};
     for (const part of descriptor) {
       const index = part.indexOf("=");
-      if (index > 0) params[part.slice(0, index).toUpperCase()] = part.slice(index + 1).replace(/^"|"$/g, "");
+      if (index > 0) {
+        const key = part.slice(0, index).toUpperCase();
+        const raw = part.slice(index + 1).replace(/^"(.*)"$/s, "$1");
+        params[key] = raw;
+      }
     }
     properties.push({ name, params, value: line.slice(separator + 1) });
   }
