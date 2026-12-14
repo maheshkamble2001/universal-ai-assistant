@@ -42,5 +42,7 @@ test("does not create a missing NAS mount point on the local disk", async (t) =>
   const mountPath = path.join(parent, "not-mounted");
   const adapter = createNasStorageAdapter({ rootPath: mountPath });
   await assert.rejects(adapter.put({ key: "users/42/file.txt", body: "must-not-write-locally" }), { code: "ENOENT" });
+  await assert.rejects(adapter.list({ prefix: "users/42/" }), { code: "ENOENT" });
+  await assert.rejects(adapter.health(), { code: "ENOENT" });
   await assert.rejects(fs.access(mountPath), { code: "ENOENT" });
 });
