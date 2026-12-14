@@ -58,7 +58,9 @@ export async function persistGeneratedChatFiles({ responseData, providerManager,
   }
   const numericUserId = Number(userId);
   if (!Number.isSafeInteger(numericUserId) || numericUserId < 1) throw new TypeError("An authenticated user id is required for generated file storage.");
-  const providerId = providerManager.getDefaultProviderId();
+  const providerId = typeof providerManager.resolveProviderId === "function"
+    ? await providerManager.resolveProviderId({ category: "ai-generated" })
+    : providerManager.getDefaultProviderId();
   if (!providerId) throw Object.assign(new Error("No default Storage provider is configured."), { code: "CHAT_STORAGE_PROVIDER_UNAVAILABLE", statusCode: 503 });
   const year = now.getUTCFullYear();
   const month = String(now.getUTCMonth() + 1).padStart(2, "0");
