@@ -184,6 +184,9 @@ function parseTopLevelRecords(lines, recordName) {
       continue;
     }
     if (active && /^END:/i.test(line)) {
+      if (alarm && new RegExp("^END:" + recordName + "$", "i").test(line)) {
+        return { error: "The file contains an incomplete VALARM component." };
+      }
       depth -= 1;
       if (depth === 0) {
         const record = parseProperties(active);
