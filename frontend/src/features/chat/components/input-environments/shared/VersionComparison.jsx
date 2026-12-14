@@ -10,9 +10,11 @@ function compareSheets(a,b) {
   const x=old.get(name),y=next.get(name);
   if(!x){out.push({type:"added-sheet",sheet:name,detail:"Sheet added"});continue;}
   if(!y){out.push({type:"removed-sheet",sheet:name,detail:"Sheet removed"});continue;}
-  const before=x.rows||[],after=y.rows||[],key=row=>JSON.stringify(row||[]),columns=alignColumns(before,after);\n  columns.added.forEach(col=>out.push({type:"added-column",sheet:name,cell:"Column "+columnLabel(col),detail:"Column added: "+after.map(row=>row?.[col]??"").filter(Boolean).slice(0,8).join(" | ")}));\n  columns.removed.forEach(col=>out.push({type:"removed-column",sheet:name,cell:"Column "+columnLabel(col),detail:"Column removed: "+before.map(row=>row?.[col]??"").filter(Boolean).slice(0,8).join(" | ")}));
+  const before=x.rows||[],after=y.rows||[],key=row=>JSON.stringify(row||[]),columns=alignColumns(before,after);
+  columns.added.forEach(col=>out.push({type:"added-column",sheet:name,cell:"Column "+columnLabel(col),detail:"Column added: "+after.map(row=>row?.[col]??"").filter(Boolean).slice(0,8).join(" | ")}));
+  columns.removed.forEach(col=>out.push({type:"removed-column",sheet:name,cell:"Column "+columnLabel(col),detail:"Column removed: "+before.map(row=>row?.[col]??"").filter(Boolean).slice(0,8).join(" | ")}));
   if((before.length+1)*(after.length+1)>250000){
-   for(let r=0;r<Math.max(before.length,after.length);r++)compareRow(before[r],after[r],r,r,name,out);
+   for(let r=0;r<Math.max(before.length,after.length);r++)compareMappedRow(before[r],after[r],r,r,name,out,columns);
    continue;
   }
   const width=after.length+1,dp=new Uint32Array((before.length+1)*width);
