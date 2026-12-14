@@ -208,6 +208,35 @@ export function createUserStorageRouter({
     } catch (error) { return next(error); }
   });
 
+  async function getSpreadsheetVersionHistory(userId, versionGroupId) {
+    const result = await listUserFiles(userId, { category: "spreadsheet", versionGroupId, page: 1, limit: 200 });
+    const versions = [...result.items];
+    // The first/original file may predate version tracking. Include it from the
+    // parent reference stored on the first edited version without copying bytes.
+    for (const version of [...versions]) {
+      const parentId = version.parentStorageFileId;
+      if (!parentId || versions.some((item) => item.id === parentId)) continue;
+      const parentRef = parseStorageFileReference(parentId, userId);
+      if (!parentRef) continue;
+      versions.push({
+        id: parentId,
+        name: displayNameFromKey(parentRef.key),
+        relativePath: parentRef.key.slice(`users/${userId}/`.length),
+        category: "spreadsheet",
+        mimeType: mimeFor(displayNameFromKey(parentRef.key)),
+        size: 0,
+        modifiedAt: null,
+        provider: parentRef.providerId,
+        versionGroupId,
+        versionNumber: Math.max(1, (Number(version.versionNumber) || 2) - 1),
+        parentStorageFileId: null,
+        originalVersion: true,
+      });
+    }
+    versions.sort((left, right) => (Number(left.versionNumber) || 0) - (Number(right.versionNumber) || 0));
+    return versions;
+  }
+
   router.get("/versions/:versionGroupId", async (req, res, next) => {
     try {
       const { userId } = await getUserContext(req);
@@ -215,9 +244,24 @@ export function createUserStorageRouter({
       if (!/^[0-9a-f-]{36}$/i.test(versionGroupId)) {
         return res.status(400).json({ success: false, code: "STORAGE_VERSION_GROUP_INVALID", message: "Spreadsheet version group is invalid." });
       }
-      const result = await listUserFiles(userId, { category: "spreadsheet", versionGroupId, page: 1, limit: 200 });
-      result.items.sort((left, right) => (Number(left.versionNumber) || 0) - (Number(right.versionNumber) || 0));
-      return res.json({ success: true, data: { versionGroupId, versions: result.items } });
+      const versions = await getSpreadsheetVersionHistory(userId, versionGroupId);
+      return res.json({ success: true, data: { versionGroupId, versions } });
+    } catch (error) { return next(error); }
+  });
+
+  router.get("/files/:fileId/versions", async (req, res, next) => {
+    try {
+      const { userId } = await getUserContext(req);
+      const fileId = String(req.params.fileId || "");
+      const fileRef = parseStorageFileReference(fileId, userId);
+      if (!fileRef) return res.status(404).json({ success: false, code: "STORAGE_FILE_NOT_FOUND", message: "File was not found in your storage." });
+      const candidates = await listUserFiles(userId, { category: "spreadsheet", page: 1, limit: 200 });
+      const childVersion = candidates.items.find((item) => item.parentStorageFileId === fileId);
+      const ownVersion = candidates.items.find((item) => item.id === fileId && item.versionGroupId);
+      const versionGroupId = ownVersion?.versionGroupId || childVersion?.versionGroupId || null;
+      if (!versionGroupId) return res.json({ success: true, data: { versionGroupId: null, versions: [] } });
+      const versions = await getSpreadsheetVersionHistory(userId, versionGroupId);
+      return res.json({ success: true, data: { versionGroupId, versions } });
     } catch (error) { return next(error); }
   });
 
