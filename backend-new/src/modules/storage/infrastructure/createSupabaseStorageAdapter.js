@@ -36,10 +36,40 @@ export function createSupabaseStorageAdapter({ id = "supabase-storage", url, buc
       return { key: safe, body, size: body.length, contentType: response.headers.get("content-type") || "application/octet-stream" };
     },
     async list({ prefix = "", limit = 100, cursor = null } = {}) {
-      const safePrefix = prefix ? safeKey(prefix) : "";
-      const response = await request(`/object/list/${encodeURIComponent(bucket)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefix: safePrefix, limit: Math.min(1000, Math.max(1, Number(limit) || 100)), offset: Number(cursor) || 0, sortBy: { column: "name", order: "asc" } }) });
-      const items = await response.json();
-      return items.map((item) => ({ key: safePrefix ? `${safePrefix}/${item.name}` : item.name, size: Number(item.metadata?.size) || null, modifiedAt: item.updated_at || item.created_at || null }));
+      const safePrefix = prefix ? safeKey(prefix.replace(/\\/$/, "")) : "";
+      const maxItems = Math.min(1000, Math.max(1, Number(limit) || 100));
+      const pending = [{ prefix: safePrefix, depth: 0, offset: Number(cursor) || 0 }];
+      const visited = new Set();
+      const results = [];
+      while (pending.length && results.length < maxItems) {
+        const current = pending.shift();
+        if (visited.has(current.prefix) || current.depth > 24) continue;
+        visited.add(current.prefix);
+        const response = await request(`/object/list/${encodeURIComponent(bucket)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prefix: current.prefix,
+            limit: maxItems - results.length,
+            offset: current.offset,
+            sortBy: { column: "name", order: "asc" },
+          }),
+        });
+        const entries = await response.json();
+        if (!Array.isArray(entries)) throw Object.assign(new Error("Supabase Storage returned an invalid listing."), { code: "SUPABASE_STORAGE_LIST_INVALID" });
+        for (const item of entries) {
+          if (typeof item?.name !== "string" || !item.name || item.name === "." || item.name === "..") continue;
+          const key = current.prefix ? `${current.prefix}/${item.name}` : item.name;
+          safeKey(key);
+          if (item.id || item.metadata) {
+            results.push({ key, size: Number(item.metadata?.size) || null, modifiedAt: item.updated_at || item.created_at || null });
+            if (results.length >= maxItems) break;
+          } else {
+            pending.push({ prefix: key, depth: current.depth + 1, offset: 0 });
+          }
+        }
+      }
+      return results;
     },
     async delete({ key } = {}) {
       const safe = safeKey(key);
