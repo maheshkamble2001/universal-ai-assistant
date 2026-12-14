@@ -182,6 +182,7 @@ function parseAvailabilityRecords(lines) {
     }
     if (active && /^END:VAVAILABILITY$/i.test(line)) {
       if (available) return { error: "The file contains an incomplete AVAILABLE component." };
+      active.properties = parseProperties(active.properties);
       records.push(active);
       active = null;
       depth = 0;
