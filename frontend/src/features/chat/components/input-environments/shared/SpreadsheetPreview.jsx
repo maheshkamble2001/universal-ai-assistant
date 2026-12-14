@@ -9,7 +9,7 @@ function dataUrlBytes(dataUrl) {
   if (!payload) throw new Error("Workbook data is missing.");
   const binary = atob(payload);
   const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(0);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   return bytes;
 }
 
@@ -246,34 +246,32 @@ export default function SpreadsheetPreview({ item, onReplace }) {
   const visibleRows = rows.slice(rowStart - 1, rowStart - 1 + 50);
 
   function commitSheets(updater) {
-    setSheets((current) => {
-      const next = updater(current);
-      if (next === current) return current;
-      setHistory((previous) => [...previous.slice(-49), current]);
-      setFuture([]);
-      setEdited(true);
-      return next;
-    });
+    const next = updater(sheets);
+    if (next === sheets) return;
+    setHistory((previous) => [...previous.slice(-49), sheets]);
+    setFuture([]);
+    setSheets(next);
+    setEdited(true);
   }
 
   function undoEdit() {
-    setHistory((previous) => {
-      if (!previous.length) return previous;
-      const restored = previous[previous.length - 1];
-      setSheets((current) => { setFuture((next) => [...next, current]); return restored; });
-      return previous.slice(0, -1);
-    });
+    if (!history.length) return;
+    const restored = history[history.length - 1];
+    setFuture((previous) => [...previous, sheets].slice(-50));
+    setSheets(restored);
+    setHistory(history.slice(0, -1));
     setEdited(true);
+    setSelectedCell(null);
   }
 
   function redoEdit() {
-    setFuture((previous) => {
-      if (!previous.length) return previous;
-      const restored = previous[previous.length - 1];
-      setSheets((current) => { setHistory((next) => [...next, current]); return restored; });
-      return previous.slice(0, -1);
-    });
+    if (!future.length) return;
+    const restored = future[future.length - 1];
+    setHistory((previous) => [...previous, sheets].slice(-50));
+    setSheets(restored);
+    setFuture(future.slice(0, -1));
     setEdited(true);
+    setSelectedCell(null);
   }
 
   function addSheet() {
@@ -320,24 +318,21 @@ export default function SpreadsheetPreview({ item, onReplace }) {
 
   function updateSelectedCell() {
     if (!selectedCell) return;
-    setSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : {
+    commitSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : {
       ...sheet,
       rows: sheet.rows.map((row, rowIndex) => rowIndex !== selectedCell.row ? row : row.map((cell, columnIndex) => columnIndex === selectedCell.column ? editValue : cell)),
     }));
-    setEdited(true);
   }
 
   function addRow() {
     if (rows.length >= MAX_ROWS) return;
-    setSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : { ...sheet, rows: [...sheet.rows, Array(Math.max(1, ...sheet.rows.map((row) => row.length))).fill("")] }));
-    setEdited(true);
+    commitSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : { ...sheet, rows: [...sheet.rows, Array(Math.max(1, ...sheet.rows.map((row) => row.length))).fill("")] }));
   }
 
   function addColumn() {
     const width = Math.max(0, ...rows.map((row) => row.length));
     if (width >= MAX_COLUMNS) return;
-    setSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : { ...sheet, rows: sheet.rows.map((row) => [...row, ""]) }));
-    setEdited(true);
+    commitSheets((current) => current.map((sheet, index) => index !== activeSheetIndex ? sheet : { ...sheet, rows: sheet.rows.map((row) => [...row, ""]) }));
   }
 
   function downloadOds() {
