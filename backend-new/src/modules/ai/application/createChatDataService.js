@@ -107,7 +107,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
       return { conversation, messages: messages.map(plain) };
     },
 
-    async beginTurn({ userId, conversationId, profileId = null, userMessage, attachments = [], idempotencyKey = null, retryOfMessageId = null }) {
+    async beginTurn({ userId, conversationId, profileId = null, userMessage, attachments = [], idempotencyKey = null, retryOfMessageId = null, retryAttempt = false }) {
       if (!conversationId) return null;
       const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
       if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
@@ -120,7 +120,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
         const duplicate = await supabase.Message.findOne({ where: { conversation_id: current.id, role: "user", idempotency_key: key } });
         if (duplicate) {
           const duplicateValue = plain(duplicate);
-          if (duplicateValue.processing_status === "failed") {
+          if (duplicateValue.processing_status === "failed" || (duplicateValue.processing_status === "pending" && retryAttempt === true)) {
             await duplicate.update({ processing_status: "pending", processing_error: null });
             return plain(duplicate);
           }
