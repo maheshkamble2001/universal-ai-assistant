@@ -72,6 +72,44 @@ test("rejects calendar files larger than 2 MB", () => {
   assert.match(parseCalendarSource(oversized).error, /2 MB/);
 });
 
+test("parses VTODO tasks, VJOURNAL entries and nested VTIMEZONE observances", () => {
+  const source = [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "BEGIN:VTODO", "UID:task-1", "SUMMARY:Prepare release", "STATUS:IN-PROCESS",
+    "DUE;TZID=Asia/Kolkata:20261220T180000", "PERCENT-COMPLETE:40", "DESCRIPTION:Finish QA", "END:VTODO",
+    "BEGIN:VJOURNAL", "UID:journal-1", "DTSTART:20261214", "SUMMARY:Daily notes", "DESCRIPTION:Reviewed parser changes", "END:VJOURNAL",
+    "BEGIN:VTIMEZONE", "TZID:Asia/Kolkata", "X-LIC-LOCATION:Asia/Kolkata",
+    "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0530", "TZOFFSETTO:+0530", "TZNAME:IST", "END:STANDARD",
+    "END:VTIMEZONE", "END:VCALENDAR",
+  ].join("\\r\\n");
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.records.length, 0);
+  assert.equal(result.todos.length, 1);
+  assert.equal(result.todos[0].find((field) => field.name === "SUMMARY").value, "Prepare release");
+  assert.equal(result.todos[0].find((field) => field.name === "DUE").params.TZID, "Asia/Kolkata");
+  assert.equal(result.journals.length, 1);
+  assert.equal(result.journals[0].find((field) => field.name === "DESCRIPTION").value, "Reviewed parser changes");
+  assert.equal(result.timezones.length, 1);
+  assert.equal(result.timezones[0].properties.find((field) => field.name === "TZID").value, "Asia/Kolkata");
+  assert.equal(result.timezones[0].observances[0].type, "STANDARD");
+  assert.equal(result.timezones[0].observances[0].properties.find((field) => field.name === "TZOFFSETTO").value, "+0530");
+});
+
+test("parses a calendar containing only a task or journal component", () => {
+  const source = "BEGIN:VCALENDAR\\nBEGIN:VTODO\\nSUMMARY:Only task\\nEND:VTODO\\nEND:VCALENDAR";
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.todos.length, 1);
+});
+
+test("rejects incomplete VTODO and VTIMEZONE records", () => {
+  const todo = "BEGIN:VCALENDAR\\nBEGIN:VTODO\\nSUMMARY:Incomplete\\nEND:VCALENDAR";
+  const timezone = "BEGIN:VCALENDAR\\nBEGIN:VTIMEZONE\\nTZID:Etc/UTC\\nEND:VCALENDAR";
+  assert.match(parseCalendarSource(todo).error, /incomplete VTODO/);
+  assert.match(parseCalendarSource(timezone).error, /incomplete VTIMEZONE/);
+});
+
 test("parses VALARM reminders nested inside calendar events", () => {
   const source = calendar.replace(
     "END:VEVENT",
