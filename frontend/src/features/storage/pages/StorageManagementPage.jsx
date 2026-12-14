@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState} from "react";
 import {FolderOpen,RefreshCw,Search,FileText,Image,Video,Music,Code,Archive,Download,Eye,HardDrive,AlertCircle} from "lucide-react";
 import {chooseLocalStorageDirectory,listLocalStorageFiles,readLocalStorageFile,getLocalStorageDirectoryName} from "../application/localStorageAdapter.js";
 import {secureApiRequest,secureApiBlobRequest} from "../../../lib/secureTransport.js";
+import StorageRoutingSettings from "../components/StorageRoutingSettings.jsx";
 
 const ICONS={image:Image,video:Video,audio:Music,document:FileText,developer:Code,archive:Archive,other:FileText};
 function formatSize(bytes){if(bytes<1024)return bytes+" B";if(bytes<1024**2)return(bytes/1024).toFixed(1)+" KB";if(bytes<1024**3)return(bytes/1024**2).toFixed(1)+" MB";return(bytes/1024**3).toFixed(2)+" GB";}
@@ -29,6 +30,8 @@ export default function StorageManagementPage(){
    <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="font-semibold">Configured Server / Cloud Providers</h2><p className="mt-1 text-xs text-slate-500">Read-only health status. Provider credentials and physical paths stay on the backend.</p></div><button onClick={refreshProviders} className="rounded-lg border border-slate-300 px-3 py-2 text-xs dark:border-slate-600"><RefreshCw size={14}/></button></div>
    {providerError?<p className="text-sm text-slate-500">{providerError}</p>:!providerStatus?<p className="text-sm text-slate-500">Loading provider status...</p>:providerStatus.health?.length?<div className="grid gap-2 sm:grid-cols-2">{providerStatus.health.map(item=><div key={item.id} className="flex items-center justify-between rounded-xl border border-slate-200 p-3 dark:border-slate-700"><div><p className="text-sm font-medium">{item.id}</p><p className="text-xs text-slate-500">{item.type}{providerStatus.selectedProviderId===item.id?" · configured default":""}</p></div><span className={item.available?"text-xs font-semibold text-emerald-600":"text-xs font-semibold text-amber-600"}>{item.available?"Available":"Unavailable"}</span></div>)}</div>:<p className="text-sm text-slate-500">No server or cloud provider is configured. Local browser storage remains available after selecting a folder.</p>}
   </section>
+
+  <StorageRoutingSettings providerStatus={providerStatus}/>
 
   <section className="space-y-3">
    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Server / Cloud / NAS Files</h2><p className="mt-1 text-xs text-slate-500">Browse, preview and download files across configured providers. New Chat uploads use the configured default provider.</p></div><button onClick={refreshProviderFiles} disabled={providerFilesBusy} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600"><RefreshCw size={15}/> Refresh</button></div>
