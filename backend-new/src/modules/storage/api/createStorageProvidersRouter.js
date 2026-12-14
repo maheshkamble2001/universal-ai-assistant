@@ -37,6 +37,34 @@ export function createStorageProvidersRouter({ authenticate, storageRuntime, Adm
     } catch (error) { return next(error); }
   });
 
+
+  router.post("/:providerId/test", async (req, res) => {
+    const providerId = String(req.params.providerId || "").toLowerCase();
+    try {
+      const provider = storageRuntime.providerManager.get(providerId);
+      const startedAt = Date.now();
+      const result = await provider.health();
+      const available = result?.available !== false;
+      return res.status(available ? 200 : 503).json({
+        success: available,
+        data: {
+          providerId,
+          available,
+          latencyMs: Date.now() - startedAt,
+          checkedAt: new Date().toISOString(),
+        },
+        message: available ? "Storage provider connection test passed." : "Storage provider is not available.",
+      });
+    } catch (error) {
+      return res.status(503).json({
+        success: false,
+        code: error?.code || "STORAGE_PROVIDER_TEST_FAILED",
+        message: "Storage provider connection test failed.",
+        data: { providerId, available: false },
+      });
+    }
+  });
+
   router.put("/routing", async (req, res, next) => {
     let previousRouting = null;
     let routingChanged = false;
