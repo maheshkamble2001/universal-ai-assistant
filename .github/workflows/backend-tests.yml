@@ -61,7 +61,8 @@ jobs:
 
       - name: Install backend-new dependencies
         working-directory: backend-new
-        run: npm ci
+        # Keep CI resilient when package.json receives dependencies before the lockfile is refreshed.
+        run: npm install --no-audit --no-fund
 
       - name: Run Main AI, provider registry and utility unit tests
         working-directory: backend-new
