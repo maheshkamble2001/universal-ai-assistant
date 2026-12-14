@@ -68,7 +68,17 @@ export function createStorageProviderManager({ defaultProviderId = null, logger 
     list: () => [...providers.values()].map(({ id, type, capabilities = [] }) => ({ id, type: type || "custom", capabilities: [...capabilities] })),
     health,
     put: (input, providerId) => get(providerId).put(input),
-    getFile: (input, providerId) => get(providerId).get(input),
+    getFile: async (input, providerId) => {
+      try {
+        return await get(providerId).get(input);
+      } catch (error) {
+        if (error?.code === "ENOENT" || error?.name === "NoSuchKey" || error?.$metadata?.httpStatusCode === 404 || error?.statusCode === 404) {
+          error.code = "STORAGE_FILE_NOT_FOUND";
+          error.statusCode = 404;
+        }
+        throw error;
+      }
+    },
     listFiles: (input, providerId) => get(providerId).list(input),
     deleteFile: (input, providerId) => get(providerId).delete(input),
   });
