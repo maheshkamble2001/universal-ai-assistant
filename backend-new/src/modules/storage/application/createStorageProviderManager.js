@@ -17,7 +17,7 @@ function validateProvider(provider) {
  * Provider adapters own credentials and transport details; callers only use
  * provider-neutral file references and never receive physical filesystem paths.
  */
-export function createStorageProviderManager({ defaultProviderId = null, logger = null } = {}) {
+export function createStorageProviderManager({ defaultProviderId = null, fallbackProviderIds = [], categoryProviderMap = {}, logger = null } = {}) {
   const providers = new Map();
   let selectedProviderId = defaultProviderId ? String(defaultProviderId).toLowerCase() : null;
 
@@ -39,6 +39,28 @@ export function createStorageProviderManager({ defaultProviderId = null, logger 
       throw error;
     }
     return provider;
+  }
+
+  async function resolveProviderId({ category = null } = {}) {
+    const preferred = [
+      category && categoryProviderMap?.[category],
+      selectedProviderId,
+      ...fallbackProviderIds,
+    ].filter((id, index, values) => id && values.indexOf(id) === index);
+    for (const id of preferred) {
+      const provider = providers.get(String(id).toLowerCase());
+      if (!provider) continue;
+      try {
+        const status = await provider.health();
+        if (status?.available !== false) return provider.id;
+      } catch (error) {
+        logger?.warn?.("storage.provider.routing_unavailable", { providerId: provider.id, code: error?.code || "STORAGE_PROVIDER_HEALTH_FAILED" });
+      }
+    }
+    const error = new Error("No configured Storage provider is currently available for this file category.");
+    error.code = "STORAGE_PROVIDER_UNAVAILABLE";
+    error.statusCode = 503;
+    throw error;
   }
 
   function select(providerId) {
@@ -65,6 +87,7 @@ export function createStorageProviderManager({ defaultProviderId = null, logger 
     get,
     select,
     getDefaultProviderId: () => selectedProviderId,
+    resolveProviderId,
     list: () => [...providers.values()].map(({ id, type, capabilities = [] }) => ({ id, type: type || "custom", capabilities: [...capabilities] })),
     health,
     put: (input, providerId) => get(providerId).put(input),
