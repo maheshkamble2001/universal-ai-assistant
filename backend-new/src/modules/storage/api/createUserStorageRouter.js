@@ -45,6 +45,8 @@ function categoryForKey(key) {
   if (parts[2] === "images") return "image";
   if (parts[2] === "videos") return "video";
   if (parts[2] === "audio" || parts[2] === "voice") return "audio";
+  if (parts[2] === "documents" && parts[3] === "spreadsheets") return "spreadsheet";
+  if (parts[2] === "documents" && parts[3] === "presentations") return "presentation";
   if (parts[2] === "documents") return "document";
   if (parts[2] === "developer-files") return "developer";
   if (parts[2] === "archives") return "archive";
