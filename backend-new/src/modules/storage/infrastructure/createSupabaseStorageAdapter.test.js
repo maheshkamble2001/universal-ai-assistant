@@ -10,7 +10,7 @@ test("uses server-side credentials and supports Supabase object operations", asy
       calls.push({ url, options });
       if (url.endsWith("/object/list/user-files")) return new Response(JSON.stringify([{ name: "hello.txt", metadata: { size: 5 } }]), { status: 200 });
       if (url.endsWith("/bucket/user-files")) return new Response("{}", { status: 200 });
-      if (options.method === "GET") return new Response("hello", { status: 200, headers: { "content-type": "text/plain" } });
+      if (!options.method || options.method === "GET") return new Response("hello", { status: 200, headers: { "content-type": "text/plain" } });
       return new Response("{}", { status: 200 });
     },
   });
