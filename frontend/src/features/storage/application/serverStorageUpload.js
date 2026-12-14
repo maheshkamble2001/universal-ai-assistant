@@ -91,7 +91,7 @@ export async function uploadChatAttachmentsToServerStorage(attachments = [], { t
     if (!completed?.success || !completed?.data?.id) throw new Error("Server Storage could not complete the attachment upload.");
     uploaded.push({
       ...completed.data,
-      provider: "server",
+      provider: completed.data.provider || "server",
       inputField: item.inputField || null,
       inputIndex: Number.isSafeInteger(item.inputIndex) ? item.inputIndex : null,
     });
