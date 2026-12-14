@@ -210,3 +210,31 @@ test("preserves quoted-printable vCard metadata and handles folded soft lines", 
   assert.equal(result.records[0].find((field) => field.name === "FN").params.ENCODING, "QUOTED-PRINTABLE");
   assert.equal(result.records[0].find((field) => field.name === "NOTE").value, "First=20line=20continued");
 });
+
+test("parses nested VLOCATION and VRESOURCE calendar components", () => {
+  const source = [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "BEGIN:VEVENT", "UID:event-with-place", "SUMMARY:Workshop",
+    "BEGIN:VLOCATION", "UID:room-1", "NAME:Conference Room A",
+    "DESCRIPTION:Second floor", "LOCATION-TYPE:ROOM", "GEO:18.5204;73.8567",
+    "END:VLOCATION",
+    "BEGIN:VRESOURCE", "UID:projector-1", "NAME:Projector",
+    "DESCRIPTION:Ceiling mounted projector", "RESOURCE-TYPE:EQUIPMENT", "CAPACITY:1",
+    "END:VRESOURCE", "END:VEVENT", "END:VCALENDAR",
+  ].join("\r\n");
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.locations.length, 1);
+  assert.equal(result.locations[0].find((field) => field.name === "NAME").value, "Conference Room A");
+  assert.equal(result.locations[0].find((field) => field.name === "GEO").value, "18.5204;73.8567");
+  assert.equal(result.resources.length, 1);
+  assert.equal(result.resources[0].find((field) => field.name === "RESOURCE-TYPE").value, "EQUIPMENT");
+  assert.equal(result.resources[0].find((field) => field.name === "CAPACITY").value, "1");
+});
+
+test("rejects incomplete VLOCATION and VRESOURCE components", () => {
+  const location = "BEGIN:VCALENDAR\nBEGIN:VLOCATION\nNAME:Room\nEND:VCALENDAR";
+  const resource = "BEGIN:VCALENDAR\nBEGIN:VRESOURCE\nNAME:Projector\nEND:VCALENDAR";
+  assert.match(parseCalendarSource(location).error, /incomplete VLOCATION/);
+  assert.match(parseCalendarSource(resource).error, /incomplete VRESOURCE/);
+});
