@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import fs from "node:fs/promises";
 import { createFilesystemStorageAdapter } from "./createFilesystemStorageAdapter.js";
+import { createNasStorageAdapter } from "./createNasStorageAdapter.js";
 
 test("stores, fetches, lists, deletes and health-checks files within its root", async (t) => {
   const rootPath = await fs.mkdtemp(path.join(os.tmpdir(), "uaa-storage-adapter-"));
@@ -33,4 +34,13 @@ test("does not overwrite an existing object", async (t) => {
   await adapter.put({ key: "same.txt", body: "first" });
   await assert.rejects(adapter.put({ key: "same.txt", body: "second" }), { code: "EEXIST" });
   assert.equal((await adapter.get({ key: "same.txt" })).body.toString(), "first");
+});
+
+test("does not create a missing NAS mount point on the local disk", async (t) => {
+  const parent = await fs.mkdtemp(path.join(os.tmpdir(), "uaa-nas-adapter-"));
+  t.after(() => fs.rm(parent, { recursive: true, force: true }));
+  const mountPath = path.join(parent, "not-mounted");
+  const adapter = createNasStorageAdapter({ rootPath: mountPath });
+  await assert.rejects(adapter.put({ key: "users/42/file.txt", body: "must-not-write-locally" }), { code: "ENOENT" });
+  await assert.rejects(fs.access(mountPath), { code: "ENOENT" });
 });
