@@ -1,0 +1,87 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import express from "express";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import request from "supertest";
+import { createUserStorageRouter } from "./createUserStorageRouter.js";
+
+function createMemoryProviderManager() {
+  const objects = new Map();
+  const provider = {
+    id: "supabase-storage",
+    put: async ({ key, body, contentType }) => {
+      const bytes = Buffer.from(body);
+      objects.set(key, { body: bytes, contentType, size: bytes.length });
+      return { key, size: bytes.length, contentType };
+    },
+    get: async ({ key }) => {
+      const item = objects.get(key);
+      if (!item) throw Object.assign(new Error("Not found"), { code: "STORAGE_FILE_NOT_FOUND", statusCode: 404 });
+      return item;
+    },
+    list: async ({ prefix }) => [...objects.entries()]
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, value]) => ({ key, size: value.size, modifiedAt: null })),
+    delete: async ({ key }) => objects.delete(key),
+    health: async () => ({ available: true }),
+  };
+  return {
+    getDefaultProviderId: () => provider.id,
+    get: (id) => id === provider.id ? provider : null,
+    list: () => [{ id: provider.id, type: "cloud", capabilities: ["store", "fetch", "list", "delete"] }],
+    put: (input, id) => provider.put(input, id),
+    getFile: (input, id) => provider.get(input, id),
+    listFiles: (input, id) => provider.list(input, id),
+  };
+}
+
+test("provider-backed Chat uploads can be browsed and fetched only by their owner", async (t) => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "uaa-provider-user-storage-"));
+  t.after(() => fs.rm(tempRoot, { recursive: true, force: true }));
+  const app = express();
+  app.use(express.json({ limit: "3mb" }));
+  app.use("/api/storage/user", createUserStorageRouter({
+    tempRoot,
+    providerManager: createMemoryProviderManager(),
+    authenticate: (req, _res, next) => {
+      req.auth = { userId: Number(req.headers["x-user-id"]) };
+      next();
+    },
+  }));
+
+  const bytes = Buffer.from("provider-backed attachment");
+  const init = await request(app).post("/api/storage/user/uploads/init")
+    .set("x-user-id", "17")
+    .send({ fileName: "note.txt", mimeType: "text/plain", size: bytes.length, totalChunks: 1, category: "document" });
+  assert.equal(init.status, 201);
+  assert.equal(init.body.data.provider, "supabase-storage");
+
+  const chunk = await request(app).post(`/api/storage/user/uploads/${init.body.data.uploadId}/chunks/0`)
+    .set("x-user-id", "17")
+    .send({ contentBase64: bytes.toString("base64") });
+  assert.equal(chunk.status, 200);
+
+  const completed = await request(app).post(`/api/storage/user/uploads/${init.body.data.uploadId}/complete`)
+    .set("x-user-id", "17")
+    .send({});
+  assert.equal(completed.status, 201);
+  assert.equal(completed.body.data.provider, "supabase-storage");
+  assert.match(completed.body.data.id, /^sp1_/);
+
+  const browse = await request(app).get("/api/storage/user/browse").set("x-user-id", "17");
+  assert.equal(browse.status, 200);
+  assert.equal(browse.body.items.length, 1);
+  assert.equal(browse.body.items[0].provider, "supabase-storage");
+
+  const ownFetch = await request(app).get(`/api/storage/user/files/${completed.body.data.id}/content`).set("x-user-id", "17");
+  assert.equal(ownFetch.status, 200);
+  assert.equal(ownFetch.text, "provider-backed attachment");
+
+  const otherFetch = await request(app).get(`/api/storage/user/files/${completed.body.data.id}/content`).set("x-user-id", "18");
+  assert.equal(otherFetch.status, 404);
+  const otherBrowse = await request(app).get("/api/storage/user/browse").set("x-user-id", "18");
+  assert.equal(otherBrowse.status, 200);
+  assert.equal(otherBrowse.body.items.length, 0);
+});
