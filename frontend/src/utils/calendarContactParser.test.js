@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseCalendarSource, parseContactSource } from "./calendarContactParser.js";
+import { getVCardPhotoSource, parseCalendarSource, parseContactSource } from "./calendarContactParser.js";
 
 const calendar = [
   "BEGIN:VCALENDAR",
@@ -69,4 +69,23 @@ test("enforces the 100-record limit", () => {
 test("rejects calendar files larger than 2 MB", () => {
   const oversized = "BEGIN:VCALENDAR\n" + "X".repeat(2 * 1024 * 1024) + "\nEND:VCALENDAR";
   assert.match(parseCalendarSource(oversized).error, /2 MB/);
+});
+
+test("parses VALARM reminders nested inside calendar events", () => {
+  const source = calendar.replace(
+    "END:VEVENT",
+    "BEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-PT15M\nDESCRIPTION:Meeting starts soon\nEND:VALARM\nEND:VEVENT"
+  );
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.records[0].alarms.length, 1);
+  assert.equal(result.records[0].alarms[0].find((field) => field.name === "TRIGGER").value, "-PT15M");
+  assert.equal(result.records[0].alarms[0].find((field) => field.name === "ACTION").value, "DISPLAY");
+});
+
+test("decodes only supported embedded raster vCard photos", () => {
+  const properties = [{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "/9j/4AAQSkZJRg==" }];
+  assert.equal(getVCardPhotoSource(properties).source, "data:image/jpeg;base64,/9j/4AAQSkZJRg==");
+  assert.equal(getVCardPhotoSource([{ name: "PHOTO", params: { TYPE: "SVG" }, value: "PHN2Zz4=" }]).source, "");
+  assert.equal(getVCardPhotoSource([{ name: "PHOTO", params: {}, value: "https://example.com/photo.jpg" }]).external, "https://example.com/photo.jpg");
 });
