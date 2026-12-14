@@ -317,3 +317,29 @@ test("keeps standalone locations, resources and participants separate from event
   assert.equal(result.participants.length, 1);
   assert.equal(result.participants[0].find((field) => field.name === "CN").value, "Directory participant");
 });
+
+
+test("parses VALARM reminders nested inside VTODO tasks", () => {
+  const source = [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "BEGIN:VTODO", "UID:task-with-reminder", "SUMMARY:Submit report",
+    "DUE:20261220T170000Z",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT30M",
+    "DESCRIPTION:Task due soon", "END:VALARM",
+    "END:VTODO", "END:VCALENDAR",
+  ].join("\\n");
+  const result = parseCalendarSource(source);
+  assert.equal(result.error, undefined);
+  assert.equal(result.todos.length, 1);
+  assert.equal(result.todos[0].alarms.length, 1);
+  assert.equal(result.todos[0].alarms[0].find((field) => field.name === "TRIGGER").value, "-PT30M");
+  assert.equal(result.todos[0].alarms[0].find((field) => field.name === "ACTION").value, "DISPLAY");
+});
+
+test("rejects incomplete VALARM reminders nested inside VTODO tasks", () => {
+  const source = [
+    "BEGIN:VCALENDAR", "BEGIN:VTODO", "UID:task-1",
+    "BEGIN:VALARM", "TRIGGER:-PT10M", "END:VTODO", "END:VCALENDAR",
+  ].join("\\n");
+  assert.match(parseCalendarSource(source).error, /incomplete VALARM/);
+});
