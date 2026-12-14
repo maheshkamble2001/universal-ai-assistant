@@ -11,6 +11,7 @@ import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
 const MAX_MSG_BYTES = 50 * 1024 * 1024;
 const MAX_ATTACHMENTS = 100;
 const MAX_RTF_OUTPUT_BYTES = 5 * 1024 * 1024;
+const MAX_INLINE_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 
 function decodeMsgDataUrl(dataUrl) {
   const [header, payload] = String(dataUrl || "").split(",", 2);
@@ -155,7 +156,7 @@ export default function MsgInputEnvironment({ item }) {
 
   const selected = attachmentData[selectedAttachment] || null;
   const selectedDataUrl = useMemo(() => {
-    if (!selected?.bytes) return "";
+    if (!selected?.bytes || selected.bytes.length > MAX_INLINE_ATTACHMENT_BYTES) return "";
     let binary = "";
     for (let offset = 0; offset < selected.bytes.length; offset += 32768) binary += String.fromCharCode(...selected.bytes.subarray(offset, offset + 32768));
     return "data:" + (selected.mimeType || "application/octet-stream") + ";base64," + btoa(binary);
@@ -166,7 +167,7 @@ export default function MsgInputEnvironment({ item }) {
     if (["txt","md","csv","json","xml","html","htm","eml","log","yaml","yml","sql","js","jsx","ts","tsx","py","java","css","scss","sh","ps1","ini","toml"].includes(extension)) return new TextDecoder("utf-8", { fatal: false }).decode(selected.bytes);
     return "";
   }, [selected]);
-  const previewItem = selected?.bytes ? { fileName: selected.fileName, mimeType: selected.mimeType || "application/octet-stream", sizeBytes: selected.size, dataUrl: selectedDataUrl, textContent: selectedText || undefined } : null;
+  const previewItem = selected?.bytes && selectedDataUrl ? { fileName: selected.fileName, mimeType: selected.mimeType || "application/octet-stream", sizeBytes: selected.size, dataUrl: selectedDataUrl, textContent: selectedText || undefined } : null;
   const attachmentUrl = useMemo(() => {
     if (!selected?.bytes) return "";
     return URL.createObjectURL(new Blob([selected.bytes]));
@@ -175,12 +176,10 @@ export default function MsgInputEnvironment({ item }) {
 
   const downloadAttachment = () => {
     if (!selected?.bytes) return;
-    const url = URL.createObjectURL(new Blob([selected.bytes]));
     const anchor = document.createElement("a");
-    anchor.href = url;
+    anchor.href = attachmentUrl;
     anchor.download = selected.fileName;
     anchor.click();
-    URL.revokeObjectURL(url);
   };
 
   const recipients = (message?.recipients || []).map(formatRecipient).filter(Boolean);
@@ -245,7 +244,7 @@ export default function MsgInputEnvironment({ item }) {
               ["txt", "md", "json", "xml", "log", "yaml", "yml", "sql", "js", "jsx", "ts", "tsx", "py", "java", "css", "scss", "sh", "ps1", "ini", "toml"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) && selectedText ? <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-3 text-xs text-gray-200">{selectedText}</pre> :
               ["mp3", "wav", "ogg", "m4a", "aac"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) ? <audio controls src={selectedDataUrl} className="w-full" /> :
               ["mp4", "webm", "mov"].some((extension) => selected.fileName.toLowerCase().endsWith("." + extension)) ? <video controls src={selectedDataUrl} className="max-h-72 w-full" /> :
-              <p className="text-[10px] text-gray-500">Inline preview is not available for this file type yet. Download the attachment to open it.</p>
+              <p className="text-[10px] text-gray-500">{selected.size > MAX_INLINE_ATTACHMENT_BYTES ? "Inline preview is limited to 20 MB per attachment. Download this file to open it." : "Inline preview is not available for this file type yet. Download the attachment to open it."}</p>
             )}
           </div>}
           {!selected.bytes && <p className="mt-2 text-[10px] text-amber-300">Attachment metadata is available, but its binary content could not be extracted.</p>}
