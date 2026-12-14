@@ -174,7 +174,7 @@ test("rejects incomplete VFREEBUSY, VAVAILABILITY and AVAILABLE components", () 
   assert.match(parseCalendarSource(availability).error, /incomplete VAVAILABILITY/);
   assert.match(parseCalendarSource(available).error, /incomplete AVAILABLE/);
 });
-\ntest("decodes only supported embedded raster vCard photos", () => {
+test("decodes only supported embedded raster vCard photos", () => {
   const properties = [{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "/9j/4AAQSkZJRg==" }];
   assert.equal(getVCardPhotoSource(properties).source, "data:image/jpeg;base64,/9j/4AAQSkZJRg==");
   assert.equal(getVCardPhotoSource([{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "not-valid-base64!" }]).source, "");
