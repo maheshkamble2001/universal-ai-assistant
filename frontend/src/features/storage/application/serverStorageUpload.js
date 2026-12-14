@@ -6,7 +6,7 @@ const MAX_FILE_SIZE = 40 * 1024 * 1024;
 function attachmentBlob(item) {
   if (typeof item.textContent === "string") return new Blob([item.textContent], { type: item.mimeType || "text/plain;charset=utf-8" });
   if (typeof item.dataUrl !== "string") throw new Error("Attachment content is unavailable for server storage.");
-  const match = /^data:([^;,]+)?(;base64)?,([\\s\\S]*)$/.exec(item.dataUrl);
+  const match = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(item.dataUrl);
   if (!match) throw new Error("Attachment data URL is invalid.");
   const mimeType = item.mimeType || match[1] || "application/octet-stream";
   if (match[2]) {
