@@ -107,7 +107,7 @@ export function createChatDataService({ models, activityService = null } = {}) {
       return { conversation, messages: messages.map(plain) };
     },
 
-    async beginTurn({ userId, conversationId, profileId = null, userMessage, attachments = [] }) {
+    async beginTurn({ userId, conversationId, profileId = null, userMessage, attachments = [], idempotencyKey = null, retryOfMessageId = null }) {
       if (!conversationId) return null;
       const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
       if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
@@ -115,16 +115,35 @@ export function createChatDataService({ models, activityService = null } = {}) {
       const requestedProfileId = profileId === null || profileId === undefined || profileId === "" ? null : Number(profileId);
       if ((current.profile_id ?? null) !== requestedProfileId) throw httpError("This conversation is linked to a different AI Profile. Start a new conversation to change profiles.", "CONVERSATION_PROFILE_MISMATCH", 409);
       if (requestedProfileId !== null && !await getAuthorizedProfile(requestedProfileId, userId)) throw httpError("AI Profile not found or unavailable.", "AI_PROFILE_UNAVAILABLE", 404);
+      const key = typeof idempotencyKey === "string" && idempotencyKey.trim() ? idempotencyKey.trim().slice(0, 128) : null;
+      if (key) {
+        const duplicate = await supabase.Message.findOne({ where: { conversation_id: current.id, role: "user", idempotency_key: key } });
+        if (duplicate) return { ...plain(duplicate), duplicateRequest: true };
+      }
       const normalizedAttachments = Array.isArray(attachments)
         ? attachments.filter((item) => item && typeof item.id === "string" && typeof item.fileName === "string").slice(0, 100)
         : [];
-      const created = await supabase.Message.create({
-        conversation_id: current.id,
-        role: "user",
-        content: String(userMessage || ""),
-        attachments: normalizedAttachments,
-        created_at: new Date().toISOString(),
-      });
+      let created = null;
+      if (retryOfMessageId !== null && retryOfMessageId !== undefined && retryOfMessageId !== "") {
+        created = await supabase.Message.findOne({ where: { id: Number(retryOfMessageId), conversation_id: current.id, role: "user" } });
+        if (!created) throw httpError("The original user message for retry was not found.", "CHAT_RETRY_MESSAGE_NOT_FOUND", 404);
+        await created.update({
+          idempotency_key: key,
+          processing_status: "pending",
+          processing_error: null,
+        });
+      } else {
+        created = await supabase.Message.create({
+          conversation_id: current.id,
+          role: "user",
+          content: String(userMessage || ""),
+          attachments: normalizedAttachments,
+          idempotency_key: key,
+          processing_status: "pending",
+          processing_error: null,
+          created_at: new Date().toISOString(),
+        });
+      }
       await conversation.update({
         title: current.title === "New Chat" ? String(userMessage || "").slice(0, 60) : current.title,
         updated_at: new Date().toISOString(),
@@ -140,19 +159,39 @@ export function createChatDataService({ models, activityService = null } = {}) {
         where: { id: Number(userMessageId), conversation_id: Number(conversationId), role: "user" },
       });
       if (!userMessage) throw httpError("The pending user message could not be found.", "CHAT_PENDING_MESSAGE_NOT_FOUND", 404);
-      const normalizedAttachments = Array.isArray(assistantAttachments)
-        ? assistantAttachments.filter((item) => item && typeof item.id === "string" && typeof item.fileName === "string").slice(0, 20)
-        : [];
-      await supabase.Message.create({
-        conversation_id: Number(conversationId),
-        role: "assistant",
-        content: String(assistant?.reply ?? assistant?.response ?? ""),
-        attachments: normalizedAttachments,
-        provider: assistant?.provider ?? null,
-        model: assistant?.model ?? null,
-        created_at: new Date().toISOString(),
-      });
+      const key = plain(userMessage).idempotency_key ?? null;
+      const existingAssistant = key ? await supabase.Message.findOne({ where: { conversation_id: Number(conversationId), role: "assistant", idempotency_key: key } }) : null;
+      if (!existingAssistant) {
+        const normalizedAttachments = Array.isArray(assistantAttachments)
+          ? assistantAttachments.filter((item) => item && typeof item.id === "string" && typeof item.fileName === "string").slice(0, 20)
+          : [];
+        await supabase.Message.create({
+          conversation_id: Number(conversationId),
+          role: "assistant",
+          content: String(assistant?.reply ?? assistant?.response ?? ""),
+          attachments: normalizedAttachments,
+          idempotency_key: key,
+          processing_status: "completed",
+          provider: assistant?.provider ?? null,
+          model: assistant?.model ?? null,
+          created_at: new Date().toISOString(),
+        });
+      }
+      await userMessage.update({ processing_status: "completed", processing_error: null });
       await conversation.update({ updated_at: new Date().toISOString() });
+      return true;
+    },
+
+    async failTurn({ userId, conversationId, userMessageId, error }) {
+      if (!conversationId || !userMessageId) return null;
+      const conversation = await supabase.Conversation.findOne({ where: { id: Number(conversationId), user_id: Number(userId) } });
+      if (!conversation) throw httpError("Conversation not found.", "CONVERSATION_NOT_FOUND", 404);
+      const userMessage = await supabase.Message.findOne({
+        where: { id: Number(userMessageId), conversation_id: Number(conversationId), role: "user" },
+      });
+      if (!userMessage) throw httpError("The pending user message could not be found.", "CHAT_PENDING_MESSAGE_NOT_FOUND", 404);
+      const message = String(error?.message || error || "AI request failed.").slice(0, 500);
+      await userMessage.update({ processing_status: "failed", processing_error: message });
       return true;
     },
 
