@@ -180,6 +180,42 @@ function parseTopLevelRecords(lines, recordName) {
   return { records };
 }
 
+function parseDirectCalendarRecords(lines, recordName) {
+  const records = [];
+  const stack = [];
+  let active = null;
+
+  for (const line of lines) {
+    const begin = line.match(/^BEGIN:([A-Z0-9-]+)$/i);
+    if (begin) {
+      const name = begin[1].toUpperCase();
+      if (name === recordName && stack.length === 1 && stack[0] === "VCALENDAR") {
+        if (active) return { error: "Nested " + recordName + " records are not supported." };
+        active = [];
+      }
+      stack.push(name);
+      continue;
+    }
+
+    const end = line.match(/^END:([A-Z0-9-]+)$/i);
+    if (end) {
+      const name = end[1].toUpperCase();
+      if (stack[stack.length - 1] !== name) return { error: "Found an unmatched " + name + " end marker." };
+      if (active && name === recordName && stack.length === 2 && stack[0] === "VCALENDAR") {
+        records.push(parseProperties(active));
+        active = null;
+      }
+      stack.pop();
+      continue;
+    }
+
+    if (active && stack.length === 2 && stack[0] === "VCALENDAR") active.push(line);
+  }
+
+  if (active) return { error: "The file contains an incomplete " + recordName + " record." };
+  return { records };
+}
+
 function parseAvailabilityRecords(lines) {
   const records = [];
   let active = null;
@@ -291,9 +327,9 @@ export function parseCalendarSource(source) {
   const timezones = counts.VTIMEZONE ? parseTimeZoneRecords(lines) : { records: [] };
   const freebusy = counts.VFREEBUSY ? parseTopLevelRecords(lines, "VFREEBUSY") : { records: [] };
   const availabilities = counts.VAVAILABILITY ? parseAvailabilityRecords(lines) : { records: [] };
-  const locations = counts.VLOCATION ? parseTopLevelRecords(lines, "VLOCATION") : { records: [] };
-  const resources = counts.VRESOURCE ? parseTopLevelRecords(lines, "VRESOURCE") : { records: [] };
-  const participants = counts.PARTICIPANT ? parseTopLevelRecords(lines, "PARTICIPANT") : { records: [] };
+  const locations = counts.VLOCATION ? parseDirectCalendarRecords(lines, "VLOCATION") : { records: [] };
+  const resources = counts.VRESOURCE ? parseDirectCalendarRecords(lines, "VRESOURCE") : { records: [] };
+  const participants = counts.PARTICIPANT ? parseDirectCalendarRecords(lines, "PARTICIPANT") : { records: [] };
   for (const result of [events, todos, journals, timezones, freebusy, availabilities, locations, resources, participants]) if (result.error) return result;
   const method = lines.find((line) => /^METHOD:/i.test(line))?.slice(7) || "";
   const calendarName = lines.find((line) => /^X-WR-CALNAME:/i.test(line))?.slice(13) || "";
