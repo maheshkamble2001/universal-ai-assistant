@@ -34,6 +34,24 @@ function parseCsv(source) {
   return rows.slice(0, 100).map((values) => values.slice(0, 20));
 }
 
+
+function formatStructuredPreview(source, extension) {
+  if (extension === "json") {
+    try { return { valid: true, content: JSON.stringify(JSON.parse(source), null, 2), message: "Valid JSON" }; }
+    catch (error) { return { valid: false, content: source, message: error.message || "Invalid JSON" }; }
+  }
+  if (extension === "xml") {
+    try {
+      const parsed = new DOMParser().parseFromString(source, "application/xml");
+      const parserError = parsed.querySelector("parsererror");
+      if (parserError) return { valid: false, content: source, message: parserError.textContent || "Invalid XML" };
+      const serialized = new XMLSerializer().serializeToString(parsed);
+      return { valid: true, content: serialized.replace(/>\\s*</g, ">\\n<"), message: "Valid XML" };
+    } catch (error) { return { valid: false, content: source, message: error.message || "Invalid XML" }; }
+  }
+  return null;
+}
+
 function FileDetails({ item, note }) {
   return <div className="mx-auto max-w-xl rounded-xl border border-gray-700 bg-gray-900/70 p-5 text-sm">
     <p className="font-semibold text-gray-100">{item.fileName || "Attachment"}</p>
@@ -53,7 +71,20 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   ) ? decodeDataUrl(item.dataUrl) : ""), [item, mime, name]);
   const codeLike = /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|tex|prisma|graphql|json|xml|ya?ml|toml|ini|md|mdx|txt|log)$/i.test(name);
   const csvRows = useMemo(() => /\.csv$/i.test(name) && decoded ? parseCsv(decoded) : [], [name, decoded]);
+  const structuredPreview = useMemo(() => {
+    const extension = name.endsWith(".json") ? "json" : name.endsWith(".xml") ? "xml" : "";
+    return extension && decoded ? formatStructuredPreview(decoded, extension) : null;
+  }, [name, decoded]);
 
+  if (structuredPreview) {
+    return <div className="overflow-hidden rounded-lg border border-gray-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 bg-gray-900 px-3 py-2 text-[11px]">
+        <span className="text-gray-400">{item.fileName} · structured data preview</span>
+        <span className={structuredPreview.valid ? "text-emerald-300" : "text-amber-300"}>{structuredPreview.message}</span>
+      </div>
+      <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words bg-gray-950 p-4 font-mono text-xs leading-5 text-gray-200">{structuredPreview.content}</pre>
+    </div>;
+  }
   if (decoded && codeLike) {
     return <div className="overflow-hidden rounded-lg border border-gray-800">
       <div className="border-b border-gray-800 bg-gray-900 px-3 py-2 text-[11px] text-gray-400">{item.fileName} · source/text preview</div>
