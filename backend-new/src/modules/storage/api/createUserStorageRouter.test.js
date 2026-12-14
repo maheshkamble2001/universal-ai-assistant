@@ -127,6 +127,45 @@ test("provider-backed Chat uploads can be browsed and fetched only by their owne
   assert.equal(firstVersionHistory.body.data.versions[0].versionNumber, 1);
   assert.equal(firstVersionHistory.body.data.versions[0].id, firstVersionComplete.body.data.id);
 
+  const documentGroupId = "c3e9ad25-8a4f-47a4-bfa9-4e4e62cbd9aa";
+  const documentV1Bytes = Buffer.from("{\\rtf1\\ansi original}");
+  const documentV1Init = await request(app).post("/api/storage/user/uploads/init")
+    .set("x-user-id", "17")
+    .send({ fileName: "notes.rtf", mimeType: "application/rtf", size: documentV1Bytes.length, totalChunks: 1, category: "document", versionGroupId: documentGroupId, versionNumber: 1, parentStorageFileId: null });
+  assert.equal(documentV1Init.status, 201);
+  const documentV1Chunk = await request(app).post("/api/storage/user/uploads/" + documentV1Init.body.data.uploadId + "/chunks/0")
+    .set("x-user-id", "17").send({ contentBase64: documentV1Bytes.toString("base64") });
+  assert.equal(documentV1Chunk.status, 200);
+  const documentV1 = await request(app).post("/api/storage/user/uploads/" + documentV1Init.body.data.uploadId + "/complete")
+    .set("x-user-id", "17").send({});
+  assert.equal(documentV1.status, 201);
+
+  const documentV2Bytes = Buffer.from("{\\rtf1\\ansi edited}");
+  const documentV2Init = await request(app).post("/api/storage/user/uploads/init")
+    .set("x-user-id", "17")
+    .send({ fileName: "notes-edited.rtf", mimeType: "application/rtf", size: documentV2Bytes.length, totalChunks: 1, category: "document", versionGroupId: documentGroupId, versionNumber: 2, parentStorageFileId: documentV1.body.data.id });
+  assert.equal(documentV2Init.status, 201);
+  const documentV2Chunk = await request(app).post("/api/storage/user/uploads/" + documentV2Init.body.data.uploadId + "/chunks/0")
+    .set("x-user-id", "17").send({ contentBase64: documentV2Bytes.toString("base64") });
+  assert.equal(documentV2Chunk.status, 200);
+  const documentV2 = await request(app).post("/api/storage/user/uploads/" + documentV2Init.body.data.uploadId + "/complete")
+    .set("x-user-id", "17").send({});
+  assert.equal(documentV2.status, 201);
+
+  const documentHistory = await request(app)
+    .get("/api/storage/user/files/" + encodeURIComponent(documentV1.body.data.id) + "/versions")
+    .set("x-user-id", "17");
+  assert.equal(documentHistory.status, 200);
+  assert.equal(documentHistory.body.data.category, "document");
+  assert.deepEqual(documentHistory.body.data.versions.map((item) => item.versionNumber), [1, 2]);
+  assert.equal(documentHistory.body.data.versions[0].id, documentV1.body.data.id);
+  assert.equal(documentHistory.body.data.versions[1].id, documentV2.body.data.id);
+
+  const documentGroupHistory = await request(app)
+    .get("/api/storage/user/versions/" + documentGroupId + "?category=document")
+    .set("x-user-id", "17");
+  assert.equal(documentGroupHistory.status, 200);
+  assert.deepEqual(documentGroupHistory.body.data.versions.map((item) => item.versionNumber), [1, 2]);
   const otherHistory = await request(app)
     .get("/api/storage/user/versions/7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11")
     .set("x-user-id", "18");
