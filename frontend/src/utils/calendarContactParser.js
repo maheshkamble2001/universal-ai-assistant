@@ -246,7 +246,7 @@ export function parseCalendarSource(source) {
   if (rootStart !== 1 || rootEnd !== 1) {
     return { error: "The file must contain exactly one complete BEGIN:VCALENDAR / END:VCALENDAR block." };
   }
-  const componentNames = ["VEVENT", "VTODO", "VJOURNAL", "VTIMEZONE", "VFREEBUSY", "VAVAILABILITY", "VLOCATION", "VRESOURCE"];
+  const componentNames = ["VEVENT", "VTODO", "VJOURNAL", "VTIMEZONE", "VFREEBUSY", "VAVAILABILITY", "VLOCATION", "VRESOURCE", "PARTICIPANT"];
   const counts = componentNames.reduce((result, name) => {
     result[name] = lines.filter((line) => new RegExp("^BEGIN:" + name + "$", "i").test(line)).length;
     const ends = lines.filter((line) => new RegExp("^END:" + name + "$", "i").test(line)).length;
@@ -268,7 +268,8 @@ export function parseCalendarSource(source) {
   const availabilities = counts.VAVAILABILITY ? parseAvailabilityRecords(lines) : { records: [] };
   const locations = counts.VLOCATION ? parseTopLevelRecords(lines, "VLOCATION") : { records: [] };
   const resources = counts.VRESOURCE ? parseTopLevelRecords(lines, "VRESOURCE") : { records: [] };
-  for (const result of [events, todos, journals, timezones, freebusy, availabilities, locations, resources]) if (result.error) return result;
+  const participants = counts.PARTICIPANT ? parseTopLevelRecords(lines, "PARTICIPANT") : { records: [] };
+  for (const result of [events, todos, journals, timezones, freebusy, availabilities, locations, resources, participants]) if (result.error) return result;
   const method = lines.find((line) => /^METHOD:/i.test(line))?.slice(7) || "";
   const calendarName = lines.find((line) => /^X-WR-CALNAME:/i.test(line))?.slice(13) || "";
   return {
@@ -280,6 +281,7 @@ export function parseCalendarSource(source) {
     availabilities: availabilities.records,
     locations: locations.records,
     resources: resources.records,
+    participants: participants.records,
     metadata: { method, calendarName },
   };
 }
