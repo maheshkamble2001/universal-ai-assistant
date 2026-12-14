@@ -28,7 +28,7 @@ test("parses calendar metadata, timezone parameters and escaped event text", () 
   assert.equal(fields.find((field) => field.name === "SUMMARY").value, "Architecture review");
   assert.equal(fields.find((field) => field.name === "DTSTART").params.TZID, "Asia/Kolkata");
   assert.equal(fields.find((field) => field.name === "ATTENDEE").params.CN, "Doe; Jane: CEO");
-  assert.equal(fields.find((field) => field.name === "DESCRIPTION").value, "Review API\\, database and\\nsecurity");
+  assert.equal(fields.find((field) => field.name === "DESCRIPTION").value, "Review API\\, database and\nsecurity");
 });
 
 test("unfolds continuation lines in calendar records", () => {
@@ -131,7 +131,7 @@ test("parses VFREEBUSY periods with their FBTYPE classifications", () => {
     "FREEBUSY;FBTYPE=BUSY:20261214T090000Z/20261214T100000Z,20261214T130000Z/20261214T140000Z",
     "FREEBUSY;FBTYPE=BUSY-TENTATIVE:20261214T150000Z/20261214T153000Z",
     "END:VFREEBUSY", "END:VCALENDAR",
-  ].join("\\r\\n");
+  ].join("\r\n");
   const result = parseCalendarSource(source);
   assert.equal(result.error, undefined);
   assert.equal(result.freebusy.length, 1);
@@ -148,7 +148,7 @@ test("parses VAVAILABILITY with nested AVAILABLE periods", () => {
     "BEGIN:AVAILABLE", "DTSTART;TZID=Asia/Kolkata:20261214T100000",
     "DTEND;TZID=Asia/Kolkata:20261214T130000", "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "END:AVAILABLE",
     "END:VAVAILABILITY", "END:VCALENDAR",
-  ].join("\\r\\n");
+  ].join("\r\n");
   const result = parseCalendarSource(source);
   assert.equal(result.error, undefined);
   assert.equal(result.availabilities.length, 1);
@@ -158,8 +158,8 @@ test("parses VAVAILABILITY with nested AVAILABLE periods", () => {
 });
 
 test("accepts calendars containing only free-busy or availability components", () => {
-  const freebusy = parseCalendarSource("BEGIN:VCALENDAR\\nBEGIN:VFREEBUSY\\nUID:free\\nEND:VFREEBUSY\\nEND:VCALENDAR");
-  const availability = parseCalendarSource("BEGIN:VCALENDAR\\nBEGIN:VAVAILABILITY\\nUID:available\\nBEGIN:AVAILABLE\\nDTSTART:20261214T090000Z\\nEND:AVAILABLE\\nEND:VAVAILABILITY\\nEND:VCALENDAR");
+  const freebusy = parseCalendarSource("BEGIN:VCALENDAR\nBEGIN:VFREEBUSY\nUID:free\nEND:VFREEBUSY\nEND:VCALENDAR");
+  const availability = parseCalendarSource("BEGIN:VCALENDAR\nBEGIN:VAVAILABILITY\nUID:available\nBEGIN:AVAILABLE\nDTSTART:20261214T090000Z\nEND:AVAILABLE\nEND:VAVAILABILITY\nEND:VCALENDAR");
   assert.equal(freebusy.error, undefined);
   assert.equal(freebusy.freebusy.length, 1);
   assert.equal(availability.error, undefined);
@@ -167,9 +167,9 @@ test("accepts calendars containing only free-busy or availability components", (
 });
 
 test("rejects incomplete VFREEBUSY, VAVAILABILITY and AVAILABLE components", () => {
-  const freebusy = "BEGIN:VCALENDAR\\nBEGIN:VFREEBUSY\\nUID:x\\nEND:VCALENDAR";
-  const availability = "BEGIN:VCALENDAR\\nBEGIN:VAVAILABILITY\\nUID:x\\nEND:VCALENDAR";
-  const available = "BEGIN:VCALENDAR\\nBEGIN:VAVAILABILITY\\nBEGIN:AVAILABLE\\nDTSTART:20261214T090000Z\\nEND:VAVAILABILITY\\nEND:VCALENDAR";
+  const freebusy = "BEGIN:VCALENDAR\nBEGIN:VFREEBUSY\nUID:x\nEND:VCALENDAR";
+  const availability = "BEGIN:VCALENDAR\nBEGIN:VAVAILABILITY\nUID:x\nEND:VCALENDAR";
+  const available = "BEGIN:VCALENDAR\nBEGIN:VAVAILABILITY\nBEGIN:AVAILABLE\nDTSTART:20261214T090000Z\nEND:VAVAILABILITY\nEND:VCALENDAR";
   assert.match(parseCalendarSource(freebusy).error, /incomplete VFREEBUSY/);
   assert.match(parseCalendarSource(availability).error, /incomplete VAVAILABILITY/);
   assert.match(parseCalendarSource(available).error, /incomplete AVAILABLE/);
