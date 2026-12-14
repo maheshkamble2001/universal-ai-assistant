@@ -97,6 +97,22 @@ export function parseCalendarSource(source) {
   return { records: parsed.records, metadata: { method, calendarName } };
 }
 
+export function getVCardPhotoSource(properties) {
+  const photo = properties.find((property) => property.name === "PHOTO");
+  if (!photo) return { source: "", external: "" };
+  const value = String(photo.value || "").trim();
+  const mediaType = String(photo.params.MEDIATYPE || photo.params.TYPE || "").toLowerCase();
+  const mime = mediaType.includes("/") ? mediaType : ({ jpeg: "image/jpeg", jpg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp" }[mediaType] || "");
+  const safeMime = ["image/jpeg", "image/png", "image/gif", "image/webp"].includes(mime) ? mime : "";
+  if (/^data:image\/(jpeg|png|gif|webp);base64,/i.test(value) && value.length <= 1400000) {
+    return { source: value, external: "" };
+  }
+  if (/^(?:b|base64)$/i.test(photo.params.ENCODING || "") && safeMime && /^[a-z0-9+/=\r\n]+$/i.test(value) && value.length <= 1400000) {
+    return { source: "data:" + safeMime + ";base64," + value.replace(/\s/g, ""), external: "" };
+  }
+  return { source: "", external: value && !/^data:/i.test(value) ? value : "" };
+}
+
 export function parseContactSource(source) {
   const text = String(source || "");
   if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_BYTES) {
@@ -121,7 +137,7 @@ export function parseContactSource(source) {
       active = null;
       continue;
     }
-    if (active) active.push(line.replace(/=\\r?\\n/g, ""));
+    if (active) active.push(line.replace(/=\r?\n/g, ""));
   }
   if (active) return { error: "The file contains an incomplete VCARD record." };
   return { records };
