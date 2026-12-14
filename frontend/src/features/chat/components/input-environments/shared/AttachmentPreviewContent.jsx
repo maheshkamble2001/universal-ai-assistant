@@ -3,6 +3,7 @@ import SpreadsheetPreview from "./SpreadsheetPreview.jsx";
 import PresentationPreview from "./PresentationPreview.jsx";
 import SourceCodeInputEnvironment from "./SourceCodeInputEnvironment.jsx";
 import StructuredDataInputEnvironment from "./StructuredDataInputEnvironment.jsx";
+import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -125,18 +126,8 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   if (decoded && codeLike) {
     return <SourceCodeInputEnvironment item={item} source={decoded} onReplace={onReplace} />;
   }
-  if (/\.csv$/i.test(name) && csvRows.length) {
-    return <div className="max-h-[70vh] overflow-auto rounded-lg border border-gray-700">
-      <p className="sticky top-0 bg-gray-900 px-3 py-2 text-xs text-gray-400">CSV table preview · first {csvRows.length} rows · up to 20 columns</p>
-      <table className="min-w-full border-collapse text-left text-xs">
-        <tbody>{csvRows.map((row, rowIndex) => <tr key={rowIndex} className={rowIndex === 0 ? "bg-emerald-950/50 text-emerald-100" : "text-gray-300"}>
-          {row.map((cell, cellIndex) => rowIndex === 0
-            ? <th key={cellIndex} className="border border-gray-800 px-3 py-2 font-semibold">{cell}</th>
-            : <td key={cellIndex} className="max-w-64 border border-gray-800 px-3 py-2">{cell}</td>)}
-        </tr>)}</tbody>
-      </table>
-      {decoded.split(/\\r?\\n/).length > 100 && <p className="p-2 text-center text-[11px] text-gray-500">Preview limited to the first 100 rows.</p>}
-    </div>;
+  if (/\.csv$/i.test(name) && decoded) {
+    return <CsvInputEnvironment item={item} source={decoded} onReplace={onReplace} />;
   }
   if (mime === "application/pdf" || name.endsWith(".pdf")) {
     return item.dataUrl ? <iframe title={item.fileName || "PDF preview"} src={item.dataUrl} className="h-[72vh] w-full rounded-lg bg-white" /> : <FileDetails item={item} note="PDF preview cannot open because the file data is unavailable." />;
