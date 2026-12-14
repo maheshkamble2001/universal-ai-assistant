@@ -112,7 +112,15 @@ export function createUserStorageRouter({
     };
   }
 
-  async function listUserFiles(userId, { query = "", category = "all", page = 1, limit = 50 } = {}) {
+  function versionMetadataFromKey(key) {
+    const match = /\/versions\/([0-9a-f-]{36})\/v([1-9][0-9]{0,3})\/(p[A-Za-z0-9_-]+)\//i.exec(key);
+    if (!match) return null;
+    let parentStorageFileId = null;
+    try { parentStorageFileId = Buffer.from(match[3].slice(1), "base64url").toString("utf8") || null; } catch {}
+    return { versionGroupId: match[1], versionNumber: Number(match[2]), parentStorageFileId };
+  }
+
+  async function listUserFiles(userId, { query = "", category = "all", page = 1, limit = 50, versionGroupId = null } = {}) {
     const prefix = `users/${userId}/`;
     const providers = providerManager.list();
     if (!providers.length) selectedProviderId();
@@ -134,6 +142,7 @@ export function createUserStorageRouter({
         const name = displayNameFromKey(item.key);
         const relativePath = item.key.slice(prefix.length);
         const fileCategory = categoryForKey(item.key);
+        const versionMetadata = versionMetadataFromKey(item.key);
         const entry = {
           id: createStorageFileReference(providerId, item.key),
           name,
@@ -143,8 +152,10 @@ export function createUserStorageRouter({
           size: Number(item.size) || 0,
           modifiedAt: item.modifiedAt || null,
           provider: providerId,
+          ...(versionMetadata || {}),
         };
         if ((category === "all" || entry.category === category) &&
+            (!versionGroupId || entry.versionGroupId === versionGroupId) &&
             (!normalizedQuery || entry.name.toLocaleLowerCase().includes(normalizedQuery) || entry.relativePath.toLocaleLowerCase().includes(normalizedQuery))) {
           items.push(entry);
         }
@@ -169,7 +180,10 @@ export function createUserStorageRouter({
       ? await providerManager.resolveProviderId({ category })
       : selectedProviderId();
     const now = new Date();
-    const key = `users/${userId}/${directory}/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID()}_${safeFileName(fileName)}`;
+    const versionPath = versionGroupId
+      ? `versions/${versionGroupId}/v${versionNumber}/p${Buffer.from(String(parentStorageFileId || ""), "utf8").toString("base64url")}/`
+      : "";
+    const key = `users/${userId}/${directory}/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${versionPath}${randomUUID()}_${safeFileName(fileName)}`;
     const stored = await providerManager.put({
       key,
       body: bytes,
@@ -191,6 +205,19 @@ export function createUserStorageRouter({
     try {
       const { userId } = await getUserContext(req);
       return res.json({ success: true, ...(await listUserFiles(userId, { page: req.query.page, limit: req.query.limit, category: req.query.category || "all" })) });
+    } catch (error) { return next(error); }
+  });
+
+  router.get("/versions/:versionGroupId", async (req, res, next) => {
+    try {
+      const { userId } = await getUserContext(req);
+      const versionGroupId = String(req.params.versionGroupId || "");
+      if (!/^[0-9a-f-]{36}$/i.test(versionGroupId)) {
+        return res.status(400).json({ success: false, code: "STORAGE_VERSION_GROUP_INVALID", message: "Spreadsheet version group is invalid." });
+      }
+      const result = await listUserFiles(userId, { category: "spreadsheet", versionGroupId, page: 1, limit: 200 });
+      result.items.sort((left, right) => (Number(left.versionNumber) || 0) - (Number(right.versionNumber) || 0));
+      return res.json({ success: true, data: { versionGroupId, versions: result.items } });
     } catch (error) { return next(error); }
   });
 
