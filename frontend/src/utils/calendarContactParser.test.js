@@ -99,7 +99,7 @@ test("supports vCard 2.1, 3.0 and 4.0 records without dropping version metadata"
     "BEGIN:VCARD", "VERSION:2.1", "FN:Legacy Contact", "EMAIL;INTERNET;PREF:legacy@example.com", "END:VCARD",
     "BEGIN:VCARD", "VERSION:3.0", "FN:Modern Contact", "END:VCARD",
     "BEGIN:VCARD", "VERSION:4.0", "FN:Current Contact", "PHOTO;VALUE=uri;MEDIATYPE=image/jpeg:https://example.com/contact.jpg", "END:VCARD",
-  ].join("\\r\\n");
+  ].join("\r\n");
   const result = parseContactSource(source);
   assert.equal(result.error, undefined);
   assert.deepEqual(result.records.map((record) => record.find((field) => field.name === "VERSION").value), ["2.1", "3.0", "4.0"]);
@@ -113,7 +113,7 @@ test("preserves quoted-printable vCard metadata and handles folded soft lines", 
     "BEGIN:VCARD", "VERSION:2.1", "FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=4D=61=68=65=73=68",
     "NOTE;ENCODING=QUOTED-PRINTABLE:First=20line=",
     "=20continued", "END:VCARD",
-  ].join("\\r\\n");
+  ].join("\r\n");
   const result = parseContactSource(source);
   assert.equal(result.error, undefined);
   assert.equal(result.records[0].find((field) => field.name === "FN").params.CHARSET, "UTF-8");
