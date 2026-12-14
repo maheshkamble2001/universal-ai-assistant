@@ -13,7 +13,7 @@ function dataUrlToBytes(dataUrl) {
 }
 
 function safePath(path) {
-  const normalized = String(path || "").replace(/\\\\/g, "/").replace(/^\.\//, "");
+  const normalized = String(path || "").split(String.fromCharCode(92)).join("/").replace(/^\.\//, "");
   if (!normalized || normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized)) return false;
   return !normalized.split("/").some((part) => part === ".." || part === "");
 }
