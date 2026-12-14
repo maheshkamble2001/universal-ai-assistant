@@ -4,10 +4,18 @@ const MAX_ROWS = 100;
 const MAX_COLUMNS = 20;
 const decoder = new TextDecoder("utf-8");
 
+const MAX_WORKBOOK_BYTES = 50 * 1024 * 1024;
+const MAX_ZIP_ENTRIES = 5000;
+const MAX_XML_ENTRY_BYTES = 25 * 1024 * 1024;
+
 function dataUrlBytes(dataUrl) {
   const payload = String(dataUrl || "").split(",", 2)[1];
   if (!payload) throw new Error("Workbook data is missing.");
+  if (payload.length > Math.ceil(MAX_WORKBOOK_BYTES * 4 / 3) + 8) {
+    throw new Error("Workbook exceeds the 50 MB preview limit.");
+  }
   const binary = atob(payload);
+  if (binary.length > MAX_WORKBOOK_BYTES) throw new Error("Workbook exceeds the 50 MB preview limit.");
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   return bytes;
@@ -26,28 +34,81 @@ async function unzipEntry(bytes, wantedName) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const endOffset = findEndOfCentralDirectory(bytes);
   const entryCount = view.getUint16(endOffset + 10, true);
-  let cursor = view.getUint32(endOffset + 16, true);
+  const centralSize = view.getUint32(endOffset + 12, true);
+  const centralOffset = view.getUint32(endOffset + 16, true);
+  const centralEnd = centralOffset + centralSize;
+  if (entryCount > MAX_ZIP_ENTRIES || centralEnd > endOffset || centralOffset > bytes.length) {
+    throw new Error("Workbook ZIP directory exceeds supported limits or is malformed.");
+  }
+  let cursor = centralOffset;
   for (let index = 0; index < entryCount; index += 1) {
-    if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error("Workbook directory is malformed.");
+    if (cursor + 46 > centralEnd || view.getUint32(cursor, true) !== 0x02014b50) {
+      throw new Error("Workbook directory is malformed.");
+    }
+    const flags = view.getUint16(cursor + 8, true);
     const method = view.getUint16(cursor + 10, true);
+    const expectedCrc = view.getUint32(cursor + 16, true);
     const compressedSize = view.getUint32(cursor + 20, true);
+    const uncompressedSize = view.getUint32(cursor + 24, true);
     const nameLength = view.getUint16(cursor + 28, true);
     const extraLength = view.getUint16(cursor + 30, true);
     const commentLength = view.getUint16(cursor + 32, true);
     const localOffset = view.getUint32(cursor + 42, true);
+    const recordEnd = cursor + 46 + nameLength + extraLength + commentLength;
+    if (recordEnd > centralEnd) throw new Error("Workbook directory entry is truncated.");
     const entryName = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
     if (entryName === wantedName) {
-      if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("Workbook entry is malformed.");
+      if (flags & 0x0001) throw new Error("Encrypted workbook entries are not supported.");
+      if (uncompressedSize > MAX_XML_ENTRY_BYTES || compressedSize > bytes.length) {
+        throw new Error("Workbook XML entry exceeds the supported size limit.");
+      }
+      if (localOffset + 30 > centralOffset || view.getUint32(localOffset, true) !== 0x04034b50) {
+        throw new Error("Workbook entry is malformed.");
+      }
       const localNameLength = view.getUint16(localOffset + 26, true);
       const localExtraLength = view.getUint16(localOffset + 28, true);
-      const start = localOffset + 30 + localNameLength + localExtraLength;
-      const compressed = bytes.subarray(start, start + compressedSize);
-      if (method === 0) return compressed;
-      if (method !== 8 || typeof DecompressionStream === "undefined") throw new Error("This browser cannot decompress this workbook format.");
-      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-      return new Uint8Array(await new Response(stream).arrayBuffer());
+      const localNameStart = localOffset + 30;
+      const dataStart = localNameStart + localNameLength + localExtraLength;
+      const dataEnd = dataStart + compressedSize;
+      const localName = decoder.decode(bytes.subarray(localNameStart, localNameStart + localNameLength));
+      if (localName !== entryName || dataEnd > centralOffset || dataEnd < dataStart) {
+        throw new Error("Workbook entry boundaries are invalid.");
+      }
+      const compressed = bytes.subarray(dataStart, dataEnd);
+      let output;
+      if (method === 0) {
+        if (compressedSize !== uncompressedSize) throw new Error("Workbook entry size is inconsistent.");
+        output = compressed;
+      } else if (method === 8 && typeof DecompressionStream !== "undefined") {
+        const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        const reader = stream.getReader();
+        const chunks = [];
+        let total = 0;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            total += value.byteLength;
+            if (total > MAX_XML_ENTRY_BYTES || total > uncompressedSize) {
+              await reader.cancel();
+              throw new Error("Decompressed workbook entry exceeds its declared size limit.");
+            }
+            chunks.push(value);
+          }
+        } finally {
+          reader.releaseLock();
+        }
+        if (total !== uncompressedSize) throw new Error("Decompressed workbook entry size is inconsistent.");
+        output = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.byteLength; }
+      } else {
+        throw new Error("This browser cannot decompress this workbook format.");
+      }
+      if (crc32(output) !== expectedCrc) throw new Error("Workbook entry failed its integrity check.");
+      return output;
     }
-    cursor += 46 + nameLength + extraLength + commentLength;
+    cursor = recordEnd;
   }
   return null;
 }
