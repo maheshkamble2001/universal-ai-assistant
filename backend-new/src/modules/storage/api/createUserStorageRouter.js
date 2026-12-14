@@ -70,7 +70,7 @@ export function createUserStorageRouter({
 } = {}) {
   if (typeof authenticate !== "function") throw new TypeError("Storage authentication middleware is required.");
   if (!providerManager || typeof providerManager.put !== "function" ||
-      typeof providerManager.getFile !== "function" || typeof providerManager.listFiles !== "function") {
+      typeof providerManager.getFile !== "function" || typeof providerManager.listFiles !== "function" || typeof providerManager.list !== "function" || typeof providerManager.get !== "function" || typeof providerManager.getDefaultProviderId !== "function") {
     throw new TypeError("A configured storage provider manager is required.");
   }
   const router = Router();
@@ -112,18 +112,28 @@ export function createUserStorageRouter({
   }
 
   async function listUserFiles(userId, { query = "", category = "all", page = 1, limit = 50 } = {}) {
-    const providerId = selectedProviderId();
     const prefix = `users/${userId}/`;
-    const result = await providerManager.listFiles({ prefix, limit: 1000 }, providerId);
-    const rawItems = Array.isArray(result) ? result : (Array.isArray(result?.items) ? result.items : []);
+    const providers = providerManager.list();
+    if (!providers.length) selectedProviderId();
+    const providerResults = await Promise.allSettled(providers.map(async (provider) => {
+      const result = await providerManager.listFiles({ prefix, limit: 1000 }, provider.id);
+      return { providerId: provider.id, rawItems: Array.isArray(result) ? result : (Array.isArray(result?.items) ? result.items : []) };
+    }));
     const normalizedQuery = String(query || "").trim().toLocaleLowerCase();
-    const items = rawItems.filter((item) => typeof item.key === "string" &&
-      item.key.startsWith(prefix) && !item.key.includes("/temporary/") && !item.key.includes("/metadata/"))
-      .map((item) => {
+    const items = [];
+    for (const result of providerResults) {
+      if (result.status !== "fulfilled") {
+        logger?.warn?.("storage.provider.list_failed", { code: result.reason?.code || "STORAGE_PROVIDER_LIST_FAILED" });
+        continue;
+      }
+      const { providerId, rawItems } = result.value;
+      for (const item of rawItems) {
+        if (typeof item.key !== "string" || !item.key.startsWith(prefix) ||
+            item.key.includes("/temporary/") || item.key.includes("/metadata/")) continue;
         const name = displayNameFromKey(item.key);
         const relativePath = item.key.slice(prefix.length);
         const fileCategory = categoryForKey(item.key);
-        return {
+        const entry = {
           id: createStorageFileReference(providerId, item.key),
           name,
           relativePath,
@@ -133,9 +143,15 @@ export function createUserStorageRouter({
           modifiedAt: item.modifiedAt || null,
           provider: providerId,
         };
-      }).filter((item) =>
-        (category === "all" || item.category === category) &&
-        (!normalizedQuery || item.name.toLocaleLowerCase().includes(normalizedQuery) || item.relativePath.toLocaleLowerCase().includes(normalizedQuery)));
+        if ((category === "all" || entry.category === category) &&
+            (!normalizedQuery || entry.name.toLocaleLowerCase().includes(normalizedQuery) || entry.relativePath.toLocaleLowerCase().includes(normalizedQuery))) {
+          items.push(entry);
+        }
+      }
+    }
+    if (!items.length && providerResults.every((result) => result.status === "rejected")) {
+      throw Object.assign(new Error("Configured Storage providers could not be listed."), { code: "STORAGE_PROVIDER_LIST_FAILED", statusCode: 503 });
+    }
     const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
     const safeLimit = Math.min(200, Math.max(1, Number.parseInt(limit, 10) || 50));
     const start = (safePage - 1) * safeLimit;
