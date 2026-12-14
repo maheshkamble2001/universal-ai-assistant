@@ -1246,7 +1246,7 @@ export default function ChatPage() {
             { token },
           );
           const storedVersions = history?.success === true && Array.isArray(history.data?.versions)
-            ? history.data.versions
+            ? history.data.versions.map((item) => ({ ...item, fileName: item.fileName || item.name || "spreadsheet" }))
             : [];
           resolvedVersionGroupId = history?.data?.versionGroupId || resolvedVersionGroupId;
           availableVersions = Array.from(
