@@ -1260,7 +1260,7 @@ export default function ChatPage() {
         setSelectedAttachmentPreview((previous) => {
           if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
           return {
-            fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, dataUrl,
+            fileName: attachment.fileName, mimeType, sizeBytes: Number(attachment.size) || result.blob.size, dataUrl,
             storageReference: attachment,
             versionGroupId: resolvedVersionGroupId,
             versionNumber: attachment.versionNumber || (availableVersions.find((version) => version.id === attachment.id)?.versionNumber) || 1,
