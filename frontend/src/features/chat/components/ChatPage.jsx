@@ -22,6 +22,11 @@ export default function ChatPage() {
   const initialMessage = { role: "assistant", content: t("chat-welcome") };
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const restoredAttachmentUrlsRef = useRef(new Set());
+  useEffect(() => () => {
+    for (const url of restoredAttachmentUrlsRef.current) URL.revokeObjectURL(url);
+    restoredAttachmentUrlsRef.current.clear();
+  }, []);
 
   const [messages, setMessages] = useState([initialMessage]);
   const [inputPickerOpen, setInputPickerOpen] = useState(false);
@@ -297,21 +302,37 @@ export default function ChatPage() {
         ? result.data.messages
         : [];
 
-      setMessages(
-        savedMessages.length > 0
-          ? savedMessages.map((item) => {
-              const storageReferences = Array.isArray(item.attachments) ? item.attachments : [];
-              return {
-                id: item.id,
-                role: item.role,
-                content: item.content,
-                serverStorageAttachments: storageReferences,
-                hasAttachments: storageReferences.length > 0,
-                attachmentNames: storageReferences.map((attachment) => attachment.fileName).filter(Boolean),
-              };
-            })
-          : [initialMessage],
-      );
+      const restoredMessages = await Promise.all(savedMessages.map(async (item) => {
+        const storageReferences = Array.isArray(item.attachments) ? item.attachments : [];
+        const imageReferences = storageReferences.filter((attachment) =>
+          String(attachment.mimeType || "").toLowerCase().startsWith("image/"),
+        );
+        const restoredImagePreviews = await Promise.all(imageReferences.map(async (attachment) => {
+          try {
+            const fileResult = await secureApiBlobRequest(
+              `/storage/user/files/${encodeURIComponent(attachment.id)}/content`,
+              { token },
+            );
+            const objectUrl = URL.createObjectURL(fileResult.blob);
+            restoredAttachmentUrlsRef.current.add(objectUrl);
+            return objectUrl;
+          } catch (attachmentError) {
+            console.warn("Unable to restore a chat image attachment:", attachment.fileName, attachmentError);
+            return null;
+          }
+        }));
+        return {
+          id: item.id,
+          role: item.role,
+          content: item.content,
+          serverStorageAttachments: storageReferences,
+          hasAttachments: storageReferences.length > 0,
+          attachmentNames: storageReferences.map((attachment) => attachment.fileName).filter(Boolean),
+          imagePreviews: restoredImagePreviews.filter(Boolean),
+        };
+      }));
+
+      setMessages(restoredMessages.length > 0 ? restoredMessages : [initialMessage]);
 
       setSidebarOpen(false);
     } catch (err) {
