@@ -78,6 +78,23 @@ test("provider-backed Chat uploads can be browsed and fetched only by their owne
   assert.equal(browse.body.items.length, 1);
   assert.equal(browse.body.items[0].provider, "supabase-storage");
   assert.equal(browse.body.items[0].name, "budget-edited.ods");
+  assert.equal(browse.body.items[0].versionGroupId, "7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11");
+  assert.equal(browse.body.items[0].versionNumber, 2);
+  assert.equal(browse.body.items[0].parentStorageFileId, "sp1_previous_version");
+
+  const history = await request(app)
+    .get("/api/storage/user/versions/7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11")
+    .set("x-user-id", "17");
+  assert.equal(history.status, 200);
+  assert.equal(history.body.data.versions.length, 1);
+  assert.equal(history.body.data.versions[0].id, completed.body.data.id);
+  assert.equal(history.body.data.versions[0].versionNumber, 2);
+
+  const otherHistory = await request(app)
+    .get("/api/storage/user/versions/7b7e5b7a-0b2a-4e5e-9e9d-0d2d8d7f0a11")
+    .set("x-user-id", "18");
+  assert.equal(otherHistory.status, 200);
+  assert.equal(otherHistory.body.data.versions.length, 0);
 
   const ownFetch = await request(app).get(`/api/storage/user/files/${completed.body.data.id}/content`).set("x-user-id", "17");
   assert.equal(ownFetch.status, 200);
