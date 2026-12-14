@@ -7,6 +7,7 @@ import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
 import { RtfInputEnvironment, OdtInputEnvironment } from "../documents/RichDocumentInputEnvironments.jsx";
 import EpubInputEnvironment from "./EpubInputEnvironment.jsx";
 import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
+import PstInputEnvironment from "./PstInputEnvironment.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -465,7 +466,8 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   if (/\.(xlsx|ods)$/i.test(name)) return <SpreadsheetPreview item={item} onReplace={onReplace} />;
   if (/\.pptx$/i.test(name)) return <PresentationPreview item={item} />;
   if (/\.(mbox|mbx)$/i.test(name) && decoded) return <MboxInputEnvironment source={decoded} fileName={item.fileName} />;
-  if (/\.(msg|pst)$/i.test(name)) return <FileDetails item={item} note="This mail container is attached. Its structured message parser is not connected to this preview yet; the original file remains available to download and send to AI." />;
+  if (/\.pst$/i.test(name) && item.dataUrl) return <PstInputEnvironment item={item} />;
+  if (/\.msg$/i.test(name)) return <FileDetails item={item} note="Outlook MSG preview is currently skipped. The original file remains available to download and send to AI." />;
   if (/\.(zip|tar|tgz|tar\.gz|gz)$/i.test(name)) return <ArchiveInputEnvironment item={item} />;
   if (decoded) return <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-4 font-mono text-xs text-gray-200">{decoded}</pre>;
   return <FileDetails item={item} note="A dedicated content preview is not available for this format yet. You can still download or share the original attachment." />;
