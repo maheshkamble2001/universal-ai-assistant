@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import MsgReader from "@kenjiuno/msgreader";
+import { MsgReader } from "@kenjiuno/msgreader-web-ng";
 import { decompressRTF } from "@kenjiuno/decompressrtf";
 import { decodeRtf } from "../documents/RichDocumentInputEnvironments.jsx";
 import SpreadsheetPreview from "./SpreadsheetPreview.jsx";
