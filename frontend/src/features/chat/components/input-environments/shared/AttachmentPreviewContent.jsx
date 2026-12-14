@@ -311,7 +311,7 @@ function splitMboxMessages(source) {
   let match;
   while ((match = pattern.exec(text)) !== null) starts.push({ start: match.index, bodyStart: pattern.lastIndex });
   if (!starts.length) return /^(From|Subject|Date|Message-ID):/im.test(text) ? [text] : [];
-  return starts.map((entry, index) => text.slice(entry.bodyStart, starts[index + 1]?.start ?? text.length).replace(/\\s+$/, "")).filter((entry) => entry.trim());
+  return starts.map((entry, index) => text.slice(entry.bodyStart, starts[index + 1]?.start ?? text.length).replace(/\s+$/, "")).filter((entry) => entry.trim());
 }
 
 function MboxInputEnvironment({ source, fileName }) {
