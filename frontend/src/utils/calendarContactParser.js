@@ -370,6 +370,102 @@ function validateCalendarStructure(lines) {
   return {};
 }
 
+function isValidCalendarDate(value) {
+  const match = String(value || "").match(/^(\\d{4})(\\d{2})(\\d{2})$/);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function isValidCalendarDateTime(value) {
+  const match = String(value || "").match(/^(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})(Z)?$/i);
+  if (!match || !isValidCalendarDate(match[1] + match[2] + match[3])) return false;
+  return Number(match[4]) <= 23 && Number(match[5]) <= 59 && Number(match[6]) <= 60;
+}
+
+function validateCalendarProperties(properties, label) {
+  const dateProperties = new Set(["DTSTART", "DTEND", "DUE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "RECURRENCE-ID"]);
+  for (const property of properties || []) {
+    if (dateProperties.has(property.name)) {
+      const isDate = String(property.params?.VALUE || "").toUpperCase() === "DATE" ||
+        (property.name === "DTSTART" || property.name === "DTEND" || property.name === "DUE" || property.name === "RECURRENCE-ID") && /^\\d{8}$/.test(property.value);
+      const valid = isDate ? isValidCalendarDate(property.value) : isValidCalendarDateTime(property.value);
+      if (!valid) return { error: "Invalid " + property.name + " date/time value in " + label + ": " + property.value };
+    }
+
+    if (property.name === "RRULE" || property.name === "EXRULE") {
+      const parts = String(property.value || "").split(";");
+      const rule = {};
+      for (const part of parts) {
+        const separator = part.indexOf("=");
+        if (separator < 1) return { error: "Invalid " + property.name + " recurrence rule in " + label + "." };
+        const key = part.slice(0, separator).toUpperCase();
+        if (Object.prototype.hasOwnProperty.call(rule, key)) return { error: "Duplicate " + key + " in " + property.name + " recurrence rule in " + label + "." };
+        rule[key] = part.slice(separator + 1).toUpperCase();
+      }
+      if (!["SECONDLY", "MINUTELY", "HOURLY", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"].includes(rule.FREQ)) {
+        return { error: "Invalid or missing FREQ in " + property.name + " recurrence rule in " + label + "." };
+      }
+      for (const key of ["COUNT", "INTERVAL"]) {
+        if (rule[key] !== undefined && (!/^\\d+$/.test(rule[key]) || Number(rule[key]) < 1)) {
+          return { error: "Invalid " + key + " in " + property.name + " recurrence rule in " + label + "." };
+        }
+      }
+      if (rule.UNTIL !== undefined && !(isValidCalendarDate(rule.UNTIL) || isValidCalendarDateTime(rule.UNTIL))) {
+        return { error: "Invalid UNTIL in " + property.name + " recurrence rule in " + label + "." };
+      }
+      if (rule.BYDAY !== undefined && !rule.BYDAY.split(",").every((day) => /^([+-]?[1-5])?(MO|TU|WE|TH|FR|SA|SU)$/.test(day))) {
+        return { error: "Invalid BYDAY in " + property.name + " recurrence rule in " + label + "." };
+      }
+    }
+  }
+  return {};
+}
+
+function validateParsedCalendarRecords(parsed) {
+  const groups = [
+    ["VEVENT", parsed.records],
+    ["VTODO", parsed.todos],
+    ["VJOURNAL", parsed.journals],
+    ["VFREEBUSY", parsed.freebusy],
+    ["VLOCATION", parsed.locations],
+    ["VRESOURCE", parsed.resources],
+    ["PARTICIPANT", parsed.participants],
+  ];
+  for (const [name, records] of groups) {
+    for (let index = 0; index < (records || []).length; index += 1) {
+      const record = records[index];
+      const result = validateCalendarProperties(record, name + " #" + (index + 1));
+      if (result.error) return result;
+      for (const childName of ["alarms", "locations", "resources", "participants"]) {
+        for (const child of record[childName] || []) {
+          const childResult = validateCalendarProperties(child, name + " nested " + childName);
+          if (childResult.error) return childResult;
+        }
+      }
+    }
+  }
+  for (let index = 0; index < (parsed.timezones || []).length; index += 1) {
+    for (const observance of parsed.timezones[index].observances || []) {
+      const result = validateCalendarProperties(observance.properties, "VTIMEZONE observance");
+      if (result.error) return result;
+    }
+  }
+  for (let index = 0; index < (parsed.availabilities || []).length; index += 1) {
+    const availability = parsed.availabilities[index];
+    const result = validateCalendarProperties(availability.properties, "VAVAILABILITY");
+    if (result.error) return result;
+    for (const slot of availability.available || []) {
+      const slotResult = validateCalendarProperties(slot, "AVAILABLE");
+      if (slotResult.error) return slotResult;
+    }
+  }
+  return {};
+}
+
 export function parseCalendarSource(source) {
   const text = String(source || "");
   if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_BYTES) {
@@ -407,6 +503,13 @@ export function parseCalendarSource(source) {
   const resources = counts.VRESOURCE ? parseDirectCalendarRecords(lines, "VRESOURCE") : { records: [] };
   const participants = counts.PARTICIPANT ? parseDirectCalendarRecords(lines, "PARTICIPANT") : { records: [] };
   for (const result of [events, todos, journals, timezones, freebusy, availabilities, locations, resources, participants]) if (result.error) return result;
+  const parsed = {
+    records: events.records, todos: todos.records, journals: journals.records,
+    timezones: timezones.records, freebusy: freebusy.records, availabilities: availabilities.records,
+    locations: locations.records, resources: resources.records, participants: participants.records,
+  };
+  const valueValidation = validateParsedCalendarRecords(parsed);
+  if (valueValidation.error) return valueValidation;
   const method = lines.find((line) => /^METHOD:/i.test(line))?.slice(7) || "";
   const calendarName = lines.find((line) => /^X-WR-CALNAME:/i.test(line))?.slice(13) || "";
   return {
