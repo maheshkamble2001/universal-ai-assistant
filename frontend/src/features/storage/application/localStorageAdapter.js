@@ -14,7 +14,9 @@ export async function getLocalStorageDirectoryName(){const handle=await handleSt
 
 
 function decodeStorageAttachment(item) {
-  if (typeof item.textContent === "string") {
+  // Persist the original attachment bytes when present. textContent is
+  // extracted preview text and may not represent the uploaded file format.
+  if (typeof item.dataUrl !== "string" && typeof item.textContent === "string") {
     return new Blob([item.textContent], { type: item.mimeType || "text/plain;charset=utf-8" });
   }
   if (typeof item.dataUrl !== "string") throw new Error("Attachment content is unavailable for storage.");
