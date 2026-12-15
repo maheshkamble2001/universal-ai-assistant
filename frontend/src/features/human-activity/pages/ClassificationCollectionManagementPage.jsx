@@ -46,6 +46,11 @@ const IT_MANAGEMENT_FLOW_SUMMARIES = {
   tool: "Real IT tool/platform → primary purpose and ecosystem → accurate product names → link to skills, roles, processes and projects."
 };
 const EMPTY = { name: "", code: "", description: "", parentId: "" };
+const DOMAIN_DEFAULTS = {
+  personal: { scope: "Personal-life records only: self-development, learning, household and family activity concepts, wellbeing routines, personal goals, budgeting concepts, personal projects and daily-life execution. Do not invent private facts, medical details, account data, real names or addresses.", rules: "Use practical personal-life terminology; avoid assumptions about sensitive personal attributes; never invent private people, addresses, medical details, account data or credentials; keep records reusable across cultures." },
+  professional: { scope: "Professional-domain records only: occupations, roles, designations, skills, expertise, organizations, industries, business models, clients, responsibilities, goals, projects, requirements, processes, workflows, resources and tools. Include all industries, not only IT.", rules: "Use globally recognized professional terminology; distinguish profession, role, designation, skill and expertise; do not invent real companies, clients, people, private contacts or credentials; support multiple industries and employment models." },
+  it: { scope: "IT industry only: software engineering, IT services, cloud, DevOps, cybersecurity, data engineering, AI/ML, QA, networking, databases, enterprise applications and IT support. Include globally relevant enterprise and startup contexts; exclude unrelated non-IT domains.", rules: "Generate authentic IT-related records using recognized terminology; use accurate technology names; distinguish concepts, skills, roles, tools, processes and job titles; do not invent companies, people, addresses, credentials or standards." },
+};
 
 export default function ClassificationCollectionManagementPage({ managementKey }) {
   const config = MANAGEMENTS[managementKey];
@@ -59,6 +64,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generationParentId, setGenerationParentId] = useState("");
+  const [generationDomain, setGenerationDomain] = useState("it");
   const [generationCount, setGenerationCount] = useState(15);
   const [generationScope, setGenerationScope] = useState("IT industry only: software engineering, IT services, cloud, DevOps, cybersecurity, data engineering, AI/ML, QA, networking, databases, enterprise applications and IT support. Include globally relevant enterprise and startup contexts; exclude unrelated non-IT domains.");
   const [requiredFields, setRequiredFields] = useState("name, description");
@@ -113,7 +119,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
       const result = await apiRequest(`/classifications/types/${encodeURIComponent(managementKey)}/records/generate`, {
         method: "POST",
         body: {
-          count: generationCount, responseLanguage: "auto", parentId: generationParentId || null,
+          count: generationCount, responseLanguage: "auto", parentId: generationParentId || null, domain: generationDomain,
           instruction: generationInstruction,
           specification: {
             scope: generationScope,
@@ -155,10 +161,13 @@ export default function ClassificationCollectionManagementPage({ managementKey }
       </section>
       <section id="ai-generation-specifications" className="rounded-xl border border-border bg-card p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="font-semibold">AI Generation Specifications</h2><p className="text-xs text-muted-foreground">Set requirements for this Management. A request for up to 100 records is generated in safe batches.</p></div>
+          <div><h2 className="font-semibold">AI Generation Specifications</h2><p className="text-xs text-muted-foreground">Choose Personal, Professional or IT. The selected domain controls AI scope, hierarchy guidance and relationship validation. Up to 100 records are generated in safe batches.</p></div>
           <button type="button" onClick={generateRecords} disabled={generating || loading} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating ? "Generating..." : "✦ Generate with AI"}</button>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
+          <label className="space-y-1.5 text-sm font-medium">Generation Domain
+            <select value={generationDomain} onChange={event => { const nextDomain = event.target.value; setGenerationDomain(nextDomain); setGenerationScope(DOMAIN_DEFAULTS[nextDomain].scope); setQualityRules(DOMAIN_DEFAULTS[nextDomain].rules); setRelationshipInstructions("Link only to verified existing records in the selected domain. Never create direct User relationships or modify linked records."); }} className="w-full rounded-lg border border-border bg-background px-3 py-2.5"><option value="personal">Personal</option><option value="professional">Professional</option><option value="it">IT</option></select>
+          </label>
           <label className="space-y-1.5 text-sm font-medium">Number of records (1–100)
             <input type="number" min="1" max="100" value={generationCount} onChange={event => setGenerationCount(Math.min(100, Math.max(1, Number(event.target.value) || 1)))} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
           </label>
@@ -184,7 +193,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
             <textarea rows="2" value={generationInstruction} onChange={event => setGenerationInstruction(event.target.value)} placeholder={`Specific instructions for ${config[0]}...`} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
           </label>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">Existing records are preserved. Duplicate names are skipped. Relationship instructions guide generation; only relationships supported by the current Management schema are saved automatically.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Existing records are preserved. Duplicate names are skipped. No direct User relationship is created. Only verified, allowed Management relationships are saved; cross-domain links are rejected when the target has domain metadata.</p>
       </section>
       {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
