@@ -221,7 +221,7 @@ test("rejects ZIP central records pointing into another entry payload", async ()
   assert.match(result[1].error, /Invalid local file record/);
 });
 
-function makeZipWithDataDescriptor({ corruptCrc = false, corruptSize = false, signed = true } = {}) {
+function makeZipWithDataDescriptor({ corruptCrc = false, corruptSize = false, corruptExpandedSize = false, signed = true } = {}) {
   const original = makeZip([{ name: "descriptor.txt", data: "descriptor payload" }]);
   const originalView = new DataView(original.buffer);
   const eocdOffset = original.length - 22;
@@ -235,7 +235,7 @@ function makeZipWithDataDescriptor({ corruptCrc = false, corruptSize = false, si
   if (signed) descriptorView.setUint32(0, 0x08074b50, true);
   descriptorView.setUint32(valueOffset, corruptCrc ? checksum ^ 1 : checksum, true);
   descriptorView.setUint32(valueOffset + 4, corruptSize ? compressedSize + 1 : compressedSize, true);
-  descriptorView.setUint32(valueOffset + 8, expandedSize, true);
+  descriptorView.setUint32(valueOffset + 8, corruptExpandedSize ? expandedSize + 1 : expandedSize, true);
   const result = new Uint8Array(original.length + descriptor.length);
   result.set(original.subarray(0, centralOffset), 0);
   result.set(descriptor, centralOffset);
@@ -270,6 +270,11 @@ test("rejects ZIP entries with a corrupted data descriptor CRC", async () => {
 
 test("rejects ZIP entries with a mismatched data descriptor compressed size", async () => {
   const result = await parseZip(makeZipWithDataDescriptor({ corruptSize: true }));
+  assert.match(result[0].error, /boundaries or local filename/);
+});
+
+test("rejects ZIP entries with a mismatched data descriptor expanded size", async () => {
+  const result = await parseZip(makeZipWithDataDescriptor({ corruptExpandedSize: true }));
   assert.match(result[0].error, /boundaries or local filename/);
 });
 
