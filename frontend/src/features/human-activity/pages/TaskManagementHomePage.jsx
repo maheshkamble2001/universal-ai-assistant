@@ -1,105 +1,41 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import LoadingProgress from "../../../components/common/LoadingProgress";
 
-const DOMAINS = [
-  ["ALL", "All domains"],
-  ["personal", "Personal"],
-  ["professional", "Professional"],
-  ["it", "IT"],
-];
-
+const EMPTY = { title: "", description: "", priority: "NORMAL" };
+const inputClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm";
 export default function TaskManagementHomePage() {
-  const [collections, setCollections] = useState([]);
-  const [domain, setDomain] = useState("ALL");
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const loadCollections = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const result = await apiRequest("/task-collections?page=1&limit=100");
-      if (!result?.success) throw new Error(result?.message || "Unable to load task collections.");
-      setCollections(Array.isArray(result.data) ? result.data : []);
-    } catch (requestError) {
-      setError(requestError.message || "Unable to load task collections.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { loadCollections(); }, [loadCollections]);
-
-  const visibleCollections = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return collections.filter((collection) => {
-      const matchesDomain = domain === "ALL" || String(collection.domain_key || "").toLowerCase() === domain;
-      const matchesSearch = !query || [collection.name, collection.description, collection.primary_management_type]
-        .some((value) => String(value || "").toLowerCase().includes(query));
-      return matchesDomain && matchesSearch;
-    });
-  }, [collections, domain, search]);
-
-  return (
-    <AdminPageContainer>
-      <PageHeader
-        title="Task Management"
-        description="Choose a task collection to create, organize and track its tasks, parent tasks and subtasks."
-        actions={<Link to="/admin/human-activity" className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">Manage Collections</Link>}
-      />
-
-      {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
-
-      <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-[220px_1fr]">
-        <label className="space-y-1.5 text-sm font-medium text-foreground">
-          Domain
-          <select value={domain} onChange={(event) => setDomain(event.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5">
-            {DOMAINS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <label className="space-y-1.5 text-sm font-medium text-foreground">
-          Search collections
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by collection or management name" className="w-full rounded-xl border border-border bg-background px-3 py-2.5" />
-        </label>
-      </section>
-
-      {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-6"><LoadingProgress label="Loading task collections" estimateSeconds={5} /></div>
-      ) : visibleCollections.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
-          <h2 className="font-semibold text-foreground">No task collections found</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Create a collection first, then manage its tasks here.</p>
-          <Link to="/admin/human-activity" className="mt-4 inline-flex rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Open Task Collections</Link>
-        </div>
-      ) : (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-foreground">Collections</h2>
-            <span className="text-xs text-muted-foreground">{visibleCollections.length} shown</span>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {visibleCollections.map((collection) => (
-              <article key={collection.id} className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-xl text-primary">✓</span>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">{String(collection.domain_key || "UNASSIGNED").toUpperCase()}</span>
-                </div>
-                <h3 className="mt-4 font-semibold text-foreground">{collection.name}</h3>
-                <p className="mt-1 min-h-10 text-sm text-muted-foreground">{collection.description || "No description added."}</p>
-                <p className="mt-3 text-xs text-muted-foreground">{collection.primary_management_type ? `Parent management: ${collection.primary_management_type} #${collection.primary_management_record_id}` : "Domain root collection"}</p>
-                <Link to={`/admin/human-activity/collections/${collection.id}/tasks`} className="mt-5 inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                  Open Tasks
-                </Link>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-    </AdminPageContainer>
-  );
+  const [tasks,setTasks]=useState([]), [loading,setLoading]=useState(true), [saving,setSaving]=useState(false);
+  const [search,setSearch]=useState(""), [status,setStatus]=useState("ALL"), [priority,setPriority]=useState("ALL");
+  const [form,setForm]=useState(EMPTY), [showForm,setShowForm]=useState(false);
+  const [instruction,setInstruction]=useState(""), [domain,setDomain]=useState("all"), [count,setCount]=useState(10), [generating,setGenerating]=useState(false), [preview,setPreview]=useState([]);
+  const [error,setError]=useState(""), [notice,setNotice]=useState("");
+  const load=useCallback(async()=>{setLoading(true);setError("");try{const q=new URLSearchParams({page:"1",limit:"100",search,status,priority});const r=await apiRequest("/task-collections/tasks?"+q);if(!r?.success)throw new Error(r?.message||"Unable to load tasks.");setTasks(Array.isArray(r.data)?r.data:[]);}catch(e){setError(e.message||"Unable to load tasks.");}finally{setLoading(false);}},[search,status,priority]);
+  useEffect(()=>{load();},[load]);
+  async function saveTask(e){e.preventDefault();setSaving(true);setError("");try{const r=await apiRequest("/task-collections/tasks",{method:"POST",body:{...form,source:"MANUAL"}});if(!r?.success)throw new Error(r?.message||"Unable to create task.");setForm(EMPTY);setShowForm(false);setNotice("Task created.");await load();}catch(e){setError(e.message||"Unable to create task.");}finally{setSaving(false);}}
+  async function generate(){setGenerating(true);setError("");setNotice("");setPreview([]);try{const r=await apiRequest("/task-collections/ai-tasks/generate",{method:"POST",body:{instruction,domain,count:Number(count)}});if(!r?.success)throw new Error(r?.message||"AI generation failed.");setPreview(Array.isArray(r.data?.tasks)?r.data.tasks:[]);if(!r.data?.tasks?.length)throw new Error("AI returned no tasks.");}catch(e){setError(e.message||"AI generation failed.");}finally{setGenerating(false);}}
+  async function savePreview(){if(!preview.length||saving)return;setSaving(true);setError("");try{for(const task of preview){const r=await apiRequest("/task-collections/tasks",{method:"POST",body:task});if(!r?.success)throw new Error(r?.message||"Unable to save generated task.");}setNotice(preview.length+" tasks saved.");setPreview([]);await load();}catch(e){setError(e.message||"Unable to save all generated tasks. Some may already be saved.");}finally{setSaving(false);}}
+  async function archive(task){if(!globalThis.confirm?.("Archive this task? It will not be permanently deleted."))return;try{const r=await apiRequest("/task-collections/tasks/"+task.id,{method:"DELETE"});if(!r?.success)throw new Error(r?.message||"Unable to archive task.");setNotice("Task archived.");await load();}catch(e){setError(e.message||"Unable to archive task.");}}
+  async function changeStatus(task,next){try{const r=await apiRequest("/task-collections/tasks/"+task.id,{method:"PATCH",body:{status:next}});if(!r?.success)throw new Error(r?.message||"Unable to update task.");await load();}catch(e){setError(e.message||"Unable to update task.");}}
+  return <AdminPageContainer>
+    <PageHeader title="Task Management" description="Create, generate and manage tasks independently. Collections and categories can be linked later." actions={<button onClick={()=>setShowForm(v=>!v)} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Create Task</button>}/>
+    {notice&&<div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm">{notice}</div>}
+    {error&&<div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
+      <h2 className="font-semibold">AI Task Generation</h2><p className="text-sm text-muted-foreground">No collection or category required. Review the preview before saving.</p>
+      <textarea className={inputClass} rows={3} value={instruction} onChange={e=>setInstruction(e.target.value)} placeholder="Describe the tasks you want AI to generate..."/>
+      <div className="grid gap-3 sm:grid-cols-[1fr_140px_auto]">
+        <select className={inputClass} value={domain} onChange={e=>setDomain(e.target.value)}><option value="all">Any domain</option><option value="personal">Personal</option><option value="professional">Professional</option><option value="it">IT</option></select>
+        <input className={inputClass} type="number" min="1" max="100" value={count} onChange={e=>setCount(e.target.value)}/>
+        <button disabled={generating||!instruction.trim()} onClick={generate} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating?"Generating...":"Generate Preview"}</button>
+      </div>
+      {preview.length>0&&<div className="space-y-3 rounded-xl border border-border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Preview ({preview.length})</h3><button disabled={saving} onClick={savePreview} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">{saving?"Saving...":"Save Tasks"}</button></div>{preview.map((task,i)=><article key={i} className="rounded-lg bg-muted/50 p-3"><div className="font-medium">{task.title}</div><p className="mt-1 text-sm text-muted-foreground">{task.description}</p><span className="text-xs">{task.priority}</span></article>)}</div>}
+    </section>
+    {showForm&&<form onSubmit={saveTask} className="space-y-3 rounded-2xl border border-border bg-card p-5"><h2 className="font-semibold">Create Independent Task</h2><input className={inputClass} required maxLength={200} placeholder="Task title" value={form.title} onChange={e=>setForm(v=>({...v,title:e.target.value}))}/><textarea className={inputClass} rows={3} placeholder="Description" value={form.description} onChange={e=>setForm(v=>({...v,description:e.target.value}))}/><select className={inputClass} value={form.priority} onChange={e=>setForm(v=>({...v,priority:e.target.value}))}>{["LOW","NORMAL","HIGH","URGENT"].map(x=><option key={x}>{x}</option>)}</select><div className="flex gap-2"><button disabled={saving} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">{saving?"Saving...":"Save Task"}</button><button type="button" onClick={()=>setShowForm(false)} className="rounded-xl border border-border px-4 py-2.5 text-sm">Cancel</button></div></form>}
+    <section className="space-y-3"><div className="grid gap-3 sm:grid-cols-3"><input className={inputClass} placeholder="Search tasks" value={search} onChange={e=>setSearch(e.target.value)}/><select className={inputClass} value={status} onChange={e=>setStatus(e.target.value)}>{["ALL","TODO","IN_PROGRESS","BLOCKED","DONE","CANCELLED"].map(x=><option key={x}>{x}</option>)}</select><select className={inputClass} value={priority} onChange={e=>setPriority(e.target.value)}>{["ALL","LOW","NORMAL","HIGH","URGENT"].map(x=><option key={x}>{x}</option>)}</select></div>
+      {loading?<div className="rounded-xl border border-border p-5"><LoadingProgress label="Loading tasks" estimateSeconds={4}/></div>:tasks.length===0?<div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">No tasks found. Create a task or generate with AI.</div>:<div className="space-y-2">{tasks.map(task=><article key={task.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"><div className="min-w-0 flex-1"><div className="font-medium">{task.parent_task_id?"↳ ":""}{task.title}</div><p className="mt-1 text-sm text-muted-foreground">{task.description||"No description"} · {task.collection_id?"Collection linked":"Independent task"} · {task.category_id?"Category linked":"No category"}</p></div><div className="flex flex-wrap items-center gap-2"><select className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs" value={task.status} onChange={e=>changeStatus(task,e.target.value)}>{["TODO","IN_PROGRESS","BLOCKED","DONE","CANCELLED"].map(x=><option key={x}>{x}</option>)}</select><span className="text-xs text-muted-foreground">{task.priority}</span><button onClick={()=>archive(task)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive">Archive</button></div></article>)}</div>}
+    </section>
+  </AdminPageContainer>;
 }
