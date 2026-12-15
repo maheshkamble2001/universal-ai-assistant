@@ -80,7 +80,12 @@ export function createClassificationRepository({ models } = {}) {
         { code: { [Op.iLike]: `%${search}%` } },
       ] }];
       const result = await Model.findAndCountAll({ where, order: [["name", "ASC"], ["id", "ASC"]], limit, offset });
-      return { count: Number(result.count), rows: result.rows.map(plain) };
+      const rows = await Promise.all(result.rows.map(async (row) => {
+        const record = plain(row);
+        const references = await this.findReferences({ type, id: record.id });
+        return { ...record, reference_count: references.total, has_references: references.total > 0 };
+      }));
+      return { count: Number(result.count), rows };
     },
 
     async findVisible({ type, id, ownerUserId }) {
