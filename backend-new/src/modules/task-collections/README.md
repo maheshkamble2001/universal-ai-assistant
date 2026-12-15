@@ -198,3 +198,16 @@ The additive schema `src/database/schema/task_relationships_and_lifecycle.sql` a
 - `task_status_history` stores each status transition as an append-only event.
 
 Active relationship uniqueness uses partial indexes, so an archived relationship can be added again later. Sequelize associations are registered with `constraints: false`; no database foreign keys or automatic schema synchronization are introduced. This migration is additive and safe to apply after the task and classification base schemas.
+
+
+### Task-to-Classification API
+
+The task runtime mounts owner-scoped classification links under `/task-collections`:
+
+- `GET /:collectionId/tasks/:taskId/classifications` — list active classification links for an owned task.
+- `POST /:collectionId/tasks/:taskId/classifications` — link a visible active Classification Management record. Body: `{ "classificationType": "skills", "classificationId": 12, "relationshipType": "USES" }`.
+- `DELETE /:collectionId/tasks/:taskId/classifications/:linkId` — soft-archive a link without deleting either the task or classification record.
+
+Supported classification types are the canonical 20 keys registered by Classification Management: `professions`, `roles`, `designations`, `skills`, `expertise`, `categories`, `responsibilities`, `departments`, `businesses`, `industries`, `requirements`, `goals`, `objectives`, `projects`, `clients`, `processes`, `workflows`, `locations`, `resources`, `tools`. Supported relationship types are `RELATED_TO`, `REQUIRES`, `ENABLES`, `APPLIES_TO`, `SUPPORTS`, `DELIVERS`, `USES` and `PERFORMED_BY`.
+
+The API checks active collection ownership, task ownership, classification type validity, and visibility of the referenced active classification record. System records and the signed-in user's personal records are linkable; other users' private records are not. Link deletion is an archive operation. Classification tables are reused directly; no duplicate classification tables are created.
