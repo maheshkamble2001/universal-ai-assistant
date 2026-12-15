@@ -426,14 +426,14 @@ export default function ChatPage() {
   function addDocumentFiles(fileList) {
     const incomingFiles = Array.from(fileList || []).filter(Boolean);
     if (!incomingFiles.length) return;
-    const supportedDocument = /\.(pdf|docx|odt|txt|rtf|md|log|ya?ml|sql|tex)$/i;
+    const supportedDocument = /\.(pdf|doc|docx|odt|txt|rtf|md|log|ya?ml|sql|tex)$/i;
     const unsupportedFiles = incomingFiles.filter((file) => !supportedDocument.test(file.name || ""));
     if (unsupportedFiles.length) {
-      setError("Unsupported document format: " + unsupportedFiles.map((file) => file.name).join(", ") + ". Choose PDF, DOCX, ODT, TXT, RTF, MD, LOG, YAML, SQL or LaTeX.");
+      setError("Unsupported document format: " + unsupportedFiles.map((file) => file.name).join(", ") + ". Choose PDF, DOC, DOCX, ODT, TXT, RTF, MD, LOG, YAML, SQL or LaTeX.");
       return;
     }
     const files = incomingFiles;
-    const allowed = new Set(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "application/rtf", "text/rtf", "application/vnd.oasis.opendocument.text", "text/markdown", "text/x-markdown", "application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml", "application/sql", "application/x-sql", "text/x-sql", "text/x-tex", "application/x-tex", "application/octet-stream", ""]);
+    const allowed = new Set(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "application/rtf", "text/rtf", "application/vnd.oasis.opendocument.text", "text/markdown", "text/x-markdown", "application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml", "application/sql", "application/x-sql", "text/x-sql", "text/x-tex", "application/x-tex", "application/octet-stream", ""]);
     if (files.some((file) => !allowed.has(file.type))) { setError("Choose PDF, DOCX, ODT, TXT, RTF, MD, LOG, YAML, SQL or LaTeX documents."); return; }
     if (selectedDocuments.length + files.length > 5) { setError("A maximum of 5 documents can be attached to one message."); return; }
     const currentBytes = selectedDocuments.reduce((sum, item) => sum + item.sizeBytes, 0) + selectedHtmlDocuments.reduce((sum, item) => sum + item.sizeBytes, 0);
@@ -648,7 +648,7 @@ export default function ChatPage() {
   function handlePresentationSelection(event) { addPresentationFile(event.target.files); event.target.value = ""; }
 
   function addDeveloperProjectFile(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\.(zip|tar|tar\.gz|tgz|gz)$/i.test(file.name || ""));
+    const files = Array.from(fileList || []).filter((file) => file && /\.(zip|tar|tar\.gz|tgz|gz|rar|7z)$/i.test(file.name || ""));
     if (!files.length) return;
     if (files.length > 1 || selectedDeveloperProject) { setError("Attach one project archive at a time. Remove the current archive before replacing it."); return; }
     const file = files[0];
@@ -659,7 +659,7 @@ export default function ChatPage() {
     reader.onload = () => {
       if (typeof reader.result !== "string") { setError("Unable to read project archive."); return; }
       const lowerName = String(file.name || "").toLowerCase();
-      const mimeType = lowerName.endsWith(".zip") ? "application/zip" : lowerName.endsWith(".tar") ? "application/x-tar" : "application/gzip";
+      const mimeType = lowerName.endsWith(".zip") ? "application/zip" : lowerName.endsWith(".tar") ? "application/x-tar" : lowerName.endsWith(".rar") ? "application/vnd.rar" : lowerName.endsWith(".7z") ? "application/x-7z-compressed" : "application/gzip";
       const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`);
       setSelectedDeveloperProject({ dataUrl, fileName: file.name, sizeBytes: file.size });
       setError("");
@@ -2146,11 +2146,11 @@ export default function ChatPage() {
             <input ref={mhtmlInputRef} type="file" accept=".mhtml,.mht,application/x-mimearchive" onChange={handleMhtmlSelection} className="hidden" aria-label="Choose MHTML web archive" />
             <input ref={ebookInputRef} type="file" accept=".epub,application/epub+zip" onChange={handleEbookSelection} className="hidden" aria-label="Choose EPUB eBook" />
             <input ref={htmlDocumentInputRef} type="file" accept=".html,.htm,.xhtml,text/html,application/xhtml+xml" multiple onChange={handleHtmlDocumentSelection} className="hidden" aria-label="Choose HTML web documents" />
-            <input ref={documentInputRef} type="file" accept=".pdf,.docx,.odt,.txt,.rtf,.md,.log,.yaml,.yml,.sql,.tex,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,text/plain,application/rtf" multiple onChange={handleDocumentSelection} className="hidden" aria-label="Choose documents" />
+            <input ref={documentInputRef} type="file" accept=".pdf,.doc,.docx,.odt,.txt,.rtf,.md,.log,.yaml,.yml,.sql,.tex,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,text/plain,application/rtf" multiple onChange={handleDocumentSelection} className="hidden" aria-label="Choose documents" />
             <input ref={spreadsheetInputRef} type="file" accept=".csv,.xlsx,.ods,text/csv,application/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.oasis.opendocument.spreadsheet" multiple onChange={handleSpreadsheetSelection} className="hidden" aria-label="Choose spreadsheets" />
             <input ref={presentationInputRef} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={handlePresentationSelection} className="hidden" aria-label="Choose PowerPoint presentation" />
             <input ref={structuredDataInputRef} type="file" accept=".json,.xml,application/json,text/xml,application/xml" multiple onChange={handleStructuredDataSelection} className="hidden" aria-label="Choose JSON or XML structured data files" />
-            <input ref={developerProjectInputRef} type="file" accept=".zip,.tar,.tar.gz,.tgz,.gz,application/zip,application/x-tar,application/gzip" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project archive" />
+            <input ref={developerProjectInputRef} type="file" accept=".zip,.tar,.tar.gz,.tgz,.gz,.rar,.7z,application/zip,application/x-tar,application/gzip,application/vnd.rar,application/x-7z-compressed" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project archive" />
             <input ref={developerFolderInputRef} type="file" webkitdirectory="" directory="" multiple onChange={handleDeveloperFilesSelection} className="hidden" aria-label="Choose developer project folder" />
             <input ref={developerFilesInputRef} type="file" multiple accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.php,.rb,.html,.css,.scss,.vue,.svelte,.json,.xml,.yaml,.yml,.toml,.ini,.sql,.prisma,.graphql,.sh,.ps1,.bat,.md,.mdx,.txt,.gitignore,.dockerignore,.properties,.gradle,.kt,.swift,.dart,.ipynb,Dockerfile,Makefile" onChange={handleDeveloperFilesSelection} className="hidden" aria-label="Choose developer source files" />
             <input ref={audioInputRef} type="file" accept="audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/aac,audio/flac" onChange={handleAudioSelection} className="hidden" aria-label="Choose audio file" />
