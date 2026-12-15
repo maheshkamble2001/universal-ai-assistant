@@ -57,8 +57,8 @@ export function registerTaskCollectionModels(sequelize) {
 
   const Task = sequelize.models.Task || sequelize.define("Task", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
-    collection_id: { type: DataTypes.BIGINT, allowNull: false },
-    category_id: { type: DataTypes.BIGINT, allowNull: false },
+    collection_id: { type: DataTypes.BIGINT, allowNull: true },
+    category_id: { type: DataTypes.BIGINT, allowNull: true },
     task_type_id: { type: DataTypes.BIGINT, allowNull: true },
     parent_task_id: { type: DataTypes.BIGINT, allowNull: true },
     title: { type: DataTypes.TEXT, allowNull: false },
