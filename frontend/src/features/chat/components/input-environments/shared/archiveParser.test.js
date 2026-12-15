@@ -184,6 +184,13 @@ test("rejects multi-disk ZIP directory metadata", async () => {
   assert.throws(() => parseZip(archive), /Multi-disk ZIP archives are not supported/);
 });
 
+test("rejects ZIP EOCD entry counts that disagree with the central directory", async () => {
+  const archive = makeZip([{ name: "count.txt", data: "payload" }]);
+  const view = new DataView(archive.buffer);
+  view.setUint16(archive.length - 22 + 10, 2, true);
+  assert.throws(() => parseZip(archive), /central directory entry is truncated or invalid/);
+});
+
 test("rejects ZIP64 end-of-directory sentinel metadata", async () => {
   const archive = makeZip([{ name: "zip64.txt", data: "payload" }]);
   const view = new DataView(archive.buffer);
