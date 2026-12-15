@@ -129,16 +129,23 @@ function parseZip(bytes) {
     let metadataValid = usesDataDescriptor
       ? [0, expectedCrc].includes(localCrc) && [0, compressedSize].includes(localCompressedSize) && [0, expandedSize].includes(localExpandedSize)
       : localCrc === expectedCrc && localCompressedSize === compressedSize && localExpandedSize === expandedSize;
-    if (usesDataDescriptor && dataEnd + 12 <= directoryOffset) {
-      const descriptorOffset = readU32(view, dataEnd) === 0x08074b50 ? dataEnd + 4 : dataEnd;
-      if (descriptorOffset + 12 <= directoryOffset) {
-        metadataValid = metadataValid
-          && readU32(view, descriptorOffset) === expectedCrc
-          && readU32(view, descriptorOffset + 4) === compressedSize
-          && readU32(view, descriptorOffset + 8) === expandedSize;
-        localRecordEnd = descriptorOffset + 12;
-      } else metadataValid = false;
-    } else if (usesDataDescriptor) metadataValid = false;
+    if (usesDataDescriptor) {
+      const descriptorMatches = (descriptorOffset) =>
+        descriptorOffset + 12 <= directoryOffset
+        && readU32(view, descriptorOffset) === expectedCrc
+        && readU32(view, descriptorOffset + 4) === compressedSize
+        && readU32(view, descriptorOffset + 8) === expandedSize;
+      const unsignedDescriptorValid = descriptorMatches(dataEnd);
+      const signedDescriptorValid = readU32(view, dataEnd) === 0x08074b50
+        && descriptorMatches(dataEnd + 4);
+      if (unsignedDescriptorValid) {
+        localRecordEnd = dataEnd + 12;
+      } else if (signedDescriptorValid) {
+        localRecordEnd = dataEnd + 16;
+      } else {
+        metadataValid = false;
+      }
+    }
     if (localFlags !== flags || localMethod !== method || localName !== name || !metadataValid || localHeaderEnd > directoryOffset || dataEnd > directoryOffset || dataEnd < dataStart) {
       entries.push({ path: name, size: expandedSize, error: "ZIP entry boundaries or local filename are invalid." });
       continue;
