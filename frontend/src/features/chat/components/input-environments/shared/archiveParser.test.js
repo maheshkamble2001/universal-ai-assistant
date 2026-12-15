@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTar, safePath } from "./archiveParser.js";
+import { parseTar, parseZip, safePath } from "./archiveParser.js";
 
 function makeTarEntry(name, data = "", type = "0") {
   const payload = new TextEncoder().encode(data);
