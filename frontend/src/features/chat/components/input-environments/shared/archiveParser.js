@@ -133,7 +133,13 @@ function parseZip(bytes) {
       continue;
     }
     if (seenPaths.has(name)) {
-      entries.push({ path: name, size: expandedSize, error: "Duplicate archive path; ambiguous entry was skipped." });
+      const previous = entries.find((entry) => entry.path === name);
+      if (previous) {
+        previous.error = "Duplicate archive path; all entries with this path were rejected as ambiguous.";
+        delete previous.compressed;
+        delete previous.data;
+      }
+      entries.push({ path: name, size: expandedSize, error: "Duplicate archive path; all entries with this path were rejected as ambiguous." });
       continue;
     }
     seenPaths.add(name);
@@ -307,8 +313,11 @@ function parseTar(bytes) {
     }
     expandedTotal += size;
     if (size > MAX_EXPANDED_BYTES || expandedTotal > MAX_EXPANDED_BYTES) throw new Error("Expanded archive size exceeds the 150 MB safety limit.");
-    if (entries.some((entry) => entry.path === path)) {
-      entries.push({ path, size, error: "Duplicate TAR path; ambiguous entry was skipped." });
+    const previous = entries.find((entry) => entry.path === path);
+    if (previous) {
+      previous.error = "Duplicate TAR path; all entries with this path were rejected as ambiguous.";
+      delete previous.data;
+      entries.push({ path, size, error: "Duplicate TAR path; all entries with this path were rejected as ambiguous." });
     } else {
       entries.push({ path, size, data: bytes.slice(dataStart, dataEnd) });
     }
