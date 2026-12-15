@@ -199,7 +199,7 @@ test("validates calendar dates, date-times and recurrence rules", () => {
   const makeCalendar = (property, component = "VEVENT") => [
     "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:" + component,
     "UID:validation-test", property, "END:" + component, "END:VCALENDAR",
-  ].join("\\n");
+  ].join("\n");
 
   assert.equal(parseCalendarSource(makeCalendar("DTSTART;VALUE=DATE:20261215")).error, undefined);
   assert.equal(parseCalendarSource(makeCalendar("DTSTART:20261215T103000Z")).error, undefined);
