@@ -238,4 +238,4 @@ function parseTar(bytes) {
   return entries;
 }
 
-export { parseTar, parseZip, safePath };
+export { parseTar, parseZip, safePath, decompress as decompressArchiveData };
