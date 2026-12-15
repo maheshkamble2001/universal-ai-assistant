@@ -186,11 +186,19 @@ export function createClassificationRepository({ models } = {}) {
         source_type: sourceType, source_id: sourceId, target_type: targetType, target_id: targetId, relationship_type: relationshipType,
       }, attributes: ["id"] });
       if (existing) return { created: false, reason: "ALREADY_EXISTS" };
-      await models.relationships.create({
-        source_type: sourceType, source_id: sourceId, target_type: targetType, target_id: targetId,
-        relationship_type: relationshipType, source_origin: "AI", created_by: ownerUserId, created_at: new Date().toISOString(),
-      });
-      return { created: true };
+      try {
+        await models.relationships.create({
+          source_type: sourceType, source_id: sourceId, target_type: targetType, target_id: targetId,
+          relationship_type: relationshipType, source_origin: "AI", created_by: ownerUserId, created_at: new Date().toISOString(),
+        });
+        return { created: true };
+      } catch (error) {
+        // The database unique constraint is the final guard against concurrent duplicate inserts.
+        if (error?.name === "SequelizeUniqueConstraintError" || error?.original?.code === "23505" || error?.parent?.code === "23505") {
+          return { created: false, reason: "ALREADY_EXISTS" };
+        }
+        throw error;
+      }
     },
 
     async findDuplicate({ type, name, ownerUserId, excludeId }) {
