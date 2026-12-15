@@ -211,3 +211,12 @@ The task runtime mounts owner-scoped classification links under `/task-collectio
 Supported classification types are the canonical 20 keys registered by Classification Management: `professions`, `roles`, `designations`, `skills`, `expertise`, `categories`, `responsibilities`, `departments`, `businesses`, `industries`, `requirements`, `goals`, `objectives`, `projects`, `clients`, `processes`, `workflows`, `locations`, `resources`, `tools`. Supported relationship types are `RELATED_TO`, `REQUIRES`, `ENABLES`, `APPLIES_TO`, `SUPPORTS`, `DELIVERS`, `USES` and `PERFORMED_BY`.
 
 The API checks active collection ownership, task ownership, classification type validity, and visibility of the referenced active classification record. System records and the signed-in user's personal records are linkable; other users' private records are not. Link deletion is an archive operation. Classification tables are reused directly; no duplicate classification tables are created.
+
+
+### Task dependency API
+
+- `GET /:collectionId/tasks/:taskId/dependencies` — list active dependencies.
+- `POST /:collectionId/tasks/:taskId/dependencies` — create a dependency with body `{ "dependsOnTaskId": 45, "dependencyType": "BLOCKS" }`.
+- `DELETE /:collectionId/tasks/:taskId/dependencies/:dependencyId` — archive a dependency edge.
+
+Both tasks must be active and owned by the signed-in user in the same collection. Self-dependencies are rejected. Blocking dependencies are checked against the existing active blocking-edge graph to prevent cycles. Supported types are `BLOCKS`, `RELATES_TO` and `DUPLICATES`. The API never deletes task records.
