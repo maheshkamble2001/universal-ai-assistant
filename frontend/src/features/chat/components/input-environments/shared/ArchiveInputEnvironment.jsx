@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { parseTar, parseZip, safePath } from "./archiveParser.js";
+import { parseTar, parseZip, safePath, decompressArchiveData } from "./archiveParser.js";
 
 const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 150 * 1024 * 1024;
@@ -26,9 +26,9 @@ async function parseArchive(item) {
   const name = String(item.fileName || "").toLowerCase();
   if (name.endsWith(".zip")) return parseZip(source);
   if (name.endsWith(".tar")) return parseTar(source);
-  if (name.endsWith(".tgz") || name.endsWith(".tar.gz")) return parseTar(await decompress(source, "gzip"));
+  if (name.endsWith(".tgz") || name.endsWith(".tar.gz")) return parseTar(await decompressArchiveData(source, "gzip", MAX_EXPANDED_BYTES));
   if (name.endsWith(".gz")) {
-    const data = await decompress(source, "gzip");
+    const data = await decompressArchiveData(source, "gzip", MAX_EXPANDED_BYTES);
     return [{ path: item.fileName.replace(/\.gz$/i, "") || "decompressed-file", size: data.byteLength, data }];
   }
   throw new Error("Unsupported archive format.");
@@ -92,6 +92,7 @@ export default function ArchiveInputEnvironment({ item }) {
 
   const textContent = selected?.data && isTextFile(selected.path) ? new TextDecoder("utf-8", { fatal: false }).decode(selected.data) : "";
   const imageFile = /\.(png|jpe?g|gif|webp)$/i.test(selected?.path || "");
+  const nestedArchive = /\.(zip|tar|tgz|gz|7z|rar)$/i.test(selected?.path || "");
 
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 bg-gray-900 p-3">
@@ -103,13 +104,14 @@ export default function ArchiveInputEnvironment({ item }) {
     {status === "ready" && <div className="grid min-h-[360px] md:grid-cols-[minmax(180px,0.8fr)_minmax(0,2fr)]">
       <aside className="max-h-[55vh] overflow-auto border-b border-gray-800 p-2 md:border-b-0 md:border-r">
         <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Archive files</p>
-        {entries.map((entry) => <button key={entry.path} type="button" onClick={() => setSelectedPath(entry.path)} className={"mb-1 flex w-full items-start justify-between gap-2 rounded-lg px-2 py-2 text-left text-xs " + (selectedPath === entry.path ? "bg-emerald-900/50 text-emerald-100" : "text-gray-300 hover:bg-gray-800")}>
+        {entries.map((entry, index) => <button key={entry.path + ":" + index} type="button" onClick={() => setSelectedPath(entry.path)} className={"mb-1 flex w-full items-start justify-between gap-2 rounded-lg px-2 py-2 text-left text-xs " + (selectedPath === entry.path ? "bg-emerald-900/50 text-emerald-100" : "text-gray-300 hover:bg-gray-800")}>
           <span className="min-w-0 break-all">{entry.path}</span><span className="shrink-0 text-[10px] text-gray-500">{formatSize(entry.size)}</span>
         </button>)}
         {!entries.length && <p className="p-2 text-xs text-gray-500">No supported files found in this archive.</p>}
       </aside>
       <main className="min-w-0 p-3">
         {selected ? <>
+          {nestedArchive && <p className="mb-3 rounded-lg border border-amber-900/60 bg-amber-950/30 p-2 text-[11px] text-amber-200">Nested archive detected. Automatic recursive extraction is disabled; download it to inspect separately.</p>}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><h3 className="break-all text-xs font-semibold">{selected.path}</h3><p className="mt-1 text-[10px] text-gray-500">{formatSize(selected.size)}</p></div><button type="button" onClick={downloadSelected} disabled={!selected.data} className="rounded-lg border border-emerald-800 px-3 py-1.5 text-xs text-emerald-300 disabled:opacity-40">Download file</button></div>
           {selected.error ? <p className="text-xs text-amber-300">{selected.error}</p> : textContent ? <pre className="max-h-[48vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-900 p-3 font-mono text-xs leading-5 text-gray-200">{textContent}</pre> : imageFile && objectUrl ? <img src={objectUrl} alt={selected.path} className="max-h-[48vh] max-w-full rounded-lg object-contain" /> : <div className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-xs text-gray-400">This file is available to download. Inline preview is supported for common text and image files.</div>}
         </> : <p className="p-5 text-xs text-gray-500">Select a file to preview its contents.</p>}
