@@ -185,8 +185,9 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const key = normalizeKey(typeKey);
       const legacy = LEGACY_TYPE_KEYS.has(key);
       const legacyRecordType = LEGACY_RECORD_TYPES[key] || key;
+      const managementKey = LEGACY_RECORD_TYPES[key] ? key : Object.keys(LEGACY_RECORD_TYPES).find((item) => LEGACY_RECORD_TYPES[item] === key) || key;
       const type = legacy
-        ? await managementRepository?.findByKey(key)
+        ? await managementRepository?.findByKey(managementKey)
         : await repository.findByKey(key);
       if (!type) {
         fail(legacy ? "Classification Management was not found." : "Classification Type was not found.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
