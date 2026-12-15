@@ -6,6 +6,11 @@ export function createTaskRouter({ authenticate, service } = {}) {
   const controller = createTaskController({ service });
   const router = Router();
   if (authenticate) router.use(authenticate);
+  router.get("/tasks", controller.listAll);
+  router.post("/tasks", controller.createIndependent);
+  router.get("/tasks/:taskId", controller.getIndependent);
+  router.patch("/tasks/:taskId", controller.updateIndependent);
+  router.delete("/tasks/:taskId", controller.archiveIndependent);
   router.get("/:collectionId/tasks", controller.list);
   router.post("/:collectionId/tasks", controller.create);
   router.get("/:collectionId/tasks/:taskId", controller.get);
