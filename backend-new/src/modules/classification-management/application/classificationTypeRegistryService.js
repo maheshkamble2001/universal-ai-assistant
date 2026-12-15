@@ -238,7 +238,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           `Management collection: ${type.display_name || key} ( ${key} ).`,
           `Purpose: ${cleanText(type.purpose || type.definition || type.description || "Classify reusable values under this management collection.", 500)}`,
           `Generation scope: ${scope || "Globally reusable; cover relevant countries, industries, employment types and contexts without inventing personal data."}`,
-          "Return ONLY valid JSON in this exact shape: {\\"records\\":[{\\"name\\":\\"...\\",\\"code\\":\\"optional short code\\",\\"description\\":\\"...\\"}]}",
+          'Return ONLY valid JSON in this exact shape: {"records":[{"name":"...","code":"optional short code","description":"..."}]}',
           `Generate exactly ${chunkCount} distinct, non-duplicate records for batch ${chunkIndex + 1} of ${totalChunks}.`,
           "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
           `Management-specific quality rules: ${MANAGEMENT_RECORD_GUIDANCE[managementKey] || "Generate records that fit the selected Management definition precisely, avoid neighboring classifications, and do not invent personal or sensitive data."}`,
@@ -259,7 +259,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         if (!Array.isArray(batchRecords) || !batchRecords.length) {
           await reportProgress(18 + Math.round(((chunkIndex + 0.5) / totalChunks) * 60), `Repairing batch ${chunkIndex + 1} response`);
           response = await mainAIService.generate({
-            message: `Repair this into ONLY valid JSON with shape {"records":[{"name":"...","code":"...","description":"..."}]}. Return no markdown or explanation. Return no more than ${chunkCount} records.\\n\\n${extractAIText(response).slice(0, 10000)}`,
+            message: `Repair this into ONLY valid JSON with shape {"records":[{"name":"...","code":"...","description":"..."}]}. Return no markdown or explanation. Return no more than ${chunkCount} records.\n\n${extractAIText(response).slice(0, 10000)}`,
             responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main",
           });
           parsed = extractJSONCandidate(extractAIText(response));
