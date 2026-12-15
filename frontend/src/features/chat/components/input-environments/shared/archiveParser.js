@@ -105,8 +105,6 @@ function decodeZipName(bytes, utf8) {
   return result;
 }
 
-async
-
 function parseZip(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let eocd = -1;
