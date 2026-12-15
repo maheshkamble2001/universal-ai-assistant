@@ -313,9 +313,12 @@ export default function ChatPage() {
         : [];
 
       const restoredMessages = await Promise.all(savedMessages.map(async (item) => {
-        const storageReferences = Array.isArray(item.attachments) ? item.attachments : [];
+        const storageReferences = Array.isArray(item.attachments)
+          ? item.attachments.filter((attachment) => attachment && typeof attachment.id === "string" && attachment.id.trim())
+          : [];
         const imageReferences = storageReferences.filter((attachment) =>
-          String(attachment.mimeType || "").toLowerCase().startsWith("image/"),
+          String(attachment.mimeType || "").toLowerCase().startsWith("image/")
+          || /\.(avif|bmp|gif|jpe?g|png|svg|webp)$/i.test(attachment.fileName || ""),
         );
         const restoredImagePreviews = await Promise.all(imageReferences.map(async (attachment) => {
           try {
