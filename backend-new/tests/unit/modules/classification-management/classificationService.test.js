@@ -17,6 +17,14 @@ test("rejects invalid names, parent IDs and statuses", () => {
   assert.equal(validateClassificationInput({ status: "DELETED" }, { partial: true }).code, "CLASSIFICATION_STATUS_INVALID");
 });
 
+test("validates snake-case parent IDs and bounded record codes", () => {
+  assert.deepEqual(validateClassificationInput({ name: "Team Lead", parent_id: "12", code: "TEAM_LEAD" }).value, {
+    name: "Team Lead", slug: "team-lead", description: "", parent_id: 12, code: "TEAM_LEAD",
+  });
+  assert.equal(validateClassificationInput({ name: "Team Lead", parent_id: "not-an-id" }).code, "CLASSIFICATION_PARENT_INVALID");
+  assert.equal(validateClassificationInput({ name: "Team Lead", code: "X".repeat(81) }).code, "CLASSIFICATION_CODE_INVALID");
+});
+
 test("only known classification types resolve", () => {
   assert.equal(resolveClassificationType("professions").tableName, "classification_professions");
   assert.equal(resolveClassificationType("unknown"), null);
