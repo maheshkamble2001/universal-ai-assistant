@@ -1250,19 +1250,21 @@ export default function ChatPage() {
       const versions = selectedAttachmentPreview.availableVersions || [];
       const latest = versions.reduce((current, item) => (Number(item.versionNumber) || 1) > (Number(current?.versionNumber) || 0) ? item : current, null);
       const fileName = version.fileName || selectedAttachmentPreview.fileName || "restored-document";
-      const isSpreadsheet = /\.(xlsx|ods)$/i.test(fileName);
       const versionMimeType = String(version.mimeType || "").split(";")[0].trim().toLowerCase();
       const responseMimeType = String(result.contentType || "").split(";")[0].trim().toLowerCase();
+      const previewMimeType = String(selectedAttachmentPreview.mimeType || "").split(";")[0].trim().toLowerCase();
       const isGenericMimeType = (value) => !value || ["application/octet-stream", "binary/octet-stream", "application/unknown"].includes(value);
-      const restoredMimeType = (isGenericMimeType(versionMimeType) ? responseMimeType || versionMimeType : versionMimeType)
-        || selectedAttachmentPreview.mimeType
-        || "application/octet-stream";
+      const restoredMimeType = [versionMimeType, responseMimeType, previewMimeType].find((value) => !isGenericMimeType(value)) || "application/octet-stream";
+      const isSpreadsheet = /\.(xlsx|ods)$/i.test(fileName)
+        || /spreadsheet|ms-excel|opendocument\.spreadsheet/.test(restoredMimeType);
+      const isRtf = /\.rtf$/i.test(fileName) || /application\/(rtf|x-rtf)/.test(restoredMimeType);
+      const isOdt = /\.odt$/i.test(fileName) || /opendocument\.text/.test(restoredMimeType);
       const nextVersion = {
         fileName,
         mimeType: restoredMimeType,
         sizeBytes: result.blob.size,
         dataUrl,
-        textContent: /\.rtf$/i.test(fileName) ? decodeRtf(await result.blob.text()) : "",
+        textContent: isRtf ? decodeRtf(await result.blob.text()) : "",
         storageDirectory: isSpreadsheet ? "documents/spreadsheets" : "documents/text",
         versionGroupId: selectedAttachmentPreview.versionGroupId,
         versionNumber: Math.max(0, ...versions.map((item) => Number(item.versionNumber) || 1)) + 1,
