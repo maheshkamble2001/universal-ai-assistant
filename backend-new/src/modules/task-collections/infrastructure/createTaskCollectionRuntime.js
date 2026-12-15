@@ -36,7 +36,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
   const service = createTaskCollectionService({ repository, activityService });
   const taxonomyRepository = createSequelizeTaskTaxonomyRepository(models);
   const taxonomyService = createTaskTaxonomyService({ repository: taxonomyRepository });
-  const taskRepository = createSequelizeTaskRepository(models);
+  const taskRepository = createSequelizeTaskRepository({ ...models, TaskStatusHistory: models.TaskStatusHistory });
   const taskService = createTaskService({ repository: taskRepository });
   const taskContextRepository = createSequelizeTaskContextRepository({ TaskContext: models.TaskContext });
   const classificationModels = registerClassificationModels(supabase);
