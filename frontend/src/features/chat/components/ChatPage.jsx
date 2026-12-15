@@ -1376,6 +1376,7 @@ export default function ChatPage() {
           reader.onerror = () => reject(new Error("Unable to prepare the rich document preview."));
           reader.readAsDataURL(result.blob);
         });
+        if (isPreviewRequest && requestId !== attachmentPreviewRequestRef.current) return;
         const rawText = /\.rtf$/i.test(attachment.fileName || "") ? await result.blob.text() : "";
         const textContent = rawText ? decodeRtf(rawText) : "";
         if (isPreviewRequest && requestId !== attachmentPreviewRequestRef.current) return;
@@ -1401,6 +1402,7 @@ export default function ChatPage() {
         } catch {
           // Keep the document preview usable when optional version history is unavailable.
         }
+        if (isPreviewRequest && requestId !== attachmentPreviewRequestRef.current) return;
         setSelectedAttachmentPreview((previous) => {
           return {
             fileName: attachment.fileName,
@@ -1422,6 +1424,7 @@ export default function ChatPage() {
           reader.onerror = () => reject(new Error("Unable to prepare the spreadsheet preview."));
           reader.readAsDataURL(result.blob);
         });
+        if (isPreviewRequest && requestId !== attachmentPreviewRequestRef.current) return;
         let availableVersions = [attachment];
         let resolvedVersionGroupId = attachment.versionGroupId || null;
         try {
@@ -1441,6 +1444,7 @@ export default function ChatPage() {
         } catch {
           // Keep the current file preview usable if the optional version-history request fails.
         }
+        if (isPreviewRequest && requestId !== attachmentPreviewRequestRef.current) return;
         setSelectedAttachmentPreview((previous) => {
           return {
             fileName: attachment.fileName, mimeType, sizeBytes: Number(attachment.size) || result.blob.size, dataUrl,
