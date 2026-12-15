@@ -39,7 +39,7 @@ test("AI generation skips existing type keys and does not overwrite registry row
   const repository = repositoryMock();
   repository.rows.push({ id: 1, type_key: "programming_skill", status: "ACTIVE" });
   const mainAIService = { generate: async () => ({ reply: JSON.stringify({ types: [
-    { display_name: "Skill", type_key: "skill", description: "A learned capability used to perform a task or activity effectively.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
+    { display_name: "Programming Skill", type_key: "programming_skill", description: "A learned capability used to perform a task or activity effectively.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
     { display_name: "Certification", type_key: "certification", description: "A formal recognition of demonstrated knowledge or capability.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
   ] }) }) };
   const service = createClassificationTypeRegistryService({ repository, mainAIService });
@@ -170,7 +170,7 @@ test("reports classification record generation progress", async () => {
   await repository.create({
     owner_user_id: 1,
     display_name: "Skill",
-    type_key: "skill",
+    type_key: "programming_skill",
     dimension_name: "Capabilities",
     dimension_key: "CAPABILITIES",
     status: "ACTIVE",
