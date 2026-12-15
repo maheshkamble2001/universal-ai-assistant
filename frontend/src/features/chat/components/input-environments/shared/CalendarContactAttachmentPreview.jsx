@@ -159,6 +159,8 @@ function CalendarTask({ properties, index }) {
 function CalendarJournal({ properties, index }) {
   const value = (name) => unescapeText(getValue(properties, name));
   const date = properties.find((property) => property.name === "DTSTART");
+  const organizer = formatCalendarPerson(properties.find((property) => property.name === "ORGANIZER"));
+  const attendees = properties.filter((property) => property.name === "ATTENDEE").map(formatCalendarPerson);
   return <article className="rounded-lg border border-gray-800 bg-gray-900/60 p-3">
     <h4 className="text-sm font-semibold text-gray-100">{index + 1}. {value("SUMMARY") || "Untitled journal entry"}</h4>
     <dl className="mt-2">
@@ -166,8 +168,17 @@ function CalendarJournal({ properties, index }) {
       <Field label="Status" value={value("STATUS")} />
       <Field label="Description" value={value("DESCRIPTION")} />
       <Field label="Categories" value={value("CATEGORIES")} />
-      <Field label="Entry ID" value={value("UID")} />
+      <Field label="Organizer" value={organizer} />
+      <Field label="Attendees" value={attendees.join("\n")} />
+      <Field label="Privacy" value={value("CLASS")} />
+      <Field label="Created" value={formatCalendarDate(value("CREATED"))} />
+      <Field label="Timestamp" value={formatCalendarDate(value("DTSTAMP"))} />
       <Field label="Last updated" value={formatCalendarDate(value("LAST-MODIFIED"))} />
+      <Field label="Sequence" value={value("SEQUENCE")} />
+      <Field label="URL" value={value("URL")} />
+      <Field label="Related item" value={value("RELATED-TO")} />
+      <Field label="Request status" value={value("REQUEST-STATUS")} />
+      <Field label="Entry ID" value={value("UID")} />
     </dl>
   </article>;
 }
