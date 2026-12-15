@@ -39,10 +39,10 @@ export default function ClassificationCollectionManagementPage({ managementKey }
   const [generating, setGenerating] = useState(false);
   const [generationParentId, setGenerationParentId] = useState("");
   const [generationCount, setGenerationCount] = useState(15);
-  const [generationScope, setGenerationScope] = useState("Globally reusable records across countries, industries and employment types.");
+  const [generationScope, setGenerationScope] = useState("IT industry only: software engineering, IT services, cloud, DevOps, cybersecurity, data engineering, AI/ML, QA, networking, databases, enterprise applications and IT support. Include globally relevant enterprise and startup contexts; exclude unrelated non-IT domains.");
   const [requiredFields, setRequiredFields] = useState("name, description");
   const [optionalFields, setOptionalFields] = useState("code");
-  const [qualityRules, setQualityRules] = useState("Use distinct, meaningful names; avoid duplicates and neighboring classification types; keep records reusable.");
+  const [qualityRules, setQualityRules] = useState("Generate only authentic IT-related records; use recognized industry terminology and accurate technology names; keep each record specific to its Management; avoid duplicates and neighboring classifications; distinguish concepts, skills, roles, tools, processes and job titles; do not invent companies, people, addresses, credentials or standards.");
   const [relationshipInstructions, setRelationshipInstructions] = useState("Link to a parent only when a valid parent is selected. Do not invent IDs or change existing linked records.");
   const [generationInstruction, setGenerationInstruction] = useState("");
   const [busyId, setBusyId] = useState(null);
