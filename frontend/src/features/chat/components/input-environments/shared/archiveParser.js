@@ -107,6 +107,11 @@ function parseZip(bytes) {
   let compressedTotal = 0;
   for (let index = 0; index < count; index += 1) {
     if (cursor + 46 > directoryEnd || readU32(view, cursor) !== 0x02014b50) throw new Error("ZIP central directory entry is truncated or invalid.");
+    const versionMadeBy = readU16(view, cursor + 4);
+    const hostSystem = versionMadeBy >>> 8;
+    const externalAttributes = readU32(view, cursor + 38);
+    const unixMode = (externalAttributes >>> 16) & 0xffff;
+    const unixFileType = unixMode & 0xf000;
     const flags = readU16(view, cursor + 8);
     const method = readU16(view, cursor + 10);
     const expectedCrc = readU32(view, cursor + 16);
@@ -123,6 +128,10 @@ function parseZip(bytes) {
     const name = decodeZipName(rawName, Boolean(flags & 0x800), centralExtra);
     cursor = recordEnd;
     if (!safePath(name) || name.endsWith("/")) continue;
+    if (hostSystem === 3 && [0xa000, 0x6000, 0x2000, 0x1000, 0xc000].includes(unixFileType)) {
+      entries.push({ path: name, size: expandedSize, error: "ZIP symbolic links and special file entries are not opened for safety." });
+      continue;
+    }
     if (seenPaths.has(name)) {
       entries.push({ path: name, size: expandedSize, error: "Duplicate archive path; ambiguous entry was skipped." });
       continue;
