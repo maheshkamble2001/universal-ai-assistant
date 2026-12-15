@@ -169,6 +169,28 @@ test("marks duplicate ZIP paths as ambiguous", async () => {
   assert.match(result[1].error, /Duplicate archive path/);
 });
 
+test("rejects ZIP archives whose central directory extends beyond the EOCD", async () => {
+  const archive = makeZip([{ name: "boundary.txt", data: "payload" }]);
+  const view = new DataView(archive.buffer);
+  const eocdOffset = archive.length - 22;
+  view.setUint32(eocdOffset + 12, view.getUint32(eocdOffset + 12, true) + 1, true);
+  assert.throws(() => parseZip(archive), /central directory is malformed/);
+});
+
+test("rejects multi-disk ZIP directory metadata", async () => {
+  const archive = makeZip([{ name: "disk.txt", data: "payload" }]);
+  const view = new DataView(archive.buffer);
+  view.setUint16(archive.length - 22 + 4, 1, true);
+  assert.throws(() => parseZip(archive), /Multi-disk ZIP archives are not supported/);
+});
+
+test("rejects ZIP64 end-of-directory sentinel metadata", async () => {
+  const archive = makeZip([{ name: "zip64.txt", data: "payload" }]);
+  const view = new DataView(archive.buffer);
+  view.setUint32(archive.length - 22 + 16, 0xffffffff, true);
+  assert.throws(() => parseZip(archive), /ZIP64 archives are not supported/);
+});
+
 test("rejects malformed ZIP central directory signatures", async () => {
   const archive = makeZip([{ name: "a.txt", data: "a" }]);
   const view = new DataView(archive.buffer);
