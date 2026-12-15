@@ -2,7 +2,13 @@ import { validateClassificationInput } from "../domain/classificationPolicy.js";
 const DIMENSION_KEY = /^[A-Z][A-Z0-9_]{1,79}$/;
 const TYPE_KEY = /^[a-z][a-z0-9_]{1,79}$/;
 const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);
-const LEGACY_TYPE_KEYS = new Set(["professions", "roles", "designations", "skills", "expertise", "categories", "responsibilities", "departments", "businesses", "industries", "requirements", "goals", "objectives", "projects", "clients", "processes", "workflows", "locations", "resources", "tools"]);
+const LEGACY_RECORD_TYPES = Object.freeze({
+  profession: "professions", role: "roles", designation: "designations", skill: "skills", expertise: "expertise",
+  category: "categories", responsibility: "responsibilities", department: "departments", business: "businesses",
+  industry: "industries", requirement: "requirements", goal: "goals", objective: "objectives", project: "projects",
+  client: "clients", process: "processes", workflow: "workflows", location: "locations", resource: "resources", tool: "tools",
+});
+const LEGACY_TYPE_KEYS = new Set([...Object.keys(LEGACY_RECORD_TYPES), ...Object.values(LEGACY_RECORD_TYPES)]);
 const REQUIRED_TOP_LEVEL_TYPES = [
   { display_name: "Human Identity Classification", type_key: "human_identity", dimension_name: "Human Identity", dimension_key: "HUMAN_IDENTITY" },
   { display_name: "Work Classification", type_key: "work", dimension_name: "Work", dimension_key: "WORK" },
@@ -178,6 +184,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (!mainAIService || typeof mainAIService.generate !== "function") fail("Main AI is not available.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
       const key = normalizeKey(typeKey);
       const legacy = LEGACY_TYPE_KEYS.has(key);
+      const legacyRecordType = LEGACY_RECORD_TYPES[key] || key;
       const type = legacy
         ? await managementRepository?.findByKey(key)
         : await repository.findByKey(key);
@@ -215,7 +222,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         // Legacy classification listing is capped at 100 rows per request.
         // Scan its pages so duplicate detection is not limited to the first page.
         for (let page = 1; page <= 100; page += 1) {
-          const existing = await legacyService.list({ type: key, ownerUserId: actor, page, limit: 100, search: "", status: "ALL" });
+          const existing = await legacyService.list({ type: legacyRecordType, ownerUserId: actor, page, limit: 100, search: "", status: "ALL" });
           existingRows.push(...(existing.rows || []));
           if (existingRows.length >= Number(existing.count || 0) || !existing.rows?.length) break;
         }
@@ -230,7 +237,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         const validation = validateClassificationInput(input);
         if (!validation.valid || known.has(input.name.toLowerCase())) { skipped.push({ name: input.name, reason: validation.valid ? "DUPLICATE" : validation.code }); continue; }
         const row = legacy
-          ? await legacyService.createGenerated({ type: key, input, ownerUserId: actor })
+          ? await legacyService.createGenerated({ type: legacyRecordType, input, ownerUserId: actor })
           : await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "AI", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
         known.add(input.name.toLowerCase()); saved.push(row);
       }
