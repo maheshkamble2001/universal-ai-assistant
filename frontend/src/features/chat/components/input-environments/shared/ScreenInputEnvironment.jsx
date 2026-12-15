@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-const MAX_RECORDING_BYTES = 50 * 1024 * 1024;
+const MAX_RECORDING_BYTES = 10 * 1024 * 1024;
 
 function getSupportedRecordingType() {
   if (typeof MediaRecorder === "undefined") return "";
@@ -118,7 +118,7 @@ export default function ScreenInputEnvironment({ onCapture, onClose }) {
         const total = chunksRef.current.reduce((sum, chunk) => sum + chunk.size, 0);
         setRecordingBytes(total);
         if (total >= MAX_RECORDING_BYTES && recorder.state === "recording") {
-          setError("The 50 MB recording limit was reached. The recording has been stopped.");
+          setError("The 10 MB recording limit was reached. The recording has been stopped.");
           recorder.stop();
         }
       };
@@ -178,7 +178,7 @@ export default function ScreenInputEnvironment({ onCapture, onClose }) {
               </>
             )}
           </div>
-          {recording && <p role="status" className="text-xs text-emerald-300">Recording screen · {(recordingBytes / (1024 * 1024)).toFixed(1)} MB / 50 MB</p>}
+          {recording && <p role="status" className="text-xs text-emerald-300">Recording screen · {(recordingBytes / (1024 * 1024)).toFixed(1)} MB / 10 MB</p>}
           {error && <p role="alert" className="rounded-lg border border-red-900/70 bg-red-950/30 p-3 text-xs text-red-300">{error}</p>}
           <p className="text-[10px] leading-5 text-gray-500">Your browser controls which screen, window, or tab can be shared. Capture remains local until you choose to add the screenshot or recording to chat. Screen audio is not recorded.</p>
         </div>
