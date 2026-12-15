@@ -2,7 +2,7 @@ import { createAnthropicModelRegistry } from "../providers/anthropic/utility.js"
 
 const DEFAULT_MODEL = "claude-haiku-5-5";
 const DEFAULT_TIMEOUT_MS = 60_000;
-const MAX_OUTPUT_TOKENS = 2048;
+const MAX_OUTPUT_TOKENS = 4000;
 
 const LANGUAGE_INSTRUCTIONS = Object.freeze({
   auto: "Reply in the same language as the user's latest message. If multiple languages are used, respond naturally in the dominant language.",
