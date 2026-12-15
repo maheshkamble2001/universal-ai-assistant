@@ -276,3 +276,42 @@ test("all 20 independent Management keys resolve to their existing legacy record
   }
   assert.equal(resolved.length, 20);
 });
+
+
+test("returns a clear missing-Management error before calling AI or writing records", async () => {
+  const aiCalls = [];
+  const writes = [];
+  const service = createClassificationTypeRegistryService({
+    repository: repositoryMock(),
+    managementRepository: { findByKey: async () => null },
+    legacyService: {
+      list: async () => { throw new Error("must not list records"); },
+      createGenerated: async (input) => { writes.push(input); },
+    },
+    mainAIService: { generate: async (input) => { aiCalls.push(input); return { reply: '{"records":[{"name":"Example","description":"A reusable classification record."}]}' }; } },
+  });
+  await assert.rejects(
+    () => service.generateValues({ ownerUserId: 7, typeKey: "profession", count: 1 }),
+    { code: "CLASSIFICATION_TYPE_NOT_FOUND", statusCode: 404, message: "Classification Management was not found." },
+  );
+  assert.equal(aiCalls.length, 0);
+  assert.equal(writes.length, 0);
+});
+
+test("legacy plural record route keys resolve the same Management registry entry", async () => {
+  let lookedUpKey = null;
+  let savedType = null;
+  const service = createClassificationTypeRegistryService({
+    repository: repositoryMock(),
+    managementRepository: { findByKey: async (key) => { lookedUpKey = key; return { management_key: "profession", display_name: "Profession", status: "ARCHIVED" }; } },
+    legacyService: {
+      list: async ({ type }) => ({ rows: [] }),
+      createGenerated: async ({ type, input }) => { savedType = type; return { type, ...input }; },
+    },
+    mainAIService: { generate: async () => ({ reply: '{"records":[{"name":"Architect","description":"Designs buildings and spaces."}]}' }) },
+  });
+  const result = await service.generateValues({ ownerUserId: 7, typeKey: "professions", count: 1 });
+  assert.equal(lookedUpKey, "profession");
+  assert.equal(savedType, "professions");
+  assert.equal(result.savedCount, 1);
+});
