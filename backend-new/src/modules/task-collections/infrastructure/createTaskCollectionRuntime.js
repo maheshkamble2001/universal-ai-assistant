@@ -20,6 +20,7 @@ import { createAITaskActionExecutor } from "../application/createAITaskActionExe
 import { createTaskAutonomySettingsService } from "../application/taskAutonomySettingsService.js";
 import { createAITaskActionPlanner } from "../application/createAITaskActionPlanner.js";
 import { createAITaskStructurePlanner } from "../application/createAITaskStructurePlanner.js";
+import { createAITaskGenerationPlanner } from "../application/createAITaskGenerationPlanner.js";
 import { createSequelizeTaskContextRepository } from "./sequelizeTaskContextRepository.js";
 import { registerClassificationModels } from "../../../database/models/registerClassificationModels.js";
 import { createSequelizeTaskClassificationLinkRepository } from "./sequelizeTaskClassificationLinkRepository.js";
@@ -69,6 +70,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const aiTaskActionPlanner = mainAIService
     ? createAITaskActionPlanner({ mainAIService, taskService, taxonomyService, actionExecutor: aiTaskActionExecutor })
     : null;
+  const aiTaskGenerationPlanner = mainAIService ? createAITaskGenerationPlanner({ mainAIService }) : null;
   const aiTaskStructurePlanner = mainAIService
     ? createAITaskStructurePlanner({
         mainAIService,
@@ -90,6 +92,17 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
       const status = Number(error?.statusCode) || 500;
       logger?.error?.("task.ai_autonomy.settings_read_failed", { code: error?.code || "SETTINGS_READ_FAILED" });
       return res.status(status).json({ success: false, code: error?.code || "AI_AUTONOMY_SETTINGS_READ_FAILED", message: status < 500 ? error.message : "Unable to load AI autonomy settings." });
+    }
+  });
+  router.post("/ai-tasks/generate", async (req, res) => {
+    if (!aiTaskGenerationPlanner) return res.status(503).json({ success: false, code: "AI_TASK_GENERATION_UNAVAILABLE", message: "Main AI is not ready." });
+    try {
+      const data = await aiTaskGenerationPlanner.generate({ instruction: req.body?.instruction, domain: req.body?.domain, count: req.body?.count });
+      if (activityService?.record) await activityService.record({ actorUserId: req.auth?.userId, actorType: "AI", module: "HUMAN_ACTIVITY", action: "task.ai_generation.previewed", entityType: "task_generation", outcome: "SUCCESS", requestId: req.requestId || null, details: { generatedCount: data.tasks.length } });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 502).json({ success: false, code: error?.code || "AI_TASK_GENERATION_FAILED", message: error?.message || "Unable to generate tasks." });
     }
   });
   router.post("/ai-actions", async (req, res) => {
@@ -176,7 +189,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     taxonomyRepository, taxonomyService,
     taskRepository, taskService, taskContextRepository, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner,
+    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner,
     router,
   });
 }
