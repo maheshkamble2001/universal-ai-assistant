@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../../../lib/apiClient";
-import { Link } from "react-router-dom";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 
@@ -38,8 +37,6 @@ export default function ClassificationCollectionManagementPage({ managementKey }
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [managementActive, setManagementActive] = useState(false);
-  const [managementStatusLoading, setManagementStatusLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -59,20 +56,6 @@ export default function ClassificationCollectionManagementPage({ managementKey }
   }, [config, search, status]);
 
   useEffect(() => { loadItems(); }, [loadItems]);
-
-  useEffect(() => {
-    let mounted = true;
-    setManagementStatusLoading(true);
-    apiRequest("/classifications/managements?status=ALL")
-      .then((result) => {
-        if (!result?.success || !Array.isArray(result.data)) throw new Error(result?.message || "Unable to check management activation.");
-        const item = result.data.find((row) => row.management_key === managementKey || row.management_key === `${managementKey}`);
-        if (mounted) setManagementActive(String(item?.status || "").toUpperCase() === "ACTIVE");
-      })
-      .catch(() => { if (mounted) setManagementActive(false); })
-      .finally(() => { if (mounted) setManagementStatusLoading(false); });
-    return () => { mounted = false; };
-  }, [managementKey]);
 
   if (!config) return <AdminPageContainer><PageHeader title="Management" description="The requested management page is not configured." /></AdminPageContainer>;
 
@@ -95,7 +78,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
   }
 
   async function generateRecords() {
-    if (generating || !config || !managementActive) return;
+    if (generating || !config) return;
     setGenerating(true); setError(""); setNotice("");
     try {
       const result = await apiRequest(`/classifications/types/${encodeURIComponent(managementKey)}/records/generate`, {
@@ -125,8 +108,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
 
   return (
     <AdminPageContainer>
-      <PageHeader title={config[0]} description={config[3]} actions={<div className="flex flex-wrap gap-2"><button type="button" onClick={generateRecords} disabled={generating || loading || managementStatusLoading || !managementActive} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{generating ? "Generating..." : "✦ Generate with AI"}</button><button type="button" onClick={openCreate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Add {config[0].replace(" Management", "")}</button></div>} />
-      {!managementStatusLoading && !managementActive && <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">AI generation is unavailable until this separate Management is activated. <Link to="/admin/human-activity/classifications" className="ml-1 font-semibold underline">Open Classification Management</Link> and activate {config[0].replace(" Management", "")}.</div>}
+      <PageHeader title={config[0]} description={config[3]} actions={<div className="flex flex-wrap gap-2"><button type="button" onClick={generateRecords} disabled={generating || loading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{generating ? "Generating..." : "✦ Generate with AI"}</button><button type="button" onClick={openCreate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Add {config[0].replace(" Management", "")}</button></div>} />
       {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
       {showForm && <section className="rounded-xl border border-border bg-card p-4">
