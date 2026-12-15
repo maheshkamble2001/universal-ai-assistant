@@ -20,6 +20,17 @@ async function ensureNoDuplicate(repository, { type, name, ownerUserId, excludeI
   if (duplicate) throw createClassificationError("A classification record with this name already exists in your available records.", "CLASSIFICATION_DUPLICATE", 409);
 }
 
+async function ensureNotReferenced(repository, { type, id }) {
+  const references = await repository.findReferences?.({ type, id });
+  if (references?.total > 0) {
+    throw createClassificationError(
+      "This record is linked to other classification data and is protected from updates or archiving.",
+      "CLASSIFICATION_RECORD_IN_USE",
+      409,
+    );
+  }
+}
+
 export function createClassificationService({ repository } = {}) {
   if (!repository) throw new TypeError("A classification repository is required.");
 
@@ -161,6 +172,7 @@ export function createClassificationService({ repository } = {}) {
     async update({ type, id, input, ownerUserId }) {
       const row = await repository.findVisible({ type, id, ownerUserId });
       if (!row || row.visibility_scope === "SYSTEM") throw createClassificationError("Only your personal classification records can be updated.", "CLASSIFICATION_NOT_EDITABLE", 404);
+      await ensureNotReferenced(repository, { type, id });
       const validation = validateClassificationInput(input, { partial: true });
       if (!validation.valid) throw createClassificationError(validation.message, validation.code);
       const values = { ...validation.value, updated_by: ownerUserId };
@@ -174,6 +186,7 @@ export function createClassificationService({ repository } = {}) {
     async archive({ type, id, ownerUserId }) {
       const row = await repository.findVisible({ type, id, ownerUserId });
       if (!row || row.visibility_scope === "SYSTEM") throw createClassificationError("Only your personal classification records can be archived.", "CLASSIFICATION_NOT_ARCHIVABLE", 404);
+      await ensureNotReferenced(repository, { type, id });
       return repository.update({ type, row, values: { status: "ARCHIVED", updated_by: ownerUserId } });
     },
   });
