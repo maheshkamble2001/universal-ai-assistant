@@ -158,7 +158,7 @@ export function createClassificationService({ repository } = {}) {
       return repository.create({ type, values });
     },
 
-    async createGenerated({ type, input, ownerUserId }) {
+    async createGenerated({ type, input, ownerUserId, domainKey = null }) {
       if (!Number.isSafeInteger(Number(ownerUserId)) || Number(ownerUserId) < 1) throw createClassificationError("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
       const validation = validateClassificationInput(input);
       if (!validation.valid) throw createClassificationError(validation.message, validation.code);
@@ -166,7 +166,7 @@ export function createClassificationService({ repository } = {}) {
       if (validation.value.parent_id !== undefined && validation.value.parent_id !== null) {
         await ensureValidParent(repository, { type, parentId: validation.value.parent_id, ownerUserId });
       }
-      return repository.create({ type, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: ownerUserId, workspace_id: null, source: "AI", created_by: ownerUserId, updated_by: ownerUserId, status: "ACTIVE", attributes_json: {} } });
+      return repository.create({ type, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: ownerUserId, workspace_id: null, source: "AI", created_by: ownerUserId, updated_by: ownerUserId, status: "ACTIVE", attributes_json: domainKey ? { domainKey, hierarchyVersion: 1 } : {} } });
     },
 
     async findGeneratedRelationshipTarget({ type, name, ownerUserId }) {
