@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
-import { parseTar, parseZip, safePath, decompressArchiveData, decodeZipName } from "./archiveParser.js";
+import { parseTar, parseZip, createZip, safePath, decompressArchiveData, decodeZipName } from "./archiveParser.js";
 
 function makeTarEntry(name, data = "", type = "0") {
   const payload = new TextEncoder().encode(data);
@@ -497,4 +497,24 @@ test("rejects malformed TAR PAX record boundaries", () => {
     makeTarEntry("short.txt", "payload")
   );
   assert.throws(() => parseTar(archive), /PAX metadata record exceeds its declared boundary/);
+});
+
+
+test("creates a ZIP that the safe parser can read, including UTF-8 paths", async () => {
+  const original = new TextEncoder().encode("updated archive content");
+  const archive = createZip([{ path: "docs/नोट्स.txt", data: original }]);
+  const parsed = await parseZip(archive);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].path, "docs/नोट्स.txt");
+  assert.deepEqual(parsed[0].data, original);
+});
+
+test("refuses unsafe or duplicate paths when creating ZIP output", () => {
+  const data = new TextEncoder().encode("x");
+  assert.throws(() => createZip([{ path: "../outside.txt", data }]), /unsafe path/);
+  assert.throws(() => createZip([{ path: "same.txt", data }, { path: "same.txt", data }]), /Duplicate file paths/);
+});
+
+test("refuses ZIP output with missing entry data", () => {
+  assert.throws(() => createZip([{ path: "missing.txt" }]), /unavailable data/);
 });
