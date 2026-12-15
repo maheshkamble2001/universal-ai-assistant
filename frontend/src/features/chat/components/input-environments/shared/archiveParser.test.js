@@ -309,6 +309,18 @@ test("rejects ZIP entries with mismatched local CRC and size metadata", async ()
   assert.match(sizeResult[0].error, /boundaries or local filename/);
 });
 
+test("rejects ZIP entries with unsupported general-purpose flags", async () => {
+  for (const flag of [0x0020, 0x2000]) {
+    const archive = makeZip([{ name: "flags.txt", data: "payload" }]);
+    const view = new DataView(archive.buffer);
+    view.setUint16(6, flag, true);
+    const centralOffset = view.getUint32(archive.length - 22 + 16, true);
+    view.setUint16(centralOffset + 8, flag, true);
+    const result = await parseZip(archive);
+    assert.match(result[0].error, /unsupported general-purpose flags|Encrypted ZIP entries/);
+  }
+});
+
 test("rejects ZIP entries with mismatched local compression metadata", async () => {
   const methodArchive = makeZip([{ name: "method.txt", data: "payload" }]);
   new DataView(methodArchive.buffer).setUint16(8, 8, true);
