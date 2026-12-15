@@ -1281,10 +1281,10 @@ export default function ChatPage() {
       if (requestId !== versionActionRequestRef.current) return;
       const versions = previewAtStart.availableVersions || [];
       const latest = versions.reduce((current, item) => (Number(item.versionNumber) || 1) > (Number(current?.versionNumber) || 0) ? item : current, null);
-      const fileName = version.fileName || selectedAttachmentPreview.fileName || "restored-document";
+      const fileName = version.fileName || previewAtStart.fileName || "restored-document";
       const versionMimeType = String(version.mimeType || "").split(";")[0].trim().toLowerCase();
       const responseMimeType = String(result.contentType || "").split(";")[0].trim().toLowerCase();
-      const previewMimeType = String(selectedAttachmentPreview.mimeType || "").split(";")[0].trim().toLowerCase();
+      const previewMimeType = String(previewAtStart.mimeType || "").split(";")[0].trim().toLowerCase();
       const isGenericMimeType = (value) => !value || ["application/octet-stream", "binary/octet-stream", "application/unknown"].includes(value);
       const restoredMimeType = [versionMimeType, responseMimeType, previewMimeType].find((value) => !isGenericMimeType(value)) || "application/octet-stream";
       const isSpreadsheet = /\.(xlsx|ods)$/i.test(fileName)
@@ -1298,10 +1298,10 @@ export default function ChatPage() {
         dataUrl,
         textContent: isRtf ? decodeRtf(await result.blob.text()) : "",
         storageDirectory: isSpreadsheet ? "documents/spreadsheets" : "documents/text",
-        versionGroupId: selectedAttachmentPreview.versionGroupId,
+        versionGroupId: previewAtStart.versionGroupId,
         versionNumber: Math.max(0, ...versions.map((item) => Number(item.versionNumber) || 1)) + 1,
-        parentStorageFileId: latest?.id || selectedAttachmentPreview.storageReference?.id || null,
-        storageReference: selectedAttachmentPreview.storageReference || latest || null,
+        parentStorageFileId: latest?.id || previewAtStart.storageReference?.id || null,
+        storageReference: previewAtStart.storageReference || latest || null,
         availableVersions: versions,
         restoredFromVersionId: version.id,
       };
