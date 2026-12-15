@@ -116,3 +116,21 @@ test("task creation rejects a parent outside the owned collection", async () => 
   const { service } = setup({ async findOwnedById() { return null; } });
   await assert.rejects(service.create({ collectionId: 7, ownerUserId: 9, input: { title: "Child", categoryId: 3, parentTaskId: 99 } }), error => error.code === "TASK_PARENT_NOT_FOUND" && error.statusCode === 404);
 });
+
+
+test("independent task creation does not require collection or category", async () => {
+  const { service, calls } = setup();
+  const result = await service.createIndependent({ ownerUserId: 9, input: { title: "Standalone task", description: "No taxonomy yet" } });
+  assert.equal(result.title, "Standalone task");
+  assert.deepEqual(calls.at(-1)[1], {
+    collectionId: null, ownerUserId: 9, createdByUserId: 9,
+    values: { title: "Standalone task", description: "No taxonomy yet", categoryId: null, parentTaskId: null, taskTypeId: null, status: "TODO", priority: "NORMAL", source: "MANUAL", dueAt: null },
+  });
+});
+
+test("independent task listing is owner-scoped without a collection filter", async () => {
+  const { service, calls } = setup();
+  const result = await service.listAll({ ownerUserId: 9, status: "TODO" });
+  assert.equal(result.rows.length, 1);
+  assert.deepEqual(calls.at(-1)[1], { ownerUserId: 9, limit: 20, offset: 0, search: "", status: "TODO", priority: "ALL", categoryId: null, tagIds: [] });
+});
