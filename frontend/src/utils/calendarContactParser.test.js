@@ -97,7 +97,7 @@ test("parses VTODO tasks, VJOURNAL entries and nested VTIMEZONE observances", ()
 });
 
 test("parses a calendar containing only a task or journal component", () => {
-  const source = "BEGIN:VCALENDAR\nBEGIN:VTODO\nSUMMARY:Only task\nEND:VTODO\nEND:VCALENDAR";
+  const source = "BEGIN:VCALENDAR\nBEGIN:VTODO\nUID:task-only\nSUMMARY:Only task\nEND:VTODO\nEND:VCALENDAR";
   const result = parseCalendarSource(source);
   assert.equal(result.error, undefined);
   assert.equal(result.todos.length, 1);
