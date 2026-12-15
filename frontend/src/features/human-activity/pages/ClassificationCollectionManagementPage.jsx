@@ -52,7 +52,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
       setItems(result.data);
     } catch (err) { setError(err.message || "Unable to load records."); }
     finally { setLoading(false); }
-  }, [config]);
+  }, [config, search, status]);
 
   useEffect(() => { loadItems(); }, [loadItems]);
 
