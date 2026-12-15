@@ -57,3 +57,69 @@ test("rolls back earlier generated objects when a later file is invalid", async 
   }));
   assert.equal(storage.objects.size, 0);
 });
+
+
+function chatModel() {
+  const rows = [];
+  return {
+    rows,
+    async findOne({ where }) {
+      return rows.find((item) => Object.entries(where).every(([key, value]) => item[key] === value)) || null;
+    },
+    async findAll({ where = {} } = {}) {
+      return rows.filter((item) => Object.entries(where).every(([key, value]) => item[key] === value));
+    },
+    async create(value) {
+      const row = {
+        id: rows.length + 1,
+        ...value,
+        async update(changes) { Object.assign(this, changes); },
+      };
+      rows.push(row);
+      return row;
+    },
+  };
+}
+
+test("generated storage references survive assistant-message persistence and conversation history restore", async () => {
+  const storage = manager();
+  const { createChatDataService } = await import("./createChatDataService.js");
+  const models = { supabase: { Conversation: chatModel(), Message: chatModel() } };
+  const chat = createChatDataService({ models });
+  const conversation = await chat.createConversation({ userId: 71 });
+  const pending = await chat.beginTurn({
+    userId: 71,
+    conversationId: conversation.id,
+    userMessage: "Create a report and data file.",
+    idempotencyKey: "generated-files-round-trip",
+  });
+  const generatedFiles = await persistGeneratedChatFiles({
+    responseData: {
+      generatedFiles: [
+        { fileName: "report.txt", mimeType: "text/plain", base64: Buffer.from("Report contents").toString("base64") },
+        { fileName: "data.json", mimeType: "application/json", base64: Buffer.from("{\\"ok\\":true}").toString("base64") },
+      ],
+    },
+    providerManager: storage,
+    userId: 71,
+    now: new Date("2026-12-15T00:00:00.000Z"),
+  });
+
+  await chat.completeTurn({
+    userId: 71,
+    conversationId: conversation.id,
+    userMessageId: pending.id,
+    assistant: { reply: "Both files are ready.", provider: "Anthropic", model: "claude-haiku-5-5" },
+    assistantAttachments: generatedFiles,
+  });
+
+  const history = await chat.getConversation(71, conversation.id);
+  const restored = history.messages.find((item) => item.role === "assistant");
+  assert.deepEqual(restored.attachments, generatedFiles);
+  for (const reference of restored.attachments) {
+    const parsed = parseStorageFileReference(reference.id, 71);
+    assert.ok(parsed);
+    assert.ok(storage.objects.has(parsed.key));
+    assert.equal(storage.objects.get(parsed.key).metadata.category, "ai-generated");
+  }
+});
