@@ -244,11 +244,11 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           `Management-specific quality rules: ${MANAGEMENT_RECORD_GUIDANCE[managementKey] || "Generate records that fit the selected Management definition precisely, avoid neighboring classifications, and do not invent personal or sensitive data."}`,
           requiredFields.length ? `Required fields in each record: ${requiredFields.join(", ")}.` : "",
           optionalFields.length ? `Optional fields when relevant: ${optionalFields.join(", ")}.` : "",
-          qualityRules.length ? `Additional quality and validation rules:\\n- ${qualityRules.join("\\n- ")}` : "",
+          qualityRules.length ? `Additional quality and validation rules:\\n- ${qualityRules.join("\n- ")}` : "",
           relationshipInstructions ? `Relationship guidance: ${relationshipInstructions}. Use only valid existing parent references supplied by the application; never fabricate foreign keys or modify linked records.` : "",
           "Do not update, delete, rename, or replace existing records. Generate candidates only; the application will validate and insert missing records.",
           instruction ? `Additional user direction: ${cleanText(instruction, 1500)}` : "",
-        ].filter(Boolean).join("\\n");
+        ].filter(Boolean).join("\n");
         await reportProgress(18 + Math.round((chunkIndex / totalChunks) * 60), `Generating records batch ${chunkIndex + 1} of ${totalChunks}`);
         let response = await mainAIService.generate({
           message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main",
