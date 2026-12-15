@@ -4,7 +4,7 @@ const MAX_ENTRIES = 500;
 
 function safePath(path) {
   const normalized = String(path || "").split(String.fromCharCode(92)).join("/").replace(/^\.\//, "");
-  if (!normalized || normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized) || /[\\u0000-\\u001f\\u007f]/.test(normalized)) return false;
+  if (!normalized || normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized) || /[\u0000-\u001f\u007f]/.test(normalized)) return false;
   return !normalized.split("/").some((part) => part === ".." || part === "");
 }
 
