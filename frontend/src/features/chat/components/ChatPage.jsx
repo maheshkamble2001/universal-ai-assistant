@@ -28,6 +28,7 @@ export default function ChatPage() {
   const inputRef = useRef(null);
   const restoredAttachmentUrlsRef = useRef(new Set());
   const attachmentPreviewRequestRef = useRef(0);
+  const versionActionRequestRef = useRef(0);
   const attachmentPreviewBusyIdRef = useRef("");
   useEffect(() => () => {
     for (const url of restoredAttachmentUrlsRef.current) URL.revokeObjectURL(url);
@@ -275,6 +276,7 @@ export default function ChatPage() {
     if (loading) return;
 
     attachmentPreviewRequestRef.current += 1;
+    versionActionRequestRef.current += 1;
     if (attachmentPreviewBusyIdRef.current) {
       const busyId = attachmentPreviewBusyIdRef.current;
       attachmentPreviewBusyIdRef.current = "";
@@ -1249,6 +1251,9 @@ export default function ChatPage() {
 
   function closeSelectedAttachmentPreview() {
     attachmentPreviewRequestRef.current += 1;
+    versionActionRequestRef.current += 1;
+    setVersionComparison(null);
+    setVersionCompareAnchor(null);
     if (attachmentPreviewBusyIdRef.current) {
       const busyId = attachmentPreviewBusyIdRef.current;
       setStorageFileBusy((current) => current === busyId ? "" : current);
@@ -1260,17 +1265,21 @@ export default function ChatPage() {
 
   async function restoreStoredFileVersion(version) {
     if (!version?.id || !selectedAttachmentPreview?.versionGroupId || storageFileBusy) return;
+    const requestId = ++versionActionRequestRef.current;
+    const previewAtStart = selectedAttachmentPreview;
     setStorageFileBusy(version.id);
     try {
       const token = getToken();
       const result = await secureApiBlobRequest(`/storage/user/files/${encodeURIComponent(version.id)}/content`, { token });
+      if (requestId !== versionActionRequestRef.current) return;
       const reader = new FileReader();
       const dataUrl = await new Promise((resolve, reject) => {
         reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to prepare the restored document."));
         reader.onerror = () => reject(new Error("Unable to prepare the restored document."));
         reader.readAsDataURL(result.blob);
       });
-      const versions = selectedAttachmentPreview.availableVersions || [];
+      if (requestId !== versionActionRequestRef.current) return;
+      const versions = previewAtStart.availableVersions || [];
       const latest = versions.reduce((current, item) => (Number(item.versionNumber) || 1) > (Number(current?.versionNumber) || 0) ? item : current, null);
       const fileName = version.fileName || selectedAttachmentPreview.fileName || "restored-document";
       const versionMimeType = String(version.mimeType || "").split(";")[0].trim().toLowerCase();
@@ -1281,6 +1290,7 @@ export default function ChatPage() {
       const isSpreadsheet = /\.(xlsx|ods)$/i.test(fileName)
         || /spreadsheet|ms-excel|opendocument\.spreadsheet/.test(restoredMimeType);
       const isRtf = /\.rtf$/i.test(fileName) || /application\/(rtf|x-rtf)/.test(restoredMimeType);
+      if (requestId !== versionActionRequestRef.current) return;
       const nextVersion = {
         fileName,
         mimeType: restoredMimeType,
@@ -1301,9 +1311,9 @@ export default function ChatPage() {
       setSelectedAttachmentPreview(nextVersion);
       setVoiceStatus(`Version ${Number(version.versionNumber) || 1} queued as v${nextVersion.versionNumber}. Send the chat message to save it to Storage.`);
     } catch (error) {
-      setError(error?.message || "Unable to restore this document version.");
+      if (requestId === versionActionRequestRef.current) setError(error?.message || "Unable to restore this document version.");
     } finally {
-      setStorageFileBusy(null);
+      if (requestId === versionActionRequestRef.current) setStorageFileBusy("");
     }
   }
 
@@ -1319,6 +1329,7 @@ export default function ChatPage() {
       setVoiceStatus("Version comparison selection cleared.");
       return;
     }
+    const requestId = ++versionActionRequestRef.current;
     setStorageFileBusy("version-comparison");
     try {
       const token = getToken();
@@ -1326,6 +1337,7 @@ export default function ChatPage() {
         secureApiBlobRequest(`/storage/user/files/${encodeURIComponent(versionCompareAnchor.id)}/content`, { token }),
         secureApiBlobRequest(`/storage/user/files/${encodeURIComponent(version.id)}/content`, { token }),
       ]);
+      if (requestId !== versionActionRequestRef.current) return;
       const toDataUrl = (blob) => new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unable to read version content."));
@@ -1333,6 +1345,7 @@ export default function ChatPage() {
         reader.readAsDataURL(blob);
       });
       const [leftDataUrl, rightDataUrl] = await Promise.all([toDataUrl(leftResult.blob), toDataUrl(rightResult.blob)]);
+      if (requestId !== versionActionRequestRef.current) return;
       setVersionComparison({
         left: { ...versionCompareAnchor, dataUrl: leftDataUrl },
         right: { ...version, dataUrl: rightDataUrl },
@@ -1340,9 +1353,9 @@ export default function ChatPage() {
       setVersionCompareAnchor(null);
       setVoiceStatus("");
     } catch (compareError) {
-      setError(compareError?.message || "Unable to load versions for comparison.");
+      if (requestId === versionActionRequestRef.current) setError(compareError?.message || "Unable to load versions for comparison.");
     } finally {
-      setStorageFileBusy("");
+      if (requestId === versionActionRequestRef.current) setStorageFileBusy("");
     }
   }
 
@@ -1350,6 +1363,7 @@ export default function ChatPage() {
     if (!attachment?.id || storageFileBusy) return;
     const isPreviewRequest = mode === "preview";
     const requestId = isPreviewRequest ? ++attachmentPreviewRequestRef.current : null;
+    if (isPreviewRequest) versionActionRequestRef.current += 1;
     if (isPreviewRequest) attachmentPreviewBusyIdRef.current = attachment.id;
     setStorageFileBusy(attachment.id);
     try {
