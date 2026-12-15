@@ -74,6 +74,7 @@ function parseZip(bytes) {
   if (directoryEnd > eocd || directoryOffset > bytes.length) throw new Error("ZIP central directory is malformed.");
   const entries = [];
   const seenPaths = new Set();
+  const localRanges = [];
   let cursor = directoryOffset;
   let expandedTotal = 0;
   let compressedTotal = 0;
@@ -124,9 +125,16 @@ function parseZip(bytes) {
       entries.push({ path: name, size: expandedSize, error: "ZIP entry boundaries or local filename are invalid." });
       continue;
     }
+    localRanges.push({ start: localOffset, end: dataEnd, path: name });
     entries.push({ path: name, size: expandedSize, method, expectedCrc, compressed: bytes.subarray(dataStart, dataEnd) });
   }
   if (cursor !== directoryEnd) throw new Error("ZIP central directory size does not match its entries.");
+  localRanges.sort((left, right) => left.start - right.start);
+  for (let index = 1; index < localRanges.length; index += 1) {
+    if (localRanges[index].start < localRanges[index - 1].end) {
+      throw new Error("ZIP local file records or compressed data overlap.");
+    }
+  }
   return Promise.all(entries.map(async (entry) => {
     if (entry.error) return entry;
     try {
