@@ -196,7 +196,7 @@ export function createAITaskStructurePlanner({
             extractResponseText(generated).slice(0, 6000) || "[empty response]",
           ].join("\n\n"),
         });
-        parsed = parseCollections(generated);
+        parsed = parseCollections(generated, requestedDomain);
       }
       if (parsed.needsClarification) {
         return { executed: false, needsClarification: true, question: parsed.question, created: [], skipped: [] };
