@@ -261,6 +261,7 @@ test("all 20 independent Management keys resolve to their existing legacy record
     client: "clients", process: "processes", workflow: "workflows", location: "locations", resource: "resources", tool: "tools",
   };
   const resolved = [];
+  const prompts = [];
   const service = createClassificationTypeRegistryService({
     repository: repositoryMock(),
     managementRepository: { findByKey: async (key) => ({ management_key: key, display_name: key, status: "DRAFT" }) },
@@ -268,13 +269,16 @@ test("all 20 independent Management keys resolve to their existing legacy record
       list: async ({ type }) => { resolved.push(type); return { rows: [] }; },
       createGenerated: async ({ type, input }) => ({ type, ...input }),
     },
-    mainAIService: { generate: async () => ({ reply: JSON.stringify({ records: [{ name: "Example Record", description: "A reusable classification record." }] }) }) },
+    mainAIService: { generate: async ({ message }) => { prompts.push(message); return { reply: JSON.stringify({ records: [{ name: "Example Record", description: "A reusable classification record." }] }) }; } },
   });
   for (const [managementKey, legacyType] of Object.entries(mappings)) {
     await service.generateValues({ ownerUserId: 3, typeKey: managementKey, count: 1 });
     assert.equal(resolved.at(-1), legacyType, `Incorrect legacy table mapping for ${managementKey}`);
+    assert.match(prompts.at(-1), /Management-specific quality rules:/);
+    assert.match(prompts.at(-1), /selected Management definition|recognized occupations|responsibilities or functions|formal job titles|demonstrable abilities|specialist knowledge|groupings for organizing work|accountable duties|organizational functions|business models|economic sectors|acceptance requirements|desired outcomes|actionable outcomes|project types|stakeholder categories|repeatable methods|coordinated flows|physical or virtual location|resource classes|required to perform work|tools, equipment/);
   }
   assert.equal(resolved.length, 20);
+  assert.equal(prompts.length, 20);
 });
 
 
