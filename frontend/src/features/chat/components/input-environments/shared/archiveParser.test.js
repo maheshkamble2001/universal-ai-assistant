@@ -49,7 +49,7 @@ test("marks a TAR entry with truncated payload bytes as unavailable", () => {
   let checksum = 0;
   for (let index = 0; index < 512; index += 1) checksum += index >= 148 && index < 156 ? 32 : archive[index];
   write(148, checksum.toString(8).padStart(6, "0") + String.fromCharCode(0) + " ");
-  const result = parseTar(archive);
+  const result = parseTar(archive.slice(0, 513));
   assert.match(result[0].error, /truncated/);
 });
 
