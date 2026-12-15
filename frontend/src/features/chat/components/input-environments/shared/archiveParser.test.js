@@ -28,6 +28,26 @@ function makeTarEntry(name, data = "", type = "0") {
   return archive;
 }
 
+function makeTarSequence(...archives) {
+  const records = archives.map((archive) => archive.subarray(0, archive.length - 1024));
+  const length = records.reduce((total, record) => total + record.length, 0);
+  const combined = new Uint8Array(length + 1024);
+  let offset = 0;
+  for (const record of records) { combined.set(record, offset); offset += record.length; }
+  return combined;
+}
+
+function makePaxPathRecord(path) {
+  const encoder = new TextEncoder();
+  const body = "path=" + path + "\n";
+  let length = encoder.encode(body).length + 2;
+  while (true) {
+    const next = encoder.encode(String(length) + " " + body).length;
+    if (next === length) return encoder.encode(String(length) + " " + body);
+    length = next;
+  }
+}
+
 test("accepts a valid TAR regular file and preserves its bytes", () => {
   const result = parseTar(makeTarEntry("notes.txt", "hello"));
   assert.equal(result.length, 1);
@@ -429,4 +449,37 @@ test("does not expose TAR hard links as downloadable files", () => {
   const result = parseTar(makeTarEntry("linked-file", "target.txt", "1"));
   assert.equal(result[0].data, undefined);
   assert.match(result[0].error, /links, metadata extensions and special entries/);
+});
+
+test("applies a PAX extended path to the following TAR entry", () => {
+  const longPath = "chapters/2026/very-long-book-chapter-name.txt";
+  const archive = makeTarSequence(
+    makeTarEntry("PaxHeader", new TextDecoder().decode(makePaxPathRecord(longPath)), "x"),
+    makeTarEntry("short.txt", "pax content")
+  );
+  const result = parseTar(archive);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].path, longPath);
+  assert.equal(new TextDecoder().decode(result[0].data), "pax content");
+});
+
+test("applies a GNU long-name extension to the following TAR entry", () => {
+  const longPath = "chapters/2026/gnu-long-book-chapter-name.txt";
+  const archive = makeTarSequence(
+    makeTarEntry("././@LongLink", longPath + String.fromCharCode(0), "L"),
+    makeTarEntry("short.txt", "gnu content")
+  );
+  const result = parseTar(archive);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].path, longPath);
+  assert.equal(new TextDecoder().decode(result[0].data), "gnu content");
+});
+
+test("rejects malformed TAR PAX record boundaries", () => {
+  const malformed = new TextEncoder().encode("99 path=unsafe.txt\n");
+  const archive = makeTarSequence(
+    makeTarEntry("PaxHeader", new TextDecoder().decode(malformed), "x"),
+    makeTarEntry("short.txt", "payload")
+  );
+  assert.throws(() => parseTar(archive), /PAX metadata record exceeds its declared boundary/);
 });
