@@ -211,6 +211,37 @@ test("validates calendar dates, date-times and recurrence rules", () => {
   assert.match(parseCalendarSource(makeCalendar("RRULE:FREQ=DAILY;FREQ=WEEKLY")).error, /Duplicate FREQ/);
 });
 
+test("validates VALARM triggers, repeat intervals and required properties", () => {
+  const makeAlarm = (fields) => [
+    "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:alarm-check",
+    "BEGIN:VALARM", ...fields, "END:VALARM", "END:VEVENT", "END:VCALENDAR",
+  ].join("\n");
+  assert.equal(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:-PT15M"])).error, undefined);
+  assert.equal(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:20261215T090000Z", "TRIGGER;VALUE=DATE-TIME:20261215T090000Z"])).error !== undefined, true);
+  assert.match(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:-PT15X"])).error, /TRIGGER duration/);
+  assert.match(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:-PT5M", "REPEAT:2"])).error, /must be supplied together/);
+  assert.match(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:-PT5M", "REPEAT:0", "DURATION:PT5M"])).error, /REPEAT or DURATION/);
+});
+
+test("validates VFREEBUSY UTC periods and timezone offsets", () => {
+  const makeFreeBusy = (period) => [
+    "BEGIN:VCALENDAR", "BEGIN:VFREEBUSY", "UID:busy-check",
+    "FREEBUSY:" + period, "END:VFREEBUSY", "END:VCALENDAR",
+  ].join("\n");
+  assert.equal(parseCalendarSource(makeFreeBusy("20261215T090000Z/20261215T100000Z")).error, undefined);
+  assert.equal(parseCalendarSource(makeFreeBusy("20261215T090000Z/PT1H")).error, undefined);
+  assert.match(parseCalendarSource(makeFreeBusy("20261215T090000/20261215T100000Z")).error, /FREEBUSY period/);
+  assert.match(parseCalendarSource(makeFreeBusy("20261215T090000Z/not-a-time")).error, /FREEBUSY period/);
+
+  const timezone = (offset) => [
+    "BEGIN:VCALENDAR", "BEGIN:VTIMEZONE", "TZID:Custom/Zone",
+    "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:" + offset,
+    "TZOFFSETTO:+0530", "END:STANDARD", "END:VTIMEZONE", "END:VCALENDAR",
+  ].join("\n");
+  assert.equal(parseCalendarSource(timezone("+0530")).error, undefined);
+  assert.match(parseCalendarSource(timezone("+2560")).error, /timezone offset/);
+});
+
 test("decodes only supported embedded raster vCard photos", () => {
   const properties = [{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "/9j/4AAQSkZJRg==" }];
   assert.equal(getVCardPhotoSource(properties).source, "data:image/jpeg;base64,/9j/4AAQSkZJRg==");
