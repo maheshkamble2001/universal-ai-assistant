@@ -255,6 +255,43 @@ test("allows updates and archiving when no cross-table references exist", async 
   assert.equal(updates[1].status, "ARCHIVED");
 });
 
+test("creates AI relationship links only between accessible existing records and never duplicates them", async () => {
+  const created = [];
+  const models = {
+    professions: {
+      findOne: async ({ where }) => where.id === 10 ? { id: 10 } : null,
+    },
+    roles: {
+      findOne: async ({ where }) => where.id === 20 ? { id: 20 } : null,
+    },
+    relationships: {
+      findOne: async ({ where }) => created.some((row) =>
+        row.source_type === where.source_type && row.source_id === where.source_id &&
+        row.target_type === where.target_type && row.target_id === where.target_id &&
+        row.relationship_type === where.relationship_type) ? { id: 1 } : null,
+      create: async (values) => { created.push(values); return values; },
+    },
+  };
+  const repository = createClassificationRepository({ models });
+  const first = await repository.createRelationshipIfMissing({
+    sourceType: "professions", sourceId: 10, targetType: "roles", targetId: 20,
+    relationshipType: "performs_role", ownerUserId: 7,
+  });
+  const duplicate = await repository.createRelationshipIfMissing({
+    sourceType: "professions", sourceId: 10, targetType: "roles", targetId: 20,
+    relationshipType: "performs_role", ownerUserId: 7,
+  });
+  const inaccessible = await repository.createRelationshipIfMissing({
+    sourceType: "professions", sourceId: 999, targetType: "roles", targetId: 20,
+    relationshipType: "performs_role", ownerUserId: 7,
+  });
+  assert.deepEqual(first, { created: true });
+  assert.deepEqual(duplicate, { created: false, reason: "ALREADY_EXISTS" });
+  assert.deepEqual(inaccessible, { created: false, reason: "RECORD_NOT_ACCESSIBLE" });
+  assert.equal(created.length, 1);
+  assert.equal(created[0].source_origin, "AI");
+});
+
 test("repository detects cross-type links, aliases and child records before allowing record changes", async () => {
   const queries = [];
   const makeModel = (name, rows = []) => ({
