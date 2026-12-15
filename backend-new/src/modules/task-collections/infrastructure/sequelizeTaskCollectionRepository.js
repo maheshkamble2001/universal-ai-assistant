@@ -1,5 +1,6 @@
 import { Op } from "sequelize";
 import { createCollectionSlugBase } from "../domain/taskCollectionPolicy.js";
+import { Op } from "sequelize";
 
 function plain(row) {
   return row?.get ? row.get({ plain: true }) : row;
@@ -20,10 +21,18 @@ async function runDatabaseOperation(operation) {
   }
 }
 
-export function createSequelizeTaskCollectionRepository({ TaskCollection } = {}) {
+export function createSequelizeTaskCollectionRepository({ TaskCollection, classificationModels = {} } = {}) {
   if (!TaskCollection) throw new TypeError("A registered TaskCollection model is required.");
 
   return Object.freeze({
+    async findVisibleClassification({ classificationType, classificationId, ownerUserId }) {
+      const Model = classificationModels[classificationType];
+      if (!Model) return null;
+      return runDatabaseOperation(async () => {
+        const row = await Model.findOne({ where: { id: classificationId, status: "ACTIVE", [Op.or]: [{ visibility_scope: "SYSTEM" }, { visibility_scope: "PERSONAL", owner_user_id: ownerUserId }] }, attributes: ["id", "attributes_json"] });
+        return row ? plain(row) : null;
+      });
+    },
     async listOwned({ ownerUserId, limit = 20, offset = 0, search = "", status = "ACTIVE" } = {}) {
       return runDatabaseOperation(async () => {
         const where = { owner_user_id: ownerUserId };
