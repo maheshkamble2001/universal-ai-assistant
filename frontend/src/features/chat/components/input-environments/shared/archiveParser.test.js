@@ -424,3 +424,9 @@ test("rejects Unix ZIP special files such as FIFOs", async () => {
   assert.equal(result[0].data, undefined);
   assert.match(result[0].error, /special file entries/);
 });
+
+test("does not expose TAR hard links as downloadable files", () => {
+  const result = parseTar(makeTarEntry("linked-file", "target.txt", "1"));
+  assert.equal(result[0].data, undefined);
+  assert.match(result[0].error, /links, metadata extensions and special entries/);
+});
