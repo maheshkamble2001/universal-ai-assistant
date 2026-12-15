@@ -52,7 +52,7 @@ export default function WordDocumentInputEnvironment({ item }) {
         if (!bytes.length || bytes.byteLength > MAX_DOCX_BYTES) {
           throw new Error("DOCX preview supports files up to 25 MB.");
         }
-        const entries = parseZip(bytes);
+        const entries = await parseZip(bytes);
         const documentEntry = entries.find((entry) => entry.path === "word/document.xml");
         if (!documentEntry?.data) {
           throw new Error(documentEntry?.error || "The DOCX package does not contain word/document.xml.");
