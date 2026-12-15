@@ -142,29 +142,6 @@ export default function ArchiveInputEnvironment({ item }) {
     }
   }
 
-  function downloadRebuiltArchiveAsZip() {
-    const validEntries = entries.filter((entry) => entry.data instanceof Uint8Array && !entry.error);
-    const skippedEntries = entries.length - validEntries.length;
-    if (!validEntries.length) {
-      setNestedStatus("No safely readable files are available to package.");
-      return;
-    }
-    try {
-      const archiveBytes = createZip(validEntries);
-      const url = URL.createObjectURL(new Blob([archiveBytes], { type: "application/zip" }));
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = (currentArchive?.name || "archive").replace(/\\.(zip|tar|tgz|tar\\.gz|gz)$/i, "") + "-rebuilt.zip";
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNestedStatus(skippedEntries
-        ? "New ZIP downloaded. " + skippedEntries + " unsupported or unsafe entr" + (skippedEntries === 1 ? "y was" : "ies were") + " excluded."
-        : "New ZIP downloaded with all readable files.");
-    } catch (reason) {
-      setNestedStatus(reason?.message || "Unable to rebuild this archive.");
-    }
-  }
-
   async function openNestedArchive() {
     if (!selected?.data || !isSupportedArchive(selected.path)) return;
     if (depth >= MAX_NESTED_DEPTH) {
@@ -197,9 +174,40 @@ export default function ArchiveInputEnvironment({ item }) {
   }
 
   function goToArchive(index) {
-    setArchiveStack((current) => current.slice(0, index + 1));
+    setArchiveStack((current) => {
+      if (index >= current.length - 1) return current;
+      const updated = current.map((archive) => ({ ...archive, entries: [...archive.entries] }));
+      for (let childIndex = updated.length - 1; childIndex > index; childIndex -= 1) {
+        const child = updated[childIndex];
+        const parent = updated[childIndex - 1];
+        const validEntries = child.entries.filter((entry) => entry.data instanceof Uint8Array && !entry.error);
+        if (!validEntries.length) continue;
+        try {
+          const rebuiltBytes = createZip(validEntries);
+          const originalPath = child.name;
+          const parentEntryIndex = parent.entries.findIndex((entry) => entry.path === originalPath);
+          if (parentEntryIndex < 0) continue;
+          const parentEntry = parent.entries[parentEntryIndex];
+          const isZipName = /\.zip$/i.test(originalPath);
+          const rebuiltPath = isZipName
+            ? originalPath
+            : originalPath.replace(/\.(tar\.gz|tgz|tar|gz)$/i, "") + ".rebuilt.zip";
+          parent.entries[parentEntryIndex] = {
+            ...parentEntry,
+            path: rebuiltPath,
+            data: rebuiltBytes,
+            size: rebuiltBytes.byteLength,
+            error: undefined,
+          };
+        } catch (reason) {
+          setNestedStatus("Nested archive changes could not be packaged: " + (reason?.message || "unknown packaging error"));
+          return current;
+        }
+      }
+      return updated.slice(0, index + 1);
+    });
     setSelectedPath("");
-    setNestedStatus("");
+    setNestedStatus("Nested archive changes have been packaged into the parent as ZIP files.");
   }
 
   const selectedIsText = Boolean(selected?.data && isTextFile(selected.path));
