@@ -12,7 +12,7 @@ async function runDatabaseOperation(operation) {
   }
 }
 
-export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment } = {}) {
+export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null } = {}) {
   if (!TaskCollection || !TaskCategory || !TaskType || !Task || !TaskTag || !TaskTagAssignment) throw new TypeError("Task collection, taxonomy, task and tag assignment models are required.");
   return Object.freeze({
     async findOwnedCollection({ collectionId, ownerUserId }) {
@@ -65,13 +65,23 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
     async create({ collectionId, ownerUserId, createdByUserId, values }) {
       return runDatabaseOperation(async () => {
         const now = timestamp();
-        return plain(await Task.create({
+        const attributes = {
           collection_id: collectionId, owner_user_id: ownerUserId, created_by_user_id: createdByUserId,
           category_id: values.categoryId, task_type_id: values.taskTypeId, title: values.title,
           description: values.description, status: values.status, priority: values.priority,
           source: values.source, due_at: values.dueAt, completed_at: values.status === "DONE" ? now : null,
           created_at: now, updated_at: now, archived_at: null,
-        }));
+        };
+        if (!TaskStatusHistory) return plain(await Task.create(attributes));
+        return Task.sequelize.transaction(async transaction => {
+          const row = await Task.create(attributes, { transaction });
+          await TaskStatusHistory.create({
+            collection_id: collectionId, task_id: row.id, previous_status: null, next_status: values.status,
+            changed_by_user_id: createdByUserId, change_source: values.source === "AI" ? "AI" : "MANUAL",
+            note: "Initial task status.", changed_at: now,
+          }, { transaction });
+          return plain(row);
+        });
       });
     },
     async updateOwned({ collectionId, ownerUserId, taskId, values }) {
@@ -89,8 +99,19 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         }
         if (values.priority !== undefined) updates.priority = values.priority;
         if (values.dueAt !== undefined) updates.due_at = values.dueAt;
-        await row.update(updates);
-        return plain(row);
+        if (!TaskStatusHistory || (values.status === undefined || values.status === row.status)) {
+          await row.update(updates);
+          return plain(row);
+        }
+        return Task.sequelize.transaction(async transaction => {
+          const previousStatus = row.status;
+          await row.update(updates, { transaction });
+          await TaskStatusHistory.create({
+            collection_id: collectionId, task_id: taskId, previous_status: previousStatus, next_status: values.status,
+            changed_by_user_id: ownerUserId, change_source: "MANUAL", note: "Task status updated.", changed_at: now,
+          }, { transaction });
+          return plain(row);
+        });
       });
     },
     async archiveOwned({ collectionId, ownerUserId, taskId }) {
