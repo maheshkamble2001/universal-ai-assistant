@@ -190,6 +190,10 @@ export default function ProfessionManagementPage() {
             {showAIForm ? "Close AI Generator" : "Generate with AI"}
           </button>
         </div>
+        {showAIForm && <div className="mt-3 rounded-lg border border-border bg-muted/30 p-3">
+          <h3 className="text-sm font-semibold">IT Profession Generation Flow</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Identify IT discipline → split into recognized specializations → validate as an occupation (not a role, skill or designation) → link only to verified existing roles, skills, expertise, industries or departments.</p>
+        </div>}
         {showAIForm && <form onSubmit={generateProfessions} className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="space-y-1.5 text-sm font-medium">
             Instructions (optional)
