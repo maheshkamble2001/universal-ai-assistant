@@ -22,9 +22,9 @@ export const CLASSIFICATION_DOMAINS = Object.freeze({
 const PARENT_MANAGEMENTS = Object.freeze({
   personal: {
     profession: [], role: ["profession"], designation: ["role"], skill: ["profession", "role"], expertise: ["skill"],
-    category: [], responsibility: ["role", "category"], department: ["business"], business: ["industry"], industry: [],
+    category: [], responsibility: ["role"], department: ["business"], business: ["industry"], industry: [],
     requirement: ["goal", "project"], goal: [], objective: ["goal"], project: ["goal", "objective"], client: ["business"],
-    process: ["responsibility", "category"], workflow: ["process"], location: ["project"], resource: ["project", "process"], tool: ["skill", "process"],
+    process: ["responsibility"], workflow: ["process"], location: ["project"], resource: ["project", "process"], tool: ["skill", "process"],
   },
   professional: {
     profession: ["industry"], role: ["profession"], designation: ["role"], skill: ["profession", "role"], expertise: ["skill"],
@@ -35,7 +35,7 @@ const PARENT_MANAGEMENTS = Object.freeze({
   it: {
     profession: ["industry"], role: ["profession"], designation: ["role"], skill: ["profession", "role"], expertise: ["skill"],
     category: ["industry", "department"], responsibility: ["role", "department"], department: ["business"], business: ["industry"], industry: [],
-    requirement: ["project", "goal"], goal: ["business", "project"], objective: ["goal"], project: ["business", "client"], client: ["business"],
+    requirement: ["project", "goal"], goal: ["project"], objective: ["goal"], project: ["client"], client: ["business"],
     process: ["department"], workflow: ["process"], location: ["department", "project"], resource: ["project", "department"], tool: ["process", "department"],
   },
 });
