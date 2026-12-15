@@ -97,7 +97,9 @@ export function createClassificationRepository({ models } = {}) {
     },
 
     async findReferences({ type, id }) {
-      const [relationships, aliases] = await Promise.all([
+      const Model = models[type];
+      if (!Model) throw new TypeError("Unknown classification record type.");
+      const [relationships, aliases, childRecords] = await Promise.all([
         models.relationships.findAll({
           where: {
             [Op.or]: [
@@ -111,11 +113,16 @@ export function createClassificationRepository({ models } = {}) {
           where: { classification_type: type, classification_id: id },
           attributes: ["id"],
         }),
+        Model.findAll({
+          where: { parent_id: id },
+          attributes: ["id"],
+        }),
       ]);
       return {
         relationshipCount: relationships.length,
         aliasCount: aliases.length,
-        total: relationships.length + aliases.length,
+        childRecordCount: childRecords.length,
+        total: relationships.length + aliases.length + childRecords.length,
       };
     },
 
