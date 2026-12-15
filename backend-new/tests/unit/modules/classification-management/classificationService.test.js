@@ -272,3 +272,36 @@ test("repository detects cross-type links, aliases and child records before allo
   assert.equal(queries.some((query) => query.name === "professions" && query.where.parent_id === 11), true);
   assert.equal(queries.some((query) => query.name === "aliases" && query.where.classification_type === "professions" && query.where.classification_id === 11), true);
 });
+
+
+test("lists management records with batched reference counts instead of per-record queries", async () => {
+  const calls = [];
+  const makeReferenceModel = (name, rows) => ({
+    findAll: async (query) => { calls.push({ name, query }); return rows; },
+  });
+  const models = {
+    professions: {
+      findAndCountAll: async () => ({
+        count: 2,
+        rows: [
+          { id: 11, name: "Engineer", get: () => ({ id: 11, name: "Engineer" }) },
+          { id: 12, name: "Doctor", get: () => ({ id: 12, name: "Doctor" }) },
+        ],
+      }),
+      findAll: async (query) => { calls.push({ name: "children", query }); return [{ parent_id: 12 }]; },
+    },
+    relationships: makeReferenceModel("relationships", [
+      { source_type: "professions", source_id: 11, target_type: "roles", target_id: 5 },
+    ]),
+    aliases: makeReferenceModel("aliases", [{ classification_id: 11 }]),
+  };
+  const repository = createClassificationRepository({ models });
+  const result = await repository.list({ type: "professions", ownerUserId: 7, limit: 100 });
+  assert.equal(result.count, 2);
+  assert.deepEqual(result.rows.map(({ id, reference_count, has_references }) => ({ id, reference_count, has_references })), [
+    { id: 11, reference_count: 2, has_references: true },
+    { id: 12, reference_count: 1, has_references: true },
+  ]);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls.map(({ name }) => name).sort(), ["aliases", "children", "relationships"]);
+});
