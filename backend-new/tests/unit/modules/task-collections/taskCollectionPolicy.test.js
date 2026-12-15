@@ -5,7 +5,7 @@ import { canAccessTaskCollection, createCollectionSlugBase, validateTaskCollecti
 test("collection validation normalizes names and applies safe defaults", () => {
   assert.deepEqual(validateTaskCollection({ name: "  My   Tasks " }), {
     valid: true,
-    value: { name: "My Tasks", description: "", visibility: "PRIVATE", source: "MANUAL", status: "ACTIVE" },
+    value: { name: "My Tasks", description: "", visibility: "PRIVATE", source: "MANUAL", status: "ACTIVE", domainKey: null, primaryManagementType: null, primaryManagementRecordId: null },
   });
 });
 
@@ -15,6 +15,10 @@ test("collection validation rejects invalid values", () => {
   assert.equal(validateTaskCollection({ name: "Work", visibility: "EVERYONE" }).code, "COLLECTION_VISIBILITY_INVALID");
   assert.equal(validateTaskCollection({ name: "Work", source: "UNKNOWN" }).code, "COLLECTION_SOURCE_INVALID");
   assert.equal(validateTaskCollection({ name: "Work", status: "DELETED" }).code, "COLLECTION_STATUS_INVALID");
+  assert.equal(validateTaskCollection({ name: "Work", domainKey: "finance" }).code, "COLLECTION_DOMAIN_INVALID");
+  assert.equal(validateTaskCollection({ name: "Work", primaryManagementType: "profession", primaryManagementRecordId: 3 }).code, "COLLECTION_DOMAIN_REQUIRED");
+  assert.equal(validateTaskCollection({ name: "Work", domainKey: "personal", primaryManagementType: "unknown", primaryManagementRecordId: 3 }).code, "COLLECTION_MANAGEMENT_LINK_INVALID");
+  assert.equal(validateTaskCollection({ name: "Work", domainKey: "it", primaryManagementType: "profession", primaryManagementRecordId: 3 }).value.primaryManagementRecordId, 3);
 });
 
 test("collection slug normalization handles accents and punctuation", () => {
