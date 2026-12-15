@@ -131,6 +131,11 @@ export function createClassificationService({ repository } = {}) {
       if (!Number.isSafeInteger(Number(ownerUserId)) || Number(ownerUserId) < 1) throw createClassificationError("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
       const validation = validateClassificationInput(input);
       if (!validation.valid) throw createClassificationError(validation.message, validation.code);
+      if (validation.value.parent_id !== undefined && validation.value.parent_id !== null) {
+        if (!await repository.findParent({ type, id: validation.value.parent_id, ownerUserId })) {
+          throw createClassificationError("Parent record is not available in this classification.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
+        }
+      }
       return repository.create({ type, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: ownerUserId, workspace_id: null, source: "AI", created_by: ownerUserId, updated_by: ownerUserId, status: "ACTIVE", attributes_json: {} } });
     },
 
