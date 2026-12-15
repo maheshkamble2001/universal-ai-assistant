@@ -324,7 +324,7 @@ test("reference protection covers all twenty independent Management record table
   }]));
   models.relationships = {
     findAll: async ({ where }) => {
-      assert.ok(where[Symbol.for("sequelize.or")] || Object.keys(where).length > 0);
+      assert.ok(Reflect.ownKeys(where).length > 0);
       return [
         { id: 1, source_type: "roles", source_id: 77, target_type: "professions", target_id: 2 },
         { id: 2, source_type: "professions", source_id: 3, target_type: "roles", target_id: 77 },
