@@ -4,7 +4,11 @@ const CHUNK_SIZE = 1024 * 1024;
 const MAX_FILE_SIZE = 40 * 1024 * 1024;
 
 function attachmentBlob(item) {
-  if (typeof item.textContent === "string") return new Blob([item.textContent], { type: item.mimeType || "text/plain;charset=utf-8" });
+  // Prefer the original file payload whenever available. textContent is often
+  // extracted/decoded preview text (for example RTF), not the file to persist.
+  if (typeof item.dataUrl !== "string" && typeof item.textContent === "string") {
+    return new Blob([item.textContent], { type: item.mimeType || "text/plain;charset=utf-8" });
+  }
   if (typeof item.dataUrl !== "string") throw new Error("Attachment content is unavailable for server storage.");
   const match = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(item.dataUrl);
   if (!match) throw new Error("Attachment data URL is invalid.");
