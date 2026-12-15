@@ -2326,13 +2326,35 @@ export default function ChatPage() {
                     item={selectedAttachmentPreview}
                     onReplace={selectedHtmlDocuments.includes(selectedAttachmentPreview) || /\.(html?|xhtml)$/i.test(selectedAttachmentPreview.fileName || "")
                       ? (replacement) => {
-                        setSelectedHtmlDocuments((current) => current.some((document) => document === selectedAttachmentPreview) ? current.map((document) => document === selectedAttachmentPreview ? replacement : document) : [...current, replacement]);
-                        setSelectedAttachmentPreview(replacement);
+                        const storageReference = selectedAttachmentPreview.storageReference || null;
+                        const nextVersion = {
+                          ...replacement,
+                          storageReference,
+                          storageDirectory: "documents/text",
+                          versionGroupId: selectedAttachmentPreview.versionGroupId || globalThis.crypto?.randomUUID?.() || null,
+                          versionNumber: storageReference
+                            ? Math.max(0, ...(selectedAttachmentPreview.availableVersions || []).map((version) => Number(version.versionNumber) || 1)) + 1
+                            : (Number(selectedAttachmentPreview.versionNumber) || 1),
+                          parentStorageFileId: storageReference?.id || selectedAttachmentPreview.parentStorageFileId || null,
+                        };
+                        setSelectedHtmlDocuments((current) => current.some((document) => document === selectedAttachmentPreview) ? current.map((document) => document === selectedAttachmentPreview ? nextVersion : document) : [...current, nextVersion]);
+                        setSelectedAttachmentPreview(nextVersion);
                       }
                       : selectedStructuredData.includes(selectedAttachmentPreview) || /\.(json|xml)$/i.test(selectedAttachmentPreview.fileName || "")
                         ? (replacement) => {
-                          setSelectedStructuredData((current) => current.some((file) => file === selectedAttachmentPreview) ? current.map((file) => file === selectedAttachmentPreview ? replacement : file) : [...current, replacement]);
-                          setSelectedAttachmentPreview(replacement);
+                          const storageReference = selectedAttachmentPreview.storageReference || null;
+                          const nextVersion = {
+                            ...replacement,
+                            storageReference,
+                            storageDirectory: "documents/text",
+                            versionGroupId: selectedAttachmentPreview.versionGroupId || globalThis.crypto?.randomUUID?.() || null,
+                            versionNumber: storageReference
+                              ? Math.max(0, ...(selectedAttachmentPreview.availableVersions || []).map((version) => Number(version.versionNumber) || 1)) + 1
+                              : (Number(selectedAttachmentPreview.versionNumber) || 1),
+                            parentStorageFileId: storageReference?.id || selectedAttachmentPreview.parentStorageFileId || null,
+                          };
+                          setSelectedStructuredData((current) => current.some((file) => file === selectedAttachmentPreview) ? current.map((file) => file === selectedAttachmentPreview ? nextVersion : file) : [...current, nextVersion]);
+                          setSelectedAttachmentPreview(nextVersion);
                         }
                       : selectedDeveloperFiles.includes(selectedAttachmentPreview) || /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|tex|prisma|graphql|toml|ini|md|mdx|txt|log)$/i.test(selectedAttachmentPreview.fileName || "")
                         ? (replacement) => {
