@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
-import { parseTar, parseZip, safePath, decompressArchiveData } from "./archiveParser.js";
+import { parseTar, parseZip, safePath, decompressArchiveData, decodeZipName } from "./archiveParser.js";
 
 function makeTarEntry(name, data = "", type = "0") {
   const payload = new TextEncoder().encode(data);
@@ -164,6 +164,35 @@ function makeZip(entries) {
   archive.set(end, cursor);
   return archive;
 }
+
+test("decodes ZIP legacy filenames using CP437", () => {
+  assert.equal(decodeZipName(new Uint8Array([0x82, 0x2e, 0x74, 0x78, 0x74]), false), "é.txt");
+});
+
+test("uses a CRC-matched ZIP Unicode Path extra field", () => {
+  const originalName = new Uint8Array([0x82, 0x2e, 0x74, 0x78, 0x74]);
+  const unicodeName = new TextEncoder().encode("café.txt");
+  const field = new Uint8Array(4 + 5 + unicodeName.length);
+  const view = new DataView(field.buffer);
+  view.setUint16(0, 0x7075, true);
+  view.setUint16(2, 5 + unicodeName.length, true);
+  field[4] = 1;
+  view.setUint32(5, fixtureCrc32(originalName), true);
+  field.set(unicodeName, 9);
+  assert.equal(decodeZipName(originalName, false, field), "café.txt");
+});
+
+test("ignores ZIP Unicode Path extra fields with a mismatched filename CRC", () => {
+  const originalName = new Uint8Array([0x82, 0x2e, 0x74, 0x78, 0x74]);
+  const field = new Uint8Array(17);
+  const view = new DataView(field.buffer);
+  view.setUint16(0, 0x7075, true);
+  view.setUint16(2, 13, true);
+  field[4] = 1;
+  view.setUint32(5, 0, true);
+  field.set(new TextEncoder().encode("fake.txt"), 9);
+  assert.equal(decodeZipName(originalName, false, field), "é.txt");
+});
 
 test("parses a valid stored ZIP entry", async () => {
   const result = await parseZip(makeZip([{ name: "hello.txt", data: "hello zip" }]));
