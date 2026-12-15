@@ -630,6 +630,37 @@ function validateParsedCalendarRecords(parsed) {
   return {};
 }
 
+function validateCalendarMetadata(lines) {
+  const allowedMethods = new Set(["PUBLISH", "REQUEST", "REPLY", "ADD", "CANCEL", "REFRESH", "COUNTER", "DECLINECOUNTER"]);
+  const singleton = new Set(["VERSION", "PRODID", "CALSCALE", "METHOD"]);
+  const values = {};
+  const seen = new Set();
+  const stack = [];
+  for (const line of lines) {
+    const begin = line.match(/^BEGIN:([A-Z0-9-]+)$/i);
+    if (begin) { stack.push(begin[1].toUpperCase()); continue; }
+    const end = line.match(/^END:([A-Z0-9-]+)$/i);
+    if (end) { stack.pop(); continue; }
+    const separator = findValueSeparator(line);
+    if (separator < 1) continue;
+    const name = splitOutsideQuotes(line.slice(0, separator), ";")[0].split(".").pop().toUpperCase();
+    if (stack.length !== 1 || stack[0] !== "VCALENDAR") {
+      if (singleton.has(name)) return { error: name + " must appear at VCALENDAR level only." };
+      continue;
+    }
+    if (!singleton.has(name)) continue;
+    if (seen.has(name)) return { error: "Duplicate " + name + " calendar metadata property." };
+    seen.add(name);
+    const value = line.slice(separator + 1).trim();
+    if (!value) return { error: name + " calendar metadata value cannot be empty." };
+    values[name] = value;
+  }
+  if (values.VERSION !== undefined && values.VERSION !== "2.0") return { error: "Unsupported iCalendar VERSION; only 2.0 is supported." };
+  if (values.CALSCALE !== undefined && values.CALSCALE.toUpperCase() !== "GREGORIAN") return { error: "Unsupported iCalendar CALSCALE; only GREGORIAN is supported." };
+  if (values.METHOD !== undefined && !allowedMethods.has(values.METHOD.toUpperCase())) return { error: "Unsupported iCalendar METHOD value." };
+  return { values };
+}
+
 export function parseCalendarSource(source) {
   const text = String(source || "");
   if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_BYTES) {
@@ -640,6 +671,8 @@ export function parseCalendarSource(source) {
   if (structure.error) return structure;
   const propertySyntax = validateCalendarPropertyLines(lines);
   if (propertySyntax.error) return propertySyntax;
+  const calendarMetadata = validateCalendarMetadata(lines);
+  if (calendarMetadata.error) return calendarMetadata;
   const rootStart = lines.filter((line) => /^BEGIN:VCALENDAR$/i.test(line)).length;
   const rootEnd = lines.filter((line) => /^END:VCALENDAR$/i.test(line)).length;
   if (rootStart !== 1 || rootEnd !== 1) {
@@ -676,7 +709,7 @@ export function parseCalendarSource(source) {
   };
   const valueValidation = validateParsedCalendarRecords(parsed);
   if (valueValidation.error) return valueValidation;
-  const method = lines.find((line) => /^METHOD:/i.test(line))?.slice(7) || "";
+  const method = calendarMetadata.values?.METHOD || "";
   const calendarName = lines.find((line) => /^X-WR-CALNAME:/i.test(line))?.slice(13) || "";
   return {
     records: events.records,
