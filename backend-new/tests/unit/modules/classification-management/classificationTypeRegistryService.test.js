@@ -234,6 +234,18 @@ test("AI generation maps singular Management keys to legacy record tables and sa
   assert.equal(saved[0].source, "AI");
 });
 
+test("AI generation rejects malformed parent selection before calling AI", async () => {
+  let aiCalls = 0;
+  const service = createClassificationTypeRegistryService({
+    repository: repositoryMock(),
+    managementRepository: { findByKey: async () => ({ management_key: "profession", display_name: "Profession", status: "DRAFT" }) },
+    legacyService: { list: async () => ({ rows: [], count: 0 }), createGenerated: async () => ({}) },
+    mainAIService: { generate: async () => { aiCalls += 1; return { reply: "{}" }; } },
+  });
+  await assert.rejects(() => service.generateValues({ ownerUserId: 9, typeKey: "profession", parentId: "invalid" }), { code: "CLASSIFICATION_PARENT_INVALID" });
+  assert.equal(aiCalls, 0);
+});
+
 test("AI generation passes the selected parent to legacy Management record creation", async () => {
   const calls = [];
   const service = createClassificationTypeRegistryService({
