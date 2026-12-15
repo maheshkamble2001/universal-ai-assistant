@@ -77,7 +77,7 @@ test("AI data generation saves personal records under the selected active type",
     ] }) }) },
   });
   await service.create({ ownerUserId: 1, input: {
-    display_name: "Skill", type_key: "skill", description: "A learned capability used to perform a task or activity effectively.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", status: "ACTIVE",
+    display_name: "Programming Skill", type_key: "programming_skill", description: "A learned capability used to perform a task or activity effectively.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", status: "ACTIVE",
   } });
   const result = await service.generateValues({ ownerUserId: 7, typeKey: "programming_skill", count: 2 });
   assert.equal(result.generatedCount, 2);
