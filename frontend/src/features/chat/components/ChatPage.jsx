@@ -1258,7 +1258,6 @@ export default function ChatPage() {
       const isSpreadsheet = /\.(xlsx|ods)$/i.test(fileName)
         || /spreadsheet|ms-excel|opendocument\.spreadsheet/.test(restoredMimeType);
       const isRtf = /\.rtf$/i.test(fileName) || /application\/(rtf|x-rtf)/.test(restoredMimeType);
-      const isOdt = /\.odt$/i.test(fileName) || /opendocument\.text/.test(restoredMimeType);
       const nextVersion = {
         fileName,
         mimeType: restoredMimeType,
@@ -1274,7 +1273,7 @@ export default function ChatPage() {
         restoredFromVersionId: version.id,
       };
       if (isSpreadsheet) setSelectedSpreadsheets((current) => [...current.filter((item) => item.fileName !== fileName), nextVersion]);
-      else if (/\.rtf$/i.test(fileName)) setSelectedRtf(nextVersion);
+      else if (isRtf) setSelectedRtf(nextVersion);
       else setSelectedOdt(nextVersion);
       setSelectedAttachmentPreview(nextVersion);
       setVoiceStatus(`Version ${Number(version.versionNumber) || 1} queued as v${nextVersion.versionNumber}. Send the chat message to save it to Storage.`);
