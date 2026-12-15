@@ -149,7 +149,7 @@ export default function CollectionCategoriesPage() {
       <PageHeader
         title={collection?.name || "Collection Categories"}
         description="Manage the categories in this collection and the task variations under each category."
-        actions={<Link to="/admin/human-activity" className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">← All Collections</Link>}
+        actions={<div className="flex flex-wrap gap-2"><Link to="/admin/human-activity" className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">← All Collections</Link><Link to={`/admin/human-activity/collections/${collectionId}/tasks`} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Manage Tasks</Link></div>}
       />
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
