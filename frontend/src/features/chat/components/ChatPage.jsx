@@ -16,6 +16,7 @@ import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
 import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
 import AttachmentPreviewContent from "./input-environments/shared/AttachmentPreviewContent.jsx";
 import VersionComparison from "./input-environments/shared/VersionComparison.jsx";
+import ScreenInputEnvironment from "./input-environments/shared/ScreenInputEnvironment.jsx";
 
 export default function ChatPage() {
   const { settings } = useTheme();
@@ -63,6 +64,7 @@ export default function ChatPage() {
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [audioRecording, setAudioRecording] = useState(false);
+  const [screenInputOpen, setScreenInputOpen] = useState(false);
   const imageInputRef = useRef(null);
   const documentInputRef = useRef(null);
   const htmlDocumentInputRef = useRef(null);
@@ -1619,6 +1621,15 @@ export default function ChatPage() {
             Drop supported attachments here
           </div>
         )}
+        {screenInputOpen && (
+          <ScreenInputEnvironment
+            onCapture={(file) => {
+              if (file?.type?.startsWith("image/")) addImageFiles([file]);
+              else if (file) addVideoFile(file);
+            }}
+            onClose={() => setScreenInputOpen(false)}
+          />
+        )}
         {cameraOpen && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Camera capture">
             <div className="w-full max-w-2xl rounded-2xl border border-gray-700 bg-gray-950 p-4 shadow-2xl">
@@ -2036,6 +2047,8 @@ export default function ChatPage() {
                               "Images": () => imageInputRef.current?.click(),
                               "Camera photo": () => openCamera(),
                               "Record audio": () => toggleAudioRecording(),
+                              "Screen recording": () => setScreenInputOpen(true),
+                              "Screen sharing": () => setScreenInputOpen(true),
                               "Audio files": () => audioInputRef.current?.click(),
                               "Video files": () => videoInputRef.current?.click(),
                               "PDF / Scanned PDF (OCR)": () => documentInputRef.current?.click(),
