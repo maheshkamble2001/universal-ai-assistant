@@ -407,4 +407,105 @@ function createZip(inputEntries) {
   return output;
 }
 
-export { parseTar, parseZip, createZip, safePath, decompress as decompressArchiveData, decodeZipName };
+
+function createTar(inputEntries) {
+  const entries = Array.isArray(inputEntries) ? inputEntries : [];
+  if (entries.length > MAX_ENTRIES) throw new Error("Archive entry limit reached (500 files).");
+  const encoder = new TextEncoder();
+  const blocks = [];
+  const seen = new Set();
+  let expandedTotal = 0;
+  const writeText = (target, offset, length, value) => {
+    const bytes = encoder.encode(value);
+    if (bytes.length > length) throw new Error("A TAR header field is too long.");
+    target.set(bytes, offset);
+  };
+  const writeOctal = (target, offset, length, value) => {
+    const text = value.toString(8).padStart(length - 1, "0") + "\0";
+    if (text.length > length) throw new Error("A file is too large for standard TAR format.");
+    writeText(target, offset, length, text);
+  };
+  for (const entry of entries) {
+    const path = String(entry?.path || "");
+    const data = entry?.data instanceof Uint8Array ? entry.data : null;
+    if (!safePath(path) || path.endsWith("/") || !data) throw new Error("An entry has an unsafe path or unavailable data.");
+    if (seen.has(path)) throw new Error("Duplicate file paths cannot be packaged safely.");
+    seen.add(path);
+    expandedTotal += data.byteLength;
+    if (expandedTotal > MAX_EXPANDED_BYTES) throw new Error("Files exceed the 150 MB TAR packaging safety limit.");
+    const pathBytes = encoder.encode(path);
+    let name = path;
+    let prefix = "";
+    if (pathBytes.length > 100) {
+      const parts = path.split("/");
+      let found = false;
+      for (let index = parts.length - 1; index > 0; index -= 1) {
+        const candidateName = parts.slice(index).join("/");
+        const candidatePrefix = parts.slice(0, index).join("/");
+        if (encoder.encode(candidateName).length <= 100 && encoder.encode(candidatePrefix).length <= 155) {
+          name = candidateName;
+          prefix = candidatePrefix;
+          found = true;
+          break;
+        }
+      }
+      if (!found) throw new Error("TAR path exceeds the USTAR filename and prefix limits.");
+    }
+    const header = new Uint8Array(512);
+    writeText(header, 0, 100, name);
+    writeOctal(header, 100, 8, 0o644);
+    writeOctal(header, 108, 8, 0);
+    writeOctal(header, 116, 8, 0);
+    writeOctal(header, 124, 12, data.byteLength);
+    writeOctal(header, 136, 12, Math.floor(Date.now() / 1000));
+    header.fill(32, 148, 156);
+    header[156] = 48;
+    writeText(header, 257, 6, "ustar\0");
+    writeText(header, 263, 2, "00");
+    writeText(header, 265, 32, "user");
+    writeText(header, 297, 32, "group");
+    if (prefix) writeText(header, 345, 155, prefix);
+    let checksum = 0;
+    for (const byte of header) checksum += byte;
+    writeText(header, 148, 8, checksum.toString(8).padStart(6, "0") + "\0 ");
+    blocks.push(header);
+    blocks.push(data);
+    const padding = (512 - (data.byteLength % 512)) % 512;
+    if (padding) blocks.push(new Uint8Array(padding));
+  }
+  blocks.push(new Uint8Array(1024));
+  const total = blocks.reduce((sum, block) => sum + block.byteLength, 0);
+  if (total > MAX_ARCHIVE_BYTES) throw new Error("Generated TAR exceeds the 100 MB archive output limit.");
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const block of blocks) { output.set(block, offset); offset += block.byteLength; }
+  return output;
+}
+
+async function compressArchiveData(bytes, format = "gzip", maxOutput = MAX_ARCHIVE_BYTES) {
+  if (!(bytes instanceof Uint8Array)) throw new Error("Archive data is unavailable.");
+  if (typeof CompressionStream === "undefined") throw new Error("This browser does not support archive compression.");
+  const reader = new Blob([bytes]).stream().pipeThrough(new CompressionStream(format)).getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxOutput) {
+        await reader.cancel();
+        throw new Error("Compressed archive exceeds the 100 MB output safety limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.byteLength; }
+  return output;
+}
+
+export { parseTar, parseZip, createZip, createTar, compressArchiveData, safePath, decompress as decompressArchiveData, decodeZipName };
