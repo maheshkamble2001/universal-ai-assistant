@@ -115,17 +115,35 @@ function parseZip(bytes) {
     }
     const localFlags = readU16(view, localOffset + 6);
     const localMethod = readU16(view, localOffset + 8);
+    const localCrc = readU32(view, localOffset + 14);
+    const localCompressedSize = readU32(view, localOffset + 18);
+    const localExpandedSize = readU32(view, localOffset + 22);
     const localNameLength = readU16(view, localOffset + 26);
     const localExtraLength = readU16(view, localOffset + 28);
     const localHeaderEnd = localOffset + 30 + localNameLength + localExtraLength;
     const dataStart = localHeaderEnd;
     const dataEnd = dataStart + compressedSize;
+    const usesDataDescriptor = Boolean(flags & 0x08);
     const localName = decodeZipName(bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength), Boolean(flags & 0x800));
-    if (localFlags !== flags || localMethod !== method || localName !== name || localHeaderEnd > directoryOffset || dataEnd > directoryOffset || dataEnd < dataStart) {
+    let recordEnd = dataEnd;
+    let metadataValid = usesDataDescriptor
+      ? [0, expectedCrc].includes(localCrc) && [0, compressedSize].includes(localCompressedSize) && [0, expandedSize].includes(localExpandedSize)
+      : localCrc === expectedCrc && localCompressedSize === compressedSize && localExpandedSize === expandedSize;
+    if (usesDataDescriptor && dataEnd + 12 <= directoryOffset) {
+      const descriptorOffset = readU32(view, dataEnd) === 0x08074b50 ? dataEnd + 4 : dataEnd;
+      if (descriptorOffset + 12 <= directoryOffset) {
+        metadataValid = metadataValid
+          && readU32(view, descriptorOffset) === expectedCrc
+          && readU32(view, descriptorOffset + 4) === compressedSize
+          && readU32(view, descriptorOffset + 8) === expandedSize;
+        recordEnd = descriptorOffset + 12;
+      } else metadataValid = false;
+    } else if (usesDataDescriptor) metadataValid = false;
+    if (localFlags !== flags || localMethod !== method || localName !== name || !metadataValid || localHeaderEnd > directoryOffset || dataEnd > directoryOffset || dataEnd < dataStart) {
       entries.push({ path: name, size: expandedSize, error: "ZIP entry boundaries or local filename are invalid." });
       continue;
     }
-    localRanges.push({ start: localOffset, end: dataEnd, path: name });
+    localRanges.push({ start: localOffset, end: recordEnd, path: name });
     entries.push({ path: name, size: expandedSize, method, expectedCrc, compressed: bytes.subarray(dataStart, dataEnd) });
   }
   if (cursor !== directoryEnd) throw new Error("ZIP central directory size does not match its entries.");
