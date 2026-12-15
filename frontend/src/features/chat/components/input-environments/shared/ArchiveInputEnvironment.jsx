@@ -142,6 +142,29 @@ export default function ArchiveInputEnvironment({ item }) {
     }
   }
 
+  function downloadRebuiltArchiveAsZip() {
+    const validEntries = entries.filter((entry) => entry.data instanceof Uint8Array && !entry.error);
+    const skippedEntries = entries.length - validEntries.length;
+    if (!validEntries.length) {
+      setNestedStatus("No safely readable files are available to package.");
+      return;
+    }
+    try {
+      const archiveBytes = createZip(validEntries);
+      const url = URL.createObjectURL(new Blob([archiveBytes], { type: "application/zip" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = (currentArchive?.name || "archive").replace(/\\.(zip|tar|tgz|tar\\.gz|gz)$/i, "") + "-rebuilt.zip";
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNestedStatus(skippedEntries
+        ? "New ZIP downloaded. " + skippedEntries + " unsupported or unsafe entr" + (skippedEntries === 1 ? "y was" : "ies were") + " excluded."
+        : "New ZIP downloaded with all readable files.");
+    } catch (reason) {
+      setNestedStatus(reason?.message || "Unable to rebuild this archive.");
+    }
+  }
+
   async function openNestedArchive() {
     if (!selected?.data || !isSupportedArchive(selected.path)) return;
     if (depth >= MAX_NESTED_DEPTH) {
@@ -187,7 +210,7 @@ export default function ArchiveInputEnvironment({ item }) {
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 bg-gray-900 p-3">
       <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.fileName || "Archive"}</p><p className="mt-1 text-[10px] text-gray-400">Archive workspace · edit supported text files · no files extracted to disk</p></div>
-      <span className="rounded-full border border-gray-700 px-2 py-1 text-[10px] text-gray-300">{entries.length} file(s)</span>
+      <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-gray-700 px-2 py-1 text-[10px] text-gray-300">{entries.length} file(s)</span><button type="button" onClick={downloadRebuiltArchiveAsZip} disabled={!entries.some((entry) => entry.data instanceof Uint8Array && !entry.error)} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-[10px] font-semibold text-white disabled:opacity-40">Download rebuilt ZIP</button></div>
     </header>
     {status === "loading" && <p className="p-5 text-sm text-gray-400">Reading archive contents…</p>}
     {status === "error" && <p role="alert" className="p-5 text-sm text-red-300">{error}</p>}
