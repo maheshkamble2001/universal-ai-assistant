@@ -195,6 +195,22 @@ test("rejects mismatched calendar markers and misplaced nested components", () =
   assert.match(parseCalendarSource(outsideRoot).error, /inside exactly one VCALENDAR/);
 });
 
+test("validates calendar dates, date-times and recurrence rules", () => {
+  const makeCalendar = (property, component = "VEVENT") => [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:" + component,
+    "UID:validation-test", property, "END:" + component, "END:VCALENDAR",
+  ].join("\\n");
+
+  assert.equal(parseCalendarSource(makeCalendar("DTSTART;VALUE=DATE:20261215")).error, undefined);
+  assert.equal(parseCalendarSource(makeCalendar("DTSTART:20261215T103000Z")).error, undefined);
+  assert.match(parseCalendarSource(makeCalendar("DTSTART;VALUE=DATE:20261340")).error, /Invalid DTSTART/);
+  assert.match(parseCalendarSource(makeCalendar("DTSTART:20261215T256100Z")).error, /Invalid DTSTART/);
+  assert.equal(parseCalendarSource(makeCalendar("RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE")).error, undefined);
+  assert.match(parseCalendarSource(makeCalendar("RRULE:INTERVAL=0;FREQ=DAILY")).error, /Invalid INTERVAL/);
+  assert.match(parseCalendarSource(makeCalendar("RRULE:FREQ=FORTNIGHTLY")).error, /Invalid or missing FREQ/);
+  assert.match(parseCalendarSource(makeCalendar("RRULE:FREQ=DAILY;FREQ=WEEKLY")).error, /Duplicate FREQ/);
+});
+
 test("decodes only supported embedded raster vCard photos", () => {
   const properties = [{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "/9j/4AAQSkZJRg==" }];
   assert.equal(getVCardPhotoSource(properties).source, "data:image/jpeg;base64,/9j/4AAQSkZJRg==");
