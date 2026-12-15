@@ -1,0 +1,10 @@
+import { Router } from "express";
+import { createTaskClassificationLinkController } from "./createTaskClassificationLinkController.js";
+export function createTaskClassificationLinkRouter({ service } = {}) {
+  const controller = createTaskClassificationLinkController({ service });
+  const router = Router();
+  router.get("/:collectionId/tasks/:taskId/classifications", controller.list);
+  router.post("/:collectionId/tasks/:taskId/classifications", controller.create);
+  router.delete("/:collectionId/tasks/:taskId/classifications/:linkId", controller.archive);
+  return router;
+}
