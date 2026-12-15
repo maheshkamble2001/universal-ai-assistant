@@ -518,3 +518,39 @@ test("refuses unsafe or duplicate paths when creating ZIP output", () => {
 test("refuses ZIP output with missing entry data", () => {
   assert.throws(() => createZip([{ path: "missing.txt" }]), /unavailable data/);
 });
+
+
+test("creates a TAR archive that the safe parser can read", () => {
+  const original = new TextEncoder().encode("TAR rebuilt content");
+  const archive = createTar([{ path: "docs/notes.txt", data: original }]);
+  const parsed = parseTar(archive);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].path, "docs/notes.txt");
+  assert.deepEqual(parsed[0].data, original);
+});
+
+test("creates TAR entries with long USTAR prefix paths", () => {
+  const path = "reports/2026/" + "a".repeat(90) + "/notes.txt";
+  const archive = createTar([{ path, data: new TextEncoder().encode("long path") }]);
+  const parsed = parseTar(archive);
+  assert.equal(parsed[0].path, path);
+});
+
+test("rejects TAR paths that exceed USTAR path limits", () => {
+  const path = "a".repeat(101) + "/" + "b".repeat(156);
+  assert.throws(() => createTar([{ path, data: new Uint8Array([1]) }]), /USTAR filename and prefix limits/);
+});
+
+test("refuses unsafe and duplicate TAR entries", () => {
+  const data = new TextEncoder().encode("x");
+  assert.throws(() => createTar([{ path: "../outside.txt", data }]), /unsafe path/);
+  assert.throws(() => createTar([{ path: "same.txt", data }, { path: "same.txt", data }]), /Duplicate file paths/);
+});
+
+test("gzip-compresses rebuilt TAR data and can decompress it again", async () => {
+  const tar = createTar([{ path: "inside.txt", data: new TextEncoder().encode("gzip round trip") }]);
+  const compressed = await compressArchiveData(tar, "gzip", 1024 * 1024);
+  const expanded = await decompressArchiveData(compressed, "gzip", 1024 * 1024);
+  const parsed = parseTar(expanded);
+  assert.equal(new TextDecoder().decode(parsed[0].data), "gzip round trip");
+});
