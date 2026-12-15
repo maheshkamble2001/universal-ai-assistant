@@ -41,7 +41,8 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
     },
     async listOwned({ collectionId, ownerUserId, limit, offset, search = "", status = "ALL", priority = "ALL", categoryId = null, tagIds = [] }) {
       return runDatabaseOperation(async () => {
-        const where = { collection_id: collectionId, owner_user_id: ownerUserId, archived_at: null };
+        const where = { owner_user_id: ownerUserId, archived_at: null };
+        if (collectionId !== undefined) where.collection_id = collectionId;
         if (status !== "ALL") where.status = status;
         if (priority !== "ALL") where.priority = priority;
         if (categoryId) where.category_id = categoryId;
@@ -59,7 +60,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
     async findOwnedById({ collectionId, ownerUserId, taskId }) {
       return runDatabaseOperation(async () => {
         const row = await Task.findOne({
-          where: { id: taskId, collection_id: collectionId, owner_user_id: ownerUserId, archived_at: null },
+          where: { id: taskId, ...(collectionId !== undefined ? { collection_id: collectionId } : {}), owner_user_id: ownerUserId, archived_at: null },
           ...(TaskStatusHistory ? { include: [{ model: TaskStatusHistory, as: "statusHistory", separate: true, order: [["changed_at", "DESC"], ["id", "DESC"]] }] } : {}),
         });
         return row ? plain(row) : null;
@@ -69,7 +70,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
       return runDatabaseOperation(async () => {
         const now = timestamp();
         const attributes = {
-          collection_id: collectionId, owner_user_id: ownerUserId, created_by_user_id: createdByUserId,
+          collection_id: collectionId ?? null, owner_user_id: ownerUserId, created_by_user_id: createdByUserId,
           category_id: values.categoryId, task_type_id: values.taskTypeId, parent_task_id: values.parentTaskId ?? null, title: values.title,
           description: values.description, status: values.status, priority: values.priority,
           source: values.source, due_at: values.dueAt, completed_at: values.status === "DONE" ? now : null,
@@ -79,7 +80,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         return Task.sequelize.transaction(async transaction => {
           const row = await Task.create(attributes, { transaction });
           await TaskStatusHistory.create({
-            collection_id: collectionId, task_id: row.id, previous_status: null, next_status: values.status,
+            collection_id: collectionId ?? null, task_id: row.id, previous_status: null, next_status: values.status,
             changed_by_user_id: createdByUserId, change_source: values.source === "AI" ? "AI" : "MANUAL",
             note: "Initial task status.", changed_at: now,
           }, { transaction });
@@ -89,7 +90,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
     },
     async updateOwned({ collectionId, ownerUserId, taskId, values }) {
       return runDatabaseOperation(async () => {
-        const row = await Task.findOne({ where: { id: taskId, collection_id: collectionId, owner_user_id: ownerUserId, archived_at: null } });
+        const row = await Task.findOne({ where: { id: taskId, ...(collectionId !== undefined ? { collection_id: collectionId } : {}), owner_user_id: ownerUserId, archived_at: null } });
         if (!row) return null;
         const now = timestamp(), updates = { updated_at: now };
         if (values.categoryId !== undefined) updates.category_id = values.categoryId;
@@ -111,7 +112,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
           const previousStatus = row.status;
           await row.update(updates, { transaction });
           await TaskStatusHistory.create({
-            collection_id: collectionId, task_id: taskId, previous_status: previousStatus, next_status: values.status,
+            collection_id: collectionId ?? null, task_id: taskId, previous_status: previousStatus, next_status: values.status,
             changed_by_user_id: ownerUserId, change_source: "MANUAL", note: "Task status updated.", changed_at: now,
           }, { transaction });
           return plain(row);
