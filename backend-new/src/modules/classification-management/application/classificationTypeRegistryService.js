@@ -32,6 +32,28 @@ const ALLOWED_RELATIONSHIP_TARGETS = Object.freeze({
   tool: ["skill", "role", "process", "workflow", "project", "resource", "department"],
 });
 
+const IT_MANAGEMENT_FLOWS = Object.freeze({
+  profession: "Flow: identify IT discipline -> split into specializations -> validate it is an occupation (not a role, skill or title) -> connect only to existing roles, skills, expertise, industries or departments.",
+  role: "Flow: identify IT team function -> define ownership and decision scope -> distinguish role from profession/designation -> connect to existing professions, responsibilities, skills, departments and processes.",
+  designation: "Flow: identify recognized IT job title -> assign career level/seniority only when inherent in title -> distinguish title from role and profession -> connect to existing roles, professions and departments.",
+  skill: "Flow: identify an assessable IT capability -> classify technical/domain/tooling or professional skill -> define observable application -> connect to existing professions, roles, expertise and tools.",
+  expertise: "Flow: identify a deep IT specialization -> define its technical boundary and depth -> keep broader than a single skill -> connect to existing skills, professions, industries and categories.",
+  category: "Flow: identify an IT work domain -> classify development, infrastructure, security, data, AI, QA or IT operations -> keep separate from a process or task -> connect to existing departments, industries, responsibilities and workflows.",
+  responsibility: "Flow: identify an IT accountability -> define expected ownership/outcome -> distinguish from a task or role -> connect to existing roles, departments, processes, goals and skills.",
+  department: "Flow: identify an IT organizational function -> define its service boundary -> distinguish team/department from role and business -> connect to existing roles, designations, responsibilities, processes, tools and resources.",
+  business: "Flow: identify an IT business model/service line -> define value delivery and customer type -> do not create fake company identities -> connect to existing industries, departments, clients, projects, processes and tools.",
+  industry: "Flow: identify an IT sector/subsector -> place it in a technology market taxonomy -> avoid duplicating business models or tools -> connect to existing professions, businesses, skills, expertise and categories.",
+  requirement: "Flow: identify a software/IT need -> classify functional, non-functional, security, data, integration or operational -> make it verifiable -> connect to existing goals, objectives, projects, processes, workflows, resources and tools.",
+  goal: "Flow: define an IT outcome -> state measurable business/technical impact -> keep broader than an objective -> connect to existing objectives, requirements, projects and processes.",
+  objective: "Flow: convert an IT goal into a measurable result -> define metric/target/time boundary where meaningful -> distinguish objective from goal and task -> connect to existing goals, projects, requirements, processes and workflows.",
+  project: "Flow: identify a reusable IT project type -> define scope and delivery outcome -> avoid fabricated real project names -> connect to existing clients, goals, objectives, requirements, roles, processes, workflows, resources, tools and locations.",
+  client: "Flow: classify an IT client/stakeholder segment -> define engagement context -> never fabricate people or private contact data -> connect to existing business types, projects, requirements and goals.",
+  process: "Flow: identify a repeatable IT lifecycle/operations process -> define trigger, owner, controls and outcome -> distinguish process from workflow/task -> connect to existing roles, responsibilities, departments, requirements, objectives, tools and resources.",
+  workflow: "Flow: identify an end-to-end IT execution path -> define ordered stages and handoffs -> distinguish workflow from a single process/task -> connect to existing processes, roles, responsibilities, requirements, tools, resources and locations.",
+  location: "Flow: identify an IT work or infrastructure location type -> classify office/remote/data center/cloud region/DR -> never invent addresses -> connect to existing businesses, departments, projects, resources and workflows.",
+  resource: "Flow: identify an IT delivery/operations resource -> classify people capacity, compute, storage, data, environment, license or capability -> do not generate secrets -> connect to existing projects, processes, workflows, departments, tools and locations.",
+  tool: "Flow: identify a real IT tool/platform/technology -> classify its primary use and ecosystem -> use accurate product names and avoid fictional products -> connect to existing skills, roles, processes, workflows, projects, resources and departments."
+});
 const IT_DOMAIN_GUIDANCE = Object.freeze({
   profession: "IT occupations only: software engineer/developer, frontend/backend/full-stack, mobile, embedded, cloud, DevOps, SRE, cybersecurity, data, AI/ML, QA/test, network, database, systems, IT support, product and IT project roles. Include recognized specializations and avoid generic non-IT occupations.",
   role: "IT team roles and engineering functions such as developer, reviewer, architect, tech lead, SRE, platform engineer, security analyst, QA automation engineer, data engineer, scrum master and IT service desk analyst. Distinguish function from job title and seniority.",
@@ -290,6 +312,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
           `Management-specific quality rules: ${MANAGEMENT_RECORD_GUIDANCE[managementKey] || "Generate records that fit the selected Management definition precisely, avoid neighboring classifications, and do not invent personal or sensitive data."}`,
           `IT industry focus: ${IT_DOMAIN_GUIDANCE[key] || "Only generate records relevant to information technology, software engineering, IT services, infrastructure, cloud, data, AI or cybersecurity."}`,
+          `Management-specific IT flow: ${IT_MANAGEMENT_FLOWS[key] || "Follow a clear IT-domain identification, classification, validation and existing-record relationship flow."}`,
+          "Follow the flow in order. Do not skip classification validation. Relationship links are optional and must only target existing, verified records; never update or delete linked records.",
           "Prefer current, widely adopted IT concepts and internationally recognized terminology. Cover enterprise and startup contexts, but do not fabricate standards, certifications, vendor capabilities or product names. Keep vendor-specific tools separate from technology concepts.",
           requiredFields.length ? `Required fields in each record: ${requiredFields.join(", ")}.` : "",
           optionalFields.length ? `Optional fields when relevant: ${optionalFields.join(", ")}.` : "",
