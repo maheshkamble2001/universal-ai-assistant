@@ -309,6 +309,20 @@ test("rejects ZIP entries with mismatched local CRC and size metadata", async ()
   assert.match(sizeResult[0].error, /boundaries or local filename/);
 });
 
+test("rejects malformed UTF-8 ZIP filenames when the UTF-8 flag is set", async () => {
+  const archive = makeZip([{ name: "valid.txt", data: "payload" }]);
+  const view = new DataView(archive.buffer);
+  const centralOffset = view.getUint32(archive.length - 22 + 16, true);
+  const nameLength = view.getUint16(centralOffset + 28, true);
+  const invalidNameByte = 0xff;
+  archive[30] = invalidNameByte;
+  archive[centralOffset + 46] = invalidNameByte;
+  view.setUint16(6, 0x0800, true);
+  view.setUint16(centralOffset + 8, 0x0800, true);
+  assert.throws(() => parseZip(archive), /invalid UTF-8/);
+  assert.equal(nameLength, "valid.txt".length);
+});
+
 test("rejects ZIP entries with unsupported general-purpose flags", async () => {
   for (const flag of [0x0020, 0x2000]) {
     const archive = makeZip([{ name: "flags.txt", data: "payload" }]);
