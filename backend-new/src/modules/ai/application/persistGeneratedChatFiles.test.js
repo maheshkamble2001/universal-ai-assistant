@@ -97,7 +97,7 @@ test("generated storage references survive assistant-message persistence and con
     responseData: {
       generatedFiles: [
         { fileName: "report.txt", mimeType: "text/plain", base64: Buffer.from("Report contents").toString("base64") },
-        { fileName: "data.json", mimeType: "application/json", base64: Buffer.from("{\\"ok\\":true}").toString("base64") },
+        { fileName: "data.json", mimeType: "application/json", base64: Buffer.from('{"ok":true}').toString("base64") },
       ],
     },
     providerManager: storage,
