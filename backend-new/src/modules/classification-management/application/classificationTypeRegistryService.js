@@ -9,6 +9,29 @@ const LEGACY_RECORD_TYPES = Object.freeze({
   client: "clients", process: "processes", workflow: "workflows", location: "locations", resource: "resources", tool: "tools",
 });
 const LEGACY_TYPE_KEYS = new Set([...Object.keys(LEGACY_RECORD_TYPES), ...Object.values(LEGACY_RECORD_TYPES)]);
+const ALLOWED_RELATIONSHIP_TARGETS = Object.freeze({
+  profession: ["role", "designation", "skill", "expertise", "industry", "department", "category"],
+  role: ["profession", "designation", "responsibility", "skill", "department", "process", "tool"],
+  designation: ["role", "profession", "department"],
+  skill: ["profession", "role", "expertise", "tool"],
+  expertise: ["profession", "skill", "industry", "category"],
+  category: ["responsibility", "process", "workflow", "industry", "department"],
+  responsibility: ["role", "department", "process", "goal", "objective", "skill"],
+  department: ["role", "designation", "responsibility", "business", "industry", "process", "tool", "resource"],
+  business: ["industry", "department", "client", "project", "process", "resource", "tool", "location"],
+  industry: ["profession", "business", "skill", "expertise", "category"],
+  requirement: ["goal", "objective", "project", "process", "workflow", "resource", "tool"],
+  goal: ["objective", "project", "requirement", "process"],
+  objective: ["goal", "project", "requirement", "process", "workflow"],
+  project: ["client", "goal", "objective", "requirement", "role", "responsibility", "process", "workflow", "resource", "tool", "location"],
+  client: ["business", "project", "requirement", "goal"],
+  process: ["role", "responsibility", "department", "workflow", "tool", "resource", "requirement", "objective"],
+  workflow: ["process", "role", "responsibility", "tool", "resource", "location", "requirement"],
+  location: ["business", "department", "project", "resource", "workflow"],
+  resource: ["project", "process", "workflow", "department", "tool", "location"],
+  tool: ["skill", "role", "process", "workflow", "project", "resource", "department"],
+});
+
 const MANAGEMENT_RECORD_GUIDANCE = Object.freeze({
   "profession": "Use recognized occupations or professional disciplines; distinguish a profession from a job title, role, skill or employment level.",
   "role": "Describe responsibilities or functions a person performs in a team or organization; do not return professions or seniority titles.",
@@ -239,7 +262,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           `Purpose: ${cleanText(type.purpose || type.definition || type.description || "Classify reusable values under this management collection.", 500)}`,
           `Generation scope: ${scope || "Globally reusable; cover relevant countries, industries, employment types and contexts without inventing personal data."}`,
           'Return ONLY valid JSON in this exact shape: {"records":[{"name":"...","code":"optional short code","description":"...","relationships":[{"targetManagementKey":"industry","targetName":"...","relationshipType":"belongs_to"}]}]}',
-          "Relationships are suggestions only. Reference only target records that already exist in another Management; never reference a record from the current generated batch. Use only target Management keys from this allowed list: profession, role, designation, skill, expertise, category, responsibility, department, business, industry, requirement, goal, objective, project, client, process, workflow, location, resource, tool. Only suggest a relationship when semantically necessary; otherwise use an empty relationships array.",
+          `Relationships are suggestions only. Reference only existing target records in these allowed Managements: ${(ALLOWED_RELATIONSHIP_TARGETS[key] || []).join(", ") || "none"}. Never reference records from the current generated batch. Use empty relationships when no valid existing target applies.`,
 
           `Generate exactly ${chunkCount} distinct, non-duplicate records for batch ${chunkIndex + 1} of ${totalChunks}.`,
           "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
@@ -303,7 +326,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           const targetType = LEGACY_RECORD_TYPES[targetManagementKey];
           const targetName = cleanText(suggestion?.targetName, 150);
           const relationshipType = cleanText(suggestion?.relationshipType, 80);
-          if (!targetType || targetType === legacyRecordType || !targetName || !relationshipType || !legacyService?.findGeneratedRelationshipTarget || !legacyService?.createGeneratedRelationship) {
+          if (!targetType || !(ALLOWED_RELATIONSHIP_TARGETS[key] || []).includes(targetManagementKey) || targetType === legacyRecordType || !targetName || !relationshipType || !legacyService?.findGeneratedRelationshipTarget || !legacyService?.createGeneratedRelationship) {
             skipped.push({ name: input.name, reason: "RELATIONSHIP_SUGGESTION_INVALID" });
             continue;
           }
