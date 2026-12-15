@@ -2326,17 +2326,17 @@ export default function ChatPage() {
                     item={selectedAttachmentPreview}
                     onReplace={selectedHtmlDocuments.includes(selectedAttachmentPreview) || /\.(html?|xhtml)$/i.test(selectedAttachmentPreview.fileName || "")
                       ? (replacement) => {
-                        setSelectedHtmlDocuments((current) => current.map((document) => document === selectedAttachmentPreview ? replacement : document));
+                        setSelectedHtmlDocuments((current) => current.some((document) => document === selectedAttachmentPreview) ? current.map((document) => document === selectedAttachmentPreview ? replacement : document) : [...current, replacement]);
                         setSelectedAttachmentPreview(replacement);
                       }
                       : selectedStructuredData.includes(selectedAttachmentPreview) || /\.(json|xml)$/i.test(selectedAttachmentPreview.fileName || "")
                         ? (replacement) => {
-                          setSelectedStructuredData((current) => current.map((file) => file === selectedAttachmentPreview ? replacement : file));
+                          setSelectedStructuredData((current) => current.some((file) => file === selectedAttachmentPreview) ? current.map((file) => file === selectedAttachmentPreview ? replacement : file) : [...current, replacement]);
                           setSelectedAttachmentPreview(replacement);
                         }
                       : selectedDeveloperFiles.includes(selectedAttachmentPreview) || /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|tex|prisma|graphql|toml|ini|md|mdx|txt|log)$/i.test(selectedAttachmentPreview.fileName || "")
                         ? (replacement) => {
-                          setSelectedDeveloperFiles((current) => current.map((file) => file === selectedAttachmentPreview ? replacement : file));
+                          setSelectedDeveloperFiles((current) => current.some((file) => file === selectedAttachmentPreview) ? current.map((file) => file === selectedAttachmentPreview ? replacement : file) : [...current, replacement]);
                           setSelectedAttachmentPreview(replacement);
                         }
                       : selectedAttachmentPreview.storageReference && /\.(rtf|odt)$/i.test(selectedAttachmentPreview.fileName || "") ? (replacement) => {
