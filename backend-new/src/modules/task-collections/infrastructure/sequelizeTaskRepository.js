@@ -58,7 +58,10 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
     },
     async findOwnedById({ collectionId, ownerUserId, taskId }) {
       return runDatabaseOperation(async () => {
-        const row = await Task.findOne({ where: { id: taskId, collection_id: collectionId, owner_user_id: ownerUserId, archived_at: null } });
+        const row = await Task.findOne({
+          where: { id: taskId, collection_id: collectionId, owner_user_id: ownerUserId, archived_at: null },
+          ...(TaskStatusHistory ? { include: [{ model: TaskStatusHistory, as: "statusHistory", separate: true, order: [["changed_at", "DESC"], ["id", "DESC"]] }] } : {}),
+        });
         return row ? plain(row) : null;
       });
     },
