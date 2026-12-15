@@ -13,8 +13,10 @@ export function createTaskClassificationLinkService({ repository } = {}) {
   const required = ["findOwnedCollection", "findOwnedTask", "findVisibleClassification", "list", "create", "archive"];
   if (!repository || !required.every(key => typeof repository[key] === "function")) throw new TypeError("A complete task classification repository is required.");
   async function assertOwnedTask(collectionId, taskId, ownerUserId) {
-    if (!await repository.findOwnedCollection({ collectionId, ownerUserId })) problem("Task collection was not found.", "NOT_FOUND", 404);
+    const collection = await repository.findOwnedCollection({ collectionId, ownerUserId });
+    if (!collection) problem("Task collection was not found.", "NOT_FOUND", 404);
     if (!await repository.findOwnedTask({ collectionId, taskId, ownerUserId })) problem("Task was not found in this collection.", "NOT_FOUND", 404);
+    return collection;
   }
   return Object.freeze({
     async list({ collectionId, taskId, ownerUserId } = {}) {
@@ -24,7 +26,7 @@ export function createTaskClassificationLinkService({ repository } = {}) {
     },
     async create({ collectionId, taskId, ownerUserId, input = {} } = {}) {
       const collection = positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
-      await assertOwnedTask(collection, task, owner);
+      const collectionRecord = await assertOwnedTask(collection, task, owner);
       const type = String(input.classificationType || "").trim().toLowerCase();
       if (!TYPES.has(type)) problem("Classification type is not supported.", "CLASSIFICATION_TYPE_INVALID");
       const recordId = positiveId(input.classificationId, "classification id");
@@ -32,6 +34,11 @@ export function createTaskClassificationLinkService({ repository } = {}) {
       if (!RELATIONSHIPS.has(relationshipType)) problem("Relationship type is not supported.", "TASK_CLASSIFICATION_RELATIONSHIP_INVALID");
       const record = await repository.findVisibleClassification({ classificationType: type, classificationId: recordId, ownerUserId: owner });
       if (!record) problem("Active classification record was not found or is not accessible.", "CLASSIFICATION_RECORD_NOT_FOUND", 404);
+      if (collectionRecord.domain_key) {
+        let attrs = record.attributes_json || {};
+        if (typeof attrs === "string") { try { attrs = JSON.parse(attrs); } catch { attrs = {}; } }
+        if (attrs.domainKey !== collectionRecord.domain_key) problem("Task classification must belong to the same domain as its Task Collection.", "TASK_CLASSIFICATION_DOMAIN_MISMATCH", 409);
+      }
       await repository.create({ collectionId: collection, taskId: task, classificationType: type, classificationId: recordId, relationshipType, createdByUserId: owner });
       return repository.list({ collectionId: collection, taskId: task });
     },
