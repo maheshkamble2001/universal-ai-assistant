@@ -403,3 +403,9 @@ test("opens a TAR payload after bounded GZIP decompression (TGZ flow)", async ()
   assert.equal(entries[0].path, "inside.txt");
   assert.equal(new TextDecoder().decode(entries[0].data), "tgz content");
 });
+
+test("rejects a TAR archive that has no end-of-archive marker", () => {
+  const complete = makeTarEntry("notes.txt", "hello");
+  const archiveWithoutEndMarker = complete.slice(0, 1024);
+  assert.throws(() => parseTar(archiveWithoutEndMarker), /missing its end marker/);
+});
