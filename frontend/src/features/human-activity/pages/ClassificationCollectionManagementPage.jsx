@@ -36,6 +36,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -76,6 +77,22 @@ export default function ClassificationCollectionManagementPage({ managementKey }
     finally { setSaving(false); }
   }
 
+  async function generateRecords() {
+    if (generating || !config) return;
+    setGenerating(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest(`/classifications/types/${encodeURIComponent(managementKey)}/records/generate`, {
+        method: "POST",
+        body: { count: 15, responseLanguage: "auto", instruction: `Generate globally reusable ${config[0].replace(" Management", "").toLowerCase()} classification records. Keep names distinct and descriptions concise.` },
+      });
+      if (!result?.success) throw new Error(result?.message || "AI record generation failed.");
+      const data = result.data || {};
+      setNotice(`AI generated ${data.generatedCount || 0} records: ${data.savedCount || 0} saved, ${data.skippedCount || 0} duplicates or invalid records skipped.`);
+      await loadItems();
+    } catch (err) { setError(err.message || "AI record generation failed."); }
+    finally { setGenerating(false); }
+  }
+
   async function changeStatus(item, nextStatus) {
     setBusyId(item.id); setError(""); setNotice("");
     try {
@@ -91,7 +108,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
 
   return (
     <AdminPageContainer>
-      <PageHeader title={config[0]} description={config[3]} actions={<button type="button" onClick={openCreate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Add {config[0].replace(" Management", "")}</button>} />
+      <PageHeader title={config[0]} description={config[3]} actions={<div className="flex flex-wrap gap-2"><button type="button" onClick={generateRecords} disabled={generating || loading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{generating ? "Generating..." : "✦ Generate with AI"}</button><button type="button" onClick={openCreate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Add {config[0].replace(" Management", "")}</button></div>} />
       {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
       {showForm && <section className="rounded-xl border border-border bg-card p-4">
