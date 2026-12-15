@@ -12,6 +12,7 @@ const UsersPage = lazy(() => import("../features/users"));
 const WorkspacesPage = lazy(() => import("../features/workspaces"));
 const HumanActivityManagementPage = lazy(() => import("../features/human-activity"));
 const CollectionCategoriesPage = lazy(() => import("../features/human-activity/pages/CollectionCategoriesPage"));
+const TaskManagementPage = lazy(() => import("../features/human-activity/pages/TaskManagementPage"));
 const ClassificationManagementPage = lazy(() => import("../features/human-activity/pages/ClassificationManagementPage"));
 const ProfessionManagementPage = lazy(() => import("../features/human-activity/pages/ProfessionManagementPage"));
 const ClassificationCollectionManagementPage = lazy(() => import("../features/human-activity/pages/ClassificationCollectionManagementPage"));
@@ -95,6 +96,7 @@ export default function AppRoutes() {
           <Route path="human-activity/classification-types" element={<ClassificationTypeManagementPage />} />
           <Route path="human-activity/classification-types/generate" element={<ClassificationTypeGenerationPage />} />
           <Route path="human-activity/collections/:collectionId" element={<CollectionCategoriesPage />} />
+          <Route path="human-activity/collections/:collectionId/tasks" element={<TaskManagementPage />} />
           <Route path="human-activity/ai-autonomy" element={<TaskAIAutonomySettingsPage />} />
           <Route path="provider-management" element={<ProviderManagementPage />} />
           <Route path="provider-management/:moduleId" element={<ProviderManagementPage />} />
