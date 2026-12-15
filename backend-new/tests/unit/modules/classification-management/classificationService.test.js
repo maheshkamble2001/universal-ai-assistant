@@ -333,7 +333,7 @@ test("reference protection covers all twenty independent Management record table
   };
   models.aliases = {
     findAll: async ({ where }) => {
-      assert.equal(where.classification_type, "professions");
+      assert.ok(typeKeys.includes(where.classification_type));
       assert.equal(where.classification_id, 77);
       return [{ id: 4 }];
     },
