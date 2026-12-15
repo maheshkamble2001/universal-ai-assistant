@@ -30,16 +30,20 @@ export function validateClassificationInput(input = {}, { partial = false } = {}
     }
     value.description = typeof input.description === "string" ? input.description.trim().slice(0, 4000) : "";
   }
-  for (const key of ["code", "parentId"]) {
-    if (input[key] !== undefined) {
-      if (key === "code" && input[key] !== null && typeof input[key] !== "string") {
-        return { valid: false, code: "CLASSIFICATION_CODE_INVALID", message: "Code must be text." };
-      }
-      if (key === "parentId" && input[key] !== null && (!/^\d+$/.test(String(input[key])) || Number(input[key]) < 1)) {
-        return { valid: false, code: "CLASSIFICATION_PARENT_INVALID", message: "Parent classification is invalid." };
-      }
-      value[key === "parentId" ? "parent_id" : key] = key === "code" ? (input[key]?.trim() || null) : (input[key] === null ? null : Number(input[key]));
+  const parentInput = input.parentId !== undefined ? input.parentId : input.parent_id;
+  if (input.code !== undefined) {
+    if (input.code !== null && typeof input.code !== "string") {
+      return { valid: false, code: "CLASSIFICATION_CODE_INVALID", message: "Code must be text." };
     }
+    const code = typeof input.code === "string" ? input.code.trim() : "";
+    if (code.length > 80) return { valid: false, code: "CLASSIFICATION_CODE_INVALID", message: "Code must be 80 characters or fewer." };
+    value.code = code || null;
+  }
+  if (input.parentId !== undefined || input.parent_id !== undefined) {
+    if (parentInput !== null && (!/^\d+$/.test(String(parentInput)) || Number(parentInput) < 1 || !Number.isSafeInteger(Number(parentInput)))) {
+      return { valid: false, code: "CLASSIFICATION_PARENT_INVALID", message: "Parent classification is invalid." };
+    }
+    value.parent_id = parentInput === null ? null : Number(parentInput);
   }
   if (input.status !== undefined) {
     if (!STATUSES.has(input.status)) return { valid: false, code: "CLASSIFICATION_STATUS_INVALID", message: "Status must be ACTIVE or ARCHIVED." };
