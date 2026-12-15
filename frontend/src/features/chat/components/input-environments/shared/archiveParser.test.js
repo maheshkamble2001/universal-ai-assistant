@@ -135,7 +135,7 @@ function makeZip(entries) {
     const central = new Uint8Array(46 + name.length);
     const cv = new DataView(central.buffer);
     cv.setUint32(0, 0x02014b50, true);
-    cv.setUint16(4, 20, true);
+    cv.setUint16(4, entry.unixMode ? 0x0314 : 20, true);
     cv.setUint16(6, 20, true);
     cv.setUint16(10, 0, true);
     cv.setUint16(12, 0, true);
@@ -143,6 +143,7 @@ function makeZip(entries) {
     cv.setUint32(20, data.length, true);
     cv.setUint32(24, data.length, true);
     cv.setUint16(28, name.length, true);
+    if (entry.unixMode) cv.setUint32(38, (entry.unixMode << 16) >>> 0, true);
     cv.setUint32(42, localOffset, true);
     central.set(name, 46);
     centralParts.push(central);
@@ -408,4 +409,18 @@ test("rejects a TAR archive that has no end-of-archive marker", () => {
   const complete = makeTarEntry("notes.txt", "hello");
   const archiveWithoutEndMarker = complete.slice(0, 1024);
   assert.throws(() => parseTar(archiveWithoutEndMarker), /missing its end marker/);
+});
+
+test("rejects Unix ZIP symbolic links instead of exposing their target as a file", async () => {
+  const result = await parseZip(makeZip([{ name: "linked.txt", data: "target.txt", unixMode: 0o120777 }]));
+  assert.equal(result.length, 1);
+  assert.equal(result[0].data, undefined);
+  assert.match(result[0].error, /symbolic links and special file entries/);
+});
+
+test("rejects Unix ZIP special files such as FIFOs", async () => {
+  const result = await parseZip(makeZip([{ name: "pipe", data: "", unixMode: 0o010600 }]));
+  assert.equal(result.length, 1);
+  assert.equal(result[0].data, undefined);
+  assert.match(result[0].error, /special file entries/);
 });
