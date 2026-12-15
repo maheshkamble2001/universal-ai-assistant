@@ -180,6 +180,18 @@ test("rejects ZIP central records pointing into another entry payload", async ()
   assert.match(result[1].error, /Invalid local file record/);
 });
 
+test("rejects ZIP entries with mismatched local CRC and size metadata", async () => {
+  const crcArchive = makeZip([{ name: "crc.txt", data: "payload" }]);
+  new DataView(crcArchive.buffer).setUint32(14, 0, true);
+  const crcResult = await parseZip(crcArchive);
+  assert.match(crcResult[0].error, /boundaries or local filename/);
+
+  const sizeArchive = makeZip([{ name: "size.txt", data: "payload" }]);
+  new DataView(sizeArchive.buffer).setUint32(18, 1, true);
+  const sizeResult = await parseZip(sizeArchive);
+  assert.match(sizeResult[0].error, /boundaries or local filename/);
+});
+
 test("rejects ZIP entries with mismatched local compression metadata", async () => {
   const methodArchive = makeZip([{ name: "method.txt", data: "payload" }]);
   new DataView(methodArchive.buffer).setUint16(8, 8, true);
