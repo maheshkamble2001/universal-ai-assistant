@@ -101,8 +101,9 @@ function parseCollections(response, requestedDomain = "all") {
   return { collections: list.map(item => normalizeCollection(item, requestedDomain)) };
 }
 
-function collectionKey(name) {
-  return String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+function collectionKey(name, domainKey = "all") {
+  const normalized = String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  return `${domainKey || "all"}::${normalized}`;
 }
 
 export function createAITaskStructurePlanner({
@@ -157,7 +158,7 @@ export function createAITaskStructurePlanner({
 
       await reportProgress(15, "Checking existing Task Collections");
       const existingRows = await listAllActiveCollections(userId);
-      const existingNames = existingRows.map((item) => String(item.name || ""));
+      const existingNames = existingRows.map((item) => ({ name: String(item.name || ""), domainKey: item.domain_key || "all" }));
       const prompt = [
         "You are designing the complete top-level collection catalog for Human Activity Management.",
         "In ONE response, identify and generate ALL distinct useful collections needed for the requested domain only.",
@@ -203,12 +204,12 @@ export function createAITaskStructurePlanner({
       }
 
       await reportProgress(88, "Checking duplicate Task Collections");
-      const knownNames = new Set(existingNames.map(collectionKey));
+      const knownNames = new Set(existingNames.map(item => collectionKey(item.name, item.domainKey)));
       const uniqueCollections = [];
       const skipped = [];
       for (const collection of parsed.collections) {
-        const key = collectionKey(collection.name);
-        if (knownNames.has(key)) {
+        const key = collectionKey(collection.name, collection.domainKey);
+        if (knownNames.has(key) || knownNames.has(collectionKey(collection.name, "all"))) {
           skipped.push({ name: collection.name, reason: "DUPLICATE" });
           continue;
         }
