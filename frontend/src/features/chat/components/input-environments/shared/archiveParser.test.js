@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTar, parseZip, safePath } from "./archiveParser.js";
+import { gzipSync } from "node:zlib";
+import { parseTar, parseZip, safePath, decompressArchiveData } from "./archiveParser.js";
 
 function makeTarEntry(name, data = "", type = "0") {
   const payload = new TextEncoder().encode(data);
@@ -151,4 +152,15 @@ test("rejects ZIP entries whose uncompressed content fails CRC32 validation", as
   archive[30 + new TextEncoder().encode("check.txt").length] ^= 1;
   const result = await parseZip(archive);
   assert.match(result[0].error, /CRC32 checksum is invalid/);
+});
+
+test("decompresses a valid GZIP payload", async () => {
+  const source = gzipSync(Buffer.from("gzip preview payload", "utf8"));
+  const result = await decompressArchiveData(new Uint8Array(source), "gzip", 1024);
+  assert.equal(new TextDecoder().decode(result), "gzip preview payload");
+});
+
+test("stops GZIP expansion when the configured output limit is exceeded", async () => {
+  const source = gzipSync(Buffer.from("A".repeat(4096), "utf8"));
+  await assert.rejects(() => decompressArchiveData(new Uint8Array(source), "gzip", 512), /safety limit/);
 });
