@@ -370,7 +370,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         const validation = validateClassificationInput(input);
         if (!validation.valid || known.has(input.name.toLowerCase())) { skipped.push({ name: input.name, reason: validation.valid ? "DUPLICATE" : validation.code }); continue; }
         const row = legacy
-          ? await legacyService.createGenerated({ type: legacyRecordType, input, ownerUserId: actor })
+          ? await legacyService.createGenerated({ type: legacyRecordType, input, ownerUserId: actor, domainKey })
           : await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "AI", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
         known.add(input.name.toLowerCase()); saved.push(row);
         const relationSuggestions = Array.isArray(candidate?.relationships) ? candidate.relationships.slice(0, 8) : [];
@@ -390,7 +390,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           }
           let targetAttributes = target.attributes_json || {};
           if (typeof targetAttributes === "string") { try { targetAttributes = JSON.parse(targetAttributes); } catch { targetAttributes = {}; } }
-          if (targetAttributes.domainKey && targetAttributes.domainKey !== domainKey) {
+          const targetDomainKey = targetAttributes.domainKey || "it";
+          if (targetDomainKey !== domainKey) {
             skipped.push({ name: input.name, reason: "RELATIONSHIP_DOMAIN_MISMATCH", targetManagementKey, targetName });
             continue;
           }
