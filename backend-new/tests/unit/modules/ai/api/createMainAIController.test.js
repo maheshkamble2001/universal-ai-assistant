@@ -242,10 +242,11 @@ test("extracts additional Markdown text and RTF documents without changing exist
     body: {
       message: "Summarize these files",
       documents: [
-        { fileName: "README.md", dataUrl: `data:text/plain;base64,${markdown}` },
-        { fileName: "config.yaml", dataUrl: `data:text/plain;base64,${yaml}` },
-        { fileName: "query.sql", dataUrl: `data:text/plain;base64,${sql}` },
-        { fileName: "overview.tex", dataUrl: `data:text/plain;base64,${latex}` },
+        { fileName: "README.md", dataUrl: `data:text/markdown;base64,${markdown}` },
+        { fileName: "config.yaml", dataUrl: `data:application/yaml;base64,${yaml}` },
+        { fileName: "query.sql", dataUrl: `data:application/x-sql;base64,${sql}` },
+        { fileName: "overview.tex", dataUrl: `data:application/octet-stream;base64,${latex}` },
+        { fileName: "server.log", dataUrl: `data:text/x-log;base64,${Buffer.from("Server started successfully").toString("base64")}` },
         { fileName: "notes.rtf", dataUrl: `data:application/rtf;base64,${rtf}` },
       ],
     },
@@ -253,7 +254,7 @@ test("extracts additional Markdown text and RTF documents without changing exist
   }, res);
 
   assert.equal(res.statusCode, 200);
-  assert.equal(received.documents.length, 5);
+  assert.equal(received.documents.length, 6);
   assert.match(received.documents[0].text, /Release Notes/);
   assert.match(received.documents.find((item) => item.fileName === "config.yaml").text, /name: Assistant/);
   assert.match(received.documents.find((item) => item.fileName === "query.sql").text, /SELECT id, name FROM users/);
