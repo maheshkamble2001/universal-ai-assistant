@@ -112,12 +112,15 @@ function parseZip(bytes) {
       entries.push({ path: name, size: expandedSize, error: "Invalid local file record." });
       continue;
     }
+    const localFlags = readU16(view, localOffset + 6);
+    const localMethod = readU16(view, localOffset + 8);
     const localNameLength = readU16(view, localOffset + 26);
     const localExtraLength = readU16(view, localOffset + 28);
-    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const localHeaderEnd = localOffset + 30 + localNameLength + localExtraLength;
+    const dataStart = localHeaderEnd;
     const dataEnd = dataStart + compressedSize;
     const localName = decodeZipName(bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength), Boolean(flags & 0x800));
-    if (localName !== name || dataEnd > directoryOffset || dataEnd < dataStart) {
+    if (localFlags !== flags || localMethod !== method || localName !== name || localHeaderEnd > directoryOffset || dataEnd > directoryOffset || dataEnd < dataStart) {
       entries.push({ path: name, size: expandedSize, error: "ZIP entry boundaries or local filename are invalid." });
       continue;
     }
