@@ -32,6 +32,28 @@ const ALLOWED_RELATIONSHIP_TARGETS = Object.freeze({
   tool: ["skill", "role", "process", "workflow", "project", "resource", "department"],
 });
 
+const IT_DOMAIN_GUIDANCE = Object.freeze({
+  profession: "IT occupations only: software engineer/developer, frontend/backend/full-stack, mobile, embedded, cloud, DevOps, SRE, cybersecurity, data, AI/ML, QA/test, network, database, systems, IT support, product and IT project roles. Include recognized specializations and avoid generic non-IT occupations.",
+  role: "IT team roles and engineering functions such as developer, reviewer, architect, tech lead, SRE, platform engineer, security analyst, QA automation engineer, data engineer, scrum master and IT service desk analyst. Distinguish function from job title and seniority.",
+  designation: "IT job titles and career levels from junior to principal, staff, lead, manager, director and architect. Use realistic industry titles and distinguish title from responsibility.",
+  skill: "Practical IT technical and professional skills across programming, algorithms, APIs, databases, cloud, DevOps, CI/CD, testing, security, networking, data, AI/ML, architecture, observability, collaboration and agile delivery. Prefer specific assessable skills.",
+  expertise: "Deep IT specialization domains such as distributed systems, cloud architecture, application security, LLM engineering, data platforms, enterprise networking, performance engineering and reliability engineering. Keep broader than an individual skill.",
+  category: "IT work categories such as application development, infrastructure, cloud operations, cybersecurity, data engineering, AI/ML, quality engineering, IT service management, enterprise architecture and technical support.",
+  responsibility: "IT accountabilities such as code quality, system availability, secure delivery, incident response, data integrity, release management, architecture governance, technical documentation and service-level ownership.",
+  department: "Technology organization units such as engineering, platform, infrastructure, cloud operations, information security, data, AI, QA, IT operations, enterprise architecture and technical support.",
+  business: "IT business models and service lines such as SaaS, PaaS, IaaS, IT consulting, managed services, product engineering, system integration, cybersecurity services and cloud migration. Do not invent real companies.",
+  industry: "Technology sectors and IT sub-industries such as software products, IT services, cloud computing, telecom technology, fintech technology, healthtech, cybersecurity, data/AI and enterprise software.",
+  requirement: "Software and IT system requirements: functional, non-functional, security, privacy, performance, scalability, availability, compatibility, accessibility, compliance, API, data and operational requirements. Make them testable where possible.",
+  goal: "IT outcomes such as reducing incident rates, improving deployment frequency, increasing platform reliability, modernizing legacy systems, improving security posture and reducing cloud costs.",
+  objective: "Specific measurable IT delivery objectives with clear outcomes, such as API latency targets, test coverage improvement, migration milestones, vulnerability remediation and deployment automation.",
+  project: "Reusable IT project types such as web/mobile application development, cloud migration, ERP/CRM implementation, data platform, AI integration, security assessment, network modernization and DevOps transformation. Never fabricate named real projects.",
+  client: "IT client and stakeholder segments such as enterprise, SMB, startup, public sector, internal business unit and technology partner. Do not generate real people, private contact details or fabricated real companies.",
+  process: "Repeatable IT engineering and operations processes such as SDLC, code review, CI/CD, change management, incident management, vulnerability management, backup/recovery, release and problem management.",
+  workflow: "End-to-end IT workflows such as Git-based pull request review, build-test-deploy pipelines, incident triage/escalation, access provisioning, cloud resource deployment and production release. Keep distinct from individual tasks.",
+  location: "IT delivery and infrastructure location types such as office, remote, hybrid, data center, cloud region, colocation facility and disaster recovery site. Never invent real addresses.",
+  resource: "IT resources such as engineering capacity, cloud compute, storage, network bandwidth, datasets, test environments, licenses, runbooks, monitoring capacity and security capabilities. Do not invent credentials or secrets.",
+  tool: "Real IT tool and technology names grouped by purpose: programming languages, frameworks, IDEs, version control, CI/CD, cloud platforms, containers, orchestration, databases, observability, security, testing, collaboration and AI platforms. Use accurate product names and avoid fictional tools."
+});
 const MANAGEMENT_RECORD_GUIDANCE = Object.freeze({
   "profession": "Use recognized occupations or professional disciplines; distinguish a profession from a job title, role, skill or employment level.",
   "role": "Describe responsibilities or functions a person performs in a team or organization; do not return professions or seniority titles.",
@@ -267,6 +289,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           `Generate exactly ${chunkCount} distinct, non-duplicate records for batch ${chunkIndex + 1} of ${totalChunks}.`,
           "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
           `Management-specific quality rules: ${MANAGEMENT_RECORD_GUIDANCE[managementKey] || "Generate records that fit the selected Management definition precisely, avoid neighboring classifications, and do not invent personal or sensitive data."}`,
+          `IT industry focus: ${IT_DOMAIN_GUIDANCE[key] || "Only generate records relevant to information technology, software engineering, IT services, infrastructure, cloud, data, AI or cybersecurity."}`,
+          "Prefer current, widely adopted IT concepts and internationally recognized terminology. Cover enterprise and startup contexts, but do not fabricate standards, certifications, vendor capabilities or product names. Keep vendor-specific tools separate from technology concepts.",
           requiredFields.length ? `Required fields in each record: ${requiredFields.join(", ")}.` : "",
           optionalFields.length ? `Optional fields when relevant: ${optionalFields.join(", ")}.` : "",
           qualityRules.length ? `Additional quality and validation rules:\\n- ${qualityRules.join("\n- ")}` : "",
