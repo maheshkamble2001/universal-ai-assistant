@@ -320,6 +320,39 @@ function parseTimeZoneRecords(lines) {
   return { records };
 }
 
+function validateCalendarPropertyLines(lines) {
+  const stack = [];
+  for (const line of lines) {
+    const begin = line.match(/^BEGIN:([A-Z0-9-]+)$/i);
+    if (begin) { stack.push(begin[1].toUpperCase()); continue; }
+    const end = line.match(/^END:([A-Z0-9-]+)$/i);
+    if (end) { stack.pop(); continue; }
+    if (!line.trim()) continue;
+    const separator = findValueSeparator(line);
+    if (separator < 1) return { error: "Malformed calendar property line: " + line.slice(0, 80) };
+    const descriptor = splitOutsideQuotes(line.slice(0, separator), ";");
+    const name = descriptor.shift();
+    if (!/^[A-Z0-9-]+(?:\\.[A-Z0-9-]+)*$/i.test(name)) {
+      return { error: "Invalid calendar property name: " + name };
+    }
+    const seenParams = new Set();
+    for (const parameter of descriptor) {
+      const index = parameter.indexOf("=");
+      if (index < 1) {
+        if (!/^[A-Z0-9-]+$/i.test(parameter)) return { error: "Invalid parameter on " + name + "." };
+        continue;
+      }
+      const key = parameter.slice(0, index).toUpperCase();
+      const value = parameter.slice(index + 1);
+      if (!/^[A-Z0-9-]+$/i.test(key) || !value.trim() || seenParams.has(key)) {
+        return { error: "Invalid or duplicate " + key + " parameter on " + name + "." };
+      }
+      seenParams.add(key);
+    }
+  }
+  return {};
+}
+
 function validateCalendarStructure(lines) {
   const allowedChildren = {
     VCALENDAR: new Set(["VEVENT", "VTODO", "VJOURNAL", "VTIMEZONE", "VFREEBUSY", "VAVAILABILITY", "VLOCATION", "VRESOURCE", "PARTICIPANT"]),
@@ -388,7 +421,13 @@ function isValidCalendarDateTime(value) {
 
 function validateCalendarProperties(properties, label) {
   const dateProperties = new Set(["DTSTART", "DTEND", "DUE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "RECURRENCE-ID"]);
+  const singletonProperties = new Set(["UID", "DTSTART", "DTEND", "DUE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "RECURRENCE-ID", "RRULE", "EXRULE", "ACTION", "TRIGGER", "REPEAT", "DURATION", "TZID", "TZOFFSETFROM", "TZOFFSETTO"]);
+  const seen = new Set();
   for (const property of properties || []) {
+    if (singletonProperties.has(property.name)) {
+      if (seen.has(property.name)) return { error: "Duplicate " + property.name + " property in " + label + "." };
+      seen.add(property.name);
+    }
     if (dateProperties.has(property.name)) {
       const isDate = String(property.params?.VALUE || "").toUpperCase() === "DATE" ||
         (property.name === "DTSTART" || property.name === "DTEND" || property.name === "DUE" || property.name === "RECURRENCE-ID") && /^\d{8}$/.test(property.value);
@@ -551,6 +590,8 @@ export function parseCalendarSource(source) {
   const lines = unfoldCalendarContactLines(text);
   const structure = validateCalendarStructure(lines);
   if (structure.error) return structure;
+  const propertySyntax = validateCalendarPropertyLines(lines);
+  if (propertySyntax.error) return propertySyntax;
   const rootStart = lines.filter((line) => /^BEGIN:VCALENDAR$/i.test(line)).length;
   const rootEnd = lines.filter((line) => /^END:VCALENDAR$/i.test(line)).length;
   if (rootStart !== 1 || rootEnd !== 1) {
