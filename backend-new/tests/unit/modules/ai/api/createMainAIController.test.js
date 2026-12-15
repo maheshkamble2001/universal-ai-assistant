@@ -200,12 +200,13 @@ test("applies the authenticated AI Profile and persists the completed chat turn"
       },
     },
     chatDataService: {
+      beginTurn: async () => ({ id: 101 }),
       getConversation: async () => ({ conversation: { profile_id: 4 }, messages: [] }),
       getProfile: async (userId, profileId) => ({
         id: profileId, provider_slug: "anthropic", model: "claude-haiku",
         system_instructions: "Be concise.",
       }),
-      appendTurn: async (input) => { persisted = input; },
+      completeTurn: async (input) => { persisted = input; },
     },
   });
   const res = responseRecorder();
@@ -256,7 +257,7 @@ test("extracts additional Markdown text and RTF documents without changing exist
   assert.match(received.documents[0].text, /Release Notes/);
   assert.match(received.documents.find((item) => item.fileName === "config.yaml").text, /name: Assistant/);
   assert.match(received.documents.find((item) => item.fileName === "query.sql").text, /SELECT id, name FROM users/);
-  assert.match(received.documents.find((item) => item.fileName === "overview.tex").text, /section\\{Overview\\}/);
+  assert.match(received.documents.find((item) => item.fileName === "overview.tex").text, /\\section\{Overview\}/);
   assert.match(received.documents.find((item) => item.fileName === "notes.rtf").text, /Hello\\s+World/);
 });
 test("extracts OpenDocument text and spreadsheet content", async () => {
