@@ -418,7 +418,7 @@ test("rejects malformed calendar properties, duplicate singleton fields and dupl
   const makeCalendar = (fields) => [
     "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:property-check",
     ...fields, "END:VEVENT", "END:VCALENDAR",
-  ].join("\\n");
+  ].join("\n");
   assert.match(parseCalendarSource(makeCalendar(["SUMMARY without separator"])).error, /Malformed calendar property/);
   assert.match(parseCalendarSource(makeCalendar(["DTSTART:20261215T090000Z", "DTSTART:20261215T100000Z"])).error, /Duplicate DTSTART/);
   assert.match(parseCalendarSource(makeCalendar(["DTSTART;TZID=Asia/Kolkata;TZID=Europe/London:20261215T090000"])).error, /duplicate TZID parameter/);
@@ -433,7 +433,7 @@ test("validates component-required fields and date-time parameter compatibility"
   const make = (component, fields) => [
     "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:" + component,
     ...fields, "END:" + component, "END:VCALENDAR",
-  ].join("\\n");
+  ].join("\n");
   assert.match(parseCalendarSource(make("VEVENT", ["SUMMARY:Missing UID"])).error, /Missing required UID/);
   assert.match(parseCalendarSource(make("VTIMEZONE", ["BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0000", "TZOFFSETTO:+0000", "END:STANDARD"])).error, /Missing required TZID/);
   assert.match(parseCalendarSource(make("VTIMEZONE", ["TZID:Example/Zone", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0000", "END:STANDARD"])).error, /Missing required TZOFFSETTO/);
