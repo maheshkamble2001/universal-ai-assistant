@@ -56,8 +56,32 @@ export function createClassificationTypeRegistryRouter({ authenticate, service, 
       return res.status(200).json({ success: true, message: "Classification data generated.", data });
     } catch (error) {
       if (reportable) { try { await progressService.fail(progressId, error?.message); } catch { /* ignore telemetry failures */ } }
-      logger?.warn?.("classification.value_generation.failed", { code: error.code || "AI_CLASSIFICATION_GENERATION_FAILED", userId: req.auth?.userId, typeKey: req.params.typeKey });
-      return res.status(error.statusCode || 502).json({ success: false, code: error.code || "AI_CLASSIFICATION_GENERATION_FAILED", message: error.statusCode ? error.message : "AI classification data generation failed." });
+      const databaseError = error.original || error.parent || error.cause || null;
+      const errorDetails = {
+        code: error.code || databaseError?.code || "AI_CLASSIFICATION_GENERATION_FAILED",
+        name: error.name || "Error",
+        message: error.message || "Unknown classification generation error",
+        databaseCode: databaseError?.code || null,
+        databaseMessage: databaseError?.message || null,
+        userId: req.auth?.userId,
+        typeKey: req.params.typeKey,
+        stack: error.stack || null,
+        cause: error.cause && error.cause !== databaseError
+          ? { name: error.cause.name || "Error", message: error.cause.message || String(error.cause) }
+          : null,
+      };
+      if (typeof logger?.error === "function") {
+        logger.error("classification.value_generation.failed", errorDetails);
+      } else if (typeof logger?.warn === "function") {
+        logger.warn("classification.value_generation.failed", errorDetails);
+      } else {
+        console.error("classification.value_generation.failed", errorDetails);
+      }
+      return res.status(error.statusCode || 502).json({
+        success: false,
+        code: error.code || databaseError?.code || "AI_CLASSIFICATION_GENERATION_FAILED",
+        message: error.statusCode ? error.message : "AI classification data generation failed. Check backend log: classification.value_generation.failed.",
+      });
     }
   });
   router.post("/:typeKey/records", async (req, res) => {
@@ -86,8 +110,28 @@ export function createClassificationTypeRegistryRouter({ authenticate, service, 
       return res.status(200).json({ success: true, message: "AI classification types generated and saved as drafts.", data });
     } catch (error) {
       if (reportable) { try { await progressService.fail(progressId, error?.message); } catch { /* ignore telemetry failures */ } }
-      logger?.warn?.("classification.type_generation.failed", { code: error.code || "AI_CLASSIFICATION_GENERATION_FAILED", userId: req.auth?.userId });
-      return res.status(error.statusCode || 502).json({ success: false, code: error.code || "AI_CLASSIFICATION_GENERATION_FAILED", message: error.statusCode ? error.message : "AI classification type generation failed." });
+      const databaseError = error.original || error.parent || error.cause || null;
+      const errorDetails = {
+        code: error.code || databaseError?.code || "AI_CLASSIFICATION_GENERATION_FAILED",
+        name: error.name || "Error",
+        message: error.message || "Unknown classification type generation error",
+        databaseCode: databaseError?.code || null,
+        databaseMessage: databaseError?.message || null,
+        userId: req.auth?.userId,
+        stack: error.stack || null,
+      };
+      if (typeof logger?.error === "function") {
+        logger.error("classification.type_generation.failed", errorDetails);
+      } else if (typeof logger?.warn === "function") {
+        logger.warn("classification.type_generation.failed", errorDetails);
+      } else {
+        console.error("classification.type_generation.failed", errorDetails);
+      }
+      return res.status(error.statusCode || 502).json({
+        success: false,
+        code: error.code || databaseError?.code || "AI_CLASSIFICATION_GENERATION_FAILED",
+        message: error.statusCode ? error.message : "AI classification type generation failed. Check backend log: classification.type_generation.failed.",
+      });
     }
   });
   router.post("/", masterAdmin, async (req, res) => {
