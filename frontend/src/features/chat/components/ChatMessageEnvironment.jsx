@@ -27,7 +27,7 @@ function formatMessageType(message) {
   return "Plain text";
 }
 
-export default function ChatMessageEnvironment({ message, onRetry, retryDisabled = false, retryTitle = "Retry this message" }) {
+export default function ChatMessageEnvironment({ message, onRetry, onPreviewAttachment, retryDisabled = false, retryTitle = "Retry this message" }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const isUser = message?.role === "user";
   const content = String(message?.content || "");
@@ -109,7 +109,31 @@ export default function ChatMessageEnvironment({ message, onRetry, retryDisabled
                   <h4 className="mb-2 text-xs font-semibold text-gray-300">Attachments</h4>
                   <ul className="space-y-1 text-xs text-gray-300">{message.attachmentNames.map((name, index) => <li key={`${name}-${index}`}>📎 {name}</li>)}</ul>
                 </section>
-              )}
+              )}              {(() => {
+                const files = [
+                  ...(Array.isArray(message?.serverStorageAttachments) ? message.serverStorageAttachments.map((file) => ({ ...file, attachmentKind: "Message attachment" })) : []),
+                  ...(Array.isArray(message?.generatedFiles) ? message.generatedFiles.map((file) => ({ ...file, attachmentKind: "AI generated file" })) : []),
+                ];
+                if (!files.length) return null;
+                return (
+                  <section className="rounded-xl border border-gray-800 bg-gray-900/70 p-3">
+                    <h4 className="mb-2 text-xs font-semibold text-gray-300">File preview environment</h4>
+                    <ul className="space-y-2">
+                      {files.map((file, index) => (
+                        <li key={file.id || `${file.fileName || "attachment"}-${index}`} className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-800 p-2">
+                          <span className="min-w-0 flex-1 break-all text-xs text-gray-300">
+                            <span className="mr-2 text-[10px] text-gray-500">{file.attachmentKind}</span>
+                            {file.fileName || "Attachment"}
+                          </span>
+                          {file.id && onPreviewAttachment && (
+                            <button type="button" onClick={() => onPreviewAttachment(file)} className="rounded-md border border-emerald-700/60 px-3 py-1.5 text-[11px] text-emerald-300 hover:bg-emerald-950/50">Open preview</button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })()}
               {message?.markdownAttachment && (
                 <section className="rounded-xl border border-gray-800 bg-gray-900/70 p-3">
                   <h4 className="mb-2 text-xs font-semibold text-gray-300">{message.markdownAttachment.fileName || "Markdown attachment"}</h4>
