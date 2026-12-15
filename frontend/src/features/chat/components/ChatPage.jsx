@@ -2023,7 +2023,7 @@ export default function ChatPage() {
                   data: [
                     ["JSON / XML API response", "Structured API data"], ["Database connection", "Connect a database"],
                     ["CSV data", "CSV files"], ["Excel multiple sheets", "Excel workbooks"],
-                    ["ZIP / 7Z / TAR archives", "Compressed archives"], ["Clipboard Rich Text / HTML", "Formatted clipboard content"],
+                    ["ZIP / TAR / GZ archives", "ZIP, TAR, TGZ and GZ files (7z is not supported yet)"], ["Clipboard Rich Text / HTML", "Formatted clipboard content"],
                   ],
                 };
                 const visibleOptions = options[activeInputCategory].filter(([label, description]) =>
