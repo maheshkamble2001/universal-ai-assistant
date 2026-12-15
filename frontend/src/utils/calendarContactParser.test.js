@@ -40,7 +40,7 @@ test("unfolds continuation lines in calendar records", () => {
 test("rejects incomplete calendar envelopes and event records", () => {
   assert.match(parseCalendarSource("BEGIN:VCALENDAR\nEND:VCALENDAR").error, /No supported calendar components/);
   assert.match(parseCalendarSource(calendar.replace("END:VEVENT", "")).error, /incomplete/);
-  assert.match(parseCalendarSource(calendar.replace("END:VCALENDAR", "")).error, /exactly one complete/);
+  assert.match(parseCalendarSource(calendar.replace("END:VCALENDAR", "")).error, /incomplete VCALENDAR component/);
 });
 
 test("parses multiple vCard contacts and typed fields", () => {
