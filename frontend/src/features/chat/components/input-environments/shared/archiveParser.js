@@ -153,7 +153,7 @@ function parseZip(bytes) {
     const dataEnd = dataStart + compressedSize;
     const usesDataDescriptor = Boolean(flags & 0x08);
     const localRawName = bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength);
-    const centralRawName = bytes.subarray(cursor - (46 + nameLength + extraLength + commentLength) + 46, cursor - (46 + nameLength + extraLength + commentLength) + 46 + nameLength);
+    const centralRawName = rawName;
     const localNameMatches = localRawName.length === centralRawName.length && localRawName.every((byte, byteIndex) => byte === centralRawName[byteIndex]);
     let localRecordEnd = dataEnd;
     let metadataValid = usesDataDescriptor
