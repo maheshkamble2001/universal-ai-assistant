@@ -198,7 +198,7 @@ async function buildSafeChapterHtml(bytes, chapter, manifest) {
     });
   });
   const defaultCss = "body{font:16px/1.7 Georgia,serif;max-width:850px;margin:2rem auto;padding:0 1.25rem;color:#222}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap;overflow-wrap:anywhere}";
-  return "<!doctype html><html><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><style>" + defaultCss + "\\n" + styleBlocks.join("\\n") + "</style></head><body>" + parsed.body.innerHTML + "</body></html>";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${defaultCss}\n${styleBlocks.join("\n")}</style></head><body>${parsed.body.innerHTML}</body></html>`;
 }
 
 export default function EpubInputEnvironment({ item }) {
