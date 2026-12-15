@@ -1251,9 +1251,15 @@ export default function ChatPage() {
       const latest = versions.reduce((current, item) => (Number(item.versionNumber) || 1) > (Number(current?.versionNumber) || 0) ? item : current, null);
       const fileName = version.fileName || selectedAttachmentPreview.fileName || "restored-document";
       const isSpreadsheet = /\.(xlsx|ods)$/i.test(fileName);
+      const versionMimeType = String(version.mimeType || "").split(";")[0].trim().toLowerCase();
+      const responseMimeType = String(result.contentType || "").split(";")[0].trim().toLowerCase();
+      const isGenericMimeType = (value) => !value || ["application/octet-stream", "binary/octet-stream", "application/unknown"].includes(value);
+      const restoredMimeType = (isGenericMimeType(versionMimeType) ? responseMimeType || versionMimeType : versionMimeType)
+        || selectedAttachmentPreview.mimeType
+        || "application/octet-stream";
       const nextVersion = {
         fileName,
-        mimeType: version.mimeType || result.contentType || selectedAttachmentPreview.mimeType,
+        mimeType: restoredMimeType,
         sizeBytes: result.blob.size,
         dataUrl,
         textContent: /\.rtf$/i.test(fileName) ? decodeRtf(await result.blob.text()) : "",
