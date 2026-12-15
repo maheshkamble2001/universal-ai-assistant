@@ -29,7 +29,7 @@ async function parseArchiveBytes(fileName, source) {
   }
   if (name.endsWith(".gz")) {
     const data = await decompressArchiveData(source, "gzip", MAX_EXPANDED_BYTES);
-    return [{ path: String(fileName).replace(/\\.gz$/i, "") || "decompressed-file", size: data.byteLength, data }];
+    return [{ path: String(fileName).replace(/\.gz$/i, "") || "decompressed-file", size: data.byteLength, data }];
   }
   throw new Error("This nested format is not supported for inline preview. Supported formats: ZIP, TAR, TGZ, TAR.GZ and GZ.");
 }
