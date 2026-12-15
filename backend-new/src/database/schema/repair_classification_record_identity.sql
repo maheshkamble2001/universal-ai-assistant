@@ -34,19 +34,19 @@ DECLARE
   ];
 BEGIN
   FOREACH v_table_name IN ARRAY classification_tables LOOP
-    IF to_regclass(format('%I.%I', 'public', v_v_table_name)) IS NULL THEN
+    IF to_regclass(format('%I.%I', 'public', v_table_name)) IS NULL THEN
       CONTINUE;
     END IF;
 
-    SELECT is_identity, column_default
+    SELECT c.is_identity, c.column_default
       INTO identity_state, column_default_value
-    FROM information_schema.columns c
-    WHERE table_schema = 'public'
+    FROM information_schema.columns AS c
+    WHERE c.table_schema = 'public'
       AND c.table_name = v_table_name
-      AND column_name = 'id';
+      AND c.column_name = 'id';
 
     IF identity_state IS NULL THEN
-      RAISE NOTICE 'Skipping %.id: column not found', table_name;
+      RAISE NOTICE 'Skipping %.id: column not found', v_table_name;
       CONTINUE;
     END IF;
 
@@ -57,9 +57,9 @@ BEGIN
       );
     END IF;
 
-    sequence_name := pg_get_serial_sequence(format('%I.%I', 'public', v_v_table_name), 'id');
+    sequence_name := pg_get_serial_sequence(format('%I.%I', 'public', v_table_name), 'id');
     IF sequence_name IS NOT NULL THEN
-      EXECUTE format('SELECT MAX(id) FROM %I.%I', 'public', v_v_table_name)
+      EXECUTE format('SELECT MAX(id) FROM %I.%I', 'public', v_table_name)
         INTO current_max;
 
       IF current_max IS NULL THEN
@@ -68,7 +68,7 @@ BEGIN
         PERFORM setval(sequence_name, current_max, true);
       END IF;
     ELSE
-      RAISE NOTICE 'No owned sequence found for %.id; inspect its existing default', table_name;
+      RAISE NOTICE 'No owned sequence found for %.id; inspect its existing default', v_table_name;
     END IF;
   END LOOP;
 END $$;
