@@ -34,7 +34,7 @@ export function createSequelizeTaskClassificationLinkRepository({ TaskCollection
         const row = await Model.findOne({ where: {
           id: classificationId, status: "ACTIVE",
           [Op.or]: [{ visibility_scope: "SYSTEM" }, { visibility_scope: "PERSONAL", owner_user_id: ownerUserId }],
-        }, attributes: ["id", "name", "slug", "status", "visibility_scope", "owner_user_id"] });
+        }, attributes: ["id", "name", "slug", "status", "visibility_scope", "owner_user_id", "attributes_json"] });
         return row ? plain(row) : null;
       } catch (error) { return dbError(error); }
     },
