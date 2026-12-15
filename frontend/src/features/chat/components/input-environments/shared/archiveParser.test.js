@@ -85,8 +85,8 @@ test("rejects Windows drive and backslash traversal paths", () => {
   assert.equal(safePath("C:\\Windows\\system.ini"), false);
   assert.equal(safePath("..\\secret.txt"), false);
   assert.equal(safePath("folder\\notes.txt"), true);
-  assert.equal(safePath("notes\\u0000.txt"), false);
-  assert.equal(safePath("notes\\u001f.txt"), false);
+  assert.equal(safePath("notes\u0000.txt"), false);
+  assert.equal(safePath("notes\u001f.txt"), false);
 });
 
 test("does not expose TAR symbolic links as downloadable files", () => {
