@@ -169,7 +169,7 @@ export function registerTaskCollectionModels(sequelize) {
 
   const TaskStatusHistory = sequelize.models.TaskStatusHistory || sequelize.define("TaskStatusHistory", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
-    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    collection_id: { type: DataTypes.BIGINT, allowNull: true },
     task_id: { type: DataTypes.BIGINT, allowNull: false },
     previous_status: { type: DataTypes.TEXT, allowNull: true },
     next_status: { type: DataTypes.TEXT, allowNull: false },
