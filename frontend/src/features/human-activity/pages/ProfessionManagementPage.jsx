@@ -117,8 +117,8 @@ export default function ProfessionManagementPage() {
         },
       });
       if (!result?.success || !result.data) throw new Error(result?.message || "AI profession generation failed.");
-      const { savedCount = 0, skippedCount = 0, generatedCount = 0 } = result.data;
-      setNotice(`AI reviewed ${generatedCount} suggestions: ${savedCount} saved and ${skippedCount} skipped (including duplicates or invalid entries).`);
+      const { savedCount = 0, skippedCount = 0, generatedCount = 0, relationshipCreatedCount = 0 } = result.data;
+      setNotice(`AI reviewed ${generatedCount} suggestions: ${savedCount} saved, ${relationshipCreatedCount} relationships linked and ${skippedCount} duplicates or invalid suggestions skipped.`);
       setAIInstruction("");
       setShowAIForm(false);
       await loadProfessions();
