@@ -37,7 +37,7 @@ test("AI generation saves valid classification type definitions as drafts", asyn
 
 test("AI generation skips existing type keys and does not overwrite registry rows", async () => {
   const repository = repositoryMock();
-  repository.rows.push({ id: 1, type_key: "skill", status: "ACTIVE" });
+  repository.rows.push({ id: 1, type_key: "programming_skill", status: "ACTIVE" });
   const mainAIService = { generate: async () => ({ reply: JSON.stringify({ types: [
     { display_name: "Skill", type_key: "skill", description: "A learned capability used to perform a task or activity effectively.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
     { display_name: "Certification", type_key: "certification", description: "A formal recognition of demonstrated knowledge or capability.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES" },
@@ -79,10 +79,10 @@ test("AI data generation saves personal records under the selected active type",
   await service.create({ ownerUserId: 1, input: {
     display_name: "Skill", type_key: "skill", description: "A learned capability used to perform a task or activity effectively.", dimension_name: "Capabilities", dimension_key: "CAPABILITIES", status: "ACTIVE",
   } });
-  const result = await service.generateValues({ ownerUserId: 7, typeKey: "skill", count: 2 });
+  const result = await service.generateValues({ ownerUserId: 7, typeKey: "programming_skill", count: 2 });
   assert.equal(result.generatedCount, 2);
   assert.equal(result.savedCount, 2);
-  assert.equal(repository.values[0].type_key, "skill");
+  assert.equal(repository.values[0].type_key, "programming_skill");
   assert.equal(repository.values[0].owner_user_id, 7);
   assert.equal(repository.values[0].source, "AI");
 });
@@ -187,7 +187,7 @@ test("reports classification record generation progress", async () => {
   const updates = [];
   const result = await service.generateValues({
     ownerUserId: 7,
-    typeKey: "skill",
+    typeKey: "programming_skill",
     count: 1,
     onProgress: async (update) => updates.push(update),
   });
