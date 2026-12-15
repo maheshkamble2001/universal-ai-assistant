@@ -227,14 +227,16 @@ test("rejects ZIP entries with parent traversal paths", async () => {
   assert.equal(result.length, 0);
 });
 
-test("marks duplicate ZIP paths as ambiguous", async () => {
+test("rejects every ZIP entry when paths are duplicated", async () => {
   const result = await parseZip(makeZip([
     { name: "same.txt", data: "first" },
     { name: "same.txt", data: "second" },
   ]));
   assert.equal(result.length, 2);
-  assert.equal(new TextDecoder().decode(result[0].data), "first");
-  assert.match(result[1].error, /Duplicate archive path/);
+  assert.equal(result[0].data, undefined);
+  assert.equal(result[1].data, undefined);
+  assert.match(result[0].error, /all entries with this path were rejected/);
+  assert.match(result[1].error, /all entries with this path were rejected/);
 });
 
 test("rejects ZIP archives whose central directory extends beyond the EOCD", async () => {
@@ -443,6 +445,19 @@ test("rejects Unix ZIP special files such as FIFOs", async () => {
   assert.equal(result.length, 1);
   assert.equal(result[0].data, undefined);
   assert.match(result[0].error, /special file entries/);
+});
+
+test("rejects every TAR entry when paths are duplicated", () => {
+  const archive = makeTarSequence(
+    makeTarEntry("same.txt", "first"),
+    makeTarEntry("same.txt", "second")
+  );
+  const result = parseTar(archive);
+  assert.equal(result.length, 2);
+  assert.equal(result[0].data, undefined);
+  assert.equal(result[1].data, undefined);
+  assert.match(result[0].error, /all entries with this path were rejected/);
+  assert.match(result[1].error, /all entries with this path were rejected/);
 });
 
 test("does not expose TAR hard links as downloadable files", () => {
