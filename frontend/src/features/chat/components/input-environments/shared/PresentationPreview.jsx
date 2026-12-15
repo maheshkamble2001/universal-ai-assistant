@@ -137,7 +137,7 @@ function bytesToDataUrl(bytes, mimeType) {
   return "data:" + mimeType + ";base64," + btoa(binary);
 }
 
-async function extractSlideMedia(bytes, slide, slidePath) {
+async function extractSlideMedia(bytes, slide, slidePath, mediaBudget) {
   const relBytes = await readZipEntry(bytes, relationshipPath(slidePath), 2 * 1024 * 1024);
   if (!relBytes) return { images: [], charts: [] };
   const relationships = parseXml(relBytes);
@@ -156,7 +156,11 @@ async function extractSlideMedia(bytes, slide, slidePath) {
     const target = embedId ? resolveTarget(embedId) : "";
     if (!target) continue;
     const imageBytes = await readZipEntry(bytes, target);
-    if (imageBytes) images.push({ src: bytesToDataUrl(imageBytes, imageMimeType(target)), name: target.split("/").pop() });
+    if (imageBytes && mediaBudget.items < 80 && mediaBudget.bytes + imageBytes.length <= 24 * 1024 * 1024) {
+      images.push({ src: bytesToDataUrl(imageBytes, imageMimeType(target)), name: target.split("/").pop() });
+      mediaBudget.items += 1;
+      mediaBudget.bytes += imageBytes.length;
+    }
   }
   const graphicFrames = Array.from(slideXml.getElementsByTagNameNS("*", "graphicFrame"));
   for (const frame of graphicFrames) {
@@ -165,7 +169,9 @@ async function extractSlideMedia(bytes, slide, slidePath) {
     const target = chartId ? resolveTarget(chartId) : "";
     if (!target || !/\/charts\/chart\d+\.xml$/i.test(target)) continue;
     const chartBytes = await readZipEntry(bytes, target, 4 * 1024 * 1024);
-    if (!chartBytes) continue;
+    if (!chartBytes || mediaBudget.items >= 80 || mediaBudget.bytes + chartBytes.length > 24 * 1024 * 1024) continue;
+    mediaBudget.items += 1;
+    mediaBudget.bytes += chartBytes.length;
     const chartXml = parseXml(chartBytes);
     const series = Array.from(chartXml.getElementsByTagNameNS("*", "ser")).map((entry) => {
       const title = Array.from(entry.getElementsByTagNameNS("*", "tx")).flatMap((node) => Array.from(node.getElementsByTagNameNS("*", "v")).map((value) => value.textContent || "")).join(" ") || "Series";
@@ -188,6 +194,8 @@ async function extractSlides(bytes) {
   const slideIds = Array.from(presentation.getElementsByTagNameNS("*", "sldId")).slice(0, MAX_SLIDES);
   if (!slideIds.length) throw new Error("No slides were found in this presentation.");
   const slides = [];
+  const mediaBudget = { items: 0, bytes: 0 };
+  let totalSlideXmlBytes = 0;
   for (let index = 0; index < slideIds.length; index += 1) {
     const id = slideIds[index].getAttribute("r:id") || slideIds[index].getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
     const relation = rels.find((entry) => entry.getAttribute("Id") === id);
@@ -196,8 +204,10 @@ async function extractSlides(bytes) {
     const slidePath = cleanPath(target.startsWith("/") ? target.slice(1) : `ppt/${target}`);
     const slideBytes = await readZipEntry(bytes, slidePath, 4 * 1024 * 1024);
     if (!slideBytes) continue;
+    totalSlideXmlBytes += slideBytes.length;
+    if (totalSlideXmlBytes > 24 * 1024 * 1024) throw new Error("The presentation exceeds the total safe slide-data preview limit.");
     const slide = parseXml(slideBytes);
-    const media = await extractSlideMedia(bytes, slideBytes, slidePath);
+    const media = await extractSlideMedia(bytes, slideBytes, slidePath, mediaBudget);
     const shapes = Array.from(slide.getElementsByTagNameNS("*", "sp"));
     const textBlocks = shapes.map((shape) => {
       const paragraphs = Array.from(shape.getElementsByTagNameNS(XMLNS_DRAWING, "p"))
