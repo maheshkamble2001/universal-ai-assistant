@@ -200,6 +200,7 @@ export default function ProfessionManagementPage() {
         {showAIForm && <div className="mt-3 rounded-lg border border-border bg-muted/30 p-3">
           <h3 className="text-sm font-semibold">{PROFESSION_DOMAIN_DEFAULTS[aiDomain].label} Profession Generation Flow</h3>
           <p className="mt-1 text-sm text-muted-foreground">{aiDomain === "it" ? "Identify IT discipline → split into recognized specializations → validate as an occupation (not a role, skill or designation) → link only to verified existing roles, skills, expertise, industries or departments." : PROFESSION_DOMAIN_DEFAULTS[aiDomain].scope}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Primary parent Management: {aiDomain === "personal" ? "Domain root" : "Industry Management"}.</p>
           <p className="mt-1 text-xs text-muted-foreground">No direct User relationship is created. Only verified existing Management relationships are considered.</p>
         </div>}
         {showAIForm && <form onSubmit={generateProfessions} className="mt-4 grid gap-3 md:grid-cols-2">
