@@ -279,6 +279,7 @@ export default function ChatPage() {
     setLoading(true);
     setError("");
     setProviderInfo(null);
+    const previousRestoredAttachmentUrls = new Set(restoredAttachmentUrlsRef.current);
 
     try {
       const result = await secureApiRequest(`/ai/conversations/${id}/messages`, { token });
@@ -350,6 +351,10 @@ export default function ChatPage() {
         };
       }));
 
+      for (const url of previousRestoredAttachmentUrls) {
+        URL.revokeObjectURL(url);
+        restoredAttachmentUrlsRef.current.delete(url);
+      }
       setMessages(restoredMessages.length > 0 ? restoredMessages : [initialMessage]);
 
       setSidebarOpen(false);
