@@ -103,8 +103,9 @@ function parseZip(bytes) {
       entries.push({ path: name, size: expandedSize, error: "ZIP64 entry is not supported." });
       continue;
     }
-    if (flags & 1) { entries.push({ path: name, size: expandedSize, error: "Encrypted ZIP entries are not supported." }); continue; }
-    if (flags & 0x40) { entries.push({ path: name, size: expandedSize, error: "Strongly encrypted ZIP entries are not supported." }); continue; }
+    if (flags & (1 | 0x40 | 0x2000)) { entries.push({ path: name, size: expandedSize, error: "Encrypted ZIP entries are not supported." }); continue; }
+    const supportedFlags = 0x0808 | (method === 8 ? 0x0006 : 0);
+    if (flags & ~supportedFlags) { entries.push({ path: name, size: expandedSize, error: "ZIP entry uses unsupported general-purpose flags." }); continue; }
     expandedTotal += expandedSize;
     compressedTotal += compressedSize;
     if (expandedSize > MAX_EXPANDED_BYTES || expandedTotal > MAX_EXPANDED_BYTES) throw new Error("Expanded archive size exceeds the 150 MB safety limit.");
