@@ -320,12 +320,64 @@ function parseTimeZoneRecords(lines) {
   return { records };
 }
 
+function validateCalendarStructure(lines) {
+  const allowedChildren = {
+    VCALENDAR: new Set(["VEVENT", "VTODO", "VJOURNAL", "VTIMEZONE", "VFREEBUSY", "VAVAILABILITY", "VLOCATION", "VRESOURCE", "PARTICIPANT"]),
+    VEVENT: new Set(["VALARM", "VLOCATION", "VRESOURCE", "PARTICIPANT"]),
+    VTODO: new Set(["VALARM"]),
+    VTIMEZONE: new Set(["STANDARD", "DAYLIGHT"]),
+    VAVAILABILITY: new Set(["AVAILABLE"]),
+  };
+  const stack = [];
+  let rootSeen = false;
+
+  for (const line of lines) {
+    const begin = line.match(/^BEGIN:([A-Z0-9-]+)$/i);
+    if (begin) {
+      const name = begin[1].toUpperCase();
+      if (!stack.length) {
+        if (name !== "VCALENDAR" || rootSeen) {
+          return { error: "Calendar components must be inside exactly one VCALENDAR block." };
+        }
+        rootSeen = true;
+      } else {
+        const parent = stack[stack.length - 1];
+        if (!allowedChildren[parent]?.has(name)) {
+          return { error: "Unsupported or misplaced " + name + " component inside " + parent + "." };
+        }
+      }
+      stack.push(name);
+      continue;
+    }
+
+    const end = line.match(/^END:([A-Z0-9-]+)$/i);
+    if (end) {
+      const name = end[1].toUpperCase();
+      if (stack[stack.length - 1] !== name) {
+        return { error: "Found an unmatched or misplaced END:" + name + " marker." };
+      }
+      stack.pop();
+      continue;
+    }
+
+    if (!stack.length && line.trim()) {
+      return { error: "Calendar properties and components must be inside the VCALENDAR block." };
+    }
+  }
+
+  if (stack.length) return { error: "The file contains an incomplete " + stack[stack.length - 1] + " component." };
+  if (!rootSeen) return { error: "The file must contain one VCALENDAR block." };
+  return {};
+}
+
 export function parseCalendarSource(source) {
   const text = String(source || "");
   if (new TextEncoder().encode(text).byteLength > MAX_SOURCE_BYTES) {
     return { error: "Calendar/contact preview is limited to 2 MB." };
   }
   const lines = unfoldCalendarContactLines(text);
+  const structure = validateCalendarStructure(lines);
+  if (structure.error) return structure;
   const rootStart = lines.filter((line) => /^BEGIN:VCALENDAR$/i.test(line)).length;
   const rootEnd = lines.filter((line) => /^END:VCALENDAR$/i.test(line)).length;
   if (rootStart !== 1 || rootEnd !== 1) {
