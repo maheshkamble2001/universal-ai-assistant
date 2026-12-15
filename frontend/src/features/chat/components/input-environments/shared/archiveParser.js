@@ -136,7 +136,8 @@ function parseZip(bytes) {
         && readU32(view, descriptorOffset + 4) === compressedSize
         && readU32(view, descriptorOffset + 8) === expandedSize;
       const unsignedDescriptorValid = descriptorMatches(dataEnd);
-      const signedDescriptorValid = readU32(view, dataEnd) === 0x08074b50
+      const signedDescriptorValid = dataEnd + 4 <= directoryOffset
+        && readU32(view, dataEnd) === 0x08074b50
         && descriptorMatches(dataEnd + 4);
       if (unsignedDescriptorValid) {
         localRecordEnd = dataEnd + 12;
