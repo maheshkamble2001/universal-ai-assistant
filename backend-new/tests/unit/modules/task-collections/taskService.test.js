@@ -105,7 +105,7 @@ test("task update rejects a parent cycle", async () => {
   const { service } = setup({
     async findOwnedById({ taskId }) {
       if (Number(taskId) === 11) return { id: 11, parent_task_id: 12, category_id: 3, task_type_id: null, title: "Task", description: "", status: "TODO", priority: "NORMAL", source: "MANUAL", due_at: null };
-      if (Number(taskId) === 12) return { id: 12, parent_task_id: null };
+      if (Number(taskId) === 12) return { id: 12, parent_task_id: 11 };
       return null;
     },
   });
