@@ -197,17 +197,21 @@ test("reports classification record generation progress", async () => {
 });
 
 
-test("AI generation for a legacy Management Collection checks its active management registry and saves through the legacy repository", async () => {
+test("AI generation maps singular Management keys to legacy record tables and saves through the legacy repository", async () => {
   const repository = repositoryMock();
   const saved = [];
   const managementRepository = {
-    findByKey: async (key) => key === "professions"
-      ? { management_key: "professions", display_name: "Profession", definition: "Reusable human professions.", purpose: "Classify a person's profession.", status: "ACTIVE" }
+    findByKey: async (key) => key === "profession"
+      ? { management_key: "profession", display_name: "Profession", definition: "Reusable human professions.", purpose: "Classify a person's profession.", status: "DRAFT" }
       : null,
   };
   const legacyService = {
-    list: async () => ({ rows: [{ name: "Software Developer" }] }),
+    list: async ({ type }) => {
+      assert.equal(type, "professions");
+      return { rows: [{ name: "Software Developer" }] };
+    },
     createGenerated: async ({ type, input, ownerUserId }) => {
+      assert.equal(type, "professions");
       const row = { id: saved.length + 1, type, ...input, owner_user_id: ownerUserId, source: "AI" };
       saved.push(row);
       return row;
@@ -222,7 +226,7 @@ test("AI generation for a legacy Management Collection checks its active managem
       { name: "Registered Nurse", description: "Provides professional nursing care." },
     ] }) }) },
   });
-  const result = await service.generateValues({ ownerUserId: 9, typeKey: "professions", count: 2 });
+  const result = await service.generateValues({ ownerUserId: 9, typeKey: "profession", count: 2 });
   assert.equal(result.savedCount, 1);
   assert.equal(result.skippedCount, 1);
   assert.equal(saved[0].name, "Registered Nurse");
@@ -230,15 +234,21 @@ test("AI generation for a legacy Management Collection checks its active managem
   assert.equal(saved[0].source, "AI");
 });
 
-test("AI generation for a legacy Management Collection is blocked until that collection is active", async () => {
+test("AI generation accepts draft legacy Management Collections without activation", async () => {
+  const repository = repositoryMock();
+  const saved = [];
   const service = createClassificationTypeRegistryService({
-    repository: repositoryMock(),
-    managementRepository: { findByKey: async () => ({ management_key: "professions", status: "DRAFT" }) },
-    legacyService: { list: async () => ({ rows: [] }), createGenerated: async () => null },
-    mainAIService: { generate: async () => { throw new Error("AI must not run for a draft collection"); } },
+    repository,
+    managementRepository: { findByKey: async (key) => key === "role" ? { management_key: "role", display_name: "Role", status: "DRAFT" } : null },
+    legacyService: {
+      list: async ({ type }) => { assert.equal(type, "roles"); return { rows: [] }; },
+      createGenerated: async ({ type, input }) => { const row = { id: saved.length + 1, type, ...input }; saved.push(row); return row; },
+    },
+    mainAIService: { generate: async () => ({ reply: JSON.stringify({ records: [
+      { name: "Team Lead", description: "Coordinates the work of a team." },
+    ] }) }) },
   });
-  await assert.rejects(
-    () => service.generateValues({ ownerUserId: 9, typeKey: "professions", count: 1 }),
-    { code: "CLASSIFICATION_MANAGEMENT_NOT_ACTIVE", statusCode: 404 },
-  );
+  const result = await service.generateValues({ ownerUserId: 9, typeKey: "role", count: 1 });
+  assert.equal(result.savedCount, 1);
+  assert.equal(saved[0].type, "roles");
 });
