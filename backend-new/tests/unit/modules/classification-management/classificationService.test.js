@@ -146,3 +146,24 @@ test("validates candidate grouping filters and authentication", async () => {
   await assert.rejects(() => service.groupCandidates({ ownerUserId: 7, status: "UNKNOWN" }), { code: "CLASSIFICATION_CANDIDATE_STATUS_INVALID" });
   await assert.rejects(() => service.groupCandidates({ ownerUserId: 7, kind: "UNKNOWN" }), { code: "CLASSIFICATION_CANDIDATE_KIND_INVALID" });
 });
+
+test("validates parent ownership and availability for AI-generated records", async () => {
+  const created = [];
+  const repository = {
+    findParent: async ({ id }) => id === 9 ? { id } : null,
+    create: async ({ values }) => { created.push(values); return values; },
+  };
+  const service = createClassificationService({ repository });
+  const valid = await service.createGenerated({
+    type: "professions", ownerUserId: 7,
+    input: { name: "Software Engineer", parentId: 9 },
+  });
+  assert.equal(valid.parent_id, 9);
+  assert.equal(valid.source, "AI");
+  assert.equal(valid.owner_user_id, 7);
+  await assert.rejects(
+    () => service.createGenerated({ type: "professions", ownerUserId: 7, input: { name: "Doctor", parentId: 404 } }),
+    { code: "CLASSIFICATION_PARENT_NOT_FOUND", statusCode: 404 },
+  );
+  assert.equal(created.length, 1);
+});
