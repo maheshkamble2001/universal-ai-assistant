@@ -22,6 +22,11 @@ export default function ProfessionManagementPage() {
   const [showAIForm, setShowAIForm] = useState(false);
   const [aiInstruction, setAIInstruction] = useState("");
   const [aiCount, setAICount] = useState(15);
+  const [aiScope, setAIScope] = useState("Global profession catalogue covering all countries, industries, employment types and formal or informal work.");
+  const [aiRequiredFields, setAIRequiredFields] = useState("name, description");
+  const [aiOptionalFields, setAIOptionalFields] = useState("code");
+  const [aiQualityRules, setAIQualityRules] = useState("Use recognized occupations or professional disciplines; distinguish professions from job titles, roles, skills and employment levels. Avoid duplicates and regional synonyms.");
+  const [aiRelationshipInstructions, setAIRelationshipInstructions] = useState("Do not fabricate IDs or modify existing related records. Only attach relationships when supported by the current schema and valid existing records.");
   const [aiBusy, setAIBusy] = useState(false);
   const [aiProgressId, setAIProgressId] = useState("");
 
@@ -99,8 +104,15 @@ export default function ProfessionManagementPage() {
         method: "POST",
         body: {
           instruction: aiInstruction.trim(),
-          count: Math.min(50, Math.max(1, Number(aiCount) || 15)),
+          count: Math.min(100, Math.max(1, Number(aiCount) || 15)),
           responseLanguage: "auto",
+          specification: {
+            scope: aiScope,
+            requiredFields: aiRequiredFields.split(",").map(value => value.trim()).filter(Boolean),
+            optionalFields: aiOptionalFields.split(",").map(value => value.trim()).filter(Boolean),
+            qualityRules: aiQualityRules.split("\n").map(value => value.trim()).filter(Boolean),
+            relationshipInstructions: aiRelationshipInstructions,
+          },
           ...(progressId ? { progressId } : {}),
         },
       });
@@ -178,14 +190,34 @@ export default function ProfessionManagementPage() {
             {showAIForm ? "Close AI Generator" : "Generate with AI"}
           </button>
         </div>
-        {showAIForm && <form onSubmit={generateProfessions} className="mt-4 grid gap-3 md:grid-cols-[1fr_140px_auto]">
+        {showAIForm && <form onSubmit={generateProfessions} className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="space-y-1.5 text-sm font-medium">
             Instructions (optional)
             <input value={aiInstruction} onChange={(event) => setAIInstruction(event.target.value)} maxLength={1200} placeholder="e.g. Include healthcare, technology and skilled trades..." className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
           </label>
           <label className="space-y-1.5 text-sm font-medium">
             Number of suggestions
-            <input type="number" min="1" max="50" value={aiCount} onChange={(event) => setAICount(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+            <input type="number" min="1" max="100" value={aiCount} onChange={(event) => setAICount(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium md:col-span-2">
+            Generation scope
+            <textarea rows={2} value={aiScope} onChange={(event) => setAIScope(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">
+            Required fields (comma-separated)
+            <input value={aiRequiredFields} onChange={(event) => setAIRequiredFields(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">
+            Optional fields (comma-separated)
+            <input value={aiOptionalFields} onChange={(event) => setAIOptionalFields(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">
+            Quality rules
+            <textarea rows={3} value={aiQualityRules} onChange={(event) => setAIQualityRules(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">
+            Relationship instructions
+            <textarea rows={3} value={aiRelationshipInstructions} onChange={(event) => setAIRelationshipInstructions(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
           </label>
           <div className="flex items-end">
             <button type="submit" disabled={aiBusy} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{aiBusy ? "Generating..." : "Start Generation"}</button>
