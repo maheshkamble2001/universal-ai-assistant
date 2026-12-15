@@ -5,6 +5,7 @@ export const adminNavigation = [
   { group: "Workspace", id: "human-activity-management", label: "Human Activity Management", icon: "◉",
     children: [
       { id: "human-activity-collections", label: "Task Collections", path: "/admin/human-activity", pageTitle: "Human Activity Management" },
+      { id: "human-activity-task-management", label: "Task Management", path: "/admin/human-activity/tasks", pageTitle: "Task Management" },
       { id: "human-activity-classification-types", label: "Classification Types", path: "/admin/human-activity/classification-types", pageTitle: "Classification Type Management" },
       { id: "human-activity-classifications", label: "Management Collections", path: "/admin/human-activity/classifications", pageTitle: "Management Collections" },
       { id: "human-activity-professions", label: "Profession Management", path: "/admin/human-activity/professions", pageTitle: "Profession Management" },
