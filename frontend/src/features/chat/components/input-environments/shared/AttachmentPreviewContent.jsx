@@ -7,6 +7,7 @@ import CsvInputEnvironment from "./CsvInputEnvironment.jsx";
 import { RtfInputEnvironment, OdtInputEnvironment } from "../documents/RichDocumentInputEnvironments.jsx";
 import EpubInputEnvironment from "./EpubInputEnvironment.jsx";
 import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
+import { detectArchiveSignature } from "./archiveParser.js";
 import PstInputEnvironment from "./PstInputEnvironment.jsx";
 import WordDocumentInputEnvironment from "./WordDocumentInputEnvironment.jsx";
 import MsgInputEnvironment from "./MsgInputEnvironment.jsx";
@@ -73,6 +74,39 @@ function CompatibilityPreview({ item, format, limitation }) {
       <dt className="text-gray-500">Size</dt><dd className="text-gray-200">{Number.isFinite(item?.sizeBytes) ? (item.sizeBytes / 1024).toFixed(1) + " KB" : "Unknown"}</dd>
     </dl>
     {item?.dataUrl && <a href={item.dataUrl} download={item.fileName || "attachment"} className="mt-4 inline-flex rounded-lg border border-emerald-700 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-950/50">Download original file</a>}
+  </section>;
+}
+
+
+function Rar7zCompatibilityPreview({ item, format }) {
+  const detected = useMemo(() => {
+    try {
+      const payload = String(item?.dataUrl || "").split(",", 2)[1] || "";
+      if (!payload) return "unavailable";
+      const sample = atob(payload.slice(0, 24));
+      const bytes = Uint8Array.from(sample, (character) => character.charCodeAt(0));
+      return detectArchiveSignature(bytes, format);
+    } catch {
+      return "unavailable";
+    }
+  }, [item?.dataUrl, format]);
+  const label = detected === "unknown" ? "Signature not recognized" :
+    detected === "unavailable" ? "Signature unavailable" :
+    detected === "RAR4" || detected === "RAR5" ? detected + " signature verified" : "7Z signature verified";
+  return <section className="mx-auto max-w-2xl rounded-xl border border-amber-800/60 bg-gray-950 p-5 text-gray-100">
+    <div className="flex items-start gap-3">
+      <span aria-hidden="true" className="rounded-lg bg-amber-950/60 px-3 py-2 text-lg text-amber-300">!</span>
+      <div className="min-w-0">
+        <h3 className="text-sm font-semibold">{format === "rar" ? "RAR archive" : "7-Zip archive"} compatibility preview</h3>
+        <p className="mt-2 text-xs leading-6 text-gray-300">Archive signature check: {label}. Full extraction and inline browsing are not enabled yet. Encrypted archives and archive entries are not inspected.</p>
+      </div>
+    </div>
+    <dl className="mt-4 grid grid-cols-2 gap-2 rounded-lg border border-gray-800 bg-gray-900/60 p-3 text-xs">
+      <dt className="text-gray-500">File</dt><dd className="break-all text-gray-200">{item?.fileName || "Attachment"}</dd>
+      <dt className="text-gray-500">Format signature</dt><dd className="text-gray-200">{label}</dd>
+      <dt className="text-gray-500">Size</dt><dd className="text-gray-200">{Number.isFinite(item?.sizeBytes) ? (item.sizeBytes / 1024).toFixed(1) + " KB" : "Unknown"}</dd>
+    </dl>
+    {item?.dataUrl && <a href={item.dataUrl} download={item.fileName || "archive"} className="mt-4 inline-flex rounded-lg border border-emerald-700 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-950/50">Download original archive</a>}
   </section>;
 }
 
@@ -567,9 +601,8 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   if (/\.(mbox|mbx)$/i.test(name) && decoded) return <MboxInputEnvironment source={decoded} fileName={item.fileName} />;
   if (/\.pst$/i.test(name) && item.dataUrl) return <PstInputEnvironment item={item} />;
   if (/\.msg$/i.test(name) && item.dataUrl) return <MsgInputEnvironment item={item} />;
-  if (/\.(rar|7z)$/i.test(name)) {
-    return <CompatibilityPreview item={item} format={name.endsWith(".rar") ? "RAR archive" : "7-Zip archive"} limitation="Inline archive browsing currently supports ZIP, TAR, TGZ, TAR.GZ and GZ. RAR and 7Z extraction is not enabled in this browser preview, so the original archive remains available to download." />;
-  }
+  if (/\.rar$/i.test(name)) return <Rar7zCompatibilityPreview item={item} format="rar" />;
+  if (/\.7z$/i.test(name)) return <Rar7zCompatibilityPreview item={item} format="7z" />;
   if (/\.(zip|tar|tgz|tar\.gz|gz)$/i.test(name)) return <ArchiveInputEnvironment item={item} />;
   if (decoded) return <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-950 p-4 font-mono text-xs text-gray-200">{decoded}</pre>;
   return <FileDetails item={item} note="A dedicated content preview is not available for this format yet. You can still download or share the original attachment." />;
