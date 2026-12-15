@@ -425,6 +425,73 @@ function validateCalendarProperties(properties, label) {
   return {};
 }
 
+function isValidCalendarDuration(value, allowNegative = false) {
+  const pattern = allowNegative
+    ? /^([+-])?P(?=\\d|T\\d)(?:\\d+W|(?:(?:\\d+D)?(?:T(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?))$/
+    : /^P(?=\\d|T\\d)(?:\\d+W|(?:(?:\\d+D)?(?:T(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?))$/;
+  return pattern.test(String(value || "")) && !/T$/.test(String(value || ""));
+}
+
+function isValidUtcDateTime(value) {
+  return /Z$/i.test(String(value || "")) && isValidCalendarDateTime(value);
+}
+
+function validateAlarm(properties, label) {
+  const get = (name) => (properties || []).find((item) => item.name === name);
+  const action = get("ACTION")?.value?.toUpperCase();
+  const trigger = get("TRIGGER");
+  if (!["AUDIO", "DISPLAY", "EMAIL"].includes(action)) {
+    return { error: "Invalid or missing VALARM ACTION in " + label + "." };
+  }
+  if (!trigger) return { error: "Missing VALARM TRIGGER in " + label + "." };
+  if (String(trigger.params?.VALUE || "").toUpperCase() === "DATE-TIME") {
+    if (!isValidUtcDateTime(trigger.value)) return { error: "Invalid absolute VALARM TRIGGER in " + label + "." };
+  } else if (!isValidCalendarDuration(trigger.value, true)) {
+    return { error: "Invalid VALARM TRIGGER duration in " + label + "." };
+  }
+  const repeat = get("REPEAT");
+  const duration = get("DURATION");
+  if (Boolean(repeat) !== Boolean(duration)) {
+    return { error: "VALARM REPEAT and DURATION must be supplied together in " + label + "." };
+  }
+  if (repeat && (!/^\\d+$/.test(repeat.value) || Number(repeat.value) < 1 || !isValidCalendarDuration(duration.value))) {
+    return { error: "Invalid VALARM REPEAT or DURATION in " + label + "." };
+  }
+  return {};
+}
+
+function validateFreeBusy(properties, label) {
+  const start = (properties || []).find((item) => item.name === "DTSTART");
+  const end = (properties || []).find((item) => item.name === "DTEND");
+  if (start && !isValidUtcDateTime(start.value)) return { error: "VFREEBUSY DTSTART must be a valid UTC date-time in " + label + "." };
+  if (end && !isValidUtcDateTime(end.value)) return { error: "VFREEBUSY DTEND must be a valid UTC date-time in " + label + "." };
+  for (const property of (properties || []).filter((item) => item.name === "FREEBUSY")) {
+    for (const period of String(property.value || "").split(",")) {
+      const parts = period.split("/");
+      if (parts.length !== 2 || !isValidUtcDateTime(parts[0]) ||
+          !(isValidUtcDateTime(parts[1]) || isValidCalendarDuration(parts[1]))) {
+        return { error: "Invalid FREEBUSY period in " + label + ": " + period };
+      }
+    }
+    const fbtype = String(property.params?.FBTYPE || "BUSY").toUpperCase();
+    if (!["FREE", "BUSY", "BUSY-UNAVAILABLE", "BUSY-TENTATIVE"].includes(fbtype)) {
+      return { error: "Invalid FREEBUSY FBTYPE in " + label + "." };
+    }
+  }
+  return {};
+}
+
+function validateTimezoneOffsets(properties, label) {
+  for (const property of properties || []) {
+    if (property.name !== "TZOFFSETFROM" && property.name !== "TZOFFSETTO") continue;
+    const match = String(property.value || "").match(/^([+-])(\\d{2})(\\d{2})(\\d{2})?$/);
+    if (!match || Number(match[2]) > 23 || Number(match[3]) > 59 || (match[4] && Number(match[4]) > 59)) {
+      return { error: "Invalid " + property.name + " timezone offset in " + label + "." };
+    }
+  }
+  return {};
+}
+
 function validateParsedCalendarRecords(parsed) {
   const groups = [
     ["VEVENT", parsed.records],
@@ -444,7 +511,15 @@ function validateParsedCalendarRecords(parsed) {
         for (const child of record[childName] || []) {
           const childResult = validateCalendarProperties(child, name + " nested " + childName);
           if (childResult.error) return childResult;
+          if (childName === "alarms") {
+            const alarmResult = validateAlarm(child, name + " #" + (index + 1));
+            if (alarmResult.error) return alarmResult;
+          }
         }
+      }
+      if (name === "VFREEBUSY") {
+        const freeBusyResult = validateFreeBusy(record, name + " #" + (index + 1));
+        if (freeBusyResult.error) return freeBusyResult;
       }
     }
   }
@@ -452,6 +527,8 @@ function validateParsedCalendarRecords(parsed) {
     for (const observance of parsed.timezones[index].observances || []) {
       const result = validateCalendarProperties(observance.properties, "VTIMEZONE observance");
       if (result.error) return result;
+      const offsetResult = validateTimezoneOffsets(observance.properties, "VTIMEZONE observance");
+      if (offsetResult.error) return offsetResult;
     }
   }
   for (let index = 0; index < (parsed.availabilities || []).length; index += 1) {
