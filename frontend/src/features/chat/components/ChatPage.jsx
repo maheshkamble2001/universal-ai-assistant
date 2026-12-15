@@ -276,8 +276,9 @@ export default function ChatPage() {
 
     attachmentPreviewRequestRef.current += 1;
     if (attachmentPreviewBusyIdRef.current) {
-      setStorageFileBusy((current) => current === attachmentPreviewBusyIdRef.current ? "" : current);
+      const busyId = attachmentPreviewBusyIdRef.current;
       attachmentPreviewBusyIdRef.current = "";
+      setStorageFileBusy((current) => current === busyId ? "" : current);
     }
     setSelectedAttachmentPreview(null);
 
