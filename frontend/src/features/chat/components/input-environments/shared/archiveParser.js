@@ -175,9 +175,10 @@ function parseTar(bytes) {
   const entries = [];
   let offset = 0;
   let expandedTotal = 0;
-  while (offset + 512 <= bytes.length && entries.length < MAX_ENTRIES) {
+  while (offset + 512 <= bytes.length) {
     const header = bytes.subarray(offset, offset + 512);
     if (header.every((byte) => byte === 0)) break;
+    if (entries.length >= MAX_ENTRIES) throw new Error("Archive entry limit reached (500 files).");
     const checksumField = readNullTerminated(header.subarray(148, 156)).trim();
     const storedChecksum = Number.parseInt(checksumField, 8);
     let calculatedChecksum = 0;
@@ -217,7 +218,6 @@ function parseTar(bytes) {
     }
     offset = nextOffset;
   }
-  if (entries.length >= MAX_ENTRIES) throw new Error("Archive entry limit reached (500 files).");
   return entries;
 }
 
