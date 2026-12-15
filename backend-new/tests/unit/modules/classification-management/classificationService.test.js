@@ -206,3 +206,42 @@ test("prevents moving a record under one of its descendants", async () => {
     { code: "CLASSIFICATION_PARENT_CYCLE" },
   );
 });
+
+test("prevents updating or archiving classification records referenced by other tables", async () => {
+  const calls = [];
+  const repository = {
+    findVisible: async () => ({ id: 12, visibility_scope: "PERSONAL", owner_user_id: 7 }),
+    findReferences: async ({ type, id }) => {
+      calls.push({ type, id });
+      return { relationshipCount: 1, aliasCount: 0, total: 1 };
+    },
+    update: async () => { throw new Error("referenced records must not be changed"); },
+  };
+  const service = createClassificationService({ repository });
+  await assert.rejects(
+    () => service.update({ type: "professions", id: 12, ownerUserId: 7, input: { name: "Updated Profession" } }),
+    { code: "CLASSIFICATION_RECORD_IN_USE", statusCode: 409 },
+  );
+  await assert.rejects(
+    () => service.archive({ type: "professions", id: 12, ownerUserId: 7 }),
+    { code: "CLASSIFICATION_RECORD_IN_USE", statusCode: 409 },
+  );
+  assert.deepEqual(calls, [
+    { type: "professions", id: 12 },
+    { type: "professions", id: 12 },
+  ]);
+});
+
+test("allows updates and archiving when no cross-table references exist", async () => {
+  const updates = [];
+  const repository = {
+    findVisible: async () => ({ id: 13, visibility_scope: "PERSONAL", owner_user_id: 7 }),
+    findReferences: async () => ({ relationshipCount: 0, aliasCount: 0, total: 0 }),
+    update: async ({ values }) => { updates.push(values); return values; },
+  };
+  const service = createClassificationService({ repository });
+  await service.update({ type: "professions", id: 13, ownerUserId: 7, input: { description: "Updated description" } });
+  await service.archive({ type: "professions", id: 13, ownerUserId: 7 });
+  assert.equal(updates.length, 2);
+  assert.equal(updates[1].status, "ARCHIVED");
+});
