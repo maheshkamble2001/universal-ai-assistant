@@ -412,3 +412,18 @@ test("rejects incomplete VALARM reminders nested inside VTODO tasks", () => {
   ].join("\n");
   assert.match(parseCalendarSource(source).error, /incomplete VALARM/);
 });
+
+
+test("rejects malformed calendar properties, duplicate singleton fields and duplicate parameters", () => {
+  const makeCalendar = (fields) => [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "UID:property-check",
+    ...fields, "END:VEVENT", "END:VCALENDAR",
+  ].join("\\n");
+  assert.match(parseCalendarSource(makeCalendar(["SUMMARY without separator"])).error, /Malformed calendar property/);
+  assert.match(parseCalendarSource(makeCalendar(["DTSTART:20261215T090000Z", "DTSTART:20261215T100000Z"])).error, /Duplicate DTSTART/);
+  assert.match(parseCalendarSource(makeCalendar(["DTSTART;TZID=Asia/Kolkata;TZID=Europe/London:20261215T090000"])).error, /duplicate TZID parameter/);
+  const repeatedAttendees = parseCalendarSource(makeCalendar([
+    "ATTENDEE:mailto:first@example.com", "ATTENDEE:mailto:second@example.com",
+  ]));
+  assert.equal(repeatedAttendees.error, undefined);
+});
