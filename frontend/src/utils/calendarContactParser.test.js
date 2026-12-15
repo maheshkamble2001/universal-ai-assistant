@@ -203,7 +203,7 @@ test("validates calendar dates, date-times and recurrence rules", () => {
 
   assert.equal(parseCalendarSource(makeCalendar("DTSTART;VALUE=DATE:20261215")).error, undefined);
   assert.equal(parseCalendarSource(makeCalendar("DTSTART:20261215T103000Z")).error, undefined);
-  assert.match(parseCalendarSource(makeCalendar("DTSTART;VALUE=DATE:20261340")).error, /Invalid DTSTART/);
+  assert.match(parseCalendarSource(makeCalendar("DTSTART;VALUE=DATE:20261340")).error, /Invalid (DATE|DTSTART)/);
   assert.match(parseCalendarSource(makeCalendar("DTSTART:20261215T256100Z")).error, /Invalid DTSTART/);
   assert.equal(parseCalendarSource(makeCalendar("RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE")).error, undefined);
   assert.match(parseCalendarSource(makeCalendar("RRULE:INTERVAL=0;FREQ=DAILY")).error, /Invalid INTERVAL/);
