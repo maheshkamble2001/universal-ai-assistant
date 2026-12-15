@@ -29,7 +29,7 @@ const PARENT_MANAGEMENTS = Object.freeze({
   professional: {
     profession: ["industry"], role: ["profession"], designation: ["role"], skill: ["profession", "role"], expertise: ["skill"],
     category: ["industry", "department"], responsibility: ["role", "department"], department: ["business"], business: ["industry"], industry: [],
-    requirement: ["project", "goal"], goal: ["business", "project"], objective: ["goal"], project: ["business", "client"], client: ["business"],
+    requirement: ["project", "goal"], goal: ["project"], objective: ["goal"], project: ["client"], client: ["business"],
     process: ["department"], workflow: ["process"], location: ["department", "project"], resource: ["project", "department"], tool: ["process", "department"],
   },
   it: {
