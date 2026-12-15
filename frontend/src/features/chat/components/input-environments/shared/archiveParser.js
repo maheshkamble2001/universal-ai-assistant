@@ -220,11 +220,36 @@ function readNullTerminated(bytes) {
   return new TextDecoder().decode(end < 0 ? bytes : bytes.subarray(0, end));
 }
 
+function parsePaxPath(data) {
+  let offset = 0;
+  let path;
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  while (offset < data.length) {
+    const space = data.indexOf(32, offset);
+    if (space < 0) throw new Error("TAR PAX metadata contains a malformed record length.");
+    const lengthText = new TextDecoder().decode(data.subarray(offset, space));
+    if (!/^[1-9][0-9]*$/.test(lengthText)) throw new Error("TAR PAX metadata contains an invalid record length.");
+    const length = Number(lengthText);
+    const end = offset + length;
+    if (!Number.isSafeInteger(length) || end > data.length || data[end - 1] !== 10) {
+      throw new Error("TAR PAX metadata record exceeds its declared boundary.");
+    }
+    const record = decoder.decode(data.subarray(space + 1, end - 1));
+    const separator = record.indexOf("=");
+    if (separator <= 0) throw new Error("TAR PAX metadata record is missing its key/value separator.");
+    if (record.slice(0, separator) === "path") path = record.slice(separator + 1);
+    offset = end;
+  }
+  return path;
+}
+
 function parseTar(bytes) {
   const entries = [];
   let offset = 0;
   let expandedTotal = 0;
   let terminated = false;
+  let pendingPath;
+  let globalPath;
   while (offset + 512 <= bytes.length) {
     const header = bytes.subarray(offset, offset + 512);
     if (header.every((byte) => byte === 0)) {
@@ -239,7 +264,7 @@ function parseTar(bytes) {
     if (!Number.isFinite(storedChecksum) || storedChecksum !== calculatedChecksum) throw new Error("TAR header checksum is invalid; the archive may be damaged.");
     const name = readNullTerminated(header.subarray(0, 100));
     const prefix = readNullTerminated(header.subarray(345, 500));
-    const path = prefix ? prefix + "/" + name : name;
+    let path = prefix ? prefix + "/" + name : name;
     const sizeText = readNullTerminated(header.subarray(124, 136)).trim();
     if (!/^[0-7]+$/.test(sizeText)) throw new Error("TAR entry has an invalid size field.");
     const size = Number.parseInt(sizeText, 8);
@@ -251,6 +276,24 @@ function parseTar(bytes) {
       entries.push({ path: path || "invalid-entry-" + entries.length, size, error: "TAR entry is truncated or has an invalid size." });
       break;
     }
+    if (type === "x" || type === "g" || type === "L") {
+      if (size > 1024 * 1024) throw new Error("TAR extended path metadata exceeds the 1 MB safety limit.");
+      const metadata = bytes.subarray(dataStart, dataEnd);
+      if (type === "L") {
+        const longName = readNullTerminated(metadata);
+        if (type === "L") pendingPath = longName;
+      } else {
+        const paxPath = parsePaxPath(metadata);
+        if (paxPath !== undefined) {
+          if (type === "g") globalPath = paxPath;
+          else pendingPath = paxPath;
+        }
+      }
+      offset = nextOffset;
+      continue;
+    }
+    path = pendingPath ?? globalPath ?? path;
+    pendingPath = undefined;
     if (type === "5" || path.endsWith("/")) { offset = nextOffset; continue; }
     if (!safePath(path)) {
       entries.push({ path: path || "unsafe-entry-" + entries.length, size, error: "Unsafe archive path was rejected." });
