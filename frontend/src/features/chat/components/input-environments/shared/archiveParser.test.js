@@ -51,3 +51,86 @@ test("rejects absolute and parent-traversal archive paths", () => {
   assert.equal(safePath("/etc/passwd"), false);
   assert.equal(safePath("folder/notes.txt"), true);
 });
+
+
+function makeZip(entries) {
+  const encoder = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let localOffset = 0;
+  for (const entry of entries) {
+    const name = encoder.encode(entry.name);
+    const data = encoder.encode(entry.data || "");
+    const local = new Uint8Array(30 + name.length + data.length);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, name.length, true);
+    local.set(name, 30);
+    local.set(data, 30 + name.length);
+    localParts.push(local);
+    const central = new Uint8Array(46 + name.length);
+    const cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true);
+    cv.setUint32(42, localOffset, true);
+    central.set(name, 46);
+    centralParts.push(central);
+    localOffset += local.length;
+  }
+  const localLength = localParts.reduce((sum, part) => sum + part.length, 0);
+  const centralLength = centralParts.reduce((sum, part) => sum + part.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralLength, true);
+  ev.setUint32(16, localLength, true);
+  const archive = new Uint8Array(localLength + centralLength + end.length);
+  let cursor = 0;
+  for (const part of localParts) { archive.set(part, cursor); cursor += part.length; }
+  for (const part of centralParts) { archive.set(part, cursor); cursor += part.length; }
+  archive.set(end, cursor);
+  return archive;
+}
+
+test("parses a valid stored ZIP entry", async () => {
+  const result = await parseZip(makeZip([{ name: "hello.txt", data: "hello zip" }]));
+  assert.equal(result.length, 1);
+  assert.equal(result[0].path, "hello.txt");
+  assert.equal(new TextDecoder().decode(result[0].data), "hello zip");
+});
+
+test("rejects ZIP entries with parent traversal paths", async () => {
+  const result = await parseZip(makeZip([{ name: "../secret.txt", data: "secret" }]));
+  assert.equal(result.length, 0);
+});
+
+test("marks duplicate ZIP paths as ambiguous", async () => {
+  const result = await parseZip(makeZip([
+    { name: "same.txt", data: "first" },
+    { name: "same.txt", data: "second" },
+  ]));
+  assert.equal(result.length, 2);
+  assert.equal(new TextDecoder().decode(result[0].data), "first");
+  assert.match(result[1].error, /Duplicate archive path/);
+});
+
+test("rejects malformed ZIP central directory signatures", async () => {
+  const archive = makeZip([{ name: "a.txt", data: "a" }]);
+  const view = new DataView(archive.buffer);
+  const centralOffset = view.getUint32(archive.length - 22 + 16, true);
+  archive[centralOffset] = 0;
+  await assert.rejects(() => parseZip(archive), /central directory entry is truncated or invalid/);
+});
