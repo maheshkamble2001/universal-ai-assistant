@@ -305,3 +305,46 @@ test("lists management records with batched reference counts instead of per-reco
   assert.equal(calls.length, 3);
   assert.deepEqual(calls.map(({ name }) => name).sort(), ["aliases", "children", "relationships"]);
 });
+
+
+test("reference protection covers all twenty independent Management record tables", async () => {
+  const typeKeys = [
+    "professions", "roles", "designations", "skills", "expertise",
+    "categories", "responsibilities", "departments", "businesses", "industries",
+    "requirements", "goals", "objectives", "projects", "clients",
+    "processes", "workflows", "locations", "resources", "tools",
+  ];
+  const queriedTypes = [];
+  const models = Object.fromEntries(typeKeys.map((type) => [type, {
+    findAll: async ({ where }) => {
+      queriedTypes.push(type);
+      assert.equal(where.parent_id, 77);
+      return [{ id: 900 + queriedTypes.length }];
+    },
+  }]));
+  models.relationships = {
+    findAll: async ({ where }) => {
+      assert.ok(where[Symbol.for("sequelize.or")] || Object.keys(where).length > 0);
+      return [
+        { id: 1, source_type: "roles", source_id: 77, target_type: "professions", target_id: 2 },
+        { id: 2, source_type: "professions", source_id: 3, target_type: "roles", target_id: 77 },
+      ];
+    },
+  };
+  models.aliases = {
+    findAll: async ({ where }) => {
+      assert.equal(where.classification_type, "professions");
+      assert.equal(where.classification_id, 77);
+      return [{ id: 4 }];
+    },
+  };
+  const repository = createClassificationRepository({ models });
+  for (const type of typeKeys) {
+    const result = await repository.findReferences({ type, id: 77 });
+    assert.equal(result.childRecordCount, 1, `child reference lookup failed for ${type}`);
+    assert.equal(result.relationshipCount, 2, `relationship lookup failed for ${type}`);
+    assert.equal(result.aliasCount, 1, `alias lookup failed for ${type}`);
+    assert.equal(result.total, 4);
+  }
+  assert.deepEqual(queriedTypes.sort(), [...typeKeys].sort());
+});
