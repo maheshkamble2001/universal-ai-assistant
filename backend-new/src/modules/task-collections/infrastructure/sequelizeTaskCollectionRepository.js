@@ -1,6 +1,5 @@
 import { Op } from "sequelize";
 import { createCollectionSlugBase } from "../domain/taskCollectionPolicy.js";
-import { Op } from "sequelize";
 
 function plain(row) {
   return row?.get ? row.get({ plain: true }) : row;
@@ -56,7 +55,7 @@ export function createSequelizeTaskCollectionRepository({ TaskCollection, classi
       return runDatabaseOperation(async () => {
         const row = await TaskCollection.findOne({
           where: { id, owner_user_id: ownerUserId },
-          attributes: ["id", "name", "slug", "description", "owner_user_id", "workspace_id", "visibility", "source", "status", "created_at", "updated_at", "archived_at"],
+          attributes: ["id", "name", "slug", "description", "owner_user_id", "workspace_id", "domain_key", "primary_management_type", "primary_management_record_id", "visibility", "source", "status", "created_at", "updated_at", "archived_at"],
         });
         return row ? plain(row) : null;
       });
