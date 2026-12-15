@@ -199,7 +199,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.record.archived", entityType: "classification_record", entityId: id, outcome: "SUCCESS", details: { typeKey: key } });
       return archived;
     },
-    async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto", parentId = null, onProgress = null } = {}) {
+    async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto", parentId = null, specification = {}, onProgress = null } = {}) {
       const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
       await reportProgress(8, "Validating classification type");
       const actor = requireActor(ownerUserId);
@@ -217,32 +217,59 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (!legacy && type.status !== "ACTIVE") {
         fail("Activate this classification type before generating its data.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
       }
-      const safeCount = Math.min(50, Math.max(1, Number.parseInt(count, 10) || 15));
+      const safeCount = Math.min(100, Math.max(1, Number.parseInt(count, 10) || 15));
+      const spec = specification && typeof specification === "object" && !Array.isArray(specification) ? specification : {};
+      const requiredFields = Array.isArray(spec.requiredFields) ? spec.requiredFields.map((value) => cleanText(value, 80)).filter(Boolean).slice(0, 20) : [];
+      const optionalFields = Array.isArray(spec.optionalFields) ? spec.optionalFields.map((value) => cleanText(value, 80)).filter(Boolean).slice(0, 20) : [];
+      const qualityRules = Array.isArray(spec.qualityRules) ? spec.qualityRules.map((value) => cleanText(value, 300)).filter(Boolean).slice(0, 15) : [];
+      const relationshipInstructions = cleanText(spec.relationshipInstructions, 1200);
+      const scope = cleanText(spec.scope, 800);
+      const chunkSize = 20;
       const selectedParentId = parentId === null || parentId === undefined || parentId === "" ? null : Number(parentId);
       if (selectedParentId !== null && (!Number.isSafeInteger(selectedParentId) || selectedParentId < 1)) {
         fail("Selected parent record is invalid.", "CLASSIFICATION_PARENT_INVALID");
       }
-      const prompt = [
-        "Generate useful, realistic records for the selected Human Activity Management collection.",
-        `Management collection: ${type.display_name || key} ( ${key} ).`,
-        `Purpose: ${cleanText(type.purpose || type.definition || type.description || "Classify reusable values under this management collection.", 500)}`,
-        "Return ONLY valid JSON in this exact shape: {\"records\":[{\"name\":\"...\",\"code\":\"optional short code\",\"description\":\"...\"}]}",
-        `Generate exactly ${safeCount} distinct, non-duplicate records.`,
-        "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
-        `Management-specific quality rules: ${MANAGEMENT_RECORD_GUIDANCE[managementKey] || "Generate records that fit the selected Management definition precisely, avoid neighboring classifications, and do not invent personal or sensitive data."}` ,
-        instruction ? `Additional direction: ${cleanText(instruction, 1200)}` : "",
-      ].filter(Boolean).join("\n");
-      await reportProgress(18, "Preparing classification records prompt");
-      let response = await mainAIService.generate({ message: prompt, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main", onProgress: (update) => reportProgress(18 + Math.round((Number(update?.progress) || 0) * 0.55), update?.stage || "Generating classification data") });
-      let parsed = extractJSONCandidate(extractAIText(response));
-      let records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
-      if (!Array.isArray(records) || !records.length) {
-        await reportProgress(78, "Repairing AI response format");
-        response = await mainAIService.generate({ message: `Repair this into ONLY valid JSON with shape {"records":[{"name":"...","code":"...","description":"..."}]}. Return no markdown or explanation.\\n\\n${extractAIText(response).slice(0, 10000)}`, responseLanguage, maxOutputTokens: Math.min(6000, safeCount * 180), thinkingLevel: "low", mode: "main", onProgress: (update) => reportProgress(18 + Math.round((Number(update?.progress) || 0) * 0.55), update?.stage || "Repairing classification data") });
-        parsed = extractJSONCandidate(extractAIText(response));
-        records = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
+      const records = [];
+      const totalChunks = Math.ceil(safeCount / chunkSize);
+      for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
+        const chunkCount = Math.min(chunkSize, safeCount - records.length);
+        const prompt = [
+          "Generate useful, realistic records for the selected Human Activity Management collection.",
+          `Management collection: ${type.display_name || key} ( ${key} ).`,
+          `Purpose: ${cleanText(type.purpose || type.definition || type.description || "Classify reusable values under this management collection.", 500)}`,
+          `Generation scope: ${scope || "Globally reusable; cover relevant countries, industries, employment types and contexts without inventing personal data."}`,
+          "Return ONLY valid JSON in this exact shape: {\\"records\\":[{\\"name\\":\\"...\\",\\"code\\":\\"optional short code\\",\\"description\\":\\"...\\"}]}",
+          `Generate exactly ${chunkCount} distinct, non-duplicate records for batch ${chunkIndex + 1} of ${totalChunks}.`,
+          "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
+          `Management-specific quality rules: ${MANAGEMENT_RECORD_GUIDANCE[managementKey] || "Generate records that fit the selected Management definition precisely, avoid neighboring classifications, and do not invent personal or sensitive data."}`,
+          requiredFields.length ? `Required fields in each record: ${requiredFields.join(", ")}.` : "",
+          optionalFields.length ? `Optional fields when relevant: ${optionalFields.join(", ")}.` : "",
+          qualityRules.length ? `Additional quality and validation rules:\\n- ${qualityRules.join("\\n- ")}` : "",
+          relationshipInstructions ? `Relationship guidance: ${relationshipInstructions}. Use only valid existing parent references supplied by the application; never fabricate foreign keys or modify linked records.` : "",
+          "Do not update, delete, rename, or replace existing records. Generate candidates only; the application will validate and insert missing records.",
+          instruction ? `Additional user direction: ${cleanText(instruction, 1500)}` : "",
+        ].filter(Boolean).join("\\n");
+        await reportProgress(18 + Math.round((chunkIndex / totalChunks) * 60), `Generating records batch ${chunkIndex + 1} of ${totalChunks}`);
+        let response = await mainAIService.generate({
+          message: prompt, responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main",
+          onProgress: (update) => reportProgress(18 + Math.round(((chunkIndex + (Number(update?.progress) || 0) / 100) / totalChunks) * 60), update?.stage || "Generating classification records"),
+        });
+        let parsed = extractJSONCandidate(extractAIText(response));
+        let batchRecords = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
+        if (!Array.isArray(batchRecords) || !batchRecords.length) {
+          await reportProgress(18 + Math.round(((chunkIndex + 0.5) / totalChunks) * 60), `Repairing batch ${chunkIndex + 1} response`);
+          response = await mainAIService.generate({
+            message: `Repair this into ONLY valid JSON with shape {"records":[{"name":"...","code":"...","description":"..."}]}. Return no markdown or explanation. Return no more than ${chunkCount} records.\\n\\n${extractAIText(response).slice(0, 10000)}`,
+            responseLanguage, maxOutputTokens: 4000, thinkingLevel: "low", mode: "main",
+          });
+          parsed = extractJSONCandidate(extractAIText(response));
+          batchRecords = Array.isArray(parsed) ? parsed : parsed?.records ?? parsed?.values ?? parsed?.items;
+        }
+        if (!Array.isArray(batchRecords) || !batchRecords.length) {
+          fail(`Main AI response for batch ${chunkIndex + 1} could not be read. No records from this batch were saved.`, "AI_INVALID_CLASSIFICATION_RECORDS", 502);
+        }
+        records.push(...batchRecords.slice(0, chunkCount));
       }
-      if (!Array.isArray(records) || !records.length || records.length > 100) fail("Main AI response could not be read as a record list. No records were saved.", "AI_INVALID_CLASSIFICATION_RECORDS", 502);
       await reportProgress(90, "Checking duplicates and saving records");
       if (legacy && (!legacyService || typeof legacyService.createGenerated !== "function")) fail("Legacy classification data generation is not configured.", "AI_CLASSIFICATION_GENERATION_UNAVAILABLE", 503);
       let existingRows = [];
