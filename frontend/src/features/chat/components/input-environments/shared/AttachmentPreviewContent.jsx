@@ -225,6 +225,9 @@ function parseMimeEntity(raw, depth = 0) {
       attachments: [{
         fileName: fileName || ("attachment-" + (depth + 1)),
         mimeType: mediaType || "application/octet-stream",
+        contentId: String(headers["content-id"] || "").trim().replace(/^<|>$/g, ""),
+        contentLocation: String(headers["content-location"] || "").trim(),
+        contentDisposition: disposition,
         sizeBytes: blob.size,
         dataUrl: "data:" + (mediaType || "application/octet-stream") + ";base64," + btoa(byteString),
       }],
@@ -354,6 +357,14 @@ function MboxInputEnvironment({ source, fileName }) {
 }
 
 
+function normalizeMhtmlLocation(value) {
+  try {
+    return decodeURIComponent(new URL(String(value || ""), "https://mhtml.local/").pathname).replace(/^\/+/, "").toLowerCase();
+  } catch {
+    return String(value || "").split(/[?#]/)[0].replace(/^\/+/, "").toLowerCase();
+  }
+}
+
 function MhtmlInputEnvironment({ source, fileName }) {
   const parsed = useMemo(() => {
     const result = parseMimeEntity(source);
@@ -362,7 +373,54 @@ function MhtmlInputEnvironment({ source, fileName }) {
     return { html: html?.content || "", plain: plain?.content || "", resources: result.attachments || [] };
   }, [source]);
   const [mode, setMode] = useState("preview");
+  const [previewHtml, setPreviewHtml] = useState("");
   const content = parsed.html || parsed.plain;
+  const resourceMap = useMemo(() => {
+    const byCid = new Map();
+    const byLocation = new Map();
+    for (const resource of parsed.resources) {
+      const cid = String(resource.contentId || "").replace(/^cid:/i, "").replace(/^<|>$/g, "").trim().toLowerCase();
+      if (cid && !byCid.has(cid)) byCid.set(cid, resource);
+      const location = normalizeMhtmlLocation(resource.contentLocation);
+      if (location && !byLocation.has(location)) byLocation.set(location, resource);
+    }
+    return { byCid, byLocation };
+  }, [parsed.resources]);
+
+  useEffect(() => {
+    let active = true;
+    setPreviewHtml("");
+    if (!parsed.html) return () => { active = false; };
+    const document = new DOMParser().parseFromString(parsed.html, "text/html");
+    document.querySelectorAll("script, iframe, object, embed, form, base, video, audio").forEach((node) => node.remove());
+    const findResource = (rawValue) => {
+      const value = String(rawValue || "").trim();
+      if (!value || /^(?:data:|blob:|https?:|mailto:|tel:|#|javascript:)/i.test(value)) return null;
+      if (/^cid:/i.test(value)) {
+        const cid = value.slice(4).replace(/^<|>$/g, "").trim().toLowerCase();
+        return resourceMap.byCid.get(cid) || null;
+      }
+      const normalized = normalizeMhtmlLocation(value);
+      return resourceMap.byLocation.get(normalized)
+        || Array.from(resourceMap.byLocation.entries()).find(([location]) => location.endsWith("/" + normalized))?.[1]
+        || null;
+    };
+    for (const node of Array.from(document.querySelectorAll("[src], [href], [poster], [background]"))) {
+      for (const attribute of ["src", "href", "poster", "background"]) {
+        if (!node.hasAttribute(attribute)) continue;
+        const original = node.getAttribute(attribute);
+        const resource = findResource(original);
+        if (resource?.dataUrl) node.setAttribute(attribute, resource.dataUrl);
+        else if (/^(?:cid:|https?:|file:)/i.test(String(original || "").trim())) node.removeAttribute(attribute);
+      }
+    }
+    document.querySelectorAll("*").forEach((node) => Array.from(node.attributes).forEach((attribute) => {
+      if (/^on/i.test(attribute.name) || /^\s*javascript:/i.test(attribute.value)) node.removeAttribute(attribute.name);
+    }));
+    if (active) setPreviewHtml("<!doctype html>" + document.documentElement.outerHTML);
+    return () => { active = false; };
+  }, [parsed.html, resourceMap]);
+
   return (
     <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 bg-gray-900 p-3">
@@ -375,10 +433,10 @@ function MhtmlInputEnvironment({ source, fileName }) {
       {!content ? <div className="p-5 text-xs text-gray-400">No readable HTML or text part was found in this MHTML file.</div> : mode === "source" ? (
         <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words p-4 text-xs text-gray-200">{content}</pre>
       ) : parsed.html ? (
-        <iframe title={fileName || "MHTML preview"} srcDoc={parsed.html} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full bg-white" />
+        previewHtml ? <iframe title={fileName || "MHTML preview"} srcDoc={previewHtml} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full bg-white" /> : <p role="status" className="p-6 text-center text-xs text-gray-400">Preparing embedded resources…</p>
       ) : <pre className="max-h-[72vh] overflow-auto whitespace-pre-wrap break-words p-4 text-sm text-gray-200">{parsed.plain}</pre>}
       <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">
-        {parsed.resources.length} embedded resource(s) detected. Resource links such as Content-Location and CID are not yet rewritten in the preview.
+        {parsed.resources.length} embedded resource(s) · {resourceMap.byCid.size} Content-ID and {resourceMap.byLocation.size} Content-Location mappings · external resources disabled.
       </footer>
     </section>
   );
