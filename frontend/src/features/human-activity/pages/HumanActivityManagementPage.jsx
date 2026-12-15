@@ -152,6 +152,12 @@ export default function HumanActivityManagementPage() {
             </div>
           </div>
           <label className="block space-y-1.5 text-sm font-medium text-foreground">
+            Generate domain
+            <select value={aiDomain} onChange={event => setAiDomain(event.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5">
+              <option value="all">All domains</option><option value="personal">Personal</option><option value="professional">Professional</option><option value="it">IT</option>
+            </select>
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">
             Optional scope (optional)
             <textarea value={aiInstruction} onChange={(event) => setAiInstruction(event.target.value)}
               rows={4} maxLength={4000}
