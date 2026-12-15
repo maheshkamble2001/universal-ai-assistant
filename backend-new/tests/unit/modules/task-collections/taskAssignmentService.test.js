@@ -35,5 +35,6 @@ test("rejects unsupported assignment roles", async () => {
 });
 
 test("requires the active-user directory dependency", () => {
-  assert.throws(() => createTaskAssignmentService({ repository: {} }), /active-user directory/);
+  const repository = { findOwnedCollection() {}, findOwnedTask() {}, list() {}, create() {}, archive() {} };
+  assert.throws(() => createTaskAssignmentService({ repository }), /active-user directory/);
 });
