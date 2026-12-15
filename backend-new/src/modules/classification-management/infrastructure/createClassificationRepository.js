@@ -91,6 +91,29 @@ export function createClassificationRepository({ models } = {}) {
       return row;
     },
 
+    async findReferences({ type, id }) {
+      const [relationships, aliases] = await Promise.all([
+        models.relationships.findAll({
+          where: {
+            [Op.or]: [
+              { source_type: type, source_id: id },
+              { target_type: type, target_id: id },
+            ],
+          },
+          attributes: ["id"],
+        }),
+        models.aliases.findAll({
+          where: { classification_type: type, classification_id: id },
+          attributes: ["id"],
+        }),
+      ]);
+      return {
+        relationshipCount: relationships.length,
+        aliasCount: aliases.length,
+        total: relationships.length + aliases.length,
+      };
+    },
+
     async findDuplicate({ type, name, ownerUserId, excludeId }) {
       const where = {
         [Op.and]: [
