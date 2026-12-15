@@ -6,6 +6,11 @@ import LoadingProgress from "../../../components/common/LoadingProgress";
 import AIProgressIndicator from "../components/AIProgressIndicator";
 
 const EMPTY_FORM = { name: "", code: "", description: "" };
+const PROFESSION_DOMAIN_DEFAULTS = {
+  personal: { label: "Personal", scope: "Personal-life occupations and identity contexts only. Include personal vocation and self-development contexts without inventing any private person details.", rules: "Use inclusive reusable occupation concepts; do not assume sensitive personal attributes or invent real people, addresses, employers or credentials." },
+  professional: { label: "Professional", scope: "All professional occupations across industries, including technology, healthcare, education, finance, manufacturing, public service, trades, creative work and self-employment. Do not restrict to IT.", rules: "Use globally recognized occupations and specializations; distinguish profession from role, designation, skill and expertise; avoid duplicates and fabricated people, employers or credentials." },
+  it: { label: "IT", scope: "IT professions only: software engineer/developer, frontend/backend/full-stack, mobile, embedded, cloud, DevOps, SRE, cybersecurity, data, AI/ML, QA/test, network, database, systems, IT support, product and IT project roles. Include recognized specializations and globally relevant enterprise/startup contexts; exclude unrelated non-IT occupations.", rules: "Use recognized IT occupations and specializations; distinguish professions from job titles, roles, skills and expertise; use accurate industry terminology; avoid duplicates, regional synonyms and non-IT occupations; do not invent people, employers or credentials." },
+};
 
 export default function ProfessionManagementPage() {
   const [items, setItems] = useState([]);
@@ -21,6 +26,7 @@ export default function ProfessionManagementPage() {
   const [notice, setNotice] = useState("");
   const [showAIForm, setShowAIForm] = useState(false);
   const [aiInstruction, setAIInstruction] = useState("");
+  const [aiDomain, setAIDomain] = useState("it");
   const [aiCount, setAICount] = useState(15);
   const [aiScope, setAIScope] = useState("IT professions only: software engineer/developer, frontend/backend/full-stack, mobile, embedded, cloud, DevOps, SRE, cybersecurity, data, AI/ML, QA/test, network, database, systems, IT support, product and IT project roles. Include recognized specializations and globally relevant enterprise/startup contexts; exclude unrelated non-IT occupations.");
   const [aiRequiredFields, setAIRequiredFields] = useState("name, description");
@@ -106,6 +112,7 @@ export default function ProfessionManagementPage() {
           instruction: aiInstruction.trim(),
           count: Math.min(100, Math.max(1, Number(aiCount) || 15)),
           responseLanguage: "auto",
+          domain: aiDomain,
           specification: {
             scope: aiScope,
             requiredFields: aiRequiredFields.split(",").map(value => value.trim()).filter(Boolean),
@@ -191,10 +198,15 @@ export default function ProfessionManagementPage() {
           </button>
         </div>
         {showAIForm && <div className="mt-3 rounded-lg border border-border bg-muted/30 p-3">
-          <h3 className="text-sm font-semibold">IT Profession Generation Flow</h3>
-          <p className="mt-1 text-sm text-muted-foreground">Identify IT discipline → split into recognized specializations → validate as an occupation (not a role, skill or designation) → link only to verified existing roles, skills, expertise, industries or departments.</p>
+          <h3 className="text-sm font-semibold">{PROFESSION_DOMAIN_DEFAULTS[aiDomain].label} Profession Generation Flow</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{aiDomain === "it" ? "Identify IT discipline → split into recognized specializations → validate as an occupation (not a role, skill or designation) → link only to verified existing roles, skills, expertise, industries or departments." : PROFESSION_DOMAIN_DEFAULTS[aiDomain].scope}</p>
+          <p className="mt-1 text-xs text-muted-foreground">No direct User relationship is created. Only verified existing Management relationships are considered.</p>
         </div>}
         {showAIForm && <form onSubmit={generateProfessions} className="mt-4 grid gap-3 md:grid-cols-2">
+          <label className="space-y-1.5 text-sm font-medium">
+            Generation Domain
+            <select value={aiDomain} onChange={(event) => { const nextDomain = event.target.value; setAIDomain(nextDomain); setAIScope(PROFESSION_DOMAIN_DEFAULTS[nextDomain].scope); setAIQualityRules(PROFESSION_DOMAIN_DEFAULTS[nextDomain].rules); setAIRelationshipInstructions("Link only to verified existing records in the selected domain. Never create direct User relationships or modify linked records."); }} className="w-full rounded-lg border border-border bg-background px-3 py-2.5"><option value="personal">Personal</option><option value="professional">Professional</option><option value="it">IT</option></select>
+          </label>
           <label className="space-y-1.5 text-sm font-medium">
             Instructions (optional)
             <input value={aiInstruction} onChange={(event) => setAIInstruction(event.target.value)} maxLength={1200} placeholder="e.g. Include healthcare, technology and skilled trades..." className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
