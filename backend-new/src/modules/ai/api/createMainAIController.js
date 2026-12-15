@@ -1106,7 +1106,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
       let totalDocumentBytes = 0, totalExtractedChars = 0;
       for (let index = 0; index < rawDocuments.length; index += 1) {
         const item = rawDocuments[index];
-        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/vnd\.oasis\.opendocument\.text|text\/plain|text\/markdown|text\/x-yaml|text\/yaml|application\/x-yaml|application\/sql|text\/x-sql|text\/x-log|application\/x-tex|text\/x-tex|application\/rtf|text\/rtf);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
+        const match = typeof item?.dataUrl === "string" ? item.dataUrl.match(/^data:(application\/pdf|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/vnd\.oasis\.opendocument\.text|text\/plain|text\/markdown|text\/x-yaml|text\/yaml|application\/x-yaml|application\/yaml|application\/sql|application\/x-sql|text\/x-sql|text\/x-log|application\/x-tex|text\/x-tex|text\/x-markdown|application\/octet-stream|application\/rtf|text\/rtf);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
         const fileName = String(item?.fileName || `document-${index + 1}`).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
         if (!match) {
           await recordDocumentEvent("ai.chat.document.validation_failed", "FAILURE", { fileName, code: "CHAT_DOCUMENT_TYPE_INVALID" });
@@ -1126,7 +1126,7 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         const isOdt = mimeType === "application/vnd.oasis.opendocument.text" && bytes.subarray(0, 2).toString("ascii") === "PK";
         const isRtf = ["application/rtf", "text/rtf"].includes(mimeType) && /^\{\\rtf[0-9]?/i.test(bytes.subarray(0, 32).toString("latin1"));
         const textDocumentExtensions = new Set([".txt", ".md", ".log", ".yaml", ".yml", ".sql", ".tex"]);
-        const textDocumentMimeTypes = new Set(["text/plain", "text/markdown", "text/x-yaml", "text/yaml", "application/x-yaml", "application/sql", "text/x-sql", "text/x-log", "application/x-tex", "text/x-tex"]);
+        const textDocumentMimeTypes = new Set(["text/plain", "text/markdown", "text/x-markdown", "text/x-yaml", "text/yaml", "application/x-yaml", "application/yaml", "application/sql", "application/x-sql", "text/x-sql", "text/x-log", "application/x-tex", "text/x-tex", "application/octet-stream"]);
         const extension = fileName.toLowerCase().match(/\.[^.]+$/)?.[0] || "";
         const isText = textDocumentMimeTypes.has(mimeType) && textDocumentExtensions.has(extension) && !bytes.includes(0);
         if (!(isPdf || isDocx || isOdt || isRtf || isText)) {
