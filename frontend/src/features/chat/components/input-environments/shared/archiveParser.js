@@ -183,9 +183,13 @@ function parseTar(bytes) {
   const entries = [];
   let offset = 0;
   let expandedTotal = 0;
+  let terminated = false;
   while (offset + 512 <= bytes.length) {
     const header = bytes.subarray(offset, offset + 512);
-    if (header.every((byte) => byte === 0)) break;
+    if (header.every((byte) => byte === 0)) {
+      terminated = true;
+      break;
+    }
     if (entries.length >= MAX_ENTRIES) throw new Error("Archive entry limit reached (500 files).");
     const checksumField = readNullTerminated(header.subarray(148, 156)).trim();
     const storedChecksum = Number.parseInt(checksumField, 8);
@@ -225,6 +229,13 @@ function parseTar(bytes) {
       entries.push({ path, size, data: bytes.slice(dataStart, dataEnd) });
     }
     offset = nextOffset;
+  }
+  const trailingData = bytes.subarray(offset);
+  if (trailingData.some((byte) => byte !== 0)) {
+    if (terminated) throw new Error("TAR archive contains non-zero data after its end marker.");
+    if (!entries[entries.length - 1]?.error?.includes("truncated")) {
+      throw new Error("TAR archive ends with a truncated header.");
+    }
   }
   return entries;
 }
