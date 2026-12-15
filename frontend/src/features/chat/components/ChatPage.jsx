@@ -1238,10 +1238,8 @@ export default function ChatPage() {
   }
 
   function closeSelectedAttachmentPreview() {
-    setSelectedAttachmentPreview((previous) => {
-      if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
-      return null;
-    });
+    // The selected-preview effect owns object URL cleanup after this state change commits.
+    setSelectedAttachmentPreview(null);
   }
 
   async function restoreStoredFileVersion(version) {
