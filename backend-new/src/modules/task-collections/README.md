@@ -111,7 +111,7 @@ A collection may optionally reference one existing primary Management record usi
 
 Tasks support nested Subtasks through `parent_task_id`. A parent must be active, owned by the same actor and in the same collection. The service walks the parent chain to reject self-parenting and cycles. Archiving a task does not permanently delete it.
 
-This hierarchy does not create direct User-to-Management or User-to-Task relationship records. Existing ownership fields remain for authorization and data isolation. The hierarchy migration is additive and nullable for existing rows.
+This hierarchy implementation does not add or generate direct User-to-Management or User-to-Task relationship records. Existing owner fields remain for authorization and data isolation; the pre-existing optional Task Assignment feature is separate and unchanged. The hierarchy migration is additive and nullable for existing rows.
 
 Apply `src/database/schema/task_domain_hierarchy_migration.sql` only after the collection, task and classification schemas exist. It has not been auto-executed by the application.
 
