@@ -14,10 +14,12 @@ CREATE TABLE IF NOT EXISTS task_classification_links (
     CHECK (source IN ('MANUAL', 'AI', 'IMPORT', 'INTEGRATION')),
   created_by_user_id BIGINT NULL,
   created_at TEXT NOT NULL,
-  archived_at TEXT NULL,
-  CONSTRAINT uq_task_classification_link
-    UNIQUE (task_id, classification_type, classification_id, relationship_type)
+  archived_at TEXT NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_task_classification_link_active
+  ON task_classification_links (task_id, classification_type, classification_id, relationship_type)
+  WHERE archived_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_task_classification_links_task
   ON task_classification_links (collection_id, task_id, archived_at);
@@ -34,9 +36,12 @@ CREATE TABLE IF NOT EXISTS task_dependencies (
   created_by_user_id BIGINT NULL,
   created_at TEXT NOT NULL,
   archived_at TEXT NULL,
-  CONSTRAINT uq_task_dependency UNIQUE (task_id, depends_on_task_id, dependency_type),
   CONSTRAINT chk_task_dependency_not_self CHECK (task_id <> depends_on_task_id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_task_dependency_active
+  ON task_dependencies (task_id, depends_on_task_id, dependency_type)
+  WHERE archived_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_task_dependencies_task
   ON task_dependencies (collection_id, task_id, archived_at);
@@ -56,9 +61,12 @@ CREATE TABLE IF NOT EXISTS task_assignments (
   completed_at TEXT NULL,
   status TEXT NOT NULL DEFAULT 'ACTIVE'
     CHECK (status IN ('ACTIVE', 'ACCEPTED', 'DECLINED', 'COMPLETED', 'REMOVED')),
-  archived_at TEXT NULL,
-  CONSTRAINT uq_task_assignment UNIQUE (task_id, assignee_user_id, assignment_role)
+  archived_at TEXT NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_task_assignment_active
+  ON task_assignments (task_id, assignee_user_id, assignment_role)
+  WHERE archived_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_task_assignments_assignee
   ON task_assignments (assignee_user_id, status, assigned_at DESC);
