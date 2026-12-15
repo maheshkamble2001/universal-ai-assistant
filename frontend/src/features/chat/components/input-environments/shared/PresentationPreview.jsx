@@ -13,39 +13,93 @@ function readDataUrl(dataUrl) {
   return bytes;
 }
 
-async function readZipEntry(bytes, wantedName) {
+async function readZipEntry(bytes, wantedName, maxUncompressedBytes = 12 * 1024 * 1024) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const first = Math.max(0, bytes.length - 65557);
   let end = -1;
   for (let offset = bytes.length - 22; offset >= first; offset -= 1) {
     if (view.getUint32(offset, true) === 0x06054b50) { end = offset; break; }
   }
-  if (end < 0) throw new Error("This presentation is not a supported PPTX archive.");
+  if (end < 0 || end + 22 > bytes.length) throw new Error("This presentation is not a supported PPTX archive.");
+
+  const diskNumber = view.getUint16(end + 4, true);
+  const directoryDisk = view.getUint16(end + 6, true);
+  const countOnDisk = view.getUint16(end + 8, true);
   const count = view.getUint16(end + 10, true);
+  const directorySize = view.getUint32(end + 12, true);
   let cursor = view.getUint32(end + 16, true);
+  if (diskNumber !== 0 || directoryDisk !== 0 || countOnDisk !== count || count === 0xffff ||
+      cursor + directorySize > end || count > 10000) {
+    throw new Error("Multi-disk, ZIP64, or oversized PPTX archives are not supported.");
+  }
+
   for (let index = 0; index < count; index += 1) {
-    if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error("Presentation archive directory is malformed.");
+    if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014b50) {
+      throw new Error("Presentation archive directory is malformed.");
+    }
+    const flags = view.getUint16(cursor + 8, true);
     const method = view.getUint16(cursor + 10, true);
-    const size = view.getUint32(cursor + 20, true);
+    const compressedSize = view.getUint32(cursor + 20, true);
+    const uncompressedSize = view.getUint32(cursor + 24, true);
     const nameLength = view.getUint16(cursor + 28, true);
     const extraLength = view.getUint16(cursor + 30, true);
     const commentLength = view.getUint16(cursor + 32, true);
     const localOffset = view.getUint32(cursor + 42, true);
+    const recordEnd = cursor + 46 + nameLength + extraLength + commentLength;
+    if (recordEnd > bytes.length) throw new Error("Presentation archive directory entry is truncated.");
     const entryName = encoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+
     if (entryName === wantedName) {
-      if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("Presentation slide entry is malformed.");
-      const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
-      const compressed = bytes.subarray(start, start + size);
-      if (method === 0) return compressed;
-      if (method !== 8 || typeof DecompressionStream === "undefined") throw new Error("This browser cannot decompress PPTX slides.");
+      if (flags & 0x1) throw new Error("Encrypted PPTX entries are not supported.");
+      if (uncompressedSize > maxUncompressedBytes) {
+        throw new Error("A PPTX content entry exceeds the safe preview size limit.");
+      }
+      if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) {
+        throw new Error("Presentation slide entry is malformed.");
+      }
+      const localNameLength = view.getUint16(localOffset + 26, true);
+      const localExtraLength = view.getUint16(localOffset + 28, true);
+      const start = localOffset + 30 + localNameLength + localExtraLength;
+      const finish = start + compressedSize;
+      if (finish > bytes.length || finish < start) throw new Error("Presentation archive entry is truncated.");
+      const compressed = bytes.subarray(start, finish);
+
+      if (method === 0) {
+        if (compressed.length !== uncompressedSize) throw new Error("Stored PPTX entry size is inconsistent.");
+        return compressed;
+      }
+      if (method !== 8 || typeof DecompressionStream === "undefined") {
+        throw new Error("This browser cannot decompress this PPTX content.");
+      }
+
       const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-      return new Uint8Array(await new Response(stream).arrayBuffer());
+      const reader = stream.getReader();
+      const chunks = [];
+      let total = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > maxUncompressedBytes || total > uncompressedSize) {
+            await reader.cancel();
+            throw new Error("PPTX decompression exceeded the safe preview size limit.");
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock?.();
+      }
+      if (total !== uncompressedSize) throw new Error("Decompressed PPTX entry size is inconsistent.");
+      const output = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.byteLength; }
+      return output;
     }
-    cursor += 46 + nameLength + extraLength + commentLength;
+    cursor = recordEnd;
   }
   return null;
 }
-
 function parseXml(bytes) {
   const document = new DOMParser().parseFromString(encoder.decode(bytes), "application/xml");
   if (document.querySelector("parsererror")) throw new Error("Presentation XML is invalid.");
@@ -84,7 +138,7 @@ function bytesToDataUrl(bytes, mimeType) {
 }
 
 async function extractSlideMedia(bytes, slide, slidePath) {
-  const relBytes = await readZipEntry(bytes, relationshipPath(slidePath));
+  const relBytes = await readZipEntry(bytes, relationshipPath(slidePath), 2 * 1024 * 1024);
   if (!relBytes) return { images: [], charts: [] };
   const relationships = parseXml(relBytes);
   const rels = Array.from(relationships.getElementsByTagNameNS("*", "Relationship"));
@@ -110,7 +164,7 @@ async function extractSlideMedia(bytes, slide, slidePath) {
     const chartId = chartNode?.getAttribute("r:id") || chartNode?.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
     const target = chartId ? resolveTarget(chartId) : "";
     if (!target || !/\/charts\/chart\d+\.xml$/i.test(target)) continue;
-    const chartBytes = await readZipEntry(bytes, target);
+    const chartBytes = await readZipEntry(bytes, target, 4 * 1024 * 1024);
     if (!chartBytes) continue;
     const chartXml = parseXml(chartBytes);
     const series = Array.from(chartXml.getElementsByTagNameNS("*", "ser")).map((entry) => {
@@ -125,8 +179,8 @@ async function extractSlideMedia(bytes, slide, slidePath) {
 }
 
 async function extractSlides(bytes) {
-  const presentationBytes = await readZipEntry(bytes, "ppt/presentation.xml");
-  const relBytes = await readZipEntry(bytes, "ppt/_rels/presentation.xml.rels");
+  const presentationBytes = await readZipEntry(bytes, "ppt/presentation.xml", 4 * 1024 * 1024);
+  const relBytes = await readZipEntry(bytes, "ppt/_rels/presentation.xml.rels", 4 * 1024 * 1024);
   if (!presentationBytes || !relBytes) throw new Error("PowerPoint presentation structure is incomplete.");
   const presentation = parseXml(presentationBytes);
   const relationships = parseXml(relBytes);
@@ -140,7 +194,7 @@ async function extractSlides(bytes) {
     const target = relation?.getAttribute("Target");
     if (!target) continue;
     const slidePath = cleanPath(target.startsWith("/") ? target.slice(1) : `ppt/${target}`);
-    const slideBytes = await readZipEntry(bytes, slidePath);
+    const slideBytes = await readZipEntry(bytes, slidePath, 4 * 1024 * 1024);
     if (!slideBytes) continue;
     const slide = parseXml(slideBytes);
     const media = await extractSlideMedia(bytes, slideBytes, slidePath);
