@@ -371,7 +371,7 @@ function validateCalendarStructure(lines) {
 }
 
 function isValidCalendarDate(value) {
-  const match = String(value || "").match(/^(\\d{4})(\\d{2})(\\d{2})$/);
+  const match = String(value || "").match(/^(\d{4})(\d{2})(\d{2})$/);
   if (!match) return false;
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -381,7 +381,7 @@ function isValidCalendarDate(value) {
 }
 
 function isValidCalendarDateTime(value) {
-  const match = String(value || "").match(/^(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})(Z)?$/i);
+  const match = String(value || "").match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/i);
   if (!match || !isValidCalendarDate(match[1] + match[2] + match[3])) return false;
   return Number(match[4]) <= 23 && Number(match[5]) <= 59 && Number(match[6]) <= 60;
 }
@@ -391,7 +391,7 @@ function validateCalendarProperties(properties, label) {
   for (const property of properties || []) {
     if (dateProperties.has(property.name)) {
       const isDate = String(property.params?.VALUE || "").toUpperCase() === "DATE" ||
-        (property.name === "DTSTART" || property.name === "DTEND" || property.name === "DUE" || property.name === "RECURRENCE-ID") && /^\\d{8}$/.test(property.value);
+        (property.name === "DTSTART" || property.name === "DTEND" || property.name === "DUE" || property.name === "RECURRENCE-ID") && /^\d{8}$/.test(property.value);
       const valid = isDate ? isValidCalendarDate(property.value) : isValidCalendarDateTime(property.value);
       if (!valid) return { error: "Invalid " + property.name + " date/time value in " + label + ": " + property.value };
     }
@@ -410,7 +410,7 @@ function validateCalendarProperties(properties, label) {
         return { error: "Invalid or missing FREQ in " + property.name + " recurrence rule in " + label + "." };
       }
       for (const key of ["COUNT", "INTERVAL"]) {
-        if (rule[key] !== undefined && (!/^\\d+$/.test(rule[key]) || Number(rule[key]) < 1)) {
+        if (rule[key] !== undefined && (!/^\d+$/.test(rule[key]) || Number(rule[key]) < 1)) {
           return { error: "Invalid " + key + " in " + property.name + " recurrence rule in " + label + "." };
         }
       }
