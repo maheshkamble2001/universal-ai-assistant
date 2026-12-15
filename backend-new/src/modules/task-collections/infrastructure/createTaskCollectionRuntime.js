@@ -28,8 +28,11 @@ import { createTaskClassificationLinkRouter } from "../api/createTaskClassificat
 import { createSequelizeTaskDependencyRepository } from "./sequelizeTaskDependencyRepository.js";
 import { createTaskDependencyService } from "../application/taskDependencyService.js";
 import { createTaskDependencyRouter } from "../api/createTaskDependencyRouter.js";
+import { createSequelizeTaskAssignmentRepository } from "./sequelizeTaskAssignmentRepository.js";
+import { createTaskAssignmentService } from "../application/taskAssignmentService.js";
+import { createTaskAssignmentRouter } from "../api/createTaskAssignmentRouter.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, mainAIService = null, progressService = null, activityService = null, logger = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, progressService = null, activityService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const repository = createSequelizeTaskCollectionRepository(models);
@@ -44,6 +47,8 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
   const taskClassificationLinkService = createTaskClassificationLinkService({ repository: taskClassificationLinkRepository });
   const taskDependencyRepository = createSequelizeTaskDependencyRepository({ TaskCollection: models.TaskCollection, Task: models.Task, TaskDependency: models.TaskDependency });
   const taskDependencyService = createTaskDependencyService({ repository: taskDependencyRepository });
+  const taskAssignmentRepository = createSequelizeTaskAssignmentRepository({ TaskCollection: models.TaskCollection, Task: models.Task, TaskAssignment: models.TaskAssignment });
+  const taskAssignmentService = createTaskAssignmentService({ repository: taskAssignmentRepository, userDirectory });
   const tagRepository = createSequelizeTaskTagRepository(models);
   const tagService = createTaskTagService({ repository: tagRepository });
   const tagAssignmentRepository = createSequelizeTaskTagAssignmentRepository(models);
@@ -163,11 +168,12 @@ export function createTaskCollectionRuntime({ supabase, authenticate, mainAIServ
   router.use(createTaskTagAssignmentRouter({ service: tagAssignmentService }));
   router.use(createTaskClassificationLinkRouter({ service: taskClassificationLinkService }));
   router.use(createTaskDependencyRouter({ service: taskDependencyService }));
+  router.use(createTaskAssignmentRouter({ service: taskAssignmentService }));
 
   return Object.freeze({
     models, repository, service,
     taxonomyRepository, taxonomyService,
-    taskRepository, taskService, taskContextRepository, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService,
+    taskRepository, taskService, taskContextRepository, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
     aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner,
     router,
