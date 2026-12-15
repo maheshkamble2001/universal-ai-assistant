@@ -252,3 +252,27 @@ test("AI generation accepts draft legacy Management Collections without activati
   assert.equal(result.savedCount, 1);
   assert.equal(saved[0].type, "roles");
 });
+
+test("all 20 independent Management keys resolve to their existing legacy record tables", async () => {
+  const mappings = {
+    profession: "professions", role: "roles", designation: "designations", skill: "skills", expertise: "expertise",
+    category: "categories", responsibility: "responsibilities", department: "departments", business: "businesses",
+    industry: "industries", requirement: "requirements", goal: "goals", objective: "objectives", project: "projects",
+    client: "clients", process: "processes", workflow: "workflows", location: "locations", resource: "resources", tool: "tools",
+  };
+  const resolved = [];
+  const service = createClassificationTypeRegistryService({
+    repository: repositoryMock(),
+    managementRepository: { findByKey: async (key) => ({ management_key: key, display_name: key, status: "DRAFT" }) },
+    legacyService: {
+      list: async ({ type }) => { resolved.push(type); return { rows: [] }; },
+      createGenerated: async ({ type, input }) => ({ type, ...input }),
+    },
+    mainAIService: { generate: async () => ({ reply: JSON.stringify({ records: [{ name: "Example Record", description: "A reusable classification record." }] }) }) },
+  });
+  for (const [managementKey, legacyType] of Object.entries(mappings)) {
+    await service.generateValues({ ownerUserId: 3, typeKey: managementKey, count: 1 });
+    assert.equal(resolved.at(-1), legacyType, `Incorrect legacy table mapping for ${managementKey}`);
+  }
+  assert.equal(resolved.length, 20);
+});
