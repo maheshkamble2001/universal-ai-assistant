@@ -24,10 +24,10 @@ See domain/taskCategoryCatalog.js. Categories can be added, renamed, disabled an
 
 ## Planned data model
 
-- task_collections: collection identity, owner, description, visibility, lifecycle and source.
+- task_collections: collection identity, owner, description, visibility, lifecycle, source, domain key and optional primary Management record reference.
 - task_categories: system/custom category hierarchy.
 - task_types: category-bound task type definitions.
-- tasks: title, description, collection/category/type references, status, priority, source and scheduling fields.
+- tasks: title, description, collection/category/type references, optional parent_task_id for Subtask hierarchy, status, priority, source and scheduling fields.
 - task_tags: collection-scoped reusable labels with create, list, update and soft-archive APIs.
 - task_tag_assignments: flexible task labels.
 - task_contexts: planned time, timezone, place, purpose, method, recurrence and estimated duration for a task.
@@ -98,8 +98,22 @@ Apply SQL files to Supabase PostgreSQL in this order:
 6. `src/database/schema/task_context_and_activity.sql`
 7. `src/database/schema/task_ai_autonomy_and_audit.sql`
 8. `src/database/schema/task_relationships_and_lifecycle.sql`
+9. `src/database/schema/task_domain_hierarchy_migration.sql`
 
 No Sequelize `sync()` or automatic schema alteration is performed.
+
+
+## Domain and parent-child hierarchy
+
+Human Activity Collections support three independent domains: `personal`, `professional` and `it`. AI collection generation accepts `domain=all|personal|professional|it`; each generated collection is persisted with its domain. Duplicate collection names are checked within a domain, while legacy collections without a domain remain global duplicate matches.
+
+A collection may optionally reference one existing primary Management record using `primary_management_type` and `primary_management_record_id`. The application verifies that the record is active, visible to the authenticated owner and tagged with the same `domainKey` in `attributes_json`. Task-to-Management links are also checked against the collection domain. Existing collections without domain metadata remain readable.
+
+Tasks support nested Subtasks through `parent_task_id`. A parent must be active, owned by the same actor and in the same collection. The service walks the parent chain to reject self-parenting and cycles. Archiving a task does not permanently delete it.
+
+This hierarchy does not create direct User-to-Management or User-to-Task relationship records. Existing ownership fields remain for authorization and data isolation. The hierarchy migration is additive and nullable for existing rows.
+
+Apply `src/database/schema/task_domain_hierarchy_migration.sql` only after the collection, task and classification schemas exist. It has not been auto-executed by the application.
 
 ## Tag management
 
