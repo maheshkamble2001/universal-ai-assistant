@@ -238,7 +238,9 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           `Management collection: ${type.display_name || key} ( ${key} ).`,
           `Purpose: ${cleanText(type.purpose || type.definition || type.description || "Classify reusable values under this management collection.", 500)}`,
           `Generation scope: ${scope || "Globally reusable; cover relevant countries, industries, employment types and contexts without inventing personal data."}`,
-          'Return ONLY valid JSON in this exact shape: {"records":[{"name":"...","code":"optional short code","description":"..."}]}',
+          'Return ONLY valid JSON in this exact shape: {"records":[{"name":"...","code":"optional short code","description":"...","relationships":[{"targetManagementKey":"industry","targetName":"...","relationshipType":"belongs_to"}]}]}',
+          "Relationships are suggestions only. Use only target Management keys from this allowed list: profession, role, designation, skill, expertise, category, responsibility, department, business, industry, requirement, goal, objective, project, client, process, workflow, location, resource, tool. Only suggest a relationship when semantically necessary; otherwise use an empty relationships array.",
+
           `Generate exactly ${chunkCount} distinct, non-duplicate records for batch ${chunkIndex + 1} of ${totalChunks}.`,
           "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
           `Management-specific quality rules: ${MANAGEMENT_RECORD_GUIDANCE[managementKey] || "Generate records that fit the selected Management definition precisely, avoid neighboring classifications, and do not invent personal or sensitive data."}`,
@@ -295,6 +297,27 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           ? await legacyService.createGenerated({ type: legacyRecordType, input, ownerUserId: actor })
           : await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "AI", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
         known.add(input.name.toLowerCase()); saved.push(row);
+        const relationSuggestions = Array.isArray(candidate?.relationships) ? candidate.relationships.slice(0, 8) : [];
+        for (const suggestion of relationSuggestions) {
+          const targetManagementKey = normalizeKey(suggestion?.targetManagementKey);
+          const targetType = LEGACY_RECORD_TYPES[targetManagementKey];
+          const targetName = cleanText(suggestion?.targetName, 150);
+          const relationshipType = cleanText(suggestion?.relationshipType, 80);
+          if (!targetType || targetType === legacyRecordType || !targetName || !relationshipType || !legacyService?.findGeneratedRelationshipTarget || !legacyService?.createGeneratedRelationship) {
+            skipped.push({ name: input.name, reason: "RELATIONSHIP_SUGGESTION_INVALID" });
+            continue;
+          }
+          const target = await legacyService.findGeneratedRelationshipTarget({ type: targetType, name: targetName, ownerUserId: actor });
+          if (!target) {
+            skipped.push({ name: input.name, reason: "RELATIONSHIP_TARGET_NOT_FOUND", targetManagementKey, targetName });
+            continue;
+          }
+          const link = await legacyService.createGeneratedRelationship({
+            sourceType: legacyRecordType, sourceId: row.id, targetType, targetId: target.id,
+            relationshipType, ownerUserId: actor,
+          });
+          if (!link.created && link.reason !== "ALREADY_EXISTS") skipped.push({ name: input.name, reason: link.reason || "RELATIONSHIP_NOT_CREATED" });
+        }
       }
       await reportProgress(97, "Finalizing classification records");
       if (activityService?.record && saved.length) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.records.generated", entityType: "classification_record_batch", outcome: "SUCCESS", details: { typeKey: key, generatedCount: records.length, savedCount: saved.length, skippedCount: skipped.length } });
