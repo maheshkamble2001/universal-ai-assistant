@@ -199,7 +199,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.record.archived", entityType: "classification_record", entityId: id, outcome: "SUCCESS", details: { typeKey: key } });
       return archived;
     },
-    async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto", onProgress = null } = {}) {
+    async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto", parentId = null, onProgress = null } = {}) {
       const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
       await reportProgress(8, "Validating classification type");
       const actor = requireActor(ownerUserId);
@@ -218,6 +218,10 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         fail("Activate this classification type before generating its data.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
       }
       const safeCount = Math.min(50, Math.max(1, Number.parseInt(count, 10) || 15));
+      const selectedParentId = parentId === null || parentId === undefined || parentId === "" ? null : Number(parentId);
+      if (selectedParentId !== null && (!Number.isSafeInteger(selectedParentId) || selectedParentId < 1)) {
+        fail("Selected parent record is invalid.", "CLASSIFICATION_PARENT_INVALID");
+      }
       const prompt = [
         "Generate useful, realistic records for the selected Human Activity Management collection.",
         `Management collection: ${type.display_name || key} ( ${key} ).`,
@@ -257,7 +261,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const known = new Set(existingRows.map((row) => String(row.name || "").trim().toLowerCase()));
       const saved = []; const skipped = [];
       for (const candidate of records.slice(0, safeCount)) {
-        const input = { name: cleanText(candidate?.name, 150), code: cleanText(candidate?.code, 80) || null, description: cleanText(candidate?.description, 1000) };
+        const input = { name: cleanText(candidate?.name, 150), code: cleanText(candidate?.code, 80) || null, description: cleanText(candidate?.description, 1000), ...(selectedParentId !== null ? { parentId: selectedParentId } : {}) };
         const validation = validateClassificationInput(input);
         if (!validation.valid || known.has(input.name.toLowerCase())) { skipped.push({ name: input.name, reason: validation.valid ? "DUPLICATE" : validation.code }); continue; }
         const row = legacy
