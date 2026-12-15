@@ -156,7 +156,8 @@ export default function ArchiveInputEnvironment({ item }) {
     setNestedStatus("");
   }
 
-  const textContent = selected?.data && isTextFile(selected.path) ? new TextDecoder("utf-8", { fatal: false }).decode(selected.data) : "";
+  const selectedIsText = Boolean(selected?.data && isTextFile(selected.path));
+  const textContent = selectedIsText ? new TextDecoder("utf-8", { fatal: false }).decode(selected.data) : "";
   const imageFile = /\.(png|jpe?g|gif|webp)$/i.test(selected?.path || "");
   const nestedArchive = isSupportedArchive(selected?.path);
 
@@ -186,12 +187,12 @@ export default function ArchiveInputEnvironment({ item }) {
           {selected ? <>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><h3 className="break-all text-xs font-semibold">{selected.path}</h3><p className="mt-1 text-[10px] text-gray-500">{formatSize(selected.size)}{editedPaths.has(selected.path) ? " · edited" : ""}</p></div><div className="flex flex-wrap gap-2">
               {nestedArchive && <button type="button" onClick={openNestedArchive} disabled={!selected.data || depth >= MAX_NESTED_DEPTH} className="rounded-lg border border-emerald-800 px-3 py-1.5 text-xs text-emerald-300 disabled:opacity-40">Open archive</button>}
-              {textContent !== "" && !isEditing && <button type="button" onClick={() => { setDraftText(textContent); setIsEditing(true); }} className="rounded-lg border border-emerald-800 px-3 py-1.5 text-xs text-emerald-300">Edit text</button>}
+              {selectedIsText && !isEditing && <button type="button" onClick={() => { setDraftText(textContent); setIsEditing(true); }} className="rounded-lg border border-emerald-800 px-3 py-1.5 text-xs text-emerald-300">Edit text</button>}
               {isEditing && <><button type="button" onClick={saveTextEntry} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs text-white">Save changes</button><button type="button" onClick={() => { setDraftText(textContent); setIsEditing(false); }} className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs text-gray-300">Cancel</button></>}
               <button type="button" onClick={downloadSelected} disabled={!selected.data || isEditing} className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs text-gray-300 disabled:opacity-40">Download file</button>
             </div></div>
             {nestedStatus && <p role="status" className="mb-3 text-[11px] text-amber-300">{nestedStatus}</p>}
-            {selected.error ? <p className="text-xs text-amber-300">{selected.error}</p> : nestedArchive ? <p className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-xs text-gray-400">Nested archive detected. Open it to browse its contents without extracting files to disk.</p> : textContent !== "" ? (isEditing ? <textarea aria-label={"Edit " + selected.path} value={draftText} onChange={(event) => setDraftText(event.target.value)} spellCheck={false} className="min-h-[48vh] w-full resize-y rounded-lg border border-gray-700 bg-gray-900 p-3 font-mono text-xs leading-5 text-gray-100 focus:border-emerald-600 focus:outline-none" /> : <pre className="max-h-[48vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-900 p-3 font-mono text-xs leading-5 text-gray-200">{textContent}</pre>) : imageFile && objectUrl ? <img src={objectUrl} alt={selected.path} className="max-h-[48vh] max-w-full rounded-lg object-contain" /> : <div className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-xs text-gray-400">This file is available to download. Inline preview is supported for common text and image files.</div>}
+            {selected.error ? <p className="text-xs text-amber-300">{selected.error}</p> : nestedArchive ? <p className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-xs text-gray-400">Nested archive detected. Open it to browse its contents without extracting files to disk.</p> : selectedIsText ? (isEditing ? <textarea aria-label={"Edit " + selected.path} value={draftText} onChange={(event) => setDraftText(event.target.value)} spellCheck={false} className="min-h-[48vh] w-full resize-y rounded-lg border border-gray-700 bg-gray-900 p-3 font-mono text-xs leading-5 text-gray-100 focus:border-emerald-600 focus:outline-none" /> : <pre className="max-h-[48vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-900 p-3 font-mono text-xs leading-5 text-gray-200">{textContent}</pre>) : imageFile && objectUrl ? <img src={objectUrl} alt={selected.path} className="max-h-[48vh] max-w-full rounded-lg object-contain" /> : <div className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-xs text-gray-400">This file is available to download. Inline preview is supported for common text and image files.</div>}
           </> : <p className="p-5 text-xs text-gray-500">Select a file to preview its contents.</p>}
         </main>
       </div>
