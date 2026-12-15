@@ -105,7 +105,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
       });
       if (!result?.success) throw new Error(result?.message || "AI record generation failed.");
       const data = result.data || {};
-      setNotice(`AI generated ${data.generatedCount || 0} records: ${data.savedCount || 0} saved, ${data.skippedCount || 0} duplicates or invalid records skipped.`);
+      setNotice(`AI generated ${data.generatedCount || 0} records: ${data.savedCount || 0} saved, ${data.relationshipCreatedCount || 0} relationships linked and ${data.skippedCount || 0} duplicates or invalid suggestions skipped.`);
       await loadItems();
     } catch (err) { setError(err.message || "AI record generation failed."); }
     finally { setGenerating(false); }
