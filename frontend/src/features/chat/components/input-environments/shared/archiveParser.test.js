@@ -41,6 +41,24 @@ test("rejects a TAR header with a corrupted checksum", () => {
   assert.throws(() => parseTar(archive), /checksum is invalid/);
 });
 
+test("marks a TAR entry with truncated payload bytes as unavailable", () => {
+  const archive = makeTarEntry("short.txt", "x");
+  const write = (offset, value) => archive.set(new TextEncoder().encode(value), offset);
+  write(124, "00000000002\\0");
+  archive.fill(32, 148, 156);
+  let checksum = 0;
+  for (let index = 0; index < 512; index += 1) checksum += index >= 148 && index < 156 ? 32 : archive[index];
+  write(148, checksum.toString(8).padStart(6, "0") + "\\0 ");
+  const result = parseTar(archive);
+  assert.match(result[0].error, /truncated/);
+});
+
+test("rejects Windows drive and backslash traversal paths", () => {
+  assert.equal(safePath("C:\\\\Windows\\\\system.ini"), false);
+  assert.equal(safePath("..\\\\secret.txt"), false);
+  assert.equal(safePath("folder\\\\notes.txt"), true);
+});
+
 test("does not expose TAR symbolic links as downloadable files", () => {
   const result = parseTar(makeTarEntry("link", "target", "2"));
   assert.equal(result[0].data, undefined);
