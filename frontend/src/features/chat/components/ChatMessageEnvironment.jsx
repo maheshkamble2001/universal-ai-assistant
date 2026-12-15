@@ -31,8 +31,10 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
   const [previewOpen, setPreviewOpen] = useState(false);
   const isUser = message?.role === "user";
   const content = String(message?.content || "");
-  const title = isUser ? "Your message" : "AI response";
+  const title = "Your message";
   const type = formatMessageType(message);
+
+  if (!isUser) return null;
 
   async function copyContent() {
     const parts = [content, message?.markdownAttachment?.textContent].filter(Boolean);
@@ -69,7 +71,7 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
   return (
     <>
       <div className={`mt-2 flex flex-wrap items-center gap-2 border-t pt-2 ${isUser ? "border-white/15" : "border-gray-700"}`}>
-        <IconAction icon="preview" label={`Preview ${isUser ? "sent message" : "AI response"}`} onClick={() => setPreviewOpen(true)} />
+        <IconAction icon="preview" label="Preview sent message" onClick={() => setPreviewOpen(true)} />
         <IconAction icon="copy" label="Copy message" onClick={() => void copyContent()} />
         <IconAction icon="share" label="Share message" onClick={() => void shareContent()} />
         <IconAction icon="download" label="Download message" onClick={downloadContent} />
@@ -111,8 +113,7 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
                 </section>
               )}              {(() => {
                 const files = [
-                  ...(Array.isArray(message?.serverStorageAttachments) ? message.serverStorageAttachments.map((file) => ({ ...file, attachmentKind: "Message attachment" })) : []),
-                  ...(Array.isArray(message?.generatedFiles) ? message.generatedFiles.map((file) => ({ ...file, attachmentKind: "AI generated file" })) : []),
+                  ...(Array.isArray(message?.serverStorageAttachments) ? message.serverStorageAttachments.map((file) => ({ ...file, attachmentKind: "Sent attachment" })) : []),
                 ];
                 if (!files.length) return null;
                 return (
@@ -138,12 +139,6 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
                 <section className="rounded-xl border border-gray-800 bg-gray-900/70 p-3">
                   <h4 className="mb-2 text-xs font-semibold text-gray-300">{message.markdownAttachment.fileName || "Markdown attachment"}</h4>
                   <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-6">{message.markdownAttachment.textContent}</pre>
-                </section>
-              )}
-              {Array.isArray(message?.knowledgeSources) && message.knowledgeSources.length > 0 && (
-                <section className="rounded-xl border border-gray-800 bg-gray-900/70 p-3">
-                  <h4 className="mb-2 text-xs font-semibold text-gray-300">AI knowledge sources</h4>
-                  <ul className="space-y-1 text-xs text-gray-400">{message.knowledgeSources.map((source) => <li key={source.documentId}>{source.title}{Number.isSafeInteger(source.versionNumber) ? ` · v${source.versionNumber}` : ""}</li>)}</ul>
                 </section>
               )}
             </div>
