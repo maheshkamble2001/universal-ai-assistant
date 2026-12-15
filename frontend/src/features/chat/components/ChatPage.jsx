@@ -30,6 +30,7 @@ export default function ChatPage() {
   const attachmentPreviewRequestRef = useRef(0);
   const versionActionRequestRef = useRef(0);
   const attachmentPreviewBusyIdRef = useRef("");
+  const versionActionBusyIdRef = useRef("");
   useEffect(() => () => {
     for (const url of restoredAttachmentUrlsRef.current) URL.revokeObjectURL(url);
     restoredAttachmentUrlsRef.current.clear();
@@ -282,6 +283,11 @@ export default function ChatPage() {
     if (attachmentPreviewBusyIdRef.current) {
       const busyId = attachmentPreviewBusyIdRef.current;
       attachmentPreviewBusyIdRef.current = "";
+      setStorageFileBusy((current) => current === busyId ? "" : current);
+    }
+    if (versionActionBusyIdRef.current) {
+      const busyId = versionActionBusyIdRef.current;
+      versionActionBusyIdRef.current = "";
       setStorageFileBusy((current) => current === busyId ? "" : current);
     }
     setSelectedAttachmentPreview(null);
@@ -1258,8 +1264,13 @@ export default function ChatPage() {
     setVersionCompareAnchor(null);
     if (attachmentPreviewBusyIdRef.current) {
       const busyId = attachmentPreviewBusyIdRef.current;
-      setStorageFileBusy((current) => current === busyId ? "" : current);
       attachmentPreviewBusyIdRef.current = "";
+      setStorageFileBusy((current) => current === busyId ? "" : current);
+    }
+    if (versionActionBusyIdRef.current) {
+      const busyId = versionActionBusyIdRef.current;
+      versionActionBusyIdRef.current = "";
+      setStorageFileBusy((current) => current === busyId ? "" : current);
     }
     // The selected-preview effect owns object URL cleanup after this state change commits.
     setSelectedAttachmentPreview(null);
@@ -1269,6 +1280,7 @@ export default function ChatPage() {
     if (!version?.id || !selectedAttachmentPreview?.versionGroupId || storageFileBusy) return;
     const requestId = ++versionActionRequestRef.current;
     const previewAtStart = selectedAttachmentPreview;
+    versionActionBusyIdRef.current = version.id;
     setStorageFileBusy(version.id);
     try {
       const token = getToken();
@@ -1316,7 +1328,10 @@ export default function ChatPage() {
     } catch (error) {
       if (requestId === versionActionRequestRef.current) setError(error?.message || "Unable to restore this document version.");
     } finally {
-      if (requestId === versionActionRequestRef.current) setStorageFileBusy("");
+      if (requestId === versionActionRequestRef.current) {
+        versionActionBusyIdRef.current = "";
+        setStorageFileBusy("");
+      }
     }
   }
 
@@ -1333,6 +1348,7 @@ export default function ChatPage() {
       return;
     }
     const requestId = ++versionActionRequestRef.current;
+    versionActionBusyIdRef.current = "version-comparison";
     setStorageFileBusy("version-comparison");
     try {
       const token = getToken();
@@ -1358,7 +1374,10 @@ export default function ChatPage() {
     } catch (compareError) {
       if (requestId === versionActionRequestRef.current) setError(compareError?.message || "Unable to load versions for comparison.");
     } finally {
-      if (requestId === versionActionRequestRef.current) setStorageFileBusy("");
+      if (requestId === versionActionRequestRef.current) {
+        versionActionBusyIdRef.current = "";
+        setStorageFileBusy("");
+      }
     }
   }
 
