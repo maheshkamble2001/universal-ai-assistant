@@ -169,6 +169,18 @@ export function createClassificationService({ repository } = {}) {
       return repository.create({ type, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: ownerUserId, workspace_id: null, source: "AI", created_by: ownerUserId, updated_by: ownerUserId, status: "ACTIVE", attributes_json: {} } });
     },
 
+    async findGeneratedRelationshipTarget({ type, name, ownerUserId }) {
+      return repository.findVisibleByName({ type, name, ownerUserId });
+    },
+
+    async createGeneratedRelationship({ sourceType, sourceId, targetType, targetId, relationshipType, ownerUserId }) {
+      const safeRelationshipType = String(relationshipType || "").trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 80);
+      if (!safeRelationshipType) return { created: false, reason: "INVALID_RELATIONSHIP_TYPE" };
+      return repository.createRelationshipIfMissing({
+        sourceType, sourceId, targetType, targetId, relationshipType: safeRelationshipType, ownerUserId,
+      });
+    },
+
     async update({ type, id, input, ownerUserId }) {
       const row = await repository.findVisible({ type, id, ownerUserId });
       if (!row || row.visibility_scope === "SYSTEM") throw createClassificationError("Only your personal classification records can be updated.", "CLASSIFICATION_NOT_EDITABLE", 404);
