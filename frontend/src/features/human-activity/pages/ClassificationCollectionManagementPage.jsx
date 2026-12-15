@@ -69,7 +69,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
     setSaving(true); setError(""); setNotice("");
     try {
       const url = editingId ? `/classifications/${config[2]}/${editingId}` : `/classifications/${config[2]}`;
-      const result = await apiRequest(url, { method: editingId ? "PATCH" : "POST", body: form });
+      const result = await apiRequest(url, { method: editingId ? "PATCH" : "POST", body: { ...form, parentId: form.parentId || null } });
       if (!result?.success) throw new Error(result?.message || "Unable to save record.");
       setNotice(editingId ? `${form.name} updated successfully.` : `${form.name} created successfully.`);
       setShowForm(false); setEditingId(null); setForm(EMPTY);
@@ -116,7 +116,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
         <div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">{editingId ? "Edit" : "Create"} {config[0].replace(" Management", "")}</h2><button type="button" onClick={() => setShowForm(false)} className="text-sm text-muted-foreground">Cancel</button></div>
         <form onSubmit={saveRecord} className="grid gap-4 md:grid-cols-2">
           <label className="space-y-1.5 text-sm font-medium">Name *<input required minLength={2} maxLength={150} value={form.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" /></label>
-          <label className="space-y-1.5 text-sm font-medium">Code (optional)<input maxLength={120} value={form.code} onChange={event => setForm(current => ({ ...current, code: event.target.value }))} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" /></label>
+          <label className="space-y-1.5 text-sm font-medium">Code (optional)<input maxLength={80} value={form.code} onChange={event => setForm(current => ({ ...current, code: event.target.value }))} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" /></label>
           <label className="space-y-1.5 text-sm font-medium md:col-span-2">Description<textarea rows={3} maxLength={4000} value={form.description} onChange={event => setForm(current => ({ ...current, description: event.target.value }))} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" /></label>
           <label className="space-y-1.5 text-sm font-medium md:col-span-2">Parent record (optional)<select value={form.parentId} onChange={event => setForm(current => ({ ...current, parentId: event.target.value }))} className="w-full rounded-lg border border-border bg-background px-3 py-2.5"><option value="">No parent</option>{items.filter(item => item.status === "ACTIVE" && String(item.id) !== String(editingId || "")).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><span className="text-xs text-muted-foreground">Choose an existing record in this Management. Parent-child cycles are rejected by the backend.</span></label>
           <div className="flex justify-end md:col-span-2"><button type="submit" disabled={saving || form.name.trim().length < 2} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? "Saving..." : editingId ? "Save Changes" : "Create Record"}</button></div>
