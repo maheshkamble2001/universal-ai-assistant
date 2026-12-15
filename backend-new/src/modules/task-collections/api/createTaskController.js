@@ -5,7 +5,7 @@ function respondError(res, error) {
 function inputFrom(body = {}) {
   const safeBody = body && typeof body === "object" ? body : {};
   const value = {};
-  for (const key of ["title", "description", "categoryId", "taskTypeId", "parentTaskId", "status", "priority", "dueAt"]) {
+  for (const key of ["title", "description", "categoryId", "taskTypeId", "parentTaskId", "status", "priority", "dueAt", "source"]) {
     if (Object.prototype.hasOwnProperty.call(safeBody, key)) value[key] = safeBody[key];
   }
   return value;
