@@ -17,6 +17,66 @@ export function decodeRtf(source) {
     .replace(/\r/g, "");
 }
 
+function escapeRtfHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+export function renderRtfPreview(source) {
+  const input = String(source || "");
+  if (!/^\s*\{\\rtf[0-9]?/i.test(input)) return "";
+  const stack = [];
+  let state = { bold: false, italic: false, underline: false, strike: false, fontSize: 11 };
+  let html = "", buffer = "";
+  const flush = () => {
+    if (!buffer) return;
+    let value = escapeRtfHtml(buffer);
+    const styles = [];
+    if (state.fontSize !== 11) styles.push("font-size:" + Math.max(6, Math.min(72, state.fontSize)) + "pt");
+    if (styles.length) value = '<span style="' + styles.join(";") + '">' + value + "</span>";
+    if (state.bold) value = "<strong>" + value + "</strong>";
+    if (state.italic) value = "<em>" + value + "</em>";
+    if (state.underline) value = "<u>" + value + "</u>";
+    if (state.strike) value = "<s>" + value + "</s>";
+    html += value; buffer = "";
+  };
+  for (let i = 0; i < input.length;) {
+    const c = input[i];
+    if (c === "{") { flush(); stack.push({ ...state }); i++; continue; }
+    if (c === "}") { flush(); state = stack.pop() || state; i++; continue; }
+    if (c !== "\\") { if (c !== "\r" && c !== "\n") buffer += c; i++; continue; }
+    flush(); i++;
+    if (i >= input.length) break;
+    const n = input[i];
+    if (n === "'" && /^[0-9a-f]{2}$/i.test(input.slice(i + 1, i + 3))) { buffer += String.fromCharCode(parseInt(input.slice(i + 1, i + 3), 16)); i += 3; continue; }
+    if (n === "\\" || n === "{" || n === "}") { buffer += n; i++; continue; }
+    if (n === "~") { buffer += "\u00a0"; i++; continue; }
+    if (n === "_") { buffer += "\u2011"; i++; continue; }
+    if (n === "*") { i++; continue; }
+    if (!/[a-z]/i.test(n)) { i++; continue; }
+    const match = /^[a-z]+-?\d*/i.exec(input.slice(i));
+    if (!match) { i++; continue; }
+    const token = match[0].toLowerCase(); i += match[0].length;
+    let word = token, num = null;
+    const parsed = /^([a-z]+)(-?\d+)$/.exec(token);
+    if (parsed) { word = parsed[1]; num = Number(parsed[2]); }
+    if (input[i] === " ") i++;
+    if (word === "b") state.bold = num !== 0;
+    else if (word === "i") state.italic = num !== 0;
+    else if (word === "ul" || word === "uldb") state.underline = num !== 0;
+    else if (word === "ulnone") state.underline = false;
+    else if (word === "strike") state.strike = num !== 0;
+    else if (word === "fs" && Number.isFinite(num)) state.fontSize = num / 2;
+    else if (word === "plain") state = { bold: false, italic: false, underline: false, strike: false, fontSize: 11 };
+    else if (word === "par" || word === "line") html += "<br>";
+    else if (word === "tab") html += "&emsp;";
+    else if (word === "emdash") html += "&mdash;";
+    else if (word === "endash") html += "&ndash;";
+    else if (word === "bullet") html += "&bull;";
+    else if (word === "u" && Number.isFinite(num)) { html += escapeRtfHtml(String.fromCharCode((num + 65536) % 65536)); if (input[i] === "?") i++; }
+  }
+  flush();
+  return '<div style="white-space:normal;overflow-wrap:anywhere;line-height:1.7">' + html + "</div>";
+}
+
 function encodeRtf(text) {
   const slash = String.fromCharCode(92);
   const escaped = String(text).replace(/[\\\\{}]/g, (char) => slash + char)
@@ -31,6 +91,11 @@ function encodeRtf(text) {
     return slash + "u" + (high - 65536) + "?" + slash + "u" + (low - 65536) + "?";
   }).join("");
   return "{" + slash + "rtf1" + slash + "ansi" + slash + "deff0 {" + slash + "fonttbl {" + slash + "f0 Arial;}}" + slash + "viewkind4" + slash + "f0" + slash + "fs22 " + unicodeSafe + "}";
+}
+
+function decodeRtfSourceDataUrl(dataUrl) {
+  try { const payload = String(dataUrl || "").split(",")[1] || ""; return new TextDecoder("utf-8").decode(Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))); }
+  catch { return ""; }
 }
 
 function makeDataUrl(text, mimeType) {
@@ -202,7 +267,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
   const [future, setFuture] = useState([]);
   const [findText, setFindText] = useState("");
   const [replaceText, setReplaceText] = useState("");
-  const [editorMode, setEditorMode] = useState("text");
+  const [editorMode, setEditorMode] = useState("preview");
   const [sourceDraft, setSourceDraft] = useState("");
   const revisionRef = useRef(0);
   const text = value?.textContent || "";
@@ -217,7 +282,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
       const textContent = decodeRtf(raw);
       revisionRef.current += 1;
       setSourceDraft(raw);
-      setEditorMode("text");
+      setEditorMode("preview");
       setHistory([]);
       setFuture([]);
       onChange({ dataUrl: await makeDataUrl(raw, RTF_MIME), fileName: file.name, mimeType: RTF_MIME, sizeBytes: file.size, textContent, wordCount: textContent.trim() ? textContent.trim().split(/\s+/).length : 0, characterCount: textContent.length, lineCount: textContent ? textContent.split(/\r\n|\r|\n/).length : 0 });
@@ -286,7 +351,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
       setFuture([]);
       onChange({ ...value, dataUrl, mimeType: RTF_MIME, sizeBytes: new Blob([raw]).size, textContent, wordCount: textContent.trim() ? textContent.trim().split(/\s+/).length : 0, characterCount: textContent.length, lineCount: textContent ? textContent.split(/\r\n|\r|\n/).length : 0, edited: true });
       onError?.("");
-      setEditorMode("text");
+      setEditorMode("preview");
     } catch (error) { onError?.(error?.message || "Unable to apply RTF source."); }
   }
 
@@ -307,6 +372,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
       <div className="mt-3">
         <p className="mb-2 text-[10px] text-gray-400">{value.fileName} · {value.wordCount || 0} words · {value.lineCount || 0} lines · {value.characterCount || 0} characters</p>
         <div className="mb-2 flex flex-wrap gap-1.5">
+          <button type="button" disabled={disabled} onClick={() => setEditorMode("preview")} className={`rounded border px-2 py-1 text-[10px] ${editorMode === "preview" ? "border-violet-700 text-violet-200" : "border-gray-700 text-gray-400"}`}>Formatted preview</button>
           <button type="button" disabled={disabled} onClick={() => setEditorMode("text")} className={`rounded border px-2 py-1 text-[10px] ${editorMode === "text" ? "border-violet-700 text-violet-200" : "border-gray-700 text-gray-400"}`}>Text editor</button>
           <button type="button" disabled={disabled} onClick={() => { setSourceDraft(value?.dataUrl ? new TextDecoder("utf-8").decode(Uint8Array.from(atob(value.dataUrl.split(",")[1] || ""), (character) => character.charCodeAt(0))) : ""); setEditorMode("source"); }} className={`rounded border px-2 py-1 text-[10px] ${editorMode === "source" ? "border-violet-700 text-violet-200" : "border-gray-700 text-gray-400"}`}>RTF source</button>
           <button type="button" disabled={disabled || !history.length || editorMode !== "text"} onClick={undoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
@@ -315,7 +381,7 @@ export function RtfInputEnvironment({ value, onChange, disabled = false, onError
           <input value={replaceText} disabled={editorMode !== "text"} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label="Replace RTF text with" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
           <button type="button" disabled={disabled || editorMode !== "text" || !findText || !text.includes(findText)} onClick={replaceMatches} className="rounded border border-violet-800 px-2 py-1 text-[10px] text-violet-200 disabled:opacity-40">Replace all</button>
         </div>
-        {editorMode === "text" ? <>
+        {editorMode === "preview" ? <div className="max-h-[60vh] overflow-auto rounded-lg border border-gray-200 bg-white px-6 py-7 text-sm leading-7 text-gray-900" dangerouslySetInnerHTML={{ __html: renderRtfPreview(sourceDraft || decodeRtfSourceDataUrl(value?.dataUrl)) }} /> : editorMode === "text" ? <>
           <textarea value={text} onChange={(event) => void edit(event.target.value)} disabled={disabled} spellCheck={false} aria-label="RTF extracted text editor" className="min-h-56 w-full rounded-lg border border-gray-700 bg-gray-950/80 p-3 font-mono text-xs leading-6 text-gray-200" />
           <p className="mt-1 text-[10px] text-gray-500">Text editing regenerates a simple RTF document and does not retain the original rich formatting. To preserve and manually adjust formatting codes, use the RTF source editor.</p>
         </> : <>
