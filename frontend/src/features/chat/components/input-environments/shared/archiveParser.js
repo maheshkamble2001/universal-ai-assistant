@@ -152,7 +152,9 @@ function parseZip(bytes) {
     const dataStart = localHeaderEnd;
     const dataEnd = dataStart + compressedSize;
     const usesDataDescriptor = Boolean(flags & 0x08);
-    const localName = decodeZipName(bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength), Boolean(flags & 0x800));
+    const localRawName = bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength);
+    const centralRawName = bytes.subarray(cursor - (46 + nameLength + extraLength + commentLength) + 46, cursor - (46 + nameLength + extraLength + commentLength) + 46 + nameLength);
+    const localNameMatches = localRawName.length === centralRawName.length && localRawName.every((byte, byteIndex) => byte === centralRawName[byteIndex]);
     let localRecordEnd = dataEnd;
     let metadataValid = usesDataDescriptor
       ? [0, expectedCrc].includes(localCrc) && [0, compressedSize].includes(localCompressedSize) && [0, expandedSize].includes(localExpandedSize)
@@ -175,7 +177,7 @@ function parseZip(bytes) {
         metadataValid = false;
       }
     }
-    if (localFlags !== flags || localMethod !== method || localName !== name || !metadataValid || localHeaderEnd > directoryOffset || dataEnd > directoryOffset || dataEnd < dataStart) {
+    if (localFlags !== flags || localMethod !== method || !localNameMatches || !metadataValid || localHeaderEnd > directoryOffset || dataEnd > directoryOffset || dataEnd < dataStart) {
       entries.push({ path: name, size: expandedSize, error: "ZIP entry boundaries or local filename are invalid." });
       continue;
     }
