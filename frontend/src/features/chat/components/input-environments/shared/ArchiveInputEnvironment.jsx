@@ -27,7 +27,11 @@ async function parseArchiveBytes(fileName, source) {
   if (name.endsWith(".tgz") || name.endsWith(".tar.gz")) {
     return parseTar(await decompressArchiveData(source, "gzip", MAX_EXPANDED_BYTES));
   }
-  throw new Error("This nested format is not supported for inline preview. Supported formats: ZIP, TAR, TGZ and TAR.GZ.");
+  if (name.endsWith(".gz")) {
+    const data = await decompressArchiveData(source, "gzip", MAX_EXPANDED_BYTES);
+    return [{ path: String(fileName).replace(/\\.gz$/i, "") || "decompressed-file", size: data.byteLength, data }];
+  }
+  throw new Error("This nested format is not supported for inline preview. Supported formats: ZIP, TAR, TGZ, TAR.GZ and GZ.");
 }
 
 async function parseArchive(item) {
@@ -104,15 +108,22 @@ export default function ArchiveInputEnvironment({ item }) {
       return;
     }
     const totalEntries = archiveStack.reduce((total, archive) => total + archive.entries.length, 0);
+    const expandedSoFar = archiveStack.reduce((total, archive) => total + archive.entries.reduce((sum, entry) => sum + (Number(entry.size) || 0), 0), 0);
     if (totalEntries >= MAX_TOTAL_ENTRIES) {
       setNestedStatus("Combined archive entry limit reached (500 entries).");
+      return;
+    }
+    if (expandedSoFar >= MAX_EXPANDED_BYTES) {
+      setNestedStatus("Combined expanded data limit reached (150 MB).");
       return;
     }
     setNestedStatus("Opening nested archive…");
     try {
       const nestedEntries = await parseArchiveBytes(selected.path, selected.data);
       const nextTotal = totalEntries + nestedEntries.length;
+      const nextExpanded = expandedSoFar + nestedEntries.reduce((sum, entry) => sum + (Number(entry.size) || 0), 0);
       if (nextTotal > MAX_TOTAL_ENTRIES) throw new Error("Combined archive entry limit reached (500 entries).");
+      if (nextExpanded > MAX_EXPANDED_BYTES) throw new Error("Combined expanded data limit reached (150 MB).");
       setArchiveStack((current) => [...current, { name: selected.path, entries: nestedEntries }]);
       setSelectedPath(nestedEntries.find((entry) => !entry.error)?.path || nestedEntries[0]?.path || "");
       setNestedStatus("");
