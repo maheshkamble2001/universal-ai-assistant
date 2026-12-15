@@ -336,4 +336,75 @@ function parseTar(bytes) {
   return entries;
 }
 
-export { parseTar, parseZip, safePath, decompress as decompressArchiveData, decodeZipName };
+
+function createZip(inputEntries) {
+  const entries = Array.isArray(inputEntries) ? inputEntries : [];
+  if (!entries.length) throw new Error("There are no edited files to package.");
+  if (entries.length > MAX_ENTRIES) throw new Error("Archive entry limit reached (500 files).");
+  const encoder = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  const seen = new Set();
+  let offset = 0;
+  let expandedTotal = 0;
+  for (const entry of entries) {
+    const path = String(entry?.path || "");
+    const data = entry?.data instanceof Uint8Array ? entry.data : null;
+    if (!safePath(path) || path.endsWith("/") || !data) throw new Error("An edited entry has an unsafe path or unavailable data.");
+    if (seen.has(path)) throw new Error("Duplicate file paths cannot be packaged safely.");
+    seen.add(path);
+    const name = encoder.encode(path);
+    if (!name.length || name.length > 0xffff) throw new Error("A filename is too long for standard ZIP format.");
+    expandedTotal += data.byteLength;
+    if (expandedTotal > MAX_EXPANDED_BYTES) throw new Error("Edited files exceed the 150 MB packaging safety limit.");
+    const size = data.byteLength;
+    if (size > 0xffffffff || offset > 0xffffffff) throw new Error("ZIP64 output is not supported for large files.");
+    const checksum = crc32(data);
+    const local = new Uint8Array(30 + name.length + size);
+    const localView = new DataView(local.buffer);
+    localView.setUint32(0, 0x04034b50, true);
+    localView.setUint16(4, 20, true);
+    localView.setUint16(6, 0x0800, true);
+    localView.setUint16(8, 0, true);
+    localView.setUint32(14, checksum, true);
+    localView.setUint32(18, size, true);
+    localView.setUint32(22, size, true);
+    localView.setUint16(26, name.length, true);
+    local.set(name, 30);
+    local.set(data, 30 + name.length);
+    localParts.push(local);
+    const central = new Uint8Array(46 + name.length);
+    const centralView = new DataView(central.buffer);
+    centralView.setUint32(0, 0x02014b50, true);
+    centralView.setUint16(4, 0x0314, true);
+    centralView.setUint16(6, 20, true);
+    centralView.setUint16(8, 0x0800, true);
+    centralView.setUint16(10, 0, true);
+    centralView.setUint32(16, checksum, true);
+    centralView.setUint32(20, size, true);
+    centralView.setUint32(24, size, true);
+    centralView.setUint16(28, name.length, true);
+    central.set(name, 46);
+    centralView.setUint32(42, offset, true);
+    centralParts.push(central);
+    offset += local.length;
+  }
+  const centralSize = centralParts.reduce((total, part) => total + part.length, 0);
+  if (offset + centralSize + 22 > MAX_ARCHIVE_BYTES) throw new Error("Generated ZIP exceeds the 100 MB archive download limit.");
+  if (entries.length > 0xffff || offset > 0xffffffff || centralSize > 0xffffffff) throw new Error("ZIP64 output is not supported.");
+  const end = new Uint8Array(22);
+  const endView = new DataView(end.buffer);
+  endView.setUint32(0, 0x06054b50, true);
+  endView.setUint16(8, entries.length, true);
+  endView.setUint16(10, entries.length, true);
+  endView.setUint32(12, centralSize, true);
+  endView.setUint32(16, offset, true);
+  const output = new Uint8Array(offset + centralSize + end.length);
+  let cursor = 0;
+  for (const part of localParts) { output.set(part, cursor); cursor += part.length; }
+  for (const part of centralParts) { output.set(part, cursor); cursor += part.length; }
+  output.set(end, cursor);
+  return output;
+}
+
+export { parseTar, parseZip, createZip, safePath, decompress as decompressArchiveData, decodeZipName };
