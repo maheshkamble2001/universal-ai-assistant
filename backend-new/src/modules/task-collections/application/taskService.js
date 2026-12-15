@@ -24,7 +24,7 @@ export function createTaskService({ repository } = {}) {
       if (currentTaskId != null && cursor === Number(currentTaskId)) problem("A task cannot be its own ancestor.", "TASK_PARENT_CYCLE", 409);
       if (visited.has(cursor)) problem("Existing task hierarchy contains a cycle.", "TASK_PARENT_CYCLE", 409);
       visited.add(cursor);
-      const parent = await repository.findOwnedById({ collectionId, taskId: cursor, ownerUserId });
+      const parent = await repository.findOwnedById({ ...(collectionId ? { collectionId } : {}), taskId: cursor, ownerUserId });
       if (!parent) problem("Parent task must be active and belong to the same collection.", "TASK_PARENT_NOT_FOUND", 404);
       cursor = parent.parent_task_id == null ? null : Number(parent.parent_task_id);
     }
@@ -52,6 +52,43 @@ export function createTaskService({ repository } = {}) {
   }
 
   return Object.freeze({
+    async listAll({ ownerUserId, ...query } = {}) {
+      const owner = id(ownerUserId, "user id"), filter = filters(query);
+      const result = await repository.listOwned({ ownerUserId: owner, limit: filter.limit, offset: (filter.page - 1) * filter.limit, search: filter.search, status: filter.status, priority: filter.priority, categoryId: filter.categoryId, tagIds: [] });
+      return { ...result, pagination: { page: filter.page, limit: filter.limit, totalRecords: result.count, totalPages: Math.ceil(result.count / filter.limit) } };
+    },
+    async getIndependent({ taskId, ownerUserId } = {}) {
+      const task = id(taskId, "task id"), owner = id(ownerUserId, "user id");
+      const result = await repository.findOwnedById({ taskId: task, ownerUserId: owner });
+      if (!result) problem("Task was not found.", "NOT_FOUND", 404);
+      return result;
+    },
+    async createIndependent({ ownerUserId, input } = {}) {
+      const owner = id(ownerUserId, "user id"), validation = validateTask(input);
+      if (!validation.valid) problem(validation.message, validation.code, 400);
+      if (validation.value.categoryId != null || validation.value.taskTypeId != null) problem("Independent tasks cannot have a category or task type until a collection is linked.", "TASK_RELATION_REQUIRES_COLLECTION", 400);
+      await assertParentTask(null, owner, validation.value.parentTaskId);
+      return repository.create({ collectionId: null, ownerUserId: owner, createdByUserId: owner, values: validation.value });
+    },
+    async updateIndependent({ taskId, ownerUserId, input } = {}) {
+      const task = id(taskId, "task id"), owner = id(ownerUserId, "user id");
+      const current = await repository.findOwnedById({ taskId: task, ownerUserId: owner });
+      if (!current) problem("Task was not found.", "NOT_FOUND", 404);
+      const normalized = { title: current.title, description: current.description, categoryId: current.category_id, taskTypeId: current.task_type_id, parentTaskId: current.parent_task_id ?? null, status: current.status, priority: current.priority, source: current.source, dueAt: current.due_at, ...(input && typeof input === "object" ? input : {}) };
+      const validation = validateTask(normalized);
+      if (!validation.valid) problem(validation.message, validation.code, 400);
+      if (validation.value.categoryId != null || validation.value.taskTypeId != null) problem("Link a collection before assigning a category or task type.", "TASK_RELATION_REQUIRES_COLLECTION", 400);
+      await assertParentTask(null, owner, validation.value.parentTaskId, task);
+      const updated = await repository.updateOwned({ taskId: task, ownerUserId: owner, values: validation.value });
+      if (!updated) problem("Task was not found.", "NOT_FOUND", 404);
+      return updated;
+    },
+    async archiveIndependent({ taskId, ownerUserId } = {}) {
+      const task = id(taskId, "task id"), owner = id(ownerUserId, "user id");
+      const archived = await repository.archiveOwned({ taskId: task, ownerUserId: owner });
+      if (!archived) problem("Task was not found.", "NOT_FOUND", 404);
+      return archived;
+    },
     async list({ collectionId, ownerUserId, ...query } = {}) {
       const collection = id(collectionId, "collection id"), owner = id(ownerUserId, "user id");
       await assertCollection(collection, owner);
