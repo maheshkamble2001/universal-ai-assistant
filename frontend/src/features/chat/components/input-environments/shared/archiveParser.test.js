@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
-import { parseTar, parseZip, createZip, createTar, compressArchiveData, safePath, decompressArchiveData, decodeZipName } from "./archiveParser.js";
+import { parseTar, parseZip, createZip, createTar, compressArchiveData, detectArchiveSignature, safePath, decompressArchiveData, decodeZipName } from "./archiveParser.js";
 
 function makeTarEntry(name, data = "", type = "0") {
   const payload = new TextEncoder().encode(data);
@@ -553,4 +553,16 @@ test("gzip-compresses rebuilt TAR data and can decompress it again", async () =>
   const expanded = await decompressArchiveData(compressed, "gzip", 1024 * 1024);
   const parsed = parseTar(expanded);
   assert.equal(new TextDecoder().decode(parsed[0].data), "gzip round trip");
+});
+
+
+test("detects RAR4 and RAR5 signatures without extracting archive data", () => {
+  assert.equal(detectArchiveSignature(new Uint8Array([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00]), "rar"), "RAR4");
+  assert.equal(detectArchiveSignature(new Uint8Array([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00]), "rar"), "RAR5");
+});
+
+test("detects 7Z signature and rejects mismatched signatures", () => {
+  assert.equal(detectArchiveSignature(new Uint8Array([0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]), "7z"), "7Z");
+  assert.equal(detectArchiveSignature(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), "7z"), "unknown");
+  assert.equal(detectArchiveSignature(new Uint8Array([0x00]), "rar"), "unknown");
 });
