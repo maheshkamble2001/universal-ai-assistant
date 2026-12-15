@@ -85,6 +85,8 @@ test("rejects Windows drive and backslash traversal paths", () => {
   assert.equal(safePath("C:\\Windows\\system.ini"), false);
   assert.equal(safePath("..\\secret.txt"), false);
   assert.equal(safePath("folder\\notes.txt"), true);
+  assert.equal(safePath("notes\\u0000.txt"), false);
+  assert.equal(safePath("notes\\u001f.txt"), false);
 });
 
 test("does not expose TAR symbolic links as downloadable files", () => {
@@ -203,6 +205,7 @@ test("rejects multi-disk ZIP directory metadata", async () => {
 test("rejects ZIP EOCD entry counts that disagree with the central directory", async () => {
   const archive = makeZip([{ name: "count.txt", data: "payload" }]);
   const view = new DataView(archive.buffer);
+  view.setUint16(archive.length - 22 + 8, 2, true);
   view.setUint16(archive.length - 22 + 10, 2, true);
   assert.throws(() => parseZip(archive), /central directory entry is truncated or invalid/);
 });
