@@ -216,7 +216,7 @@ function parseMimeEntity(raw, depth = 0) {
     return { bodies: results.flatMap((result) => result.bodies), attachments: results.flatMap((result) => result.attachments) };
   }
 
-  if (isAttachment || (!mediaType.startsWith("text/") && mediaType !== "message/rfc822")) {
+  if (isAttachment || isInlineResource || (!mediaType.startsWith("text/") && mediaType !== "message/rfc822")) {
     const bytes = decodeMimeBytes(body, transferEncoding);
     const blob = new Blob([bytes], { type: mediaType || "application/octet-stream" });
     const byteString = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
@@ -414,6 +414,12 @@ function MhtmlInputEnvironment({ source, fileName }) {
         else if (/^(?:cid:|https?:|file:)/i.test(String(original || "").trim())) node.removeAttribute(attribute);
       }
     }
+    const rewriteCssUrls = (css) => String(css || "").replace(/url\(\s*(['"]?)(.*?)\1\s*\)/gi, (match, quote, rawUrl) => {
+      const resource = findResource(rawUrl);
+      return resource?.dataUrl ? "url('" + resource.dataUrl + "')" : "none";
+    });
+    document.querySelectorAll("style").forEach((style) => { style.textContent = rewriteCssUrls(style.textContent); });
+    document.querySelectorAll("[style]").forEach((node) => { node.setAttribute("style", rewriteCssUrls(node.getAttribute("style"))); });
     document.querySelectorAll("*").forEach((node) => Array.from(node.attributes).forEach((attribute) => {
       if (/^on/i.test(attribute.name) || /^\s*javascript:/i.test(attribute.value)) node.removeAttribute(attribute.name);
     }));
