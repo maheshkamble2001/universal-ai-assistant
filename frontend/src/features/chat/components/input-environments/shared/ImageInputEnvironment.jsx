@@ -56,7 +56,7 @@ export default function ImageInputEnvironment({ item }) {
             onError={() => setLoadError("This image could not be decoded by the browser. The original file is still available to download.")}
             className="max-w-none transition-transform duration-150"
             style={{
-              width: fit === "actual" ? "auto" : `min(100%, ${zoom}%)`,
+              width: "auto",
               maxWidth: fit === "actual" ? "none" : "100%",
               maxHeight: fit === "actual" ? "none" : "68vh",
               height: "auto",
