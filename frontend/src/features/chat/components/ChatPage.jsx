@@ -2324,17 +2324,17 @@ export default function ChatPage() {
                   <AttachmentPreviewContent
                     key={selectedAttachmentPreview.storageReference?.id || selectedAttachmentPreview.fileName}
                     item={selectedAttachmentPreview}
-                    onReplace={selectedHtmlDocuments.includes(selectedAttachmentPreview)
+                    onReplace={selectedHtmlDocuments.includes(selectedAttachmentPreview) || /\.(html?|xhtml)$/i.test(selectedAttachmentPreview.fileName || "")
                       ? (replacement) => {
                         setSelectedHtmlDocuments((current) => current.map((document) => document === selectedAttachmentPreview ? replacement : document));
                         setSelectedAttachmentPreview(replacement);
                       }
-                      : selectedStructuredData.includes(selectedAttachmentPreview)
+                      : selectedStructuredData.includes(selectedAttachmentPreview) || /\.(json|xml)$/i.test(selectedAttachmentPreview.fileName || "")
                         ? (replacement) => {
                           setSelectedStructuredData((current) => current.map((file) => file === selectedAttachmentPreview ? replacement : file));
                           setSelectedAttachmentPreview(replacement);
                         }
-                      : selectedDeveloperFiles.includes(selectedAttachmentPreview)
+                      : selectedDeveloperFiles.includes(selectedAttachmentPreview) || /\.(js|jsx|mjs|cjs|ts|tsx|py|java|c|h|cpp|hpp|cs|go|rs|php|rb|css|scss|vue|svelte|sh|bash|ps1|bat|sql|tex|prisma|graphql|toml|ini|md|mdx|txt|log)$/i.test(selectedAttachmentPreview.fileName || "")
                         ? (replacement) => {
                           setSelectedDeveloperFiles((current) => current.map((file) => file === selectedAttachmentPreview ? replacement : file));
                           setSelectedAttachmentPreview(replacement);
@@ -2352,7 +2352,7 @@ export default function ChatPage() {
                       if (/\.rtf$/i.test(nextVersion.fileName || "")) setSelectedRtf(nextVersion);
                       else setSelectedOdt(nextVersion);
                       setSelectedAttachmentPreview(nextVersion);
-                    } : selectedSpreadsheets.includes(selectedAttachmentPreview) || selectedAttachmentPreview.storageReference ? (replacement) => {
+                    } : selectedSpreadsheets.includes(selectedAttachmentPreview) || /\.(csv|xlsx|ods)$/i.test(selectedAttachmentPreview.fileName || "") ? (replacement) => {
                       const storageReference = selectedAttachmentPreview.storageReference || null;
                       const nextVersion = {
                         ...replacement,
