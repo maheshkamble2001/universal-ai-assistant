@@ -1,4 +1,5 @@
 import { validateClassificationInput } from "../domain/classificationPolicy.js";
+import { getClassificationDomainContext } from "../domain/classificationDomainHierarchy.js";
 const DIMENSION_KEY = /^[A-Z][A-Z0-9_]{1,79}$/;
 const TYPE_KEY = /^[a-z][a-z0-9_]{1,79}$/;
 const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);
@@ -237,7 +238,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const validation = validateClassificationInput(input);
       if (!validation.valid) fail(validation.message, validation.code);
       if (validation.value.parent_id && !await repository.findParentValue({ typeKey: key, id: validation.value.parent_id, ownerUserId: actor })) fail("Parent record is not available in this classification type.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
-      const created = await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "MANUAL", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
+      const created = await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "MANUAL", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: { domainKey, hierarchyVersion: 1 } } });
       if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.record.created", entityType: "classification_record", entityId: created?.id ?? null, outcome: "SUCCESS", details: { typeKey: key } });
       return created;
     },
@@ -266,7 +267,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.record.archived", entityType: "classification_record", entityId: id, outcome: "SUCCESS", details: { typeKey: key } });
       return archived;
     },
-    async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto", parentId = null, specification = {}, onProgress = null } = {}) {
+    async generateValues({ ownerUserId, typeKey, instruction = "", count = 15, responseLanguage = "auto", parentId = null, domain = "it", specification = {}, onProgress = null } = {}) {
       const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
       await reportProgress(8, "Validating classification type");
       const actor = requireActor(ownerUserId);
@@ -275,6 +276,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const legacy = LEGACY_TYPE_KEYS.has(key);
       const legacyRecordType = LEGACY_RECORD_TYPES[key] || key;
       const managementKey = LEGACY_RECORD_TYPES[key] ? key : Object.keys(LEGACY_RECORD_TYPES).find((item) => LEGACY_RECORD_TYPES[item] === key) || key;
+      const domainContext = getClassificationDomainContext(domain, managementKey);
+      const domainKey = domainContext.domainKey;
       const type = legacy
         ? await managementRepository?.findByKey(managementKey)
         : await repository.findByKey(key);
@@ -304,17 +307,19 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           "Generate useful, realistic records for the selected Human Activity Management collection.",
           `Management collection: ${type.display_name || key} ( ${key} ).`,
           `Purpose: ${cleanText(type.purpose || type.definition || type.description || "Classify reusable values under this management collection.", 500)}`,
-          `Generation scope: ${scope || "Globally reusable; cover relevant countries, industries, employment types and contexts without inventing personal data."}`,
+          `Selected domain: ${domainContext.domainLabel} (${domainKey}). ${domainContext.domainDescription}`,
+          `Domain-specific generation scope: ${scope || domainContext.generationScope}`,
+          `Hierarchy: this Management is a child of these parent Management types when applicable: ${domainContext.parentManagementKeys.join(", ") || "domain root"}. Only link a parent when a matching existing record is found. Do not create any direct User relationship.`,
           'Return ONLY valid JSON in this exact shape: {"records":[{"name":"...","code":"optional short code","description":"...","relationships":[{"targetManagementKey":"industry","targetName":"...","relationshipType":"belongs_to"}]}]}',
-          `Relationships are suggestions only. Reference only existing target records in these allowed Managements: ${(ALLOWED_RELATIONSHIP_TARGETS[key] || []).join(", ") || "none"}. Never reference records from the current generated batch. Use empty relationships when no valid existing target applies.`,
+          `Relationships are suggestions only. Primary parent Management types for this domain: ${domainContext.parentManagementKeys.join(", ") || "none"}. Other allowed cross-relationships: ${(ALLOWED_RELATIONSHIP_TARGETS[key] || []).join(", ") || "none"}. Reference only existing records in the same selected domain when domain metadata is available. Never reference records from the current generated batch. Use empty relationships when no valid existing target applies.`,
 
           `Generate exactly ${chunkCount} distinct, non-duplicate records for batch ${chunkIndex + 1} of ${totalChunks}.`,
           "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
           `Management-specific quality rules: ${MANAGEMENT_RECORD_GUIDANCE[managementKey] || "Generate records that fit the selected Management definition precisely, avoid neighboring classifications, and do not invent personal or sensitive data."}`,
-          `IT industry focus: ${IT_DOMAIN_GUIDANCE[key] || "Only generate records relevant to information technology, software engineering, IT services, infrastructure, cloud, data, AI or cybersecurity."}`,
-          `Management-specific IT flow: ${IT_MANAGEMENT_FLOWS[key] || "Follow a clear IT-domain identification, classification, validation and existing-record relationship flow."}`,
-          "Follow the flow in order. Do not skip classification validation. Relationship links are optional and must only target existing, verified records; never update or delete linked records.",
-          "Prefer current, widely adopted IT concepts and internationally recognized terminology. Cover enterprise and startup contexts, but do not fabricate standards, certifications, vendor capabilities or product names. Keep vendor-specific tools separate from technology concepts.",
+          `Domain-specific quality rules: ${domainContext.qualityRules.join(" ")}`,
+          domainKey === "it" ? `IT industry focus: ${IT_DOMAIN_GUIDANCE[key] || "Generate only information-technology-related records."}` : "",
+          domainKey === "it" ? `Management-specific IT flow: ${IT_MANAGEMENT_FLOWS[key] || "Follow a clear IT-domain identification, classification, validation and existing-record relationship flow."}` : "",
+          "Follow the selected domain hierarchy in order. Validate the Management classification. Relationships are optional and must target existing, verified records only; never update or delete linked records or create direct User relationships.",
           requiredFields.length ? `Required fields in each record: ${requiredFields.join(", ")}.` : "",
           optionalFields.length ? `Optional fields when relevant: ${optionalFields.join(", ")}.` : "",
           qualityRules.length ? `Additional quality and validation rules:\\n- ${qualityRules.join("\n- ")}` : "",
@@ -383,6 +388,12 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
             skipped.push({ name: input.name, reason: "RELATIONSHIP_TARGET_NOT_FOUND", targetManagementKey, targetName });
             continue;
           }
+          let targetAttributes = target.attributes_json || {};
+          if (typeof targetAttributes === "string") { try { targetAttributes = JSON.parse(targetAttributes); } catch { targetAttributes = {}; } }
+          if (targetAttributes.domainKey && targetAttributes.domainKey !== domainKey) {
+            skipped.push({ name: input.name, reason: "RELATIONSHIP_DOMAIN_MISMATCH", targetManagementKey, targetName });
+            continue;
+          }
           const link = await legacyService.createGeneratedRelationship({
             sourceType: legacyRecordType, sourceId: row.id, targetType, targetId: target.id,
             relationshipType, ownerUserId: actor,
@@ -392,8 +403,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         }
       }
       await reportProgress(97, "Finalizing classification records");
-      if (activityService?.record && saved.length) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.records.generated", entityType: "classification_record_batch", outcome: "SUCCESS", details: { typeKey: key, generatedCount: records.length, savedCount: saved.length, relationshipCreatedCount, skippedCount: skipped.length } });
-      return { typeKey: key, generatedCount: records.length, savedCount: saved.length, relationshipCreatedCount, skippedCount: skipped.length, records: saved, skipped };
+      if (activityService?.record && saved.length) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.records.generated", entityType: "classification_record_batch", outcome: "SUCCESS", details: { typeKey: key, domainKey, generatedCount: records.length, savedCount: saved.length, relationshipCreatedCount, skippedCount: skipped.length } });
+      return { typeKey: key, domainKey, generatedCount: records.length, savedCount: saved.length, relationshipCreatedCount, skippedCount: skipped.length, records: saved, skipped };
     },
     async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto", onProgress = null } = {}) {
       const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
