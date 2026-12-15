@@ -68,10 +68,15 @@ async function extractOdtText(dataUrl) {
  let offset=directoryOffset,entry=null;
  for(let i=0;i<count;i++){
   if(offset+46>input.length||view.getUint32(offset,true)!==0x02014b50)throw new Error("Invalid ODT ZIP directory.");
-  const method=view.getUint16(offset+10,true),compressed=view.getUint32(offset+20,true),nameLength=view.getUint16(offset+28,true),extraLength=view.getUint16(offset+30,true),commentLength=view.getUint16(offset+32,true),localOffset=view.getUint32(offset+42,true);
+  const method=view.getUint16(offset+10,true),compressed=view.getUint32(offset+20,true),uncompressed=view.getUint32(offset+24,true),nameLength=view.getUint16(offset+28,true),extraLength=view.getUint16(offset+30,true),commentLength=view.getUint16(offset+32,true),localOffset=view.getUint32(offset+42,true);
   if(offset+46+nameLength+extraLength+commentLength>input.length)throw new Error("Invalid ODT ZIP entry.");
   const name=new TextDecoder().decode(input.slice(offset+46,offset+46+nameLength));
-  if(name==="content.xml"){entry={method,compressed,localOffset};}
+  if(name==="content.xml"){
+   if(uncompressed>10*1024*1024)throw new Error("ODT content exceeds the 10 MB extraction limit.");
+   if(uncompressed>0&&compressed===0)throw new Error("Invalid ODT compression metadata.");
+   if(compressed>0&&uncompressed/compressed>1000)throw new Error("ODT compression ratio exceeds the supported safety limit.");
+   entry={method,compressed,uncompressed,localOffset};
+  }
   offset+=46+nameLength+extraLength+commentLength;
  }
  if(!entry||entry.compressed>10*1024*1024)throw new Error("ODT content.xml is missing or too large.");
