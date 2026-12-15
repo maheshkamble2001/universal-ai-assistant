@@ -12,6 +12,7 @@ import MsgInputEnvironment from "./MsgInputEnvironment.jsx";
 import CalendarContactAttachmentPreview from "./CalendarContactAttachmentPreview.jsx";
 import ImageInputEnvironment from "./ImageInputEnvironment.jsx";
 import AudioInputEnvironment from "./AudioInputEnvironment.jsx";
+import VideoInputEnvironment from "./VideoInputEnvironment.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -455,8 +456,8 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
     return <PdfInputEnvironment item={item} />;
   }
   if ((mime.startsWith("image/") || /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(name)) && item.dataUrl) return <ImageInputEnvironment item={item} />;
-  if ((mime.startsWith("audio/") || /\\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|weba)$/i.test(name)) && item.dataUrl) return <AudioInputEnvironment item={item} />;
-  if (mime.startsWith("video/") && item.dataUrl) return <video controls src={item.dataUrl} className="max-h-[72vh] w-full" />;
+  if ((mime.startsWith("audio/") || /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|weba)$/i.test(name)) && item.dataUrl) return <AudioInputEnvironment item={item} />;
+  if ((mime.startsWith("video/") || /\.(mp4|webm|mov|m4v|avi|mkv|mpg|mpeg|3gp|ogv)$/i.test(name)) && item.dataUrl) return <VideoInputEnvironment item={item} />;
   if ((mime === "text/html" || mime === "application/xhtml+xml" || /\.(html?|xhtml)$/i.test(name)) && (decoded || item.dataUrl)) {
     return <HtmlDocumentEnvironment item={item} source={decoded || decodeDataUrl(item.dataUrl)} onReplace={onReplace} />;
   }
