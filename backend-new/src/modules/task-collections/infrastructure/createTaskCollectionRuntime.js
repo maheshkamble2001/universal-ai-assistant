@@ -129,6 +129,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
       if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting Task Collections generation", ownerUserId: req.auth?.userId });
       const result = await aiTaskStructurePlanner.generate({
         instruction: req.body?.instruction,
+        domain: req.body?.domain || "all",
         actor: req.auth,
         requestId: req.requestId || null,
         onProgress: reportable ? (update) => progressService.update(progressId, update) : undefined,
