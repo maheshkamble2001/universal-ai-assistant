@@ -277,6 +277,8 @@ export default function ChatPage() {
 
     attachmentPreviewRequestRef.current += 1;
     versionActionRequestRef.current += 1;
+    setVersionComparison(null);
+    setVersionCompareAnchor(null);
     if (attachmentPreviewBusyIdRef.current) {
       const busyId = attachmentPreviewBusyIdRef.current;
       attachmentPreviewBusyIdRef.current = "";
@@ -1290,13 +1292,14 @@ export default function ChatPage() {
       const isSpreadsheet = /\.(xlsx|ods)$/i.test(fileName)
         || /spreadsheet|ms-excel|opendocument\.spreadsheet/.test(restoredMimeType);
       const isRtf = /\.rtf$/i.test(fileName) || /application\/(rtf|x-rtf)/.test(restoredMimeType);
+      const restoredTextContent = isRtf ? decodeRtf(await result.blob.text()) : "";
       if (requestId !== versionActionRequestRef.current) return;
       const nextVersion = {
         fileName,
         mimeType: restoredMimeType,
         sizeBytes: result.blob.size,
         dataUrl,
-        textContent: isRtf ? decodeRtf(await result.blob.text()) : "",
+        textContent: restoredTextContent,
         storageDirectory: isSpreadsheet ? "documents/spreadsheets" : "documents/text",
         versionGroupId: previewAtStart.versionGroupId,
         versionNumber: Math.max(0, ...versions.map((item) => Number(item.versionNumber) || 1)) + 1,
