@@ -91,6 +91,20 @@ export function createClassificationRepository({ models } = {}) {
       return row;
     },
 
+    async findDuplicate({ type, name, ownerUserId, excludeId }) {
+      const where = {
+        [Op.and]: [
+          { name: { [Op.iLike]: String(name || "").trim() } },
+          { [Op.or]: [
+            { visibility_scope: "SYSTEM" },
+            { visibility_scope: "PERSONAL", owner_user_id: ownerUserId },
+          ] },
+        ],
+      };
+      if (excludeId !== undefined && excludeId !== null) where.id = { [Op.ne]: excludeId };
+      return plain(await models[type].findOne({ where, attributes: ["id", "name"] }));
+    },
+
     async findParent({ type, id, ownerUserId }) {
       const row = await models[type].findOne({ where: { id, status: "ACTIVE", [Op.or]: [
         { visibility_scope: "SYSTEM" },
