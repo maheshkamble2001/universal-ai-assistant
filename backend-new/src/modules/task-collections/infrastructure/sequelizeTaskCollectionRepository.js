@@ -34,7 +34,7 @@ export function createSequelizeTaskCollectionRepository({ TaskCollection } = {})
         ];
         const result = await TaskCollection.findAndCountAll({
           where,
-          attributes: ["id", "name", "slug", "description", "owner_user_id", "workspace_id", "visibility", "source", "status", "created_at", "updated_at", "archived_at"],
+          attributes: ["id", "name", "slug", "description", "owner_user_id", "workspace_id", "domain_key", "primary_management_type", "primary_management_record_id", "visibility", "source", "status", "created_at", "updated_at", "archived_at"],
           order: [["updated_at", "DESC"], ["id", "DESC"]],
           limit,
           offset,
@@ -67,6 +67,9 @@ export function createSequelizeTaskCollectionRepository({ TaskCollection } = {})
           slug,
           owner_user_id: ownerUserId,
           workspace_id: null,
+          domain_key: values.domainKey,
+          primary_management_type: values.primaryManagementType,
+          primary_management_record_id: values.primaryManagementRecordId,
           created_at: now,
           updated_at: now,
           archived_at: null,
@@ -79,7 +82,7 @@ export function createSequelizeTaskCollectionRepository({ TaskCollection } = {})
       return runDatabaseOperation(async () => {
         const row = await TaskCollection.findOne({ where: { id, owner_user_id: ownerUserId } });
         if (!row) return null;
-        const updates = { ...values, updated_at: new Date().toISOString() };
+        const updates = { name: values.name, description: values.description, visibility: values.visibility, source: values.source, status: values.status, domain_key: values.domainKey, primary_management_type: values.primaryManagementType, primary_management_record_id: values.primaryManagementRecordId, updated_at: new Date().toISOString() };
         if (values.status === "ARCHIVED" && row.status !== "ARCHIVED") updates.archived_at = updates.updated_at;
         if (values.status === "ACTIVE" && row.status === "ARCHIVED") updates.archived_at = null;
         await row.update(updates);
