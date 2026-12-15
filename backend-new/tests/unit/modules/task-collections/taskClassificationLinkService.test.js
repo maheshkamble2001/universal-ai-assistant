@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createTaskClassificationLinkService } from "../../../../src/modules/task-collections/application/taskClassificationLinkService.js";
+
+function setup(overrides = {}) {
+  const calls = [];
+  const repository = {
+    async findOwnedCollection(input) { calls.push(["findOwnedCollection", input]); return { id: input.collectionId }; },
+    async findOwnedTask(input) { calls.push(["findOwnedTask", input]); return { id: input.taskId }; },
+    async findVisibleClassification(input) { calls.push(["findVisibleClassification", input]); return { id: input.classificationId, name: "Node.js" }; },
+    async list(input) { calls.push(["list", input]); return [{ id: 5, classification_type: "skills", classification_id: 12 }]; },
+    async create(input) { calls.push(["create", input]); return { id: 5, ...input }; },
+    async archive(input) { calls.push(["archive", input]); return true; },
+    ...overrides,
+  };
+  return { service: createTaskClassificationLinkService({ repository }), calls };
+}
+
+test("classification link creation validates task ownership and visible classification", async () => {
+  const { service, calls } = setup();
+  const result = await service.create({ collectionId: 7, taskId: 8, ownerUserId: 9, input: { classificationType: "skills", classificationId: 12, relationshipType: "USES" } });
+  assert.equal(result[0].classification_type, "skills");
+  assert.deepEqual(calls.find(([name]) => name === "findVisibleClassification")[1], { classificationType: "skills", classificationId: 12, ownerUserId: 9 });
+  assert.deepEqual(calls.find(([name]) => name === "create")[1], { collectionId: 7, taskId: 8, classificationType: "skills", classificationId: 12, relationshipType: "USES", createdByUserId: 9 });
+});
+
+test("classification link rejects unsupported type and invalid relationship", async () => {
+  const { service } = setup();
+  await assert.rejects(service.create({ collectionId: 7, taskId: 8, ownerUserId: 9, input: { classificationType: "unknown", classificationId: 12 } }), error => error.code === "CLASSIFICATION_TYPE_INVALID");
+  await assert.rejects(service.create({ collectionId: 7, taskId: 8, ownerUserId: 9, input: { classificationType: "skills", classificationId: 12, relationshipType: "HACKS" } }), error => error.code === "TASK_CLASSIFICATION_RELATIONSHIP_INVALID");
+});
+
+test("classification link rejects inaccessible or archived classification records", async () => {
+  const { service } = setup({ async findVisibleClassification() { return null; } });
+  await assert.rejects(service.create({ collectionId: 7, taskId: 8, ownerUserId: 9, input: { classificationType: "skills", classificationId: 12 } }), error => error.code === "CLASSIFICATION_RECORD_NOT_FOUND" && error.statusCode === 404);
+});
+
+test("classification links require an owned active task", async () => {
+  const { service } = setup({ async findOwnedTask() { return null; } });
+  await assert.rejects(service.list({ collectionId: 7, taskId: 8, ownerUserId: 9 }), error => error.code === "NOT_FOUND" && error.statusCode === 404);
+});
+
+test("classification link archive is scoped to the owned task", async () => {
+  const { service, calls } = setup();
+  await service.archive({ collectionId: 7, taskId: 8, linkId: 5, ownerUserId: 9 });
+  assert.deepEqual(calls.find(([name]) => name === "archive")[1], { collectionId: 7, taskId: 8, linkId: 5 });
+});
