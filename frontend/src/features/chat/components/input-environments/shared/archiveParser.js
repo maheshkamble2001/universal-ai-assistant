@@ -44,14 +44,36 @@ function crc32(bytes) {
   }
   return (crc ^ 0xffffffff) >>> 0;
 }
-function decodeZipName(bytes, utf8) {
+function decodeZipName(bytes, utf8, extraBytes = new Uint8Array()) {
+  let unicodeName;
+  let extraOffset = 0;
+  while (extraOffset < extraBytes.length) {
+    if (extraOffset + 4 > extraBytes.length) throw new Error("ZIP filename extra field is truncated.");
+    const extraView = new DataView(extraBytes.buffer, extraBytes.byteOffset + extraOffset, extraBytes.length - extraOffset);
+    const fieldId = readU16(extraView, 0);
+    const fieldLength = readU16(extraView, 2);
+    const fieldStart = extraOffset + 4;
+    const fieldEnd = fieldStart + fieldLength;
+    if (fieldEnd > extraBytes.length) throw new Error("ZIP filename extra field exceeds its declared boundary.");
+    if (fieldId === 0x7075) {
+      if (fieldLength < 5) throw new Error("ZIP Unicode Path extra field is malformed.");
+      if (extraBytes[fieldStart] === 1) {
+        const storedCrc = new DataView(extraBytes.buffer, extraBytes.byteOffset + fieldStart + 1, 4).getUint32(0, true);
+        if (storedCrc === crc32(bytes)) {
+          try { unicodeName = new TextDecoder("utf-8", { fatal: true }).decode(extraBytes.subarray(fieldStart + 5, fieldEnd)); }
+          catch { throw new Error("ZIP Unicode Path extra field contains invalid UTF-8."); }
+        }
+      }
+    }
+    extraOffset = fieldEnd;
+  }
   if (utf8) {
     try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
     catch { throw new Error("ZIP entry filename contains invalid UTF-8 bytes."); }
   }
-  let result = "";
-  for (const byte of bytes) result += String.fromCharCode(byte);
-  return result;
+  if (unicodeName !== undefined) return unicodeName;
+  try { return new TextDecoder("ibm437").decode(bytes); }
+  catch { let result = ""; for (const byte of bytes) result += String.fromCharCode(byte); return result; }
 }
 
 function parseZip(bytes) {
@@ -94,7 +116,9 @@ function parseZip(bytes) {
     const localOffset = readU32(view, cursor + 42);
     const recordEnd = cursor + 46 + nameLength + extraLength + commentLength;
     if (recordEnd > directoryEnd) throw new Error("ZIP central directory record exceeds its declared boundary.");
-    const name = decodeZipName(bytes.subarray(cursor + 46, cursor + 46 + nameLength), Boolean(flags & 0x800));
+    const rawName = bytes.subarray(cursor + 46, cursor + 46 + nameLength);
+    const centralExtra = bytes.subarray(cursor + 46 + nameLength, cursor + 46 + nameLength + extraLength);
+    const name = decodeZipName(rawName, Boolean(flags & 0x800), centralExtra);
     cursor = recordEnd;
     if (!safePath(name) || name.endsWith("/")) continue;
     if (seenPaths.has(name)) {
