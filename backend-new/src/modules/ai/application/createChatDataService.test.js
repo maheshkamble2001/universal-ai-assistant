@@ -78,6 +78,36 @@ test("persists a user message before AI completion and leaves it when generation
   assert.equal(history.messages[1].content, "I reviewed both files.");
 });
 
+test("persists AI-generated attachment references on completed assistant messages", async () => {
+  const { service } = setup();
+  const conversation = await service.createConversation({ userId: 7 });
+  const pending = await service.beginTurn({
+    userId: 7,
+    conversationId: conversation.id,
+    userMessage: "Create a summary file.",
+    idempotencyKey: "generated-file-turn",
+  });
+  const generatedFiles = [
+    { id: "sp1_generated_pdf_ref", fileName: "summary.pdf", mimeType: "application/pdf", size: 2048, category: "ai-generated", provider: "supabase-storage" },
+    { id: "sp1_generated_json_ref", fileName: "data.json", mimeType: "application/json", size: 128, category: "ai-generated", provider: "supabase-storage" },
+  ];
+
+  await service.completeTurn({
+    userId: 7,
+    conversationId: conversation.id,
+    userMessageId: pending.id,
+    assistant: { reply: "I created both files.", provider: "Anthropic", model: "claude-haiku-5-5" },
+    assistantAttachments: generatedFiles,
+  });
+
+  const history = await service.getConversation(7, conversation.id);
+  assert.equal(history.messages.length, 2);
+  assert.equal(history.messages[1].role, "assistant");
+  assert.equal(history.messages[1].attachments.length, 2);
+  assert.deepEqual(history.messages[1].attachments, generatedFiles);
+  assert.equal(history.messages[1].provider, "Anthropic");
+});
+
 test("deduplicates requests, tracks failures, and retries the same user message", async () => {
   const { service, models } = setup();
   const conversation = await service.createConversation({ userId: 7 });
