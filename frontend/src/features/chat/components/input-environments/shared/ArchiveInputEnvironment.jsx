@@ -68,7 +68,7 @@ export default function ArchiveInputEnvironment({ item }) {
     setSelectedPath("");
     parseArchive(item).then((result) => {
       if (!active) return;
-      setArchiveStack([{ name: item.fileName || "Archive", entries: result }]);
+      setArchiveStack([{ name: item.fileName || "Archive", entries: result, dirty: false }]);
       setSelectedPath(result.find((entry) => !entry.error)?.path || result[0]?.path || "");
       setStatus("ready");
     }).catch((reason) => {
@@ -103,7 +103,7 @@ export default function ArchiveInputEnvironment({ item }) {
     if (!selected?.data || !isTextFile(selected.path)) return;
     const data = new TextEncoder().encode(draftText);
     setArchiveStack((current) => current.map((archive, index) => index === current.length - 1
-      ? { ...archive, entries: archive.entries.map((entry) => entry.path === selected.path ? { ...entry, data, size: data.byteLength } : entry) }
+      ? { ...archive, dirty: true, entries: archive.entries.map((entry) => entry.path === selected.path ? { ...entry, data, size: data.byteLength } : entry) }
       : archive));
     setEditedPaths((current) => new Set([...current, selected.path]));
     setIsEditing(false);
@@ -165,7 +165,7 @@ export default function ArchiveInputEnvironment({ item }) {
       const nextExpanded = expandedSoFar + nestedEntries.reduce((sum, entry) => sum + (Number(entry.size) || 0), 0);
       if (nextTotal > MAX_TOTAL_ENTRIES) throw new Error("Combined archive entry limit reached (500 entries).");
       if (nextExpanded > MAX_EXPANDED_BYTES) throw new Error("Combined expanded data limit reached (150 MB).");
-      setArchiveStack((current) => [...current, { name: selected.path, entries: nestedEntries }]);
+      setArchiveStack((current) => [...current, { name: selected.path, entries: nestedEntries, dirty: false }]);
       setSelectedPath(nestedEntries.find((entry) => !entry.error)?.path || nestedEntries[0]?.path || "");
       setNestedStatus("");
     } catch (reason) {
@@ -180,6 +180,7 @@ export default function ArchiveInputEnvironment({ item }) {
       for (let childIndex = updated.length - 1; childIndex > index; childIndex -= 1) {
         const child = updated[childIndex];
         const parent = updated[childIndex - 1];
+        if (!child.dirty) continue;
         const validEntries = child.entries.filter((entry) => entry.data instanceof Uint8Array && !entry.error);
         if (!validEntries.length) continue;
         try {
@@ -192,6 +193,7 @@ export default function ArchiveInputEnvironment({ item }) {
           const rebuiltPath = isZipName
             ? originalPath
             : originalPath.replace(/\.(tar\.gz|tgz|tar|gz)$/i, "") + ".rebuilt.zip";
+          parent.dirty = true;
           parent.entries[parentEntryIndex] = {
             ...parentEntry,
             path: rebuiltPath,
@@ -207,7 +209,9 @@ export default function ArchiveInputEnvironment({ item }) {
       return updated.slice(0, index + 1);
     });
     setSelectedPath("");
-    setNestedStatus("Nested archive changes have been packaged into the parent as ZIP files.");
+    setNestedStatus(archiveStack.slice(index + 1).some((archive) => archive.dirty)
+      ? "Nested archive changes have been packaged into the parent as ZIP files."
+      : "Returned to the parent archive.");
   }
 
   const selectedIsText = Boolean(selected?.data && isTextFile(selected.path));
