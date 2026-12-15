@@ -121,7 +121,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
     },
     async archiveOwned({ collectionId, ownerUserId, taskId }) {
       return runDatabaseOperation(async () => {
-        const row = await Task.findOne({ where: { id: taskId, collection_id: collectionId, owner_user_id: ownerUserId, archived_at: null } });
+        const row = await Task.findOne({ where: { id: taskId, ...(collectionId !== undefined ? { collection_id: collectionId } : {}), owner_user_id: ownerUserId, archived_at: null } });
         if (!row) return null;
         const now = timestamp();
         await row.update({ archived_at: now, updated_at: now });
