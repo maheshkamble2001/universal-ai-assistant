@@ -10,7 +10,7 @@ const STATUSES = [
   ["BLOCKED", "Blocked"], ["DONE", "Done"], ["CANCELLED", "Cancelled"],
 ];
 const PRIORITIES = [["ALL", "All priorities"], ["LOW", "Low"], ["NORMAL", "Normal"], ["HIGH", "High"], ["URGENT", "Urgent"]];
-const EMPTY_FORM = { title: "", description: "", categoryId: "", status: "TODO", priority: "NORMAL", dueAt: "" };
+const EMPTY_FORM = { title: "", description: "", categoryId: "", parentTaskId: "", status: "TODO", priority: "NORMAL", dueAt: "" };
 const CLASSIFICATION_TYPES = [
   ["professions", "Profession"], ["roles", "Role"], ["designations", "Designation"], ["skills", "Skill"], ["expertise", "Expertise"],
   ["categories", "Work Category"], ["responsibilities", "Responsibility"], ["departments", "Department"], ["businesses", "Business"], ["industries", "Industry"],
@@ -93,6 +93,7 @@ export default function TaskManagementPage() {
       title: task.title || "",
       description: task.description || "",
       categoryId: String(task.category_id ?? task.categoryId ?? ""),
+      parentTaskId: task.parent_task_id ? String(task.parent_task_id) : "",
       status: task.status || "TODO",
       priority: task.priority || "NORMAL",
       dueAt: task.due_at || task.dueAt ? new Date(task.due_at || task.dueAt).toISOString().slice(0, 10) : "",
@@ -105,7 +106,13 @@ export default function TaskManagementPage() {
   async function loadClassificationRecords(type) {
     const result = await apiRequest(`/classifications/${type}?page=1&limit=100&status=ACTIVE`);
     if (!result?.success) throw new Error(result?.message || "Unable to load classification records.");
-    setClassificationRecords(Array.isArray(result.data) ? result.data : []);
+    const records = Array.isArray(result.data) ? result.data : [];
+    const domainKey = collection?.domain_key;
+    setClassificationRecords(domainKey ? records.filter(record => {
+      let attrs = record.attributes_json || {};
+      if (typeof attrs === "string") { try { attrs = JSON.parse(attrs); } catch { attrs = {}; } }
+      return attrs.domainKey === domainKey;
+    }) : records);
     setClassificationRecordId("");
   }
 
@@ -220,6 +227,7 @@ export default function TaskManagementPage() {
         title: form.title.trim(),
         description: form.description.trim(),
         categoryId: Number(form.categoryId),
+        parentTaskId: form.parentTaskId ? Number(form.parentTaskId) : null,
         status: form.status,
         priority: form.priority,
         dueAt: form.dueAt || null,
@@ -317,7 +325,7 @@ export default function TaskManagementPage() {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-foreground">Task Classification Links</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Connect “{classificationTask.title}” with professions, skills, projects, tools and other Management records.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Connect “{classificationTask.title}” with Management records in the {collection?.domain_key || "selected"} domain. Only records from this collection domain are shown.</p>
             </div>
             <button type="button" onClick={() => setClassificationTask(null)} className="text-sm text-muted-foreground hover:text-foreground">Close</button>
           </div>
@@ -375,6 +383,13 @@ export default function TaskManagementPage() {
                 {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
               </select>
             </label>
+            <label className="space-y-1.5 text-sm font-medium text-foreground">Parent task (optional)
+              <select className={fieldClass} value={form.parentTaskId} onChange={e => setForm(v => ({ ...v, parentTaskId: e.target.value }))}>
+                <option value="">No parent — top-level task</option>
+                {tasks.filter(task => Number(task.id) !== Number(editingTaskId) && !task.parent_task_id).map(task => <option key={task.id} value={task.id}>{task.title}</option>)}
+              </select>
+              <span className="block text-xs font-normal text-muted-foreground">Choose a top-level task to create a subtask. Parent must belong to this collection.</span>
+            </label>
             <label className="space-y-1.5 text-sm font-medium text-foreground">Status
               <select className={fieldClass} value={form.status} onChange={e => setForm(v => ({ ...v, status: e.target.value }))}>
                 {STATUSES.filter(([value]) => value !== "ALL").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -426,7 +441,7 @@ export default function TaskManagementPage() {
             return <article key={task.id} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold text-foreground">{task.title}</h3>
+                  <h3 className="font-semibold text-foreground">{task.parent_task_id ? <span className="mr-2 text-xs font-normal text-muted-foreground">SUBTASK</span> : null}{task.title}</h3>
                   {task.description && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{task.description}</p>}
                   <div className="mt-3 flex flex-wrap gap-2 text-xs">
                     <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">{category?.name || "Category"}</span>
