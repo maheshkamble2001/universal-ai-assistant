@@ -427,8 +427,8 @@ function validateCalendarProperties(properties, label) {
 
 function isValidCalendarDuration(value, allowNegative = false) {
   const pattern = allowNegative
-    ? /^([+-])?P(?=\\d|T\\d)(?:\\d+W|(?:(?:\\d+D)?(?:T(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?))$/
-    : /^P(?=\\d|T\\d)(?:\\d+W|(?:(?:\\d+D)?(?:T(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?))$/;
+    ? /^([+-])?P(?=\d|T\d)(?:\d+W|(?:(?:\d+D)?(?:T(?:\d+H)?(?:\d+M)?(?:\d+S)?)?))$/
+    : /^P(?=\d|T\d)(?:\d+W|(?:(?:\d+D)?(?:T(?:\d+H)?(?:\d+M)?(?:\d+S)?)?))$/;
   return pattern.test(String(value || "")) && !/T$/.test(String(value || ""));
 }
 
@@ -454,7 +454,7 @@ function validateAlarm(properties, label) {
   if (Boolean(repeat) !== Boolean(duration)) {
     return { error: "VALARM REPEAT and DURATION must be supplied together in " + label + "." };
   }
-  if (repeat && (!/^\\d+$/.test(repeat.value) || Number(repeat.value) < 1 || !isValidCalendarDuration(duration.value))) {
+  if (repeat && (!/^\d+$/.test(repeat.value) || Number(repeat.value) < 1 || !isValidCalendarDuration(duration.value))) {
     return { error: "Invalid VALARM REPEAT or DURATION in " + label + "." };
   }
   return {};
@@ -484,7 +484,7 @@ function validateFreeBusy(properties, label) {
 function validateTimezoneOffsets(properties, label) {
   for (const property of properties || []) {
     if (property.name !== "TZOFFSETFROM" && property.name !== "TZOFFSETTO") continue;
-    const match = String(property.value || "").match(/^([+-])(\\d{2})(\\d{2})(\\d{2})?$/);
+    const match = String(property.value || "").match(/^([+-])(\d{2})(\d{2})(\d{2})?$/);
     if (!match || Number(match[2]) > 23 || Number(match[3]) > 59 || (match[4] && Number(match[4]) > 59)) {
       return { error: "Invalid " + property.name + " timezone offset in " + label + "." };
     }
