@@ -1323,7 +1323,10 @@ export default function ChatPage() {
       const token = getToken();
       const endpoint = `/storage/user/files/${encodeURIComponent(attachment.id)}/content${mode === "download" ? "?download=true" : ""}`;
       const result = await secureApiBlobRequest(endpoint, { token });
-      const mimeType = String(attachment.mimeType || result.contentType || "application/octet-stream").toLowerCase();
+      const attachmentMimeType = String(attachment.mimeType || "").split(";")[0].trim().toLowerCase();
+      const responseMimeType = String(result.contentType || "").split(";")[0].trim().toLowerCase();
+      const isGenericMimeType = (value) => !value || ["application/octet-stream", "binary/octet-stream", "application/unknown"].includes(value);
+      const mimeType = (isGenericMimeType(attachmentMimeType) ? responseMimeType || attachmentMimeType : attachmentMimeType) || "application/octet-stream";
       const textPreview = mode === "preview" && (mimeType.startsWith("text/") || /json|xml|javascript|sql|yaml/.test(mimeType) || /\.(json|xml|ya?ml|sql|md|txt|log|js|jsx|ts|tsx|py|java|c|cpp|html|css|eml)$/i.test(attachment.fileName || ""));
       if (mode === "download") {
         const url = URL.createObjectURL(result.blob);
