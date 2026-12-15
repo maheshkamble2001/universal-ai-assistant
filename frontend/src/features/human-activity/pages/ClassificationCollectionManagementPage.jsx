@@ -98,7 +98,7 @@ export default function ClassificationCollectionManagementPage({ managementKey }
             scope: generationScope,
             requiredFields: requiredFields.split(",").map(value => value.trim()).filter(Boolean),
             optionalFields: optionalFields.split(",").map(value => value.trim()).filter(Boolean),
-            qualityRules: qualityRules.split("\\n").map(value => value.trim()).filter(Boolean),
+            qualityRules: qualityRules.split("\n").map(value => value.trim()).filter(Boolean),
             relationshipInstructions,
           },
         },
