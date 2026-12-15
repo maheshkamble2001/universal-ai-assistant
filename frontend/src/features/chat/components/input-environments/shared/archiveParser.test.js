@@ -164,3 +164,13 @@ test("stops GZIP expansion when the configured output limit is exceeded", async 
   const source = gzipSync(Buffer.from("A".repeat(4096), "utf8"));
   await assert.rejects(() => decompressArchiveData(new Uint8Array(source), "gzip", 512), /safety limit/);
 });
+
+test("opens a TAR payload after bounded GZIP decompression (TGZ flow)", async () => {
+  const tarBytes = makeTarEntry("inside.txt", "tgz content");
+  const compressed = gzipSync(Buffer.from(tarBytes));
+  const expanded = await decompressArchiveData(new Uint8Array(compressed), "gzip", 4096);
+  const entries = parseTar(expanded);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].path, "inside.txt");
+  assert.equal(new TextDecoder().decode(entries[0].data), "tgz content");
+});
