@@ -217,7 +217,8 @@ test("validates VALARM triggers, repeat intervals and required properties", () =
     "BEGIN:VALARM", ...fields, "END:VALARM", "END:VEVENT", "END:VCALENDAR",
   ].join("\n");
   assert.equal(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:-PT15M"])).error, undefined);
-  assert.equal(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:20261215T090000Z", "TRIGGER;VALUE=DATE-TIME:20261215T090000Z"])).error !== undefined, true);
+  assert.equal(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER;VALUE=DATE-TIME:20261215T090000Z"])).error, undefined);
+  assert.match(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER;VALUE=DATE-TIME:20261215T090000"])).error, /absolute VALARM TRIGGER/);
   assert.match(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:-PT15X"])).error, /TRIGGER duration/);
   assert.match(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:-PT5M", "REPEAT:2"])).error, /must be supplied together/);
   assert.match(parseCalendarSource(makeAlarm(["ACTION:DISPLAY", "TRIGGER:-PT5M", "REPEAT:0", "DURATION:PT5M"])).error, /REPEAT or DURATION/);
