@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateClassificationInput, createClassificationSlug, resolveClassificationType } from "../../../../src/modules/classification-management/domain/classificationPolicy.js";
 import { createClassificationService } from "../../../../src/modules/classification-management/application/classificationService.js";
+import { createClassificationRepository } from "../../../../src/modules/classification-management/infrastructure/createClassificationRepository.js";
 
 test("normalizes classification names and slugs", () => {
   assert.equal(createClassificationSlug("  Software   Developer "), "software-developer");
@@ -244,4 +245,30 @@ test("allows updates and archiving when no cross-table references exist", async 
   await service.archive({ type: "professions", id: 13, ownerUserId: 7 });
   assert.equal(updates.length, 2);
   assert.equal(updates[1].status, "ARCHIVED");
+});
+
+test("repository detects cross-type links, aliases and child records before allowing record changes", async () => {
+  const queries = [];
+  const makeModel = (name, rows = []) => ({
+    findAll: async ({ where, attributes }) => {
+      queries.push({ name, where, attributes });
+      return rows;
+    },
+  });
+  const models = {
+    professions: makeModel("professions", [{ id: 21 }]),
+    relationships: makeModel("relationships", [{ id: 31 }]),
+    aliases: makeModel("aliases", [{ id: 41 }]),
+  };
+  const repository = createClassificationRepository({ models });
+  const result = await repository.findReferences({ type: "professions", id: 11 });
+  assert.deepEqual(result, {
+    relationshipCount: 1,
+    aliasCount: 1,
+    childRecordCount: 1,
+    total: 3,
+  });
+  assert.equal(queries.length, 3);
+  assert.equal(queries.some((query) => query.name === "professions" && query.where.parent_id === 11), true);
+  assert.equal(queries.some((query) => query.name === "aliases" && query.where.classification_type === "professions" && query.where.classification_id === 11), true);
 });
