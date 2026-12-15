@@ -22,10 +22,10 @@ export default function ProfessionManagementPage() {
   const [showAIForm, setShowAIForm] = useState(false);
   const [aiInstruction, setAIInstruction] = useState("");
   const [aiCount, setAICount] = useState(15);
-  const [aiScope, setAIScope] = useState("Global profession catalogue covering all countries, industries, employment types and formal or informal work.");
+  const [aiScope, setAIScope] = useState("IT professions only: software engineer/developer, frontend/backend/full-stack, mobile, embedded, cloud, DevOps, SRE, cybersecurity, data, AI/ML, QA/test, network, database, systems, IT support, product and IT project roles. Include recognized specializations and globally relevant enterprise/startup contexts; exclude unrelated non-IT occupations.");
   const [aiRequiredFields, setAIRequiredFields] = useState("name, description");
   const [aiOptionalFields, setAIOptionalFields] = useState("code");
-  const [aiQualityRules, setAIQualityRules] = useState("Use recognized occupations or professional disciplines; distinguish professions from job titles, roles, skills and employment levels. Avoid duplicates and regional synonyms.");
+  const [aiQualityRules, setAIQualityRules] = useState("Use recognized IT occupations and specializations; distinguish professions from job titles, roles, skills and expertise; use accurate industry terminology; avoid duplicates, regional synonyms and non-IT occupations; do not invent people, employers or credentials.");
   const [aiRelationshipInstructions, setAIRelationshipInstructions] = useState("Do not fabricate IDs or modify existing related records. Only attach relationships when supported by the current schema and valid existing records.");
   const [aiBusy, setAIBusy] = useState(false);
   const [aiProgressId, setAIProgressId] = useState("");
