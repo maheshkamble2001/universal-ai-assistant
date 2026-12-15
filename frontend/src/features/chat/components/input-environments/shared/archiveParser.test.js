@@ -192,6 +192,47 @@ test("rejects ZIP central records pointing into another entry payload", async ()
   assert.match(result[1].error, /Invalid local file record/);
 });
 
+function makeZipWithDataDescriptor({ corruptCrc = false } = {}) {
+  const original = makeZip([{ name: "descriptor.txt", data: "descriptor payload" }]);
+  const originalView = new DataView(original.buffer);
+  const eocdOffset = original.length - 22;
+  const centralOffset = originalView.getUint32(eocdOffset + 16, true);
+  const centralEntry = centralOffset;
+  const checksum = originalView.getUint32(14, true);
+  const compressedSize = originalView.getUint32(18, true);
+  const expandedSize = originalView.getUint32(22, true);
+  const descriptor = new Uint8Array(16);
+  const descriptorView = new DataView(descriptor.buffer);
+  descriptorView.setUint32(0, 0x08074b50, true);
+  descriptorView.setUint32(4, corruptCrc ? checksum ^ 1 : checksum, true);
+  descriptorView.setUint32(8, compressedSize, true);
+  descriptorView.setUint32(12, expandedSize, true);
+  const result = new Uint8Array(original.length + descriptor.length);
+  result.set(original.subarray(0, centralOffset), 0);
+  result.set(descriptor, centralOffset);
+  result.set(original.subarray(centralOffset), centralOffset + descriptor.length);
+  const resultEocd = eocdOffset + descriptor.length;
+  const resultView = new DataView(result.buffer);
+  resultView.setUint16(6, 0x08, true);
+  resultView.setUint32(14, 0, true);
+  resultView.setUint32(18, 0, true);
+  resultView.setUint32(22, 0, true);
+  resultView.setUint16(centralEntry + descriptor.length + 8, 0x08, true);
+  resultView.setUint32(resultEocd + 16, centralOffset + descriptor.length, true);
+  return result;
+}
+
+test("accepts ZIP entries with a valid signed data descriptor", async () => {
+  const result = await parseZip(makeZipWithDataDescriptor());
+  assert.equal(result.length, 1);
+  assert.equal(new TextDecoder().decode(result[0].data), "descriptor payload");
+});
+
+test("rejects ZIP entries with a corrupted data descriptor CRC", async () => {
+  const result = await parseZip(makeZipWithDataDescriptor({ corruptCrc: true }));
+  assert.match(result[0].error, /boundaries or local filename/);
+});
+
 test("rejects ZIP entries with mismatched local CRC and size metadata", async () => {
   const crcArchive = makeZip([{ name: "crc.txt", data: "payload" }]);
   new DataView(crcArchive.buffer).setUint32(14, 0, true);
