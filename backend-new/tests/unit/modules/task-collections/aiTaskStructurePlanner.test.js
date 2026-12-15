@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createAITaskStructurePlanner } from "../../../../src/modules/task-collections/application/createAITaskStructurePlanner.js";
 
-const collection = (name, description = "") => ({ name, description, visibility: "PRIVATE" });
+const collection = (name, description = "") => ({ name, description, visibility: "PRIVATE", domainKey: "personal" });
 const collectionsReply = (...items) => JSON.stringify({
   collections: items.map((item) => ({
     ...item,
@@ -56,7 +56,7 @@ test("generates all returned collections in one Main AI request and creates no h
   assert.equal(calls.create.length, 2);
   assert.equal(calls.create[0].ownerUserId, 8);
   assert.equal(calls.create[0].input.source, "AI");
-  assert.deepEqual(Object.keys(calls.create[0].input).sort(), ["description", "name", "source", "visibility"]);
+  assert.deepEqual(Object.keys(calls.create[0].input).sort(), ["description", "domainKey", "name", "source", "visibility"]);
   assert.deepEqual(calls.audit.map((item) => item.outcome), ["ATTEMPTED", "SUCCEEDED", "ATTEMPTED", "SUCCEEDED"]);
 });
 
@@ -209,4 +209,18 @@ test("reports Task Collection generation progress and ignores telemetry errors",
     onProgress: async () => { throw new Error("progress unavailable"); },
   });
   assert.equal(second.created.length, 2);
+});
+
+test("applies the requested domain to every generated collection", async () => {
+  const { planner, calls } = setup();
+  const result = await planner.generate({ actor: { userId: 8 }, domain: "professional" });
+  assert.equal(result.created.length, 2);
+  assert.ok(calls.create.every(item => item.input.domainKey === "professional"));
+  assert.match(calls.aiConfigs[0].message, /professional domain/);
+});
+
+test("rejects an unsupported requested domain before calling Main AI", async () => {
+  const { planner, calls } = setup();
+  await assert.rejects(planner.generate({ actor: { userId: 8 }, domain: "finance" }), error => error.code === "COLLECTION_DOMAIN_INVALID");
+  assert.equal(calls.aiConfigs.length, 0);
 });
