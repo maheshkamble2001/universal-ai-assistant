@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const RTF_MIME = "application/rtf";
@@ -136,6 +136,33 @@ export async function extractOdtTextFromBytes(inputBytes) {
   if (text.length > 50000) throw new Error("ODT extracted text exceeds the 50,000 character preview limit.");
   return text;
 }
+function buildOdtPreviewBlocks(xml) {
+  if (!xml || /<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) return [];
+  const parsed = new DOMParser().parseFromString(xml, "application/xml");
+  if (parsed.querySelector("parsererror")) return [];
+  const textNs = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+  const blocks = [];
+  const root = parsed.getElementsByTagName("office:text")[0] || parsed.documentElement;
+  const walk = (node) => {
+    for (const child of Array.from(node.children || [])) {
+      if (child.namespaceURI === textNs && (child.localName === "p" || child.localName === "h")) {
+        const content = child.textContent || "";
+        if (content.trim()) blocks.push({
+          type: child.localName,
+          level: Number(child.getAttributeNS(textNs, "outline-level") || 1),
+          text: content
+        });
+      } else if (child.localName !== "table" && child.localName !== "table-row" && child.localName !== "table-cell") {
+        walk(child);
+      } else {
+        walk(child);
+      }
+    }
+  };
+  walk(root);
+  return blocks;
+}
+
 function crc32Bytes(bytes) {
   let crc = 0xffffffff;
   for (const byte of bytes) {
@@ -308,7 +335,9 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [packageError, setPackageError] = useState("");
+  const [viewMode, setViewMode] = useState("preview");
   const loadedDataUrlRef = useRef("");
+  const previewBlocks = useMemo(() => buildOdtPreviewBlocks(contentDraft), [contentDraft]);
 
   useEffect(() => {
     if (!value?.dataUrl || loadedDataUrlRef.current === value.dataUrl) return undefined;
@@ -357,6 +386,7 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
       setEntries(packageEntries);
       setContentDraft(xml);
       setEditing(false);
+      setViewMode("preview");
       onChange({ dataUrl: await readBlobAsDataUrl(file), fileName: file.name, mimeType: ODT_MIME, sizeBytes: file.size, textContent: "", previewStatus: "package-loaded" });
       onError?.("");
     } catch (error) {
@@ -381,6 +411,7 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
       setEntries(updatedEntries);
       onChange({ ...value, dataUrl, mimeType: ODT_MIME, sizeBytes: blob.size, textContent: "", edited: true, previewStatus: "package-edited" });
       setEditing(false);
+      setViewMode("preview");
       onError?.("");
     } catch (error) {
       setPackageError(error?.message || "Unable to apply ODT content changes.");
@@ -403,11 +434,19 @@ export function OdtInputEnvironment({ value, onChange, disabled = false, onError
         <p className="text-xs font-medium text-gray-200">{value.fileName}</p>
         <p className="mt-1 text-[10px] text-gray-400">{(value.sizeBytes / 1024).toFixed(1)} KB · {entries.length} package entries · content.xml {editing ? "editing" : "ready"}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={disabled || busy || !entries.length} onClick={() => setEditing((current) => !current)} className="rounded-lg border border-orange-700 px-3 py-1.5 text-xs text-orange-200">{editing ? "Close XML editor" : "Edit content.xml"}</button>
-          <button type="button" disabled={disabled || busy || !entries.length || !editing} onClick={() => void applyContentXml()} className="rounded-lg bg-orange-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Building ODT…" : "Apply XML changes"}</button>
+          <button type="button" disabled={disabled || busy || !entries.length} onClick={() => { setViewMode("preview"); setEditing(false); }} className={`rounded-lg border px-3 py-1.5 text-xs ${viewMode === "preview" ? "border-orange-600 bg-orange-950/50 text-orange-100" : "border-gray-700 text-gray-300"}`}>Document preview</button>
+          <button type="button" disabled={disabled || busy || !entries.length} onClick={() => { setViewMode("xml"); setEditing(true); }} className={`rounded-lg border px-3 py-1.5 text-xs ${viewMode === "xml" ? "border-orange-600 bg-orange-950/50 text-orange-100" : "border-gray-700 text-gray-300"}`}>Edit content.xml</button>
+          {viewMode === "xml" && <button type="button" disabled={disabled || busy || !entries.length} onClick={() => void applyContentXml()} className="rounded-lg bg-orange-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Building ODT…" : "Apply XML changes"}</button>}
         </div>
-        {editing && <textarea value={contentDraft} onChange={(event) => setContentDraft(event.target.value)} disabled={disabled || busy} spellCheck={false} aria-label="ODT content XML editor" className="mt-3 min-h-[55vh] w-full rounded-lg border border-gray-700 bg-gray-950 p-3 font-mono text-[11px] leading-5 text-gray-200" />}
-        <p className="mt-2 text-[11px] leading-5 text-orange-100/80">The editor changes only content.xml. Images, styles, fonts, metadata and other package entries are carried forward unchanged. ZIP compression is normalized when rebuilding the package; edit XML carefully to retain document structure.</p>
+        {viewMode === "xml" ? <textarea value={contentDraft} onChange={(event) => setContentDraft(event.target.value)} disabled={disabled || busy} spellCheck={false} aria-label="ODT content XML editor" className="mt-3 min-h-[55vh] w-full rounded-lg border border-gray-700 bg-gray-950 p-3 font-mono text-[11px] leading-5 text-gray-200" /> :
+          <article className="mt-3 max-h-[60vh] overflow-auto rounded-lg border border-gray-200 bg-white px-6 py-7 text-gray-900 sm:px-10">
+            {previewBlocks.length ? previewBlocks.map((block, index) => {
+              const level = Math.min(6, Math.max(1, block.level || 1));
+              const headingClass = level <= 1 ? "mb-4 mt-5 text-2xl font-bold" : level <= 2 ? "mb-3 mt-4 text-xl font-semibold" : "mb-2 mt-3 text-lg font-semibold";
+              return block.type === "h" ? <h3 key={index} className={headingClass}>{block.text}</h3> : <p key={index} className="mb-3 whitespace-pre-wrap text-sm leading-7">{block.text}</p>;
+            }) : <p className="text-sm text-gray-500">No readable paragraphs were found. You can inspect or edit the original content.xml.</p>}
+          </article>}
+        <p className="mt-2 text-[11px] leading-5 text-orange-100/80">Document preview displays extracted paragraphs and headings. XML editing changes only content.xml; images, styles, fonts, metadata and other package entries are carried forward unchanged. ZIP compression is normalized when rebuilding the package.</p>
         {packageError && <p role="alert" className="mt-2 text-xs text-red-300">{packageError}</p>}
       </div>}
   </section>;
