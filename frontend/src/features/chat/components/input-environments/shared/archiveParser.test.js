@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
-import { parseTar, parseZip, createZip, safePath, decompressArchiveData, decodeZipName } from "./archiveParser.js";
+import { parseTar, parseZip, createZip, createTar, compressArchiveData, safePath, decompressArchiveData, decodeZipName } from "./archiveParser.js";
 
 function makeTarEntry(name, data = "", type = "0") {
   const payload = new TextEncoder().encode(data);
