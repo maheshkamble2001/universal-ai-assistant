@@ -1,0 +1,257 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { apiRequest } from "../../../lib/apiClient";
+import AdminPageContainer from "../../../components/common/AdminPageContainer";
+import PageHeader from "../../../components/common/PageHeader";
+import LoadingProgress from "../../../components/common/LoadingProgress";
+
+const STATUSES = [
+  ["ALL", "All statuses"], ["TODO", "To do"], ["IN_PROGRESS", "In progress"],
+  ["BLOCKED", "Blocked"], ["DONE", "Done"], ["CANCELLED", "Cancelled"],
+];
+const PRIORITIES = [["ALL", "All priorities"], ["LOW", "Low"], ["NORMAL", "Normal"], ["HIGH", "High"], ["URGENT", "Urgent"]];
+const EMPTY_FORM = { title: "", description: "", categoryId: "", status: "TODO", priority: "NORMAL", dueAt: "" };
+const fieldClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary";
+
+function displayDate(value) {
+  if (!value) return "No due date";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "No due date" : date.toLocaleDateString();
+}
+
+export default function TaskManagementPage() {
+  const { collectionId } = useParams();
+  const [collection, setCollection] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalRecords: 0 });
+  const [filters, setFilters] = useState({ search: "", status: "ALL", priority: "ALL" });
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [editingTaskId, setEditingTaskId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadTasks = useCallback(async (page = 1) => {
+    setLoading(true);
+    setError("");
+    try {
+      const query = new URLSearchParams({ page: String(page), limit: "20", status: filters.status, priority: filters.priority });
+      if (filters.search.trim()) query.set("search", filters.search.trim());
+      const [collectionResult, categoryResult, taskResult] = await Promise.all([
+        apiRequest(`/task-collections/${collectionId}`),
+        apiRequest(`/task-collections/${collectionId}/categories?status=ACTIVE`),
+        apiRequest(`/task-collections/${collectionId}/tasks?${query.toString()}`),
+      ]);
+      if (!collectionResult?.success) throw new Error(collectionResult?.message || "Unable to load collection.");
+      if (!categoryResult?.success) throw new Error(categoryResult?.message || "Unable to load categories.");
+      if (!taskResult?.success) throw new Error(taskResult?.message || "Unable to load tasks.");
+      setCollection(collectionResult.data);
+      setCategories(Array.isArray(categoryResult.data) ? categoryResult.data : []);
+      setTasks(Array.isArray(taskResult.data) ? taskResult.data : []);
+      setPagination(taskResult.pagination || { page, totalPages: 1, totalRecords: (taskResult.data || []).length });
+    } catch (requestError) {
+      setError(requestError.message || "Unable to load task management.");
+    } finally {
+      setLoading(false);
+    }
+  }, [collectionId, filters]);
+
+  useEffect(() => { loadTasks(1); }, [loadTasks]);
+
+  function startCreate() {
+    setEditingTaskId(null);
+    setForm({ ...EMPTY_FORM, categoryId: categories[0]?.id ? String(categories[0].id) : "" });
+    setShowForm(true);
+    setError("");
+    setNotice("");
+  }
+
+  function startEdit(task) {
+    setEditingTaskId(task.id);
+    setForm({
+      title: task.title || "",
+      description: task.description || "",
+      categoryId: String(task.category_id ?? task.categoryId ?? ""),
+      status: task.status || "TODO",
+      priority: task.priority || "NORMAL",
+      dueAt: task.due_at || task.dueAt ? new Date(task.due_at || task.dueAt).toISOString().slice(0, 10) : "",
+    });
+    setShowForm(true);
+    setError("");
+    setNotice("");
+  }
+
+  async function saveTask(event) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const body = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        categoryId: Number(form.categoryId),
+        status: form.status,
+        priority: form.priority,
+        dueAt: form.dueAt || null,
+      };
+      const result = await apiRequest(
+        editingTaskId
+          ? `/task-collections/${collectionId}/tasks/${editingTaskId}`
+          : `/task-collections/${collectionId}/tasks`,
+        { method: editingTaskId ? "PATCH" : "POST", body },
+      );
+      if (!result?.success) throw new Error(result?.message || "Unable to save task.");
+      setShowForm(false);
+      setForm(EMPTY_FORM);
+      setEditingTaskId(null);
+      setNotice(editingTaskId ? "Task updated successfully." : "Task created successfully.");
+      await loadTasks(pagination.page || 1);
+    } catch (requestError) {
+      setError(requestError.message || "Unable to save task.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function updateStatus(task, status) {
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}`, { method: "PATCH", body: { status } });
+      if (!result?.success) throw new Error(result?.message || "Unable to update task status.");
+      setNotice("Task status updated.");
+      await loadTasks(pagination.page || 1);
+    } catch (requestError) {
+      setError(requestError.message || "Unable to update task status.");
+    }
+  }
+
+  async function archiveTask(task) {
+    if (!globalThis.confirm?.(`Archive "${task.title}"? You can retain the record; it will not be permanently deleted.`)) return;
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}`, { method: "DELETE" });
+      if (!result?.success) throw new Error(result?.message || "Unable to archive task.");
+      setNotice("Task archived. It was not permanently deleted.");
+      await loadTasks(pagination.page || 1);
+    } catch (requestError) {
+      setError(requestError.message || "Unable to archive task.");
+    }
+  }
+
+  return (
+    <AdminPageContainer>
+      <PageHeader
+        title="Task Management"
+        description={collection?.name ? `Manage tasks in ${collection.name}.` : "Create, plan and track tasks in this collection."}
+        actions={<div className="flex flex-wrap gap-2">
+          <Link to={`/admin/human-activity/collections/${collectionId}`} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">Categories</Link>
+          <button type="button" onClick={startCreate} disabled={categories.length === 0} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">+ New Task</button>
+        </div>}
+      />
+
+      {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
+      {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+
+      {showForm && (
+        <form onSubmit={saveTask} className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-semibold text-foreground">{editingTaskId ? "Edit Task" : "Create Task"}</h2>
+            <button type="button" onClick={() => setShowForm(false)} className="text-sm text-muted-foreground hover:text-foreground">Close</button>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="space-y-1.5 text-sm font-medium text-foreground md:col-span-2">Task title
+              <input className={fieldClass} value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))} maxLength={200} required placeholder="What needs to be done?" />
+            </label>
+            <label className="space-y-1.5 text-sm font-medium text-foreground md:col-span-2">Description
+              <textarea className={fieldClass} value={form.description} onChange={e => setForm(v => ({ ...v, description: e.target.value }))} rows={3} maxLength={10000} placeholder="Add details, notes or expected outcome." />
+            </label>
+            <label className="space-y-1.5 text-sm font-medium text-foreground">Category
+              <select className={fieldClass} value={form.categoryId} onChange={e => setForm(v => ({ ...v, categoryId: e.target.value }))} required>
+                <option value="">Select category</option>
+                {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1.5 text-sm font-medium text-foreground">Status
+              <select className={fieldClass} value={form.status} onChange={e => setForm(v => ({ ...v, status: e.target.value }))}>
+                {STATUSES.filter(([value]) => value !== "ALL").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1.5 text-sm font-medium text-foreground">Priority
+              <select className={fieldClass} value={form.priority} onChange={e => setForm(v => ({ ...v, priority: e.target.value }))}>
+                {PRIORITIES.filter(([value]) => value !== "ALL").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1.5 text-sm font-medium text-foreground">Due date
+              <input className={fieldClass} type="date" value={form.dueAt} onChange={e => setForm(v => ({ ...v, dueAt: e.target.value }))} />
+            </label>
+          </div>
+          {categories.length === 0 && <p className="text-sm text-amber-600">Create at least one category before adding tasks.</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowForm(false)} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold">Cancel</button>
+            <button type="submit" disabled={saving || !form.categoryId} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? "Saving..." : editingTaskId ? "Save Changes" : "Create Task"}</button>
+          </div>
+        </form>
+      )}
+
+      <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-[1fr_190px_190px]">
+        <label className="text-sm font-medium text-foreground">Search tasks
+          <input className={fieldClass + " mt-1.5"} value={filters.search} onChange={e => setFilters(v => ({ ...v, search: e.target.value }))} placeholder="Search by title or description" />
+        </label>
+        <label className="text-sm font-medium text-foreground">Status
+          <select className={fieldClass + " mt-1.5"} value={filters.status} onChange={e => setFilters(v => ({ ...v, status: e.target.value }))}>{STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        </label>
+        <label className="text-sm font-medium text-foreground">Priority
+          <select className={fieldClass + " mt-1.5"} value={filters.priority} onChange={e => setFilters(v => ({ ...v, priority: e.target.value }))}>{PRIORITIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        </label>
+      </section>
+
+      {loading ? <div className="rounded-2xl border border-border bg-card p-8"><LoadingProgress label="Loading tasks" estimateSeconds={5} /></div> : tasks.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
+          <h2 className="font-semibold text-foreground">No tasks found</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{categories.length ? "Create your first task in this collection." : "Add a category first, then create your first task."}</p>
+          {categories.length > 0 && <button type="button" onClick={startCreate} className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Create First Task</button>}
+        </div>
+      ) : (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-foreground">Tasks</h2>
+            <span className="text-xs text-muted-foreground">{pagination.totalRecords ?? tasks.length} total</span>
+          </div>
+          {tasks.map(task => {
+            const category = categories.find(item => Number(item.id) === Number(task.category_id ?? task.categoryId));
+            return <article key={task.id} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold text-foreground">{task.title}</h3>
+                  {task.description && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{task.description}</p>}
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                    <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">{category?.name || "Category"}</span>
+                    <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">{String(task.priority || "NORMAL").toLowerCase()}</span>
+                    <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">Due: {displayDate(task.due_at || task.dueAt)}</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select aria-label={`Status for ${task.title}`} className="rounded-lg border border-border bg-background px-2.5 py-2 text-xs" value={task.status || "TODO"} onChange={e => updateStatus(task, e.target.value)}>
+                    {STATUSES.filter(([value]) => value !== "ALL").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                  <button type="button" onClick={() => startEdit(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Edit</button>
+                  <button type="button" onClick={() => archiveTask(task)} className="rounded-lg border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/5">Archive</button>
+                </div>
+              </div>
+            </article>;
+          })}
+          <div className="flex items-center justify-between pt-2">
+            <span className="text-xs text-muted-foreground">Page {pagination.page || 1} of {pagination.totalPages || 1}</span>
+            <div className="flex gap-2">
+              <button type="button" disabled={(pagination.page || 1) <= 1} onClick={() => loadTasks((pagination.page || 1) - 1)} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Previous</button>
+              <button type="button" disabled={(pagination.page || 1) >= (pagination.totalPages || 1)} onClick={() => loadTasks((pagination.page || 1) + 1)} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Next</button>
+            </div>
+          </div>
+        </section>
+      )}
+    </AdminPageContainer>
+  );
+}
