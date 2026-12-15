@@ -10,6 +10,7 @@ import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
 import PstInputEnvironment from "./PstInputEnvironment.jsx";
 import MsgInputEnvironment from "./MsgInputEnvironment.jsx";
 import CalendarContactAttachmentPreview from "./CalendarContactAttachmentPreview.jsx";
+import ImageInputEnvironment from "./ImageInputEnvironment.jsx";
 
 function decodeDataUrl(dataUrl) {
   try {
@@ -452,7 +453,7 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   if (mime === "application/pdf" || name.endsWith(".pdf")) {
     return <PdfInputEnvironment item={item} />;
   }
-  if (mime.startsWith("image/") && item.dataUrl) return <img src={item.dataUrl} alt={item.fileName || "Image attachment"} className="mx-auto max-h-[72vh] max-w-full object-contain" />;
+  if ((mime.startsWith("image/") || /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(name)) && item.dataUrl) return <ImageInputEnvironment item={item} />;
   if (mime.startsWith("audio/") && item.dataUrl) return <audio controls src={item.dataUrl} className="w-full" />;
   if (mime.startsWith("video/") && item.dataUrl) return <video controls src={item.dataUrl} className="max-h-[72vh] w-full" />;
   if ((mime === "text/html" || mime === "application/xhtml+xml" || /\.(html?|xhtml)$/i.test(name)) && (decoded || item.dataUrl)) {
