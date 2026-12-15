@@ -45,7 +45,10 @@ function crc32(bytes) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 function decodeZipName(bytes, utf8) {
-  if (utf8) return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  if (utf8) {
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch { throw new Error("ZIP entry filename contains invalid UTF-8 bytes."); }
+  }
   let result = "";
   for (const byte of bytes) result += String.fromCharCode(byte);
   return result;
