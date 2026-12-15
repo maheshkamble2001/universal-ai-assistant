@@ -38,6 +38,10 @@ export default function ChatPage() {
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
   const [selectedAttachmentPreview, setSelectedAttachmentPreview] = useState(null);
+  useEffect(() => {
+    const objectUrl = selectedAttachmentPreview?.objectUrl ? selectedAttachmentPreview.dataUrl : null;
+    return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [selectedAttachmentPreview]);
   const [versionCompareAnchor, setVersionCompareAnchor] = useState(null);
   const [versionComparison, setVersionComparison] = useState(null);
   const [input, setInput] = useState("");
@@ -1378,7 +1382,6 @@ export default function ChatPage() {
           // Keep the document preview usable when optional version history is unavailable.
         }
         setSelectedAttachmentPreview((previous) => {
-          if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
           return {
             fileName: attachment.fileName,
             mimeType,
@@ -1419,7 +1422,6 @@ export default function ChatPage() {
           // Keep the current file preview usable if the optional version-history request fails.
         }
         setSelectedAttachmentPreview((previous) => {
-          if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
           return {
             fileName: attachment.fileName, mimeType, sizeBytes: Number(attachment.size) || result.blob.size, dataUrl,
             storageReference: attachment,
@@ -1432,13 +1434,11 @@ export default function ChatPage() {
       } else if (textPreview) {
         const textContent = await result.blob.text();
         setSelectedAttachmentPreview((previous) => {
-          if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
           return { fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, textContent };
         });
       } else {
         const url = URL.createObjectURL(result.blob);
         setSelectedAttachmentPreview((previous) => {
-          if (previous?.objectUrl && previous.dataUrl) URL.revokeObjectURL(previous.dataUrl);
           return { fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, dataUrl: url, objectUrl: true };
         });
       }
