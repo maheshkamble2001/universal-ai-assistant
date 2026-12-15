@@ -38,10 +38,13 @@ export function validateTaskCollection(input = {}) {
     return { valid: false, code: "COLLECTION_STATUS_INVALID", message: "Collection status is invalid." };
   }
   const description = typeof input.description === "string" ? input.description.trim().slice(0, 2000) : "";
-  const domainKey = input.domainKey == null || input.domainKey === "" ? null : String(input.domainKey).trim().toLowerCase();
+  const rawDomain = input.domainKey ?? input.domain_key;
+  const domainKey = rawDomain == null || rawDomain === "" ? null : String(rawDomain).trim().toLowerCase();
   if (domainKey !== null && !COLLECTION_DOMAINS.has(domainKey)) return { valid: false, code: "COLLECTION_DOMAIN_INVALID", message: "Collection domain must be Personal, Professional or IT." };
-  const managementType = input.primaryManagementType == null || input.primaryManagementType === "" ? null : String(input.primaryManagementType).trim().toLowerCase();
-  const managementRecordId = input.primaryManagementRecordId == null || input.primaryManagementRecordId === "" ? null : Number(input.primaryManagementRecordId);
+  const rawManagementType = input.primaryManagementType ?? input.primary_management_type;
+  const managementType = rawManagementType == null || rawManagementType === "" ? null : String(rawManagementType).trim().toLowerCase();
+  const rawManagementRecordId = input.primaryManagementRecordId ?? input.primary_management_record_id;
+  const managementRecordId = rawManagementRecordId == null || rawManagementRecordId === "" ? null : Number(rawManagementRecordId);
   if ((managementType === null) !== (managementRecordId === null)) return { valid: false, code: "COLLECTION_MANAGEMENT_LINK_INVALID", message: "Primary Management type and record ID must be supplied together." };
   if (managementType !== null && (!MANAGEMENT_TYPES.has(managementType) || !Number.isSafeInteger(managementRecordId) || managementRecordId < 1)) return { valid: false, code: "COLLECTION_MANAGEMENT_LINK_INVALID", message: "Primary Management reference is invalid." };
   if (managementType !== null && !domainKey) return { valid: false, code: "COLLECTION_DOMAIN_REQUIRED", message: "Select a domain before linking a primary Management record." };
