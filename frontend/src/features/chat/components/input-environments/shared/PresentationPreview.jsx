@@ -62,6 +62,68 @@ function cleanPath(path) {
   return parts.join("/");
 }
 
+function relationshipPath(partPath) {
+  const separator = partPath.lastIndexOf("/");
+  const directory = separator >= 0 ? partPath.slice(0, separator + 1) : "";
+  const fileName = separator >= 0 ? partPath.slice(separator + 1) : partPath;
+  return directory + "_rels/" + fileName + ".rels";
+}
+
+function imageMimeType(path) {
+  const extension = String(path || "").split(".").pop().toLowerCase();
+  return ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", webp: "image/webp", tif: "image/tiff", tiff: "image/tiff", svg: "image/svg+xml" })[extension] || "application/octet-stream";
+}
+
+function bytesToDataUrl(bytes, mimeType) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return "data:" + mimeType + ";base64," + btoa(binary);
+}
+
+async function extractSlideMedia(bytes, slide, slidePath) {
+  const relBytes = await readZipEntry(bytes, relationshipPath(slidePath));
+  if (!relBytes) return { images: [], charts: [] };
+  const relationships = parseXml(relBytes);
+  const rels = Array.from(relationships.getElementsByTagNameNS("*", "Relationship"));
+  const resolveTarget = (id) => {
+    const target = rels.find((entry) => entry.getAttribute("Id") === id)?.getAttribute("Target");
+    return target ? cleanPath(target.startsWith("/") ? target.slice(1) : "ppt/slides/" + target) : "";
+  };
+  const images = [];
+  const charts = [];
+  const slideXml = parseXml(slide);
+  const pictureNodes = Array.from(slideXml.getElementsByTagNameNS("*", "pic"));
+  for (const picture of pictureNodes) {
+    const blip = picture.getElementsByTagNameNS(XMLNS_DRAWING, "blip")[0];
+    const embedId = blip?.getAttribute("r:embed") || blip?.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed");
+    const target = embedId ? resolveTarget(embedId) : "";
+    if (!target) continue;
+    const imageBytes = await readZipEntry(bytes, target);
+    if (imageBytes) images.push({ src: bytesToDataUrl(imageBytes, imageMimeType(target)), name: target.split("/").pop() });
+  }
+  const graphicFrames = Array.from(slideXml.getElementsByTagNameNS("*", "graphicFrame"));
+  for (const frame of graphicFrames) {
+    const chartNode = frame.getElementsByTagNameNS("*", "chart")[0];
+    const chartId = chartNode?.getAttribute("r:id") || chartNode?.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+    const target = chartId ? resolveTarget(chartId) : "";
+    if (!target || !/\/charts\/chart\d+\.xml$/i.test(target)) continue;
+    const chartBytes = await readZipEntry(bytes, target);
+    if (!chartBytes) continue;
+    const chartXml = parseXml(chartBytes);
+    const series = Array.from(chartXml.getElementsByTagNameNS("*", "ser")).map((entry) => {
+      const title = Array.from(entry.getElementsByTagNameNS("*", "tx")).flatMap((node) => Array.from(node.getElementsByTagNameNS("*", "v")).map((value) => value.textContent || "")).join(" ") || "Series";
+      const categories = Array.from(entry.getElementsByTagNameNS("*", "cat")).flatMap((node) => Array.from(node.getElementsByTagNameNS("*", "v")).map((value) => value.textContent || ""));
+      const values = Array.from(entry.getElementsByTagNameNS("*", "val")).flatMap((node) => Array.from(node.getElementsByTagNameNS("*", "v")).map((value) => value.textContent || ""));
+      return { title, points: values.slice(0, 20).map((value, index) => ({ label: categories[index] || String(index + 1), value })) };
+    });
+    if (series.length) charts.push({ series });
+  }
+  return { images, charts };
+}
+
 async function extractSlides(bytes) {
   const presentationBytes = await readZipEntry(bytes, "ppt/presentation.xml");
   const relBytes = await readZipEntry(bytes, "ppt/_rels/presentation.xml.rels");
@@ -81,6 +143,7 @@ async function extractSlides(bytes) {
     const slideBytes = await readZipEntry(bytes, slidePath);
     if (!slideBytes) continue;
     const slide = parseXml(slideBytes);
+    const media = await extractSlideMedia(bytes, slideBytes, slidePath);
     const shapes = Array.from(slide.getElementsByTagNameNS("*", "sp"));
     const textBlocks = shapes.map((shape) => {
       const paragraphs = Array.from(shape.getElementsByTagNameNS(XMLNS_DRAWING, "p"))
@@ -88,7 +151,7 @@ async function extractSlides(bytes) {
         .filter(Boolean);
       return paragraphs.join("\n");
     }).filter(Boolean);
-    slides.push({ number: index + 1, textBlocks });
+    slides.push({ number: index + 1, textBlocks, images: media.images, charts: media.charts });
   }
   return slides;
 }
@@ -131,8 +194,11 @@ export default function PresentationPreview({ item }) {
     </div>
     <section className="mx-auto flex aspect-video w-full max-w-3xl flex-col overflow-auto rounded-lg border border-gray-600 bg-white p-6 text-gray-900 shadow-lg sm:p-10">
       <p className="mb-4 text-right text-[10px] text-gray-400">{item.fileName || "PowerPoint"} · {slide.number}</p>
-      {slide.textBlocks.length ? slide.textBlocks.map((block, index) => <p key={index} className={index === 0 ? "mb-4 whitespace-pre-wrap text-lg font-semibold sm:text-2xl" : "mb-3 whitespace-pre-wrap text-sm leading-6 sm:text-base"}>{block}</p>) : <p className="m-auto text-sm text-gray-400">No text content on this slide. Images, charts and animations are not rendered in this text preview.</p>}
+      {slide.images?.length > 0 && <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">{slide.images.map((image, index) => <figure key={image.name + index} className="overflow-hidden rounded-md border border-gray-200 bg-gray-50"><img src={image.src} alt={"Slide image " + (index + 1)} loading="lazy" className="max-h-64 w-full object-contain" /><figcaption className="truncate px-2 py-1 text-[9px] text-gray-500">{image.name}</figcaption></figure>)}</div>}
+      {slide.textBlocks.map((block, index) => <p key={index} className={index === 0 ? "mb-4 whitespace-pre-wrap text-lg font-semibold sm:text-2xl" : "mb-3 whitespace-pre-wrap text-sm leading-6 sm:text-base"}>{block}</p>)}
+      {slide.charts?.map((chart, chartIndex) => <section key={chartIndex} className="mb-4 rounded-md border border-gray-200 p-3"><p className="mb-2 text-xs font-semibold">Chart {chartIndex + 1} · Extracted data</p>{chart.series.map((series, seriesIndex) => <div key={seriesIndex} className="mb-2"><p className="text-[11px] font-medium">{series.title}</p><div className="overflow-x-auto"><table className="w-full text-left text-[10px]"><tbody>{series.points.map((point, pointIndex) => <tr key={pointIndex} className="border-t border-gray-100"><td className="py-1 pr-3">{point.label}</td><td className="py-1 tabular-nums">{point.value}</td></tr>)}</tbody></table></div></div>)}</section>)}
+      {!slide.textBlocks.length && !slide.images?.length && !slide.charts?.length && <p className="m-auto text-sm text-gray-400">No readable text, image or cached chart data was found on this slide.</p>}
     </section>
-    <p className="text-center text-[10px] text-gray-500">Read-only text preview · first {MAX_SLIDES} slides maximum. Original slide design, images, charts, audio and animations are not rendered.</p>
+    <p className="text-center text-[10px] text-gray-500">Read-only content preview · first {MAX_SLIDES} slides maximum. Text, embedded raster images and cached chart values are extracted; original positioning, themes, animations, audio and transitions are not reproduced.</p>
   </div>;
 }
