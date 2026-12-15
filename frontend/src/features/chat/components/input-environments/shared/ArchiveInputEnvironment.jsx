@@ -15,7 +15,7 @@ function dataUrlToBytes(dataUrl) {
 }
 
 function isSupportedArchive(path) {
-  return /\.(zip|tar|tgz|tar\.gz)$/i.test(String(path || ""));
+  return /\.(zip|tar|tgz|tar\.gz|gz)$/i.test(String(path || ""));
 }
 
 async function parseArchiveBytes(fileName, source) {
