@@ -90,6 +90,14 @@ async function decompress(bytes, format, maxOutput = MAX_EXPANDED_BYTES) {
   return output;
 }
 
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 function decodeZipName(bytes, utf8) {
   if (utf8) return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   let result = "";
@@ -129,6 +137,7 @@ function parseZip(bytes) {
     if (cursor + 46 > directoryEnd || readU32(view, cursor) !== 0x02014b50) throw new Error("ZIP central directory entry is truncated or invalid.");
     const flags = readU16(view, cursor + 8);
     const method = readU16(view, cursor + 10);
+    const expectedCrc = readU32(view, cursor + 16);
     const compressedSize = readU32(view, cursor + 20);
     const expandedSize = readU32(view, cursor + 24);
     const nameLength = readU16(view, cursor + 28);
@@ -168,7 +177,7 @@ function parseZip(bytes) {
       entries.push({ path: name, size: expandedSize, error: "ZIP entry boundaries or local filename are invalid." });
       continue;
     }
-    entries.push({ path: name, size: expandedSize, method, compressed: bytes.subarray(dataStart, dataEnd) });
+    entries.push({ path: name, size: expandedSize, method, expectedCrc, compressed: bytes.subarray(dataStart, dataEnd) });
   }
   if (cursor !== directoryEnd) throw new Error("ZIP central directory size does not match its entries.");
   return Promise.all(entries.map(async (entry) => {
@@ -179,6 +188,7 @@ function parseZip(bytes) {
       else if (entry.method === 8) data = await decompress(entry.compressed, "deflate-raw", entry.size);
       else return { ...entry, error: "Unsupported ZIP compression method: " + entry.method };
       if (data.byteLength !== entry.size) return { ...entry, error: "Expanded size does not match the ZIP directory record." };
+      if (crc32(data) !== entry.expectedCrc) return { ...entry, error: "ZIP entry CRC32 checksum is invalid." };
       return { ...entry, data };
     } catch (error) { return { ...entry, error: error?.message || "Unable to decompress this entry." }; }
   }));
