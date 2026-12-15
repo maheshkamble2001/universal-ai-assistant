@@ -419,6 +419,34 @@ function isValidCalendarDateTime(value) {
   return Number(match[4]) <= 23 && Number(match[5]) <= 59 && Number(match[6]) <= 60;
 }
 
+function validateCalendarPropertyParameters(properties, label) {
+  const dateTimeProperties = new Set(["DTSTART", "DTEND", "DUE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "RECURRENCE-ID", "EXDATE", "RDATE"]);
+  const dateOrDateTimeProperties = new Set(["DTSTART", "DTEND", "DUE", "RECURRENCE-ID", "EXDATE", "RDATE"]);
+  for (const property of properties || []) {
+    const valueType = String(property.params?.VALUE || "").toUpperCase();
+    const tzid = property.params?.TZID;
+    if (valueType && (!dateOrDateTimeProperties.has(property.name) || !["DATE", "DATE-TIME"].includes(valueType))) {
+      return { error: "Invalid VALUE parameter on " + property.name + " in " + label + "." };
+    }
+    if (tzid && (!dateTimeProperties.has(property.name) || valueType === "DATE" || /Z$/i.test(property.value))) {
+      return { error: "TZID is not compatible with " + property.name + " value in " + label + "." };
+    }
+    if (valueType === "DATE-TIME" && !isValidCalendarDateTime(property.value)) {
+      return { error: "Invalid DATE-TIME value on " + property.name + " in " + label + "." };
+    }
+    if (valueType === "DATE" && !isValidCalendarDate(property.value)) {
+      return { error: "Invalid DATE value on " + property.name + " in " + label + "." };
+    }
+  }
+  return {};
+}
+
+function requireCalendarProperties(properties, required, label) {
+  const names = new Set((properties || []).map((property) => property.name));
+  const missing = required.filter((name) => !names.has(name));
+  return missing.length ? { error: "Missing required " + missing.join(", ") + " property in " + label + "." } : {};
+}
+
 function validateCalendarProperties(properties, label) {
   const dateProperties = new Set(["DTSTART", "DTEND", "DUE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "RECURRENCE-ID"]);
   const singletonProperties = new Set(["UID", "DTSTART", "DTEND", "DUE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "RECURRENCE-ID", "RRULE", "EXRULE", "ACTION", "TRIGGER", "REPEAT", "DURATION", "TZID", "TZOFFSETFROM", "TZOFFSETTO"]);
@@ -544,11 +572,20 @@ function validateParsedCalendarRecords(parsed) {
   for (const [name, records] of groups) {
     for (let index = 0; index < (records || []).length; index += 1) {
       const record = records[index];
-      const result = validateCalendarProperties(record, name + " #" + (index + 1));
+      const label = name + " #" + (index + 1);
+      const required = ["VEVENT", "VTODO", "VJOURNAL", "VFREEBUSY", "VAVAILABILITY"].includes(name) ? ["UID"] : [];
+      const requiredResult = requireCalendarProperties(record, required, label);
+      if (requiredResult.error) return requiredResult;
+      const parameterResult = validateCalendarPropertyParameters(record, label);
+      if (parameterResult.error) return parameterResult;
+      const result = validateCalendarProperties(record, label);
       if (result.error) return result;
       for (const childName of ["alarms", "locations", "resources", "participants"]) {
         for (const child of record[childName] || []) {
-          const childResult = validateCalendarProperties(child, name + " nested " + childName);
+          const childLabel = name + " nested " + childName;
+          const childParameterResult = validateCalendarPropertyParameters(child, childLabel);
+          if (childParameterResult.error) return childParameterResult;
+          const childResult = validateCalendarProperties(child, childLabel);
           if (childResult.error) return childResult;
           if (childName === "alarms") {
             const alarmResult = validateAlarm(child, name + " #" + (index + 1));
@@ -563,7 +600,14 @@ function validateParsedCalendarRecords(parsed) {
     }
   }
   for (let index = 0; index < (parsed.timezones || []).length; index += 1) {
-    for (const observance of parsed.timezones[index].observances || []) {
+    const timezone = parsed.timezones[index];
+    const timezoneRequired = requireCalendarProperties(timezone.properties, ["TZID"], "VTIMEZONE #" + (index + 1));
+    if (timezoneRequired.error) return timezoneRequired;
+    for (const observance of timezone.observances || []) {
+      const observanceRequired = requireCalendarProperties(observance.properties, ["DTSTART", "TZOFFSETFROM", "TZOFFSETTO"], "VTIMEZONE observance");
+      if (observanceRequired.error) return observanceRequired;
+      const parameterResult = validateCalendarPropertyParameters(observance.properties, "VTIMEZONE observance");
+      if (parameterResult.error) return parameterResult;
       const result = validateCalendarProperties(observance.properties, "VTIMEZONE observance");
       if (result.error) return result;
       const offsetResult = validateTimezoneOffsets(observance.properties, "VTIMEZONE observance");
@@ -575,6 +619,10 @@ function validateParsedCalendarRecords(parsed) {
     const result = validateCalendarProperties(availability.properties, "VAVAILABILITY");
     if (result.error) return result;
     for (const slot of availability.available || []) {
+      const requiredSlot = requireCalendarProperties(slot, ["DTSTART"], "AVAILABLE");
+      if (requiredSlot.error) return requiredSlot;
+      const parameterResult = validateCalendarPropertyParameters(slot, "AVAILABLE");
+      if (parameterResult.error) return parameterResult;
       const slotResult = validateCalendarProperties(slot, "AVAILABLE");
       if (slotResult.error) return slotResult;
     }
