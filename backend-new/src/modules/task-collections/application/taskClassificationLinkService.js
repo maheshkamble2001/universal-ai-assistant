@@ -1,0 +1,45 @@
+import { CLASSIFICATION_TYPES } from "../../../database/models/registerClassificationModels.js";
+
+function problem(message, code, statusCode = 400) { throw Object.assign(new Error(message), { code, statusCode }); }
+function positiveId(value, label) {
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) problem(`A valid ${label} is required.`, "VALIDATION_ERROR");
+  return parsed;
+}
+const TYPES = new Set(CLASSIFICATION_TYPES.map(item => item.key));
+const RELATIONSHIPS = new Set(["RELATED_TO", "REQUIRES", "ENABLES", "APPLIES_TO", "SUPPORTS", "DELIVERS", "USES", "PERFORMED_BY"]);
+
+export function createTaskClassificationLinkService({ repository } = {}) {
+  const required = ["findOwnedCollection", "findOwnedTask", "findVisibleClassification", "list", "create", "archive"];
+  if (!repository || !required.every(key => typeof repository[key] === "function")) throw new TypeError("A complete task classification repository is required.");
+  async function assertOwnedTask(collectionId, taskId, ownerUserId) {
+    if (!await repository.findOwnedCollection({ collectionId, ownerUserId })) problem("Task collection was not found.", "NOT_FOUND", 404);
+    if (!await repository.findOwnedTask({ collectionId, taskId, ownerUserId })) problem("Task was not found in this collection.", "NOT_FOUND", 404);
+  }
+  return Object.freeze({
+    async list({ collectionId, taskId, ownerUserId } = {}) {
+      const collection = positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
+      await assertOwnedTask(collection, task, owner);
+      return repository.list({ collectionId: collection, taskId: task });
+    },
+    async create({ collectionId, taskId, ownerUserId, input = {} } = {}) {
+      const collection = positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
+      await assertOwnedTask(collection, task, owner);
+      const type = String(input.classificationType || "").trim().toLowerCase();
+      if (!TYPES.has(type)) problem("Classification type is not supported.", "CLASSIFICATION_TYPE_INVALID");
+      const recordId = positiveId(input.classificationId, "classification id");
+      const relationshipType = String(input.relationshipType || "RELATED_TO").trim().toUpperCase();
+      if (!RELATIONSHIPS.has(relationshipType)) problem("Relationship type is not supported.", "TASK_CLASSIFICATION_RELATIONSHIP_INVALID");
+      const record = await repository.findVisibleClassification({ classificationType: type, classificationId: recordId, ownerUserId: owner });
+      if (!record) problem("Active classification record was not found or is not accessible.", "CLASSIFICATION_RECORD_NOT_FOUND", 404);
+      await repository.create({ collectionId: collection, taskId: task, classificationType: type, classificationId: recordId, relationshipType, createdByUserId: owner });
+      return repository.list({ collectionId: collection, taskId: task });
+    },
+    async archive({ collectionId, taskId, linkId, ownerUserId } = {}) {
+      const collection = positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), link = positiveId(linkId, "link id"), owner = positiveId(ownerUserId, "user id");
+      await assertOwnedTask(collection, task, owner);
+      if (!await repository.archive({ collectionId: collection, taskId: task, linkId: link })) problem("Task classification link was not found.", "TASK_CLASSIFICATION_LINK_NOT_FOUND", 404);
+      return repository.list({ collectionId: collection, taskId: task });
+    },
+  });
+}
