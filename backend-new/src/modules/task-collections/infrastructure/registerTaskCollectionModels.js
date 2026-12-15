@@ -125,6 +125,65 @@ export function registerTaskCollectionModels(sequelize) {
   }, { tableName: "task_activity_logs", timestamps: false, freezeTableName: true });
 
 
+  const TaskClassificationLink = sequelize.models.TaskClassificationLink || sequelize.define("TaskClassificationLink", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_id: { type: DataTypes.BIGINT, allowNull: false },
+    classification_type: { type: DataTypes.TEXT, allowNull: false },
+    classification_id: { type: DataTypes.BIGINT, allowNull: false },
+    relationship_type: { type: DataTypes.TEXT, allowNull: false, defaultValue: "RELATED_TO" },
+    source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "MANUAL" },
+    created_by_user_id: { type: DataTypes.BIGINT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    archived_at: { type: DataTypes.TEXT, allowNull: true },
+  }, { tableName: "task_classification_links", timestamps: false, freezeTableName: true });
+
+  const TaskDependency = sequelize.models.TaskDependency || sequelize.define("TaskDependency", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_id: { type: DataTypes.BIGINT, allowNull: false },
+    depends_on_task_id: { type: DataTypes.BIGINT, allowNull: false },
+    dependency_type: { type: DataTypes.TEXT, allowNull: false, defaultValue: "BLOCKS" },
+    created_by_user_id: { type: DataTypes.BIGINT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    archived_at: { type: DataTypes.TEXT, allowNull: true },
+  }, { tableName: "task_dependencies", timestamps: false, freezeTableName: true });
+
+  const TaskAssignment = sequelize.models.TaskAssignment || sequelize.define("TaskAssignment", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_id: { type: DataTypes.BIGINT, allowNull: false },
+    assignee_user_id: { type: DataTypes.BIGINT, allowNull: false },
+    assignment_role: { type: DataTypes.TEXT, allowNull: false, defaultValue: "OWNER" },
+    assigned_by_user_id: { type: DataTypes.BIGINT, allowNull: true },
+    assigned_at: { type: DataTypes.TEXT, allowNull: false },
+    accepted_at: { type: DataTypes.TEXT, allowNull: true },
+    completed_at: { type: DataTypes.TEXT, allowNull: true },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ACTIVE" },
+    archived_at: { type: DataTypes.TEXT, allowNull: true },
+  }, { tableName: "task_assignments", timestamps: false, freezeTableName: true });
+
+  const TaskStatusHistory = sequelize.models.TaskStatusHistory || sequelize.define("TaskStatusHistory", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_id: { type: DataTypes.BIGINT, allowNull: false },
+    previous_status: { type: DataTypes.TEXT, allowNull: true },
+    next_status: { type: DataTypes.TEXT, allowNull: false },
+    changed_by_user_id: { type: DataTypes.BIGINT, allowNull: true },
+    change_source: { type: DataTypes.TEXT, allowNull: false, defaultValue: "MANUAL" },
+    note: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    changed_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "task_status_history", timestamps: false, freezeTableName: true });
+
+  Task.hasMany(TaskClassificationLink, { foreignKey: "task_id", as: "classificationLinks", constraints: false });
+  TaskClassificationLink.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+  Task.hasMany(TaskDependency, { foreignKey: "task_id", as: "dependencies", constraints: false });
+  TaskDependency.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+  Task.hasMany(TaskAssignment, { foreignKey: "task_id", as: "assignments", constraints: false });
+  TaskAssignment.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+  Task.hasMany(TaskStatusHistory, { foreignKey: "task_id", as: "statusHistory", constraints: false });
+  TaskStatusHistory.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+
   const TaskAIAutonomySetting = sequelize.models.TaskAIAutonomySetting || sequelize.define("TaskAIAutonomySetting", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
     user_id: { type: DataTypes.BIGINT, allowNull: false, unique: true },
@@ -149,7 +208,7 @@ export function registerTaskCollectionModels(sequelize) {
     created_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "task_ai_action_audit_logs", timestamps: false, freezeTableName: true });
 
-  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog , TaskAIAutonomySetting, TaskAIAuditLog });
+  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog, TaskClassificationLink, TaskDependency, TaskAssignment, TaskStatusHistory, TaskAIAutonomySetting, TaskAIAuditLog });
   registry.set(sequelize, models);
   return models;
 }
