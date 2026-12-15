@@ -9,6 +9,28 @@ const LEGACY_RECORD_TYPES = Object.freeze({
   client: "clients", process: "processes", workflow: "workflows", location: "locations", resource: "resources", tool: "tools",
 });
 const LEGACY_TYPE_KEYS = new Set([...Object.keys(LEGACY_RECORD_TYPES), ...Object.values(LEGACY_RECORD_TYPES)]);
+const MANAGEMENT_RECORD_GUIDANCE = Object.freeze({
+  "profession": "Use recognized occupations or professional disciplines; distinguish a profession from a job title, role, skill or employment level.",
+  "role": "Describe responsibilities or functions a person performs in a team or organization; do not return professions or seniority titles.",
+  "designation": "Use formal job titles, ranks or professional titles; keep these distinct from the work a person performs.",
+  "skill": "Use demonstrable abilities that can be learned or assessed; avoid professions, personality traits and broad expertise domains.",
+  "expertise": "Use specialist knowledge domains or areas of deep proficiency; avoid individual skills and job titles.",
+  "category": "Use broad, mutually distinct groupings for organizing work; avoid individual tasks and role names.",
+  "responsibility": "Describe accountable duties or areas of ownership; phrase each as a responsibility, not a process step or job title.",
+  "department": "Use organizational functions or units commonly found across organizations; avoid specific employee names or teams.",
+  "business": "Use business models, enterprise types or forms of commercial activity; distinguish these from industries and departments.",
+  "industry": "Use economic sectors or industry domains; do not return occupations, company names or business models.",
+  "requirement": "Use needs, conditions, constraints or acceptance requirements that work must satisfy; make each independently understandable.",
+  "goal": "Use meaningful desired outcomes at a broad level; avoid implementation steps and overly narrow measurable targets.",
+  "objective": "Use specific, actionable outcomes that contribute to goals; distinguish objectives from activities and projects.",
+  "project": "Use reusable project types or project classifications, not invented named projects or individual client engagements.",
+  "client": "Use client or stakeholder categories and relationship types; never invent real people's names or personal data.",
+  "process": "Use repeatable methods or sequences for completing work; distinguish a process from a workflow instance or task.",
+  "workflow": "Use coordinated flows of work across people or systems; describe workflow patterns, not individual process steps.",
+  "location": "Use reusable physical or virtual location types; do not invent addresses or personal location details.",
+  "resource": "Use resource classes required to perform work, such as people capacity, materials, facilities or information; avoid tool names.",
+  "tool": "Use tools, equipment, software or instruments used to perform work; avoid describing the task or outcome itself."
+});
 const REQUIRED_TOP_LEVEL_TYPES = [
   { display_name: "Human Identity Classification", type_key: "human_identity", dimension_name: "Human Identity", dimension_key: "HUMAN_IDENTITY" },
   { display_name: "Work Classification", type_key: "work", dimension_name: "Work", dimension_key: "WORK" },
@@ -203,6 +225,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         "Return ONLY valid JSON in this exact shape: {\"records\":[{\"name\":\"...\",\"code\":\"optional short code\",\"description\":\"...\"}]}",
         `Generate exactly ${safeCount} distinct, non-duplicate records.`,
         "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
+        `Management-specific quality rules: ${MANAGEMENT_RECORD_GUIDANCE[managementKey] || "Generate records that fit the selected Management definition precisely, avoid neighboring classifications, and do not invent personal or sensitive data."}` ,
         instruction ? `Additional direction: ${cleanText(instruction, 1200)}` : "",
       ].filter(Boolean).join("\n");
       await reportProgress(18, "Preparing classification records prompt");
