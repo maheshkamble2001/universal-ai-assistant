@@ -134,23 +134,23 @@ export default function ArchiveInputEnvironment({ item }) {
       let mimeType;
       if (lowerName.endsWith(".zip")) {
         archiveBytes = createZip(validEntries);
-        downloadName = name.replace(/\\.zip$/i, "") + "-rebuilt.zip";
+        downloadName = name.replace(/\.zip$/i, "") + "-rebuilt.zip";
         mimeType = "application/zip";
       } else if (lowerName.endsWith(".tar")) {
         archiveBytes = createTar(validEntries);
-        downloadName = name.replace(/\\.tar$/i, "") + "-rebuilt.tar";
+        downloadName = name.replace(/\.tar$/i, "") + "-rebuilt.tar";
         mimeType = "application/x-tar";
       } else if (lowerName.endsWith(".tgz") || lowerName.endsWith(".tar.gz")) {
         archiveBytes = await compressArchiveData(createTar(validEntries), "gzip");
-        downloadName = name.replace(/\\.(tgz|tar\\.gz)$/i, "") + "-rebuilt.tar.gz";
+        downloadName = name.replace(/\.(tgz|tar\.gz)$/i, "") + "-rebuilt.tar.gz";
         mimeType = "application/gzip";
       } else if (lowerName.endsWith(".gz") && validEntries.length === 1) {
         archiveBytes = await compressArchiveData(validEntries[0].data, "gzip");
-        downloadName = validEntries[0].path.replace(/\\.gz$/i, "") + "-rebuilt.gz";
+        downloadName = validEntries[0].path.replace(/\.gz$/i, "") + "-rebuilt.gz";
         mimeType = "application/gzip";
       } else {
         archiveBytes = createZip(validEntries);
-        downloadName = name.replace(/\\.(zip|tar|tgz|tar\\.gz|gz)$/i, "") + "-rebuilt.zip";
+        downloadName = name.replace(/\.(zip|tar|tgz|tar\.gz|gz)$/i, "") + "-rebuilt.zip";
         mimeType = "application/zip";
       }
       const url = URL.createObjectURL(new Blob([archiveBytes], { type: mimeType }));
