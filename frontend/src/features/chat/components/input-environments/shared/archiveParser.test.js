@@ -144,7 +144,7 @@ test("rejects malformed ZIP central directory signatures", async () => {
   const view = new DataView(archive.buffer);
   const centralOffset = view.getUint32(archive.length - 22 + 16, true);
   archive[centralOffset] = 0;
-  await assert.rejects(() => parseZip(archive), /central directory entry is truncated or invalid/);
+  assert.throws(() => parseZip(archive), /central directory entry is truncated or invalid/);
 });
 
 test("rejects ZIP entries whose uncompressed content fails CRC32 validation", async () => {
