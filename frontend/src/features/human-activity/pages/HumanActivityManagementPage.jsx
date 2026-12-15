@@ -15,6 +15,7 @@ export default function HumanActivityManagementPage() {
   const [showForm, setShowForm] = useState(false);
   const [showAIGenerator, setShowAIGenerator] = useState(false);
   const [aiInstruction, setAiInstruction] = useState("");
+  const [aiDomain, setAiDomain] = useState("all");
   const [generatingAI, setGeneratingAI] = useState(false);
   const [progressId, setProgressId] = useState(null);
   const [form, setForm] = useState({ name: "", description: "", visibility: "PRIVATE", domainKey: "personal", primaryManagementType: "", primaryManagementRecordId: "" });
@@ -67,7 +68,7 @@ export default function HumanActivityManagementPage() {
     try {
       const result = await apiRequest("/task-collections/ai-structures/generate", {
         method: "POST",
-        body: { instruction: aiInstruction.trim() || undefined, progressId: nextProgressId },
+        body: { instruction: aiInstruction.trim() || undefined, domain: aiDomain, progressId: nextProgressId },
       });
       if (!result?.success) throw new Error(result?.message || "Unable to generate the collection.");
 
@@ -158,10 +159,10 @@ export default function HumanActivityManagementPage() {
               className="w-full rounded-xl border border-border bg-background px-3 py-3 outline-none focus:border-primary" />
           </label>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-xl text-xs text-muted-foreground">One request generates all useful top-level collections. Only Collection details are created; Categories, Variations, Tasks, Context, Schedule and Activity Logs are generated later inside a selected Collection. Autonomy settings still apply.</p>
+            <p className="max-w-xl text-xs text-muted-foreground">One request generates top-level collections for the selected domain. Every collection is tagged Personal, Professional or IT. Categories, Variations, Tasks, Context, Schedule and Activity Logs are generated later inside a selected Collection. Autonomy settings still apply.</p>
             <button type="submit" disabled={generatingAI}
               className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
-              {generatingAI ? "Generating..." : aiInstruction.trim() ? "✦ Generate Collections for Scope" : "✦ Generate All Collections"}
+              {generatingAI ? "Generating..." : aiInstruction.trim() ? "✦ Generate Collections for Scope" : "✦ Generate All-Domain Collections"}
             </button>
           </div>
           <AIProgressIndicator active={generatingAI} progressId={progressId} label="AI is generating Human Activity Collections" />
