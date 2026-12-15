@@ -53,6 +53,14 @@ test("rejects absolute and parent-traversal archive paths", () => {
 });
 
 
+function fixtureCrc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 function makeZip(entries) {
   const encoder = new TextEncoder();
   const localParts = [];
@@ -67,6 +75,8 @@ function makeZip(entries) {
     lv.setUint16(4, 20, true);
     lv.setUint16(8, 0, true);
     lv.setUint16(10, 0, true);
+    const checksum = fixtureCrc32(data);
+    lv.setUint32(14, checksum, true);
     lv.setUint32(18, data.length, true);
     lv.setUint32(22, data.length, true);
     lv.setUint16(26, name.length, true);
@@ -80,6 +90,7 @@ function makeZip(entries) {
     cv.setUint16(6, 20, true);
     cv.setUint16(10, 0, true);
     cv.setUint16(12, 0, true);
+    cv.setUint32(16, checksum, true);
     cv.setUint32(20, data.length, true);
     cv.setUint32(24, data.length, true);
     cv.setUint16(28, name.length, true);
@@ -133,4 +144,11 @@ test("rejects malformed ZIP central directory signatures", async () => {
   const centralOffset = view.getUint32(archive.length - 22 + 16, true);
   archive[centralOffset] = 0;
   await assert.rejects(() => parseZip(archive), /central directory entry is truncated or invalid/);
+});
+
+test("rejects ZIP entries whose uncompressed content fails CRC32 validation", async () => {
+  const archive = makeZip([{ name: "check.txt", data: "original" }]);
+  archive[30 + new TextEncoder().encode("check.txt").length] ^= 1;
+  const result = await parseZip(archive);
+  assert.match(result[0].error, /CRC32 checksum is invalid/);
 });
