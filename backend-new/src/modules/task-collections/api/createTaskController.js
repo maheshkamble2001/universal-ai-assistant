@@ -14,6 +14,26 @@ export function createTaskController({ service } = {}) {
   if (!service) throw new TypeError("A task service is required.");
   const owner = req => req.auth?.userId;
   return Object.freeze({
+    async listAll(req, res) {
+      try { const result = await service.listAll({ ownerUserId: owner(req), page: req.query.page, limit: req.query.limit, search: req.query.search, status: req.query.status, priority: req.query.priority, categoryId: req.query.categoryId }); return res.status(200).json({ success: true, data: result.rows, pagination: result.pagination }); }
+      catch (error) { return respondError(res, error); }
+    },
+    async createIndependent(req, res) {
+      try { const data = await service.createIndependent({ ownerUserId: owner(req), input: inputFrom(req.body) }); return res.status(201).json({ success: true, message: "Task created successfully.", data }); }
+      catch (error) { return respondError(res, error); }
+    },
+    async getIndependent(req, res) {
+      try { const data = await service.getIndependent({ taskId: req.params.taskId, ownerUserId: owner(req) }); return res.status(200).json({ success: true, data }); }
+      catch (error) { return respondError(res, error); }
+    },
+    async updateIndependent(req, res) {
+      try { const data = await service.updateIndependent({ taskId: req.params.taskId, ownerUserId: owner(req), input: inputFrom(req.body) }); return res.status(200).json({ success: true, message: "Task updated successfully.", data }); }
+      catch (error) { return respondError(res, error); }
+    },
+    async archiveIndependent(req, res) {
+      try { const data = await service.archiveIndependent({ taskId: req.params.taskId, ownerUserId: owner(req) }); return res.status(200).json({ success: true, message: "Task archived successfully.", data }); }
+      catch (error) { return respondError(res, error); }
+    },
     async list(req, res) {
       try {
         const result = await service.list({ collectionId: req.params.collectionId, ownerUserId: owner(req), page: req.query.page, limit: req.query.limit, search: req.query.search, status: req.query.status, priority: req.query.priority, categoryId: req.query.categoryId, tagIds: req.query.tagIds });
