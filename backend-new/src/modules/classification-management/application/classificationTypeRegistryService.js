@@ -239,7 +239,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           `Purpose: ${cleanText(type.purpose || type.definition || type.description || "Classify reusable values under this management collection.", 500)}`,
           `Generation scope: ${scope || "Globally reusable; cover relevant countries, industries, employment types and contexts without inventing personal data."}`,
           'Return ONLY valid JSON in this exact shape: {"records":[{"name":"...","code":"optional short code","description":"...","relationships":[{"targetManagementKey":"industry","targetName":"...","relationshipType":"belongs_to"}]}]}',
-          "Relationships are suggestions only. Use only target Management keys from this allowed list: profession, role, designation, skill, expertise, category, responsibility, department, business, industry, requirement, goal, objective, project, client, process, workflow, location, resource, tool. Only suggest a relationship when semantically necessary; otherwise use an empty relationships array.",
+          "Relationships are suggestions only. Reference only target records that already exist in another Management; never reference a record from the current generated batch. Use only target Management keys from this allowed list: profession, role, designation, skill, expertise, category, responsibility, department, business, industry, requirement, goal, objective, project, client, process, workflow, location, resource, tool. Only suggest a relationship when semantically necessary; otherwise use an empty relationships array.",
 
           `Generate exactly ${chunkCount} distinct, non-duplicate records for batch ${chunkIndex + 1} of ${totalChunks}.`,
           "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
@@ -288,7 +288,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         existingRows = existing.rows || [];
       }
       const known = new Set(existingRows.map((row) => String(row.name || "").trim().toLowerCase()));
-      const saved = []; const skipped = [];
+      const saved = []; const skipped = []; let relationshipCreatedCount = 0;
       for (const candidate of records.slice(0, safeCount)) {
         const input = { name: cleanText(candidate?.name, 150), code: cleanText(candidate?.code, 80) || null, description: cleanText(candidate?.description, 1000), ...(selectedParentId !== null ? { parentId: selectedParentId } : {}) };
         const validation = validateClassificationInput(input);
@@ -316,12 +316,13 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
             sourceType: legacyRecordType, sourceId: row.id, targetType, targetId: target.id,
             relationshipType, ownerUserId: actor,
           });
-          if (!link.created && link.reason !== "ALREADY_EXISTS") skipped.push({ name: input.name, reason: link.reason || "RELATIONSHIP_NOT_CREATED" });
+          if (link.created) relationshipCreatedCount += 1;
+          else if (link.reason !== "ALREADY_EXISTS") skipped.push({ name: input.name, reason: link.reason || "RELATIONSHIP_NOT_CREATED" });
         }
       }
       await reportProgress(97, "Finalizing classification records");
-      if (activityService?.record && saved.length) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.records.generated", entityType: "classification_record_batch", outcome: "SUCCESS", details: { typeKey: key, generatedCount: records.length, savedCount: saved.length, skippedCount: skipped.length } });
-      return { typeKey: key, generatedCount: records.length, savedCount: saved.length, skippedCount: skipped.length, records: saved, skipped };
+      if (activityService?.record && saved.length) await activityService.record({ actorUserId: actor, actorType: "AI", module: "CLASSIFICATION", action: "classification.records.generated", entityType: "classification_record_batch", outcome: "SUCCESS", details: { typeKey: key, generatedCount: records.length, savedCount: saved.length, relationshipCreatedCount, skippedCount: skipped.length } });
+      return { typeKey: key, generatedCount: records.length, savedCount: saved.length, relationshipCreatedCount, skippedCount: skipped.length, records: saved, skipped };
     },
     async generate({ ownerUserId, instruction = "", dimensions = [], count = 20, responseLanguage = "auto", onProgress = null } = {}) {
       const reportProgress = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* progress reporting must not interrupt generation */ } };
