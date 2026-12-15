@@ -234,6 +234,22 @@ test("AI generation maps singular Management keys to legacy record tables and sa
   assert.equal(saved[0].source, "AI");
 });
 
+test("AI generation passes the selected parent to legacy Management record creation", async () => {
+  const calls = [];
+  const service = createClassificationTypeRegistryService({
+    repository: repositoryMock(),
+    managementRepository: { findByKey: async () => ({ management_key: "profession", display_name: "Profession", status: "DRAFT" }) },
+    legacyService: {
+      list: async () => ({ rows: [], count: 0 }),
+      createGenerated: async (args) => { calls.push(args); return { id: calls.length, ...args.input }; },
+    },
+    mainAIService: { generate: async () => ({ reply: JSON.stringify({ records: [{ name: "Registered Nurse", description: "Provides nursing care." }] }) }) },
+  });
+  const result = await service.generateValues({ ownerUserId: 9, typeKey: "profession", count: 1, parentId: 42 });
+  assert.equal(result.savedCount, 1);
+  assert.equal(calls[0].input.parentId, 42);
+});
+
 test("AI generation accepts draft legacy Management Collections without activation", async () => {
   const repository = repositoryMock();
   const saved = [];
