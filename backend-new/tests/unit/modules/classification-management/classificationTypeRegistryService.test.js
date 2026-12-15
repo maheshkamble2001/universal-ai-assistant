@@ -234,6 +234,40 @@ test("AI generation maps singular Management keys to legacy record tables and sa
   assert.equal(saved[0].source, "AI");
 });
 
+test("AI-generated records link only to validated existing records in other Management tables", async () => {
+  const links = [];
+  const legacyService = {
+    list: async () => ({ rows: [] }),
+    createGenerated: async ({ type, input }) => ({ id: 41, type, ...input }),
+    findGeneratedRelationshipTarget: async ({ type, name }) =>
+      type === "industries" && name === "Healthcare" ? { id: 92, name } : null,
+    createGeneratedRelationship: async (input) => { links.push(input); return { created: true }; },
+  };
+  const service = createClassificationTypeRegistryService({
+    repository: repositoryMock(),
+    managementRepository: { findByKey: async () => ({ management_key: "profession", display_name: "Profession", definition: "Professional occupations.", purpose: "Classify professions." }) },
+    legacyService,
+    mainAIService: { generate: async () => ({ reply: JSON.stringify({ records: [{
+      name: "Registered Nurse",
+      description: "Provides professional nursing care.",
+      relationships: [
+        { targetManagementKey: "industry", targetName: "Healthcare", relationshipType: "works_in" },
+        { targetManagementKey: "industry", targetName: "Unknown Sector", relationshipType: "works_in" },
+        { targetManagementKey: "unknown", targetName: "Healthcare", relationshipType: "works_in" },
+      ],
+    }] }) }) },
+  });
+  const result = await service.generateValues({ ownerUserId: 9, typeKey: "profession", count: 1 });
+  assert.equal(result.savedCount, 1);
+  assert.equal(result.relationshipCreatedCount, 1);
+  assert.equal(links.length, 1);
+  assert.deepEqual(links[0], {
+    sourceType: "professions", sourceId: 41, targetType: "industries", targetId: 92,
+    relationshipType: "works_in", ownerUserId: 9,
+  });
+  assert.equal(result.skippedCount, 2);
+});
+
 test("AI generation rejects malformed parent selection before calling AI", async () => {
   let aiCalls = 0;
   const service = createClassificationTypeRegistryService({
