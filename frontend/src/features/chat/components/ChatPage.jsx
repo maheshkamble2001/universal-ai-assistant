@@ -27,6 +27,8 @@ export default function ChatPage() {
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const restoredAttachmentUrlsRef = useRef(new Set());
+  const attachmentPreviewRequestRef = useRef(0);
+  const attachmentPreviewBusyIdRef = useRef("");
   useEffect(() => () => {
     for (const url of restoredAttachmentUrlsRef.current) URL.revokeObjectURL(url);
     restoredAttachmentUrlsRef.current.clear();
@@ -271,6 +273,13 @@ export default function ChatPage() {
 
   async function openConversation(id) {
     if (loading) return;
+
+    attachmentPreviewRequestRef.current += 1;
+    if (attachmentPreviewBusyIdRef.current) {
+      setStorageFileBusy((current) => current === attachmentPreviewBusyIdRef.current ? "" : current);
+      attachmentPreviewBusyIdRef.current = "";
+    }
+    setSelectedAttachmentPreview(null);
 
     const token = getToken();
 
@@ -1238,6 +1247,12 @@ export default function ChatPage() {
   }
 
   function closeSelectedAttachmentPreview() {
+    attachmentPreviewRequestRef.current += 1;
+    if (attachmentPreviewBusyIdRef.current) {
+      const busyId = attachmentPreviewBusyIdRef.current;
+      setStorageFileBusy((current) => current === busyId ? "" : current);
+      attachmentPreviewBusyIdRef.current = "";
+    }
     // The selected-preview effect owns object URL cleanup after this state change commits.
     setSelectedAttachmentPreview(null);
   }
@@ -1332,11 +1347,15 @@ export default function ChatPage() {
 
   async function openServerStorageAttachment(attachment, mode = "preview") {
     if (!attachment?.id || storageFileBusy) return;
+    const isPreviewRequest = mode === "preview";
+    const requestId = isPreviewRequest ? ++attachmentPreviewRequestRef.current : null;
+    if (isPreviewRequest) attachmentPreviewBusyIdRef.current = attachment.id;
     setStorageFileBusy(attachment.id);
     try {
       const token = getToken();
       const endpoint = `/storage/user/files/${encodeURIComponent(attachment.id)}/content${mode === "download" ? "?download=true" : ""}`;
       const result = await secureApiBlobRequest(endpoint, { token });
+      if (isPreviewRequest && requestId !== attachmentPreviewRequestRef.current) return;
       const attachmentMimeType = String(attachment.mimeType || "").split(";")[0].trim().toLowerCase();
       const responseMimeType = String(result.contentType || "").split(";")[0].trim().toLowerCase();
       const isGenericMimeType = (value) => !value || ["application/octet-stream", "binary/octet-stream", "application/unknown"].includes(value);
@@ -1358,6 +1377,7 @@ export default function ChatPage() {
         });
         const rawText = /\.rtf$/i.test(attachment.fileName || "") ? await result.blob.text() : "";
         const textContent = rawText ? decodeRtf(rawText) : "";
+        if (isPreviewRequest && requestId !== attachmentPreviewRequestRef.current) return;
         let availableVersions = [attachment];
         let resolvedVersionGroupId = attachment.versionGroupId || null;
         try {
@@ -1365,6 +1385,7 @@ export default function ChatPage() {
             "/storage/user/files/" + encodeURIComponent(attachment.id) + "/versions?category=document",
             { token },
           );
+          if (isPreviewRequest && requestId !== attachmentPreviewRequestRef.current) return;
           const storedVersions = history?.success === true && Array.isArray(history.data?.versions)
             ? history.data.versions.map((item) => ({
               ...item,
@@ -1431,6 +1452,7 @@ export default function ChatPage() {
         });
       } else if (textPreview) {
         const textContent = await result.blob.text();
+        if (isPreviewRequest && requestId !== attachmentPreviewRequestRef.current) return;
         setSelectedAttachmentPreview((previous) => {
           return { fileName: attachment.fileName, mimeType, sizeBytes: attachment.size, textContent };
         });
@@ -1441,9 +1463,14 @@ export default function ChatPage() {
         });
       }
     } catch (fileError) {
-      setError(fileError.message || "Unable to fetch this attachment from Server Storage.");
+      if (!isPreviewRequest || requestId === attachmentPreviewRequestRef.current) {
+        setError(fileError.message || "Unable to fetch this attachment from Server Storage.");
+      }
     } finally {
-      setStorageFileBusy("");
+      if (!isPreviewRequest || requestId === attachmentPreviewRequestRef.current) {
+        if (isPreviewRequest) attachmentPreviewBusyIdRef.current = "";
+        setStorageFileBusy("");
+      }
     }
   }
 
