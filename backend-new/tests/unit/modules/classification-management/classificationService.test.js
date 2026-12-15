@@ -167,3 +167,42 @@ test("validates parent ownership and availability for AI-generated records", asy
   );
   assert.equal(created.length, 1);
 });
+
+
+test("prevents duplicate names in the user's visible classification scope", async () => {
+  let createCalls = 0;
+  const repository = {
+    findDuplicate: async ({ name, excludeId }) => name.toLowerCase() === "doctor" && excludeId !== 1 ? { id: 8, name: "Doctor" } : null,
+    create: async ({ values }) => { createCalls += 1; return values; },
+    findVisible: async () => ({ id: 1, visibility_scope: "PERSONAL", owner_user_id: 7 }),
+    update: async () => { throw new Error("duplicate update must not be saved"); },
+  };
+  const service = createClassificationService({ repository });
+  await assert.rejects(
+    () => service.create({ type: "professions", ownerUserId: 7, input: { name: "Doctor" } }),
+    { code: "CLASSIFICATION_DUPLICATE", statusCode: 409 },
+  );
+  await assert.rejects(
+    () => service.createGenerated({ type: "professions", ownerUserId: 7, input: { name: "Doctor" } }),
+    { code: "CLASSIFICATION_DUPLICATE", statusCode: 409 },
+  );
+  await assert.rejects(
+    () => service.update({ type: "professions", id: 1, ownerUserId: 7, input: { name: "Doctor" } }),
+    { code: "CLASSIFICATION_DUPLICATE", statusCode: 409 },
+  );
+  assert.equal(createCalls, 0);
+});
+
+test("prevents moving a record under one of its descendants", async () => {
+  const repository = {
+    findVisible: async () => ({ id: 2, visibility_scope: "PERSONAL", owner_user_id: 7 }),
+    findDuplicate: async () => null,
+    findParent: async ({ id }) => id === 9 ? { id: 9, parent_id: 2 } : null,
+    update: async () => { throw new Error("cyclic hierarchy must not be saved"); },
+  };
+  const service = createClassificationService({ repository });
+  await assert.rejects(
+    () => service.update({ type: "professions", id: 2, ownerUserId: 7, input: { parentId: 9 } }),
+    { code: "CLASSIFICATION_PARENT_CYCLE" },
+  );
+});
