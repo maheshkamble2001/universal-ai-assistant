@@ -161,6 +161,38 @@ export function createClassificationRepository({ models } = {}) {
       };
     },
 
+    async findVisibleByName({ type, name, ownerUserId }) {
+      const Model = models[type];
+      if (!Model) return null;
+      return plain(await Model.findOne({
+        where: { name: { [Op.iLike]: String(name || "").trim() }, status: "ACTIVE", [Op.or]: [
+          { visibility_scope: "SYSTEM" },
+          { visibility_scope: "PERSONAL", owner_user_id: ownerUserId },
+        ] },
+        attributes: ["id", "name"],
+      }));
+    },
+
+    async createRelationshipIfMissing({ sourceType, sourceId, targetType, targetId, relationshipType, ownerUserId }) {
+      if (!models[sourceType] || !models[targetType]) return { created: false, reason: "UNKNOWN_MANAGEMENT" };
+      const [source, target] = await Promise.all([
+        models[sourceType].findOne({ where: { id: sourceId, status: "ACTIVE", visibility_scope: "PERSONAL", owner_user_id: ownerUserId }, attributes: ["id"] }),
+        models[targetType].findOne({ where: { id: targetId, status: "ACTIVE", [Op.or]: [
+          { visibility_scope: "SYSTEM" }, { visibility_scope: "PERSONAL", owner_user_id: ownerUserId },
+        ] }, attributes: ["id"] }),
+      ]);
+      if (!source || !target) return { created: false, reason: "RECORD_NOT_ACCESSIBLE" };
+      const existing = await models.relationships.findOne({ where: {
+        source_type: sourceType, source_id: sourceId, target_type: targetType, target_id: targetId, relationship_type: relationshipType,
+      }, attributes: ["id"] });
+      if (existing) return { created: false, reason: "ALREADY_EXISTS" };
+      await models.relationships.create({
+        source_type: sourceType, source_id: sourceId, target_type: targetType, target_id: targetId,
+        relationship_type: relationshipType, source_origin: "AI", created_by: ownerUserId, created_at: new Date().toISOString(),
+      });
+      return { created: true };
+    },
+
     async findDuplicate({ type, name, ownerUserId, excludeId }) {
       const where = {
         [Op.and]: [
