@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { parseTar, parseZip, decompressArchiveData } from "./archiveParser.js";
+import { parseTar, parseZip, createZip, decompressArchiveData } from "./archiveParser.js";
 
 const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 150 * 1024 * 1024;
@@ -119,6 +119,29 @@ export default function ArchiveInputEnvironment({ item }) {
     URL.revokeObjectURL(url);
   }
 
+  function downloadRebuiltArchiveAsZip() {
+    const validEntries = entries.filter((entry) => entry.data instanceof Uint8Array && !entry.error);
+    const skippedEntries = entries.length - validEntries.length;
+    if (!validEntries.length) {
+      setNestedStatus("No safely readable files are available to package.");
+      return;
+    }
+    try {
+      const archiveBytes = createZip(validEntries);
+      const url = URL.createObjectURL(new Blob([archiveBytes], { type: "application/zip" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = (currentArchive?.name || "archive").replace(/\\.(zip|tar|tgz|tar\\.gz|gz)$/i, "") + "-rebuilt.zip";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setNestedStatus(skippedEntries
+        ? "New ZIP downloaded. " + skippedEntries + " unsupported or unsafe entr" + (skippedEntries === 1 ? "y was" : "ies were") + " excluded."
+        : "New ZIP downloaded with all readable files.");
+    } catch (reason) {
+      setNestedStatus(reason?.message || "Unable to rebuild this archive.");
+    }
+  }
+
   async function openNestedArchive() {
     if (!selected?.data || !isSupportedArchive(selected.path)) return;
     if (depth >= MAX_NESTED_DEPTH) {
@@ -197,6 +220,6 @@ export default function ArchiveInputEnvironment({ item }) {
         </main>
       </div>
     </div>}
-    <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safety limits: 100 MB per archive, 150 MB expanded data, 500 combined entries, 2 nested levels. Supported text entries can be edited and downloaded individually; the original archive is unchanged. Unsafe paths and encrypted entries are not opened.</footer>
+    <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safety limits: 100 MB per archive, 150 MB expanded data, 500 combined entries, 2 nested levels. Supported text entries can be edited and downloaded. A rebuilt ZIP includes all safely readable files in the current archive level; unsupported or unsafe entries are excluded and reported. The original archive is unchanged. Unsafe paths and encrypted entries are not opened.</footer>
   </section>;
 }
