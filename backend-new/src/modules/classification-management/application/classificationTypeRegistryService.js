@@ -311,7 +311,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
           `Domain-specific generation scope: ${scope || domainContext.generationScope}`,
           `Hierarchy: this Management is a child of these parent Management types when applicable: ${domainContext.parentManagementKeys.join(", ") || "domain root"}. Only link a parent when a matching existing record is found. Do not create any direct User relationship.`,
           'Return ONLY valid JSON in this exact shape: {"records":[{"name":"...","code":"optional short code","description":"...","relationships":[{"targetManagementKey":"industry","targetName":"...","relationshipType":"belongs_to"}]}]}',
-          `Relationships are suggestions only. Primary parent Management types for this domain: ${domainContext.parentManagementKeys.join(", ") || "none"}. Other allowed cross-relationships: ${(ALLOWED_RELATIONSHIP_TARGETS[key] || []).join(", ") || "none"}. Reference only existing records in the same selected domain when domain metadata is available. Never reference records from the current generated batch. Use empty relationships when no valid existing target applies.`,
+          `Relationships are suggestions only. Primary parent Management types for this domain: ${domainContext.parentManagementKeys.join(", ") || "none"}. For each record, include a belongs_to suggestion to a matching existing primary parent when one exists; never invent a parent. Other allowed cross-relationships: ${(ALLOWED_RELATIONSHIP_TARGETS[key] || []).join(", ") || "none"}. Reference only existing records in the same selected domain when domain metadata is available. Never reference records from the current generated batch. Use empty relationships when no valid existing target applies.`,
 
           `Generate exactly ${chunkCount} distinct, non-duplicate records for batch ${chunkIndex + 1} of ${totalChunks}.`,
           "Names must be concise, reusable classification values, not tasks, explanations, or other classification types. Keep descriptions brief.",
@@ -371,7 +371,7 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
         if (!validation.valid || known.has(input.name.toLowerCase())) { skipped.push({ name: input.name, reason: validation.valid ? "DUPLICATE" : validation.code }); continue; }
         const row = legacy
           ? await legacyService.createGenerated({ type: legacyRecordType, input, ownerUserId: actor, domainKey })
-          : await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "AI", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: {} } });
+          : await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "AI", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: { domainKey, hierarchyVersion: 1 } } });
         known.add(input.name.toLowerCase()); saved.push(row);
         const relationSuggestions = Array.isArray(candidate?.relationships) ? candidate.relationships.slice(0, 8) : [];
         for (const suggestion of relationSuggestions) {
