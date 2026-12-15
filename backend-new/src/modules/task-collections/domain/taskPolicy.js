@@ -18,6 +18,10 @@ export function validateTask(input = {}, { partial = false } = {}) {
     if (!Number.isSafeInteger(categoryId) || categoryId < 1) return { valid: false, code: "TASK_CATEGORY_REQUIRED", message: "A valid task category is required." };
     value.categoryId = categoryId;
   }
+  if (input.parentTaskId !== undefined) {
+    if (input.parentTaskId === null || input.parentTaskId === "") value.parentTaskId = null;
+    else { const parentTaskId = Number(input.parentTaskId); if (!Number.isSafeInteger(parentTaskId) || parentTaskId < 1) return { valid: false, code: "TASK_PARENT_INVALID", message: "Parent task is invalid." }; value.parentTaskId = parentTaskId; }
+  } else if (!partial) value.parentTaskId = null;
   if (input.taskTypeId !== undefined) {
     if (input.taskTypeId === null || input.taskTypeId === "") value.taskTypeId = null;
     else {
