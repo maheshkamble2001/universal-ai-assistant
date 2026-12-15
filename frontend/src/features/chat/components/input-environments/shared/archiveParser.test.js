@@ -41,6 +41,22 @@ test("rejects a TAR header with a corrupted checksum", () => {
   assert.throws(() => parseTar(archive), /checksum is invalid/);
 });
 
+test("rejects non-zero trailing data after the TAR end marker", () => {
+  const original = makeTarEntry("notes.txt", "hello");
+  const archive = new Uint8Array(original.length + 2);
+  archive.set(original);
+  archive.set([1, 2], original.length);
+  assert.throws(() => parseTar(archive), /non-zero data after its end marker/);
+});
+
+test("rejects a truncated TAR header after valid entries", () => {
+  const original = makeTarEntry("notes.txt", "hello");
+  const archive = new Uint8Array(512 + 512 + 17);
+  archive.set(original.subarray(0, 512 + 512));
+  archive.set(new Uint8Array(17).fill(65), 1024);
+  assert.throws(() => parseTar(archive), /truncated header/);
+});
+
 test("marks a TAR entry with truncated payload bytes as unavailable", () => {
   const archive = makeTarEntry("short.txt", "x");
   const write = (offset, value) => archive.set(new TextEncoder().encode(value), offset);
