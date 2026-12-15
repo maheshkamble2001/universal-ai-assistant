@@ -181,8 +181,11 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const type = legacy
         ? await managementRepository?.findByKey(key)
         : await repository.findByKey(key);
-      if (!type || type.status !== "ACTIVE") {
-        fail(legacy ? "Activate this Management Collection before generating its records." : "Activate this classification type before generating its data.", legacy ? "CLASSIFICATION_MANAGEMENT_NOT_ACTIVE" : "CLASSIFICATION_TYPE_NOT_FOUND", 404);
+      if (!type) {
+        fail(legacy ? "Classification Management was not found." : "Classification Type was not found.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
+      }
+      if (!legacy && type.status !== "ACTIVE") {
+        fail("Activate this classification type before generating its data.", "CLASSIFICATION_TYPE_NOT_FOUND", 404);
       }
       const safeCount = Math.min(50, Math.max(1, Number.parseInt(count, 10) || 15));
       const prompt = [
