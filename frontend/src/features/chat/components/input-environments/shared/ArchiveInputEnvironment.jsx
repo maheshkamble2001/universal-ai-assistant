@@ -131,9 +131,9 @@ export default function ArchiveInputEnvironment({ item }) {
       const url = URL.createObjectURL(new Blob([archiveBytes], { type: "application/zip" }));
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = (currentArchive?.name || "archive").replace(/\\.(zip|tar|tgz|tar\\.gz|gz)$/i, "") + "-rebuilt.zip";
+      anchor.download = (currentArchive?.name || "archive").replace(/\.(zip|tar|tgz|tar\.gz|gz)$/i, "") + "-rebuilt.zip";
       anchor.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNestedStatus(skippedEntries
         ? "New ZIP downloaded. " + skippedEntries + " unsupported or unsafe entr" + (skippedEntries === 1 ? "y was" : "ies were") + " excluded."
         : "New ZIP downloaded with all readable files.");
