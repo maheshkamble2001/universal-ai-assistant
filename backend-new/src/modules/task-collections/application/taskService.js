@@ -16,6 +16,20 @@ export function createTaskService({ repository } = {}) {
   async function assertCollection(collectionId, ownerUserId) {
     if (!await repository.findOwnedCollection({ collectionId, ownerUserId })) problem("Task collection was not found.", "NOT_FOUND", 404);
   }
+  async function assertParentTask(collectionId, ownerUserId, parentTaskId, currentTaskId = null) {
+    if (parentTaskId == null) return;
+    let cursor = Number(parentTaskId);
+    const visited = new Set();
+    for (let depth = 0; cursor && depth < 1000; depth += 1) {
+      if (currentTaskId != null && cursor === Number(currentTaskId)) problem("A task cannot be its own ancestor.", "TASK_PARENT_CYCLE", 409);
+      if (visited.has(cursor)) problem("Existing task hierarchy contains a cycle.", "TASK_PARENT_CYCLE", 409);
+      visited.add(cursor);
+      const parent = await repository.findOwnedById({ collectionId, taskId: cursor, ownerUserId });
+      if (!parent) problem("Parent task must be active and belong to the same collection.", "TASK_PARENT_NOT_FOUND", 404);
+      cursor = parent.parent_task_id == null ? null : Number(parent.parent_task_id);
+    }
+    if (cursor) problem("Task hierarchy exceeds the supported depth.", "TASK_PARENT_DEPTH_EXCEEDED", 400);
+  }
   async function assertTaxonomy(collectionId, values) {
     if (values.categoryId !== undefined && !await repository.findActiveCategory({ collectionId, categoryId: values.categoryId })) problem("Task category was not found in this collection.", "TASK_CATEGORY_NOT_FOUND", 404);
     if (values.taskTypeId !== undefined && values.taskTypeId !== null) {
@@ -63,6 +77,7 @@ export function createTaskService({ repository } = {}) {
       const validation = validateTask(input);
       if (!validation.valid) problem(validation.message, validation.code, 400);
       await assertTaxonomy(collection, validation.value);
+      await assertParentTask(collection, owner, validation.value.parentTaskId);
       return repository.create({ collectionId: collection, ownerUserId: owner, createdByUserId: owner, values: validation.value });
     },
     async update({ collectionId, taskId, ownerUserId, input } = {}) {
@@ -72,13 +87,14 @@ export function createTaskService({ repository } = {}) {
       if (!current) problem("Task was not found.", "NOT_FOUND", 404);
       const normalized = {
         title: current.title, description: current.description, categoryId: current.category_id,
-        taskTypeId: current.task_type_id, status: current.status, priority: current.priority,
+        taskTypeId: current.task_type_id, parentTaskId: current.parent_task_id ?? null, status: current.status, priority: current.priority,
         source: current.source, dueAt: current.due_at,
         ...(input && typeof input === "object" ? input : {}),
       };
       const validation = validateTask(normalized);
       if (!validation.valid) problem(validation.message, validation.code, 400);
       await assertTaxonomy(collection, validation.value);
+      await assertParentTask(collection, owner, validation.value.parentTaskId, task);
       const updated = await repository.updateOwned({ collectionId: collection, taskId: task, ownerUserId: owner, values: validation.value });
       if (!updated) problem("Task was not found.", "NOT_FOUND", 404);
       return updated;
