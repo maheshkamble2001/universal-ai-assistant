@@ -123,6 +123,84 @@ export async function parseEpub(bytes) {
   };
 }
 
+function assetMimeType(path, fallback = "application/octet-stream") {
+  const extension = String(path || "").split(".").pop().toLowerCase();
+  return ({
+    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+    webp: "image/webp", svg: "image/svg+xml", avif: "image/avif",
+    woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf",
+  })[extension] || fallback;
+}
+
+function toDataUrl(bytes, mime) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return "data:" + mime + ";base64," + btoa(binary);
+}
+
+async function buildSafeChapterHtml(bytes, chapter, manifest) {
+  const parsed = new DOMParser().parseFromString(chapter.html, "text/html");
+  parsed.querySelectorAll("script, iframe, object, embed, form, base, video, audio").forEach((node) => node.remove());
+  const base = chapter.path.includes("/") ? chapter.path.slice(0, chapter.path.lastIndexOf("/")) : "";
+  const resources = new Map(manifest.map((entry) => [entry.path, entry]));
+  const resourceUrl = async (rawUrl) => {
+    const value = String(rawUrl || "").trim();
+    if (!value || /^(?:data:|https?:|mailto:|tel:|#|blob:)/i.test(value) || /^\\s*javascript:/i.test(value)) return "";
+    let resourcePath;
+    try { resourcePath = resolveArchivePath(base, value); } catch { return ""; }
+    const resource = resources.get(resourcePath);
+    const data = await unzipEntry(bytes, resourcePath);
+    if (!data || data.length > 5 * 1024 * 1024) return "";
+    return toDataUrl(data, resource?.mediaType || assetMimeType(resourcePath));
+  };
+
+  for (const image of Array.from(parsed.querySelectorAll("img, image"))) {
+    const attribute = image.hasAttribute("href") ? "href" : "src";
+    const url = await resourceUrl(image.getAttribute(attribute));
+    if (url) image.setAttribute(attribute, url);
+    else image.remove();
+  }
+
+  const styleBlocks = [];
+  for (const link of Array.from(parsed.querySelectorAll('link[rel~="stylesheet"][href]'))) {
+    const href = link.getAttribute("href");
+    let stylePath;
+    try { stylePath = resolveArchivePath(base, href); } catch { link.remove(); continue; }
+    const cssBytes = await unzipEntry(bytes, stylePath);
+    link.remove();
+    if (!cssBytes || cssBytes.length > 2 * 1024 * 1024) continue;
+    let css = decoder.decode(cssBytes).replace(/@import\\s+[^;]+;?/gi, "");
+    const cssBase = stylePath.includes("/") ? stylePath.slice(0, stylePath.lastIndexOf("/")) : "";
+    const urls = [...css.matchAll(/url\\(\\s*(['"]?)(.*?)\\1\\s*\\)/gi)];
+    for (const match of urls) {
+      const raw = match[2];
+      const value = String(raw || "").trim();
+      if (/^(?:data:|https?:|#|blob:)/i.test(value)) {
+        if (/^https?:/i.test(value)) css = css.replace(match[0], "none");
+        continue;
+      }
+      let assetPath;
+      try { assetPath = resolveArchivePath(cssBase, value); } catch { css = css.replace(match[0], "none"); continue; }
+      const asset = await unzipEntry(bytes, assetPath);
+      if (!asset || asset.length > 5 * 1024 * 1024) css = css.replace(match[0], "none");
+      else css = css.replace(match[0], "url(" + toDataUrl(asset, assetMimeType(assetPath)) + ")");
+    }
+    styleBlocks.push(css);
+  }
+
+  parsed.querySelectorAll("*").forEach((node) => {
+    Array.from(node.attributes).forEach((attribute) => {
+      if (/^on/i.test(attribute.name) || ((attribute.name === "href" || attribute.name === "src") && /^\\s*javascript:/i.test(attribute.value))) {
+        node.removeAttribute(attribute.name);
+      }
+    });
+  });
+  const defaultCss = "body{font:16px/1.7 Georgia,serif;max-width:850px;margin:2rem auto;padding:0 1.25rem;color:#222}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap;overflow-wrap:anywhere}";
+  return "<!doctype html><html><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><style>" + defaultCss + "\\n" + styleBlocks.join("\\n") + "</style></head><body>" + parsed.body.innerHTML + "</body></html>";
+}
+
 export default function EpubInputEnvironment({ item }) {
   const [book, setBook] = useState(null);
   const [chapterIndex, setChapterIndex] = useState(0);
