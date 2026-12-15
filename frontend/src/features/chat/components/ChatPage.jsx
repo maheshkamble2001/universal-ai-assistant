@@ -645,7 +645,7 @@ export default function ChatPage() {
   function handlePresentationSelection(event) { addPresentationFile(event.target.files); event.target.value = ""; }
 
   function addDeveloperProjectFile(fileList) {
-    const files = Array.from(fileList || []).filter((file) => file && /\.(zip|tar|tar\.gz|tgz)$/i.test(file.name || ""));
+    const files = Array.from(fileList || []).filter((file) => file && /\.(zip|tar|tar\.gz|tgz|gz)$/i.test(file.name || ""));
     if (!files.length) return;
     if (files.length > 1 || selectedDeveloperProject) { setError("Attach one project archive at a time. Remove the current archive before replacing it."); return; }
     const file = files[0];
@@ -2023,7 +2023,7 @@ export default function ChatPage() {
                   data: [
                     ["JSON / XML API response", "Structured API data"], ["Database connection", "Connect a database"],
                     ["CSV data", "CSV files"], ["Excel multiple sheets", "Excel workbooks"],
-                    ["ZIP / TAR / GZ archives", "ZIP, TAR, TGZ and GZ files (7z is not supported yet)"], ["Clipboard Rich Text / HTML", "Formatted clipboard content"],
+                    ["ZIP / TAR / GZ archives", "ZIP, TAR, TGZ and GZ files (RAR and 7z are not supported yet)"], ["Clipboard Rich Text / HTML", "Formatted clipboard content"],
                   ],
                 };
                 const visibleOptions = options[activeInputCategory].filter(([label, description]) =>
@@ -2146,7 +2146,7 @@ export default function ChatPage() {
             <input ref={spreadsheetInputRef} type="file" accept=".csv,.xlsx,.ods,text/csv,application/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.oasis.opendocument.spreadsheet" multiple onChange={handleSpreadsheetSelection} className="hidden" aria-label="Choose spreadsheets" />
             <input ref={presentationInputRef} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={handlePresentationSelection} className="hidden" aria-label="Choose PowerPoint presentation" />
             <input ref={structuredDataInputRef} type="file" accept=".json,.xml,application/json,text/xml,application/xml" multiple onChange={handleStructuredDataSelection} className="hidden" aria-label="Choose JSON or XML structured data files" />
-            <input ref={developerProjectInputRef} type="file" accept=".zip,.tar,.tar.gz,.tgz,application/zip,application/x-tar,application/gzip" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project archive" />
+            <input ref={developerProjectInputRef} type="file" accept=".zip,.tar,.tar.gz,.tgz,.gz,application/zip,application/x-tar,application/gzip" onChange={handleDeveloperProjectSelection} className="hidden" aria-label="Choose developer project archive" />
             <input ref={developerFolderInputRef} type="file" webkitdirectory="" directory="" multiple onChange={handleDeveloperFilesSelection} className="hidden" aria-label="Choose developer project folder" />
             <input ref={developerFilesInputRef} type="file" multiple accept=".js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.php,.rb,.html,.css,.scss,.vue,.svelte,.json,.xml,.yaml,.yml,.toml,.ini,.sql,.prisma,.graphql,.sh,.ps1,.bat,.md,.mdx,.txt,.gitignore,.dockerignore,.properties,.gradle,.kt,.swift,.dart,.ipynb,Dockerfile,Makefile" onChange={handleDeveloperFilesSelection} className="hidden" aria-label="Choose developer source files" />
             <input ref={audioInputRef} type="file" accept="audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/aac,audio/flac" onChange={handleAudioSelection} className="hidden" aria-label="Choose audio file" />
