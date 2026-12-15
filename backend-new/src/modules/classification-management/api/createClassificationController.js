@@ -1,6 +1,15 @@
 import { resolveClassificationType } from "../domain/classificationPolicy.js";
 
 function respondError(res, error) {
+   console.error("[CLASSIFICATION API ERROR]", {
+    message: error?.message,
+    name: error?.name,
+    code: error?.code,
+    databaseCode: error?.original?.code || error?.parent?.code,
+    databaseMessage: error?.original?.message || error?.parent?.message,
+    stack: error?.stack,
+  });
+
   const databaseCode = error?.original?.code || error?.parent?.code;
   const status = Number(error?.statusCode) || (databaseCode === "42P01" ? 503 : databaseCode === "23505" ? 409 : 500);
   return res.status(status).json({ success: false, code: error?.code || (databaseCode === "42P01" ? "CLASSIFICATION_SCHEMA_NOT_READY" : databaseCode === "23505" ? "CLASSIFICATION_DUPLICATE" : "CLASSIFICATION_REQUEST_FAILED"), message: status < 500 ? error.message : databaseCode === "42P01" ? "Classification database schema is not installed. Apply src/database/schema/classification_management.sql to Supabase." : "Classification service is temporarily unavailable." });
