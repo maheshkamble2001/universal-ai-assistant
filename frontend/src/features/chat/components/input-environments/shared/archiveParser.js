@@ -261,6 +261,9 @@ function parseTar(bytes) {
     offset = nextOffset;
   }
   const trailingData = bytes.subarray(offset);
+  if (!terminated && trailingData.length === 0) {
+    throw new Error("TAR archive is missing its end marker.");
+  }
   if (trailingData.some((byte) => byte !== 0)) {
     if (terminated) throw new Error("TAR archive contains non-zero data after its end marker.");
     if (!entries[entries.length - 1]?.error?.includes("truncated")) {
