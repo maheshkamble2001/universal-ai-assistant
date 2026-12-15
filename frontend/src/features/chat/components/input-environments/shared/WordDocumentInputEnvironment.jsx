@@ -22,11 +22,33 @@ function extractParagraphs(xml) {
   const body = document.getElementsByTagNameNS(WORD_NS, "body")[0];
   if (!body) throw new Error("The Word document does not contain a readable document body.");
   const paragraphs = Array.from(body.getElementsByTagNameNS(WORD_NS, "p")).map((paragraph, index) => {
-    const text = Array.from(paragraph.getElementsByTagNameNS(WORD_NS, "t"))
-      .map((node) => node.textContent || "").join("");
+    const parts = [];
+    const collectText = (node) => {
+      for (const child of Array.from(node.childNodes || [])) {
+        if (child.nodeType === 3) continue;
+        if (child.namespaceURI !== WORD_NS) {
+          collectText(child);
+          continue;
+        }
+        if (child.localName === "t" || child.localName === "delText") {
+          parts.push(child.textContent || "");
+        } else if (child.localName === "tab") {
+          parts.push("\\t");
+        } else if (child.localName === "br" || child.localName === "cr") {
+          parts.push(child.getAttributeNS(WORD_NS, "type") === "page" ? "\\n\\n" : "\\n");
+        } else if (child.localName === "noBreakHyphen") {
+          parts.push("‑");
+        } else if (child.localName === "softHyphen") {
+          parts.push("\\u00ad");
+        } else {
+          collectText(child);
+        }
+      }
+    };
+    collectText(paragraph);
+    const text = parts.join("");
     const style = paragraph.getElementsByTagNameNS(WORD_NS, "pStyle")[0]?.getAttributeNS(WORD_NS, "val") || "";
-    const isPageBreak = Array.from(paragraph.getElementsByTagNameNS(WORD_NS, "br"))
-      .some((node) => node.getAttributeNS(WORD_NS, "type") === "page");
+    const isPageBreak = text.includes("\\n\\n");
     return { id: index, text, style, isPageBreak };
   }).filter((paragraph) => paragraph.text.trim() || paragraph.isPageBreak);
   return paragraphs;
