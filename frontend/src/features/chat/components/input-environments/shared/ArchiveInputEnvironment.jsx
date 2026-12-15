@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { parseTar, parseZip, safePath, decompressArchiveData } from "./archiveParser.js";
+import { parseTar, parseZip, decompressArchiveData } from "./archiveParser.js";
 
 const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 150 * 1024 * 1024;
-const MAX_ENTRIES = 500;
 
 function dataUrlToBytes(dataUrl) {
   const payload = String(dataUrl || "").split(",")[1] || "";
@@ -13,11 +12,6 @@ function dataUrlToBytes(dataUrl) {
   return bytes;
 }
 
-function safePath(path) {
-  const normalized = String(path || "").split(String.fromCharCode(92)).join("/").replace(/^\.\//, "");
-  if (!normalized || normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized)) return false;
-  return !normalized.split("/").some((part) => part === ".." || part === "");
-}
 
 async function parseArchive(item) {
   if (!item?.dataUrl) throw new Error("Archive file data is unavailable.");
