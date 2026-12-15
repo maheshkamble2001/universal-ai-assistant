@@ -64,16 +64,63 @@ export async function parseEpub(bytes) {
     const chapterBytes = await unzipEntry(bytes, entry.path);
     if (!chapterBytes) continue;
     const html = decoder.decode(chapterBytes);
-    const document = new DOMParser().parseFromString(html, "application/xhtml+xml");
-    if (document.querySelector("parsererror")) {
-      const fallback = new DOMParser().parseFromString(html, "text/html");
-      chapters.push({ title: elementText(fallback, "title") || "Chapter " + (index + 1), html });
-    } else {
-      chapters.push({ title: elementText(document, "title") || "Chapter " + (index + 1), html });
-    }
+    const parsed = new DOMParser().parseFromString(html, "application/xhtml+xml");
+    const document = parsed.querySelector("parsererror")
+      ? new DOMParser().parseFromString(html, "text/html")
+      : parsed;
+    chapters.push({
+      id: reference.getAttribute("idref"),
+      path: entry.path,
+      title: elementText(document, "title") || "Chapter " + (index + 1),
+      html,
+    });
   }
   if (!chapters.length) throw new Error("No readable XHTML chapters were found in this EPUB.");
-  return { title, creator, chapters };
+
+  const chapterByPath = new Map(chapters.map((chapter, index) => [chapter.path, index]));
+  const toc = [];
+  const navItem = Array.from(manifest.values()).find((entry) => /(^|\\s)nav(\\s|$)/i.test(entry.properties));
+  if (navItem) {
+    const navBytes = await unzipEntry(bytes, navItem.path);
+    if (navBytes) {
+      const navDoc = new DOMParser().parseFromString(decoder.decode(navBytes), "application/xhtml+xml");
+      const navBase = navItem.path.includes("/") ? navItem.path.slice(0, navItem.path.lastIndexOf("/")) : "";
+      const nav = Array.from(navDoc.getElementsByTagNameNS("*", "nav")).find((node) =>
+        /toc/i.test(node.getAttribute("epub:type") || node.getAttributeNS("http://www.idpf.org/2007/ops", "type") || "")
+      );
+      for (const anchor of Array.from(nav?.getElementsByTagNameNS("*", "a") || [])) {
+        const href = anchor.getAttribute("href") || "";
+        const targetPath = resolveArchivePath(navBase, href);
+        const chapterIndex = chapterByPath.get(targetPath);
+        const label = anchor.textContent?.trim();
+        if (chapterIndex !== undefined && label) toc.push({ label, chapterIndex });
+      }
+    }
+  }
+  if (!toc.length) {
+    const ncxItem = Array.from(manifest.values()).find((entry) => entry.mediaType === "application/x-dtbncx+xml");
+    if (ncxItem) {
+      const ncxBytes = await unzipEntry(bytes, ncxItem.path);
+      if (ncxBytes) {
+        const ncxDoc = xmlDocument(ncxBytes);
+        const ncxBase = ncxItem.path.includes("/") ? ncxItem.path.slice(0, ncxItem.path.lastIndexOf("/")) : "";
+        for (const point of Array.from(ncxDoc.getElementsByTagNameNS("*", "navPoint"))) {
+          const content = point.getElementsByTagNameNS("*", "content")[0];
+          const label = point.getElementsByTagNameNS("*", "text")[0]?.textContent?.trim();
+          const targetPath = resolveArchivePath(ncxBase, content?.getAttribute("src") || "");
+          const chapterIndex = chapterByPath.get(targetPath);
+          if (chapterIndex !== undefined && label) toc.push({ label, chapterIndex });
+        }
+      }
+    }
+  }
+  return {
+    title,
+    creator,
+    chapters,
+    toc: toc.length ? toc : chapters.map((chapter, index) => ({ label: chapter.title, chapterIndex: index })),
+    manifest: Array.from(manifest.values()),
+  };
 }
 
 export default function EpubInputEnvironment({ item }) {
