@@ -45,3 +45,15 @@ test("classification link archive is scoped to the owned task", async () => {
   await service.archive({ collectionId: 7, taskId: 8, linkId: 5, ownerUserId: 9 });
   assert.deepEqual(calls.find(([name]) => name === "archive")[1], { collectionId: 7, taskId: 8, linkId: 5 });
 });
+
+test("classification link rejects a record from a different domain", async () => {
+  const { service, calls } = setup({
+    async findOwnedCollection(input) { return { id: input.collectionId, domain_key: "it" }; },
+    async findVisibleClassification(input) { return { id: input.classificationId, name: "Generic Skill", attributes_json: { domainKey: "personal" } }; },
+  });
+  await assert.rejects(
+    service.create({ collectionId: 7, taskId: 8, ownerUserId: 9, input: { classificationType: "skills", classificationId: 12 } }),
+    error => error.code === "TASK_CLASSIFICATION_DOMAIN_MISMATCH" && error.statusCode === 409,
+  );
+  assert.equal(calls.some(([name]) => name === "create"), false);
+});
