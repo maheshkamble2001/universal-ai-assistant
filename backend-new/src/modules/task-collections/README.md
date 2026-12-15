@@ -220,3 +220,8 @@ The API checks active collection ownership, task ownership, classification type 
 - `DELETE /:collectionId/tasks/:taskId/dependencies/:dependencyId` — archive a dependency edge.
 
 Both tasks must be active and owned by the signed-in user in the same collection. Self-dependencies are rejected. Blocking dependencies are checked against the existing active blocking-edge graph to prevent cycles. Supported types are `BLOCKS`, `RELATES_TO` and `DUPLICATES`. The API never deletes task records.
+
+
+### Task status history
+
+Task creation writes the initial status event, and every actual status transition writes a new `task_status_history` row in the same database transaction as the task mutation. If the history write fails, the task status mutation is rolled back. Task detail responses include the ordered `statusHistory` timeline. The current status remains on `tasks`; history rows are append-only.
