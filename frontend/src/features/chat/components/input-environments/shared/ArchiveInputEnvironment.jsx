@@ -3,6 +3,8 @@ import { parseTar, parseZip, decompressArchiveData } from "./archiveParser.js";
 
 const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 150 * 1024 * 1024;
+const MAX_NESTED_DEPTH = 2;
+const MAX_TOTAL_ENTRIES = 500;
 
 function dataUrlToBytes(dataUrl) {
   const payload = String(dataUrl || "").split(",")[1] || "";
@@ -12,20 +14,25 @@ function dataUrlToBytes(dataUrl) {
   return bytes;
 }
 
+function isSupportedArchive(path) {
+  return /\.(zip|tar|tgz|tar\.gz)$/i.test(String(path || ""));
+}
+
+async function parseArchiveBytes(fileName, source) {
+  if (!(source instanceof Uint8Array)) throw new Error("Archive file data is unavailable.");
+  if (source.byteLength > MAX_ARCHIVE_BYTES) throw new Error("Archive exceeds the 100 MB upload preview limit.");
+  const name = String(fileName || "").toLowerCase();
+  if (name.endsWith(".zip")) return parseZip(source);
+  if (name.endsWith(".tar")) return parseTar(source);
+  if (name.endsWith(".tgz") || name.endsWith(".tar.gz")) {
+    return parseTar(await decompressArchiveData(source, "gzip", MAX_EXPANDED_BYTES));
+  }
+  throw new Error("This nested format is not supported for inline preview. Supported formats: ZIP, TAR, TGZ and TAR.GZ.");
+}
 
 async function parseArchive(item) {
   if (!item?.dataUrl) throw new Error("Archive file data is unavailable.");
-  const source = dataUrlToBytes(item.dataUrl);
-  if (source.byteLength > MAX_ARCHIVE_BYTES) throw new Error("Archive exceeds the 100 MB upload preview limit.");
-  const name = String(item.fileName || "").toLowerCase();
-  if (name.endsWith(".zip")) return parseZip(source);
-  if (name.endsWith(".tar")) return parseTar(source);
-  if (name.endsWith(".tgz") || name.endsWith(".tar.gz")) return parseTar(await decompressArchiveData(source, "gzip", MAX_EXPANDED_BYTES));
-  if (name.endsWith(".gz")) {
-    const data = await decompressArchiveData(source, "gzip", MAX_EXPANDED_BYTES);
-    return [{ path: item.fileName.replace(/\.gz$/i, "") || "decompressed-file", size: data.byteLength, data }];
-  }
-  throw new Error("Unsupported archive format.");
+  return parseArchiveBytes(item.fileName, dataUrlToBytes(item.dataUrl));
 }
 
 function formatSize(bytes) {
@@ -38,21 +45,23 @@ function isTextFile(path) {
 }
 
 export default function ArchiveInputEnvironment({ item }) {
-  const [entries, setEntries] = useState([]);
+  const [archiveStack, setArchiveStack] = useState([]);
   const [selectedPath, setSelectedPath] = useState("");
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
+  const [nestedStatus, setNestedStatus] = useState("");
   const [objectUrl, setObjectUrl] = useState("");
 
   useEffect(() => {
     let active = true;
     setStatus("loading");
     setError("");
-    setEntries([]);
+    setNestedStatus("");
+    setArchiveStack([]);
     setSelectedPath("");
     parseArchive(item).then((result) => {
       if (!active) return;
-      setEntries(result);
+      setArchiveStack([{ name: item.fileName || "Archive", entries: result }]);
       setSelectedPath(result.find((entry) => !entry.error)?.path || result[0]?.path || "");
       setStatus("ready");
     }).catch((reason) => {
@@ -63,7 +72,11 @@ export default function ArchiveInputEnvironment({ item }) {
     return () => { active = false; };
   }, [item]);
 
+  const currentArchive = archiveStack[archiveStack.length - 1];
+  const entries = currentArchive?.entries || [];
   const selected = useMemo(() => entries.find((entry) => entry.path === selectedPath), [entries, selectedPath]);
+  const depth = Math.max(0, archiveStack.length - 1);
+
   useEffect(() => {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     if (!selected?.data) { setObjectUrl(""); return undefined; }
@@ -84,9 +97,39 @@ export default function ArchiveInputEnvironment({ item }) {
     URL.revokeObjectURL(url);
   }
 
+  async function openNestedArchive() {
+    if (!selected?.data || !isSupportedArchive(selected.path)) return;
+    if (depth >= MAX_NESTED_DEPTH) {
+      setNestedStatus("Nested archive depth limit reached (maximum 2 levels).");
+      return;
+    }
+    const totalEntries = archiveStack.reduce((total, archive) => total + archive.entries.length, 0);
+    if (totalEntries >= MAX_TOTAL_ENTRIES) {
+      setNestedStatus("Combined archive entry limit reached (500 entries).");
+      return;
+    }
+    setNestedStatus("Opening nested archive…");
+    try {
+      const nestedEntries = await parseArchiveBytes(selected.path, selected.data);
+      const nextTotal = totalEntries + nestedEntries.length;
+      if (nextTotal > MAX_TOTAL_ENTRIES) throw new Error("Combined archive entry limit reached (500 entries).");
+      setArchiveStack((current) => [...current, { name: selected.path, entries: nestedEntries }]);
+      setSelectedPath(nestedEntries.find((entry) => !entry.error)?.path || nestedEntries[0]?.path || "");
+      setNestedStatus("");
+    } catch (reason) {
+      setNestedStatus(reason?.message || "Unable to open nested archive.");
+    }
+  }
+
+  function goToArchive(index) {
+    setArchiveStack((current) => current.slice(0, index + 1));
+    setSelectedPath("");
+    setNestedStatus("");
+  }
+
   const textContent = selected?.data && isTextFile(selected.path) ? new TextDecoder("utf-8", { fatal: false }).decode(selected.data) : "";
   const imageFile = /\.(png|jpe?g|gif|webp)$/i.test(selected?.path || "");
-  const nestedArchive = /\.(zip|tar|tgz|gz|7z|rar)$/i.test(selected?.path || "");
+  const nestedArchive = isSupportedArchive(selected?.path);
 
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 bg-gray-900 p-3">
@@ -95,22 +138,33 @@ export default function ArchiveInputEnvironment({ item }) {
     </header>
     {status === "loading" && <p className="p-5 text-sm text-gray-400">Reading archive contents…</p>}
     {status === "error" && <p role="alert" className="p-5 text-sm text-red-300">{error}</p>}
-    {status === "ready" && <div className="grid min-h-[360px] md:grid-cols-[minmax(180px,0.8fr)_minmax(0,2fr)]">
-      <aside className="max-h-[55vh] overflow-auto border-b border-gray-800 p-2 md:border-b-0 md:border-r">
-        <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Archive files</p>
-        {entries.map((entry, index) => <button key={entry.path + ":" + index} type="button" onClick={() => setSelectedPath(entry.path)} className={"mb-1 flex w-full items-start justify-between gap-2 rounded-lg px-2 py-2 text-left text-xs " + (selectedPath === entry.path ? "bg-emerald-900/50 text-emerald-100" : "text-gray-300 hover:bg-gray-800")}>
-          <span className="min-w-0 break-all">{entry.path}</span><span className="shrink-0 text-[10px] text-gray-500">{formatSize(entry.size)}</span>
-        </button>)}
-        {!entries.length && <p className="p-2 text-xs text-gray-500">No supported files found in this archive.</p>}
-      </aside>
-      <main className="min-w-0 p-3">
-        {selected ? <>
-          {nestedArchive && <p className="mb-3 rounded-lg border border-amber-900/60 bg-amber-950/30 p-2 text-[11px] text-amber-200">Nested archive detected. Automatic recursive extraction is disabled; download it to inspect separately.</p>}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><h3 className="break-all text-xs font-semibold">{selected.path}</h3><p className="mt-1 text-[10px] text-gray-500">{formatSize(selected.size)}</p></div><button type="button" onClick={downloadSelected} disabled={!selected.data} className="rounded-lg border border-emerald-800 px-3 py-1.5 text-xs text-emerald-300 disabled:opacity-40">Download file</button></div>
-          {selected.error ? <p className="text-xs text-amber-300">{selected.error}</p> : textContent ? <pre className="max-h-[48vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-900 p-3 font-mono text-xs leading-5 text-gray-200">{textContent}</pre> : imageFile && objectUrl ? <img src={objectUrl} alt={selected.path} className="max-h-[48vh] max-w-full rounded-lg object-contain" /> : <div className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-xs text-gray-400">This file is available to download. Inline preview is supported for common text and image files.</div>}
-        </> : <p className="p-5 text-xs text-gray-500">Select a file to preview its contents.</p>}
-      </main>
+    {status === "ready" && <div>
+      {archiveStack.length > 1 && <nav aria-label="Archive navigation" className="flex flex-wrap items-center gap-1 border-b border-gray-800 px-3 py-2 text-[11px]">
+        {archiveStack.map((archive, index) => <React.Fragment key={index}>
+          {index > 0 && <span className="text-gray-600">/</span>}
+          <button type="button" onClick={() => goToArchive(index)} className={index === archiveStack.length - 1 ? "max-w-48 truncate font-semibold text-emerald-300" : "max-w-48 truncate text-gray-400 hover:text-white"}>{archive.name}</button>
+        </React.Fragment>)}
+      </nav>}
+      <div className="grid min-h-[360px] md:grid-cols-[minmax(180px,0.8fr)_minmax(0,2fr)]">
+        <aside className="max-h-[55vh] overflow-auto border-b border-gray-800 p-2 md:border-b-0 md:border-r">
+          <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">Archive files</p>
+          {entries.map((entry, index) => <button key={entry.path + ":" + index} type="button" onClick={() => { setSelectedPath(entry.path); setNestedStatus(""); }} className={"mb-1 flex w-full items-start justify-between gap-2 rounded-lg px-2 py-2 text-left text-xs " + (selectedPath === entry.path ? "bg-emerald-900/50 text-emerald-100" : "text-gray-300 hover:bg-gray-800")}>
+            <span className="min-w-0 break-all">{entry.path}</span><span className="shrink-0 text-[10px] text-gray-500">{formatSize(entry.size)}</span>
+          </button>)}
+          {!entries.length && <p className="p-2 text-xs text-gray-500">No supported files found in this archive.</p>}
+        </aside>
+        <main className="min-w-0 p-3">
+          {selected ? <>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><h3 className="break-all text-xs font-semibold">{selected.path}</h3><p className="mt-1 text-[10px] text-gray-500">{formatSize(selected.size)}</p></div><div className="flex flex-wrap gap-2">
+              {nestedArchive && <button type="button" onClick={openNestedArchive} disabled={!selected.data || depth >= MAX_NESTED_DEPTH} className="rounded-lg border border-emerald-800 px-3 py-1.5 text-xs text-emerald-300 disabled:opacity-40">Open archive</button>}
+              <button type="button" onClick={downloadSelected} disabled={!selected.data} className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs text-gray-300 disabled:opacity-40">Download file</button>
+            </div></div>
+            {nestedStatus && <p role="status" className="mb-3 text-[11px] text-amber-300">{nestedStatus}</p>}
+            {selected.error ? <p className="text-xs text-amber-300">{selected.error}</p> : nestedArchive ? <p className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-xs text-gray-400">Nested archive detected. Open it to browse its contents without extracting files to disk.</p> : textContent ? <pre className="max-h-[48vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-900 p-3 font-mono text-xs leading-5 text-gray-200">{textContent}</pre> : imageFile && objectUrl ? <img src={objectUrl} alt={selected.path} className="max-h-[48vh] max-w-full rounded-lg object-contain" /> : <div className="rounded-lg border border-gray-800 bg-gray-900 p-4 text-xs text-gray-400">This file is available to download. Inline preview is supported for common text and image files.</div>}
+          </> : <p className="p-5 text-xs text-gray-500">Select a file to preview its contents.</p>}
+        </main>
+      </div>
     </div>}
-    <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safety limits: 100 MB archive, 150 MB expanded data, 500 entries. Unsafe paths and encrypted entries are not opened.</footer>
+    <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safety limits: 100 MB per archive, 150 MB expanded data, 500 combined entries, 2 nested levels. Unsafe paths and encrypted entries are not opened.</footer>
   </section>;
 }
