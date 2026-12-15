@@ -300,7 +300,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   try {
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
-   const taskCollections=createTaskCollectionRuntime({supabase,authenticate:identityRuntime.authenticate,authorizationService:identityRuntime.authorizationService,mainAIService,progressService:aiProgressService,activityService,logger});
+   const userDirectory={findActiveById:async(userId)=>{const user=await identityRuntime.models.User.findByPk(userId,{attributes:["id","is_active"],raw:true});return user&& (user.is_active===true||user.is_active===1||user.is_active==="1")?user:null;}};
+   const taskCollections=createTaskCollectionRuntime({supabase,authenticate:identityRuntime.authenticate,userDirectory,authorizationService:identityRuntime.authorizationService,mainAIService,progressService:aiProgressService,activityService,logger});
    api.use("/task-collections",taskCollections.router);
    logger?.info?.("task_collections.runtime.ready");
   } catch(error) {
