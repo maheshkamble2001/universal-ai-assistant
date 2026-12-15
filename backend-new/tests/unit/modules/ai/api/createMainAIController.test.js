@@ -67,7 +67,7 @@ function createTar(entries) {
 }
 
 function responseRecorder() {
-  return { statusCode: null, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
+  return { statusCode: null, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; }, once() { return this; } };
 }
 
 test("returns Main AI status without secret fields", async () => {
@@ -258,7 +258,7 @@ test("extracts additional Markdown text and RTF documents without changing exist
   assert.match(received.documents.find((item) => item.fileName === "config.yaml").text, /name: Assistant/);
   assert.match(received.documents.find((item) => item.fileName === "query.sql").text, /SELECT id, name FROM users/);
   assert.match(received.documents.find((item) => item.fileName === "overview.tex").text, /\\section\{Overview\}/);
-  assert.match(received.documents.find((item) => item.fileName === "notes.rtf").text, /Hello\\s+World/);
+  assert.match(received.documents.find((item) => item.fileName === "notes.rtf").text, /Hello\s+World/);
 });
 test("extracts OpenDocument text and spreadsheet content", async () => {
   let received;
