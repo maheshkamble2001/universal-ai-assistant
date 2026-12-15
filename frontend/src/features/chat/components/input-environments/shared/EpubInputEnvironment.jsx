@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { unzipEntry, xmlDocument } from "./SpreadsheetPreview.jsx";
 
 const MAX_EPUB_BYTES = 50 * 1024 * 1024;
@@ -227,19 +227,22 @@ export default function EpubInputEnvironment({ item }) {
   }, [item?.dataUrl, item?.fileName]);
 
   const chapter = book?.chapters?.[chapterIndex];
-  const chapterHtml = useMemo(() => {
-    if (!chapter?.html) return "";
-    const parsed = new DOMParser().parseFromString(chapter.html, "text/html");
-    parsed.querySelectorAll("script, iframe, object, embed, form, base").forEach((node) => node.remove());
-    parsed.querySelectorAll("*").forEach((node) => {
-      Array.from(node.attributes).forEach((attribute) => {
-        if (/^on/i.test(attribute.name) || ((attribute.name === "href" || attribute.name === "src") && /^\\s*javascript:/i.test(attribute.value))) {
-          node.removeAttribute(attribute.name);
-        }
-      });
-    });
-    return "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>body{font:16px/1.7 Georgia,serif;max-width:850px;margin:2rem auto;padding:0 1.25rem;color:#222}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body>" + parsed.body.innerHTML + "</body></html>";
-  }, [chapter]);
+  const [chapterHtml, setChapterHtml] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setChapterHtml("");
+    if (!chapter || !item?.dataUrl || !book?.manifest) return () => { active = false; };
+    (async () => {
+      try {
+        const html = await buildSafeChapterHtml(readDataUrl(item.dataUrl), chapter, book.manifest);
+        if (active) setChapterHtml(html);
+      } catch {
+        if (active) setChapterHtml("<!doctype html><html><body><p>Chapter resources could not be loaded. Text preview may be incomplete.</p></body></html>");
+      }
+    })();
+    return () => { active = false; };
+  }, [chapter, item?.dataUrl, book?.manifest]);
 
   if (loading) return <p role="status" className="p-6 text-center text-sm text-gray-400">Reading EPUB book…</p>;
   if (error) return <div className="p-5"><p role="alert" className="text-sm text-amber-300">{error}</p><p className="mt-2 text-xs text-gray-500">The original EPUB remains attached and can still be downloaded or sent to AI.</p></div>;
@@ -253,12 +256,21 @@ export default function EpubInputEnvironment({ item }) {
         {book.creator && <p className="mt-1 text-xs text-gray-400">{book.creator}</p>}
       </header>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 p-3">
+        <label className="flex min-w-0 flex-1 items-center gap-2 text-[11px] text-gray-400">
+          <span className="shrink-0">Contents</span>
+          <select value={chapterIndex} onChange={(event) => setChapterIndex(Number(event.target.value))} className="min-w-0 flex-1 rounded-lg border border-gray-700 bg-gray-900 px-2 py-2 text-xs text-gray-100">
+            {book.toc.map((entry, index) => <option key={entry.chapterIndex + ":" + index} value={entry.chapterIndex}>{entry.label}</option>)}
+          </select>
+        </label>
+        <span className="text-[10px] text-gray-500">{chapterIndex + 1} / {book.chapters.length}</span>
+      </div>
+      <div className="flex items-center justify-between gap-2 border-b border-gray-800 p-3">
         <button type="button" onClick={() => setChapterIndex((current) => Math.max(0, current - 1))} disabled={chapterIndex === 0} className="rounded-lg border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Previous chapter</button>
-        <span className="text-center text-[11px] text-gray-400">{chapterIndex + 1} / {book.chapters.length} · {chapter.title}</span>
+        <span className="min-w-0 truncate text-center text-[11px] text-gray-400">{chapter.title}</span>
         <button type="button" onClick={() => setChapterIndex((current) => Math.min(book.chapters.length - 1, current + 1))} disabled={chapterIndex >= book.chapters.length - 1} className="rounded-lg border border-gray-700 px-3 py-2 text-xs text-gray-200 disabled:opacity-40">Next chapter</button>
       </div>
-      <iframe title={book.title + " - " + chapter.title} srcDoc={chapterHtml} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full bg-white" />
-      <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safe chapter preview. Scripts and active embedded content are disabled. EPUB navigation follows the book's reading order.</footer>
+      {chapterHtml ? <iframe title={book.title + " - " + chapter.title} srcDoc={chapterHtml} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full bg-white" /> : <p role="status" className="p-8 text-center text-xs text-gray-500">Loading chapter resources…</p>}
+      <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safe chapter preview. Scripts and active embedded content are disabled. Contents navigation follows the EPUB navigation document when available. Embedded images and stylesheets are loaded from the local archive; scripts and external resources are disabled.</footer>
     </section>
   );
 }
