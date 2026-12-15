@@ -17,7 +17,9 @@ export default function HumanActivityManagementPage() {
   const [aiInstruction, setAiInstruction] = useState("");
   const [generatingAI, setGeneratingAI] = useState(false);
   const [progressId, setProgressId] = useState(null);
-  const [form, setForm] = useState({ name: "", description: "", visibility: "PRIVATE" });
+  const [form, setForm] = useState({ name: "", description: "", visibility: "PRIVATE", domainKey: "personal", primaryManagementType: "", primaryManagementRecordId: "" });
+  const [parentManagementRecords, setParentManagementRecords] = useState([]);
+  const MANAGEMENT_OPTIONS = [["professions","profession","Profession"],["roles","role","Role"],["designations","designation","Designation"],["skills","skill","Skill"],["expertise","expertise","Expertise"],["categories","category","Category"],["responsibilities","responsibility","Responsibility"],["departments","department","Department"],["businesses","business","Business"],["industries","industry","Industry"],["requirements","requirement","Requirement"],["goals","goal","Goal"],["objectives","objective","Objective"],["projects","project","Project"],["clients","client","Client"],["processes","process","Process"],["workflows","workflow","Workflow"],["locations","location","Location"],["resources","resource","Resource"],["tools","tool","Tool"]];
 
   const loadCollections = useCallback(async () => {
     setLoading(true);
@@ -33,6 +35,26 @@ export default function HumanActivityManagementPage() {
   }, []);
 
   useEffect(() => { loadCollections(); }, [loadCollections]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadParentRecords() {
+      if (!form.primaryManagementType) { setParentManagementRecords([]); return; }
+      try {
+        const selected = MANAGEMENT_OPTIONS.find(item => item[1] === form.primaryManagementType);
+        const result = await apiRequest(`/classifications/${selected[0]}?page=1&limit=100&status=ACTIVE`);
+        if (!active) return;
+        const rows = Array.isArray(result?.data) ? result.data : [];
+        setParentManagementRecords(rows.filter(record => {
+          let attrs = record.attributes_json || {};
+          if (typeof attrs === "string") { try { attrs = JSON.parse(attrs); } catch { attrs = {}; } }
+          return attrs.domainKey === form.domainKey;
+        }));
+      } catch { if (active) setParentManagementRecords([]); }
+    }
+    loadParentRecords();
+    return () => { active = false; };
+  }, [form.domainKey, form.primaryManagementType]);
 
   async function generateCollectionWithAI(event) {
     event.preventDefault();
@@ -81,10 +103,10 @@ export default function HumanActivityManagementPage() {
     try {
       const result = await apiRequest("/task-collections", {
         method: "POST",
-        body: { name: form.name.trim(), description: form.description.trim(), visibility: form.visibility },
+        body: { name: form.name.trim(), description: form.description.trim(), visibility: form.visibility, domainKey: form.domainKey, primaryManagementType: form.primaryManagementType || null, primaryManagementRecordId: form.primaryManagementRecordId ? Number(form.primaryManagementRecordId) : null },
       });
       if (!result?.success) throw new Error(result?.message || "Unable to create collection.");
-      setForm({ name: "", description: "", visibility: "PRIVATE" });
+      setForm({ name: "", description: "", visibility: "PRIVATE", domainKey: "personal", primaryManagementType: "", primaryManagementRecordId: "" });
       setShowForm(false);
       setNotice("Collection created successfully.");
       await loadCollections();
@@ -160,6 +182,27 @@ export default function HumanActivityManagementPage() {
                 className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary" />
             </label>
             <label className="space-y-1.5 text-sm font-medium text-foreground">
+              Domain
+              <select value={form.domainKey} onChange={(event) => setForm(current => ({ ...current, domainKey: event.target.value, primaryManagementType: "", primaryManagementRecordId: "" }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary">
+                <option value="personal">Personal</option><option value="professional">Professional</option><option value="it">IT</option>
+              </select>
+            </label>
+            <label className="space-y-1.5 text-sm font-medium text-foreground">
+              Primary Management (optional)
+              <select value={form.primaryManagementType} onChange={(event) => setForm(current => ({ ...current, primaryManagementType: event.target.value, primaryManagementRecordId: "" }))} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary">
+                <option value="">Domain root — no Management parent</option>
+                {MANAGEMENT_OPTIONS.map(([,key,label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
+            {form.primaryManagementType && <label className="space-y-1.5 text-sm font-medium text-foreground md:col-span-2">
+              Parent Management record
+              <select value={form.primaryManagementRecordId} onChange={(event) => setForm(current => ({ ...current, primaryManagementRecordId: event.target.value }))} required className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary">
+                <option value="">Select existing {form.primaryManagementType}</option>
+                {parentManagementRecords.map(record => <option key={record.id} value={record.id}>{record.name}</option>)}
+              </select>
+              {parentManagementRecords.length === 0 && <span className="block text-xs font-normal text-muted-foreground">No active records found for this domain. Generate or add a matching Management record first.</span>}
+            </label>}
+            <label className="space-y-1.5 text-sm font-medium text-foreground">
               Visibility
               <select value={form.visibility} onChange={(event) => setForm((current) => ({ ...current, visibility: event.target.value }))}
                 className="w-full rounded-xl border border-border bg-background px-3 py-2.5 outline-none focus:border-primary">
@@ -210,12 +253,12 @@ export default function HumanActivityManagementPage() {
                 className="block rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:border-primary/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-xl text-primary">▤</div>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">{collection.status || "ACTIVE"}</span>
+                  <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">{String(collection.domain_key || "UNASSIGNED").toUpperCase()}</span>
                 </div>
                 <h3 className="mt-4 font-semibold text-foreground">{collection.name}</h3>
                 <p className="mt-1 min-h-10 text-sm text-muted-foreground">{collection.description || "No description added."}</p>
                 <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-                  <span>{collection.visibility || "PRIVATE"}</span>
+                  <span>{collection.primary_management_type ? `${collection.primary_management_type} #${collection.primary_management_record_id}` : "Domain root"} · {collection.visibility || "PRIVATE"}</span>
                   <span>Created {collection.created_at ? new Date(collection.created_at).toLocaleDateString() : "—"}</span>
                 </div>
                 <p className="mt-3 text-xs font-semibold text-primary">Manage categories & variations →</p>
