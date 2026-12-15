@@ -508,4 +508,21 @@ async function compressArchiveData(bytes, format = "gzip", maxOutput = MAX_ARCHI
   return output;
 }
 
-export { parseTar, parseZip, createZip, createTar, compressArchiveData, safePath, decompress as decompressArchiveData, decodeZipName };
+
+function detectArchiveSignature(input, expectedFormat) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array();
+  const format = String(expectedFormat || "").toLowerCase();
+  if (format === "rar") {
+    const rar4 = [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00];
+    const rar5 = [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00];
+    const matches = (signature) => bytes.length >= signature.length && signature.every((byte, index) => bytes[index] === byte);
+    return matches(rar5) ? "RAR5" : matches(rar4) ? "RAR4" : "unknown";
+  }
+  if (format === "7z") {
+    const signature = [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c];
+    return bytes.length >= signature.length && signature.every((byte, index) => bytes[index] === byte) ? "7Z" : "unknown";
+  }
+  return "unknown";
+}
+
+export { parseTar, parseZip, createZip, createTar, compressArchiveData, detectArchiveSignature, safePath, decompress as decompressArchiveData, decodeZipName };
