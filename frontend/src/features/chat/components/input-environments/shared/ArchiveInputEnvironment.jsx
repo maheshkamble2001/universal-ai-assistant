@@ -149,29 +149,48 @@ function parseTar(bytes) {
   while (offset + 512 <= bytes.length && entries.length < MAX_ENTRIES) {
     const header = bytes.subarray(offset, offset + 512);
     if (header.every((byte) => byte === 0)) break;
+    const checksumField = readNullTerminated(header.subarray(148, 156)).trim();
+    const storedChecksum = Number.parseInt(checksumField, 8);
+    let calculatedChecksum = 0;
+    for (let index = 0; index < 512; index += 1) calculatedChecksum += index >= 148 && index < 156 ? 32 : header[index];
+    if (!Number.isFinite(storedChecksum) || storedChecksum !== calculatedChecksum) throw new Error("TAR header checksum is invalid; the archive may be damaged.");
     const name = readNullTerminated(header.subarray(0, 100));
     const prefix = readNullTerminated(header.subarray(345, 500));
     const path = prefix ? prefix + "/" + name : name;
     const sizeText = readNullTerminated(header.subarray(124, 136)).trim();
-    const size = Number.parseInt(sizeText.replace(/[^0-7]/g, ""), 8) || 0;
+    if (!/^[0-7]+$/.test(sizeText)) throw new Error("TAR entry has an invalid size field.");
+    const size = Number.parseInt(sizeText, 8);
     const type = String.fromCharCode(header[156] || 48);
     const dataStart = offset + 512;
     const dataEnd = dataStart + size;
-    if (!safePath(path) || type === "5" || path.endsWith("/")) {
-      offset = dataStart + Math.ceil(size / 512) * 512 - 512;
-      offset += 512;
+    const nextOffset = dataStart + Math.ceil(size / 512) * 512;
+    if (!Number.isSafeInteger(size) || size < 0 || dataEnd > bytes.length || nextOffset > bytes.length) {
+      entries.push({ path: path || "invalid-entry-" + entries.length, size, error: "TAR entry is truncated or has an invalid size." });
+      break;
+    }
+    if (type === "5" || path.endsWith("/")) { offset = nextOffset; continue; }
+    if (!safePath(path)) {
+      entries.push({ path: path || "unsafe-entry-" + entries.length, size, error: "Unsafe archive path was rejected." });
+      offset = nextOffset;
       continue;
     }
-    if (dataEnd > bytes.length) { entries.push({ path, size, error: "TAR entry is truncated." }); break; }
+    if (type !== "0" && type !== String.fromCharCode(0) && type !== "7") {
+      entries.push({ path, size, error: "TAR links, metadata extensions and special entries are not opened for safety." });
+      offset = nextOffset;
+      continue;
+    }
     expandedTotal += size;
-    if (expandedTotal > MAX_EXPANDED_BYTES) throw new Error("Expanded archive size exceeds the 150 MB safety limit.");
-    entries.push({ path, size, data: bytes.slice(dataStart, dataEnd) });
-    offset = dataStart + Math.ceil(size / 512) * 512;
+    if (size > MAX_EXPANDED_BYTES || expandedTotal > MAX_EXPANDED_BYTES) throw new Error("Expanded archive size exceeds the 150 MB safety limit.");
+    if (entries.some((entry) => entry.path === path)) {
+      entries.push({ path, size, error: "Duplicate TAR path; ambiguous entry was skipped." });
+    } else {
+      entries.push({ path, size, data: bytes.slice(dataStart, dataEnd) });
+    }
+    offset = nextOffset;
   }
   if (entries.length >= MAX_ENTRIES) throw new Error("Archive entry limit reached (500 files).");
   return entries;
 }
-
 async function parseArchive(item) {
   if (!item?.dataUrl) throw new Error("Archive file data is unavailable.");
   const source = dataUrlToBytes(item.dataUrl);
