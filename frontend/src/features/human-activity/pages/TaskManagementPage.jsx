@@ -46,6 +46,11 @@ export default function TaskManagementPage() {
   const [classificationRecordId, setClassificationRecordId] = useState("");
   const [classificationRelationship, setClassificationRelationship] = useState("RELATED_TO");
   const [classificationBusy, setClassificationBusy] = useState(false);
+  const [assignmentTask, setAssignmentTask] = useState(null);
+  const [assignments, setAssignments] = useState([]);
+  const [assigneeUserId, setAssigneeUserId] = useState("");
+  const [assignmentRole, setAssignmentRole] = useState("COLLABORATOR");
+  const [assignmentBusy, setAssignmentBusy] = useState(false);
 
   const loadTasks = useCallback(async (page = 1) => {
     setLoading(true);
@@ -159,6 +164,51 @@ export default function TaskManagementPage() {
     finally { setClassificationBusy(false); }
   }
 
+  async function openAssignments(task) {
+    setError("");
+    setNotice("");
+    setAssignmentTask(task);
+    setAssignmentBusy(true);
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/assignments`);
+      if (!result?.success) throw new Error(result?.message || "Unable to load task assignments.");
+      setAssignments(Array.isArray(result.data) ? result.data : []);
+    } catch (requestError) {
+      setError(requestError.message || "Unable to load task assignments.");
+      setAssignmentTask(null);
+    } finally { setAssignmentBusy(false); }
+  }
+
+  async function addAssignment(event) {
+    event.preventDefault();
+    if (!assignmentTask || !assigneeUserId || assignmentBusy) return;
+    setAssignmentBusy(true);
+    setError("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${assignmentTask.id}/assignments`, {
+        method: "POST", body: { assigneeUserId: Number(assigneeUserId), assignmentRole },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to assign task.");
+      setAssignments(Array.isArray(result.data) ? result.data : []);
+      setAssigneeUserId("");
+      setNotice("Task assigned successfully.");
+    } catch (requestError) { setError(requestError.message || "Unable to assign task."); }
+    finally { setAssignmentBusy(false); }
+  }
+
+  async function removeAssignment(assignment) {
+    if (!assignmentTask || assignmentBusy) return;
+    setAssignmentBusy(true);
+    setError("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${assignmentTask.id}/assignments/${assignment.id}`, { method: "DELETE" });
+      if (!result?.success) throw new Error(result?.message || "Unable to remove assignment.");
+      setAssignments(Array.isArray(result.data) ? result.data : []);
+      setNotice("Task assignment removed.");
+    } catch (requestError) { setError(requestError.message || "Unable to remove assignment."); }
+    finally { setAssignmentBusy(false); }
+  }
+
   async function saveTask(event) {
     event.preventDefault();
     if (saving) return;
@@ -229,6 +279,38 @@ export default function TaskManagementPage() {
 
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+
+      {assignmentTask && (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-foreground">Task Assignments</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Assign “{assignmentTask.title}” to an active user. The backend validates the user against the Identity directory.</p>
+            </div>
+            <button type="button" onClick={() => setAssignmentTask(null)} className="text-sm text-muted-foreground hover:text-foreground">Close</button>
+          </div>
+          <form onSubmit={addAssignment} className="grid gap-3 md:grid-cols-[1fr_200px_auto]">
+            <label className="space-y-1.5 text-sm font-medium">Assignee User ID
+              <input className={fieldClass} type="number" min="1" step="1" value={assigneeUserId} onChange={event => setAssigneeUserId(event.target.value)} required placeholder="Enter active user ID" />
+            </label>
+            <label className="space-y-1.5 text-sm font-medium">Assignment role
+              <select className={fieldClass} value={assignmentRole} onChange={event => setAssignmentRole(event.target.value)}>
+                {["OWNER", "COLLABORATOR", "REVIEWER", "OBSERVER"].map(role => <option key={role} value={role}>{role.toLowerCase()}</option>)}
+              </select>
+            </label>
+            <div className="flex items-end"><button type="submit" disabled={assignmentBusy || !assigneeUserId} className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{assignmentBusy ? "Saving..." : "Assign Task"}</button></div>
+          </form>
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold text-foreground">Assigned users ({assignments.length})</h3>
+            {assignments.length === 0 ? <p className="text-sm text-muted-foreground">No users assigned yet.</p> : assignments.map(assignment => (
+              <div key={assignment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
+                <div className="text-sm"><span className="font-medium">User #{assignment.assignee_user_id}</span><span className="ml-2 text-xs text-muted-foreground">{assignment.assignment_role} · {assignment.status}</span></div>
+                <button type="button" disabled={assignmentBusy} onClick={() => removeAssignment(assignment)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive disabled:opacity-50">Remove</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {classificationTask && (
         <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -357,6 +439,7 @@ export default function TaskManagementPage() {
                     {STATUSES.filter(([value]) => value !== "ALL").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                   <button type="button" onClick={() => openClassificationLinks(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Classifications</button>
+                  <button type="button" onClick={() => openAssignments(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Assignments</button>
                   <button type="button" onClick={() => startEdit(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Edit</button>
                   <button type="button" onClick={() => archiveTask(task)} className="rounded-lg border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/5">Archive</button>
                 </div>
