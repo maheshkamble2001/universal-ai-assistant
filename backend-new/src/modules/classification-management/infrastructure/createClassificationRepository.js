@@ -80,11 +80,46 @@ export function createClassificationRepository({ models } = {}) {
         { code: { [Op.iLike]: `%${search}%` } },
       ] }];
       const result = await Model.findAndCountAll({ where, order: [["name", "ASC"], ["id", "ASC"]], limit, offset });
-      const rows = await Promise.all(result.rows.map(async (row) => {
-        const record = plain(row);
-        const references = await this.findReferences({ type, id: record.id });
-        return { ...record, reference_count: references.total, has_references: references.total > 0 };
-      }));
+      const records = result.rows.map(plain);
+      const ids = records.map((record) => record.id);
+      if (ids.length === 0) return { count: Number(result.count), rows: [] };
+
+      // Fetch reference metadata in three batched queries instead of three queries per row.
+      const [relationships, aliases, childRecords] = await Promise.all([
+        models.relationships.findAll({
+          where: { [Op.or]: [
+            { source_type: type, source_id: { [Op.in]: ids } },
+            { target_type: type, target_id: { [Op.in]: ids } },
+          ] },
+          attributes: ["source_type", "source_id", "target_type", "target_id"],
+        }),
+        models.aliases.findAll({
+          where: { classification_type: type, classification_id: { [Op.in]: ids } },
+          attributes: ["classification_id"],
+        }),
+        Model.findAll({
+          where: { parent_id: { [Op.in]: ids } },
+          attributes: ["parent_id"],
+        }),
+      ]);
+      const counts = new Map(ids.map((id) => [String(id), 0]));
+      for (const link of relationships) {
+        const source = plain(link);
+        if (source.source_type === type && counts.has(String(source.source_id))) counts.set(String(source.source_id), counts.get(String(source.source_id)) + 1);
+        if (source.target_type === type && counts.has(String(source.target_id))) counts.set(String(source.target_id), counts.get(String(source.target_id)) + 1);
+      }
+      for (const alias of aliases) {
+        const id = String(plain(alias).classification_id);
+        if (counts.has(id)) counts.set(id, counts.get(id) + 1);
+      }
+      for (const child of childRecords) {
+        const id = String(plain(child).parent_id);
+        if (counts.has(id)) counts.set(id, counts.get(id) + 1);
+      }
+      const rows = records.map((record) => {
+        const referenceCount = counts.get(String(record.id)) || 0;
+        return { ...record, reference_count: referenceCount, has_references: referenceCount > 0 };
+      });
       return { count: Number(result.count), rows };
     },
 
