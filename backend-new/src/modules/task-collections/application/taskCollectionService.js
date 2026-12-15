@@ -34,6 +34,14 @@ export function createTaskCollectionService({ repository, activityService = null
       if (!Number.isSafeInteger(ownerId) || ownerId < 1) problem("Authentication is required.", "AUTH_REQUIRED", 401);
       const validation = validateTaskCollection(input);
       if (!validation.valid) problem(validation.message, validation.code, 400);
+      if (validation.value.primaryManagementType) {
+        if (typeof repository.findVisibleClassification !== "function") problem("Management validation is unavailable.", "COLLECTION_MANAGEMENT_VALIDATION_UNAVAILABLE", 503);
+        const record = await repository.findVisibleClassification({ classificationType: validation.value.primaryManagementType, classificationId: validation.value.primaryManagementRecordId, ownerUserId: ownerId });
+        if (!record) problem("Selected primary Management record is not active or accessible.", "COLLECTION_MANAGEMENT_RECORD_NOT_FOUND", 404);
+        let attrs = record.attributes_json || {};
+        if (typeof attrs === "string") { try { attrs = JSON.parse(attrs); } catch { attrs = {}; } }
+        if (attrs.domainKey !== validation.value.domainKey) problem("Selected Management record does not belong to the selected domain.", "COLLECTION_MANAGEMENT_DOMAIN_MISMATCH", 409);
+      }
       try {
         const created = await repository.create({ values: validation.value, ownerUserId: ownerId });
         if (activityService?.record) await activityService.record({ actorUserId: ownerId, actorType: "USER", module: "HUMAN_ACTIVITY", action: "task_collection.created", entityType: "task_collection", entityId: created?.id ?? created?.collection_id ?? null, outcome: "SUCCESS", details: { name: validation.value.name || validation.value.title || null } });
@@ -54,6 +62,14 @@ export function createTaskCollectionService({ repository, activityService = null
       if (!current) problem("Task collection was not found.", "NOT_FOUND", 404);
       const validation = validateTaskCollection({ ...current, ...input });
       if (!validation.valid) problem(validation.message, validation.code, 400);
+      if (validation.value.primaryManagementType) {
+        if (typeof repository.findVisibleClassification !== "function") problem("Management validation is unavailable.", "COLLECTION_MANAGEMENT_VALIDATION_UNAVAILABLE", 503);
+        const record = await repository.findVisibleClassification({ classificationType: validation.value.primaryManagementType, classificationId: validation.value.primaryManagementRecordId, ownerUserId: ownerId });
+        if (!record) problem("Selected primary Management record is not active or accessible.", "COLLECTION_MANAGEMENT_RECORD_NOT_FOUND", 404);
+        let attrs = record.attributes_json || {};
+        if (typeof attrs === "string") { try { attrs = JSON.parse(attrs); } catch { attrs = {}; } }
+        if (attrs.domainKey !== validation.value.domainKey) problem("Selected Management record does not belong to the selected domain.", "COLLECTION_MANAGEMENT_DOMAIN_MISMATCH", 409);
+      }
       try {
         const updated = await repository.updateOwned({ id: collectionId, ownerUserId: ownerId, values: validation.value });
         if (!updated) problem("Task collection was not found.", "NOT_FOUND", 404);
