@@ -441,3 +441,18 @@ test("validates component-required fields and date-time parameter compatibility"
   assert.match(parseCalendarSource(make("VEVENT", ["UID:x", "DTSTART;VALUE=TEXT:tomorrow"])).error, /Invalid VALUE parameter/);
   assert.equal(parseCalendarSource(make("VEVENT", ["UID:x", "DTSTART;TZID=Asia/Kolkata:20261215T090000"])).error, undefined);
 });
+
+ 
+test("validates top-level calendar metadata values, duplicates and placement", () => {
+  const make = (metadata, nested = []) => [
+    "BEGIN:VCALENDAR", ...metadata, "BEGIN:VEVENT", "UID:metadata-test",
+    ...nested, "END:VEVENT", "END:VCALENDAR",
+  ].join("\n");
+  assert.equal(parseCalendarSource(make(["VERSION:2.0", "PRODID:-//Example//Calendar//EN", "CALSCALE:GREGORIAN", "METHOD:REQUEST"])).error, undefined);
+  assert.match(parseCalendarSource(make(["VERSION:3.0"])).error, /Unsupported iCalendar VERSION/);
+  assert.match(parseCalendarSource(make(["VERSION:2.0", "VERSION:2.0"])).error, /Duplicate VERSION/);
+  assert.match(parseCalendarSource(make(["PRODID:"])).error, /PRODID.*cannot be empty/);
+  assert.match(parseCalendarSource(make(["CALSCALE:LUNAR"])).error, /Unsupported iCalendar CALSCALE/);
+  assert.match(parseCalendarSource(make(["METHOD:UNKNOWN"])).error, /Unsupported iCalendar METHOD/);
+  assert.match(parseCalendarSource(make(["VERSION:2.0"], ["PRODID:-//Nested//EN"])).error, /PRODID must appear at VCALENDAR level/);
+});
