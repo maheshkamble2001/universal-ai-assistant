@@ -11,6 +11,12 @@ const STATUSES = [
 ];
 const PRIORITIES = [["ALL", "All priorities"], ["LOW", "Low"], ["NORMAL", "Normal"], ["HIGH", "High"], ["URGENT", "Urgent"]];
 const EMPTY_FORM = { title: "", description: "", categoryId: "", status: "TODO", priority: "NORMAL", dueAt: "" };
+const CLASSIFICATION_TYPES = [
+  ["professions", "Profession"], ["roles", "Role"], ["designations", "Designation"], ["skills", "Skill"], ["expertise", "Expertise"],
+  ["categories", "Work Category"], ["responsibilities", "Responsibility"], ["departments", "Department"], ["businesses", "Business"], ["industries", "Industry"],
+  ["requirements", "Requirement"], ["goals", "Goal"], ["objectives", "Objective"], ["projects", "Project"], ["clients", "Client"],
+  ["processes", "Process"], ["workflows", "Workflow"], ["locations", "Location"], ["resources", "Resource"], ["tools", "Tool"],
+];
 const fieldClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary";
 
 function displayDate(value) {
@@ -33,6 +39,13 @@ export default function TaskManagementPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [classificationTask, setClassificationTask] = useState(null);
+  const [classificationLinks, setClassificationLinks] = useState([]);
+  const [classificationRecords, setClassificationRecords] = useState([]);
+  const [classificationType, setClassificationType] = useState("professions");
+  const [classificationRecordId, setClassificationRecordId] = useState("");
+  const [classificationRelationship, setClassificationRelationship] = useState("RELATED_TO");
+  const [classificationBusy, setClassificationBusy] = useState(false);
 
   const loadTasks = useCallback(async (page = 1) => {
     setLoading(true);
@@ -82,6 +95,68 @@ export default function TaskManagementPage() {
     setShowForm(true);
     setError("");
     setNotice("");
+  }
+
+  async function loadClassificationRecords(type) {
+    const result = await apiRequest(`/classifications/${type}?page=1&limit=100&status=ACTIVE`);
+    if (!result?.success) throw new Error(result?.message || "Unable to load classification records.");
+    setClassificationRecords(Array.isArray(result.data) ? result.data : []);
+    setClassificationRecordId("");
+  }
+
+  async function openClassificationLinks(task) {
+    setError("");
+    setNotice("");
+    setClassificationTask(task);
+    setClassificationBusy(true);
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/classifications`);
+      if (!result?.success) throw new Error(result?.message || "Unable to load task classifications.");
+      setClassificationLinks(Array.isArray(result.data) ? result.data : []);
+      await loadClassificationRecords("professions");
+    } catch (requestError) {
+      setError(requestError.message || "Unable to load task classifications.");
+      setClassificationTask(null);
+    } finally { setClassificationBusy(false); }
+  }
+
+  async function changeClassificationType(type) {
+    setClassificationType(type);
+    setClassificationBusy(true);
+    try { await loadClassificationRecords(type); }
+    catch (requestError) { setError(requestError.message || "Unable to load classification records."); }
+    finally { setClassificationBusy(false); }
+  }
+
+  async function addClassificationLink(event) {
+    event.preventDefault();
+    if (!classificationTask || !classificationRecordId || classificationBusy) return;
+    setClassificationBusy(true);
+    setError("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${classificationTask.id}/classifications`, {
+        method: "POST",
+        body: { classificationType, classificationId: Number(classificationRecordId), relationshipType: classificationRelationship },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to link classification.");
+      setClassificationLinks(Array.isArray(result.data) ? result.data : []);
+      setNotice("Classification linked to task.");
+      setClassificationRecordId("");
+    } catch (requestError) { setError(requestError.message || "Unable to link classification."); }
+    finally { setClassificationBusy(false); }
+  }
+
+  async function archiveClassificationLink(link) {
+    if (!classificationTask || classificationBusy) return;
+    setClassificationBusy(true);
+    setError("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${classificationTask.id}/classifications/${link.id}`, { method: "DELETE" });
+      if (!result?.success) throw new Error(result?.message || "Unable to remove classification link.");
+      setClassificationLinks(Array.isArray(result.data) ? result.data : []);
+      setNotice("Classification link archived.");
+    } catch (requestError) { setError(requestError.message || "Unable to remove classification link."); }
+    finally { setClassificationBusy(false); }
   }
 
   async function saveTask(event) {
@@ -154,6 +229,50 @@ export default function TaskManagementPage() {
 
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+
+      {classificationTask && (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-foreground">Task Classification Links</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Connect “{classificationTask.title}” with professions, skills, projects, tools and other Management records.</p>
+            </div>
+            <button type="button" onClick={() => setClassificationTask(null)} className="text-sm text-muted-foreground hover:text-foreground">Close</button>
+          </div>
+          <form onSubmit={addClassificationLink} className="grid gap-3 md:grid-cols-[180px_1fr_170px_auto]">
+            <label className="space-y-1.5 text-sm font-medium">Management
+              <select className={fieldClass} value={classificationType} onChange={event => changeClassificationType(event.target.value)}>
+                {CLASSIFICATION_TYPES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1.5 text-sm font-medium">Record
+              <select className={fieldClass} value={classificationRecordId} onChange={event => setClassificationRecordId(event.target.value)} required>
+                <option value="">Select a record</option>
+                {classificationRecords.map(record => <option key={record.id} value={record.id}>{record.name}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1.5 text-sm font-medium">Relationship
+              <select className={fieldClass} value={classificationRelationship} onChange={event => setClassificationRelationship(event.target.value)}>
+                {["RELATED_TO", "REQUIRES", "ENABLES", "APPLIES_TO", "SUPPORTS", "DELIVERS", "USES", "PERFORMED_BY"].map(value => <option key={value} value={value}>{value.replaceAll("_", " ").toLowerCase()}</option>)}
+              </select>
+            </label>
+            <div className="flex items-end"><button type="submit" disabled={classificationBusy || !classificationRecordId} className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{classificationBusy ? "Saving..." : "Link Record"}</button></div>
+          </form>
+          {classificationBusy && <p className="text-xs text-muted-foreground">Loading or saving classification links…</p>}
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold text-foreground">Linked records ({classificationLinks.length})</h3>
+            {classificationLinks.length === 0 ? <p className="text-sm text-muted-foreground">No Classification Management records linked yet.</p> : classificationLinks.map(link => (
+              <div key={link.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
+                <div className="text-sm">
+                  <span className="font-medium">{CLASSIFICATION_TYPES.find(([key]) => key === link.classification_type)?.[1] || link.classification_type}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">Record #{link.classification_id} · {link.relationship_type.replaceAll("_", " ").toLowerCase()}</span>
+                </div>
+                <button type="button" disabled={classificationBusy} onClick={() => archiveClassificationLink(link)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive disabled:opacity-50">Unlink</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {showForm && (
         <form onSubmit={saveTask} className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -237,6 +356,7 @@ export default function TaskManagementPage() {
                   <select aria-label={`Status for ${task.title}`} className="rounded-lg border border-border bg-background px-2.5 py-2 text-xs" value={task.status || "TODO"} onChange={e => updateStatus(task, e.target.value)}>
                     {STATUSES.filter(([value]) => value !== "ALL").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
+                  <button type="button" onClick={() => openClassificationLinks(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Classifications</button>
                   <button type="button" onClick={() => startEdit(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Edit</button>
                   <button type="button" onClick={() => archiveTask(task)} className="rounded-lg border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/5">Archive</button>
                 </div>
