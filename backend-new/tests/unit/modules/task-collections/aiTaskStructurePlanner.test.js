@@ -224,3 +224,13 @@ test("rejects an unsupported requested domain before calling Main AI", async () 
   await assert.rejects(planner.generate({ actor: { userId: 8 }, domain: "finance" }), error => error.code === "COLLECTION_DOMAIN_INVALID");
   assert.equal(calls.aiConfigs.length, 0);
 });
+
+test("allows the same collection name in a different domain", async () => {
+  const { planner, calls } = setup({
+    existing: [{ name: "Learning", domain_key: "personal" }],
+    reply: collectionsReply(collection("Learning")),
+  });
+  const result = await planner.generate({ actor: { userId: 8 }, domain: "professional" });
+  assert.equal(result.created.length, 1);
+  assert.equal(calls.create[0].input.domainKey, "professional");
+});
