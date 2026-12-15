@@ -387,6 +387,13 @@ function validateCalendarStructure(lines) {
     if (end) {
       const name = end[1].toUpperCase();
       if (stack[stack.length - 1] !== name) {
+        const parent = stack[stack.length - 2];
+        if (name === "VCALENDAR" && stack.length > 1) {
+          return { error: "The file contains an incomplete " + stack[stack.length - 1] + " component." };
+        }
+        if (parent === name) {
+          return { error: "The file contains an incomplete " + stack[stack.length - 1] + " component." };
+        }
         return { error: "Found an unmatched or misplaced END:" + name + " marker." };
       }
       stack.pop();
@@ -421,7 +428,7 @@ function isValidCalendarDateTime(value) {
 
 function validateCalendarPropertyParameters(properties, label) {
   const dateTimeProperties = new Set(["DTSTART", "DTEND", "DUE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "RECURRENCE-ID", "EXDATE", "RDATE"]);
-  const dateOrDateTimeProperties = new Set(["DTSTART", "DTEND", "DUE", "RECURRENCE-ID", "EXDATE", "RDATE"]);
+  const dateOrDateTimeProperties = new Set(["DTSTART", "DTEND", "DUE", "DTSTAMP", "CREATED", "LAST-MODIFIED", "RECURRENCE-ID", "EXDATE", "RDATE", "TRIGGER"]);
   for (const property of properties || []) {
     const valueType = String(property.params?.VALUE || "").toUpperCase();
     const tzid = property.params?.TZID;
