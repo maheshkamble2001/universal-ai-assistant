@@ -8,6 +8,7 @@ import { RtfInputEnvironment, OdtInputEnvironment } from "../documents/RichDocum
 import EpubInputEnvironment from "./EpubInputEnvironment.jsx";
 import ArchiveInputEnvironment from "./ArchiveInputEnvironment.jsx";
 import PstInputEnvironment from "./PstInputEnvironment.jsx";
+import WordDocumentInputEnvironment from "./WordDocumentInputEnvironment.jsx";
 import MsgInputEnvironment from "./MsgInputEnvironment.jsx";
 import CalendarContactAttachmentPreview from "./CalendarContactAttachmentPreview.jsx";
 import ImageInputEnvironment from "./ImageInputEnvironment.jsx";
@@ -511,6 +512,9 @@ export default function AttachmentPreviewContent({ item, onReplace }) {
   }
   if (/\.csv$/i.test(name) && decoded) {
     return <CsvInputEnvironment item={item} source={decoded} onReplace={onReplace} />;
+  }
+  if ((/\.docx$/i.test(name) || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") && item.dataUrl) {
+    return <WordDocumentInputEnvironment item={item} />;
   }
   if (/\.rtf$/i.test(name) && item.dataUrl) {
     return <RtfInputEnvironment value={item} onChange={onReplace} />;
