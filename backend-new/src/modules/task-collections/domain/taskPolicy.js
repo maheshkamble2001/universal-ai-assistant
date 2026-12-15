@@ -13,10 +13,14 @@ export function validateTask(input = {}, { partial = false } = {}) {
   if (!partial || input.description !== undefined) {
     value.description = typeof input.description === "string" ? input.description.trim().slice(0, 10000) : "";
   }
-  if (!partial || input.categoryId !== undefined) {
+  if (input.categoryId !== undefined && input.categoryId !== null && input.categoryId !== "") {
     const categoryId = Number(input.categoryId);
-    if (!Number.isSafeInteger(categoryId) || categoryId < 1) return { valid: false, code: "TASK_CATEGORY_REQUIRED", message: "A valid task category is required." };
+    if (!Number.isSafeInteger(categoryId) || categoryId < 1) return { valid: false, code: "TASK_CATEGORY_INVALID", message: "Task category must be a valid positive ID." };
     value.categoryId = categoryId;
+  } else if (input.categoryId === null || input.categoryId === "") {
+    value.categoryId = null;
+  } else if (!partial) {
+    value.categoryId = null;
   }
   if (input.parentTaskId !== undefined) {
     if (input.parentTaskId === null || input.parentTaskId === "") value.parentTaskId = null;
