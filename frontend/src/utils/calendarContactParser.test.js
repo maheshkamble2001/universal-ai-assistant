@@ -427,3 +427,17 @@ test("rejects malformed calendar properties, duplicate singleton fields and dupl
   ]));
   assert.equal(repeatedAttendees.error, undefined);
 });
+
+
+test("validates component-required fields and date-time parameter compatibility", () => {
+  const make = (component, fields) => [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:" + component,
+    ...fields, "END:" + component, "END:VCALENDAR",
+  ].join("\\n");
+  assert.match(parseCalendarSource(make("VEVENT", ["SUMMARY:Missing UID"])).error, /Missing required UID/);
+  assert.match(parseCalendarSource(make("VTIMEZONE", ["BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0000", "TZOFFSETTO:+0000", "END:STANDARD"])).error, /Missing required TZID/);
+  assert.match(parseCalendarSource(make("VTIMEZONE", ["TZID:Example/Zone", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0000", "END:STANDARD"])).error, /Missing required TZOFFSETTO/);
+  assert.match(parseCalendarSource(make("VEVENT", ["UID:x", "DTSTART;TZID=Asia/Kolkata;VALUE=DATE:20261215"])).error, /TZID is not compatible/);
+  assert.match(parseCalendarSource(make("VEVENT", ["UID:x", "DTSTART;VALUE=TEXT:tomorrow"])).error, /Invalid VALUE parameter/);
+  assert.equal(parseCalendarSource(make("VEVENT", ["UID:x", "DTSTART;TZID=Asia/Kolkata:20261215T090000"])).error, undefined);
+});
