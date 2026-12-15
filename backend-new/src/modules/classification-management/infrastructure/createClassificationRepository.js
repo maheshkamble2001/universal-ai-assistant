@@ -109,7 +109,7 @@ export function createClassificationRepository({ models } = {}) {
       const row = await models[type].findOne({ where: { id, status: "ACTIVE", [Op.or]: [
         { visibility_scope: "SYSTEM" },
         { visibility_scope: "PERSONAL", owner_user_id: ownerUserId },
-      ] }, attributes: ["id"] });
+      ] }, attributes: ["id", "parent_id"] });
       return plain(row);
     },
 
