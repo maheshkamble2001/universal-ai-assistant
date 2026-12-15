@@ -24,6 +24,27 @@ const MANAGEMENTS = {
   resource: ["Resource Management", "Execution", "resources", "Manage resources required to perform work."],
   tool: ["Tool Management", "Execution", "tools", "Manage tools and applications used during execution."],
 };
+const IT_MANAGEMENT_FLOW_SUMMARIES = {
+  role: "IT function → ownership and decision scope → role validation → link to existing professions, responsibilities, skills and processes.",
+  designation: "Recognized IT title → career level → distinguish title from role/profession → link to existing roles and departments.",
+  skill: "Assessable IT capability → skill domain → observable application → link to existing professions, roles, expertise and tools.",
+  expertise: "Deep IT specialization → technical boundary and depth → broader than one skill → link to skills, professions and industries.",
+  category: "IT work domain → development/infrastructure/security/data/AI/QA/operations → category validation → link to departments and workflows.",
+  responsibility: "IT accountability → ownership and expected outcome → distinguish from task/role → link to roles, departments and processes.",
+  department: "IT organizational function → service boundary → department validation → link to roles, responsibilities, processes and resources.",
+  business: "IT business model/service line → value delivery → no fabricated company identities → link to industries, clients and projects.",
+  industry: "IT sector/subsector → technology market taxonomy → avoid business/tool duplicates → link to professions and businesses.",
+  requirement: "IT need → functional/non-functional/security/data/operations → verifiable requirement → link to goals, projects and processes.",
+  goal: "IT outcome → measurable impact → broader than objective → link to objectives, requirements and projects.",
+  objective: "Measurable IT result → metric/target → distinguish from goal/task → link to goals, projects and requirements.",
+  project: "Reusable IT project type → scope and outcome → no fabricated real project → link to clients, goals, requirements and delivery resources.",
+  client: "IT client/stakeholder segment → engagement context → no fabricated personal data → link to business types and projects.",
+  process: "Repeatable IT lifecycle/operations process → trigger, owner, controls and outcome → distinguish from workflow/task → link to roles and tools.",
+  workflow: "End-to-end IT execution path → ordered stages and handoffs → distinguish from single process/task → link to processes and tools.",
+  location: "IT work/infrastructure location type → office/remote/data center/cloud region/DR → no invented addresses → link to projects and resources.",
+  resource: "IT delivery/operations resource → people/compute/storage/data/environment/license → no secrets → link to projects, processes and tools.",
+  tool: "Real IT tool/platform → primary purpose and ecosystem → accurate product names → link to skills, roles, processes and projects."
+};
 const EMPTY = { name: "", code: "", description: "", parentId: "" };
 
 export default function ClassificationCollectionManagementPage({ managementKey }) {
@@ -127,6 +148,11 @@ export default function ClassificationCollectionManagementPage({ managementKey }
   return (
     <AdminPageContainer>
       <PageHeader title={config[0]} description={config[3]} actions={<div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => document.getElementById("ai-generation-specifications")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold">AI Specifications</button><button type="button" onClick={openCreate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Add {config[0].replace(" Management", "")}</button></div>} />
+      <section className="mb-3 rounded-xl border border-border bg-muted/30 p-3">
+        <h2 className="text-sm font-semibold">IT Management Flow</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{IT_MANAGEMENT_FLOW_SUMMARIES[managementKey] || "Identify IT domain → classify the record → validate its Management type → link only verified existing records."}</p>
+        <p className="mt-1 text-xs text-muted-foreground">This flow guides AI generation. Existing records and their relationships are never rewritten.</p>
+      </section>
       <section id="ai-generation-specifications" className="rounded-xl border border-border bg-card p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div><h2 className="font-semibold">AI Generation Specifications</h2><p className="text-xs text-muted-foreground">Set requirements for this Management. A request for up to 100 records is generated in safe batches.</p></div>
