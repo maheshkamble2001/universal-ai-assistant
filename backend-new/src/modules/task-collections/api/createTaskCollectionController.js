@@ -37,7 +37,7 @@ export function createTaskCollectionController({ service } = {}) {
     async create(req, res) {
       try {
         const body = req.body && typeof req.body === "object" ? req.body : {};
-        const input = { name: body.name, description: body.description, visibility: body.visibility, source: "MANUAL" };
+        const input = { name: body.name, description: body.description, visibility: body.visibility, domainKey: body.domainKey, primaryManagementType: body.primaryManagementType, primaryManagementRecordId: body.primaryManagementRecordId, source: "MANUAL" };
         const data = await service.create({ input, ownerUserId: ownerUserId(req) });
         return res.status(201).json({ success: true, message: "Task collection created successfully.", data });
       } catch (error) { return respondError(res, error); }
@@ -46,7 +46,7 @@ export function createTaskCollectionController({ service } = {}) {
     async update(req, res) {
       try {
         const body = req.body && typeof req.body === "object" ? req.body : {};
-        const input = { name: body.name, description: body.description, visibility: body.visibility, status: body.status };
+        const input = { name: body.name, description: body.description, visibility: body.visibility, domainKey: body.domainKey, primaryManagementType: body.primaryManagementType, primaryManagementRecordId: body.primaryManagementRecordId, status: body.status };
         const data = await service.update({ id: req.params.id, input, ownerUserId: ownerUserId(req) });
         return res.status(200).json({ success: true, message: "Task collection updated successfully.", data });
       } catch (error) { return respondError(res, error); }
