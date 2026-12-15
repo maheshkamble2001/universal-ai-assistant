@@ -92,3 +92,27 @@ test("task archive is scoped to the selected collection", async () => {
   assert.equal(result.id, 11);
   assert.deepEqual(calls.at(-1), ["archiveOwned", { collectionId: 7, taskId: 11, ownerUserId: 9 }]);
 });
+
+test("task creation accepts a parent only from the same owned collection", async () => {
+  const { service, calls } = setup();
+  const result = await service.create({ collectionId: 7, ownerUserId: 9, input: { title: "Child task", categoryId: 3, parentTaskId: 11 } });
+  assert.equal(result.title, "Child task");
+  assert.ok(calls.some(([name, input]) => name === "findOwnedById" && input.taskId === 11));
+  assert.equal(calls.at(-1)[1].values.parentTaskId, 11);
+});
+
+test("task update rejects a parent cycle", async () => {
+  const { service } = setup({
+    async findOwnedById({ taskId }) {
+      if (Number(taskId) === 11) return { id: 11, parent_task_id: 12, category_id: 3, task_type_id: null, title: "Task", description: "", status: "TODO", priority: "NORMAL", source: "MANUAL", due_at: null };
+      if (Number(taskId) === 12) return { id: 12, parent_task_id: null };
+      return null;
+    },
+  });
+  await assert.rejects(service.update({ collectionId: 7, taskId: 11, ownerUserId: 9, input: { parentTaskId: 12 } }), error => error.code === "TASK_PARENT_CYCLE" && error.statusCode === 409);
+});
+
+test("task creation rejects a parent outside the owned collection", async () => {
+  const { service } = setup({ async findOwnedById() { return null; } });
+  await assert.rejects(service.create({ collectionId: 7, ownerUserId: 9, input: { title: "Child", categoryId: 3, parentTaskId: 99 } }), error => error.code === "TASK_PARENT_NOT_FOUND" && error.statusCode === 404);
+});
