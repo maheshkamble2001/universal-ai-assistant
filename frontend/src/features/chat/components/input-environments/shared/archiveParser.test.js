@@ -165,6 +165,18 @@ test("rejects malformed ZIP central directory signatures", async () => {
   assert.throws(() => parseZip(archive), /central directory entry is truncated or invalid/);
 });
 
+test("rejects ZIP entries with mismatched local compression metadata", async () => {
+  const methodArchive = makeZip([{ name: "method.txt", data: "payload" }]);
+  new DataView(methodArchive.buffer).setUint16(8, 8, true);
+  const methodResult = await parseZip(methodArchive);
+  assert.match(methodResult[0].error, /boundaries or local filename/);
+
+  const flagsArchive = makeZip([{ name: "flags.txt", data: "payload" }]);
+  new DataView(flagsArchive.buffer).setUint16(6, 1, true);
+  const flagsResult = await parseZip(flagsArchive);
+  assert.match(flagsResult[0].error, /boundaries or local filename/);
+});
+
 test("rejects ZIP entries whose uncompressed content fails CRC32 validation", async () => {
   const archive = makeZip([{ name: "check.txt", data: "original" }]);
   archive[30 + new TextEncoder().encode("check.txt").length] ^= 1;
