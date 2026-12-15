@@ -207,7 +207,7 @@ function parseMimeEntity(raw, depth = 0) {
   const fileName = decodeMimeHeader(dispositionParameters.filename || parameters.name || "");
   const transferEncoding = headers["content-transfer-encoding"] || "";
   const isAttachment = /^attachment\b/i.test(disposition) || Boolean(fileName);
-  const isInlineResource = /^inline\\b/i.test(disposition)
+  const isInlineResource = /^inline\b/i.test(disposition)
     || Boolean(headers["content-id"] || headers["content-location"]);
 
   if (mediaType.startsWith("multipart/")) {
