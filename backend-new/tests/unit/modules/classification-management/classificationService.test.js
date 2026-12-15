@@ -172,7 +172,7 @@ test("validates parent ownership and availability for AI-generated records", asy
 test("prevents duplicate names in the user's visible classification scope", async () => {
   let createCalls = 0;
   const repository = {
-    findDuplicate: async ({ name, excludeId }) => name.toLowerCase() === "doctor" && excludeId !== 1 ? { id: 8, name: "Doctor" } : null,
+    findDuplicate: async ({ name }) => name.toLowerCase() === "doctor" ? { id: 8, name: "Doctor" } : null,
     create: async ({ values }) => { createCalls += 1; return values; },
     findVisible: async () => ({ id: 1, visibility_scope: "PERSONAL", owner_user_id: 7 }),
     update: async () => { throw new Error("duplicate update must not be saved"); },
