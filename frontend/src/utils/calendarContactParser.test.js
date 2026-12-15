@@ -174,6 +174,27 @@ test("rejects incomplete VFREEBUSY, VAVAILABILITY and AVAILABLE components", () 
   assert.match(parseCalendarSource(availability).error, /incomplete VAVAILABILITY/);
   assert.match(parseCalendarSource(available).error, /incomplete AVAILABLE/);
 });
+
+test("rejects mismatched calendar markers and misplaced nested components", () => {
+  const mismatched = [
+    "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:event-1", "END:VTODO",
+    "END:VEVENT", "END:VCALENDAR",
+  ].join("\n");
+  const misplacedAlarm = [
+    "BEGIN:VCALENDAR", "BEGIN:VJOURNAL", "UID:journal-1",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT5M", "END:VALARM",
+    "END:VJOURNAL", "END:VCALENDAR",
+  ].join("\n");
+  const outsideRoot = [
+    "BEGIN:VCALENDAR", "BEGIN:VEVENT", "END:VEVENT", "END:VCALENDAR",
+    "BEGIN:VTODO", "END:VTODO",
+  ].join("\n");
+
+  assert.match(parseCalendarSource(mismatched).error, /unmatched or misplaced/);
+  assert.match(parseCalendarSource(misplacedAlarm).error, /Unsupported or misplaced VALARM/);
+  assert.match(parseCalendarSource(outsideRoot).error, /inside exactly one VCALENDAR/);
+});
+
 test("decodes only supported embedded raster vCard photos", () => {
   const properties = [{ name: "PHOTO", params: { ENCODING: "b", TYPE: "JPEG" }, value: "/9j/4AAQSkZJRg==" }];
   assert.equal(getVCardPhotoSource(properties).source, "data:image/jpeg;base64,/9j/4AAQSkZJRg==");
