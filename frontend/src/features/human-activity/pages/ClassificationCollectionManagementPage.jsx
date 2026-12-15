@@ -38,6 +38,13 @@ export default function ClassificationCollectionManagementPage({ managementKey }
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generationParentId, setGenerationParentId] = useState("");
+  const [generationCount, setGenerationCount] = useState(15);
+  const [generationScope, setGenerationScope] = useState("Globally reusable records across countries, industries and employment types.");
+  const [requiredFields, setRequiredFields] = useState("name, description");
+  const [optionalFields, setOptionalFields] = useState("code");
+  const [qualityRules, setQualityRules] = useState("Use distinct, meaningful names; avoid duplicates and neighboring classification types; keep records reusable.");
+  const [relationshipInstructions, setRelationshipInstructions] = useState("Link to a parent only when a valid parent is selected. Do not invent IDs or change existing linked records.");
+  const [generationInstruction, setGenerationInstruction] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -84,7 +91,17 @@ export default function ClassificationCollectionManagementPage({ managementKey }
     try {
       const result = await apiRequest(`/classifications/types/${encodeURIComponent(managementKey)}/records/generate`, {
         method: "POST",
-        body: { count: 15, responseLanguage: "auto", parentId: generationParentId || null, instruction: `Generate globally reusable ${config[0].replace(" Management", "").toLowerCase()} classification records. Keep names distinct and descriptions concise.` },
+        body: {
+          count: generationCount, responseLanguage: "auto", parentId: generationParentId || null,
+          instruction: generationInstruction,
+          specification: {
+            scope: generationScope,
+            requiredFields: requiredFields.split(",").map(value => value.trim()).filter(Boolean),
+            optionalFields: optionalFields.split(",").map(value => value.trim()).filter(Boolean),
+            qualityRules: qualityRules.split("\\n").map(value => value.trim()).filter(Boolean),
+            relationshipInstructions,
+          },
+        },
       });
       if (!result?.success) throw new Error(result?.message || "AI record generation failed.");
       const data = result.data || {};
@@ -109,7 +126,40 @@ export default function ClassificationCollectionManagementPage({ managementKey }
 
   return (
     <AdminPageContainer>
-      <PageHeader title={config[0]} description={config[3]} actions={<div className="flex flex-wrap items-center gap-2"><select aria-label="AI generated records parent" value={generationParentId} onChange={event => setGenerationParentId(event.target.value)} className="max-w-[220px] rounded-lg border border-border bg-background px-3 py-2.5 text-sm"><option value="">AI records: no parent</option>{items.filter(item => item.status === "ACTIVE").map(item => <option key={item.id} value={item.id}>Parent: {item.name}</option>)}</select><button type="button" onClick={generateRecords} disabled={generating || loading} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{generating ? "Generating..." : "✦ Generate with AI"}</button><button type="button" onClick={openCreate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Add {config[0].replace(" Management", "")}</button></div>} />
+      <PageHeader title={config[0]} description={config[3]} actions={<div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => document.getElementById("ai-generation-specifications")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="rounded-lg border border-border px-4 py-2.5 text-sm font-semibold">AI Specifications</button><button type="button" onClick={openCreate} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">+ Add {config[0].replace(" Management", "")}</button></div>} />
+      <section id="ai-generation-specifications" className="rounded-xl border border-border bg-card p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div><h2 className="font-semibold">AI Generation Specifications</h2><p className="text-xs text-muted-foreground">Set requirements for this Management. A request for up to 100 records is generated in safe batches.</p></div>
+          <button type="button" onClick={generateRecords} disabled={generating || loading} className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating ? "Generating..." : "✦ Generate with AI"}</button>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="space-y-1.5 text-sm font-medium">Number of records (1–100)
+            <input type="number" min="1" max="100" value={generationCount} onChange={event => setGenerationCount(Math.min(100, Math.max(1, Number(event.target.value) || 1)))} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">Parent record (optional)
+            <select value={generationParentId} onChange={event => setGenerationParentId(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5"><option value="">No parent</option>{items.filter(item => item.status === "ACTIVE").map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          </label>
+          <label className="space-y-1.5 text-sm font-medium md:col-span-2">Generation scope
+            <textarea rows="2" value={generationScope} onChange={event => setGenerationScope(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">Required fields (comma-separated)
+            <input value={requiredFields} onChange={event => setRequiredFields(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">Optional fields (comma-separated)
+            <input value={optionalFields} onChange={event => setOptionalFields(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">Quality rules (one per line)
+            <textarea rows="3" value={qualityRules} onChange={event => setQualityRules(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium">Relationship instructions
+            <textarea rows="3" value={relationshipInstructions} onChange={event => setRelationshipInstructions(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+          <label className="space-y-1.5 text-sm font-medium md:col-span-2">Additional AI instructions
+            <textarea rows="2" value={generationInstruction} onChange={event => setGenerationInstruction(event.target.value)} placeholder={`Specific instructions for ${config[0]}...`} className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
+          </label>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Existing records are preserved. Duplicate names are skipped. Relationship instructions guide generation; only relationships supported by the current Management schema are saved automatically.</p>
+      </section>
       {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
       {showForm && <section className="rounded-xl border border-border bg-card p-4">
