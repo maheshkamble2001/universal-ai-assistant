@@ -72,8 +72,10 @@ function decodeZipName(bytes, utf8, extraBytes = new Uint8Array()) {
     catch { throw new Error("ZIP entry filename contains invalid UTF-8 bytes."); }
   }
   if (unicodeName !== undefined) return unicodeName;
-  try { return new TextDecoder("ibm437").decode(bytes); }
-  catch { let result = ""; for (const byte of bytes) result += String.fromCharCode(byte); return result; }
+  const cp437High = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ";
+  let result = "";
+  for (const byte of bytes) result += byte < 0x80 ? String.fromCharCode(byte) : cp437High[byte - 0x80];
+  return result;
 }
 
 function parseZip(bytes) {
