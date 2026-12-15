@@ -70,7 +70,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         const now = timestamp();
         const attributes = {
           collection_id: collectionId, owner_user_id: ownerUserId, created_by_user_id: createdByUserId,
-          category_id: values.categoryId, task_type_id: values.taskTypeId, title: values.title,
+          category_id: values.categoryId, task_type_id: values.taskTypeId, parent_task_id: values.parentTaskId ?? null, title: values.title,
           description: values.description, status: values.status, priority: values.priority,
           source: values.source, due_at: values.dueAt, completed_at: values.status === "DONE" ? now : null,
           created_at: now, updated_at: now, archived_at: null,
@@ -94,6 +94,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         const now = timestamp(), updates = { updated_at: now };
         if (values.categoryId !== undefined) updates.category_id = values.categoryId;
         if (values.taskTypeId !== undefined) updates.task_type_id = values.taskTypeId;
+        if (values.parentTaskId !== undefined) updates.parent_task_id = values.parentTaskId;
         if (values.title !== undefined) updates.title = values.title;
         if (values.description !== undefined) updates.description = values.description;
         if (values.status !== undefined) {
