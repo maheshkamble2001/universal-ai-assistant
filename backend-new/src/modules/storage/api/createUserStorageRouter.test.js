@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import request from "supertest";
 import { createUserStorageRouter } from "./createUserStorageRouter.js";
+import { createStorageFileReference } from "../application/storageFileReference.js";
 
 function createMemoryProviderManager() {
   const objects = new Map();
@@ -29,6 +30,7 @@ function createMemoryProviderManager() {
   };
   return {
     getDefaultProviderId: () => provider.id,
+    put: (input, id) => provider.put(input, id),
     get: (id) => id === provider.id ? provider : null,
     list: () => [{ id: provider.id, type: "cloud", capabilities: ["store", "fetch", "list", "delete"] }],
     put: (input, id) => provider.put(input, id),
@@ -181,4 +183,32 @@ test("provider-backed Chat uploads can be browsed and fetched only by their owne
   const otherBrowse = await request(app).get("/api/storage/user/browse").set("x-user-id", "18");
   assert.equal(otherBrowse.status, 200);
   assert.equal(otherBrowse.body.items.length, 0);
+});
+
+
+test("AI-generated files can be fetched through owner-scoped user storage", async (t) => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "uaa-ai-generated-storage-"));
+  t.after(() => fs.rm(tempRoot, { recursive: true, force: true }));
+  const providerManager = createMemoryProviderManager();
+  const key = "users/17/ai-generated/2026/12/generated-answer.txt";
+  const bytes = Buffer.from("Persisted AI answer");
+  await providerManager.put({ key, body: bytes, contentType: "text/plain", metadata: { ownerUserId: "17", category: "ai-generated" } }, "supabase-storage");
+  const fileId = createStorageFileReference("supabase-storage", key);
+  const app = express();
+  app.use("/api/storage/user", createUserStorageRouter({
+    tempRoot,
+    providerManager,
+    authenticate: (req, _res, next) => {
+      req.auth = { userId: Number(req.headers["x-user-id"]) };
+      next();
+    },
+  }));
+
+  const ownFetch = await request(app).get(`/api/storage/user/files/${encodeURIComponent(fileId)}/content`).set("x-user-id", "17");
+  assert.equal(ownFetch.status, 200);
+  assert.equal(ownFetch.text, "Persisted AI answer");
+  assert.match(ownFetch.headers["content-type"], /text\/plain/);
+
+  const otherFetch = await request(app).get(`/api/storage/user/files/${encodeURIComponent(fileId)}/content`).set("x-user-id", "18");
+  assert.equal(otherFetch.status, 404);
 });
