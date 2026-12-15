@@ -1,6 +1,11 @@
 import { createClassificationError, validateClassificationInput } from "../domain/classificationPolicy.js";
 import { findClassificationCandidateOverlaps } from "../domain/candidateSimilarity.js";
 
+async function ensureNoDuplicate(repository, { type, name, ownerUserId, excludeId }) {
+  const duplicate = await repository.findDuplicate?.({ type, name, ownerUserId, excludeId });
+  if (duplicate) throw createClassificationError("A classification record with this name already exists in your available records.", "CLASSIFICATION_DUPLICATE", 409);
+}
+
 export function createClassificationService({ repository } = {}) {
   if (!repository) throw new TypeError("A classification repository is required.");
 
@@ -121,6 +126,7 @@ export function createClassificationService({ repository } = {}) {
       const validation = validateClassificationInput(input);
       if (!validation.valid) throw createClassificationError(validation.message, validation.code);
       const values = { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: ownerUserId, workspace_id: null, source: "MANUAL", created_by: ownerUserId, updated_by: ownerUserId, status: "ACTIVE", attributes_json: {} };
+      await ensureNoDuplicate(repository, { type, name: values.name, ownerUserId });
       if (values.parent_id !== undefined && values.parent_id !== null) {
         if (!await repository.findParent({ type, id: values.parent_id, ownerUserId })) throw createClassificationError("Parent record is not available in this classification.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
       }
@@ -131,6 +137,7 @@ export function createClassificationService({ repository } = {}) {
       if (!Number.isSafeInteger(Number(ownerUserId)) || Number(ownerUserId) < 1) throw createClassificationError("Authentication is required.", "AUTHENTICATION_REQUIRED", 401);
       const validation = validateClassificationInput(input);
       if (!validation.valid) throw createClassificationError(validation.message, validation.code);
+      await ensureNoDuplicate(repository, { type, name: validation.value.name, ownerUserId });
       if (validation.value.parent_id !== undefined && validation.value.parent_id !== null) {
         if (!await repository.findParent({ type, id: validation.value.parent_id, ownerUserId })) {
           throw createClassificationError("Parent record is not available in this classification.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
@@ -145,6 +152,7 @@ export function createClassificationService({ repository } = {}) {
       const validation = validateClassificationInput(input, { partial: true });
       if (!validation.valid) throw createClassificationError(validation.message, validation.code);
       const values = { ...validation.value, updated_by: ownerUserId };
+      if (values.name !== undefined) await ensureNoDuplicate(repository, { type, name: values.name, ownerUserId, excludeId: id });
       if (values.parent_id !== undefined && values.parent_id !== null) {
         if (String(values.parent_id) === String(id)) throw createClassificationError("A record cannot be its own parent.", "CLASSIFICATION_PARENT_CYCLE");
         if (!await repository.findParent({ type, id: values.parent_id, ownerUserId })) throw createClassificationError("Parent record is not available in this classification.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
