@@ -53,6 +53,18 @@ test("marks a TAR entry with truncated payload bytes as unavailable", () => {
   assert.match(result[0].error, /truncated/);
 });
 
+test("allows exactly 500 TAR entries and rejects a 501st entry", () => {
+  const makeManyEntries = (count) => {
+    const archive = new Uint8Array(count * 512 + 1024);
+    for (let index = 0; index < count; index += 1) {
+      archive.set(makeTarEntry("file-" + index + ".txt").subarray(0, 512), index * 512);
+    }
+    return archive;
+  };
+  assert.equal(parseTar(makeManyEntries(500)).length, 500);
+  assert.throws(() => parseTar(makeManyEntries(501)), /entry limit reached/);
+});
+
 test("rejects Windows drive and backslash traversal paths", () => {
   assert.equal(safePath("C:\\Windows\\system.ini"), false);
   assert.equal(safePath("..\\secret.txt"), false);
