@@ -49,7 +49,7 @@ export function createClassificationTypeRegistryRouter({ authenticate, service, 
       if (reportable) await progressService.update(progressId, { progress: 3, stage: "Starting classification record generation", ownerUserId: req.auth?.userId });
       const data = await service.generateValues({
         ownerUserId: req.auth?.userId, typeKey: req.params.typeKey, instruction: req.body?.instruction,
-        count: req.body?.count, responseLanguage: req.body?.responseLanguage, parentId: req.body?.parentId, specification: req.body?.specification,
+        count: req.body?.count, responseLanguage: req.body?.responseLanguage, parentId: req.body?.parentId, domain: req.body?.domain || "it", specification: req.body?.specification,
         onProgress: reportable ? (update) => progressService.update(progressId, update) : undefined,
       });
       if (reportable) await progressService.complete(progressId);
