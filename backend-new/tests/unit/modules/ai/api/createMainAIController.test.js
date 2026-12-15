@@ -253,7 +253,7 @@ test("extracts additional Markdown text and RTF documents without changing exist
     requestId: "req-document-expansion",
   }, res);
 
-  assert.equal(res.statusCode, 200);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(received.documents.length, 6);
   assert.match(received.documents[0].text, /Release Notes/);
   assert.match(received.documents.find((item) => item.fileName === "config.yaml").text, /name: Assistant/);
