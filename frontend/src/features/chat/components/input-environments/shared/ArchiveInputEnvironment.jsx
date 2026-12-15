@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { parseTar, parseZip, createZip, decompressArchiveData } from "./archiveParser.js";
+import { parseTar, parseZip, createZip, createTar, compressArchiveData, decompressArchiveData } from "./archiveParser.js";
 
 const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 150 * 1024 * 1024;
@@ -119,7 +119,7 @@ export default function ArchiveInputEnvironment({ item }) {
     URL.revokeObjectURL(url);
   }
 
-  function downloadRebuiltArchiveAsZip() {
+  async function downloadRebuiltArchive() {
     const validEntries = entries.filter((entry) => entry.data instanceof Uint8Array && !entry.error);
     const skippedEntries = entries.length - validEntries.length;
     if (!validEntries.length) {
@@ -127,16 +127,42 @@ export default function ArchiveInputEnvironment({ item }) {
       return;
     }
     try {
-      const archiveBytes = createZip(validEntries);
-      const url = URL.createObjectURL(new Blob([archiveBytes], { type: "application/zip" }));
+      const name = currentArchive?.name || "archive";
+      const lowerName = name.toLowerCase();
+      let archiveBytes;
+      let downloadName;
+      let mimeType;
+      if (lowerName.endsWith(".zip")) {
+        archiveBytes = createZip(validEntries);
+        downloadName = name.replace(/\\.zip$/i, "") + "-rebuilt.zip";
+        mimeType = "application/zip";
+      } else if (lowerName.endsWith(".tar")) {
+        archiveBytes = createTar(validEntries);
+        downloadName = name.replace(/\\.tar$/i, "") + "-rebuilt.tar";
+        mimeType = "application/x-tar";
+      } else if (lowerName.endsWith(".tgz") || lowerName.endsWith(".tar.gz")) {
+        archiveBytes = await compressArchiveData(createTar(validEntries), "gzip");
+        downloadName = name.replace(/\\.(tgz|tar\\.gz)$/i, "") + "-rebuilt.tar.gz";
+        mimeType = "application/gzip";
+      } else if (lowerName.endsWith(".gz") && validEntries.length === 1) {
+        archiveBytes = await compressArchiveData(validEntries[0].data, "gzip");
+        downloadName = validEntries[0].path.replace(/\\.gz$/i, "") + "-rebuilt.gz";
+        mimeType = "application/gzip";
+      } else {
+        archiveBytes = createZip(validEntries);
+        downloadName = name.replace(/\\.(zip|tar|tgz|tar\\.gz|gz)$/i, "") + "-rebuilt.zip";
+        mimeType = "application/zip";
+      }
+      const url = URL.createObjectURL(new Blob([archiveBytes], { type: mimeType }));
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = (currentArchive?.name || "archive").replace(/\.(zip|tar|tgz|tar\.gz|gz)$/i, "") + "-rebuilt.zip";
+      anchor.download = downloadName;
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const formatLabel = downloadName.endsWith(".tar") ? "TAR" : downloadName.endsWith(".gz") ? "GZIP" : "ZIP";
       setNestedStatus(skippedEntries
-        ? "New ZIP downloaded. " + skippedEntries + " unsupported or unsafe entr" + (skippedEntries === 1 ? "y was" : "ies were") + " excluded."
-        : "New ZIP downloaded with all readable files.");
+        ? "New " + formatLabel + " downloaded. " + skippedEntries + " unsupported or unsafe entr" + (skippedEntries === 1 ? "y was" : "ies were") + " excluded."
+        : "New " + formatLabel + " downloaded with all readable files.");
     } catch (reason) {
       setNestedStatus(reason?.message || "Unable to rebuild this archive.");
     }
@@ -222,7 +248,7 @@ export default function ArchiveInputEnvironment({ item }) {
   return <section className="overflow-hidden rounded-xl border border-gray-700 bg-gray-950 text-gray-100">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 bg-gray-900 p-3">
       <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.fileName || "Archive"}</p><p className="mt-1 text-[10px] text-gray-400">Archive workspace · edit supported text files · no files extracted to disk</p></div>
-      <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-gray-700 px-2 py-1 text-[10px] text-gray-300">{entries.length} file(s)</span><button type="button" onClick={downloadRebuiltArchiveAsZip} disabled={!entries.some((entry) => entry.data instanceof Uint8Array && !entry.error)} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-[10px] font-semibold text-white disabled:opacity-40">Download rebuilt ZIP</button></div>
+      <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-gray-700 px-2 py-1 text-[10px] text-gray-300">{entries.length} file(s)</span><button type="button" onClick={downloadRebuiltArchive} disabled={!entries.some((entry) => entry.data instanceof Uint8Array && !entry.error)} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-[10px] font-semibold text-white disabled:opacity-40">Download rebuilt archive</button></div>
     </header>
     {status === "loading" && <p className="p-5 text-sm text-gray-400">Reading archive contents…</p>}
     {status === "error" && <p role="alert" className="p-5 text-sm text-red-300">{error}</p>}
@@ -255,6 +281,6 @@ export default function ArchiveInputEnvironment({ item }) {
         </main>
       </div>
     </div>}
-    <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safety limits: 100 MB per archive, 150 MB expanded data, 500 combined entries, 2 nested levels. Supported text entries can be edited and downloaded. A rebuilt ZIP includes all safely readable files in the current archive level; unsupported or unsafe entries are excluded and reported. The original archive is unchanged. Unsafe paths and encrypted entries are not opened.</footer>
+    <footer className="border-t border-gray-800 px-3 py-2 text-[10px] text-gray-500">Safety limits: 100 MB per archive, 150 MB expanded data, 500 combined entries, 2 nested levels. Supported text entries can be edited and downloaded. A rebuilt archive uses ZIP, TAR or GZIP packaging where supported; unsupported or unsafe entries are excluded and reported. The original archive is unchanged. Unsafe paths and encrypted entries are not opened.</footer>
   </section>;
 }
