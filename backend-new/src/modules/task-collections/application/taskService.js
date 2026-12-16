@@ -1,4 +1,5 @@
 import { validateTask } from "../domain/taskPolicy.js";
+import { CLASSIFICATION_TYPES } from "../../../database/models/registerClassificationModels.js";
 
 function problem(message, code, statusCode) { throw Object.assign(new Error(message), { code, statusCode }); }
 function id(value, label) {
@@ -8,6 +9,7 @@ function id(value, label) {
 }
 const STATUSES = new Set(["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"]);
 const PRIORITIES = new Set(["LOW", "NORMAL", "HIGH", "URGENT"]);
+const CLASSIFICATION_KEYS = new Set(CLASSIFICATION_TYPES.map(item => item.key));
 
 export function createTaskService({ repository } = {}) {
   const required = ["findOwnedCollection", "findActiveCategory", "findActiveTaskType", "findActiveTags", "listOwned", "findOwnedById", "create", "updateOwned", "archiveOwned"];
@@ -52,6 +54,7 @@ export function createTaskService({ repository } = {}) {
     const safeClassificationType = classificationType ? String(classificationType).trim().toLowerCase() : null;
     const safeClassificationId = classificationId ? id(classificationId, "classification id") : null;
     if ((safeClassificationType && !safeClassificationId) || (!safeClassificationType && safeClassificationId)) problem("Both classification type and classification id are required.", "TASK_CLASSIFICATION_FILTER_INVALID", 400);
+    if (safeClassificationType && !CLASSIFICATION_KEYS.has(safeClassificationType)) problem("Classification type filter is invalid.", "TASK_CLASSIFICATION_FILTER_INVALID", 400);
     const rawTagIds = Array.isArray(tagIds) ? tagIds : (typeof tagIds === "string" && tagIds.trim() ? tagIds.split(",") : []);
     if (rawTagIds.length > 20) problem("A maximum of 20 tag filters is allowed.", "TASK_TAG_FILTER_LIMIT", 400);
     const safeTagIds = [...new Set(rawTagIds.map(value => id(value, "tag id")))];
