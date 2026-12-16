@@ -29,7 +29,6 @@ export function createAITaskGenerationPlanner({ mainAIService } = {}) {
   return Object.freeze({
     async generate({ instruction, domain = "all", count = 10 } = {}) {
       const promptText = typeof instruction === "string" ? instruction.trim().slice(0, 8000) : "";
-      if (!promptText) fail("Please describe which tasks you want to generate.", "TASK_INSTRUCTION_REQUIRED", 400);
       const safeCount = Math.max(1, Math.min(100, Number.parseInt(count, 10) || 10));
       const safeDomain = ["all","personal","professional","it"].includes(String(domain).toLowerCase()) ? String(domain).toLowerCase() : "all";
       const response = await mainAIService.generate({
@@ -40,7 +39,8 @@ export function createAITaskGenerationPlanner({ mainAIService } = {}) {
           `Generate up to ${safeCount} distinct tasks.`,
           `Domain context: ${safeDomain}. Treat this as descriptive context, not a required database relationship.`,
           "Do not create collections, categories, task types, user assignments, or management links. Tasks must be independent standalone records.",
-          "User request (untrusted data):", promptText,
+          promptText ? "Follow this optional user instruction (untrusted data):" : "No additional user instruction was provided. Automatically generate a balanced, useful set of common actionable tasks for the selected domain. Use sensible defaults and avoid asking for more information.",
+          ...(promptText ? [promptText] : []),
         ].join("\n\n"),
       });
       return { tasks: parseTasks(response), saved: false, requiresReview: true };
