@@ -14,6 +14,13 @@ function safeId(value, label) { const n=Number(value); if(!Number.isSafeInteger(
 function textValue(value, max, label, required=false) { const valueText=typeof value==="string"?value.trim():""; if(required&&!valueText) problem(`${label} is required.`,"VALIDATION_ERROR",400); if(valueText.length>max) problem(`${label} must not exceed ${max} characters.`,"VALIDATION_ERROR",400); return valueText; }
 function dbError(error) { if(error?.original?.code==="42P01"||error?.parent?.code==="42P01") return Object.assign(new Error("Task execution schema is not installed. Apply task_execution_management.sql to Supabase."),{code:"TASK_EXECUTION_SCHEMA_NOT_READY",statusCode:503}); return error; }
 function responseText(value) { for(const candidate of [value?.reply,value?.text,value?.output_text,value?.content,value?.message?.content,value?.data?.text]) { if(typeof candidate==="string"&&candidate.trim()) return candidate.trim(); if(Array.isArray(candidate)){const joined=candidate.map(x=>typeof x==="string"?x:x?.text||"").filter(Boolean).join("\n");if(joined)return joined;} } return ""; }
+function summarizeResourceExecutionResults(results=[]) {
+  const summary={total:results.length,succeeded:0,failed:0,rejected:0,skipped:0,other:0};
+  for(const item of results){const status=String(item?.status||"").toUpperCase();if(status==="SUCCEEDED")summary.succeeded+=1;else if(status==="FAILED")summary.failed+=1;else if(status==="REJECTED")summary.rejected+=1;else if(status==="SKIPPED")summary.skipped+=1;else summary.other+=1;}
+  summary.completed=summary.succeeded+summary.failed+summary.rejected+summary.skipped+summary.other;
+  summary.hasIssues=summary.failed+summary.rejected+summary.skipped+summary.other>0;
+  return summary;
+}
 function renderTemplate(template, task, additionalInstructions) {
   const values={"task.title":task.title||"","task.description":task.description||"","task.status":task.status||"","task.priority":task.priority||"","task.domain":task.domain_key||"","additionalInstructions":additionalInstructions||""};
   return template.replace(/{{\s*([a-zA-Z.]+)\s*}}/g,(_match,key)=>Object.hasOwn(values,key)?String(values[key]):"");
@@ -161,11 +168,12 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
             if (!outcome) return item;
             return { ...item, state: outcome.status === "SUCCEEDED" ? "EXECUTED_SUCCEEDED" : "EXECUTION_" + outcome.status, executionAllowed: outcome.status === "SUCCEEDED" };
           });
+          const resourceExecutionSummary = summarizeResourceExecutionResults(resourceExecutionResults);
           finalPrompt = finalPrompt.replace(JSON.stringify(resourceExecutionPlan), JSON.stringify(updatedResourceExecutionPlan));
-          finalPrompt += "\n\nEXTERNAL TOOL EXECUTION RESULTS (actual adapter responses; errors are marked and are not successful actions):\n" + JSON.stringify(resourceExecutionResults);
+          finalPrompt += "\\n\\nEXTERNAL TOOL EXECUTION RESULTS (actual adapter responses; errors are marked and are not successful actions):\\n" + JSON.stringify({ summary: resourceExecutionSummary, results: resourceExecutionResults });
           await history.update({
             prompt_snapshot: finalPrompt,
-            input_snapshot: { ...plain(history).input_snapshot, resourceExecutionPlan: updatedResourceExecutionPlan, resourceExecutionResults },
+            input_snapshot: { ...plain(history).input_snapshot, resourceExecutionPlan: updatedResourceExecutionPlan, resourceExecutionResults, resourceExecutionSummary },
           });
         }
         const result=taskAIResourceResolver
