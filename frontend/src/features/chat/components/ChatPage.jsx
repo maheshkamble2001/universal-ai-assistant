@@ -19,8 +19,10 @@ import VersionComparison from "./input-environments/shared/VersionComparison.jsx
 import ScreenInputEnvironment from "./input-environments/shared/ScreenInputEnvironment.jsx";
 
 export default function ChatPage() {
-  const { settings } = useTheme();
+  const { settings, updateSettings } = useTheme();
   const location = useLocation();
+  const updateSettingsRef = useRef(updateSettings);
+  updateSettingsRef.current = updateSettings;
   const userPreferences = settings.userPreferences || {};
   const assistantName = typeof userPreferences.assistantName === "string" && userPreferences.assistantName.trim()
     ? userPreferences.assistantName.trim()
@@ -130,6 +132,26 @@ export default function ChatPage() {
   const lastSpokenMessageRef = useRef("");
 
   const getToken = () => sessionStorage.getItem("accessToken");
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return undefined;
+    let cancelled = false;
+    secureApiRequest("/user-settings", { token })
+      .then((result) => {
+        if (cancelled || result?.success !== true || !result?.data?.preferences) return;
+        const preferences = result.data.preferences;
+        updateSettingsRef.current({ userPreferences: preferences });
+        const savedName = typeof preferences.assistantName === "string" && preferences.assistantName.trim()
+          ? preferences.assistantName.trim()
+          : "Aether";
+        setMessages((current) => current.length === 1 && current[0].role === "assistant"
+          ? [{ ...current[0], content: translate("chat-welcome", settings.language).replaceAll("{assistantName}", savedName) }]
+          : current);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const loadConversations = useCallback(async () => {
     const token = getToken();
