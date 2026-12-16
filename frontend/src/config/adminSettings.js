@@ -9,6 +9,8 @@ export const defaultAdminSettings = {
   primary: "#15803d",
   accent: "#123b2a",
   background: "#07130e",
+  card: "#0d1f17",
+  border: "#1c3a2b",
   fontSize: "medium",
 };
 
@@ -33,12 +35,43 @@ export function readAdminSettings() {
 export function applyAdminSettings(settings) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  root.style.setProperty("--primary", settings.primary);
-  root.style.setProperty("--accent", settings.accent);
-  root.style.setProperty("--background", settings.background);
+  const dark = settings.theme === "dark";
+  root.classList.toggle("dark", dark);
+  root.dataset.theme = settings.theme;
   root.dataset.adminLayout = settings.layout;
   root.dataset.adminDensity = settings.density;
-  root.dataset.adminFontSize = settings.fontSize;
-  root.dataset.adminSidebarPosition = settings.sidebarPosition;
+  root.dataset.fontSize = settings.fontSize;
+  root.dataset.sidebarPosition = settings.sidebarPosition;
   root.lang = settings.language;
+
+  const palette = dark
+    ? {
+        foreground: "#f0fdf4", cardForeground: "#f0fdf4",
+        secondary: "#183326", secondaryForeground: "#dcfce7",
+        muted: "#14271d", mutedForeground: "#a7c4b1",
+        destructive: "#f87171", destructiveForeground: "#450a0a", ring: "#4ade80",
+      }
+    : {
+        foreground: "#102018", cardForeground: "#102018",
+        secondary: "#e5efe8", secondaryForeground: "#173b27",
+        muted: "#edf5ef", mutedForeground: "#526b5b",
+        destructive: "#dc2626", destructiveForeground: "#ffffff", ring: "#15803d",
+      };
+
+  root.style.setProperty("--primary", settings.primary || "#15803d");
+  root.style.setProperty("--primary-foreground", dark ? "#f0fdf4" : "#ffffff");
+  root.style.setProperty("--accent", settings.accent || (dark ? "#123b2a" : "#e8f5ec"));
+  root.style.setProperty("--accent-foreground", dark ? "#dcfce7" : "#14532d");
+  root.style.setProperty("--background", settings.background || (dark ? "#07130e" : "#f4faf6"));
+  root.style.setProperty("--card", settings.card || (dark ? "#0d1f17" : "#ffffff"));
+  root.style.setProperty("--border", settings.border || (dark ? "#1c3a2b" : "#d4e5da"));
+  root.style.setProperty("--foreground", palette.foreground);
+  root.style.setProperty("--card-foreground", palette.cardForeground);
+  root.style.setProperty("--secondary", palette.secondary);
+  root.style.setProperty("--secondary-foreground", palette.secondaryForeground);
+  root.style.setProperty("--muted", palette.muted);
+  root.style.setProperty("--muted-foreground", palette.mutedForeground);
+  root.style.setProperty("--destructive", palette.destructive);
+  root.style.setProperty("--destructive-foreground", palette.destructiveForeground);
+  root.style.setProperty("--ring", palette.ring);
 }
