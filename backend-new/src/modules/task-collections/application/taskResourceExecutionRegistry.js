@@ -10,6 +10,31 @@ export function createTaskResourceExecutionRegistry({ adapters = {} } = {}) {
     return [normalized, adapter];
   }));
   return Object.freeze({
+    async executeConfigured(assignments = []) {
+      if (!Array.isArray(assignments)) throw new TypeError("Resource assignments must be an array.");
+      const outcomes = [];
+      for (const assignment of assignments) {
+        const resourceType = normalizeType(assignment.resource_type || assignment.resourceType);
+        const resourceKey = normalizeKey(assignment.resource_key || assignment.resourceKey);
+        const config = assignment.configuration_json || assignment.configurationJson || {};
+        const execution = config && typeof config === "object" && !Array.isArray(config) ? config.execution : null;
+        if (execution?.enabled !== true) continue;
+        const base = { assignmentId: assignment.id ?? null, resourceType, resourceKey: resourceKey || null, operation: String(execution.operation || "").trim().toUpperCase() };
+        const adapter = (resourceKey && adapterMap.get(resourceType + ":" + resourceKey)) || adapterMap.get(resourceType);
+        if (!adapter || typeof adapter.execute !== "function") { outcomes.push({ ...base, status: "SKIPPED", code: "RESOURCE_ADAPTER_UNAVAILABLE" }); continue; }
+        if (!base.operation || !Array.isArray(adapter.capabilities) || !adapter.capabilities.includes(base.operation)) { outcomes.push({ ...base, status: "REJECTED", code: "RESOURCE_OPERATION_NOT_ALLOWED" }); continue; }
+        const input = execution.input && typeof execution.input === "object" && !Array.isArray(execution.input) ? execution.input : {};
+        try {
+          const result = await adapter.execute({ operation: base.operation, input });
+          const serialized = JSON.stringify(result ?? null);
+          if (Buffer.byteLength(serialized, "utf8") > 100_000) { outcomes.push({ ...base, status: "FAILED", code: "RESOURCE_RESULT_TOO_LARGE" }); continue; }
+          outcomes.push({ ...base, status: "SUCCEEDED", result: result ?? null });
+        } catch (error) {
+          outcomes.push({ ...base, status: "FAILED", code: error?.code || "RESOURCE_EXECUTION_FAILED" });
+        }
+      }
+      return outcomes;
+    },
     plan(assignments = []) {
       if (!Array.isArray(assignments)) throw new TypeError("Resource assignments must be an array.");
       return assignments.map((assignment) => {
