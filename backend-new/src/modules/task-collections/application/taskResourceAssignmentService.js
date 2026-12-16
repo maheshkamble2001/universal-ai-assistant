@@ -1,0 +1,114 @@
+const RESOURCE_TYPES = new Set([
+  "AI_PROVIDER", "AI_MODEL", "AI_FUNCTIONALITY", "TOOL", "API", "LIBRARY",
+  "KNOWLEDGE_SOURCE", "ENVIRONMENT", "INFRASTRUCTURE",
+]);
+
+function fail(message, code, statusCode = 400) {
+  throw Object.assign(new Error(message), { code, statusCode });
+}
+function plain(row) { return row?.toJSON ? row.toJSON() : row; }
+function positiveId(value, label) {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id < 1) fail(`A valid ${label} is required.`, "INVALID_ID");
+  return id;
+}
+function cleanText(value, label, max = 180) {
+  const text = String(value ?? "").trim();
+  if (!text || text.length > max) fail(`${label} is required and must be at most ${max} characters.`, "INVALID_RESOURCE_INPUT");
+  return text;
+}
+function safeConfig(value) {
+  if (value === undefined || value === null) return {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) fail("configuration must be a JSON object.", "INVALID_RESOURCE_CONFIGURATION");
+  return value;
+}
+
+export function createTaskResourceAssignmentService({ Task, TaskResourceAssignment, runtimeModelMapping = null } = {}) {
+  if (!Task || !TaskResourceAssignment) throw new TypeError("Task and TaskResourceAssignment models are required.");
+
+  async function ownedTask(taskId, ownerUserId) {
+    const task = await Task.findOne({ where: { id: positiveId(taskId, "task id"), owner_user_id: positiveId(ownerUserId, "user id") } });
+    if (!task) fail("Task was not found.", "TASK_NOT_FOUND", 404);
+    return plain(task);
+  }
+
+  return Object.freeze({
+    async list({ ownerUserId, taskId } = {}) {
+      const owner = positiveId(ownerUserId, "user id");
+      const task = await ownedTask(taskId, owner);
+      const rows = await TaskResourceAssignment.findAll({
+        where: { owner_user_id: owner, task_id: task.id, status: "ACTIVE", archived_at: null },
+        order: [["is_primary", "DESC"], ["resource_type", "ASC"], ["created_at", "ASC"]],
+      });
+      return rows.map(plain);
+    },
+
+    async create({ ownerUserId, taskId, input = {} } = {}) {
+      const owner = positiveId(ownerUserId, "user id");
+      const task = await ownedTask(taskId, owner);
+      const resourceType = cleanText(input.resourceType, "resourceType", 40).toUpperCase();
+      if (!RESOURCE_TYPES.has(resourceType)) fail("Unsupported resource type.", "RESOURCE_TYPE_UNSUPPORTED");
+      const resourceKey = cleanText(input.resourceKey, "resourceKey", 240);
+      const displayName = String(input.displayName ?? resourceKey).trim().slice(0, 240);
+      const providerSlug = input.providerSlug ? cleanText(input.providerSlug, "providerSlug", 100).toLowerCase() : null;
+      const modelKey = input.modelKey ? cleanText(input.modelKey, "modelKey", 180) : null;
+      if (resourceType === "AI_MODEL" && (!providerSlug || !modelKey)) {
+        fail("AI_MODEL assignments require providerSlug and modelKey.", "AI_MODEL_ASSIGNMENT_INCOMPLETE");
+      }
+      if (resourceType !== "AI_MODEL" && (providerSlug || modelKey)) {
+        fail("providerSlug and modelKey are only valid for AI_MODEL assignments.", "AI_MODEL_FIELDS_NOT_ALLOWED");
+      }
+      if (resourceType === "AI_MODEL" && runtimeModelMapping) {
+        const eligible = await runtimeModelMapping.resolveEligibleModels();
+        if (!eligible.some((item) => String(item.providerId).toLowerCase() === providerSlug && String(item.modelKey) === modelKey)) {
+          fail("The selected AI model is not enabled, successfully tested, and mapped to a runtime adapter.", "AI_MODEL_NOT_ELIGIBLE", 409);
+        }
+      }
+      const now = new Date().toISOString();
+      const isPrimary = input.isPrimary === true;
+      if (isPrimary) {
+        await TaskResourceAssignment.update({ is_primary: false, updated_at: now }, {
+          where: { owner_user_id: owner, task_id: task.id, resource_type: resourceType, status: "ACTIVE", archived_at: null },
+        });
+      }
+      const row = await TaskResourceAssignment.create({
+        owner_user_id: owner,
+        task_id: task.id,
+        resource_type: resourceType,
+        resource_key: resourceKey,
+        display_name: displayName,
+        provider_slug: providerSlug,
+        model_key: modelKey,
+        is_primary: isPrimary,
+        configuration_json: safeConfig(input.configuration),
+        status: "ACTIVE",
+        created_at: now,
+        updated_at: now,
+        archived_at: null,
+      });
+      return plain(row);
+    },
+
+    async archive({ ownerUserId, taskId, assignmentId } = {}) {
+      const owner = positiveId(ownerUserId, "user id");
+      const task = await ownedTask(taskId, owner);
+      const row = await TaskResourceAssignment.findOne({
+        where: { id: positiveId(assignmentId, "assignment id"), owner_user_id: owner, task_id: task.id, status: "ACTIVE", archived_at: null },
+      });
+      if (!row) fail("Active task resource assignment was not found.", "TASK_RESOURCE_ASSIGNMENT_NOT_FOUND", 404);
+      const now = new Date().toISOString();
+      await row.update({ status: "ARCHIVED", is_primary: false, archived_at: now, updated_at: now });
+      return plain(row);
+    },
+
+    async getPrimaryAIModel({ ownerUserId, taskId } = {}) {
+      const owner = positiveId(ownerUserId, "user id");
+      const task = await ownedTask(taskId, owner);
+      const row = await TaskResourceAssignment.findOne({
+        where: { owner_user_id: owner, task_id: task.id, resource_type: "AI_MODEL", status: "ACTIVE", archived_at: null, is_primary: true },
+        order: [["updated_at", "DESC"]],
+      });
+      return row ? plain(row) : null;
+    },
+  });
+}
