@@ -121,6 +121,14 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
         throw error;
       }
     },
+    async retryExecution({ownerUserId,executionId,requestId=null}={}) {
+      const owner=safeId(ownerUserId,"user id"),id=safeId(executionId,"execution id");
+      const previous=await this.getHistory({ownerUserId:owner,executionId:id});
+      if(String(previous.status||"").toUpperCase()!=="FAILED")problem("Only failed task executions can be retried.","TASK_EXECUTION_NOT_RETRYABLE",409);
+      const snapshot=previous.input_snapshot&&typeof previous.input_snapshot==="object"?previous.input_snapshot:{};
+      const additionalInstructions=typeof snapshot.additionalInstructions==="string"?snapshot.additionalInstructions:"";
+      return this.execute({ownerUserId:owner,taskId:previous.task_id,promptId:previous.prompt_id,additionalInstructions,requestId});
+    },
     async listHistory({ownerUserId,taskId=null,status=null,page=1,limit=20}={}) {
       const owner=safeId(ownerUserId,"user id"),safePage=Math.max(1,Number.parseInt(page,10)||1),safeLimit=Math.min(100,Math.max(1,Number.parseInt(limit,10)||20)),where={owner_user_id:owner};
       if(taskId)where.task_id=safeId(taskId,"task id");if(status&&status!=="ALL")where.status=String(status).toUpperCase();
