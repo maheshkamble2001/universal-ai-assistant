@@ -132,3 +132,25 @@ test("progress callback failures do not interrupt analysis", async () => {
   });
   assert.equal(result.analyzed, true);
 });
+
+test("rejects missing model-generated required fields as an upstream AI error", async () => {
+  const { ability } = setup(JSON.stringify({ ...analysis, summary: 42 }));
+  await assert.rejects(
+    ability.analyze({ task: "Build a website", understanding }),
+    error => error.code === "TASK_ANALYSIS_RESPONSE_INVALID" && error.statusCode === 502,
+  );
+});
+
+test("rejects forward or cyclic execution-stage dependencies", async () => {
+  const { ability } = setup(JSON.stringify({
+    ...analysis,
+    executionStages: [
+      { name: "First", objective: "Start", dependsOn: [1] },
+      { name: "Second", objective: "Finish", dependsOn: [0] },
+    ],
+  }));
+  await assert.rejects(
+    ability.analyze({ task: "Build a website", understanding }),
+    error => error.code === "TASK_ANALYSIS_RESPONSE_INVALID",
+  );
+});
