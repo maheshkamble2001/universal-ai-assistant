@@ -25,6 +25,7 @@ const TaskAIAutonomySettingsPage = lazy(() => import("../features/human-activity
 const ProviderSetupsPage = lazy(() => import("../features/provider-setups/pages/ProviderSetupsPage"));
 const AIProfilesPage = lazy(() => import("../features/ai-profiles"));
 const ApprovalsPage = lazy(() => import("../features/approvals"));
+const ResourceCollectionRequestsPage = lazy(() => import("../features/approvals/pages/ResourceCollectionRequestsPage.jsx"));
 const RolesPermissionsPage = lazy(() => import("../features/roles-permissions"));
 const AdminSecurityPage = lazy(() => import("../features/security"));
 const EncryptionManagerPage = lazy(() => import("../features/security/pages/EncryptionManagerPage"));
@@ -116,6 +117,7 @@ export default function AppRoutes() {
           <Route path="databases/migration-history" element={<DatabaseManagementPage />} />
           <Route path="ai-profiles" element={<AIProfilesPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
+          <Route path="human-activity/resource-collection" element={<ResourceCollectionRequestsPage />} />
           <Route path="roles" element={<RolesPermissionsPage />} />
           <Route path="security" element={<AdminSecurityPage />} />
           <Route path="security/encryption" element={<EncryptionManagerPage />} />
