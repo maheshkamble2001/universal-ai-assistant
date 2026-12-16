@@ -48,7 +48,7 @@ test("supports read-only pull request and file operations", async () => {
 test("rejects writes, arbitrary URLs, invalid pagination and path traversal", async () => {
   const adapter = createGitHubTaskResourceAdapter({ client: client() });
   await assert.rejects(adapter.execute({ operation: "CREATE_ISSUE", input: { owner: "owner", repo: "demo" } }), { code: "GITHUB_OPERATION_NOT_ALLOWED", statusCode: 403 });
-  await assert.rejects(adapter.execute({ operation: "GET_REPOSITORY", input: { owner: "owner", repo: "demo", url: "https://attacker.test" } }), { code: undefined });
+  let received;\n  const safeAdapter = createGitHubTaskResourceAdapter({ client: client({ getRepository: async (args) => { received = args; return { full_name: "owner/demo" }; } }) });\n  await safeAdapter.execute({ operation: "GET_REPOSITORY", input: { owner: "owner", repo: "demo", url: "https://attacker.test" } });\n  assert.deepEqual(received, { owner: "owner", repo: "demo" });
   await assert.rejects(adapter.execute({ operation: "LIST_ISSUES", input: { owner: "owner", repo: "demo", perPage: 101 } }), { code: "GITHUB_RESOURCE_INPUT_INVALID" });
   await assert.rejects(adapter.execute({ operation: "GET_FILE_CONTENTS", input: { owner: "owner", repo: "demo", path: "../secrets.env" } }), { code: "GITHUB_RESOURCE_INPUT_INVALID" });
 });
