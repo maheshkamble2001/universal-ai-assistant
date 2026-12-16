@@ -21,6 +21,7 @@ function setup({ resources = catalog, internalCapabilities = [], checkProviderMo
   const calls = [];
   const ability = createResourceCapabilityResolutionAbility({
     listAvailableResources: async input => { calls.push(input); return resources; },
+    listInternalCapabilities: async () => internalCapabilities,
     checkProviderModel,
   });
   return { ability, calls };
