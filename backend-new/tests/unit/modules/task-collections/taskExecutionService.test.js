@@ -10,6 +10,7 @@ function setup({
   previousPromptId = 5,
   runningExecution = false,
   assignedResources = [],
+  resourceOutcomes = null,
 } = {}) {
   const calls = [];
   const Task = {
@@ -108,7 +109,7 @@ function setup({
     taskService,
     mainAIService,
     taskResourceAssignmentService: { async list() { return assignedResources; } },
-    taskResourceExecutionRegistry: { plan(items) { return items.map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, state: "PENDING_ADAPTER", executionAllowed: false })); }, async executeConfigured(items) { calls.push(["Resource.executeConfigured", items]); return items.filter((item) => item.configuration_json?.execution?.enabled === true).map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, resourceKey: item.resource_key, operation: item.configuration_json.execution.operation, status: "SUCCEEDED", result: { repository: "owner/repo" } })); } },
+    taskResourceExecutionRegistry: { plan(items) { return items.map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, state: "PENDING_ADAPTER", executionAllowed: false })); }, async executeConfigured(items) { calls.push(["Resource.executeConfigured", items]); return resourceOutcomes || items.filter((item) => item.configuration_json?.execution?.enabled === true).map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, resourceKey: item.resource_key, operation: item.configuration_json.execution.operation, status: "SUCCEEDED", result: { repository: "owner/repo" } })); } },
   });
   return { service, calls };
 }
@@ -246,6 +247,25 @@ test("executes explicitly enabled resource operations and persists their results
   assert.equal(executionCallIndex > -1, true);
   assert.equal(executionCallIndex < aiCallIndex, true);
   assert.equal(created.input_snapshot.resourceExecutionResults[0].status, "SUCCEEDED");
+  assert.deepEqual(created.input_snapshot.resourceExecutionSummary, { total: 1, succeeded: 1, failed: 0, rejected: 0, skipped: 0, other: 0, completed: 1, hasIssues: false });
   assert.match(created.prompt_snapshot, /EXTERNAL TOOL EXECUTION RESULTS/);
   assert.match(created.prompt_snapshot, /owner\/repo/);
+});
+
+
+test("resource execution summary counts partial failures, rejected and skipped operations", async () => {
+  const { service, calls } = setup({
+    assignedResources: [{ id: 31, resource_type: "TOOL", configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY" } } }],
+    resourceOutcomes: [
+      { assignmentId: 31, resourceType: "TOOL", operation: "GET_REPOSITORY", status: "SUCCEEDED", result: { ok: true } },
+      { assignmentId: 32, resourceType: "API", operation: "GET_JSON", status: "FAILED", code: "UPSTREAM_ERROR" },
+      { assignmentId: 33, resourceType: "LIBRARY", operation: "RUN", status: "REJECTED", code: "RESOURCE_OPERATION_NOT_ALLOWED" },
+      { assignmentId: 34, resourceType: "ENVIRONMENT", operation: "CHECK", status: "SKIPPED", code: "RESOURCE_ADAPTER_UNAVAILABLE" },
+    ],
+  });
+  const result = await service.execute({ ownerUserId: 7, taskId: 10 });
+  const created = calls.find(([name]) => name === "History.create")[1];
+  assert.equal(result.status, "SUCCEEDED");
+  assert.deepEqual(created.input_snapshot.resourceExecutionSummary, { total: 4, succeeded: 1, failed: 1, rejected: 1, skipped: 1, other: 0, completed: 4, hasIssues: true });
+  assert.match(created.prompt_snapshot, /"hasIssues":true/);
 });
