@@ -290,3 +290,14 @@ The response combines status transitions and activity events in newest-first ord
 Task Management automatically records timer events when status changes to `IN_PROGRESS` (start/resume), `BLOCKED` (pause), or `DONE` (complete). Users can still record activity notes and location changes manually. Status transitions and timer/activity events are distinct records: status history is written transactionally with the task status change; timer events are append-only activity records.
 
 For an existing Supabase database, apply `src/database/schema/task_timeline_and_duration_migration.sql` after `task_relationships_and_lifecycle.sql` and `task_activity_logs_independent_migration.sql`. This creates the status-history table if missing, makes its collection reference nullable, and adds lookup indexes. It preserves existing task data. Runtime task status writes now require this migration to be applied.
+
+## Parent–child task progress
+
+The existing `tasks.parent_task_id` field represents hierarchy; no duplicate hierarchy table is introduced. Owner-scoped hierarchy endpoints are available at:
+
+- `GET /tasks/:taskId/hierarchy` — independent task hierarchy.
+- `GET /:collectionId/tasks/:taskId/hierarchy` — collection task hierarchy.
+
+The response includes the parent, active direct children, and a progress roll-up. Progress is `DONE active children / all non-cancelled active children × 100`; cancelled children are excluded. A parent with no active children returns `percentage: null`. The roll-up is display-only and never changes the parent status. Parent deletion remains blocked while children exist. Task dependencies (BLOCKS / RELATES_TO / DUPLICATES) remain a separate relationship from parent–child hierarchy.
+
+The Task Management UI exposes a **Subtasks / Progress** panel for each collection task. No database migration is required for this feature because it reads the existing `parent_task_id` field.
