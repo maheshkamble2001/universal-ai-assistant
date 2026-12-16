@@ -100,7 +100,7 @@ export function registerTaskCollectionModels(sequelize) {
 
   const TaskContext = sequelize.models.TaskContext || sequelize.define("TaskContext", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
-    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    collection_id: { type: DataTypes.BIGINT, allowNull: true },
     task_id: { type: DataTypes.BIGINT, allowNull: false, unique: true },
     purpose: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
     method: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
