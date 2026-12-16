@@ -54,7 +54,7 @@ export function createSequelizeTaskClassificationLinkRepository({ TaskCollection
       try {
         const now = timestamp();
         const [row] = await TaskClassificationLink.findOrCreate({
-          where: { collection_id: collectionId, task_id: taskId, classification_type: classificationType, classification_id: classificationId, relationship_type: relationshipType, archived_at: null },
+          where: { collection_id: collectionId ?? null, task_id: taskId, classification_type: classificationType, classification_id: classificationId, relationship_type: relationshipType, archived_at: null },
           defaults: { collection_id: collectionId ?? null, task_id: taskId, classification_type: classificationType, classification_id: classificationId, relationship_type: relationshipType, source: "MANUAL", created_by_user_id: createdByUserId, created_at: now, archived_at: null },
         });
         return plain(row);
