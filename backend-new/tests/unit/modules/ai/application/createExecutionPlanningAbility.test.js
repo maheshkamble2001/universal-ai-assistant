@@ -70,10 +70,14 @@ test("cannot mark an approval-required plan READY", async () => {
   const { ability } = setup(JSON.stringify(payload));
   await assert.rejects(() => run(ability), { code: "EXECUTION_PLANNING_RESPONSE_INVALID" });
 });
-test("Task Analysis approval and high risks require an approval gate", async () => {
-  const { ability } = setup(valid);
+test("Task Analysis approval recommendations cannot be marked READY", async () => {
+  const payload = JSON.parse(valid);
+  payload.readiness = "NEEDS_APPROVAL";
+  payload.approvalRequired = true;
+  const { ability } = setup(JSON.stringify(payload));
   const result = await ability.plan({ task: "Prepare report", understanding, analysis: { ...analysis, humanApprovalRecommended: true }, decomposition });
-  assert.equal(result.plan.readiness, "READY"); // the service must not silently rewrite model output
+  assert.equal(result.plan.approvalRequired, true);
+  assert.equal(result.plan.readiness, "NEEDS_APPROVAL");
 });
 test("preserves explicit user preferences for the planner and result", async () => {
   const { ability, calls } = setup(valid);
