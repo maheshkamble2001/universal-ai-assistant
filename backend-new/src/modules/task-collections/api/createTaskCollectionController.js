@@ -37,7 +37,7 @@ export function createTaskCollectionController({ service } = {}) {
     async create(req, res) {
       try {
         const body = req.body && typeof req.body === "object" ? req.body : {};
-        const input = { name: body.name, description: body.description, visibility: body.visibility, domainKey: body.domainKey, primaryManagementType: body.primaryManagementType, primaryManagementRecordId: body.primaryManagementRecordId, source: "MANUAL" };
+        const input = { name: body.name, description: body.description, visibility: body.visibility, domainKey: body.domainKey, primaryManagementType: body.primaryManagementType, primaryManagementRecordId: body.primaryManagementRecordId, source: body.source === "AI" ? "AI" : "MANUAL" };
         const data = await service.create({ input, ownerUserId: ownerUserId(req) });
         return res.status(201).json({ success: true, message: "Task collection created successfully.", data });
       } catch (error) { return respondError(res, error); }
