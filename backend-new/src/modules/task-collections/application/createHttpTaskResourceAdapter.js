@@ -1,5 +1,5 @@
 const MAX_RESPONSE_BYTES = 100_000;
-const PRIVATE_HOST = /^(localhost|.*\\.localhost|.*\\.local|127\\.\d+\.\d+\.\d+|10\\.\d+\.\d+\.\d+|192\\.168\\.\d+\.\d+|169\\.254\\.\d+\\.\d+|172\\.(1[6-9]|2\d|3[01])\\.\d+\\.\d+)$/i;
+const PRIVATE_HOST = /^(localhost|.*\.localhost|.*\.local|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|169\.254\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/i;
 
 function adapterError(message, code) { throw Object.assign(new Error(message), { code }); }
 function normalizeAllowedHosts(value) {
