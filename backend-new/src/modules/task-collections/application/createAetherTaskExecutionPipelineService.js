@@ -16,8 +16,8 @@ function compact(value, max = 12000) {
  * existing task execution service. It deliberately does not duplicate the
  * resource adapters, persistence, execution history or approval lifecycle.
  *
- * Verification, delivery and learning remain separate post-execution stages
- * until the existing execution result exposes evidence suitable for them.
+ * Optional post-execution abilities consume the persisted execution record.
+ * They never change the underlying execution record or invent evidence.
  */
 export function createAetherTaskExecutionPipelineService({
   taskExecutionService,
@@ -28,6 +28,10 @@ export function createAetherTaskExecutionPipelineService({
   executionPlanningAbility,
   resourceResolutionAbility,
   resourceRequestService = null,
+  executionEvidenceAdapter = null,
+  executionVerificationAbility = null,
+  taskResultDeliveryAbility = null,
+  executionLearningAbility = null,
 } = {}) {
   const required = {
     taskExecutionService, taskService, taskUnderstandingAbility,
@@ -44,7 +48,11 @@ export function createAetherTaskExecutionPipelineService({
     || typeof taskDecompositionAbility.decompose !== "function"
     || typeof executionPlanningAbility.plan !== "function"
     || typeof resourceResolutionAbility.resolve !== "function"
-    || (resourceRequestService != null && typeof resourceRequestService.submitMissing !== "function")) {
+    || (resourceRequestService != null && typeof resourceRequestService.submitMissing !== "function")
+    || (executionEvidenceAdapter != null && typeof executionEvidenceAdapter.adapt !== "function")
+    || (executionVerificationAbility != null && typeof executionVerificationAbility.verify !== "function")
+    || (taskResultDeliveryAbility != null && typeof taskResultDeliveryAbility.prepare !== "function")
+    || (executionLearningAbility != null && typeof executionLearningAbility.learn !== "function")) {
     throw new TypeError("Aether task execution pipeline dependencies are invalid.");
   }
 
@@ -171,14 +179,92 @@ export function createAetherTaskExecutionPipelineService({
         ...input,
         additionalInstructions: executionContext,
       });
-      await report(100, "Aether: existing task execution completed");
+
+      let postExecution = null;
+      const postExecutionConfigured = Boolean(
+        executionEvidenceAdapter && executionVerificationAbility
+        && taskResultDeliveryAbility && executionLearningAbility
+      );
+      if (postExecutionConfigured) {
+        await report(88, "Aether: preparing persisted execution evidence");
+        const evidence = executionEvidenceAdapter.adapt({ execution });
+        const verificationTask = {
+          ...task,
+          successCriteria: Array.isArray(analysis.successCriteria) ? analysis.successCriteria : [],
+        };
+        let verification;
+        try {
+          verification = await executionVerificationAbility.verify({
+            task: verificationTask,
+            plan,
+            execution: evidence,
+            context: { requestId, responseLanguage },
+            requestId,
+            onProgress: input.onProgress,
+          });
+        } catch (error) {
+          verification = {
+            verified: false,
+            status: "NEEDS_REVIEW",
+            summary: {
+              criteriaTotal: 0, criteriaPassed: 0, criteriaFailed: 0,
+              criteriaUncertain: 0, executionStepsTotal: evidence.results.length,
+              executionStepsFailed: evidence.results.filter(item => item.status !== "SUCCEEDED").length,
+              executionStepsNotSuccessful: evidence.results.filter(item => item.status !== "SUCCEEDED").length,
+            },
+            criteria: [],
+            executionIssues: [],
+            evaluatorError: error?.code || "EXECUTION_VERIFICATION_FAILED",
+          };
+        }
+        const deliveryExecution = {
+          status: evidence.status,
+          results: evidence.results,
+          summary: {
+            total: evidence.results.length,
+            succeeded: evidence.results.filter(item => item.status === "SUCCEEDED").length,
+            failed: evidence.results.filter(item => item.status !== "SUCCEEDED").length,
+          },
+        };
+        const delivery = taskResultDeliveryAbility.prepare({
+          task: verificationTask,
+          execution: deliveryExecution,
+          verification,
+          responseLanguage,
+          outputFormat: userPreferences.outputFormat || "markdown",
+          includeStepDetails: userPreferences.includeStepDetails !== false,
+        });
+        let learning = null;
+        try {
+          learning = await executionLearningAbility.learn({
+            task: verificationTask,
+            execution: {
+              status: verification.status,
+              results: evidence.results,
+            },
+            verification,
+            delivery,
+            requestId,
+          });
+        } catch (error) {
+          learning = { analyzed: false, errorCode: error?.code || "EXECUTION_LEARNING_FAILED" };
+        }
+        postExecution = Object.freeze({ evidence, verification, delivery, learning });
+      }
+
+      await report(100, postExecutionConfigured ? "Aether: verification, delivery and learning prepared" : "Aether: existing task execution completed");
 
       if (execution && typeof execution === "object" && !Array.isArray(execution)) {
         return Object.freeze({
           ...execution,
+          ...(postExecution?.delivery ? {
+            resultText: postExecution.delivery.content,
+            aetherVerification: postExecution.verification,
+            aetherDelivery: postExecution.delivery,
+          } : {}),
           aetherPipeline: Object.freeze({
-            version: 1,
-            status: "EXECUTION_DELEGATED",
+            version: 2,
+            status: postExecutionConfigured ? "POST_EXECUTION_PROCESSED" : "EXECUTION_DELEGATED",
             stages: Object.freeze({
               understanding: "COMPLETED",
               analysis: "COMPLETED",
@@ -186,15 +272,16 @@ export function createAetherTaskExecutionPipelineService({
               planning: "READY",
               resourceResolution: "READY",
               execution: "DELEGATED_TO_EXISTING_SERVICE",
-              verification: "NOT_INTEGRATED",
-              delivery: "EXISTING_RESPONSE",
-              learning: "NOT_INTEGRATED",
+              verification: postExecution ? postExecution.verification.status : "NOT_CONFIGURED",
+              delivery: postExecution ? "PREPARED" : "EXISTING_RESPONSE",
+              learning: postExecution?.learning?.analyzed ? "ANALYZED_NOT_PERSISTED" : postExecutionConfigured ? "UNAVAILABLE" : "NOT_CONFIGURED",
             }),
             understanding: understanding.analysis,
             analysis,
             decomposition,
             plan,
             resourceResolution: resolution,
+            ...(postExecution ? { postExecution } : {}),
           }),
         });
       }
