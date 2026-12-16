@@ -103,7 +103,7 @@ export default function AdminDashboard() {
         <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-green-200/20 bg-green-200/[0.08] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-green-100">
-              <Sparkles className="h-3.5 w-3.5" /> Universal AI · Master Console
+              <Sparkles className="h-3.5 w-3.5" /> Aether · Master Console
             </div>
             <h1 className="mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl lg:text-[2.7rem]">
               Your platform, <span className="bg-gradient-to-r from-emerald-300 via-green-200 to-emerald-200 bg-clip-text text-transparent">under control.</span>
@@ -121,7 +121,7 @@ export default function AdminDashboard() {
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <div className="hidden h-20 w-20 items-center justify-center rounded-3xl border border-white/10 bg-white/[0.06] shadow-inner shadow-white/5 sm:flex">
-              <span className="bg-gradient-to-br from-emerald-200 to-green-200 bg-clip-text text-4xl font-black text-transparent">U</span>
+              <img src="/aether-mark.svg" alt="Aether logo" className="h-16 w-16 object-contain" />
             </div>
             <button
               type="button"
