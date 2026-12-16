@@ -33,6 +33,8 @@ import { createSequelizeTaskAssignmentRepository } from "./sequelizeTaskAssignme
 import { createTaskAssignmentService } from "../application/taskAssignmentService.js";
 import { createTaskAssignmentRouter } from "../api/createTaskAssignmentRouter.js";
 import { createSavedFilterViewsRouter } from "../api/createSavedFilterViewsRouter.js";
+import { createTaskExecutionService } from "../application/taskExecutionService.js";
+import { createTaskExecutionRouter } from "../api/createTaskExecutionRouter.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, progressService = null, activityService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -74,6 +76,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     ? createAITaskActionPlanner({ mainAIService, taskService, taxonomyService, actionExecutor: aiTaskActionExecutor })
     : null;
   const aiTaskGenerationPlanner = mainAIService ? createAITaskGenerationPlanner({ mainAIService }) : null;
+  const taskExecutionService = createTaskExecutionService({ Task: models.Task, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, activityService });
   const aiTaskStructurePlanner = mainAIService
     ? createAITaskStructurePlanner({
         mainAIService,
@@ -181,6 +184,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   // Register the static /tasks endpoints before the collection router's /:id route.
   // Otherwise GET /tasks is consumed as GET /:id with id="tasks".
   router.use("/saved-filter-views", createSavedFilterViewsRouter({ UserSavedFilterView: models.UserSavedFilterView }));
+  router.use(createTaskExecutionRouter({ service: taskExecutionService }));
   router.use(createTaskRouter({ service: taskService }));
   router.use(createTaskCollectionRouter({ service }));
   router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
@@ -195,7 +199,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     taxonomyRepository, taxonomyService,
     taskRepository, taskService, taskContextRepository, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner,
+    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskExecutionService,
     router,
   });
 }

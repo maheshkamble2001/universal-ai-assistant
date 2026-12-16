@@ -239,3 +239,15 @@ Both tasks must be active and owned by the signed-in user in the same collection
 ### Task status history
 
 Task creation writes the initial status event, and every actual status transition writes a new `task_status_history` row in the same database transaction as the task mutation. If the history write fails, the task status mutation is rolled back. Task detail responses include the ordered `statusHistory` timeline. The current status remains on `tasks`; history rows are append-only.
+
+
+## AI task execution, prompt management and history
+
+The task module exposes four distinct capabilities while keeping AI generation separate from execution:
+
+- AI Generation remains on `POST /ai-tasks/generate`; it creates task proposals and does not execute them.
+- Execution Prompt Management: `GET/POST /execution-prompts`, `PATCH/DELETE /execution-prompts/:promptId`. Prompts are owner-scoped, versioned, and soft-archived.
+- AI Execution: `POST /tasks/:taskId/execute` with `{ "promptId": 1, "additionalInstructions": "..." }`. It loads the authenticated user's task and prompt, sends a task-specific request to Main AI, and stores the generated work product. This first implementation is AI-response execution only; it does not run shell commands, modify project files, call external APIs, or perform other external side effects.
+- Execution History: `GET /execution-history`, `GET /execution-history/:executionId`, and `GET /tasks/:taskId/execution-history`. History stores task and prompt snapshots, prompt version, provider/model, usage, output, status, and error details.
+
+Apply `src/database/schema/task_execution_management.sql` to Supabase PostgreSQL after `task_items.sql`. Model registration does not create or alter tables. Chat AI has no relationship or integration in this phase; execution uses the existing Main AI service only.

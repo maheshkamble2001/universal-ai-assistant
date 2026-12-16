@@ -213,6 +213,45 @@ export function registerTaskCollectionModels(sequelize) {
     created_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "task_ai_action_audit_logs", timestamps: false, freezeTableName: true });
 
+
+  const TaskExecutionPrompt = sequelize.models.TaskExecutionPrompt || sequelize.define("TaskExecutionPrompt", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    owner_user_id: { type: DataTypes.BIGINT, allowNull: false },
+    name: { type: DataTypes.TEXT, allowNull: false },
+    description: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    prompt_template: { type: DataTypes.TEXT, allowNull: false },
+    execution_mode: { type: DataTypes.TEXT, allowNull: false, defaultValue: "EXECUTE" },
+    domain_key: { type: DataTypes.TEXT, allowNull: true },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ACTIVE" },
+    version: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+    archived_at: { type: DataTypes.TEXT, allowNull: true },
+  }, { tableName: "task_execution_prompts", timestamps: false, freezeTableName: true });
+
+  const TaskExecutionHistory = sequelize.models.TaskExecutionHistory || sequelize.define("TaskExecutionHistory", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    owner_user_id: { type: DataTypes.BIGINT, allowNull: false },
+    task_id: { type: DataTypes.BIGINT, allowNull: false },
+    prompt_id: { type: DataTypes.BIGINT, allowNull: true },
+    prompt_name_snapshot: { type: DataTypes.TEXT, allowNull: false },
+    prompt_version: { type: DataTypes.INTEGER, allowNull: false },
+    execution_mode: { type: DataTypes.TEXT, allowNull: false },
+    input_snapshot: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    prompt_snapshot: { type: DataTypes.TEXT, allowNull: false },
+    provider: { type: DataTypes.TEXT, allowNull: true },
+    model: { type: DataTypes.TEXT, allowNull: true },
+    usage: { type: DataTypes.JSONB, allowNull: true },
+    result_text: { type: DataTypes.TEXT, allowNull: true },
+    status: { type: DataTypes.TEXT, allowNull: false },
+    error_code: { type: DataTypes.TEXT, allowNull: true },
+    error_message: { type: DataTypes.TEXT, allowNull: true },
+    request_id: { type: DataTypes.TEXT, allowNull: true },
+    started_at: { type: DataTypes.TEXT, allowNull: false },
+    completed_at: { type: DataTypes.TEXT, allowNull: true },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "task_execution_history", timestamps: false, freezeTableName: true });
+
   const UserSavedFilterView = sequelize.models.UserSavedFilterView || sequelize.define("UserSavedFilterView", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
     user_id: { type: DataTypes.BIGINT, allowNull: false },
@@ -222,7 +261,7 @@ export function registerTaskCollectionModels(sequelize) {
     updated_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "user_saved_filter_views", timestamps: false, freezeTableName: true });
 
-  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog, TaskClassificationLink, TaskDependency, TaskAssignment, TaskStatusHistory, TaskAIAutonomySetting, TaskAIAuditLog, UserSavedFilterView });
+  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog, TaskClassificationLink, TaskDependency, TaskAssignment, TaskStatusHistory, TaskAIAutonomySetting, TaskAIAuditLog, TaskExecutionPrompt, TaskExecutionHistory, UserSavedFilterView });
   registry.set(sequelize, models);
   return models;
 }

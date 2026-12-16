@@ -6,6 +6,10 @@ export const adminNavigation = [
     children: [
       { id: "human-activity-collections", label: "Task Collections", path: "/admin/human-activity", pageTitle: "Human Activity Management" },
       { id: "human-activity-task-management", label: "Task Management", path: "/admin/human-activity/tasks", pageTitle: "Task Management" },
+      { id: "human-activity-ai-generation", label: "AI Generation", path: "/admin/human-activity/task-ai/generation", pageTitle: "AI Task Generation" },
+      { id: "human-activity-ai-execution", label: "AI Execution", path: "/admin/human-activity/task-ai/execution", pageTitle: "AI Task Execution" },
+      { id: "human-activity-execution-prompts", label: "Execution Prompt Management", path: "/admin/human-activity/task-ai/prompts", pageTitle: "Execution Prompt Management" },
+      { id: "human-activity-execution-history", label: "Execution History", path: "/admin/human-activity/task-ai/history", pageTitle: "Task Execution History" },
       { id: "human-activity-classification-types", label: "Classification Types", path: "/admin/human-activity/classification-types", pageTitle: "Classification Type Management" },
       { id: "human-activity-classifications", label: "Management Collections", path: "/admin/human-activity/classifications", pageTitle: "Management Collections" },
       { id: "human-activity-professions", label: "Profession Management", path: "/admin/human-activity/professions", pageTitle: "Profession Management" },
