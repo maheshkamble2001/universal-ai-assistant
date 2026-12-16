@@ -251,3 +251,14 @@ The task module exposes four distinct capabilities while keeping AI generation s
 - Execution History: `GET /execution-history`, `GET /execution-history/:executionId`, and `GET /tasks/:taskId/execution-history`. History stores task and prompt snapshots, prompt version, provider/model, usage, output, status, and error details.
 
 Apply `src/database/schema/task_execution_management.sql` to Supabase PostgreSQL after `task_items.sql`. Model registration does not create or alter tables. Chat AI has no relationship or integration in this phase; execution uses the existing Main AI service only.
+
+
+### Independent task classification links
+
+Independent tasks can be linked to Classification Management records before a collection or category is assigned. The task-to-classification API also supports the collection-free routes:
+
+- `GET /task-collections/tasks/:taskId/classifications`
+- `POST /task-collections/tasks/:taskId/classifications`
+- `DELETE /task-collections/tasks/:taskId/classifications/:linkId`
+
+For an existing database, apply `src/database/schema/task_independent_relationships_migration.sql` after `task_relationships_and_lifecycle.sql` and `task_independent_records_migration.sql`. This migration only makes the nullable collection reference optional for classification links; it does not delete or rewrite existing links. The independent-task relationship API will return a schema error until the migration is applied.
