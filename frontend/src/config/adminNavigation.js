@@ -39,6 +39,7 @@ export const adminNavigation = [
       { id: "human-activity-knowledge-catalog", label: "Knowledge Sources", path: "/admin/human-activity/resources/knowledge-sources", pageTitle: "Knowledge Sources" },
       { id: "human-activity-environments-catalog", label: "Environments", path: "/admin/human-activity/resources/environments", pageTitle: "Execution Environments" },
       { id: "human-activity-infrastructure-catalog", label: "Infrastructure", path: "/admin/human-activity/resources/infrastructure", pageTitle: "Infrastructure Resources" },
+      { id: "human-activity-resource-collection-requests", label: "Resource Collection Requests", path: "/admin/human-activity/resource-collection", pageTitle: "Resource Collection Requests" },
       planned("human-activity-categories", "Categories"),
       planned("human-activity-variations", "Variations"),
       planned("human-activity-schedule", "Schedule & Context"),
