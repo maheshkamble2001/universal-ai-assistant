@@ -84,7 +84,10 @@ test("assigns a reusable catalog resource to an owned task", async () => {
   assert.equal(row.resource_id, 55);
   assert.equal(row.resource_key, "github-cli");
   assert.equal(row.display_name, "GitHub CLI");
-  assert.deepEqual(row.configuration_json, { scope: "read" });
+  assert.deepEqual(row.configuration_json, {
+    scope: "read",
+    aetherResourceProvenance: { source: "USER", catalogOwnerUserId: 7, assignedByUserId: 7 },
+  });
 });
 
 test("rejects catalog resources that are unavailable or owned by another user", async () => {
@@ -178,4 +181,21 @@ test("does not allow callers to forge Admin provenance in assignment configurati
   const capabilities = await service.listAvailableCapabilities({ ownerUserId: 7, taskId: 10 });
   assert.equal(capabilities[0].source, "task");
   assert.equal(capabilities[0].provenance, "USER");
+});
+
+test("preserves trusted Admin provenance when task resource configuration is updated", async () => {
+  const adminResource = { id: 88, owner_user_id: 1, resource_type: "TOOL", resource_key: "admin-browser", display_name: "Admin Browser", configuration_json: { enabled: true }, capabilities_json: ["browser-automation"], status: "ACTIVE", archived_at: null };
+  const resourceSharingPolicy = { async resolveForTask() { return { resource: adminResource, source: "ADMIN" }; } };
+  const { service } = setup({ resourceSharingPolicy });
+  const assigned = await service.create({ ownerUserId: 7, taskId: 10, input: { resourceType: "TOOL", resourceId: 88 } });
+  const updated = await service.updateConfiguration({
+    ownerUserId: 7, taskId: 10, assignmentId: assigned.id,
+    configuration: { execution: { operation: "READ" }, aetherResourceProvenance: { source: "USER" } },
+  });
+  assert.equal(updated.configuration_json.aetherResourceProvenance.source, "ADMIN");
+  assert.equal(updated.configuration_json.aetherResourceProvenance.catalogOwnerUserId, 1);
+  assert.deepEqual(updated.configuration_json.execution, { operation: "READ" });
+  const capabilities = await service.listAvailableCapabilities({ ownerUserId: 7, taskId: 10 });
+  assert.equal(capabilities.length, 1);
+  assert.equal(capabilities[0].provenance, "ADMIN");
 });
