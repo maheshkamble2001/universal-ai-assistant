@@ -178,7 +178,8 @@ export function createTaskAnalysisAbility({ mainAIService } = {}) {
       const analysis = understanding.analysis && typeof understanding.analysis === "object"
         ? understanding.analysis
         : understanding;
-      if (!text(analysis.taskSummary, "taskSummary", 1200, true) || !text(analysis.goal, "goal", 1200, true)) {
+      if (typeof analysis.taskSummary !== "string" || !analysis.taskSummary.trim()
+        || typeof analysis.goal !== "string" || !analysis.goal.trim()) {
         problem("Task Understanding must include a task summary and goal.", "TASK_ANALYSIS_UNDERSTANDING_INVALID", 400);
       }
       const language = ["auto", "en", "mr", "hi"].includes(responseLanguage) ? responseLanguage : "auto";
