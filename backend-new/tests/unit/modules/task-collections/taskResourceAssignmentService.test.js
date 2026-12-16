@@ -12,7 +12,7 @@ function setup({ missingTable = false } = {}) {
     },
     async findOne({ where }) {
       if (missingTable) throw Object.assign(new Error('relation "task_resource_assignments" does not exist'), { original: { code: "42P01" } });
-      return rows.find(row => row.owner_user_id === where.owner_user_id && row.task_id === where.task_id && row.resource_type === where.resource_type && row.is_primary && row.status === "ACTIVE") || null;
+      return rows.find(row => row.owner_user_id === where.owner_user_id && row.task_id === where.task_id && row.status === "ACTIVE" && (!where.id || row.id === where.id) && (!where.resource_type || row.resource_type === where.resource_type) && (where.is_primary !== true || row.is_primary)) || null;
     },
     async update(values, { where }) {
       rows.filter(row => row.owner_user_id === where.owner_user_id && row.task_id === where.task_id && row.resource_type === where.resource_type && row.status === "ACTIVE").forEach(row => Object.assign(row, values));
@@ -80,4 +80,26 @@ test("rejects catalog resources that are unavailable or owned by another user", 
   const { service } = setup();
   await assert.rejects(service.create({ ownerUserId: 8, taskId: 10, input: { resourceType: "TOOL", resourceId: 55 } }), error => error.code === "TASK_NOT_FOUND");
   await assert.rejects(service.create({ ownerUserId: 7, taskId: 10, input: { resourceType: "TOOL", resourceId: 99 } }), error => error.code === "RESOURCE_CATALOG_ITEM_NOT_FOUND");
+});
+
+
+test("updates configuration only for an active assignment owned by the task owner", async () => {
+  const { service } = setup();
+  const assigned = await service.create({ ownerUserId: 7, taskId: 10, input: { resourceType: "TOOL", resourceId: 55 } });
+  const updated = await service.updateConfiguration({
+    ownerUserId: 7, taskId: 10, assignmentId: assigned.id,
+    configuration: { execution: { enabled: true, operation: "READ", input: { path: "README.md" } } },
+  });
+  assert.deepEqual(updated.configuration_json, { execution: { enabled: true, operation: "READ", input: { path: "README.md" } } });
+  await assert.rejects(service.updateConfiguration({
+    ownerUserId: 8, taskId: 10, assignmentId: assigned.id, configuration: {},
+  }), error => error.code === "TASK_NOT_FOUND");
+});
+
+test("rejects non-object task resource configuration", async () => {
+  const { service } = setup();
+  const assigned = await service.create({ ownerUserId: 7, taskId: 10, input: { resourceType: "TOOL", resourceId: 55 } });
+  await assert.rejects(service.updateConfiguration({
+    ownerUserId: 7, taskId: 10, assignmentId: assigned.id, configuration: ["invalid"],
+  }), error => error.code === "INVALID_RESOURCE_CONFIGURATION");
 });
