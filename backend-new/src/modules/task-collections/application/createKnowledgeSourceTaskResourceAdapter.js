@@ -1,3 +1,4 @@
+import path from "node:path";
 import { parseStorageFileReference } from "../../storage/application/storageFileReference.js";
 
 const ALLOWED_CONTENT_TYPES = new Set([
@@ -41,7 +42,9 @@ export function createKnowledgeSourceTaskResourceAdapter({ storageProviderManage
       const file = await storageProviderManager.getFile({ key: reference.key }, reference.providerId);
       const body = Buffer.isBuffer(file?.body) ? file.body : Buffer.from(file?.body || []);
       if (body.length > maxBytes) fail("Knowledge document exceeds the allowed read size.", "KNOWLEDGE_SOURCE_FILE_TOO_LARGE", 413);
-      const contentType = String(file?.contentType || "application/octet-stream").split(";")[0].trim().toLowerCase();
+      const extension = path.extname(reference.key).toLowerCase();
+      const inferredContentType = ({ ".txt": "text/plain", ".md": "text/markdown", ".csv": "text/csv", ".json": "application/json" })[extension] || "application/octet-stream";
+      const contentType = String(file?.contentType || inferredContentType).split(";")[0].trim().toLowerCase();
       if (!ALLOWED_CONTENT_TYPES.has(contentType)) {
         fail("Only plain text, Markdown, CSV, and JSON knowledge files can be read.", "KNOWLEDGE_SOURCE_CONTENT_TYPE_UNSUPPORTED", 415);
       }
