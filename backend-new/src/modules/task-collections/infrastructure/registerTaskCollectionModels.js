@@ -145,7 +145,7 @@ export function registerTaskCollectionModels(sequelize) {
 
   const TaskDependency = sequelize.models.TaskDependency || sequelize.define("TaskDependency", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
-    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    collection_id: { type: DataTypes.BIGINT, allowNull: true },
     task_id: { type: DataTypes.BIGINT, allowNull: false },
     depends_on_task_id: { type: DataTypes.BIGINT, allowNull: false },
     dependency_type: { type: DataTypes.TEXT, allowNull: false, defaultValue: "BLOCKS" },
