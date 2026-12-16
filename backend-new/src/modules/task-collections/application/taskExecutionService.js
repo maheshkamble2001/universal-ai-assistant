@@ -1,6 +1,13 @@
 import { Op } from "sequelize";
 const MODES = new Set(["EXECUTE", "STEP_BY_STEP", "PLAN_ONLY", "CODE_GENERATION", "DEBUG", "REVIEW", "TEST"]);
 const STATUSES = new Set(["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"]);
+const SYSTEM_DEFAULT_PROMPT = Object.freeze({
+  id: null,
+  name: "System Default Execution Prompt",
+  version: 1,
+  execution_mode: "EXECUTE",
+  prompt_template: "You are a careful task execution assistant. Complete the task described below. Return the work product, assumptions, decisions, verification steps and acceptance criteria. If unavailable external tools or actions are required, list them as pending; never claim they were completed.\\n\\nTask: {{task.title}}\\nDescription: {{task.description}}\\nPriority: {{task.priority}}\\nAdditional instructions: {{additionalInstructions}}",
+});
 function problem(message, code, statusCode=400) { throw Object.assign(new Error(message), { code, statusCode }); }
 function plain(row) { return row?.get ? row.get({ plain: true }) : row; }
 function safeId(value, label) { const n=Number(value); if(!Number.isSafeInteger(n)||n<1) problem(`A valid ${label} is required.`,"VALIDATION_ERROR",400); return n; }
@@ -80,7 +87,7 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
     },
     async execute({ownerUserId,taskId,promptId,additionalInstructions="",requestId=null}={}) {
       if(!mainAIService||typeof mainAIService.generate!=="function")problem("Main AI is not ready for task execution.","MAIN_AI_UNAVAILABLE",503);
-      const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id"),promptKey=safeId(promptId,"prompt id");
+      const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id"),promptKey=promptId===undefined||promptId===null||promptId===""?null:safeId(promptId,"prompt id");
       const extra=textValue(additionalInstructions,4000,"Additional instructions");
       const task=await ownedTask(taskKey,owner);
       let runningExecution;
@@ -89,9 +96,11 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const readiness=await this.getReadiness({ownerUserId:owner,taskId:taskKey});
       if(!readiness.eligible)problem("This task is blocked by unfinished prerequisite tasks. Complete its BLOCKS prerequisites before execution.","TASK_EXECUTION_BLOCKED",409);
       if(!STATUSES.has(String(task.status||"")))problem("Task status is invalid.","TASK_INVALID",409);
-      let prompt;
-      try { prompt=plain(await TaskExecutionPrompt.findOne({where:{id:promptKey,owner_user_id:owner,status:"ACTIVE",archived_at:null}})); } catch(e){throw dbError(e);}
-      if(!prompt)problem("Active execution prompt was not found.","TASK_EXECUTION_PROMPT_NOT_FOUND",404);
+      let prompt=SYSTEM_DEFAULT_PROMPT;
+      if(promptKey!==null){
+        try { prompt=plain(await TaskExecutionPrompt.findOne({where:{id:promptKey,owner_user_id:owner,status:"ACTIVE",archived_at:null}})); } catch(e){throw dbError(e);}
+        if(!prompt)problem("Active execution prompt was not found.","TASK_EXECUTION_PROMPT_NOT_FOUND",404);
+      }
       const promptBody=renderTemplate(prompt.prompt_template,task,extra);
       const finalPrompt=[
         "You are performing a user-requested task for Human Task Management.",
@@ -107,7 +116,7 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const now=new Date().toISOString();
       let history;
       try {
-        history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority},additionalInstructions:extra},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
+        history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority},additionalInstructions:extra,promptSource:promptKey===null?"SYSTEM_DEFAULT":"USER_SAVED"},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
       } catch(e){throw dbError(e);}
       try {
         const result=await mainAIService.generate({mode:"main",responseLanguage:"auto",maxOutputTokens:4000,thinkingLevel:"medium",message:finalPrompt,requestId});
