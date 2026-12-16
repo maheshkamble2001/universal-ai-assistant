@@ -61,11 +61,12 @@ export function createTaskDependencyService({ repository } = {}) {
       }
       const cycleTaskIds = [...incoming].filter(([, count]) => count > 0).map(([id]) => id).sort((a,b)=>a-b);
       const hasBlockingCycle = cycleTaskIds.length > 0;
-      const nextEligibleTask = hasBlockingCycle ? null : executionOrder.find(task => {
+      const eligibleTasks = hasBlockingCycle ? [] : executionOrder.filter(task => {
         if (!["TODO", "IN_PROGRESS"].includes(String(task.status || "").toUpperCase())) return false;
         return edges.filter(edge => Number(edge.task_id) === Number(task.id) && edge.dependency_type === "BLOCKS").every(edge => String(byId.get(Number(edge.depends_on_task_id))?.status || "").toUpperCase() === "DONE");
-      }) || null;
-      return { scope: normalizedScope, collection, nodes, edges, executionOrder, nextEligibleTask, hasBlockingCycle, cycleTaskIds, truncated: Boolean(result.truncated) };
+      });
+      const nextEligibleTask = eligibleTasks[0] || null;
+      return { scope: normalizedScope, collection, nodes, edges, executionOrder, eligibleTasks, nextEligibleTask, hasBlockingCycle, cycleTaskIds, truncated: Boolean(result.truncated) };
     },
     async list({ collectionId = null, taskId, ownerUserId } = {}) {
       const task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
