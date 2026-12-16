@@ -103,9 +103,10 @@ export function createTaskExecutionQueueService({ taskService, taskExecutionServ
         const snapshot = latestExecution.input_snapshot && typeof latestExecution.input_snapshot === "object" ? latestExecution.input_snapshot : {};
         const resourceSummary = snapshot.resourceExecutionSummary || {};
         const failedResources = Number(resourceSummary.failed) || 0;
+        const rejectedResources = Number(resourceSummary.rejected) || 0;
         const skippedResources = Number(resourceSummary.skipped) || 0;
-        if (failedResources > 0 || skippedResources > 0) {
-          fail("This execution has failed or skipped resources. Resolve or review those resource outcomes before completing the task.", "TASK_COMPLETION_RESOURCES_INCOMPLETE", 409);
+        if (failedResources > 0 || rejectedResources > 0 || skippedResources > 0) {
+          fail("This execution has failed, rejected or skipped resources. Resolve or review those resource outcomes before completing the task.", "TASK_COMPLETION_RESOURCES_INCOMPLETE", 409);
         }
         await updateStatus(task, ownerUserId, "DONE");
         await record(task, ownerUserId, "COMPLETED", note || "User reviewed and accepted the latest successful AI execution.");
