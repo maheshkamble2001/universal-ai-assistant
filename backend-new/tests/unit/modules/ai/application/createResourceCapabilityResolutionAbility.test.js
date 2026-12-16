@@ -36,7 +36,21 @@ test("resolves requirements using admin-configured resources by default", async 
   assert.deepEqual(result.requirements[0].resources.map(item => item.id), ["admin-doc"]);
   assert.equal(result.policy.resourcesInvoked, false);
 });
-test("does not request a utility already supplied by Main AI core", async () => {\n  const { ability } = setup({ internalCapabilities: ["pdf-export"] });\n  const result = await run(ability);\n  assert.equal(result.readiness, "READY");\n  assert.equal(result.internalCapabilities[0].source, "MAIN_AI_CORE");\n  assert.equal(result.resourceRequests.length, 0);\n});\ntest("creates request descriptors for missing external resources without persisting them", async () => {\n  const { ability } = setup({ resources: catalog.filter(item => item.id !== "admin-search") });\n  const result = await run(ability);\n  assert.equal(result.readiness, "BLOCKED");\n  assert.ok(result.resourceRequests.some(item => item.capability === "web-search" && item.status === "REQUEST_REQUIRED"));\n  assert.equal(result.policy.resourceRequestsPersisted, false);\n});\ntest("uses explicit user-selected resources without silently substituting task-attached resources", async () => {
+test("does not request a utility already supplied by Main AI core", async () => {
+  const { ability } = setup({ internalCapabilities: ["pdf-export"] });
+  const result = await run(ability);
+  assert.equal(result.readiness, "READY");
+  assert.equal(result.internalCapabilities[0].source, "MAIN_AI_CORE");
+  assert.equal(result.resourceRequests.length, 0);
+});
+test("creates request descriptors for missing external resources without persisting them", async () => {
+  const { ability } = setup({ resources: catalog.filter(item => item.id !== "admin-search") });
+  const result = await run(ability);
+  assert.equal(result.readiness, "BLOCKED");
+  assert.ok(result.resourceRequests.some(item => item.capability === "web-search" && item.status === "REQUEST_REQUIRED"));
+  assert.equal(result.policy.resourceRequestsPersisted, false);
+});
+test("uses explicit user-selected resources without silently substituting task-attached resources", async () => {
   const { ability } = setup();
   const result = await run(ability, { userPreferences: { resources: ["user-doc"] } });
   assert.equal(result.readiness, "BLOCKED");
