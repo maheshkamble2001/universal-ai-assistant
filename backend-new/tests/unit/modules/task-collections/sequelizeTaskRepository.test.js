@@ -65,7 +65,9 @@ test("archiving a task archives its active classification links in the same tran
   const dependencyUpdate = calls.find(([name]) => name === "dependencies.update");
   assert.ok(dependencyUpdate);
   assert.deepEqual(dependencyUpdate[1], { archived_at: archived.archived_at });
-  assert.equal(dependencyUpdate[2].where[Symbol.for("sequelize.or")] === undefined, true);
+  const dependencyOrKey = Object.getOwnPropertySymbols(dependencyUpdate[2].where)[0];
+  assert.deepEqual(dependencyUpdate[2].where[dependencyOrKey], [{ task_id: 41 }, { depends_on_task_id: 41 }]);
+  assert.equal(dependencyUpdate[2].where.archived_at, null);
   assert.equal(dependencyUpdate[2].transaction, transaction);
 });
 
