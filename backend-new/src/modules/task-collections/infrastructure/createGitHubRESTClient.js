@@ -52,7 +52,7 @@ export function createGitHubRESTClient({ token, fetchImpl = globalThis.fetch } =
         throw Object.assign(new Error("The requested GitHub path is not a single file."), { code: "GITHUB_FILE_NOT_FOUND", statusCode: 404 });
       }
       const content = result.encoding === "base64" && typeof result.content === "string"
-        ? Buffer.from(result.content.replace(/\\s/g, ""), "base64").toString("utf8")
+        ? Buffer.from(result.content.replace(/\s/g, ""), "base64").toString("utf8")
         : typeof result.content === "string" ? result.content : "";
       return { path: result.path, sha: result.sha, html_url: result.html_url, content, encoding: "utf-8" };
     },
