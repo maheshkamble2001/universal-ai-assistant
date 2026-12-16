@@ -158,6 +158,20 @@ Implementation: `application/createResourceCapabilityResolutionAbility.js`
 - Standalone ability; no new database tables or management UI.
 - Unit coverage: `tests/unit/modules/ai/application/createResourceCapabilityResolutionAbility.test.js`.
 
+### Ability 06 — Guarded Task Execution
+
+Implementation: `application/createTaskExecutionAbility.js`
+
+- Executes a previously prepared plan through an injected step executor; it does not discover or invent tools.
+- Requires the execution plan and resource resolution to be READY before any executor is called.
+- Requires an explicit `EXECUTION_AUTHORIZED` or `EXECUTING` approval state for approval-gated plans.
+- Executes dependency waves in order and only runs parallel steps when the plan explicitly marks every step in that wave as PARALLEL.
+- Stops later waves after a failure; dependent steps are not executed.
+- Supports an injected verification callback and never marks a failed verification as successful.
+- Does not select providers, silently fallback, grant approvals, or mutate task records.
+- Standalone coordination ability; live wiring to the existing task execution service/resource adapters is a separate integration step.
+- Unit coverage: `tests/unit/modules/ai/application/createTaskExecutionAbility.test.js`.
+
 ### Development boundary
 
 Develop abilities individually: define the contract, implement the capability, add unit tests, verify CI, and document the reusable output before integrating the next stage. Keep execution, provider routing, resource resolution, permission checks, approvals and audit history in their existing modules. Do not create a duplicate Management module or a new database table for these abilities during this development phase.
