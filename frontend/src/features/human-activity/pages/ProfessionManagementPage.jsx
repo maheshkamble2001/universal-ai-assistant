@@ -24,6 +24,10 @@ export default function ProfessionManagementPage() {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [taskLinksFor, setTaskLinksFor] = useState(null);
+  const [taskLinks, setTaskLinks] = useState([]);
+  const [taskLinksLoading, setTaskLinksLoading] = useState(false);
+  const [taskLinksError, setTaskLinksError] = useState("");
   const [showAIForm, setShowAIForm] = useState(false);
   const [aiInstruction, setAIInstruction] = useState("");
   const [aiDomain, setAIDomain] = useState("it");
@@ -134,6 +138,24 @@ export default function ProfessionManagementPage() {
     } finally {
       setAIBusy(false);
       setAIProgressId("");
+    }
+  }
+
+  async function openTaskLinks(item) {
+    setTaskLinksFor(item);
+    setTaskLinks([]);
+    setTaskLinksError("");
+    setTaskLinksLoading(true);
+    try {
+      const result = await apiRequest(`/classifications/professions/${item.id}/task-links`);
+      if (!result?.success || !Array.isArray(result.data)) {
+        throw new Error(result?.message || "Unable to load linked tasks.");
+      }
+      setTaskLinks(result.data);
+    } catch (err) {
+      setTaskLinksError(err.message || "Unable to load linked tasks.");
+    } finally {
+      setTaskLinksLoading(false);
     }
   }
 
@@ -312,7 +334,7 @@ export default function ProfessionManagementPage() {
                     <td className="max-w-lg px-4 py-3 text-muted-foreground">{item.description || "—"}</td>
                     <td className="px-4 py-3 text-xs">
                       {Number(item.task_link_count || 0) > 0
-                        ? <span className="font-medium text-foreground">{item.task_link_count} linked task{Number(item.task_link_count) === 1 ? "" : "s"}</span>
+                        ? <button type="button" onClick={() => openTaskLinks(item)} className="font-medium text-primary underline underline-offset-2">{item.task_link_count} linked task{Number(item.task_link_count) === 1 ? "" : "s"}</button>
                         : <span className="text-muted-foreground">No task links</span>}
                     </td>
                     <td className="px-4 py-3 text-xs">{item.visibility_scope === "SYSTEM" ? "System" : item.source || "Manual"}</td>
@@ -329,6 +351,39 @@ export default function ProfessionManagementPage() {
           </table>
         </div>
       </section>
+      {taskLinksFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTaskLinksFor(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="profession-task-links-title" className="max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-xl border border-border bg-card shadow-xl">
+            <div className="flex items-start justify-between gap-3 border-b border-border p-4">
+              <div>
+                <h2 id="profession-task-links-title" className="font-semibold text-foreground">Tasks linked to {taskLinksFor.name}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Active Task Classification Links for this Profession.</p>
+              </div>
+              <button type="button" onClick={() => setTaskLinksFor(null)} className="rounded-md border border-border px-3 py-1.5 text-sm">Close</button>
+            </div>
+            <div className="max-h-[65vh] overflow-y-auto p-4">
+              {taskLinksLoading ? <LoadingProgress label="Loading linked tasks" estimateSeconds={5} compact />
+                : taskLinksError ? <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{taskLinksError}</div>
+                  : taskLinks.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No active linked tasks were found.</p>
+                    : <div className="overflow-x-auto">
+                      <table className="w-full min-w-[560px] text-left text-sm">
+                        <thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr>
+                          <th className="px-3 py-2.5">Task</th><th className="px-3 py-2.5">Collection</th><th className="px-3 py-2.5">Status</th><th className="px-3 py-2.5">Relationship</th>
+                        </tr></thead>
+                        <tbody className="divide-y divide-border">
+                          {taskLinks.map((link) => <tr key={link.id}>
+                            <td className="px-3 py-3"><span className="font-medium">{link.task_title || "Untitled task"}</span><p className="mt-0.5 text-xs text-muted-foreground">Task #{link.task_id}</p></td>
+                            <td className="px-3 py-3">{link.collection_name || "—"}{link.collection_id ? <p className="mt-0.5 text-xs text-muted-foreground">Collection #{link.collection_id}</p> : null}</td>
+                            <td className="px-3 py-3">{link.task_status || "—"}</td>
+                            <td className="px-3 py-3">{String(link.relationship_type || "RELATED_TO").replaceAll("_", " ")}</td>
+                          </tr>)}
+                        </tbody>
+                      </table>
+                    </div>}
+            </div>
+          </section>
+        </div>
+      )}
       <p className="text-xs text-muted-foreground">Archiving is reversible. Profession records are never permanently deleted from this screen.</p>
     </AdminPageContainer>
   );
