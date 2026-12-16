@@ -37,6 +37,11 @@ export default function TaskManagementPage() {
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [createClassificationType, setCreateClassificationType] = useState("professions");
+  const [createClassificationId, setCreateClassificationId] = useState("");
+  const [createClassificationRecords, setCreateClassificationRecords] = useState([]);
+  const [createClassificationRelationship, setCreateClassificationRelationship] = useState("RELATED_TO");
+  const [createClassificationLoading, setCreateClassificationLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [classificationTask, setClassificationTask] = useState(null);
@@ -369,6 +374,28 @@ export default function TaskManagementPage() {
     finally { setAssignmentBusy(false); }
   }
 
+  async function loadCreateClassificationRecords(type) {
+    setCreateClassificationLoading(true);
+    setCreateClassificationId("");
+    try {
+      const result = await apiRequest(`/classifications/${type}?page=1&limit=100&status=ACTIVE`);
+      if (!result?.success) throw new Error(result?.message || "Unable to load classification records.");
+      const records = Array.isArray(result.data) ? result.data : [];
+      const domainKey = collection?.domain_key;
+      setCreateClassificationRecords(domainKey ? records.filter(record => {
+        let attrs = record.attributes_json || {};
+        if (typeof attrs === "string") { try { attrs = JSON.parse(attrs); } catch { attrs = {}; } }
+        return attrs.domainKey === domainKey;
+      }) : records);
+    } finally { setCreateClassificationLoading(false); }
+  }
+
+  async function changeCreateClassificationType(type) {
+    setCreateClassificationType(type);
+    try { await loadCreateClassificationRecords(type); }
+    catch (requestError) { setError(requestError.message || "Unable to load classification records."); }
+  }
+
   async function saveTask(event) {
     event.preventDefault();
     if (saving) return;
@@ -392,10 +419,29 @@ export default function TaskManagementPage() {
         { method: editingTaskId ? "PATCH" : "POST", body },
       );
       if (!result?.success) throw new Error(result?.message || "Unable to save task.");
+      let classificationNotice = "";
+      if (!editingTaskId && createClassificationId) {
+        const taskId = result.data?.id;
+        if (taskId) {
+          try {
+            const linkResult = await apiRequest(`/task-collections/${collectionId}/tasks/${taskId}/classifications`, {
+              method: "POST",
+              body: { classificationType: createClassificationType, classificationId: Number(createClassificationId), relationshipType: createClassificationRelationship },
+            });
+            if (!linkResult?.success) throw new Error(linkResult?.message || "Unable to link classification.");
+            classificationNotice = " Classification linked.";
+          } catch (linkError) {
+            classificationNotice = " Task saved, but classification link failed. You can add it from Manage Classifications.";
+          }
+        } else {
+          classificationNotice = " Task saved, but its ID was not returned; add classification from Manage Classifications.";
+        }
+      }
       setShowForm(false);
       setForm(EMPTY_FORM);
       setEditingTaskId(null);
-      setNotice(editingTaskId ? "Task updated successfully." : "Task created successfully.");
+      setCreateClassificationId("");
+      setNotice((editingTaskId ? "Task updated successfully." : "Task created successfully.") + classificationNotice);
       await loadTasks(pagination.page || 1);
     } catch (requestError) {
       setError(requestError.message || "Unable to save task.");
@@ -667,6 +713,27 @@ export default function TaskManagementPage() {
               <input className={fieldClass} type="date" value={form.dueAt} onChange={e => setForm(v => ({ ...v, dueAt: e.target.value }))} />
             </label>
           </div>
+          {!editingTaskId && <section className="space-y-3 rounded-xl border border-border p-4">
+            <div><h3 className="text-sm font-semibold">Optional Classification</h3><p className="text-xs font-normal text-muted-foreground">Select an active record to link it when this task is created. You can skip this and link classifications later.</p></div>
+            <div className="grid gap-3 md:grid-cols-3">
+              <label className="space-y-1.5 text-sm font-medium text-foreground">Classification Type
+                <select className={fieldClass} value={createClassificationType} onChange={e => changeCreateClassificationType(e.target.value)}>
+                  {CLASSIFICATION_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1.5 text-sm font-medium text-foreground md:col-span-2">Classification Record
+                <select className={fieldClass} value={createClassificationId} onChange={e => setCreateClassificationId(e.target.value)} disabled={createClassificationLoading}>
+                  <option value="">{createClassificationLoading ? "Loading records…" : "Skip classification"}</option>
+                  {createClassificationRecords.map(record => <option key={record.id} value={record.id}>{record.name}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1.5 text-sm font-medium text-foreground">Relationship
+                <select className={fieldClass} value={createClassificationRelationship} onChange={e => setCreateClassificationRelationship(e.target.value)}>
+                  {["RELATED_TO","REQUIRES","ENABLES","APPLIES_TO","SUPPORTS","DELIVERS","USES","PERFORMED_BY"].map(value => <option key={value} value={value}>{value.replaceAll("_"," ")}</option>)}
+                </select>
+              </label>
+            </div>
+          </section>}
           {categories.length === 0 && <p className="text-sm text-amber-600">Create at least one category before adding tasks.</p>}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold">Cancel</button>
