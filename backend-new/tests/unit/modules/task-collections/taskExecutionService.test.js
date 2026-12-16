@@ -11,6 +11,7 @@ function setup({
   runningExecution = false,
   assignedResources = [],
   resourceOutcomes = null,
+  archivedTask = false,
 } = {}) {
   const calls = [];
   const Task = {
@@ -86,6 +87,7 @@ function setup({
   };
   const taskService = {
     async getIndependent() {
+      if (archivedTask) throw Object.assign(new Error("Task was not found."), { code: "NOT_FOUND", statusCode: 404 });
       return {
         id: 10,
         title: "Current task",
@@ -268,4 +270,14 @@ test("resource execution summary counts partial failures, rejected and skipped o
   assert.equal(result.status, "SUCCEEDED");
   assert.deepEqual(result.input_snapshot.resourceExecutionSummary, { total: 4, succeeded: 1, failed: 1, rejected: 1, skipped: 1, other: 0, completed: 4, hasIssues: true });
   assert.match(result.prompt_snapshot, /"hasIssues":true/);
+});
+
+test("retry cannot execute a task that has since been archived", async () => {
+  const { service, calls } = setup({ archivedTask: true });
+  await assert.rejects(
+    service.retryExecution({ ownerUserId: 7, executionId: 44 }),
+    error => error.code === "NOT_FOUND" && error.statusCode === 404,
+  );
+  assert.equal(calls.some(([name]) => name === "History.create"), false);
+  assert.equal(calls.some(([name]) => name === "AI.generate"), false);
 });
