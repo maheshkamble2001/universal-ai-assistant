@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createAetherTaskExecutionPipelineService } from "../../../../../src/modules/task-collections/application/createAetherTaskExecutionPipelineService.js";
 
-function fixture({ planReadiness = "READY", approvalRequired = false, resolutionReadiness = "READY" } = {}) {
+function fixture({ planReadiness = "READY", approvalRequired = false, resolutionReadiness = "READY", resourceRequestService = null } = {}) {
   const calls = [];
   const task = { id: 12, title: "Prepare report", description: "Research and write a report", priority: "HIGH", status: "TODO" };
   const abilities = {
@@ -25,14 +25,14 @@ function fixture({ planReadiness = "READY", approvalRequired = false, resolution
     } },
     resourceResolutionAbility: { async resolve(input) {
       calls.push(["resolve", input]);
-      return { readiness: resolutionReadiness, gaps: [] };
+      return { readiness: resolutionReadiness, gaps: [], resourceRequests: resolutionReadiness === "BLOCKED" ? [{ capability: "web-search", resourceType: "TOOL" }] : [] };
     } },
     taskExecutionService: { async execute(input) {
       calls.push(["execute", input]);
       return { success: true, data: { executionId: 99 } };
     } },
   };
-  return { calls, service: createAetherTaskExecutionPipelineService(abilities) };
+  if (resourceRequestService) abilities.resourceRequestService = resourceRequestService;\n  return { calls, service: createAetherTaskExecutionPipelineService(abilities) };
 }
 
 test("runs pre-execution abilities in order and delegates execution once", async () => {
@@ -72,7 +72,7 @@ test("does not execute when resource resolution is blocked", async () => {
   assert.equal(calls.some(item => item[0] === "execute"), false);
 });
 
-test("returns clarification before analysis or execution", async () => {
+test("submits missing resource requests and still blocks execution", async () => {\n  const submissions = [];\n  const { calls, service } = fixture({ resolutionReadiness: "BLOCKED", resourceRequestService: { async submitMissing(input) { submissions.push(input); return { submitted: 1 }; } } });\n  await assert.rejects(\n    service.execute({ taskId: 12, ownerUserId: 7 }),\n    error => error.code === "AETHER_RESOURCE_RESOLUTION_BLOCKED" && error.resourceRequestSubmission.submitted === 1,\n  );\n  assert.equal(submissions.length, 1);\n  assert.equal(submissions[0].task.id, 12);\n  assert.equal(calls.some(item => item[0] === "execute"), false);\n});\n\ntest("returns clarification before analysis or execution", async () => {
   const { calls, service } = fixture();
   const understanding = {
     async understand() { return { analysis: { needsClarification: true, clarificationQuestion: "Which audience?" } }; },
