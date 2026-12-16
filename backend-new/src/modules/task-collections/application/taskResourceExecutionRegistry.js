@@ -11,7 +11,7 @@ export function createTaskResourceExecutionRegistry({ adapters = {} } = {}) {
     return [normalized, adapter];
   }));
   return Object.freeze({
-    async executeConfigured(assignments = []) {
+    async executeConfigured(assignments = [], { ownerUserId = null } = {}) {
       if (!Array.isArray(assignments)) throw new TypeError("Resource assignments must be an array.");
       const outcomes = [];
       let totalResultBytes = 0;
@@ -27,7 +27,7 @@ export function createTaskResourceExecutionRegistry({ adapters = {} } = {}) {
         if (!base.operation || !Array.isArray(adapter.capabilities) || !adapter.capabilities.includes(base.operation)) { outcomes.push({ ...base, status: "REJECTED", code: "RESOURCE_OPERATION_NOT_ALLOWED" }); continue; }
         const input = execution.input && typeof execution.input === "object" && !Array.isArray(execution.input) ? execution.input : {};
         try {
-          const result = await adapter.execute({ operation: base.operation, input });
+          const result = await adapter.execute({ operation: base.operation, input, context: { ownerUserId } });
           const serialized = JSON.stringify(result ?? null);
           const resultBytes = Buffer.byteLength(serialized, "utf8");
           if (resultBytes > 100_000 || totalResultBytes + resultBytes > 100_000) { outcomes.push({ ...base, status: "FAILED", code: "RESOURCE_RESULT_TOO_LARGE" }); continue; }
