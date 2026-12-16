@@ -39,3 +39,18 @@ test("allows non-blocking related-task links without treating them as dependency
   await service.create({ collectionId: 2, taskId: 10, ownerUserId: 7, input: { dependsOnTaskId: 11, dependencyType: "RELATES_TO" } });
   assert.equal(calls.some(([name]) => name === "listBlockingEdges"), false);
 });
+
+test("rejects unsupported dependency types", async () => {
+  const { service } = setup();
+  await assert.rejects(
+    service.create({ collectionId: 2, taskId: 10, ownerUserId: 7, input: { dependsOnTaskId: 11, dependencyType: "PARENT_OF" } }),
+    error => error.code === "TASK_DEPENDENCY_TYPE_INVALID"
+  );
+});
+
+test("archives a dependency after verifying task ownership", async () => {
+  const { service, calls } = setup();
+  const rows = await service.archive({ collectionId: 2, taskId: 10, dependencyId: 4, ownerUserId: 7 });
+  assert.equal(rows.length, 1);
+  assert.deepEqual(calls.find(([name]) => name === "archive")[1], { collectionId: 2, taskId: 10, dependencyId: 4 });
+});
