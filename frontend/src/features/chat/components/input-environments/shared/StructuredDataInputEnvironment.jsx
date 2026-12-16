@@ -69,13 +69,13 @@ export default function StructuredDataInputEnvironment({ item, source, onReplace
   return <section className="overflow-hidden rounded-xl border border-gray-700">
     <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 bg-gray-900 p-3">
       <div className="flex items-center gap-2">
-        <span className="rounded-md bg-sky-950 px-2 py-1 text-[11px] font-semibold uppercase text-sky-200">{type}</span>
+        <span className="rounded-md bg-primary/15 px-2 py-1 text-[11px] font-semibold uppercase text-primary">{type}</span>
         <span className={validation.valid ? "text-[11px] text-emerald-300" : "text-[11px] text-amber-300"}>{validation.message}</span>
       </div>
       <span className="text-[11px] text-gray-500">{lineCount} lines · {new Blob([draft]).size.toLocaleString()} bytes</span>
     </header>
     <div className="flex flex-wrap items-center gap-2 border-b border-gray-800 p-2">
-      <button type="button" onClick={formatDocument} disabled={!validation.valid} className="rounded-lg bg-sky-800 px-3 py-1.5 text-xs text-white disabled:opacity-40">Format {type.toUpperCase()}</button>
+      <button type="button" onClick={formatDocument} disabled={!validation.valid} className="rounded-lg bg-primary px-3 py-1.5 text-xs text-white disabled:opacity-40">Format {type.toUpperCase()}</button>
       <button type="button" onClick={() => setShowFormatted((value) => !value)} className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs text-gray-300">{showFormatted ? "Show editor only" : "Show formatted preview"}</button>
       <span className="ml-auto text-[11px] text-gray-500">Validation runs as you edit</span>
     </div>
@@ -90,7 +90,7 @@ export default function StructuredDataInputEnvironment({ item, source, onReplace
       {!validation.valid && <p role="alert" className="rounded-lg border border-amber-800/60 bg-amber-950/20 p-2 text-xs text-amber-200">{validation.error}</p>}
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
       <div className="flex justify-end">
-        <button type="button" onClick={() => void saveChanges()} disabled={!onReplace || !validation.valid || saving || draft === source} className="rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{saving ? "Saving…" : "Save changes to input"}</button>
+        <button type="button" onClick={() => void saveChanges()} disabled={!onReplace || !validation.valid || saving || draft === source} className="rounded-lg bg-primary text-primary-foreground px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{saving ? "Saving…" : "Save changes to input"}</button>
       </div>
     </div>
   </section>;
