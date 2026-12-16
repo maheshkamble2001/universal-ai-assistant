@@ -317,6 +317,8 @@ export function registerTaskCollectionModels(sequelize) {
 
   if (!Task.associations.resourceAssignments) Task.hasMany(TaskResourceAssignment, { foreignKey: "task_id", as: "resourceAssignments", constraints: false });
   if (!TaskResourceAssignment.associations.task) TaskResourceAssignment.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+  if (!TaskResource.associations.taskAssignments) TaskResource.hasMany(TaskResourceAssignment, { foreignKey: "resource_id", as: "taskAssignments", constraints: false });
+  if (!TaskResourceAssignment.associations.catalogResource) TaskResourceAssignment.belongsTo(TaskResource, { foreignKey: "resource_id", as: "catalogResource", constraints: false });
 
   const UserSavedFilterView = sequelize.models.UserSavedFilterView || sequelize.define("UserSavedFilterView", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
