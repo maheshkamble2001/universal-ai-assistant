@@ -775,3 +775,71 @@ h1 {
     padding: 13px 14px;
   }
 }
+
+
+/* Aether shared theme compatibility for legacy layout components.
+   These rules keep older screens in sync with the same global Light/Dark palette. */
+.admin-sidebar,
+.admin-topbar,
+.module-card,
+.session-panel,
+.users-count-card,
+.users-table-card {
+  background: var(--card);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+.admin-sidebar { background: var(--card); border-right-color: var(--border); }
+.sidebar-link { color: var(--muted-foreground); }
+.sidebar-link:hover,
+.sidebar-link.active { background: var(--accent); color: var(--accent-foreground); }
+.sidebar-brand span,
+.admin-identity span,
+.sidebar-section-label,
+.breadcrumb,
+.page-description,
+.section-heading p,
+.module-card p,
+.session-row span,
+.user-details span,
+.user-details small,
+.users-heading p,
+.users-count-card span,
+.user-created-date { color: var(--muted-foreground); }
+.brand-icon,
+.admin-avatar,
+.module-icon,
+.user-avatar {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--border);
+}
+.admin-topbar { border-bottom-color: var(--border); }
+.topbar-status,
+.admin-badge { border-color: var(--border); color: var(--muted-foreground); }
+.welcome-panel {
+  border-color: var(--border);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 15%, var(--card)), var(--card));
+  color: var(--foreground);
+}
+.welcome-panel p { color: var(--muted-foreground); }
+.welcome-label,
+.eyebrow,
+.welcome-mark,
+.module-open { color: var(--primary); }
+.module-card:hover { border-color: var(--primary); background: var(--accent); }
+.session-row { border-bottom-color: var(--border); }
+.session-row strong,
+.users-section,
+.users-heading h2,
+.users-table td,
+.user-details strong { color: var(--foreground); }
+.users-table-toolbar,
+.users-table th { border-color: var(--border); background: var(--muted); }
+.users-table td { border-bottom-color: var(--border); }
+.users-table tbody tr:hover { background: var(--accent); }
+.users-count-card,
+.users-table-card { border-color: var(--border); }
+.login-card label { color: var(--muted-foreground); }
+.login-card input { background: var(--background); color: var(--foreground); border-color: var(--border); }
+.primary-button { background: var(--primary); color: var(--primary-foreground); }
