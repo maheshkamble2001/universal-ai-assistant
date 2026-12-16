@@ -46,7 +46,7 @@ export function createTaskResourceExecutionRegistry({ adapters = {} } = {}) {
         const base = { assignmentId: assignment.id ?? null, resourceId: assignment.resource_id ?? assignment.resourceId ?? null, resourceType, resourceKey: resourceKey || null, displayName: assignment.display_name || assignment.displayName || resourceType };
         if (!EXECUTABLE_RESOURCE_TYPES.has(resourceType)) return Object.freeze({ ...base, state: "HANDLED_BY_AI_ROUTER", executionAllowed: false });
         const adapter = (resourceKey && adapterMap.get(resourceType + ":" + resourceKey)) || adapterMap.get(resourceType);
-        return Object.freeze({ ...base, adapterAvailable: Boolean(adapter), adapterResourceKey: adapter?.resourceKey || null, capabilities: adapter?.capabilities || [], state: adapter ? "ADAPTER_REGISTERED_NOT_EXECUTED" : "PENDING_ADAPTER", executionAllowed: false, note: adapter ? "Adapter is registered; execution remains disabled until its approval and result contract is integrated." : "No execution adapter is registered for this resource." });
+        return Object.freeze({ ...base, adapterAvailable: Boolean(adapter), adapterResourceKey: adapter?.resourceKey || null, capabilities: adapter?.capabilities || [], state: adapter ? "ADAPTER_REGISTERED_NOT_EXECUTED" : "PENDING_ADAPTER", executionAllowed: false, note: adapter ? "Adapter is registered. Actual execution requires an explicitly enabled operation in this resource assignment configuration." : "No execution adapter is registered for this resource." });
       });
     },
   });
