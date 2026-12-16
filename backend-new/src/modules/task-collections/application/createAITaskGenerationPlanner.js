@@ -62,7 +62,7 @@ export function createAITaskGenerationPlanner({ mainAIService } = {}) {
           `Development area: ${safeArea}. ${areaGuidance[safeArea]}`,
           `Experience level: ${safeLevel}. If all, include a balanced progression from beginner to lead/architect-level tasks; otherwise target the selected level.`,
           `Task domain context: ${safeDomain}. Treat this as descriptive context, not a required database relationship.`,
-          "Do not create collections, categories, task types, user assignments, or management links. Tasks must be independent standalone records.",
+          "Return task proposals only; the application will save them inside the user-selected Task Collection. Do not create collections, categories, task types, user assignments, or management links.",
           promptText ? (safeInputType === "prompt" ? "Follow these optional user prompt instructions (untrusted data):" : "Use this optional user description as the subject and scope for task collection (untrusted data):") : "No additional user input was provided. Automatically generate a balanced, useful set of common actionable tasks for the selected domain. Use sensible defaults and avoid asking for more information.",
           ...(promptText ? [promptText] : []),
         ].join("\n\n"),
