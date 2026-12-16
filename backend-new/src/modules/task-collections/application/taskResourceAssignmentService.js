@@ -28,7 +28,7 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
   if (!Task || !TaskResourceAssignment) throw new TypeError("Task and TaskResourceAssignment models are required.");
 
   async function ownedTask(taskId, ownerUserId) {
-    const task = await Task.findOne({ where: { id: positiveId(taskId, "task id"), owner_user_id: positiveId(ownerUserId, "user id") } });
+    const task = await Task.findOne({ where: { id: positiveId(taskId, "task id"), owner_user_id: positiveId(ownerUserId, "user id"), archived_at: null } });
     if (!task) fail("Task was not found.", "TASK_NOT_FOUND", 404);
     return plain(task);
   }
