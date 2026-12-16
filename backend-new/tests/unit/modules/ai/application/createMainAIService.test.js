@@ -36,7 +36,7 @@ test("generates chat through Claude Haiku adapter with conversation and adaptive
   });
   assert.equal(request.model, "claude-haiku-5-5");
   assert.equal(request.apiKey, "test-key");
-  assert.equal(request.maxOutputTokens, 2048);
+  assert.equal(request.maxOutputTokens, 4000);
   assert.equal(request.thinkingLevel, "medium");
   assert.match(request.input, /Marathi/);
   assert.match(request.input, /assistant: Hello/);
