@@ -292,7 +292,7 @@ test("creates AI relationship links only between accessible existing records and
   assert.equal(created[0].source_origin, "AI");
 });
 
-test("repository detects cross-type links, aliases and child records before allowing record changes", async () => {
+test("repository detects cross-type links, aliases, child records and active task links before allowing record changes", async () => {
   const queries = [];
   const makeModel = (name, rows = []) => ({
     findAll: async ({ where, attributes }) => {
@@ -304,6 +304,7 @@ test("repository detects cross-type links, aliases and child records before allo
     professions: makeModel("professions", [{ id: 21 }]),
     relationships: makeModel("relationships", [{ id: 31 }]),
     aliases: makeModel("aliases", [{ id: 41 }]),
+    taskClassificationLinks: makeModel("taskClassificationLinks", [{ id: 51 }]),
   };
   const repository = createClassificationRepository({ models });
   const result = await repository.findReferences({ type: "professions", id: 11 });
@@ -311,11 +312,13 @@ test("repository detects cross-type links, aliases and child records before allo
     relationshipCount: 1,
     aliasCount: 1,
     childRecordCount: 1,
-    total: 3,
+    taskLinkCount: 1,
+    total: 4,
   });
-  assert.equal(queries.length, 3);
+  assert.equal(queries.length, 4);
   assert.equal(queries.some((query) => query.name === "professions" && query.where.parent_id === 11), true);
   assert.equal(queries.some((query) => query.name === "aliases" && query.where.classification_type === "professions" && query.where.classification_id === 11), true);
+  assert.equal(queries.some((query) => query.name === "taskClassificationLinks" && query.where.classification_type === "professions" && query.where.classification_id === 11 && query.where.archived_at === null), true);
 });
 
 
