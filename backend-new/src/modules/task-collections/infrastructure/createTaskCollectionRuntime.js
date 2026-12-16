@@ -69,7 +69,7 @@ import { createResourceDiscoveryAbility } from "../../ai/application/createResou
 import { createResourceCollectionRequestService } from "../application/createResourceCollectionRequestService.js";
 import { requireMasterAdmin } from "../../authorization/domain/rolePolicy.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null, taskLibraryOperations = {}, storageProviderManager = null, approvalService = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null, taskLibraryOperations = {}, storageProviderManager = null, approvalService = null, resourceSharingPolicy = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const classificationModels = registerClassificationModels(supabase);
@@ -129,6 +129,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     TaskResourceAssignment: models.TaskResourceAssignment,
     TaskResource: models.TaskResource,
     runtimeModelMapping,
+    resourceSharingPolicy,
   });
   const resourceCapabilityResolutionAbility = mainAIService
     ? createResourceCapabilityResolutionAbility({
