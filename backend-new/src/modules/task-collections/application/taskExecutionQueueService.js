@@ -95,8 +95,20 @@ export function createTaskExecutionQueueService({ taskService, taskExecutionServ
         await record(task, ownerUserId, "RESUMED", note || "Task resumed from Execution Queue.");
       } else if (command === "COMPLETE") {
         if (status !== "IN_PROGRESS" || !["STARTED", "RESUMED"].includes(latest)) fail("Only a running task can be completed. Resume it first if it is paused.", "TASK_QUEUE_INVALID_TRANSITION", 409);
+        const latestExecutionPage = await taskExecutionService.listHistory({ ownerUserId, taskId: task.id, page: 1, limit: 1 });
+        const latestExecution = latestExecutionPage.rows?.[0] || null;
+        if (!latestExecution || String(latestExecution.status || "").toUpperCase() !== "SUCCEEDED") {
+          fail("Review and accept a successful AI execution result before completing this task.", "TASK_COMPLETION_REQUIRES_AI_REVIEW", 409);
+        }
+        const snapshot = latestExecution.input_snapshot && typeof latestExecution.input_snapshot === "object" ? latestExecution.input_snapshot : {};
+        const resourceSummary = snapshot.resourceExecutionSummary || {};
+        const failedResources = Number(resourceSummary.failed) || 0;
+        const skippedResources = Number(resourceSummary.skipped) || 0;
+        if (failedResources > 0 || skippedResources > 0) {
+          fail("This execution has failed or skipped resources. Resolve or review those resource outcomes before completing the task.", "TASK_COMPLETION_RESOURCES_INCOMPLETE", 409);
+        }
         await updateStatus(task, ownerUserId, "DONE");
-        await record(task, ownerUserId, "COMPLETED", note || "Task marked complete by user.");
+        await record(task, ownerUserId, "COMPLETED", note || "User reviewed and accepted the latest successful AI execution.");
       } else {
         fail("Action must be START, PAUSE, RESUME or COMPLETE.", "TASK_QUEUE_ACTION_INVALID");
       }
