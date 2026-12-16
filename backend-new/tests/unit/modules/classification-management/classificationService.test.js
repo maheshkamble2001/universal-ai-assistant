@@ -350,6 +350,49 @@ test("includes active Task Classification Links in classification list reference
   assert.equal(result.rows[0].has_references, true);
 });
 
+test("lists only the owner's active task links with task and collection details", async () => {
+  const models = {
+    taskClassificationLinks: {
+      findAll: async ({ where }) => {
+        assert.equal(where.classification_type, "professions");
+        assert.equal(where.classification_id, 11);
+        assert.equal(where.archived_at, null);
+        return [
+          { id: 31, task_id: 101, relationship_type: "PERFORMED_BY", created_at: "2026-01-01", source: "MANUAL" },
+          { id: 32, task_id: 102, relationship_type: "REQUIRES", created_at: "2026-01-02", source: "AI" },
+        ];
+      },
+    },
+    tasks: {
+      findAll: async ({ where }) => {
+        assert.equal(where.owner_user_id, 7);
+        assert.equal(where.archived_at, null);
+        return [
+          { id: 101, title: "Build API", status: "TODO", collection_id: 5 },
+          { id: 102, title: "Standalone review", status: "IN_PROGRESS", collection_id: null },
+        ];
+      },
+    },
+    taskCollections: {
+      findAll: async ({ where }) => {
+        assert.equal(where.owner_user_id, 7);
+        return [{ id: 5, name: "Backend Work" }];
+      },
+    },
+  };
+  const repository = createClassificationRepository({ models });
+  const result = await repository.listTaskLinksForClassification({ type: "professions", id: 11, ownerUserId: 7 });
+  assert.deepEqual(result.map((item) => ({
+    task_id: item.task_id,
+    task_title: item.task_title,
+    collection_name: item.collection_name,
+    relationship_type: item.relationship_type,
+  })), [
+    { task_id: 101, task_title: "Build API", collection_name: "Backend Work", relationship_type: "PERFORMED_BY" },
+    { task_id: 102, task_title: "Standalone review", collection_name: "Standalone Task", relationship_type: "REQUIRES" },
+  ]);
+});
+
 test("lists management records with batched reference counts instead of per-record queries", async () => {
   const calls = [];
   const makeReferenceModel = (name, rows) => ({
