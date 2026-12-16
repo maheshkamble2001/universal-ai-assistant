@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTaskDecompositionAbility } from "../../../../src/modules/ai/application/createTaskDecompositionAbility.js";
+import { createTaskDecompositionAbility } from "../../../../../src/modules/ai/application/createTaskDecompositionAbility.js";
 
 const understanding = { taskSummary: "Prepare a project report", goal: "Deliver a verified report" };
 const analysis = {
