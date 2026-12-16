@@ -60,6 +60,14 @@ export function createSequelizeTaskClassificationLinkRepository({ TaskCollection
         return plain(row);
       } catch (error) { return dbError(error); }
     },
+    async updateRelationship({ collectionId, taskId, linkId, relationshipType }) {
+      try {
+        const row = await TaskClassificationLink.findOne({ where: { id: linkId, collection_id: collectionId ?? null, task_id: taskId, archived_at: null } });
+        if (!row) return false;
+        await row.update({ relationship_type: relationshipType });
+        return true;
+      } catch (error) { return dbError(error); }
+    },
     async archive({ collectionId, taskId, linkId }) {
       try {
         const row = await TaskClassificationLink.findOne({ where: { id: linkId, collection_id: collectionId ?? null, task_id: taskId, archived_at: null } });
