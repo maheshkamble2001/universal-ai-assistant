@@ -61,3 +61,10 @@ test("archives a dependency after verifying task ownership", async () => {
   assert.equal(rows.length, 1);
   assert.deepEqual(calls.find(([name]) => name === "archive")[1], { taskId: 10, dependencyId: 4 });
 });
+
+
+test("lists both dependency directions with the authenticated owner scope", async () => {
+  const { service, calls } = setup();
+  await service.list({ taskId: 10, ownerUserId: 7 });
+  assert.deepEqual(calls.find(([name]) => name === "list")[1], { taskId: 10, ownerUserId: 7 });
+});
