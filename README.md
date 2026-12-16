@@ -1,6 +1,6 @@
-# Universal AI Assistant
+# Aether — AI Assistant
 
-A React + Vite frontend and Node.js + Express backend for the Universal AI Assistant.
+A React + Vite frontend and Node.js + Express backend for Aether, an AI assistant platform.
 
 ## Repository layout
 
