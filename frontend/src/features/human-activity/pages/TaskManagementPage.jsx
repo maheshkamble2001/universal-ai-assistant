@@ -64,6 +64,10 @@ export default function TaskManagementPage() {
   const [assigneeUserId, setAssigneeUserId] = useState("");
   const [assignmentRole, setAssignmentRole] = useState("COLLABORATOR");
   const [assignmentBusy, setAssignmentBusy] = useState(false);
+  const [dependencyTask, setDependencyTask] = useState(null);
+  const [dependencies, setDependencies] = useState([]);
+  const [dependencyForm, setDependencyForm] = useState({ dependsOnTaskId: "", dependencyType: "BLOCKS" });
+  const [dependencyBusy, setDependencyBusy] = useState(false);
 
   const loadTasks = useCallback(async (page = 1) => {
     setLoading(true);
@@ -247,6 +251,45 @@ export default function TaskManagementPage() {
     finally { setTimelineBusy(false); }
   }
 
+  async function openTaskDependencies(task) {
+    setDependencyTask(task); setDependencyBusy(true); setDependencies([]); setError("");
+    setDependencyForm({ dependsOnTaskId: "", dependencyType: "BLOCKS" });
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/dependencies`);
+      if (!result?.success) throw new Error(result?.message || "Unable to load task dependencies.");
+      setDependencies(Array.isArray(result.data) ? result.data : []);
+    } catch (requestError) { setError(requestError.message || "Unable to load task dependencies."); setDependencyTask(null); }
+    finally { setDependencyBusy(false); }
+  }
+
+  async function saveTaskDependency(event) {
+    event.preventDefault();
+    if (!dependencyTask || !dependencyForm.dependsOnTaskId || dependencyBusy) return;
+    setDependencyBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${dependencyTask.id}/dependencies`, {
+        method: "POST", body: { dependsOnTaskId: Number(dependencyForm.dependsOnTaskId), dependencyType: dependencyForm.dependencyType },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to save task dependency.");
+      setDependencies(Array.isArray(result.data) ? result.data : []);
+      setDependencyForm({ dependsOnTaskId: "", dependencyType: "BLOCKS" });
+      setNotice("Task dependency saved.");
+    } catch (requestError) { setError(requestError.message || "Unable to save task dependency."); }
+    finally { setDependencyBusy(false); }
+  }
+
+  async function removeTaskDependency(dependency) {
+    if (!dependencyTask || dependencyBusy) return;
+    setDependencyBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${dependencyTask.id}/dependencies/${dependency.id}`, { method: "DELETE" });
+      if (!result?.success) throw new Error(result?.message || "Unable to remove task dependency.");
+      setDependencies(Array.isArray(result.data) ? result.data : []);
+      setNotice("Task dependency removed.");
+    } catch (requestError) { setError(requestError.message || "Unable to remove task dependency."); }
+    finally { setDependencyBusy(false); }
+  }
+
   async function openTaskHierarchy(task) {
     setHierarchyTask(task); setHierarchyBusy(true); setHierarchyData(null); setError("");
     try {
@@ -427,6 +470,37 @@ export default function TaskManagementPage() {
           </form>
           <div className="space-y-2"><h3 className="text-sm font-semibold">History ({activityLogs.length})</h3>
             {activityLogs.length===0?<p className="text-sm text-muted-foreground">No activity recorded yet.</p>:activityLogs.map(log=><div key={log.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-border px-3 py-2"><div><p className="text-sm font-semibold">{String(log.event_type||"").replaceAll("_"," ")}</p>{log.note&&<p className="text-sm text-muted-foreground">{log.note}</p>}{log.location_name&&<p className="text-xs text-muted-foreground">Location: {log.location_name}</p>}</div><time className="text-xs text-muted-foreground">{log.occurred_at?new Date(log.occurred_at).toLocaleString():""}</time></div>)}
+          </div>
+        </section>
+      )}
+
+      {dependencyTask && (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Task Dependencies</h2><p className="text-sm text-muted-foreground">{dependencyTask.title}</p></div><button type="button" onClick={() => setDependencyTask(null)} className="text-sm text-muted-foreground">Close</button></div>
+          <form onSubmit={saveTaskDependency} className="grid gap-3 md:grid-cols-[1fr_200px_auto]">
+            <label className="space-y-1 text-sm">This task depends on
+              <select className={fieldClass} value={dependencyForm.dependsOnTaskId} onChange={e=>setDependencyForm(v=>({...v,dependsOnTaskId:e.target.value}))} required>
+                <option value="">Select another task</option>
+                {tasks.filter(item=>Number(item.id)!==Number(dependencyTask.id)).map(item=><option key={item.id} value={item.id}>{item.title} · {item.status}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1 text-sm">Relationship
+              <select className={fieldClass} value={dependencyForm.dependencyType} onChange={e=>setDependencyForm(v=>({...v,dependencyType:e.target.value}))}>
+                <option value="BLOCKS">Blocks / prerequisite</option><option value="RELATES_TO">Related to</option><option value="DUPLICATES">Duplicates</option>
+              </select>
+            </label>
+            <div className="flex items-end"><button type="submit" disabled={dependencyBusy || !dependencyForm.dependsOnTaskId} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{dependencyBusy?"Saving…":"Add dependency"}</button></div>
+          </form>
+          <p className="text-xs text-muted-foreground">BLOCKS means the selected task is a prerequisite for this task. The system prevents self-links and circular BLOCKS relationships. Dependency status is informational; it does not automatically change task status.</p>
+          <div className="space-y-2"><h3 className="text-sm font-semibold">Dependencies ({dependencies.length})</h3>
+            {dependencyBusy && dependencies.length===0 ? <p className="text-sm text-muted-foreground">Loading dependencies…</p> : dependencies.length===0 ? <p className="text-sm text-muted-foreground">No dependencies linked yet.</p> : dependencies.map(dependency=>{
+              const prerequisite=tasks.find(item=>Number(item.id)===Number(dependency.depends_on_task_id));
+              const waiting=dependency.dependency_type==="BLOCKS" && prerequisite && prerequisite.status!=="DONE";
+              return <div key={dependency.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
+                <div><p className="text-sm font-medium">{prerequisite?.title || `Task #${dependency.depends_on_task_id}`}</p><p className="text-xs text-muted-foreground">{dependency.dependency_type.replaceAll("_"," ")}{prerequisite? ` · ${prerequisite.status}` : ""}</p>{waiting&&<p className="text-xs text-amber-600">Prerequisite not completed</p>}</div>
+                <button type="button" disabled={dependencyBusy} onClick={()=>removeTaskDependency(dependency)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive disabled:opacity-50">Remove</button>
+              </div>;
+            })}
           </div>
         </section>
       )}
@@ -636,6 +710,7 @@ export default function TaskManagementPage() {
                   <button type="button" onClick={() => openTaskActivity(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Activity</button>
                   <button type="button" onClick={() => openTaskTimeline(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Timeline</button>
                   <button type="button" onClick={() => openTaskHierarchy(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Subtasks / Progress</button>
+                  <button type="button" onClick={() => openTaskDependencies(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Dependencies</button>
                   <button type="button" onClick={() => openAssignments(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Assignments</button>
                   <button type="button" onClick={() => startEdit(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Edit</button>
                   <button type="button" onClick={() => archiveTask(task)} className="rounded-lg border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/5">Archive</button>
