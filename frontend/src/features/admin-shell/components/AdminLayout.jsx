@@ -51,7 +51,7 @@ export default function AdminLayout() {
     <div className="min-h-screen bg-background text-foreground">
       {mobileOpen && (
         <button type="button" onClick={closeMobileMenu}
-          className="fixed inset-0 z-40 bg-slate-950/40 md:hidden"
+          className="fixed inset-0 z-40 bg-foreground/40 md:hidden"
           aria-label="Close navigation menu" />
       )}
       {settings.layout !== "topbar" && <AdminSidebar mobileOpen={mobileOpen} onClose={closeMobileMenu} />}
