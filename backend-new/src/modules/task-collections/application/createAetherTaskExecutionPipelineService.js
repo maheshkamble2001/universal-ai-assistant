@@ -27,6 +27,7 @@ export function createAetherTaskExecutionPipelineService({
   taskDecompositionAbility,
   executionPlanningAbility,
   resourceResolutionAbility,
+  resourceRequestService = null,
 } = {}) {
   const required = {
     taskExecutionService, taskService, taskUnderstandingAbility,
@@ -42,7 +43,8 @@ export function createAetherTaskExecutionPipelineService({
     || typeof taskAnalysisAbility.analyze !== "function"
     || typeof taskDecompositionAbility.decompose !== "function"
     || typeof executionPlanningAbility.plan !== "function"
-    || typeof resourceResolutionAbility.resolve !== "function") {
+    || typeof resourceResolutionAbility.resolve !== "function"
+    || (resourceRequestService != null && typeof resourceRequestService.submitMissing !== "function")) {
     throw new TypeError("Aether task execution pipeline dependencies are invalid.");
   }
 
@@ -144,8 +146,12 @@ export function createAetherTaskExecutionPipelineService({
         requestId,
       });
       if (resolution.readiness !== "READY") {
+        const resourceRequestSubmission = resourceRequestService && resolution.resourceRequests?.length
+          ? await resourceRequestService.submitMissing({ resourceResolution: resolution, task, ownerUserId: input.ownerUserId })
+          : null;
         problem("Required resources are not available or verified. Aether has not started execution.", "AETHER_RESOURCE_RESOLUTION_BLOCKED", 409, {
           resourceResolution: resolution,
+          resourceRequestSubmission,
           executionPlan: plan,
         });
       }
