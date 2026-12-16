@@ -7,6 +7,7 @@ function fail(message, code, statusCode = 400) {
   throw Object.assign(new Error(message), { code, statusCode });
 }
 function plain(row) { return row?.toJSON ? row.toJSON() : row; }
+function isMissingResourceTable(error) { return error?.original?.code === "42P01" || error?.parent?.code === "42P01" || error?.code === "42P01" || /relation ["\\']task_resource_assignments["\\'] does not exist/i.test(String(error?.message || "")); }
 function positiveId(value, label) {
   const id = Number(value);
   if (!Number.isSafeInteger(id) || id < 1) fail(`A valid ${label} is required.`, "INVALID_ID");
@@ -49,11 +50,16 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
     async list({ ownerUserId, taskId } = {}) {
       const owner = positiveId(ownerUserId, "user id");
       const task = await ownedTask(taskId, owner);
-      const rows = await TaskResourceAssignment.findAll({
-        where: { owner_user_id: owner, task_id: task.id, status: "ACTIVE", archived_at: null },
-        order: [["is_primary", "DESC"], ["resource_type", "ASC"], ["created_at", "ASC"]],
-      });
-      return rows.map(plain);
+      try {
+        const rows = await TaskResourceAssignment.findAll({
+          where: { owner_user_id: owner, task_id: task.id, status: "ACTIVE", archived_at: null },
+          order: [["is_primary", "DESC"], ["resource_type", "ASC"], ["created_at", "ASC"]],
+        });
+        return rows.map(plain);
+      } catch (error) {
+        if (isMissingResourceTable(error)) return [];
+        throw error;
+      }
     },
 
     async create({ ownerUserId, taskId, input = {} } = {}) {
@@ -117,11 +123,18 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
     async getPrimaryAIModel({ ownerUserId, taskId } = {}) {
       const owner = positiveId(ownerUserId, "user id");
       const task = await ownedTask(taskId, owner);
-      const row = await TaskResourceAssignment.findOne({
-        where: { owner_user_id: owner, task_id: task.id, resource_type: "AI_MODEL", status: "ACTIVE", archived_at: null, is_primary: true },
-        order: [["updated_at", "DESC"]],
-      });
-      return row ? plain(row) : null;
+      try {
+        const row = await TaskResourceAssignment.findOne({
+          where: { owner_user_id: owner, task_id: task.id, resource_type: "AI_MODEL", status: "ACTIVE", archived_at: null, is_primary: true },
+          order: [["updated_at", "DESC"]],
+        });
+        return row ? plain(row) : null;
+      } catch (error) {
+        // The additive migration is intentionally applied separately. Until then,
+        // preserve the existing Main AI execution path without a missing-table failure.
+        if (isMissingResourceTable(error)) return null;
+        throw error;
+      }
     },
   });
 }
