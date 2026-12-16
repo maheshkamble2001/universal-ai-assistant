@@ -1,5 +1,5 @@
 import { validateClassificationInput } from "../domain/classificationPolicy.js";
-import { getClassificationDomainContext } from "../domain/classificationDomainHierarchy.js";
+import { getClassificationDomainContext, normalizeClassificationDomain } from "../domain/classificationDomainHierarchy.js";
 const DIMENSION_KEY = /^[A-Z][A-Z0-9_]{1,79}$/;
 const TYPE_KEY = /^[a-z][a-z0-9_]{1,79}$/;
 const STATUSES = new Set(["DRAFT", "ACTIVE", "ARCHIVED"]);
@@ -238,6 +238,8 @@ export function createClassificationTypeRegistryService({ repository, mainAIServ
       const validation = validateClassificationInput(input);
       if (!validation.valid) fail(validation.message, validation.code);
       if (validation.value.parent_id && !await repository.findParentValue({ typeKey: key, id: validation.value.parent_id, ownerUserId: actor })) fail("Parent record is not available in this classification type.", "CLASSIFICATION_PARENT_NOT_FOUND", 404);
+      const domainKey = normalizeClassificationDomain(input.domainKey || input.domain_key || "professional");
+      if (!domainKey) fail("Domain must be Personal, Professional or IT.", "CLASSIFICATION_DOMAIN_INVALID");
       const created = await repository.createValue({ typeKey: key, values: { ...validation.value, visibility_scope: "PERSONAL", owner_user_id: actor, workspace_id: null, source: "MANUAL", created_by: actor, updated_by: actor, status: "ACTIVE", attributes_json: { domainKey, hierarchyVersion: 1 } } });
       if (activityService?.record) await activityService.record({ actorUserId: actor, actorType: "USER", module: "CLASSIFICATION", action: "classification.record.created", entityType: "classification_record", entityId: created?.id ?? null, outcome: "SUCCESS", details: { typeKey: key } });
       return created;
