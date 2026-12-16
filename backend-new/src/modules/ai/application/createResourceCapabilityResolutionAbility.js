@@ -38,7 +38,6 @@ function resourceRecord(value) {
     id, name, source, type,
     capabilities: Object.freeze(capabilitySet(value.capabilities)),
     enabled: value.enabled === true,
-    tested: value.tested === true,
     status: text(value.status || "", "resource status", 80),
   });
 }
@@ -125,8 +124,8 @@ export function createResourceCapabilityResolutionAbility({
               : item.type !== "TOOL" && item.type !== "UTILITY";
           return typeMatches && matchesCapability(item, requirement.capability);
         });
-        const usable = eligible.filter(item => item.enabled && item.tested
-          && (!item.status || ["ready", "available"].includes(normalized(item.status))));
+        const usable = eligible.filter(item => item.enabled
+          && (!item.status || ["ready", "available", "active"].includes(normalized(item.status))));
         if (usable.length) {
           const ordered = explicitResourceChoice
             ? usable
@@ -138,7 +137,7 @@ export function createResourceCapabilityResolutionAbility({
             status: "RESOLVED",
           }));
         } else {
-          const reason = eligible.length ? "RESOURCE_NOT_ENABLED_AND_TESTED"
+          const reason = eligible.length ? "RESOURCE_NOT_ENABLED"
             : explicitResourceChoice ? "NOT_IN_USER_SELECTION" : "NO_TASK_ASSIGNED_RESOURCE_MATCH";
           const gap = Object.freeze({ capability: requirement.capability, requirementType: requirement.type, reason });
           gaps.push(gap);
