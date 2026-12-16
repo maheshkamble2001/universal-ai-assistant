@@ -151,7 +151,7 @@ export default function ChatPage() {
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, []);
+  }, [settings.language]);
 
   const loadConversations = useCallback(async () => {
     const token = getToken();
