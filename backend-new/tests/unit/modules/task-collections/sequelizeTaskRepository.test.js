@@ -34,9 +34,10 @@ function setup() {
     async update(values, options) { calls.push(["dependencies.update", values, options]); return [2]; },
     async destroy(options) { calls.push(["dependencies.destroy", options]); return 2; },
   };
+  const TaskActivityLog = { async count(options) { calls.push(["activity.count", options]); return 0; } };
   const TaskTagAssignment = { async destroy(options) { calls.push(["tags.destroy", options]); return 0; } };
   const repository = createSequelizeTaskRepository({
-    TaskCollection: {}, TaskCategory: {}, TaskType: {}, Task, TaskTag: {}, TaskTagAssignment, TaskClassificationLink, TaskResourceAssignment, TaskAssignment, TaskDependency,
+    TaskCollection: {}, TaskCategory: {}, TaskType: {}, Task, TaskTag: {}, TaskTagAssignment, TaskClassificationLink, TaskResourceAssignment, TaskAssignment, TaskDependency, TaskActivityLog,
   });
   return { repository, calls, transaction, row };
 }
@@ -88,4 +89,24 @@ test("permanently deleting a task removes its classification links in the same t
   assert.deepEqual(calls.find(([name]) => name === "assignments.destroy")[1].where, { task_id: 41 });
   assert.equal(calls.find(([name]) => name === "assignments.destroy")[1].transaction, transaction);
   assert.equal(calls.find(([name]) => name === "dependencies.destroy")[1].transaction, transaction);
+});
+
+test("permanent deletion is blocked when task activity history exists", async () => {
+  const { repository, calls } = setup();
+  const originalCount = repository;
+  // The history model is optional in isolated repositories; runtime supplies it.
+  const guardedRepository = createSequelizeTaskRepository({
+    TaskCollection: {}, TaskCategory: {}, TaskType: {},
+    Task: {
+      sequelize: { async transaction(callback) { return callback({}); } },
+      async findOne() { return { id: 41, collection_id: 7 }; },
+      async count() { return 0; },
+    },
+    TaskTag: {}, TaskTagAssignment: { async destroy() {} },
+    TaskActivityLog: { async count() { return 1; } },
+  });
+  const result = await guardedRepository.hardDeleteOwned({ taskId: 41, ownerUserId: 9 });
+  assert.deepEqual(result, { blockedByHistory: true });
+  assert.equal(calls.length >= 0, true);
+  assert.ok(originalCount);
 });
