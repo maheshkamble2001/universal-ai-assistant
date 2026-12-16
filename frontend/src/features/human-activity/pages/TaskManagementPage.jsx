@@ -79,6 +79,12 @@ export default function TaskManagementPage() {
   const [executionHistory, setExecutionHistory] = useState([]);
   const [executionHistoryPagination, setExecutionHistoryPagination] = useState({ page: 1, totalPages: 1, totalRecords: 0 });
   const [executionHistoryLoadingMore, setExecutionHistoryLoadingMore] = useState(false);
+  const [queueItems, setQueueItems] = useState([]);
+  const [queueCounts, setQueueCounts] = useState({});
+  const [queueFilter, setQueueFilter] = useState("ALL");
+  const [queueLoading, setQueueLoading] = useState(false);
+  const [queueActionTaskId, setQueueActionTaskId] = useState(null);
+  const [queueError, setQueueError] = useState("");
   const [retryingExecutionId, setRetryingExecutionId] = useState(null);
   const [resourceExecutionPlan, setResourceExecutionPlan] = useState(null);
   const [executionPanelErrors, setExecutionPanelErrors] = useState([]);
@@ -294,6 +300,35 @@ export default function TaskManagementPage() {
       setActivityLogs(Array.isArray(result.data) ? result.data : []);
     } catch (requestError) { setError(requestError.message || "Unable to load task activity."); setActivityTask(null); }
     finally { setActivityBusy(false); }
+  }
+
+  const loadExecutionQueue = useCallback(async () => {
+    if (!collectionId) return;
+    setQueueLoading(true);
+    setQueueError("");
+    try {
+      const result = await apiRequest("/task-collections/execution-queue?collectionId=" + collectionId + "&status=" + queueFilter + "&page=1&limit=100");
+      if (!result?.success) throw new Error(result?.message || "Unable to load execution queue.");
+      setQueueItems(Array.isArray(result.data) ? result.data : []);
+      setQueueCounts(result.counts || {});
+    } catch (requestError) {
+      setQueueError(requestError.message || "Unable to load execution queue.");
+    } finally { setQueueLoading(false); }
+  }, [collectionId, queueFilter]);
+
+  useEffect(() => { loadExecutionQueue(); }, [loadExecutionQueue]);
+
+  async function runQueueAction(task, action) {
+    setQueueActionTaskId(task.id);
+    setQueueError("");
+    try {
+      const result = await apiRequest("/task-collections/tasks/" + task.id + "/queue-action", { method: "POST", body: { action } });
+      if (!result?.success) throw new Error(result?.message || "Unable to update execution queue.");
+      setNotice(task.title + " — " + action.toLowerCase() + " successful.");
+      await Promise.all([loadExecutionQueue(), loadTasks(pagination.page || 1)]);
+    } catch (requestError) {
+      setQueueError(requestError.message || "Unable to update execution queue.");
+    } finally { setQueueActionTaskId(null); }
   }
 
   async function loadMoreExecutionHistory() {
@@ -587,6 +622,33 @@ export default function TaskManagementPage() {
 
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+
+      <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="font-semibold text-foreground">Execution Control Center</h2><p className="text-sm text-muted-foreground">Manage task execution states using the existing queue.</p></div>
+          <button type="button" onClick={loadExecutionQueue} disabled={queueLoading} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">{queueLoading ? "Refreshing..." : "Refresh Queue"}</button>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {[[ "QUEUED", "Queued" ], [ "RUNNING", "Running" ], [ "PAUSED", "Paused" ], [ "BLOCKED", "Blocked" ], [ "COMPLETED", "Completed" ], [ "CANCELLED", "Cancelled" ]].map(([key,label]) => <button key={key} type="button" onClick={() => setQueueFilter(key)} className={`rounded-xl border px-3 py-2 text-left ${queueFilter === key ? "border-primary bg-primary/10" : "border-border"}`}><span className="block text-lg font-semibold tabular-nums">{queueCounts[key] || 0}</span><span className="text-xs text-muted-foreground">{label}</span></button>)}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs font-medium text-muted-foreground" htmlFor="execution-queue-filter">Show</label>
+          <select id="execution-queue-filter" className={fieldClass + " max-w-xs"} value={queueFilter} onChange={event => setQueueFilter(event.target.value)}>
+            <option value="ALL">All queue tasks</option><option value="QUEUED">Queued</option><option value="RUNNING">Running</option><option value="PAUSED">Paused</option><option value="BLOCKED">Blocked</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option>
+          </select>
+        </div>
+        {queueError && <p role="alert" className="text-sm text-destructive">{queueError}</p>}
+        {queueLoading ? <p className="text-sm text-muted-foreground">Loading execution queue...</p> : queueItems.length === 0 ? <p className="text-sm text-muted-foreground">No tasks in this queue filter.</p> : <div className="space-y-2">
+          {queueItems.map(task => <article key={task.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
+            <div className="min-w-0"><p className="truncate text-sm font-semibold">{task.title}</p><p className="text-xs text-muted-foreground">Task #{task.id} · {task.priority || "NORMAL"} · {task.queue_status}</p></div>
+            <div className="flex flex-wrap gap-2">
+              {task.queue_status === "QUEUED" && <button type="button" disabled={queueActionTaskId !== null} onClick={() => runQueueAction(task,"START")} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">Start</button>}
+              {task.queue_status === "RUNNING" && <><button type="button" disabled={queueActionTaskId !== null} onClick={() => runQueueAction(task,"PAUSE")} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Pause</button><button type="button" disabled={queueActionTaskId !== null} onClick={() => runQueueAction(task,"COMPLETE")} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Complete</button></>}
+              {task.queue_status === "PAUSED" && <button type="button" disabled={queueActionTaskId !== null} onClick={() => runQueueAction(task,"RESUME")} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">Resume</button>}
+            </div>
+          </article>)}
+        </div>}
+      </section>
 
       {contextTask && (
         <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
