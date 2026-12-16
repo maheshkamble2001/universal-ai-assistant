@@ -260,7 +260,7 @@ The Resource & Capability Resolution ability distinguishes utilities already ava
 - External resources must be configured, enabled and assigned to the task before they can be used. Resource Collection Request lifecycle is separate: Admin marks each request `PENDING`, `DONE` or `CANCELLED`; `DONE` records collection completion and does not automatically assign a resource to tasks.
 - Missing external capabilities produce structured `RESOURCE_COLLECTION` request descriptors. The resolver itself does not persist requests, expose credentials or invoke resources.
 - `createResourceCollectionRequestService` converts those descriptors into the existing `ApprovalRequest` / `ApprovalEvent` workflow. It uses `request_type=RESOURCE_COLLECTION`, records only capability metadata (never secrets), and avoids duplicate pending requests for the same task and capability.
-- The Aether pipeline accepts an optional `resourceRequestService`. When resource resolution is blocked, it submits missing-resource requests if that service is injected, then stops execution. A request being submitted does not make the resource available; the task remains blocked until setup and verification are completed.
+- The Aether pipeline accepts an optional `resourceRequestService`. When resource resolution is blocked, it submits missing-resource requests if that service is injected, then stops execution. A request being submitted does not make the resource available; the task remains blocked until Admin has collected/configured the resource and assigned it to the task. Testing is not a prerequisite for marking the collection request DONE.
 - This is an application-level integration seam. The current live task-collections runtime has not yet injected the approval-backed request service; runtime composition and the user/admin setup workflow remain a separate integration step.
 - No new database table is introduced. Existing approval request/event tables are reused.
 
@@ -281,7 +281,7 @@ Implementation: `application/createResourceDiscoveryAbility.js`
 - Approval persistence is integrated, but the downstream Admin collection/configuration/publishing workflow and automatic task-resource assignment are not yet implemented. An approved proposal does not mean the resource is installed or available.
 - Unit coverage: `tests/unit/modules/ai/application/createResourceDiscoveryAbility.test.js`.
 
-Resource collection is therefore not restricted to resources missing from a particular task. Aether can propose a broad reusable ecosystem for Admin review, while actual task execution still uses only resources that Admin has configured, verified and assigned.
+Resource collection is therefore not restricted to resources missing from a particular task. Aether can propose a broad reusable ecosystem for Admin review, while actual task execution still uses only resources that have been configured and assigned to the task. Resource collection completion does not require a separate test or verification step.
 
 
 ### Execution Evidence Adapter — Next Evolution Step
