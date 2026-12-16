@@ -19,6 +19,7 @@ const sections = [
 ];
 
 const defaults = {
+  assistantName: "Aether",
   responseStyle: "balanced",
   responseDetail: "standard",
   preferredModelProfile: "admin-managed",
@@ -143,6 +144,7 @@ export default function UserSettingsPage() {
   const [navQuery, setNavQuery] = useState("");
   const navSearchRef = useRef(null);
   const [syncStatus, setSyncStatus] = useState("Loading your saved preferences…");
+  const [assistantNameDraft, setAssistantNameDraft] = useState("Aether");
   const [history, setHistory] = useState([]);
   const [approvalRequests, setApprovalRequests] = useState([]);
   const [historyStatus, setHistoryStatus] = useState("");
@@ -173,6 +175,7 @@ export default function UserSettingsPage() {
         }
         if (cancelled) return;
         updateSettingsRef.current({ userPreferences: savedPreferences });
+        setAssistantNameDraft(savedPreferences.assistantName || "Aether");
         setSyncStatus("Personal preferences are synced with your account.");
       } catch {
         if (!cancelled) setSyncStatus("Server sync is unavailable. Changes remain local until the connection returns.");
@@ -231,6 +234,9 @@ export default function UserSettingsPage() {
   let user = null;
   try { user = JSON.parse(sessionStorage.getItem("user") || "null"); } catch { user = null; }
   const prefs = { ...defaults, ...(settings.userPreferences || {}) };
+  useEffect(() => {
+    setAssistantNameDraft(prefs.assistantName || "Aether");
+  }, [prefs.assistantName]);
   const groups = useMemo(() => [...new Set(sections.map((item) => item.group))], []);
   const normalizedNavQuery = navQuery.trim().toLowerCase();
   const filteredSections = useMemo(
@@ -436,7 +442,18 @@ export default function UserSettingsPage() {
             </section>}
 
             {active === "ai" && <section className="rounded-2xl border border-border bg-card p-5">
-              <h3 className="font-semibold">AI Configuration</h3><p className="mt-1 text-sm text-muted-foreground">Set your preferred response experience.</p>
+              <h3 className="font-semibold">AI Configuration</h3><p className="mt-1 text-sm text-muted-foreground">Personalize your assistant's display name and response experience.</p>
+              <div className="mb-5 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                <label className="block text-sm font-medium" htmlFor="assistant-display-name">AI assistant display name</label>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <input id="assistant-display-name" value={assistantNameDraft} onChange={(event) => setAssistantNameDraft(event.target.value)} maxLength={40} className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground" placeholder="Aether" />
+                  <button type="button" onClick={() => updatePref("assistantName", assistantNameDraft.trim())} disabled={!assistantNameDraft.trim() || assistantNameDraft.trim().length > 40 || assistantNameDraft.trim() === prefs.assistantName} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">Save name</button>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">Default: Aether. This changes the assistant's display name for your account only; it does not change its memory, capabilities, AI provider or evolution history.</p>
+                <p className="mt-3 text-sm font-medium">Core purpose</p>
+                <p className="mt-1 text-sm text-muted-foreground">मानवाचे ज्ञान, कौशल्ये, क्षमता आणि विकास.</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">Support human learning, skill-building, capability development and personal growth according to each person's own goals.</p>
+              </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <PreferenceSelect label="Response style preference" value={prefs.responseStyle} onChange={(v) => updatePref("responseStyle", v)} options={[["balanced","Balanced"],["concise","Concise"],["detailed","Detailed"],["friendly","Friendly"]]} />
                 <PreferenceSelect label="Answer detail preference" value={prefs.responseDetail} onChange={(v) => updatePref("responseDetail", v)} options={[["brief","Brief"],["standard","Standard"],["deep","In-depth"]]} />

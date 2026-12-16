@@ -33,14 +33,16 @@ test("GET settings returns defaults for a new account", async () => {
   assert.equal(result.version, 0);
   assert.equal(result.preferences.responseLanguage, "auto");
   assert.equal(result.preferences.responseStyle, "balanced");
+  assert.equal(result.preferences.assistantName, "Aether");
 });
 
 test("PATCH settings saves only allowed preferences and records history", async () => {
   const fixture = createModels();
   const service = createUserSettingsService({ models: fixture.models });
-  const result = await service.update(7, { responseLanguage: "mr", voiceOutput: true });
+  const result = await service.update(7, { responseLanguage: "mr", voiceOutput: true, assistantName: " Aether Prime " });
   assert.equal(result.version, 1);
-  assert.deepEqual(result.changedKeys.sort(), ["responseLanguage", "voiceOutput"]);
+  assert.deepEqual(result.changedKeys.sort(), ["assistantName", "responseLanguage", "voiceOutput"]);
+  assert.equal(result.preferences.assistantName, "Aether Prime");
   assert.equal(fixture.history.length, 1);
   assert.equal(fixture.audit.length, 1);
   assert.equal((await service.get(7)).preferences.responseLanguage, "mr");
@@ -51,6 +53,8 @@ test("PATCH rejects protected or invalid preference values", async () => {
   const service = createUserSettingsService({ models });
   await assert.rejects(service.update(7, { preferredModelProfile: "unapproved-provider" }), { statusCode: 400 });
   await assert.rejects(service.update(7, { voiceOutput: "true" }), { statusCode: 400 });
+  await assert.rejects(service.update(7, { assistantName: "   " }), { statusCode: 400 });
+  await assert.rejects(service.update(7, { assistantName: "A".repeat(41) }), { statusCode: 400 });
 });
 
 test("HTTP routes expose GET, PATCH and history behind authentication", async () => {

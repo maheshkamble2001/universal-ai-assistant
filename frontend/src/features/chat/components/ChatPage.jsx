@@ -22,7 +22,10 @@ export default function ChatPage() {
   const { settings } = useTheme();
   const location = useLocation();
   const userPreferences = settings.userPreferences || {};
-  const t = (key) => translate(key, settings.language);
+  const assistantName = typeof userPreferences.assistantName === "string" && userPreferences.assistantName.trim()
+    ? userPreferences.assistantName.trim()
+    : "Aether";
+  const t = (key) => translate(key, settings.language).replaceAll("{assistantName}", assistantName);
   const initialMessage = { role: "assistant", content: t("chat-welcome") };
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -1844,8 +1847,8 @@ export default function ChatPage() {
                 }`}
               >
                 {message.role !== "user" && (
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-semibold">
-                    AI
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-semibold" title={assistantName} aria-label={assistantName}>
+                    {assistantName.slice(0, 1).toUpperCase()}
                   </div>
                 )}
 

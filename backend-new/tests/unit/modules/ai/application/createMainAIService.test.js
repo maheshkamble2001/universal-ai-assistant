@@ -39,6 +39,8 @@ test("generates chat through Claude Haiku adapter with conversation and adaptive
   assert.equal(request.maxOutputTokens, 4000);
   assert.equal(request.thinkingLevel, "medium");
   assert.match(request.input, /Marathi/);
+  assert.match(request.input, /मानवाचे ज्ञान, कौशल्ये, क्षमता आणि विकास/);
+  assert.match(request.input, /Ask for the person's consent/);
   assert.match(request.input, /assistant: Hello/);
   assert.match(request.input, /user: नमस्कार/);
   assert.equal(result.provider, "Anthropic Claude");

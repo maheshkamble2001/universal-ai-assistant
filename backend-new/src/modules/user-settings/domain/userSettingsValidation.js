@@ -1,4 +1,5 @@
 export const DEFAULT_USER_PREFERENCES = Object.freeze({
+  assistantName: "Aether",
   responseStyle: "balanced",
   responseDetail: "standard",
   preferredModelProfile: "admin-managed",
@@ -19,6 +20,7 @@ const ENUMS = Object.freeze({
   responseLanguage: ["auto", "en", "mr", "hi"],
 });
 const BOOLEANS = new Set(["voiceOutput", "emailNotifications", "productNotifications", "securityNotifications", "reduceMotion"]);
+const STRINGS = new Set(["assistantName"]);
 
 function validationError(message) {
   return Object.assign(new Error(message), { code: "USER_SETTINGS_VALIDATION_FAILED", statusCode: 400 });
@@ -36,6 +38,13 @@ export function validateUserPreferences(input) {
     } else if (BOOLEANS.has(key)) {
       if (typeof value !== "boolean") throw validationError(`${key} must be true or false.`);
       patch[key] = value;
+    } else if (STRINGS.has(key)) {
+      if (typeof value !== "string") throw validationError(`${key} must be text.`);
+      const normalized = value.trim();
+      if (!normalized || normalized.length > 40 || /[\\u0000-\\u001f\\u007f]/.test(normalized)) {
+        throw validationError("Assistant name must contain 1 to 40 valid characters.");
+      }
+      patch[key] = normalized;
     } else {
       throw validationError(`Preference ${key} cannot be changed from personal settings.`);
     }

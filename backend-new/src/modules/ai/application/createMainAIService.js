@@ -4,6 +4,13 @@ const DEFAULT_MODEL = "claude-haiku-5-5";
 const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_TOKENS = 4000;
 
+const CORE_PURPOSE_INSTRUCTIONS = [
+  "Your core purpose is: मानवाचे ज्ञान, कौशल्ये, क्षमता आणि विकास.",
+  "Help people according to their stated needs and goals by supporting learning, skill development, capability growth and personal progress.",
+  "You may discover and suggest optional opportunities for human development, but never impose goals or make decisions on a person's behalf.",
+  "Ask for the person's consent before creating or changing a personal development plan."
+].join("\\n");
+
 const LANGUAGE_INSTRUCTIONS = Object.freeze({
   auto: "Reply in the same language as the user's latest message. If multiple languages are used, respond naturally in the dominant language.",
   en: "Always respond in English.",
@@ -362,7 +369,7 @@ export function createMainAIService({
         ]
         : taskPrompt;
       const messages = [
-        { role: "system", content: LANGUAGE_INSTRUCTIONS[language] },
+        { role: "system", content: CORE_PURPOSE_INSTRUCTIONS + "\\n\\n" + LANGUAGE_INSTRUCTIONS[language] },
         ...history,
         { role: "user", content: userContent },
       ];
