@@ -6,6 +6,8 @@ function setup(overrides = {}) {
   const calls = [];
   const tasks = new Map([[10,{id:10,collection_id:2}],[11,{id:11,collection_id:2}],[12,{id:12,collection_id:8}],[13,{id:13,collection_id:null}]]);
   const repository = {
+    async findOwnedCollection(input) { calls.push(["findOwnedCollection",input]); return { id: input.collectionId, name: "Collection" }; },
+    async listGraph(input) { calls.push(["listGraph",input]); return overrides.listGraph ? overrides.listGraph(input) : { nodes: [{id:10,title:"A"},{id:11,title:"B"},{id:12,title:"C"}], edges: [{id:1,task_id:11,depends_on_task_id:10,dependency_type:"BLOCKS"},{id:2,task_id:12,depends_on_task_id:11,dependency_type:"BLOCKS"}] }; },
     async findOwnedTask(input) { calls.push(["findOwnedTask",input]); return overrides.findOwnedTask ? overrides.findOwnedTask(input) : tasks.get(input.taskId) || null; },
     async list(input) { calls.push(["list",input]); return [{ id: 4 }]; },
     async listBlockingEdges(input) { calls.push(["listBlockingEdges",input]); return overrides.listBlockingEdges ? overrides.listBlockingEdges(input) : []; },
@@ -67,4 +69,27 @@ test("lists both dependency directions with the authenticated owner scope", asyn
   const { service, calls } = setup();
   await service.list({ taskId: 10, ownerUserId: 7 });
   assert.deepEqual(calls.find(([name]) => name === "list")[1], { taskId: 10, ownerUserId: 7 });
+});
+
+test("builds dependency graph and prerequisite-first execution order for a collection", async () => {
+  const { service, calls } = setup();
+  const graph = await service.graph({ scope: "COLLECTION", collectionId: 2, ownerUserId: 7 });
+  assert.deepEqual(graph.executionOrder.map(task => task.id), [10,11,12]);
+  assert.equal(graph.hasBlockingCycle, false);
+  assert.deepEqual(calls.find(([name]) => name === "listGraph")[1], { ownerUserId: 7, scope: "COLLECTION", collectionId: 2 });
+});
+test("reports blocking cycles rather than returning a misleading execution order", async () => {
+  const { service } = setup({ listGraph() { return { nodes: [{id:10},{id:11}], edges: [{task_id:11,depends_on_task_id:10,dependency_type:"BLOCKS"},{task_id:10,depends_on_task_id:11,dependency_type:"BLOCKS"}] }; } });
+  const graph = await service.graph({ ownerUserId: 7 });
+  assert.equal(graph.hasBlockingCycle, true);
+  assert.deepEqual(graph.cycleTaskIds, [10,11]);
+});
+test("does not include RELATES_TO or DUPLICATES edges in execution order", async () => {
+  const { service } = setup({ listGraph() { return { nodes: [{id:10},{id:11}], edges: [{task_id:11,depends_on_task_id:10,dependency_type:"RELATES_TO"}] }; } });
+  const graph = await service.graph({ ownerUserId: 7 });
+  assert.deepEqual(graph.executionOrder.map(task => task.id), [10,11]);
+});
+test("rejects unknown dependency graph scopes", async () => {
+  const { service } = setup();
+  await assert.rejects(service.graph({ scope: "INVALID", ownerUserId: 7 }), error => error.code === "TASK_DEPENDENCY_GRAPH_SCOPE_INVALID");
 });
