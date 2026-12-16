@@ -38,12 +38,8 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       if (!runtimeModelMapping || typeof runtimeModelMapping.getSummary !== "function") return [];
       const summary = await runtimeModelMapping.getSummary();
       return (summary.mappings || []).filter((item) => item.eligible).map((item) => ({
-        providerId: item.providerId,
-        providerName: item.providerName,
-        modelId: item.modelId,
-        modelKey: item.modelKey,
-        displayName: item.displayName,
-        capability: item.capability,
+        providerId: item.providerId, providerName: item.providerName, modelId: item.modelId,
+        modelKey: item.modelKey, displayName: item.displayName, capability: item.capability,
       }));
     },
 
@@ -80,12 +76,8 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       const displayName = catalogResource ? catalogResource.display_name : String(input.displayName ?? resourceKey).trim().slice(0, 240);
       const providerSlug = input.providerSlug ? cleanText(input.providerSlug, "providerSlug", 100).toLowerCase() : null;
       const modelKey = input.modelKey ? cleanText(input.modelKey, "modelKey", 180) : null;
-      if (resourceType === "AI_MODEL" && (!providerSlug || !modelKey)) {
-        fail("AI_MODEL assignments require providerSlug and modelKey.", "AI_MODEL_ASSIGNMENT_INCOMPLETE");
-      }
-      if (resourceType !== "AI_MODEL" && (providerSlug || modelKey)) {
-        fail("providerSlug and modelKey are only valid for AI_MODEL assignments.", "AI_MODEL_FIELDS_NOT_ALLOWED");
-      }
+      if (resourceType === "AI_MODEL" && (!providerSlug || !modelKey)) fail("AI_MODEL assignments require providerSlug and modelKey.", "AI_MODEL_ASSIGNMENT_INCOMPLETE");
+      if (resourceType !== "AI_MODEL" && (providerSlug || modelKey)) fail("providerSlug and modelKey are only valid for AI_MODEL assignments.", "AI_MODEL_FIELDS_NOT_ALLOWED");
       if (resourceType === "AI_MODEL" && runtimeModelMapping) {
         const eligible = await runtimeModelMapping.resolveEligibleModels();
         if (!eligible.some((item) => String(item.providerId).toLowerCase() === providerSlug && String(item.modelKey) === modelKey)) {
@@ -94,36 +86,39 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       }
       const now = new Date().toISOString();
       const isPrimary = input.isPrimary === true;
-      if (isPrimary) {
-        await TaskResourceAssignment.update({ is_primary: false, updated_at: now }, {
-          where: { owner_user_id: owner, task_id: task.id, resource_type: resourceType, status: "ACTIVE", archived_at: null },
-        });
-      }
-      const row = await TaskResourceAssignment.create({
-        owner_user_id: owner,
-        task_id: task.id,
-        ...(catalogResource ? { resource_id: catalogResource.id } : {}),
-        resource_type: resourceType,
-        resource_key: resourceKey,
-        display_name: displayName,
-        provider_slug: providerSlug,
-        model_key: modelKey,
-        is_primary: isPrimary,
-        configuration_json: safeConfig(input.configuration ?? (catalogResource?.configuration_json || {})),
-        status: "ACTIVE",
-        created_at: now,
-        updated_at: now,
-        archived_at: null,
+      if (isPrimary) await TaskResourceAssignment.update({ is_primary: false, updated_at: now }, {
+        where: { owner_user_id: owner, task_id: task.id, resource_type: resourceType, status: "ACTIVE", archived_at: null },
       });
+      const row = await TaskResourceAssignment.create({
+        owner_user_id: owner, task_id: task.id, ...(catalogResource ? { resource_id: catalogResource.id } : {}),
+        resource_type: resourceType, resource_key: resourceKey, display_name: displayName,
+        provider_slug: providerSlug, model_key: modelKey, is_primary: isPrimary,
+        configuration_json: safeConfig(input.configuration ?? (catalogResource?.configuration_json || {})),
+        status: "ACTIVE", created_at: now, updated_at: now, archived_at: null,
+      });
+      return plain(row);
+    },
+
+    async updateConfiguration({ ownerUserId, taskId, assignmentId, configuration } = {}) {
+      const owner = positiveId(ownerUserId, "user id");
+      const task = await ownedTask(taskId, owner);
+      const config = safeConfig(configuration);
+      const row = await TaskResourceAssignment.findOne({ where: {
+        id: positiveId(assignmentId, "assignment id"), owner_user_id: owner,
+        task_id: task.id, status: "ACTIVE", archived_at: null,
+      } });
+      if (!row) fail("Active task resource assignment was not found.", "TASK_RESOURCE_ASSIGNMENT_NOT_FOUND", 404);
+      await row.update({ configuration_json: config, updated_at: new Date().toISOString() });
       return plain(row);
     },
 
     async archive({ ownerUserId, taskId, assignmentId } = {}) {
       const owner = positiveId(ownerUserId, "user id");
       const task = await ownedTask(taskId, owner);
-      const row = await TaskResourceAssignment.findOne({
-        where: { id: positiveId(assignmentId, "assignment id"), owner_user_id: owner, task_id: task.id, status: "ACTIVE", archived_at: null },
-      });
+      const row = await TaskResourceAssignment.findOne({ where: {
+        id: positiveId(assignmentId, "assignment id"), owner_user_id: owner,
+        task_id: task.id, status: "ACTIVE", archived_at: null,
+      } });
       if (!row) fail("Active task resource assignment was not found.", "TASK_RESOURCE_ASSIGNMENT_NOT_FOUND", 404);
       const now = new Date().toISOString();
       await row.update({ status: "ARCHIVED", is_primary: false, archived_at: now, updated_at: now });
@@ -134,14 +129,12 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       const owner = positiveId(ownerUserId, "user id");
       const task = await ownedTask(taskId, owner);
       try {
-        const row = await TaskResourceAssignment.findOne({
-          where: { owner_user_id: owner, task_id: task.id, resource_type: "AI_MODEL", status: "ACTIVE", archived_at: null, is_primary: true },
-          order: [["updated_at", "DESC"]],
-        });
+        const row = await TaskResourceAssignment.findOne({ where: {
+          owner_user_id: owner, task_id: task.id, resource_type: "AI_MODEL",
+          status: "ACTIVE", archived_at: null, is_primary: true,
+        }, order: [["updated_at", "DESC"]] });
         return row ? plain(row) : null;
       } catch (error) {
-        // The additive migration is intentionally applied separately. Until then,
-        // preserve the existing Main AI execution path without a missing-table failure.
         if (isMissingResourceTable(error)) return null;
         throw error;
       }
