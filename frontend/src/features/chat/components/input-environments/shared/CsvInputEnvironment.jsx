@@ -109,7 +109,7 @@ export default function CsvInputEnvironment({ item, source, onReplace }) {
     </footer>
     {error && <p role="alert" className="p-2 text-xs text-red-300">{error}</p>}
     <div className="flex justify-end border-t border-gray-800 p-3">
-      <button type="button" onClick={() => void saveChanges()} disabled={!onReplace || !changed || saving || parsed.malformed} className="rounded-lg bg-sky-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{saving ? "Saving…" : "Save changes to input"}</button>
+      <button type="button" onClick={() => void saveChanges()} disabled={!onReplace || !changed || saving || parsed.malformed} className="rounded-lg bg-primary text-primary-foreground px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{saving ? "Saving…" : "Save changes to input"}</button>
     </div>
   </section>;
 }
