@@ -106,12 +106,14 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       if (isPrimary) await TaskResourceAssignment.update({ is_primary: false, updated_at: now }, {
         where: { owner_user_id: owner, task_id: task.id, resource_type: resourceType, status: "ACTIVE", archived_at: null },
       });
+      const assignmentConfiguration = safeConfig(input.configuration ?? (catalogResource?.configuration_json || {}));
+      delete assignmentConfiguration.aetherResourceProvenance;
       const row = await TaskResourceAssignment.create({
         owner_user_id: owner, task_id: task.id, ...(catalogResource ? { resource_id: catalogResource.id } : {}),
         resource_type: resourceType, resource_key: resourceKey, display_name: displayName,
         provider_slug: providerSlug, model_key: modelKey, is_primary: isPrimary,
         configuration_json: {
-          ...safeConfig(input.configuration ?? (catalogResource?.configuration_json || {})),
+          ...assignmentConfiguration,
           ...(catalogResource ? { aetherResourceProvenance: { source: resourceSource || "USER", catalogOwnerUserId: Number(catalogResource.owner_user_id), assignedByUserId: owner } } : {}),
         },
         status: "ACTIVE", created_at: now, updated_at: now, archived_at: null,
@@ -161,8 +163,13 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       }));
       return assignments.map(assignment => {
         const resource = catalogById.get(String(assignment.resource_id)) || null;
-        const config = resource?.configuration_json && typeof resource.configuration_json === "object"
-          ? resource.configuration_json : assignment.configuration_json || {};
+        const provenance = assignment.configuration_json?.aetherResourceProvenance || null;
+        const expectedCatalogOwner = provenance?.source === "ADMIN"
+          ? Number(provenance.catalogOwnerUserId) : owner;
+        if (resource && Number(resource.owner_user_id) !== expectedCatalogOwner) return null;
+        if (provenance?.source === "ADMIN" && (!Number.isSafeInteger(expectedCatalogOwner) || expectedCatalogOwner < 1 || expectedCatalogOwner === owner)) return null;
+        const config = assignment.configuration_json && typeof assignment.configuration_json === "object"
+          ? assignment.configuration_json : {};
         const rawCapabilities = resource?.capabilities_json;
         const capabilities = Array.isArray(rawCapabilities)
           ? rawCapabilities.map(item => typeof item === "string" ? item : item?.capability).filter(item => typeof item === "string" && item.trim())
@@ -185,7 +192,7 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
           resourceId: assignment.resource_id ?? null,
           resourceType: rawType,
         });
-      });
+      }).filter(Boolean);
     },
 
     async getPrimaryAIModel({ ownerUserId, taskId } = {}) {
