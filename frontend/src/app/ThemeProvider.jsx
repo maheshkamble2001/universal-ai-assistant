@@ -92,6 +92,10 @@ function applyAdminSettings(settings) {
   root.dataset.reduceMotion = settings.userPreferences?.reduceMotion ? "true" : "false";
   root.lang = settings.language;
   root.style.setProperty("--primary", settings.primary);
+  root.style.setProperty("--foreground", settings.theme === "dark" ? "#f0fdf4" : "#102018");
+  root.style.setProperty("--card-foreground", settings.theme === "dark" ? "#f0fdf4" : "#102018");
+  root.style.setProperty("--muted-foreground", settings.theme === "dark" ? "#a7c4b1" : "#526b5b");
+  root.style.setProperty("--ring", settings.theme === "dark" ? "#4ade80" : "#15803d");
   root.style.setProperty("--primary-foreground", settings.theme === "dark" ? "#f0fdf4" : "#ffffff");
   root.style.setProperty("--accent", settings.accent);
   root.style.setProperty("--accent-foreground", settings.theme === "dark" ? "#dcfce7" : "#14532d");
