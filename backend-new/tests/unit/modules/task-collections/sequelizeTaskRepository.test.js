@@ -35,9 +35,13 @@ function setup() {
     async destroy(options) { calls.push(["dependencies.destroy", options]); return 2; },
   };
   const TaskActivityLog = { async count(options) { calls.push(["activity.count", options]); return 0; } };
+  const TaskExecutionHistory = {
+    async findOne(options) { calls.push(["execution.findOne", options]); return null; },
+    async count(options) { calls.push(["execution.count", options]); return 0; },
+  };
   const TaskTagAssignment = { async destroy(options) { calls.push(["tags.destroy", options]); return 0; } };
   const repository = createSequelizeTaskRepository({
-    TaskCollection: {}, TaskCategory: {}, TaskType: {}, Task, TaskTag: {}, TaskTagAssignment, TaskClassificationLink, TaskResourceAssignment, TaskAssignment, TaskDependency, TaskActivityLog,
+    TaskCollection: {}, TaskCategory: {}, TaskType: {}, Task, TaskTag: {}, TaskTagAssignment, TaskClassificationLink, TaskResourceAssignment, TaskAssignment, TaskDependency, TaskActivityLog, TaskExecutionHistory,
   });
   return { repository, calls, transaction, row };
 }
@@ -105,4 +109,21 @@ test("permanent deletion is blocked when task activity history exists", async ()
   });
   const result = await guardedRepository.hardDeleteOwned({ taskId: 41, ownerUserId: 9 });
   assert.deepEqual(result, { blockedByHistory: true });
+});
+
+test("archiving is blocked while an AI execution is RUNNING", async () => {
+  const TaskExecutionHistory = {
+    async findOne(options) { assert.equal(options.where.status, "RUNNING"); return { id: 88, status: "RUNNING" }; },
+  };
+  const repository = createSequelizeTaskRepository({
+    TaskCollection: {}, TaskCategory: {}, TaskType: {},
+    Task: {
+      sequelize: { async transaction(callback) { return callback({}); } },
+      async findOne() { return { id: 41, collection_id: 7 }; },
+    },
+    TaskClassificationLink: {}, TaskResourceAssignment: {}, TaskAssignment: {}, TaskDependency: {},
+    TaskExecutionHistory,
+  });
+  const result = await repository.archiveOwned({ taskId: 41, ownerUserId: 9 });
+  assert.deepEqual(result, { blockedByRunningExecution: true });
 });
