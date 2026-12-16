@@ -34,7 +34,10 @@ function setup() {
     async update(values, options) { calls.push(["dependencies.update", values, options]); return [2]; },
     async destroy(options) { calls.push(["dependencies.destroy", options]); return 2; },
   };
-  const TaskActivityLog = { async count(options) { calls.push(["activity.count", options]); return 0; } };
+  const TaskActivityLog = {
+    async count(options) { calls.push(["activity.count", options]); return 0; },
+    async findOne(options) { calls.push(["activity.findOne", options]); return null; },
+  };
   const TaskExecutionHistory = {
     async findOne(options) { calls.push(["execution.findOne", options]); return null; },
     async count(options) { calls.push(["execution.count", options]); return 0; },
@@ -126,4 +129,23 @@ test("archiving is blocked while an AI execution is RUNNING", async () => {
   });
   const result = await repository.archiveOwned({ taskId: 41, ownerUserId: 9 });
   assert.deepEqual(result, { blockedByRunningExecution: true });
+});
+
+test("archiving is blocked while the Execution Queue latest event is STARTED or RESUMED", async () => {
+  const TaskActivityLog = {
+    async findOne(options) {
+      assert.deepEqual(options.order, [["occurred_at", "DESC"], ["id", "DESC"]]);
+      return { event_type: "RESUMED" };
+    },
+  };
+  const repository = createSequelizeTaskRepository({
+    TaskCollection: {}, TaskCategory: {}, TaskType: {},
+    Task: {
+      sequelize: { async transaction(callback) { return callback({}); } },
+      async findOne() { return { id: 41, collection_id: 7 }; },
+    },
+    TaskActivityLog,
+  });
+  const result = await repository.archiveOwned({ taskId: 41, ownerUserId: 9 });
+  assert.deepEqual(result, { blockedByActiveQueue: true });
 });
