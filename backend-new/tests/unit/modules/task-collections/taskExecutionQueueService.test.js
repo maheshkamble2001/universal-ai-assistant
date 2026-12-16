@@ -16,7 +16,7 @@ function fixture({ status = "TODO", events = [], eligible = true } = {}) {
     async list() { return [...activities].reverse(); },
     async create({ input }) { const item = { id: activities.length + 1, event_type: input.eventType }; activities.unshift(item); calls.push(["activity", input.eventType]); return item; },
   };
-  const taskExecutionService = { async getReadiness() { return { eligible }; } };
+  const taskExecutionService = { async getReadiness() { return { eligible }; }, async listHistory() { return { rows: [] }; } };
   return { service: createTaskExecutionQueueService({ taskService, taskExecutionService, activityLogService }), task, calls };
 }
 
@@ -65,7 +65,7 @@ test("execution queue cannot start a task that has been archived", async () => {
   };
   const service = createTaskExecutionQueueService({
     taskService,
-    taskExecutionService: { async getReadiness() { return { eligible: true }; } },
+    taskExecutionService: { async getReadiness() { return { eligible: true }; }, async listHistory() { return { rows: [] }; } },
     activityLogService: { async list() { return []; }, async create() { throw new Error("Should not create activity for archived task."); } },
   });
   await assert.rejects(
@@ -96,4 +96,17 @@ test("execution queue lists status groups and filters without changing task stat
   assert.equal(paused.rows.length, 1);
   assert.equal(paused.rows[0].id, 7);
   assert.equal(task.status, "IN_PROGRESS");
+});
+
+
+test("execution queue marks the task as failed when its latest AI execution failed", async () => {
+  const service = createTaskExecutionQueueService({
+    taskService: { async listAll() { return { rows: [{ id: 12, collection_id: null, status: "IN_PROGRESS", title: "AI task" }] }; } },
+    taskExecutionService: { async getReadiness() { return { eligible: true }; }, async listHistory() { return { rows: [{ id: 88, status: "FAILED" }] }; } },
+    activityLogService: { async list() { return [{ event_type: "STARTED" }]; }, async create() {} },
+  });
+  const result = await service.list({ ownerUserId: 3, status: "FAILED" });
+  assert.equal(result.counts.FAILED, 1);
+  assert.equal(result.rows[0].latest_execution_id, 88);
+  assert.equal(result.rows[0].latest_execution_status, "FAILED");
 });
