@@ -139,7 +139,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
       ...(githubAdapter ? { "TOOL:github": githubAdapter } : {}),
       ...(apiAdapter ? { API: apiAdapter } : {}),
       "LIBRARY:node-crypto": createNodeCryptoTaskResourceAdapter(),
-      ...(storageProviderManager ? { "KNOWLEDGE_SOURCE:user-storage": createKnowledgeSourceTaskResourceAdapter({ storageProviderManager }) } : {}),
+      ...(storageProviderManager ? { KNOWLEDGE_SOURCE: createKnowledgeSourceTaskResourceAdapter({ storageProviderManager }) } : {}),
       ...libraryAdapters,
     },
   });
