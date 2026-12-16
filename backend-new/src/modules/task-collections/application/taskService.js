@@ -9,6 +9,7 @@ function id(value, label) {
 }
 const STATUSES = new Set(["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"]);
 const PRIORITIES = new Set(["LOW", "NORMAL", "HIGH", "URGENT"]);
+const SOURCES = new Set(["MANUAL", "AI", "IMPORT", "INTEGRATION"]);
 const CLASSIFICATION_KEYS = new Set(CLASSIFICATION_TYPES.map(item => item.key));
 
 export function createTaskService({ repository } = {}) {
@@ -39,13 +40,19 @@ export function createTaskService({ repository } = {}) {
       if (!categoryId || !await repository.findActiveTaskType({ collectionId, categoryId, taskTypeId: values.taskTypeId })) problem("Task type was not found in the selected category.", "TASK_TYPE_NOT_FOUND", 404);
     }
   }
-  function filters({ page, limit, search, status, priority, categoryId, tagIds, collectionId, domainKey, parentTaskId, classificationType, classificationId }) {
+  function filters({ page, limit, search, status, priority, source, dueDateFrom, dueDateTo, categoryId, tagIds, collectionId, domainKey, parentTaskId, classificationType, classificationId }) {
     const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
     const safeLimit = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 20));
     const safeStatus = status === undefined ? "ALL" : status;
     const safePriority = priority === undefined ? "ALL" : priority;
     if (!["ALL", ...STATUSES].includes(safeStatus)) problem("Task status filter is invalid.", "TASK_STATUS_INVALID", 400);
     if (!["ALL", ...PRIORITIES].includes(safePriority)) problem("Task priority filter is invalid.", "TASK_PRIORITY_INVALID", 400);
+    const safeSource = source === undefined ? "ALL" : String(source).trim().toUpperCase();
+    if (!["ALL", ...SOURCES].includes(safeSource)) problem("Task source filter is invalid.", "TASK_SOURCE_INVALID", 400);
+    const safeDueDateFrom = dueDateFrom ? new Date(dueDateFrom) : null;
+    const safeDueDateTo = dueDateTo ? new Date(dueDateTo) : null;
+    if ((safeDueDateFrom && !Number.isFinite(safeDueDateFrom.getTime())) || (safeDueDateTo && !Number.isFinite(safeDueDateTo.getTime()))) problem("Task due-date filter is invalid.", "TASK_DUE_DATE_FILTER_INVALID", 400);
+    if (safeDueDateFrom && safeDueDateTo && safeDueDateFrom > safeDueDateTo) problem("Due-date start must be before due-date end.", "TASK_DUE_DATE_RANGE_INVALID", 400);
     const safeCategoryId = categoryId ? id(categoryId, "category id") : null;
     const safeCollectionId = collectionId ? id(collectionId, "collection id") : null;
     const safeDomainKey = domainKey ? String(domainKey).trim().toLowerCase() : null;
@@ -58,13 +65,13 @@ export function createTaskService({ repository } = {}) {
     const rawTagIds = Array.isArray(tagIds) ? tagIds : (typeof tagIds === "string" && tagIds.trim() ? tagIds.split(",") : []);
     if (rawTagIds.length > 20) problem("A maximum of 20 tag filters is allowed.", "TASK_TAG_FILTER_LIMIT", 400);
     const safeTagIds = [...new Set(rawTagIds.map(value => id(value, "tag id")))];
-    return { page: safePage, limit: safeLimit, collectionId: safeCollectionId, domainKey: safeDomainKey, parentTaskId: safeParentTaskId, classificationType: safeClassificationType, classificationId: safeClassificationId, search: typeof search === "string" ? search.trim().slice(0, 100) : "", status: safeStatus, priority: safePriority, categoryId: safeCategoryId, tagIds: safeTagIds };
+    return { page: safePage, limit: safeLimit, collectionId: safeCollectionId, domainKey: safeDomainKey, parentTaskId: safeParentTaskId, classificationType: safeClassificationType, classificationId: safeClassificationId, source: safeSource, dueDateFrom: safeDueDateFrom?.toISOString() || null, dueDateTo: safeDueDateTo?.toISOString() || null, search: typeof search === "string" ? search.trim().slice(0, 100) : "", status: safeStatus, priority: safePriority, categoryId: safeCategoryId, tagIds: safeTagIds };
   }
 
   return Object.freeze({
     async listAll({ ownerUserId, ...query } = {}) {
       const owner = id(ownerUserId, "user id"), filter = filters(query);
-      const result = await repository.listOwned({ ownerUserId: owner, limit: filter.limit, offset: (filter.page - 1) * filter.limit, search: filter.search, status: filter.status, priority: filter.priority, categoryId: filter.categoryId, tagIds: [], domainKey: filter.domainKey, ...(filter.collectionId ? { collectionId: filter.collectionId } : {}), parentTaskId: filter.parentTaskId, classificationType: filter.classificationType, classificationId: filter.classificationId });
+      const result = await repository.listOwned({ ownerUserId: owner, limit: filter.limit, offset: (filter.page - 1) * filter.limit, search: filter.search, status: filter.status, priority: filter.priority, source: filter.source, dueDateFrom: filter.dueDateFrom, dueDateTo: filter.dueDateTo, categoryId: filter.categoryId, tagIds: [], domainKey: filter.domainKey, ...(filter.collectionId ? { collectionId: filter.collectionId } : {}), parentTaskId: filter.parentTaskId, classificationType: filter.classificationType, classificationId: filter.classificationId });
       return { ...result, pagination: { page: filter.page, limit: filter.limit, totalRecords: result.count, totalPages: Math.ceil(result.count / filter.limit) } };
     },
     async getIndependent({ taskId, ownerUserId } = {}) {
