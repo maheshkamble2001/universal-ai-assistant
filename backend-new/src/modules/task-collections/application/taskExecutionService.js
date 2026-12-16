@@ -28,8 +28,21 @@ function renderTemplate(template, task, additionalInstructions) {
 export function createTaskExecutionService({ Task, TaskDependency, TaskExecutionPrompt, TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver=null, taskResourceAssignmentService=null, taskResourceExecutionRegistry=null, activityService=null }={}) {
   if(!Task||!TaskDependency||!TaskExecutionPrompt||!TaskExecutionHistory||!taskService) throw new TypeError("Task execution and dependency models and task service are required.");
   async function ownedTask(taskId, ownerUserId) {
-    const task=await taskService.getIndependent({taskId,ownerUserId});
-    return plain(task);
+    try {
+      return plain(await taskService.getIndependent({ taskId, ownerUserId }));
+    } catch (error) {
+      if (error?.code !== "NOT_FOUND" || typeof taskService.listAll !== "function") throw error;
+      const first = await taskService.listAll({ ownerUserId, page: 1, limit: 100, status: "ALL" });
+      const rows = [...(first.rows || [])];
+      const totalPages = Math.max(1, Number(first.pagination?.totalPages) || 1);
+      for (let page = 2; page <= totalPages; page += 1) {
+        const next = await taskService.listAll({ ownerUserId, page, limit: 100, status: "ALL" });
+        rows.push(...(next.rows || []));
+      }
+      const linked = rows.find(item => Number(item.id) === Number(taskId));
+      if (!linked) throw error;
+      return plain(linked);
+    }
   }
   return Object.freeze({
     async listPrompts({ownerUserId,status="ACTIVE"}={}) {
