@@ -132,7 +132,7 @@ test("independent task listing is owner-scoped without a collection filter", asy
   const { service, calls } = setup();
   const result = await service.listAll({ ownerUserId: 9, status: "TODO" });
   assert.equal(result.rows.length, 1);
-  assert.deepEqual(calls.at(-1)[1], { ownerUserId: 9, limit: 20, offset: 0, search: "", status: "TODO", priority: "ALL", categoryId: null, tagIds: [], domainKey: null, parentTaskId: null, classificationType: null, classificationId: null });
+  assert.deepEqual(calls.at(-1)[1], { ownerUserId: 9, limit: 20, offset: 0, search: "", status: "TODO", priority: "ALL", categoryId: null, tagIds: [], domainKey: null, collectionScope: "ALL", dependencyFilter: "ALL", parentTaskId: null, classificationType: null, classificationId: null });
 });
 
 test("global task listing applies domain, collection, category, hierarchy and classification filters", async () => {
@@ -151,4 +151,18 @@ test("global task listing rejects invalid domain and classification types", asyn
   const { service } = setup();
   await assert.rejects(service.listAll({ ownerUserId: 9, domainKey: "unknown" }), error => error.code === "TASK_DOMAIN_INVALID");
   await assert.rejects(service.listAll({ ownerUserId: 9, classificationType: "profession", classificationId: 1 }), error => error.code === "TASK_CLASSIFICATION_FILTER_INVALID");
+});
+
+test("global task listing supports independent/linked scope and dependency filters", async () => {
+  const { service, calls } = setup();
+  await service.listAll({ ownerUserId: 9, collectionScope: "independent", dependencyFilter: "has" });
+  const query = calls.find(([name]) => name === "listOwned")[1];
+  assert.equal(query.collectionScope, "INDEPENDENT");
+  assert.equal(query.dependencyFilter, "HAS");
+});
+
+test("global task listing rejects conflicting collection scope and invalid dependency filters", async () => {
+  const { service } = setup();
+  await assert.rejects(service.listAll({ ownerUserId: 9, collectionId: 4, collectionScope: "INDEPENDENT" }), error => error.code === "TASK_COLLECTION_SCOPE_CONFLICT");
+  await assert.rejects(service.listAll({ ownerUserId: 9, dependencyFilter: "BLOCKED" }), error => error.code === "TASK_DEPENDENCY_FILTER_INVALID");
 });
