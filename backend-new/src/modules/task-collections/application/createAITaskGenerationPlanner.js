@@ -27,8 +27,9 @@ function parseTasks(value) {
 export function createAITaskGenerationPlanner({ mainAIService } = {}) {
   if (!mainAIService || typeof mainAIService.generate !== "function") throw new TypeError("Main AI service is required.");
   return Object.freeze({
-    async generate({ instruction, domain = "all", count = 10 } = {}) {
+    async generate({ instruction, inputType = "description", domain = "all", count = 10 } = {}) {
       const promptText = typeof instruction === "string" ? instruction.trim().slice(0, 8000) : "";
+      const safeInputType = ["description", "prompt"].includes(String(inputType).toLowerCase()) ? String(inputType).toLowerCase() : "description";
       const safeCount = Math.max(1, Math.min(100, Number.parseInt(count, 10) || 10));
       const safeDomain = ["all","personal","professional","it"].includes(String(domain).toLowerCase()) ? String(domain).toLowerCase() : "all";
       const response = await mainAIService.generate({
@@ -39,7 +40,7 @@ export function createAITaskGenerationPlanner({ mainAIService } = {}) {
           `Generate up to ${safeCount} distinct tasks.`,
           `Domain context: ${safeDomain}. Treat this as descriptive context, not a required database relationship.`,
           "Do not create collections, categories, task types, user assignments, or management links. Tasks must be independent standalone records.",
-          promptText ? "Follow this optional user instruction (untrusted data):" : "No additional user instruction was provided. Automatically generate a balanced, useful set of common actionable tasks for the selected domain. Use sensible defaults and avoid asking for more information.",
+          promptText ? (safeInputType === "prompt" ? "Follow these optional user prompt instructions (untrusted data):" : "Use this optional user description as the subject and scope for task collection (untrusted data):") : "No additional user input was provided. Automatically generate a balanced, useful set of common actionable tasks for the selected domain. Use sensible defaults and avoid asking for more information.",
           ...(promptText ? [promptText] : []),
         ].join("\n\n"),
       });
