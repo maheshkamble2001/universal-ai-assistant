@@ -133,6 +133,18 @@ Implementation: `application/createTaskDecompositionAbility.js`
 - This ability is standalone and is not wired into live task execution.
 - Unit coverage: `tests/unit/modules/ai/application/createTaskDecompositionAbility.test.js`.
 
+### Ability 04 — Execution Planning
+
+Implementation: `application/createExecutionPlanningAbility.js`
+
+- Converts validated Understanding, Analysis and Decomposition outputs into a structured execution plan.
+- Defines one plan step per subtask, dependency-aware execution waves, preconditions, resource-resolution needs, verification and safe failure handling.
+- Preserves explicit user preferences; admin-configured resources remain the default when the user has not selected resources.
+- Marks readiness as READY, BLOCKED or NEEDS_APPROVAL; approval recommendations and high-impact risks cannot be silently treated as authorization.
+- Does not execute, schedule, dispatch, call tools, choose providers/models, mutate records or grant approvals.
+- This ability is standalone and is not wired into live task execution.
+- Unit coverage: `tests/unit/modules/ai/application/createExecutionPlanningAbility.test.js`.
+
 ### Development boundary
 
 Develop abilities individually: define the contract, implement the capability, add unit tests, verify CI, and document the reusable output before integrating the next stage. Keep execution, provider routing, resource resolution, permission checks, approvals and audit history in their existing modules. Do not create a duplicate Management module or a new database table for these abilities during this development phase.
