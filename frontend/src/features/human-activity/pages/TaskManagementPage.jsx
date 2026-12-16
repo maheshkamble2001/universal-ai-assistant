@@ -315,7 +315,7 @@ export default function TaskManagementPage() {
     setRetryingExecutionId(run.id);
     setExecutionPanelErrors(current => current.filter(item => !item.startsWith("Retry:")));
     try {
-      const result = await apiRequest("/execution-history/" + run.id + "/retry", { method: "POST" });
+      const result = await apiRequest("/task-collections/execution-history/" + run.id + "/retry", { method: "POST" });
       if (!result?.success) throw new Error(result?.message || "Unable to retry this execution.");
       const nextRun = result.data;
       if (nextRun) {
