@@ -93,3 +93,20 @@ test("rejects unknown dependency graph scopes", async () => {
   const { service } = setup();
   await assert.rejects(service.graph({ scope: "INVALID", ownerUserId: 7 }), error => error.code === "TASK_DEPENDENCY_GRAPH_SCOPE_INVALID");
 });
+
+test("identifies the first unfinished task whose BLOCKS prerequisites are DONE", async () => {
+  const { service } = setup({ listGraph() { return {
+    nodes: [{id:10,title:"First",status:"DONE"},{id:11,title:"Second",status:"TODO"},{id:12,title:"Third",status:"TODO"}],
+    edges: [{id:1,task_id:11,depends_on_task_id:10,dependency_type:"BLOCKS"},{id:2,task_id:12,depends_on_task_id:11,dependency_type:"BLOCKS"}],
+  }; } });
+  const graph = await service.graph({ ownerUserId: 7 });
+  assert.equal(graph.nextEligibleTask.id, 11);
+});
+test("does not suggest a next eligible task when the blocking graph contains a cycle", async () => {
+  const { service } = setup({ listGraph() { return {
+    nodes: [{id:10,title:"A",status:"TODO"},{id:11,title:"B",status:"TODO"}],
+    edges: [{task_id:11,depends_on_task_id:10,dependency_type:"BLOCKS"},{task_id:10,depends_on_task_id:11,dependency_type:"BLOCKS"}],
+  }; } });
+  const graph = await service.graph({ ownerUserId: 7 });
+  assert.equal(graph.nextEligibleTask, null);
+});
