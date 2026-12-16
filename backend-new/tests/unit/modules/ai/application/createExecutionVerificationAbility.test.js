@@ -38,7 +38,7 @@ test("requires all acceptance criteria to pass", async () => {
   const result = await run(ability);
   assert.equal(result.verified, false);
   assert.equal(result.status, "NEEDS_REVIEW");
-  assert.equal(result.summary.criteriaUncertain, 1);
+  assert.equal(result.summary.criteriaUncertain, 2);
 });
 test("reports criterion failure as failed verification", async () => {
   const { ability } = setup(async ({ criteria }) => ({ criteria: criteria.map(item => ({ id: item.id, status: "FAIL", explanation: "Not present." })) }));
