@@ -73,3 +73,27 @@ test("execution queue cannot start a task that has been archived", async () => {
     error => error.code === "NOT_FOUND" && error.statusCode === 404,
   );
 });
+
+
+test("execution queue lists status groups and filters without changing task state", async () => {
+  const task = { id: 7, collection_id: null, status: "IN_PROGRESS", title: "Example task" };
+  const taskService = {
+    async listAll() { return { rows: [task, { id: 8, collection_id: null, status: "TODO", title: "Queued task" }, { id: 9, collection_id: null, status: "BLOCKED", title: "Blocked task" }], pagination: { totalPages: 1 } }; },
+  };
+  const activityLogService = {
+    async list({ taskId }) { return taskId === 7 ? [{ event_type: "PAUSED" }] : []; },
+    async create() { throw new Error("List should not mutate the queue."); },
+  };
+  const service = createTaskExecutionQueueService({
+    taskService,
+    taskExecutionService: { async getReadiness() { return { eligible: true }; } },
+    activityLogService,
+  });
+  const all = await service.list({ ownerUserId: 3 });
+  assert.deepEqual(all.counts, { QUEUED: 1, RUNNING: 0, PAUSED: 1, BLOCKED: 1, COMPLETED: 0, CANCELLED: 0 });
+  assert.equal(all.rows.length, 3);
+  const paused = await service.list({ ownerUserId: 3, status: "PAUSED" });
+  assert.equal(paused.rows.length, 1);
+  assert.equal(paused.rows[0].id, 7);
+  assert.equal(task.status, "IN_PROGRESS");
+});
