@@ -50,6 +50,8 @@ import { createTaskExecutionQueueService } from "../application/taskExecutionQue
 import { createTaskExecutionQueueRouter } from "../api/createTaskExecutionQueueRouter.js";
 import { createTaskResourceAssignmentService } from "../application/taskResourceAssignmentService.js";
 import { createTaskResourceAssignmentRouter } from "../api/createTaskResourceAssignmentRouter.js";
+import { createTaskResourceCatalogService } from "../application/taskResourceCatalogService.js";
+import { createTaskResourceCatalogRouter } from "../api/createTaskResourceCatalogRouter.js";
 import { createTaskAIResourceResolver } from "../application/createTaskAIResourceResolver.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null } = {}) {
@@ -99,6 +101,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     ? createAITaskActionPlanner({ mainAIService, taskService, taxonomyService, actionExecutor: aiTaskActionExecutor })
     : null;
   const aiTaskGenerationPlanner = mainAIService ? createAITaskGenerationPlanner({ mainAIService }) : null;
+  const taskResourceCatalogService = createTaskResourceCatalogService({ TaskResource: models.TaskResource });
   const taskResourceAssignmentService = createTaskResourceAssignmentService({
     Task: models.Task,
     TaskResourceAssignment: models.TaskResourceAssignment,
@@ -223,6 +226,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   router.use("/saved-filter-views", createSavedFilterViewsRouter({ UserSavedFilterView: models.UserSavedFilterView }));
   router.use(createTaskExecutionRouter({ service: taskExecutionService }));
   router.use(createTaskResourceAssignmentRouter({ service: taskResourceAssignmentService }));
+  router.use("/resources/catalog", createTaskResourceCatalogRouter({ service: taskResourceCatalogService }));
   router.use(createTaskExecutionQueueRouter({ service: taskExecutionQueueService }));
   router.use(createTaskContextRouter({ service: taskContextService }));
   router.use(createTaskActivityLogRouter({ service: taskActivityLogService }));
@@ -243,7 +247,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     taxonomyRepository, taxonomyService,
     taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, taskHierarchyRepository, taskHierarchyService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskAIResourceResolver, taskExecutionService, taskExecutionQueueService,
+    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, taskAIResourceResolver, taskExecutionService, taskExecutionQueueService,
     router,
   });
 }
