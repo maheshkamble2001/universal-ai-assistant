@@ -12,7 +12,7 @@ async function runDatabaseOperation(operation) {
   }
 }
 
-export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null, TaskClassificationLink = null, TaskResourceAssignment = null, TaskAssignment = null, TaskDependency = null } = {}) {
+export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null, TaskClassificationLink = null, TaskResourceAssignment = null, TaskAssignment = null, TaskDependency = null, TaskActivityLog = null, TaskExecutionHistory = null, TaskAIAuditLog = null, TaskContext = null } = {}) {
   if (!TaskCollection || !TaskCategory || !TaskType || !Task || !TaskTag || !TaskTagAssignment) throw new TypeError("Task collection, taxonomy, task and tag assignment models are required.");
   return Object.freeze({
     async findOwnedCollection({ collectionId, ownerUserId }) {
@@ -191,8 +191,14 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         if (!row) return null;
         const childCount = await Task.count({ where: { parent_task_id: taskId }, transaction });
         if (childCount > 0) return { blockedByChildren: true };
+        const historyModels = [TaskStatusHistory, TaskActivityLog, TaskExecutionHistory, TaskAIAuditLog].filter(Boolean);
+        for (const HistoryModel of historyModels) {
+          const historyCount = await HistoryModel.count({ where: { task_id: taskId }, transaction });
+          if (historyCount > 0) return { blockedByHistory: true };
+        }
         await TaskTagAssignment.destroy({ where: { task_id: taskId }, transaction });
         if (TaskStatusHistory) await TaskStatusHistory.destroy({ where: { task_id: taskId }, transaction });
+        if (TaskContext) await TaskContext.destroy({ where: { task_id: taskId }, transaction });
         if (TaskClassificationLink) {
           await TaskClassificationLink.destroy({
             where: { task_id: taskId, collection_id: row.collection_id ?? null },
