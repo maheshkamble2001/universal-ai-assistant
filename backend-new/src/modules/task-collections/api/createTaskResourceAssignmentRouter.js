@@ -13,7 +13,12 @@ export function createTaskResourceAssignmentRouter({ service } = {}) {
   if (!service) throw new TypeError("Task resource assignment service is required.");
   const router = Router();
 
-  router.get("/ai-resource-options", async (_req, res) => {\n    try { return res.json({ success: true, data: await service.listAvailableAIModels() }); }\n    catch (error) { return sendError(res, error); }\n  });\n\n  router.get("/tasks/:taskId/resources", async (req, res) => {
+  router.get("/ai-resource-options", async (_req, res) => {
+    try { return res.json({ success: true, data: await service.listAvailableAIModels() }); }
+    catch (error) { return sendError(res, error); }
+  });
+
+  router.get("/tasks/:taskId/resources", async (req, res) => {
     try {
       const data = await service.list({ ownerUserId: req.auth?.userId, taskId: req.params.taskId });
       return res.json({ success: true, data });
@@ -24,6 +29,16 @@ export function createTaskResourceAssignmentRouter({ service } = {}) {
     try {
       const data = await service.create({ ownerUserId: req.auth?.userId, taskId: req.params.taskId, input: req.body || {} });
       return res.status(201).json({ success: true, data });
+    } catch (error) { return sendError(res, error); }
+  });
+
+  router.patch("/tasks/:taskId/resources/:assignmentId/configuration", async (req, res) => {
+    try {
+      const data = await service.updateConfiguration({
+        ownerUserId: req.auth?.userId, taskId: req.params.taskId,
+        assignmentId: req.params.assignmentId, configuration: req.body?.configuration,
+      });
+      return res.json({ success: true, message: "Task resource configuration saved.", data });
     } catch (error) { return sendError(res, error); }
   });
 
