@@ -1,4 +1,4 @@
-const SOURCES = new Set(["admin", "user"]);
+const SOURCES = new Set(["admin", "user", "task"]);
 const RESOURCE_TYPES = new Set(["AI_PROVIDER", "AI_MODEL", "TOOL", "UTILITY", "KNOWLEDGE", "STORAGE", "DATA", "HUMAN", "OTHER"]);
 const MAX_ITEMS = 40;
 
@@ -54,8 +54,9 @@ function unique(values) { return [...new Set(values.map(value => value.trim()).f
  * Resolves task capability requirements against an injected resource catalog.
  * This is a planning/resolution operation only: it never invokes resources.
  */
-export function createResourceCapabilityResolutionAbility({ listAvailableResources, checkProviderModel = null } = {}) {
+export function createResourceCapabilityResolutionAbility({ listAvailableResources, listInternalCapabilities = async () => [], checkProviderModel = null } = {}) {
   if (typeof listAvailableResources !== "function") throw new TypeError("A resource catalog resolver is required.");
+  if (typeof listInternalCapabilities !== "function") throw new TypeError("listInternalCapabilities must be a function.");
   if (checkProviderModel != null && typeof checkProviderModel !== "function") throw new TypeError("checkProviderModel must be a function.");
   return Object.freeze({
     async resolve({ taskId = null, ownerUserId = null, analysis, decomposition, userPreferences = {}, requestId = null, onProgress = null } = {}) {
@@ -71,13 +72,19 @@ export function createResourceCapabilityResolutionAbility({ listAvailableResourc
       const explicitResourceChoice = requestedResources.length > 0;
       const report = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* Telemetry is non-critical. */ } };
       await report(5, "Loading available resource catalog");
-      const rawCatalog = await listAvailableResources({ taskId, ownerUserId, requestId });
+      const [rawCatalog, rawInternalCapabilities] = await Promise.all([
+        listAvailableResources({ taskId, ownerUserId, requestId }),
+        listInternalCapabilities({ taskId, ownerUserId, requestId }),
+      ]);
       if (!Array.isArray(rawCatalog) || rawCatalog.length > 500) fail("Resource catalog response is invalid.", "RESOURCE_RESOLUTION_CATALOG_INVALID", 502);
       const catalog = rawCatalog.map(resourceRecord).filter(Boolean);
+      if (!Array.isArray(rawInternalCapabilities) || rawInternalCapabilities.length > 200) fail("Main AI capability response is invalid.", "RESOURCE_RESOLUTION_INTERNAL_CAPABILITIES_INVALID", 502);
+      const internalCapabilities = unique(rawInternalCapabilities.map(value => typeof value === "string" ? value : value?.capability).filter(value => typeof value === "string").map(value => value.trim()));
+      const internalCapabilitySet = new Set(internalCapabilities.map(normalized));
       const requestedKeys = new Set(requestedResources.map(normalized));
       const selected = explicitResourceChoice
         ? catalog.filter(item => requestedKeys.has(normalized(item.id)) || requestedKeys.has(normalized(item.name)))
-        : catalog.filter(item => item.source === "admin");
+        : catalog.filter(item => item.source === "task" || item.source === "admin");
       const missingSelections = explicitResourceChoice
         ? requestedResources.filter(value => !catalog.some(item => normalized(item.id) === normalized(value) || normalized(item.name) === normalized(value)))
         : [];
@@ -155,7 +162,7 @@ export function createResourceCapabilityResolutionAbility({ listAvailableResourc
       return Object.freeze({
         resolved: true,
         readiness: ready ? "READY" : "BLOCKED",
-        selectionPolicy: explicitResourceChoice ? "USER_SELECTED_RESOURCES" : "ADMIN_RESOURCES_FIRST",
+        selectionPolicy: explicitResourceChoice ? "USER_SELECTED_RESOURCES" : "TASK_ATTACHED_RESOURCES_FIRST",\n        internalCapabilities: Object.freeze(internalResolved),\n        resourceRequests: Object.freeze(resourceRequests),
         catalogCount: catalog.length,
         matchedRequirements: resolved.filter(item => item.status === "RESOLVED").length,
         missingRequirements: gaps.length,
@@ -164,7 +171,7 @@ export function createResourceCapabilityResolutionAbility({ listAvailableResourc
         providerModel,
         gaps: Object.freeze(gaps),
         policy: Object.freeze({
-          resourcesInvoked: false,
+          resourcesInvoked: false,\n          resourceRequestsPersisted: false,
           credentialsExposed: false,
           automaticProviderFallback: false,
           approvalGranted: false,
