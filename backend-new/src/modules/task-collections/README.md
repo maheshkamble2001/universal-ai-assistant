@@ -276,3 +276,17 @@ Task Context now has owner-scoped read, upsert and remove APIs for both independ
 Context remains optional and separate from the task record. Saving context never creates, updates or deletes the task itself. The API validates dates, recurrence, location type and estimated duration, and verifies task ownership on every request.
 
 For existing databases, apply `src/database/schema/task_independent_context_migration.sql` after `task_context_and_activity.sql` to allow context records for independent tasks. This is additive and does not rewrite existing context rows.
+
+
+### Task progress timeline and actual work duration
+
+The task runtime now persists status transitions through the existing `task_status_history` model and exposes a combined, owner-scoped progress timeline:
+
+- `GET /task-collections/tasks/:taskId/timeline`
+- `GET /task-collections/:collectionId/tasks/:taskId/timeline`
+
+The response combines status transitions and activity events in newest-first order. Actual work duration is calculated from activity intervals: `STARTED` / `RESUMED` begin or resume a work interval, while `PAUSED` / `COMPLETED` stop it. An open interval is counted up to the current time and reported as running. The calculation does not use planned schedule or estimated duration.
+
+Task Management automatically records timer events when status changes to `IN_PROGRESS` (start/resume), `BLOCKED` (pause), or `DONE` (complete). Users can still record activity notes and location changes manually. Status transitions and timer/activity events are distinct records: status history is written transactionally with the task status change; timer events are append-only activity records.
+
+For an existing Supabase database, apply `src/database/schema/task_timeline_and_duration_migration.sql` after `task_relationships_and_lifecycle.sql` and `task_activity_logs_independent_migration.sql`. This creates the status-history table if missing, makes its collection reference nullable, and adds lookup indexes. It preserves existing task data. Runtime task status writes now require this migration to be applied.
