@@ -185,6 +185,19 @@ Implementation: `application/createExecutionVerificationAbility.js`
 - Standalone ability; live integration with task execution/history is a separate phase.
 - Unit coverage: `tests/unit/modules/ai/application/createExecutionVerificationAbility.test.js`.
 
+### Ability 08 — Result Delivery & Reporting
+
+Implementation: `application/createTaskResultDeliveryAbility.js`
+
+- Prepares a user-facing report from task execution results and verification outcomes.
+- Preserves the actual verification state; only VERIFIED can produce COMPLETED_VERIFIED.
+- Distinguishes COMPLETED_WITH_FAILURES from COMPLETED_REQUIRES_REVIEW.
+- Supports Markdown, plain text and JSON output formats.
+- Includes execution and acceptance-criteria summaries, with optional per-step output.
+- Redacts secret-like object fields by key before including step output.
+- Does not persist reports or send them externally; transport/API integration is a separate phase.
+- Unit coverage: `tests/unit/modules/ai/application/createTaskResultDeliveryAbility.test.js`.
+
 ### Development boundary
 
 Develop abilities individually: define the contract, implement the capability, add unit tests, verify CI, and document the reusable output before integrating the next stage. Keep execution, provider routing, resource resolution, permission checks, approvals and audit history in their existing modules. Do not create a duplicate Management module or a new database table for these abilities during this development phase.
