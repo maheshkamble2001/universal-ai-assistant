@@ -212,3 +212,31 @@ Implementation: `application/createExecutionLearningAbility.js`
 ### Development boundary
 
 Develop abilities individually: define the contract, implement the capability, add unit tests, verify CI, and document the reusable output before integrating the next stage. Keep execution, provider routing, resource resolution, permission checks, approvals and audit history in their existing modules. Do not create a duplicate Management module or a new database table for these abilities during this development phase.
+
+
+## Aether task execution pipeline coordinator
+
+The task-collections application now includes
+`createAetherTaskExecutionPipelineService`, a dependency-injected coordinator
+for the pre-execution stages:
+
+1. Task Understanding
+2. Task Analysis
+3. Task Decomposition
+4. Execution Planning
+5. Resource & Capability Resolution
+6. Delegation to the existing Task Execution Service
+
+The coordinator stops before execution when clarification, a blocked plan,
+human approval, or unresolved resources are reported. It adapts the
+Task Analysis capability field names to the Resource Resolution contract
+(`requiredResources/Tools/Utilities` to
+`requiredResource/Tool/UtilityCapabilities`).
+
+This coordinator is currently independently testable and is not yet wired
+into the live task-collections runtime. Runtime wiring is intentionally held
+until resource provenance can distinguish admin-configured resources from
+user-owned resources; the existing `task_resources` schema has no source
+field. Verification, delivery, and learning are also not claimed as integrated:
+the current execution result needs a trustworthy evidence adapter and approval
+lifecycle integration before those post-execution abilities can safely run.
