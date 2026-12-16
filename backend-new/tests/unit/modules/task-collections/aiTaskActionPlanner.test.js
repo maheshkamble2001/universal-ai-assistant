@@ -18,7 +18,18 @@ test("planner executes a structured CREATE using server-owned actor context", as
   const { planner, calls } = setup(JSON.stringify({ action: "CREATE", taskId: null, input: { title: "Prepare proposal", categoryId: 4 } }));
   const actor = { userId: 8, roleId: 2 };
   const result = await planner.planAndExecute({ instruction: "Create a proposal task", collectionId: 3, actor });
-  assert.deepEqual(result, { executed: true, action: "CREATE" });
+  assert.deepEqual(result, {
+    executed: true,
+    action: "CREATE",
+    understanding: {
+      taskSummary: "Create or update a task",
+      intent: "Manage a task",
+      goal: "Complete the requested task action",
+      needsClarification: false,
+      clarificationQuestion: "",
+      riskLevel: "LOW",
+    },
+  });
   const execution = calls.find(call => call.type === "execute").args;
   assert.equal(execution.actor, actor);
   assert.equal(execution.input.categoryId, 4);
