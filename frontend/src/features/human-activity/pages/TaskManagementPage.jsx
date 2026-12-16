@@ -51,6 +51,7 @@ export default function TaskManagementPage() {
   const [classificationType, setClassificationType] = useState("professions");
   const [classificationRecordId, setClassificationRecordId] = useState("");
   const [classificationRelationship, setClassificationRelationship] = useState("RELATED_TO");
+  const [classificationRelationshipDrafts, setClassificationRelationshipDrafts] = useState({});
   const [classificationBusy, setClassificationBusy] = useState(false);
   const [contextTask, setContextTask] = useState(null);
   const [contextForm, setContextForm] = useState({ purpose: "", method: "", plannedStartAt: "", plannedEndAt: "", timezone: "Asia/Kolkata", locationType: "OTHER", locationName: "", locationAddress: "", recurrence: "NONE", customRecurrence: "", estimatedDurationMinutes: "" });
@@ -151,6 +152,7 @@ export default function TaskManagementPage() {
       if (!result?.success) throw new Error(result?.message || "Unable to load task classifications.");
       const links = Array.isArray(result.data) ? result.data : [];
       setClassificationLinks(links);
+      setClassificationRelationshipDrafts(Object.fromEntries(links.map(link => [String(link.id), link.relationship_type || "RELATED_TO"])));
       const types = [...new Set(links.map(link => link.classification_type).filter(Boolean))];
       const labelEntries = await Promise.all(types.map(async type => {
         const recordsResult = await apiRequest(`/classifications/${type}?page=1&limit=100&status=ACTIVE`);
@@ -189,6 +191,23 @@ export default function TaskManagementPage() {
       setNotice("Classification linked to task.");
       setClassificationRecordId("");
     } catch (requestError) { setError(requestError.message || "Unable to link classification."); }
+    finally { setClassificationBusy(false); }
+  }
+
+  async function updateClassificationRelationship(link) {
+    if (!classificationTask || classificationBusy) return;
+    const relationshipType = classificationRelationshipDrafts[String(link.id)] || link.relationship_type;
+    if (!relationshipType || relationshipType === link.relationship_type) return;
+    setClassificationBusy(true);
+    setError("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${classificationTask.id}/classifications/${link.id}`, { method: "PATCH", body: { relationshipType } });
+      if (!result?.success) throw new Error(result?.message || "Unable to update classification relationship.");
+      const updated = Array.isArray(result.data) ? result.data : [];
+      setClassificationLinks(updated);
+      setClassificationRelationshipDrafts(Object.fromEntries(updated.map(item => [String(item.id), item.relationship_type || "RELATED_TO"])));
+      setNotice("Classification relationship updated.");
+    } catch (requestError) { setError(requestError.message || "Unable to update classification relationship."); }
     finally { setClassificationBusy(false); }
   }
 
@@ -663,11 +682,17 @@ export default function TaskManagementPage() {
             <h3 className="text-sm font-semibold text-foreground">Linked records ({classificationLinks.length})</h3>
             {classificationLinks.length === 0 ? <p className="text-sm text-muted-foreground">No Classification Management records linked yet.</p> : classificationLinks.map(link => (
               <div key={link.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
-                <div className="text-sm">
+                <div className="min-w-0 flex-1 text-sm">
                   <span className="font-medium">{CLASSIFICATION_TYPES.find(([key]) => key === link.classification_type)?.[1] || link.classification_type}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">{link.classification_name || classificationLabels[link.classification_type]?.[String(link.classification_id)] || `Record #${link.classification_id}`} · {link.relationship_type.replaceAll("_", " ").toLowerCase()}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{link.classification_name || classificationLabels[link.classification_type]?.[String(link.classification_id)] || `Record #${link.classification_id}`}</span>
                 </div>
-                <button type="button" disabled={classificationBusy} onClick={() => archiveClassificationLink(link)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive disabled:opacity-50">Unlink</button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select aria-label="Classification relationship" className={fieldClass + " min-w-36 py-1.5"} value={classificationRelationshipDrafts[String(link.id)] || link.relationship_type} onChange={event => setClassificationRelationshipDrafts(current => ({ ...current, [String(link.id)]: event.target.value }))} disabled={classificationBusy}>
+                    {["RELATED_TO", "REQUIRES", "ENABLES", "APPLIES_TO", "SUPPORTS", "DELIVERS", "USES", "PERFORMED_BY"].map(value => <option key={value} value={value}>{value.replaceAll("_", " ").toLowerCase()}</option>)}
+                  </select>
+                  <button type="button" disabled={classificationBusy || (classificationRelationshipDrafts[String(link.id)] || link.relationship_type) === link.relationship_type} onClick={() => updateClassificationRelationship(link)} className="rounded-lg border border-primary/30 px-3 py-1.5 text-xs text-primary disabled:opacity-50">Save</button>
+                  <button type="button" disabled={classificationBusy} onClick={() => archiveClassificationLink(link)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive disabled:opacity-50">Unlink</button>
+                </div>
               </div>
             ))}
           </div>
