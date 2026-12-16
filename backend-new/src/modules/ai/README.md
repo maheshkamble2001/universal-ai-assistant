@@ -312,3 +312,21 @@ The Execution Evidence Adapter now also reads actual `input_snapshot.resourceExe
 - Resource evidence is limited to the existing persisted adapter result records; no new table or schema migration is introduced.
 
 Tests cover success/failure aggregation, missing resource evidence, rejected/skipped outcomes and secret-key redaction.
+
+
+### Explicit Task Provider / Model Preferences
+
+Task execution now forwards the normalized user preference object and response
+language to the task AI resource resolver. When the user explicitly supplies
+both `providerId` and `modelKey`, that pair takes precedence over the task's
+default AI model assignment. If the pair is incomplete, unavailable, or its
+provider execution fails, execution returns a clear error instead of silently
+switching to Main AI or another provider. When no explicit provider/model is
+selected, the existing task-assigned model and Main AI default/fallback policy
+continues to apply. User instructions and output-format preferences are also
+included in the task execution prompt.
+
+This fixes the execution-routing boundary only; it does not yet mean the
+Aether multi-ability coordinator is wired into the live runtime. Main AI
+continues to power its own planning and verification abilities independently
+of task-specific provider/model choices.
