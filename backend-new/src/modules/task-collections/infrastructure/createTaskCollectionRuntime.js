@@ -99,7 +99,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   router.post("/ai-tasks/generate", async (req, res) => {
     if (!aiTaskGenerationPlanner) return res.status(503).json({ success: false, code: "AI_TASK_GENERATION_UNAVAILABLE", message: "Main AI is not ready." });
     try {
-      const data = await aiTaskGenerationPlanner.generate({ instruction: req.body?.instruction, domain: req.body?.domain, count: req.body?.count });
+      const data = await aiTaskGenerationPlanner.generate({ instruction: req.body?.instruction, inputType: req.body?.inputType, developmentArea: req.body?.developmentArea, experienceLevel: req.body?.experienceLevel, domain: req.body?.domain, count: req.body?.count });
       if (activityService?.record) await activityService.record({ actorUserId: req.auth?.userId, actorType: "AI", module: "HUMAN_ACTIVITY", action: "task.ai_generation.previewed", entityType: "task_generation", outcome: "SUCCESS", requestId: req.requestId || null, details: { generatedCount: data.tasks.length } });
       return res.status(200).json({ success: true, data });
     } catch (error) {
