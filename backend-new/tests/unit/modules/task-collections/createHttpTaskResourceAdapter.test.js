@@ -26,6 +26,7 @@ test("rejects non-allowlisted, private, non-HTTPS and credentialed URLs before f
     "https://not-allowed.example/v1",
     "http://api.example.com/v1",
     "https://127.0.0.1/private",
+    "https://[::1]/private",
     "https://user:pass@api.example.com/private",
     "https://localhost/private",
   ]) {
