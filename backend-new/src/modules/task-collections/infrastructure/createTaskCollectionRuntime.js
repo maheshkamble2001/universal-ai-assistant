@@ -57,7 +57,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const taxonomyService = createTaskTaxonomyService({ repository: taxonomyRepository });
   // Status history is transactionally persisted with task creation and status transitions.
   // Apply task_timeline_and_duration_migration.sql before enabling this runtime on an existing database.
-  const taskRepository = createSequelizeTaskRepository({ ...models, TaskStatusHistory: models.TaskStatusHistory, TaskClassificationLink: models.TaskClassificationLink });
+  const taskRepository = createSequelizeTaskRepository({ ...models, TaskStatusHistory: models.TaskStatusHistory, TaskClassificationLink: models.TaskClassificationLink, TaskDependency: models.TaskDependency });
   const taskService = createTaskService({ repository: taskRepository });
   const taskContextRepository = createSequelizeTaskContextRepository({ TaskContext: models.TaskContext, Task: models.Task });
   const taskContextService = createTaskContextService({ repository: taskContextRepository });
