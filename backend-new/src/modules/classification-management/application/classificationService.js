@@ -147,6 +147,13 @@ export function createClassificationService({ repository } = {}) {
       return row;
     },
 
+    async listTaskLinks({ type, id, ownerUserId }) {
+      const row = await repository.findVisible({ type, id, ownerUserId });
+      if (!row) throw createClassificationError("Classification record was not found.", "CLASSIFICATION_NOT_FOUND", 404);
+      if (typeof repository.listTaskLinksForClassification !== "function") return [];
+      return repository.listTaskLinksForClassification({ type, id, ownerUserId });
+    },
+
     async create({ type, input, ownerUserId }) {
       const validation = validateClassificationInput(input);
       if (!validation.valid) throw createClassificationError(validation.message, validation.code);
