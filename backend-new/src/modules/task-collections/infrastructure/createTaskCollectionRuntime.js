@@ -48,8 +48,11 @@ import { createTaskExecutionService } from "../application/taskExecutionService.
 import { createTaskExecutionRouter } from "../api/createTaskExecutionRouter.js";
 import { createTaskExecutionQueueService } from "../application/taskExecutionQueueService.js";
 import { createTaskExecutionQueueRouter } from "../api/createTaskExecutionQueueRouter.js";
+import { createTaskResourceAssignmentService } from "../application/taskResourceAssignmentService.js";
+import { createTaskResourceAssignmentRouter } from "../api/createTaskResourceAssignmentRouter.js";
+import { createTaskAIResourceResolver } from "../application/createTaskAIResourceResolver.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, progressService = null, activityService = null, logger = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const classificationModels = registerClassificationModels(supabase);
@@ -96,7 +99,20 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     ? createAITaskActionPlanner({ mainAIService, taskService, taxonomyService, actionExecutor: aiTaskActionExecutor })
     : null;
   const aiTaskGenerationPlanner = mainAIService ? createAITaskGenerationPlanner({ mainAIService }) : null;
-  const taskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, activityService });
+  const taskResourceAssignmentService = createTaskResourceAssignmentService({
+    Task: models.Task,
+    TaskResourceAssignment: models.TaskResourceAssignment,
+    runtimeModelMapping,
+  });
+  const taskAIResourceResolver = mainAIService && aiProviderRegistry
+    ? createTaskAIResourceResolver({
+        getTaskAIResourceAssignment: ({ ownerUserId, taskId }) => taskResourceAssignmentService.getPrimaryAIModel({ ownerUserId, taskId }),
+        runtimeRegistry: aiProviderRegistry,
+        runtimeModelMapping,
+        mainAIService,
+      })
+    : null;
+  const taskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver, activityService });
   const taskExecutionQueueService = createTaskExecutionQueueService({ taskService, taskExecutionService, activityLogService: taskActivityLogService });
   const aiTaskStructurePlanner = mainAIService
     ? createAITaskStructurePlanner({
@@ -206,6 +222,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   // Otherwise GET /tasks is consumed as GET /:id with id="tasks".
   router.use("/saved-filter-views", createSavedFilterViewsRouter({ UserSavedFilterView: models.UserSavedFilterView }));
   router.use(createTaskExecutionRouter({ service: taskExecutionService }));
+  router.use(createTaskResourceAssignmentRouter({ service: taskResourceAssignmentService }));
   router.use(createTaskExecutionQueueRouter({ service: taskExecutionQueueService }));
   router.use(createTaskContextRouter({ service: taskContextService }));
   router.use(createTaskActivityLogRouter({ service: taskActivityLogService }));
@@ -226,7 +243,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     taxonomyRepository, taxonomyService,
     taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, taskHierarchyRepository, taskHierarchyService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskExecutionService, taskExecutionQueueService,
+    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskAIResourceResolver, taskExecutionService, taskExecutionQueueService,
     router,
   });
 }
