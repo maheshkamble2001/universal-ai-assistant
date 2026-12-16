@@ -236,9 +236,12 @@ Task Analysis capability field names to the Resource Resolution contract
 `requiredResource/Tool/UtilityCapabilities`).
 
 This coordinator is independently testable and is not yet wired into the live
-task-collections runtime. Runtime wiring is intentionally held until resource
-provenance can distinguish admin-configured resources from user-owned
-resources; the existing `task_resources` schema has no source field.
+task-collections runtime. Task assignment provenance is now recorded in the
+existing assignment `configuration_json`, and the runtime accepts an optional
+Admin resource-sharing policy. Live coordinator wiring remains held until a
+real Admin sharing policy is composed into the application and a deterministic
+criteria evaluator is supplied; the existing `task_resources` schema itself
+still has no source/visibility field.
 
 The coordinator now supports optional post-execution injection of the persisted
 Execution Evidence Adapter, Execution Verification, Result Delivery and
