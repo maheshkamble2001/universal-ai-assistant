@@ -116,10 +116,11 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const taskStatusAllowsExecution=!["DONE","CANCELLED","BLOCKED"].includes(taskStatus);
       return {taskId:taskKey,taskStatus,eligible:blockers.length===0&&taskStatusAllowsExecution,blockers,prerequisiteCount:rows.length,taskStatusAllowsExecution,taskStatusReason:taskStatusAllowsExecution?null:"Task status "+taskStatus+" does not allow AI execution."};
     },
-    async execute({ownerUserId,taskId,promptId,additionalInstructions="",requestId=null}={}) {
+    async execute({ownerUserId,taskId,promptId,additionalInstructions="",requestId=null,retryOfExecutionId=null}={}) {
       if(!mainAIService||typeof mainAIService.generate!=="function")problem("Main AI is not ready for task execution.","MAIN_AI_UNAVAILABLE",503);
       const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id"),promptKey=promptId===undefined||promptId===null||promptId===""?null:safeId(promptId,"prompt id");
       const extra=textValue(additionalInstructions,4000,"Additional instructions");
+      const retryOfKey=retryOfExecutionId===undefined||retryOfExecutionId===null||retryOfExecutionId===""?null:safeId(retryOfExecutionId,"previous execution id");
       const task=await ownedTask(taskKey,owner);
       const assignedResources=taskResourceAssignmentService
         ? await taskResourceAssignmentService.list({ownerUserId:owner,taskId:taskKey})
@@ -155,7 +156,7 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const now=new Date().toISOString();
       let history;
       try {
-        history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority},additionalInstructions:extra,promptSource:promptKey===null?"SYSTEM_DEFAULT":"USER_SAVED",resourceExecutionPlan},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
+        history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority},additionalInstructions:extra,promptSource:promptKey===null?"SYSTEM_DEFAULT":"USER_SAVED",retryOfExecutionId:retryOfKey,resourceExecutionPlan},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
       } catch(e){throw dbError(e);}
       try {
         const resourceExecutionResults = taskResourceExecutionRegistry && typeof taskResourceExecutionRegistry.executeConfigured === "function"
@@ -198,7 +199,7 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       if(String(previous.status||"").toUpperCase()!=="FAILED")problem("Only failed task executions can be retried.","TASK_EXECUTION_NOT_RETRYABLE",409);
       const snapshot=previous.input_snapshot&&typeof previous.input_snapshot==="object"?previous.input_snapshot:{};
       const additionalInstructions=typeof snapshot.additionalInstructions==="string"?snapshot.additionalInstructions:"";
-      return this.execute({ownerUserId:owner,taskId:previous.task_id,promptId:previous.prompt_id,additionalInstructions,requestId});
+      return this.execute({ownerUserId:owner,taskId:previous.task_id,promptId:previous.prompt_id,additionalInstructions,requestId,retryOfExecutionId:id});
     },
     async listHistory({ownerUserId,taskId=null,status=null,page=1,limit=20}={}) {
       const owner=safeId(ownerUserId,"user id"),safePage=Math.max(1,Number.parseInt(page,10)||1),safeLimit=Math.min(100,Math.max(1,Number.parseInt(limit,10)||20)),where={owner_user_id:owner};
