@@ -89,6 +89,14 @@ export function createTaskService({ repository } = {}) {
       if (!archived) problem("Task was not found.", "NOT_FOUND", 404);
       return archived;
     },
+    async permanentlyDeleteIndependent({ taskId, ownerUserId } = {}) {
+      const task = id(taskId, "task id"), owner = id(ownerUserId, "user id");
+      if (typeof repository.hardDeleteOwned !== "function") problem("Permanent task deletion is not available.", "TASK_DELETE_UNAVAILABLE", 501);
+      const deleted = await repository.hardDeleteOwned({ taskId: task, ownerUserId: owner });
+      if (!deleted) problem("Task was not found.", "NOT_FOUND", 404);
+      if (deleted.blockedByChildren) problem("This task has child tasks. Move or delete its child tasks before permanently deleting it.", "TASK_HAS_CHILDREN", 409);
+      return { id: task, deleted: true };
+    },
     async list({ collectionId, ownerUserId, ...query } = {}) {
       const collection = id(collectionId, "collection id"), owner = id(ownerUserId, "user id");
       await assertCollection(collection, owner);
