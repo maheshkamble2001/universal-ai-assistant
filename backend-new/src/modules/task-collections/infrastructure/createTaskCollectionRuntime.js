@@ -203,7 +203,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
         onProgress: reportable ? (update) => progressService.update(progressId, update) : undefined,
       });
       if (reportable) await progressService.complete(progressId);
-      if (activityService?.record) await activityService.record({ actorUserId: req.auth?.userId, actorType: "AI", module: "HUMAN_ACTIVITY", action: "task.ai_action.executed", entityType: "task_action", outcome: "SUCCESS", requestId: req.requestId || null, details: { collectionId: req.body?.collectionId ?? null } });
+      if (activityService?.record) await activityService.record({ actorUserId: req.auth?.userId, actorType: "AI", module: "HUMAN_ACTIVITY", action: result?.needsClarification ? "task.ai_action.clarification_requested" : "task.ai_action.executed", entityType: "task_action", outcome: "SUCCESS", requestId: req.requestId || null, details: { collectionId: req.body?.collectionId ?? null, needsClarification: result?.needsClarification === true } });
       return res.status(200).json({ success: true, data: result });
     } catch (error) {
       if (reportable) { try { await progressService.fail(progressId, error?.message); } catch { /* ignore telemetry failures */ } }
