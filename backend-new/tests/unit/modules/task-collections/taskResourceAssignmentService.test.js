@@ -23,7 +23,18 @@ function setup({ missingTable = false, archivedTask = false, resourceSharingPoli
       return row;
     },
   };
-  const TaskResource = { async findOne({ where }) { return where.id === 55 && where.owner_user_id === 7 && where.status === "ACTIVE" && where.archived_at === null ? { id: 55, owner_user_id: 7, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" } : null; }, async findAll({ where }) { return where.id.includes(55) && where.owner_user_id === 7 ? [{ id: 55, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" }] : []; } };
+  const TaskResource = {
+    async findOne({ where }) {
+      return where.id === 55 && where.owner_user_id === 7 && where.status === "ACTIVE" && where.archived_at === null
+        ? { id: 55, owner_user_id: 7, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" }
+        : null;
+    },
+    async findAll({ where }) {
+      if (where.id.includes(55)) return [{ id: 55, owner_user_id: 7, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" }];
+      if (where.id.includes(88)) return [{ id: 88, owner_user_id: 1, resource_type: "TOOL", resource_key: "admin-browser", display_name: "Admin Browser", configuration_json: { enabled: true }, capabilities_json: ["browser-automation"], status: "ACTIVE", archived_at: null }];
+      return [];
+    },
+  };
   const runtimeModelMapping = {
     async resolveEligibleModels() { return [{ providerId: "groq", modelKey: "llama-3.3-70b-versatile" }]; },
     async getSummary() { return { mappings: [{ eligible: true, providerId: "groq", modelKey: "llama-3.3-70b-versatile", displayName: "Llama 3.3" }] }; },
