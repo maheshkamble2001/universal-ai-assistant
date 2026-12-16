@@ -8,7 +8,7 @@ import { designTemplates } from "../designTemplates";
 import { adminNavigation } from "../../../config/adminNavigation";
 
 const presets = [
-  { id: "indigo", label: "Indigo", primary: "#4f46e5", accent: "#eef2ff" },
+  { id: "forest", label: "Aether Forest", primary: "#15803d", accent: "#e8f5ec" },
   { id: "blue", label: "Ocean Blue", primary: "#2563eb", accent: "#dbeafe" },
   { id: "emerald", label: "Emerald", primary: "#059669", accent: "#d1fae5" },
   { id: "violet", label: "Violet", primary: "#7c3aed", accent: "#ede9fe" },
@@ -145,10 +145,10 @@ export default function AdminSettingsPage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/80 p-5 shadow-sm">
         <div><p className="text-sm font-semibold text-foreground">Customization preferences</p><p className="mt-1 text-xs text-muted-foreground">Preview changes immediately. Save to keep them on this browser.</p></div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={exportSettings} className="rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-violet-400/50 hover:bg-background text-sm font-medium text-foreground hover:bg-background">Export JSON</button>
+          <button type="button" onClick={exportSettings} className="rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-emerald-500/50 hover:bg-background text-sm font-medium text-foreground hover:bg-background">Export JSON</button>
           <label className="cursor-pointer rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-violet-400/50 hover:bg-background text-sm font-medium text-foreground hover:bg-background">Import JSON<input type="file" accept="application/json,.json" onChange={importSettings} className="sr-only" /></label>
           <button type="button" onClick={resetSettings} className="rounded-xl border border-border bg-card px-3 py-2.5 text-foreground transition hover:border-violet-400/50 hover:bg-background text-sm font-medium text-foreground hover:bg-background">Reset</button>
-          <button type="button" onClick={saveSettings} disabled={saved} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-primary-foreground">{saved ? "Saved" : "Save settings"}</button>
+          <button type="button" onClick={saveSettings} disabled={saved} className="rounded-xl bg-gradient-to-r from-emerald-700 to-green-600 px-4 py-2.5 text-sm font-semibold text-primary-foreground">{saved ? "Saved" : "Save settings"}</button>
         </div>
       </div>
 
