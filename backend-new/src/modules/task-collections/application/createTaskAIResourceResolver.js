@@ -7,7 +7,7 @@ function safeFailure(error) {
     code: String(error?.code || "AI_PROVIDER_FAILED").slice(0, 100),
     statusCode: Number(error?.statusCode ?? error?.status) || null,
     message: String(error?.message || "Assigned AI resource failed.")
-      .replace(/(api[_ -]?key|authorization|bearer|token|secret)(\s*[:=]\s*)[^\s,;]+/gi, "$1$2[REDACTED]")
+      .replace(/(api[_ -]?key|authorization|bearer|token|secret)(\s*[:=]\s*)(?:Bearer\s+)?[^\s,;]+/gi, "$1$2[REDACTED]")
       .slice(0, 240),
   });
 }
