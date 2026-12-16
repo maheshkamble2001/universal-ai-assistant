@@ -33,7 +33,7 @@ export function createEnvironmentTaskResourceAdapter({
           nodeVersion: process.version,
           platform: process.platform,
           architecture: process.arch,
-          environment: allowlist.has("NODE_ENV") && typeof env.NODE_ENV === "string" ? env.NODE_ENV : null,
+          environmentConfigured: allowlist.has("NODE_ENV") && typeof env.NODE_ENV === "string" && env.NODE_ENV.length > 0,
         };
       }
       if (action === "CHECK_ENVIRONMENT_VARIABLES") {
