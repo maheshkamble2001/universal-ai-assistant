@@ -46,7 +46,7 @@ test("uses Gemini with the Aether human-development purpose when it succeeds", a
     assert.equal(result.status, 200);
     assert.equal(result.body.data.reply, "Hello");
     assert.equal(result.body.data.provider, "Google Gemini");
-    const systemInstruction = capturedRequest.config.systemInstruction.parts[0].text;
+    const systemInstruction = capturedRequest.systemInstruction.parts[0].text;
     assert.match(systemInstruction, /You are Aether, the AI assistant/);
     assert.match(systemInstruction, /मानवाचे ज्ञान, कौशल्ये, क्षमता आणि विकास/);
     assert.match(systemInstruction, /Ask for the person's consent/);
