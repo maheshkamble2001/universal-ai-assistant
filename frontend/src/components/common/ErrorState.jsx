@@ -5,14 +5,14 @@ export default function ErrorState({
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-rose-500/25 bg-rose-500/5 p-5"
+      className="rounded-2xl border border-destructive/25 bg-destructive/5 p-5"
     >
-      <p className="text-sm font-medium text-rose-600 dark:text-rose-300">{message}</p>
+      <p className="text-sm font-medium text-destructive">{message}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-500/15 dark:text-rose-300"
+          className="mt-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           Try again
         </button>
