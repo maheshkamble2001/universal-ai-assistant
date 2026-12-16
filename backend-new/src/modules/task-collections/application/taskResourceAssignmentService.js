@@ -106,7 +106,10 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       if (isPrimary) await TaskResourceAssignment.update({ is_primary: false, updated_at: now }, {
         where: { owner_user_id: owner, task_id: task.id, resource_type: resourceType, status: "ACTIVE", archived_at: null },
       });
-      const assignmentConfiguration = safeConfig(input.configuration ?? (catalogResource?.configuration_json || {}));
+      const assignmentConfiguration = {
+        ...safeConfig(catalogResource?.configuration_json || {}),
+        ...safeConfig(input.configuration),
+      };
       delete assignmentConfiguration.aetherResourceProvenance;
       const row = await TaskResourceAssignment.create({
         owner_user_id: owner, task_id: task.id, ...(catalogResource ? { resource_id: catalogResource.id } : {}),
@@ -125,12 +128,17 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       const owner = positiveId(ownerUserId, "user id");
       const task = await ownedTask(taskId, owner);
       const config = safeConfig(configuration);
+      delete config.aetherResourceProvenance;
       const row = await TaskResourceAssignment.findOne({ where: {
         id: positiveId(assignmentId, "assignment id"), owner_user_id: owner,
         task_id: task.id, status: "ACTIVE", archived_at: null,
       } });
       if (!row) fail("Active task resource assignment was not found.", "TASK_RESOURCE_ASSIGNMENT_NOT_FOUND", 404);
-      await row.update({ configuration_json: config, updated_at: new Date().toISOString() });
+      const provenance = row.configuration_json?.aetherResourceProvenance;
+      await row.update({
+        configuration_json: { ...config, ...(provenance ? { aetherResourceProvenance: provenance } : {}) },
+        updated_at: new Date().toISOString(),
+      });
       return plain(row);
     },
 
@@ -181,8 +189,10 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
               Number(sharedResource.owner_user_id) !== expectedCatalogOwner ||
               sharedResource.status !== "ACTIVE" || sharedResource.archived_at != null) return null;
         }
-        const config = assignment.configuration_json && typeof assignment.configuration_json === "object"
-          ? assignment.configuration_json : {};
+        const config = {
+          ...(resource?.configuration_json && typeof resource.configuration_json === "object" ? resource.configuration_json : {}),
+          ...(assignment.configuration_json && typeof assignment.configuration_json === "object" ? assignment.configuration_json : {}),
+        };
         const rawCapabilities = resource?.capabilities_json;
         const capabilities = Array.isArray(rawCapabilities)
           ? rawCapabilities.map(item => typeof item === "string" ? item : item?.capability).filter(item => typeof item === "string" && item.trim())
