@@ -22,6 +22,11 @@ export function validateTask(input = {}, { partial = false } = {}) {
   } else if (!partial) {
     value.categoryId = null;
   }
+  if (input.domainKey !== undefined) {
+    const domainKey = input.domainKey == null || input.domainKey === "" ? null : String(input.domainKey).trim().toLowerCase();
+    if (domainKey !== null && !["personal", "professional", "it"].includes(domainKey)) return { valid: false, code: "TASK_DOMAIN_INVALID", message: "Task domain must be personal, professional or it." };
+    value.domainKey = domainKey;
+  } else if (!partial) value.domainKey = null;
   if (input.parentTaskId !== undefined) {
     if (input.parentTaskId === null || input.parentTaskId === "") value.parentTaskId = null;
     else { const parentTaskId = Number(input.parentTaskId); if (!Number.isSafeInteger(parentTaskId) || parentTaskId < 1) return { valid: false, code: "TASK_PARENT_INVALID", message: "Parent task is invalid." }; value.parentTaskId = parentTaskId; }
