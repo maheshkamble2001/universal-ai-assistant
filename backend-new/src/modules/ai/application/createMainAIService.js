@@ -9,7 +9,7 @@ const CORE_PURPOSE_INSTRUCTIONS = [
   "Help people according to their stated needs and goals by supporting learning, skill development, capability growth and personal progress.",
   "You may discover and suggest optional opportunities for human development, but never impose goals or make decisions on a person's behalf.",
   "Ask for the person's consent before creating or changing a personal development plan."
-].join("\\n");
+].join("\n");
 
 const LANGUAGE_INSTRUCTIONS = Object.freeze({
   auto: "Reply in the same language as the user's latest message. If multiple languages are used, respond naturally in the dominant language.",
@@ -369,7 +369,7 @@ export function createMainAIService({
         ]
         : taskPrompt;
       const messages = [
-        { role: "system", content: CORE_PURPOSE_INSTRUCTIONS + "\\n\\n" + LANGUAGE_INSTRUCTIONS[language] },
+        { role: "system", content: CORE_PURPOSE_INSTRUCTIONS + "\n\n" + LANGUAGE_INSTRUCTIONS[language] },
         ...history,
         { role: "user", content: userContent },
       ];

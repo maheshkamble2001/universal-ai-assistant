@@ -41,7 +41,7 @@ export function validateUserPreferences(input) {
     } else if (STRINGS.has(key)) {
       if (typeof value !== "string") throw validationError(`${key} must be text.`);
       const normalized = value.trim();
-      if (!normalized || normalized.length > 40 || /[\\u0000-\\u001f\\u007f]/.test(normalized)) {
+      if (!normalized || normalized.length > 40 || /[\u0000-\u001f\u007f]/.test(normalized)) {
         throw validationError("Assistant name must contain 1 to 40 valid characters.");
       }
       patch[key] = normalized;

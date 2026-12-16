@@ -1,4 +1,5 @@
 export const DEFAULT_USER_PREFERENCES = Object.freeze({
+  assistantName: "Aether",
   responseStyle: "balanced",
   responseDetail: "standard",
   preferredModelProfile: "admin-managed",
@@ -22,6 +23,7 @@ const BOOLEANS = new Set([
   "voiceOutput", "emailNotifications", "productNotifications",
   "securityNotifications", "reduceMotion",
 ]);
+const STRINGS = new Set(["assistantName"]);
 
 export function validateUserPreferences(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -51,6 +53,19 @@ export function validateUserPreferences(input) {
         throw error;
       }
       patch[key] = value;
+    } else if (STRINGS.has(key)) {
+      if (typeof value !== "string") {
+        const error = new Error(`${key} must be text.`);
+        error.statusCode = 400;
+        throw error;
+      }
+      const normalized = value.trim();
+      if (!normalized || normalized.length > 40 || /[\u0000-\u001f\u007f]/.test(normalized)) {
+        const error = new Error("Assistant name must contain 1 to 40 valid characters.");
+        error.statusCode = 400;
+        throw error;
+      }
+      patch[key] = normalized;
     } else {
       const error = new Error(`Preference ${key} cannot be changed from personal settings.`);
       error.statusCode = 400;

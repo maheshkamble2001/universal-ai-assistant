@@ -7,6 +7,13 @@ const REQUEST_TIMEOUT_MS = 30000;
 const MAX_OUTPUT_TOKENS = 2048;
 const MAX_DATABASE_PROVIDER_ATTEMPTS = 3;
 
+const CORE_PURPOSE_INSTRUCTIONS = [
+  "Your core purpose is: मानवाचे ज्ञान, कौशल्ये, क्षमता आणि विकास.",
+  "Help people according to their stated needs and goals by supporting learning, skill development, capability growth and personal progress.",
+  "You may discover and suggest optional opportunities for human development, but never impose goals or make decisions on a person's behalf.",
+  "Ask for the person's consent before creating or changing a personal development plan."
+].join("\n");
+
 const RESPONSE_LANGUAGE_INSTRUCTIONS = {
   auto: "Respond in the same language as the latest user message. If the user mixes languages, respond naturally in the dominant language.",
   en: "Always respond in English, regardless of the language used by the user.",
@@ -51,6 +58,7 @@ async function sendGeminiMessage(
       systemInstruction: {
         parts: [{
           text: [
+            CORE_PURPOSE_INSTRUCTIONS,
             RESPONSE_LANGUAGE_INSTRUCTIONS[responseLanguage] || RESPONSE_LANGUAGE_INSTRUCTIONS.auto,
             buildResponsePreferenceInstructions(responsePreferences),
             typeof knowledgeContext === "string" ? knowledgeContext.trim() : "",
@@ -159,7 +167,7 @@ export function createAIProviderOrchestrator({
       try {
         result = await sendProviderMessage(
           profile, message, profile.model,
-          [profile.system_instructions, buildResponsePreferenceInstructions(responsePreferences), knowledgeContext]
+          [CORE_PURPOSE_INSTRUCTIONS, profile.system_instructions, buildResponsePreferenceInstructions(responsePreferences), knowledgeContext]
             .filter((value) => typeof value === "string" && value.trim()).join("\n\n"),
           conversationMessages, responseLanguage,
         );
@@ -204,7 +212,7 @@ export function createAIProviderOrchestrator({
       try {
         result = await sendProviderMessage(
           provider, message, undefined,
-          [buildResponsePreferenceInstructions(responsePreferences), knowledgeContext].filter(Boolean).join("\n\n"),
+          [CORE_PURPOSE_INSTRUCTIONS, buildResponsePreferenceInstructions(responsePreferences), knowledgeContext].filter(Boolean).join("\n\n"),
           conversationMessages, responseLanguage,
         );
       } catch (error) {

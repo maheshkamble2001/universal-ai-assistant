@@ -61,10 +61,10 @@ export function createMainAIFallbackResponse({
     fallbackMode = "INTERNAL_CALCULATOR";
   } else if (GREETING_PATTERN.test(text)) {
     reply = language === "mr"
-      ? "नमस्कार! Main AI Core उपलब्ध आहे. सध्या बाह्य AI Providers उपलब्ध नसल्यास मी मर्यादित अंतर्गत कार्ये आणि प्रकाशित Knowledge तपासू शकतो."
+      ? "नमस्कार! Aether उपलब्ध आहे. सध्या बाह्य AI Providers उपलब्ध नसल्यास मी मर्यादित अंतर्गत कार्ये आणि प्रकाशित Knowledge तपासू शकतो."
       : language === "hi"
         ? "नमस्ते! Main AI Core उपलब्ध है। बाहरी AI Providers अनुपलब्ध होने पर मैं सीमित आंतरिक कार्य और प्रकाशित Knowledge देख सकता हूँ।"
-        : "Hello! The Main AI Core is available. If external AI providers are unavailable, I can still perform limited internal tasks and search published knowledge.";
+        : "Hello! Aether is available. If external AI providers are unavailable, I can still perform limited internal tasks and search published knowledge.";
     fallbackMode = "INTERNAL_ASSISTANT";
   } else if (excerpts.length) {
     const heading = language === "mr"
@@ -86,7 +86,7 @@ export function createMainAIFallbackResponse({
   }
 
   return {
-    provider: "Universal AI Assistant — Main AI",
+    provider: "Aether — Internal Main AI",
     model: "internal-fallback-v1",
     reply,
     fallbackMode,
