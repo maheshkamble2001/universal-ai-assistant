@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 const MAX_RESPONSE_BYTES = 100_000;
 const PRIVATE_HOST = /^(localhost|.*\.localhost|.*\.local|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|169\.254\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/i;
 
@@ -11,7 +12,7 @@ function validateUrl(value, allowedHosts) {
   try { url = new URL(String(value || "")); } catch { adapterError("A valid API URL is required.", "API_URL_INVALID"); }
   if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443") adapterError("Only HTTPS API URLs without credentials or custom ports are allowed.", "API_URL_NOT_ALLOWED");
   const host = url.hostname.toLowerCase();
-  if (PRIVATE_HOST.test(host) || !allowedHosts.has(host)) adapterError("The API hostname is not in TASK_RESOURCE_API_ALLOWED_HOSTS.", "API_HOST_NOT_ALLOWED");
+  if (isIP(host.replace(/^\\[|\\]$/g, "")) || PRIVATE_HOST.test(host) || !allowedHosts.has(host)) adapterError("The API hostname is not in TASK_RESOURCE_API_ALLOWED_HOSTS.", "API_HOST_NOT_ALLOWED");
   return url;
 }
 
