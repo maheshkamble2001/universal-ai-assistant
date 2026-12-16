@@ -52,7 +52,7 @@ export function createResourceCollectionRequestService({ approvalService } = {})
             useCases: Array.isArray(candidate.useCases) ? candidate.useCases.slice(0, 5).map(value => safeText(value, "use case", 240)) : [],
             relevance: ["TASK_REQUIRED", "GENERAL_CAPABILITY", "FUTURE_OPTION"].includes(candidate.relevance) ? candidate.relevance : "GENERAL_CAPABILITY",
             priority: ["CRITICAL", "HIGH", "MEDIUM", "LOW"].includes(candidate.priority) ? candidate.priority : "MEDIUM",
-            adminSteps: ["Review usefulness and policy compatibility.", "Identify and collect the resource.", "Configure it using approved secret storage.", "Test its advertised capability.", "Publish it to the appropriate resource catalogue; assign it to tasks only when appropriate."]
+            adminSteps: ["Review usefulness and policy compatibility.", "Identify and collect the resource.", "Configure it using approved secret storage.", "Mark the collection request complete when collection/configuration work is done.", "Publish it to the appropriate resource catalogue and assign it to tasks only when appropriate."]
           },
           planVersion: 1, riskLevel: "LOW", requiredPermissions: ["resources.collect"], expiresInMinutes: 1440
         }, actor);
@@ -106,12 +106,12 @@ export function createResourceCollectionRequestService({ approvalService } = {})
           target,
           action,
           plan: {
-            objective: `Collect and verify the missing resource capability: ${capability}`,
+            objective: `Collect the missing resource capability: ${capability}`,
             steps: [
               "Review the resource requirement and identify a suitable provider, tool or utility.",
               "Configure the resource through the approved setup workflow.",
-              "Run a connection or capability test without exposing credentials.",
-              "Make the resource available to the task only after successful verification.",
+              "Record the collection as complete when the requested resource has been collected/configured.",
+              "Add the resource to the appropriate catalogue and assign it to this task when appropriate.",
             ],
             missingReason: String(descriptor.reason || "RESOURCE_NOT_AVAILABLE").slice(0, 180),
           },
