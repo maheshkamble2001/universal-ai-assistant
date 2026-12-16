@@ -49,6 +49,10 @@ export default function TaskManagementPage() {
   const [contextTask, setContextTask] = useState(null);
   const [contextForm, setContextForm] = useState({ purpose: "", method: "", plannedStartAt: "", plannedEndAt: "", timezone: "Asia/Kolkata", locationType: "OTHER", locationName: "", locationAddress: "", recurrence: "NONE", customRecurrence: "", estimatedDurationMinutes: "" });
   const [contextBusy, setContextBusy] = useState(false);
+  const [activityTask, setActivityTask] = useState(null);
+  const [activityLogs, setActivityLogs] = useState([]);
+  const [activityForm, setActivityForm] = useState({ eventType: "NOTE", note: "", locationName: "" });
+  const [activityBusy, setActivityBusy] = useState(false);
   const [assignmentTask, setAssignmentTask] = useState(null);
   const [assignments, setAssignments] = useState([]);
   const [assigneeUserId, setAssigneeUserId] = useState("");
@@ -217,6 +221,29 @@ export default function TaskManagementPage() {
     finally { setContextBusy(false); }
   }
 
+  async function openTaskActivity(task) {
+    setActivityTask(task); setActivityBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/activity?limit=50`);
+      if (!result?.success) throw new Error(result?.message || "Unable to load task activity.");
+      setActivityLogs(Array.isArray(result.data) ? result.data : []);
+    } catch (requestError) { setError(requestError.message || "Unable to load task activity."); setActivityTask(null); }
+    finally { setActivityBusy(false); }
+  }
+
+  async function addTaskActivity(event) {
+    event.preventDefault(); if (!activityTask || activityBusy) return;
+    setActivityBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${activityTask.id}/activity`, { method: "POST", body: activityForm });
+      if (!result?.success) throw new Error(result?.message || "Unable to record task activity.");
+      setActivityLogs(current => [result.data, ...current].slice(0, 50));
+      setActivityForm({ eventType: "NOTE", note: "", locationName: "" });
+      setNotice("Task activity recorded.");
+    } catch (requestError) { setError(requestError.message || "Unable to record task activity."); }
+    finally { setActivityBusy(false); }
+  }
+
   async function openAssignments(task) {
     setError("");
     setNotice("");
@@ -351,6 +378,21 @@ export default function TaskManagementPage() {
             {contextForm.recurrence==="CUSTOM" && <label className="space-y-1 text-sm">Custom recurrence<input className={fieldClass} value={contextForm.customRecurrence} onChange={e=>setContextForm(v=>({...v,customRecurrence:e.target.value}))}/></label>}
             <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-2"><button type="button" onClick={removeTaskContext} disabled={contextBusy} className="rounded-xl border border-destructive/30 px-4 py-2 text-sm text-destructive disabled:opacity-50">Remove Context</button><button type="submit" disabled={contextBusy} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{contextBusy?"Saving…":"Save Context"}</button></div>
           </form>
+        </section>
+      )}
+
+      {activityTask && (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Task Activity History</h2><p className="text-sm text-muted-foreground">{activityTask.title}</p></div><button type="button" onClick={() => setActivityTask(null)} className="text-sm text-muted-foreground">Close</button></div>
+          <form onSubmit={addTaskActivity} className="grid gap-3 md:grid-cols-[200px_1fr_1fr_auto]">
+            <label className="space-y-1 text-sm">Event<select className={fieldClass} value={activityForm.eventType} onChange={e=>setActivityForm(v=>({...v,eventType:e.target.value}))}>{["STARTED","PAUSED","RESUMED","COMPLETED","NOTE","LOCATION_CHANGED"].map(v=><option key={v} value={v}>{v.replaceAll("_"," ")}</option>)}</select></label>
+            <label className="space-y-1 text-sm">Note<input className={fieldClass} value={activityForm.note} onChange={e=>setActivityForm(v=>({...v,note:e.target.value}))} placeholder="What happened?"/></label>
+            <label className="space-y-1 text-sm">Location<input className={fieldClass} value={activityForm.locationName} onChange={e=>setActivityForm(v=>({...v,locationName:e.target.value}))} placeholder="Optional location"/></label>
+            <div className="flex items-end"><button type="submit" disabled={activityBusy} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{activityBusy?"Saving…":"Record"}</button></div>
+          </form>
+          <div className="space-y-2"><h3 className="text-sm font-semibold">History ({activityLogs.length})</h3>
+            {activityLogs.length===0?<p className="text-sm text-muted-foreground">No activity recorded yet.</p>:activityLogs.map(log=><div key={log.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-border px-3 py-2"><div><p className="text-sm font-semibold">{String(log.event_type||"").replaceAll("_"," ")}</p>{log.note&&<p className="text-sm text-muted-foreground">{log.note}</p>}{log.location_name&&<p className="text-xs text-muted-foreground">Location: {log.location_name}</p>}</div><time className="text-xs text-muted-foreground">{log.occurred_at?new Date(log.occurred_at).toLocaleString():""}</time></div>)}
+          </div>
         </section>
       )}
 
@@ -521,6 +563,7 @@ export default function TaskManagementPage() {
                   </select>
                   <button type="button" onClick={() => openClassificationLinks(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Classifications</button>
                   <button type="button" onClick={() => openTaskContext(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Context / Schedule</button>
+                  <button type="button" onClick={() => openTaskActivity(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Activity</button>
                   <button type="button" onClick={() => openAssignments(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Assignments</button>
                   <button type="button" onClick={() => startEdit(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Edit</button>
                   <button type="button" onClick={() => archiveTask(task)} className="rounded-lg border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/5">Archive</button>
