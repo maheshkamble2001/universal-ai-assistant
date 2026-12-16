@@ -9,7 +9,8 @@ test("returns runtime metadata without exposing environment values", async () =>
   });
   const result = await adapter.execute({ operation: "GET_RUNTIME_INFO" });
   assert.equal(result.runtime, "node");
-  assert.equal(result.environment, "test");
+  assert.equal(result.environmentConfigured, true);
+  assert.equal(JSON.stringify(result).includes('"test"'), false);
   assert.equal(JSON.stringify(result).includes("do-not-leak"), false);
 });
 
