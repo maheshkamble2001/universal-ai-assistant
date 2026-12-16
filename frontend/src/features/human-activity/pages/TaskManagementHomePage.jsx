@@ -26,11 +26,11 @@ export default function TaskManagementHomePage() {
     {error&&<div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
     <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
       <h2 className="font-semibold">AI Task Generation</h2><p className="text-sm text-muted-foreground">No collection or category required. Review the preview before saving.</p>
-      <textarea className={inputClass} rows={3} value={instruction} onChange={e=>setInstruction(e.target.value)} placeholder="Describe the tasks you want AI to generate..."/>
+      <textarea className={inputClass} rows={3} value={instruction} onChange={e=>setInstruction(e.target.value)} placeholder="Optional: tell AI what kind of tasks you want. Leave blank for automatic generation..."/>
       <div className="grid gap-3 sm:grid-cols-[1fr_140px_auto]">
         <select className={inputClass} value={domain} onChange={e=>setDomain(e.target.value)}><option value="all">Any domain</option><option value="personal">Personal</option><option value="professional">Professional</option><option value="it">IT</option></select>
         <input className={inputClass} type="number" min="1" max="100" value={count} onChange={e=>setCount(e.target.value)}/>
-        <button disabled={generating||!instruction.trim()} onClick={generate} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating?"Generating...":"Generate Preview"}</button>
+        <button disabled={generating} onClick={generate} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{generating?"Generating...":"Generate Preview"}</button>
       </div>
       {preview.length>0&&<div className="space-y-3 rounded-xl border border-border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Preview ({preview.length})</h3><button disabled={saving} onClick={savePreview} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">{saving?"Saving...":"Save Tasks"}</button></div>{preview.map((task,i)=><article key={i} className="rounded-lg bg-muted/50 p-3"><div className="font-medium">{task.title}</div><p className="mt-1 text-sm text-muted-foreground">{task.description}</p><span className="text-xs">{task.priority}</span></article>)}</div>}
     </section>
