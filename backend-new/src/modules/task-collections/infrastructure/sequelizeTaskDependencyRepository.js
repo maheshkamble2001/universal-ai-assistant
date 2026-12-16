@@ -25,8 +25,20 @@ export function createSequelizeTaskDependencyRepository({ Task, TaskDependency, 
         const nodes = taskRows.map(plain);
         const ids = nodes.map(node => Number(node.id));
         if (!ids.length) return { nodes: [], edges: [], truncated: false };
-        const edgeRows = await TaskDependency.findAll({ where: { task_id: { [Op.in]: ids }, depends_on_task_id: { [Op.in]: ids }, archived_at: null }, attributes: ["id", "task_id", "depends_on_task_id", "dependency_type"], order: [["id", "ASC"]] });
-        return { nodes, edges: edgeRows.map(plain), truncated: nodes.length === 2000 };
+        const edgeWhere = scope === "COLLECTION"
+          ? { [Op.or]: [{ task_id: { [Op.in]: ids } }, { depends_on_task_id: { [Op.in]: ids } }], archived_at: null }
+          : { task_id: { [Op.in]: ids }, depends_on_task_id: { [Op.in]: ids }, archived_at: null };
+        const edgeRows = await TaskDependency.findAll({ where: edgeWhere, attributes: ["id", "task_id", "depends_on_task_id", "dependency_type"], order: [["id", "ASC"]] });
+        const edges = edgeRows.map(plain);
+        if (scope === "COLLECTION" && edges.length) {
+          const nodeIds = new Set(ids);
+          const relatedIds = [...new Set(edges.flatMap(edge => [Number(edge.task_id), Number(edge.depends_on_task_id)]).filter(id => !nodeIds.has(id)))];
+          if (relatedIds.length) {
+            const relatedRows = await Task.findAll({ where: { id: { [Op.in]: relatedIds }, owner_user_id: ownerUserId, archived_at: null }, attributes: ["id", "title", "status", "priority", "collection_id"] });
+            nodes.push(...relatedRows.map(plain));
+          }
+        }
+        return { nodes, edges, truncated: taskRows.length === 2000 };
       } catch (error) { return dbError(error); }
     },
     async findOwnedTask({ taskId, ownerUserId }) {
