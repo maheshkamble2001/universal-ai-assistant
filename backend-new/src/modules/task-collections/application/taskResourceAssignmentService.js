@@ -209,7 +209,10 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
           provenance: assignment.configuration_json?.aetherResourceProvenance?.source === "ADMIN" ? "ADMIN" : "USER",
           type,
           capabilities: Object.freeze(capabilities),
-          enabled: assignment.status === "ACTIVE" && config.enabled !== false && resource?.status !== "DISABLED",
+          enabled: assignment.status === "ACTIVE" &&
+            resource?.status === "ACTIVE" &&
+            resource?.configuration_json?.enabled !== false &&
+            assignment.configuration_json?.enabled !== false,
           status: assignment.status === "ACTIVE" ? "available" : "disabled",
           assignmentId: assignment.id,
           resourceId: assignment.resource_id ?? null,
