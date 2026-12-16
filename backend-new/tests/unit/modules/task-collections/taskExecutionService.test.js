@@ -113,6 +113,21 @@ function setup({
   return { service, calls };
 }
 
+test("resource execution plan is task-scoped and returns readiness summary", async () => {
+  const { service } = setup({
+    assignedResources: [
+      { id: 31, resource_id: 55, resource_type: "TOOL", display_name: "GitHub CLI" },
+      { id: 32, resource_type: "AI_MODEL", display_name: "Assigned model" },
+    ],
+  });
+  const plan = await service.getResourceExecutionPlan({ ownerUserId: 7, taskId: 10 });
+  assert.equal(plan.taskId, 10);
+  assert.equal(plan.summary.total, 2);
+  assert.equal(plan.resources.length, 2);
+  assert.equal(plan.resources[0].state, "PENDING_ADAPTER");
+  assert.equal(plan.canExecuteResources, false);
+});
+
 test("execution readiness is false while a BLOCKS prerequisite is unfinished", async () => {
   const { service } = setup({ prerequisiteStatus: "IN_PROGRESS" });
   const readiness = await service.getReadiness({ ownerUserId: 7, taskId: 10 });
