@@ -198,6 +198,17 @@ Implementation: `application/createTaskResultDeliveryAbility.js`
 - Does not persist reports or send them externally; transport/API integration is a separate phase.
 - Unit coverage: `tests/unit/modules/ai/application/createTaskResultDeliveryAbility.test.js`.
 
+### Ability 09 — Execution History & Learning
+
+Implementation: `application/createExecutionLearningAbility.js`
+
+- Analyzes supplied execution outcomes, verification results and delivery status to identify success patterns, failure patterns, blocked conditions and evidence gaps.
+- Produces reviewable learning signals and improvement proposals; optional evaluator output is treated as suggestions only.
+- A successful execution becomes a candidate reference pattern, not automatic model training.
+- Does not persist history, change policies/resources/code, train models, deploy changes or mutate execution records.
+- Reuses the existing Task Activity Log / task history infrastructure as the future persistence source; integration is a separate phase and does not require a new table.
+- Unit coverage: `tests/unit/modules/ai/application/createExecutionLearningAbility.test.js`.
+
 ### Development boundary
 
 Develop abilities individually: define the contract, implement the capability, add unit tests, verify CI, and document the reusable output before integrating the next stage. Keep execution, provider routing, resource resolution, permission checks, approvals and audit history in their existing modules. Do not create a duplicate Management module or a new database table for these abilities during this development phase.
