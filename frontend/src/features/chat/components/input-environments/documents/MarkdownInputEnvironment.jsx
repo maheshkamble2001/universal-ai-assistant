@@ -17,7 +17,7 @@ function renderInline(source, keyPrefix) {
     if (/^\*.*\*$|^_.*_$/.test(part)) return <em key={key}>{part.slice(1, -1)}</em>;
     if (part.startsWith("`") && part.endsWith("`")) return <code key={key} className="rounded bg-black/30 px-1 py-0.5 font-mono text-emerald-200">{part.slice(1, -1)}</code>;
     const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
-    if (link) return <a key={key} href={link[2]} target="_blank" rel="noreferrer noopener" className="text-sky-300 underline">{link[1]}</a>;
+    if (link) return <a key={key} href={link[2]} target="_blank" rel="noreferrer noopener" className="text-primary underline">{link[1]}</a>;
     return part;
   });
 }
