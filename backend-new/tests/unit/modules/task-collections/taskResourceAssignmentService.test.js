@@ -104,7 +104,10 @@ test("updates configuration only for an active assignment owned by the task owne
     ownerUserId: 7, taskId: 10, assignmentId: assigned.id,
     configuration: { execution: { enabled: true, operation: "READ", input: { path: "README.md" } } },
   });
-  assert.deepEqual(updated.configuration_json, { execution: { enabled: true, operation: "READ", input: { path: "README.md" } } });
+  assert.deepEqual(updated.configuration_json, {
+    execution: { enabled: true, operation: "READ", input: { path: "README.md" } },
+    aetherResourceProvenance: { source: "USER", catalogOwnerUserId: 7, assignedByUserId: 7 },
+  });
   await assert.rejects(service.updateConfiguration({
     ownerUserId: 8, taskId: 10, assignmentId: assigned.id, configuration: {},
   }), error => error.code === "TASK_NOT_FOUND");
