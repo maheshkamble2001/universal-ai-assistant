@@ -52,10 +52,10 @@ export default function ResourceCollectionRequestsPage() {
       setLoading(true);
       setError("");
       try {
-        const query = buildQueryString({ page: 1, limit: PAGE_SIZE });
+        const query = buildQueryString({ requestType: "RESOURCE_COLLECTION", page: 1, limit: PAGE_SIZE });
         const result = await apiRequest(`/approvals${query}`, { signal: controller.signal });
         if (!result?.success) throw new Error(result?.message || "Unable to load resource collection requests.");
-        setRequests((Array.isArray(result.data) ? result.data : []).filter((item) => item.requestType === "RESOURCE_COLLECTION"));
+        setRequests((Array.isArray(result.data) ? result.data : []));
       } catch (err) {
         if (!controller.signal.aborted) setError(err.message || "Unable to load resource collection requests.");
       } finally {
