@@ -74,7 +74,9 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
           reason:prerequisite?"PREREQUISITE_NOT_DONE":"PREREQUISITE_UNAVAILABLE",
         };
       }).filter(Boolean);
-      return {taskId:taskKey,taskStatus:task.status,eligible:blockers.length===0,blockers,prerequisiteCount:rows.length};
+      const taskStatus=String(task.status||"").toUpperCase();
+      const taskStatusAllowsExecution=!["DONE","CANCELLED","BLOCKED"].includes(taskStatus);
+      return {taskId:taskKey,taskStatus,eligible:blockers.length===0&&taskStatusAllowsExecution,blockers,prerequisiteCount:rows.length,taskStatusAllowsExecution,taskStatusReason:taskStatusAllowsExecution?null:"Task status "+taskStatus+" does not allow AI execution."};
     },
     async execute({ownerUserId,taskId,promptId,additionalInstructions="",requestId=null}={}) {
       if(!mainAIService||typeof mainAIService.generate!=="function")problem("Main AI is not ready for task execution.","MAIN_AI_UNAVAILABLE",503);
