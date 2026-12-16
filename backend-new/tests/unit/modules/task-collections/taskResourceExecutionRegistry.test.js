@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createTaskResourceExecutionRegistry } from "../../../../src/modules/task-collections/application/taskResourceExecutionRegistry.js";
+import { createNodeCryptoTaskResourceAdapter } from "../../../../src/modules/task-collections/application/createNodeCryptoTaskResourceAdapter.js";
 
 test("plans assigned tools as pending when no adapter is registered", () => {
   const registry = createTaskResourceExecutionRegistry();
@@ -79,4 +80,22 @@ test("routes AI providers, models and functionalities through the AI router", ()
   const registry = createTaskResourceExecutionRegistry();
   const rows = registry.plan(["AI_PROVIDER", "AI_MODEL", "AI_FUNCTIONALITY"].map((resource_type, id) => ({ id, resource_type })));
   assert.deepEqual(rows.map(row => row.state), ["AI_ROUTER_MANAGED", "AI_ROUTER_MANAGED", "AI_ROUTER_MANAGED"]);
+});
+
+test("plans and executes the registered Node crypto library only when explicitly enabled", async () => {
+  const adapter = createNodeCryptoTaskResourceAdapter();
+  const registry = createTaskResourceExecutionRegistry({ adapters: { "LIBRARY:node-crypto": adapter } });
+  const assignment = {
+    id: 91,
+    resource_type: "LIBRARY",
+    resource_key: "node-crypto",
+    configuration_json: { execution: { enabled: true, operation: "HASH_SHA256", input: { value: "hello" } } },
+  };
+  const [plan] = registry.plan([assignment]);
+  assert.equal(plan.state, "READY");
+  assert.equal(plan.executionAllowed, true);
+  const [outcome] = await registry.executeConfigured([assignment]);
+  assert.equal(outcome.status, "SUCCEEDED");
+  assert.equal(outcome.result.algorithm, "sha256");
+  assert.equal(outcome.result.digest, "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
 });
