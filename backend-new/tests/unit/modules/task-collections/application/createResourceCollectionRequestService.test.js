@@ -60,3 +60,42 @@ test("validates task owner, task and request descriptors", async () => {
 test("requires an approval service", () => {
   assert.throws(() => createResourceCollectionRequestService(), /approval service/);
 });
+
+const discovery = { scope: "GLOBAL_RESOURCE_ECOSYSTEM", candidates: [
+  { domain: "AI_PROVIDERS_AND_MODELS", name: "Reasoning model", capability: "advanced-reasoning", description: "Reusable reasoning model", useCases: ["planning"], relevance: "GENERAL_CAPABILITY", priority: "HIGH" },
+  { domain: "TOOLS_AND_INTEGRATIONS", name: "Browser automation", capability: "browser-automation", description: "Approved browser workflows", useCases: ["web research"], relevance: "FUTURE_OPTION", priority: "MEDIUM" },
+] };
+
+test("submits global resource discovery proposals to Admin approvals without requiring a task", async () => {
+  const { service, submitted } = setup();
+  const result = await service.submitDiscovered({ discovery, ownerUserId: 7 });
+  assert.equal(result.submitted, 2);
+  assert.equal(submitted.length, 2);
+  assert.equal(submitted[0].input.requestType, "RESOURCE_COLLECTION");
+  assert.equal(submitted[0].input.target.scope, "GLOBAL_RESOURCE_ECOSYSTEM");
+  assert.equal(submitted[0].input.action.domain, "AI_PROVIDERS_AND_MODELS");
+  assert.equal(submitted[0].input.action.capability, "advanced-reasoning");
+  assert.equal(submitted[0].input.requiredPermissions[0], "resources.collect");
+  assert.equal(submitted[0].actor.userId, "7");
+  assert.equal(submitted[0].input.plan.adminSteps.length, 5);
+});
+
+test("deduplicates global resource requests by domain and capability", async () => {
+  const existing = [{
+    requestId: "global-existing", requestType: "RESOURCE_COLLECTION",
+    target: { scope: "GLOBAL_RESOURCE_ECOSYSTEM", domain: "AI_PROVIDERS_AND_MODELS" },
+    action: { capability: "advanced-reasoning" }, status: "PENDING_APPROVAL"
+  }];
+  const { service, submitted } = setup(existing);
+  const result = await service.submitDiscovered({ discovery, ownerUserId: 7 });
+  assert.equal(result.alreadyRequested, 1);
+  assert.equal(result.submitted, 1);
+  assert.equal(result.requests[0].requestId, "global-existing");
+  assert.equal(submitted.length, 1);
+});
+
+test("validates global discovery input and requesting user", async () => {
+  const { service } = setup();
+  await assert.rejects(() => service.submitDiscovered({ discovery, ownerUserId: "bad" }), { code: "RESOURCE_REQUEST_OWNER_REQUIRED" });
+  await assert.rejects(() => service.submitDiscovered({ discovery: {}, ownerUserId: 7 }), { code: "RESOURCE_DISCOVERY_RESULT_REQUIRED" });
+});
