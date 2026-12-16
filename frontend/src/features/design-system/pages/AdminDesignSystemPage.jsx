@@ -29,7 +29,7 @@ export default function AdminDesignSystemPage() {
         <MetricCard label="Design baseline" value="Active" hint="Shared UI reference" icon="✓" tone="success" />
       </div>
 
-      <PageSection title="Page section and action layout" description="Use focused sections to separate page responsibilities. Keep only relevant sections on each page." actions={<button type="button" onClick={() => setModalOpen(true)} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Open sample modal</button>}>
+      <PageSection title="Page section and action layout" description="Use focused sections to separate page responsibilities. Keep only relevant sections on each page." actions={<button type="button" onClick={() => setModalOpen(true)} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white">Open sample modal</button>}>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm font-semibold">Primary content area</p><p className="mt-1 text-sm text-slate-500">Tables, focused settings or a single workflow.</p></div>
           <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm font-semibold">Secondary content area</p><p className="mt-1 text-sm text-slate-500">Only related context; move unrelated work to another page.</p></div>
@@ -39,7 +39,7 @@ export default function AdminDesignSystemPage() {
       <PageSection title="Status and interaction patterns" description="Status must be readable without relying on color alone.">
         <div className="flex flex-wrap items-center gap-3">
           {samples.map((sample) => <div key={sample.status} className="flex items-center gap-2"><span className="text-sm text-slate-600">{sample.label}</span><StatusBadge status={sample.status} /></div>)}
-          <button type="button" onClick={() => setDrawerOpen(true)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Open sample drawer</button>
+          <button type="button" onClick={() => setDrawerOpen(true)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-muted">Open sample drawer</button>
         </div>
       </PageSection>
 
