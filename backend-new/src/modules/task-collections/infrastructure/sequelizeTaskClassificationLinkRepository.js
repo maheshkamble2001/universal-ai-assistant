@@ -16,13 +16,13 @@ export function createSequelizeTaskClassificationLinkRepository({ TaskCollection
   return Object.freeze({
     async findOwnedTask({ collectionId, taskId, ownerUserId }) {
       try {
-        const row = await Task.findOne({ where: { id: taskId, collection_id: collectionId, owner_user_id: ownerUserId, archived_at: null }, attributes: ["id", "collection_id"] });
+        const row = await Task.findOne({ where: { id: taskId, collection_id: collectionId ?? null, owner_user_id: ownerUserId, archived_at: null }, attributes: ["id", "collection_id", "domain_key"] });
         return row ? plain(row) : null;
       } catch (error) { return dbError(error); }
     },
     async findOwnedCollection({ collectionId, ownerUserId }) {
       try {
-        const row = await TaskCollection.findOne({ where: { id: collectionId, owner_user_id: ownerUserId, status: "ACTIVE" }, attributes: ["id"] });
+        const row = await TaskCollection.findOne({ where: { id: collectionId, owner_user_id: ownerUserId, status: "ACTIVE" }, attributes: ["id", "domain_key"] });
         return row ? plain(row) : null;
       } catch (error) { return dbError(error); }
     },
@@ -40,13 +40,13 @@ export function createSequelizeTaskClassificationLinkRepository({ TaskCollection
     },
     async list({ collectionId, taskId }) {
       try {
-        const rows = await TaskClassificationLink.findAll({ where: { collection_id: collectionId, task_id: taskId, archived_at: null }, order: [["classification_type", "ASC"], ["classification_id", "ASC"], ["id", "ASC"]] });
+        const rows = await TaskClassificationLink.findAll({ where: { collection_id: collectionId ?? null, task_id: taskId, archived_at: null }, order: [["classification_type", "ASC"], ["classification_id", "ASC"], ["id", "ASC"]] });
         return rows.map(plain);
       } catch (error) { return dbError(error); }
     },
     async findActiveLink({ collectionId, taskId, classificationType, classificationId, relationshipType }) {
       try {
-        const row = await TaskClassificationLink.findOne({ where: { collection_id: collectionId, task_id: taskId, classification_type: classificationType, classification_id: classificationId, relationship_type: relationshipType, archived_at: null } });
+        const row = await TaskClassificationLink.findOne({ where: { collection_id: collectionId ?? null, task_id: taskId, classification_type: classificationType, classification_id: classificationId, relationship_type: relationshipType, archived_at: null } });
         return row ? plain(row) : null;
       } catch (error) { return dbError(error); }
     },
@@ -55,14 +55,14 @@ export function createSequelizeTaskClassificationLinkRepository({ TaskCollection
         const now = timestamp();
         const [row] = await TaskClassificationLink.findOrCreate({
           where: { collection_id: collectionId, task_id: taskId, classification_type: classificationType, classification_id: classificationId, relationship_type: relationshipType, archived_at: null },
-          defaults: { collection_id: collectionId, task_id: taskId, classification_type: classificationType, classification_id: classificationId, relationship_type: relationshipType, source: "MANUAL", created_by_user_id: createdByUserId, created_at: now, archived_at: null },
+          defaults: { collection_id: collectionId ?? null, task_id: taskId, classification_type: classificationType, classification_id: classificationId, relationship_type: relationshipType, source: "MANUAL", created_by_user_id: createdByUserId, created_at: now, archived_at: null },
         });
         return plain(row);
       } catch (error) { return dbError(error); }
     },
     async archive({ collectionId, taskId, linkId }) {
       try {
-        const row = await TaskClassificationLink.findOne({ where: { id: linkId, collection_id: collectionId, task_id: taskId, archived_at: null } });
+        const row = await TaskClassificationLink.findOne({ where: { id: linkId, collection_id: collectionId ?? null, task_id: taskId, archived_at: null } });
         if (!row) return false;
         await row.update({ archived_at: timestamp() });
         return true;
