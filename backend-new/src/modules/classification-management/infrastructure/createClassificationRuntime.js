@@ -12,7 +12,11 @@ import { createClassificationManagementRouter } from "../api/createClassificatio
 export function createClassificationRuntime({ supabase, authenticate, mainAIService = null, progressService = null, activityService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerClassificationModels(supabase);
-  const repository = createClassificationRepository({ models });
+  // Task Collection runtime is initialized first and registers this model on the
+  // same Sequelize connection. Keep the link check optional for isolated runtimes.
+  const repository = createClassificationRepository({
+    models: { ...models, taskClassificationLinks: supabase.models?.TaskClassificationLink || null },
+  });
   const service = createClassificationService({ repository });
   const typeRegistryRepository = createClassificationTypeRegistryRepository({ Model: models.typeRegistry, ValuesModel: models.typeValues });
   const managementRepository = createClassificationManagementRepository({ Model: models.managementRegistry });
