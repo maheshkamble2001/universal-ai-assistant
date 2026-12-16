@@ -61,6 +61,7 @@ export function registerTaskCollectionModels(sequelize) {
     category_id: { type: DataTypes.BIGINT, allowNull: true },
     task_type_id: { type: DataTypes.BIGINT, allowNull: true },
     parent_task_id: { type: DataTypes.BIGINT, allowNull: true },
+    domain_key: { type: DataTypes.TEXT, allowNull: true },
     title: { type: DataTypes.TEXT, allowNull: false },
     description: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
     status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "TODO" },
@@ -131,7 +132,7 @@ export function registerTaskCollectionModels(sequelize) {
 
   const TaskClassificationLink = sequelize.models.TaskClassificationLink || sequelize.define("TaskClassificationLink", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
-    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    collection_id: { type: DataTypes.BIGINT, allowNull: true },
     task_id: { type: DataTypes.BIGINT, allowNull: false },
     classification_type: { type: DataTypes.TEXT, allowNull: false },
     classification_id: { type: DataTypes.BIGINT, allowNull: false },
