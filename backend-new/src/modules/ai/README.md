@@ -233,13 +233,22 @@ Task Analysis capability field names to the Resource Resolution contract
 (`requiredResources/Tools/Utilities` to
 `requiredResource/Tool/UtilityCapabilities`).
 
-This coordinator is currently independently testable and is not yet wired
-into the live task-collections runtime. Runtime wiring is intentionally held
-until resource provenance can distinguish admin-configured resources from
-user-owned resources; the existing `task_resources` schema has no source
-field. Verification, delivery, and learning are also not claimed as integrated:
-the current execution result needs a trustworthy evidence adapter and approval
-lifecycle integration before those post-execution abilities can safely run.
+This coordinator is independently testable and is not yet wired into the live
+task-collections runtime. Runtime wiring is intentionally held until resource
+provenance can distinguish admin-configured resources from user-owned
+resources; the existing `task_resources` schema has no source field.
+
+The coordinator now supports optional post-execution injection of the persisted
+Execution Evidence Adapter, Execution Verification, Result Delivery and
+Execution Learning abilities. When all four are supplied, it converts the
+persisted task execution record (including actual resource adapter outcomes),
+evaluates the analysis success criteria and plan completion checks, prepares a
+truthful report, and derives non-persisted learning proposals. A verifier
+failure is downgraded to `NEEDS_REVIEW`; it does not rewrite or invalidate the
+persisted execution record. Learning proposals are not saved, training is not
+automatic, and no task status is changed. These stages remain opt-in until the
+coordinator is composed into the live runtime with an explicit criteria
+evaluator and the correct resource provenance policy.
 
 
 ### Main AI Core and Missing Resource Collection Requests
@@ -248,7 +257,7 @@ The Resource & Capability Resolution ability distinguishes utilities already ava
 
 - Inject Main AI's built-in utility catalogue through `listInternalCapabilities`. A matching built-in utility is resolved as `RESOLVED_INTERNAL` and does not create an external resource request.
 - When no explicit user resource selection exists, task-attached resources and the existing admin resource catalogue are checked. An explicit user selection is never silently substituted.
-- External resources must be enabled and tested before they are considered ready.
+- External resources must be configured, enabled and assigned to the task before they can be used. Resource Collection Request lifecycle is separate: Admin marks each request `PENDING`, `DONE` or `CANCELLED`; `DONE` records collection completion and does not automatically assign a resource to tasks.
 - Missing external capabilities produce structured `RESOURCE_COLLECTION` request descriptors. The resolver itself does not persist requests, expose credentials or invoke resources.
 - `createResourceCollectionRequestService` converts those descriptors into the existing `ApprovalRequest` / `ApprovalEvent` workflow. It uses `request_type=RESOURCE_COLLECTION`, records only capability metadata (never secrets), and avoids duplicate pending requests for the same task and capability.
 - The Aether pipeline accepts an optional `resourceRequestService`. When resource resolution is blocked, it submits missing-resource requests if that service is injected, then stops execution. A request being submitted does not make the resource available; the task remains blocked until setup and verification are completed.
@@ -266,10 +275,10 @@ Implementation: `application/createResourceDiscoveryAbility.js`
 - Covers AI providers/models, tools/integrations, utilities/functionalities, APIs/services, knowledge/data, storage/databases, automation, communication, development, media, research, security, analytics, human expertise and infrastructure.
 - Produces Admin-reviewable `RESOURCE_COLLECTION` proposals with domain, capability, description, use cases, relevance and priority.
 - Existing capability inventory is supplied to reduce duplicate proposals.
-- Admin remains responsible for reviewing, collecting, configuring and testing each resource. Discovery does not claim availability, expose credentials, auto-assign resources or execute tools.
+- Admin remains responsible for reviewing, collecting and configuring each resource. Discovery does not claim availability, expose credentials, auto-assign resources or execute tools.
 - The live task-collections runtime now injects the existing Approval Service into the resource request service. Master Admin can trigger global discovery through `POST /api/task-collections/resources/discover`; each proposal is persisted as an existing `ApprovalRequest` and appears in the existing `/api/approvals` inbox.
 - The endpoint is Master Admin-only. It does not run automatically on every task, preventing request spam. It records an activity event and deduplicates pending proposals by domain and capability.
-- Approval persistence is integrated, but the downstream Admin collection/configuration/testing/publishing workflow and automatic task-resource assignment are not yet implemented. An approved proposal does not mean the resource is installed or available.
+- Approval persistence is integrated, but the downstream Admin collection/configuration/publishing workflow and automatic task-resource assignment are not yet implemented. An approved proposal does not mean the resource is installed or available.
 - Unit coverage: `tests/unit/modules/ai/application/createResourceDiscoveryAbility.test.js`.
 
 Resource collection is therefore not restricted to resources missing from a particular task. Aether can propose a broad reusable ecosystem for Admin review, while actual task execution still uses only resources that Admin has configured, verified and assigned.
@@ -283,12 +292,12 @@ Implementation: `application/createExecutionEvidenceAdapter.js`
 - Uses only the persisted execution status and actual `result_text`; it does not infer individual subtask outcomes or invent tool evidence.
 - A successful history record without result text is treated as failed evidence rather than a verified success.
 - Running or non-terminal records are rejected; only `SUCCEEDED` and `FAILED` records are accepted.
-- External resource execution evidence is explicitly excluded until a trustworthy, sanitized evidence contract is designed.
-- This adapter does not itself verify the task, persist new records, mutate task status, or change resource availability.
+- Actual external resource execution evidence is included from persisted `input_snapshot.resourceExecutionResults`; planned resources without persisted outcomes are never represented as executed.
+- This adapter does not itself verify the task, persist new records, mutate task status, or change resource availability. Its resource evidence is bounded and redacts secret-like output keys.
 
 Unit coverage: `tests/unit/modules/ai/application/createExecutionEvidenceAdapter.test.js`.
 
-This is an integration prerequisite for safely wiring Execution Verification, Result Delivery and Execution Learning into the live Aether pipeline.
+The adapter is now consumed by the optional post-execution coordinator path. The coordinator still requires all four post-execution dependencies and is not yet composed into the live task-collections runtime.
 
 
 #### Resource execution evidence extension
