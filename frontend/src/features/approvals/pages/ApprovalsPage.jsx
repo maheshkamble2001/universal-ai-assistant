@@ -106,7 +106,7 @@ export default function ApprovalsPage() {
           throw new Error(result?.message || "Unable to load approval requests.");
         }
 
-        setRequests(Array.isArray(result.data) ? result.data : []);
+        setRequests((Array.isArray(result.data) ? result.data : []).filter((item) => item.requestType !== "RESOURCE_COLLECTION"));
         setPagination(result.pagination || {
           page,
           limit: PAGE_SIZE,
