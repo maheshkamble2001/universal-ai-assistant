@@ -10,6 +10,7 @@ export function createTaskRouter({ authenticate, service } = {}) {
   router.post("/tasks", controller.createIndependent);
   router.get("/tasks/:taskId", controller.getIndependent);
   router.patch("/tasks/:taskId", controller.updateIndependent);
+  router.post("/tasks/:taskId/permanent-delete", controller.permanentlyDeleteIndependent);
   router.delete("/tasks/:taskId", controller.archiveIndependent);
   router.get("/:collectionId/tasks", controller.list);
   router.post("/:collectionId/tasks", controller.create);
