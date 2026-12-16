@@ -1,14 +1,14 @@
 export const ADMIN_SETTINGS_KEY = "uaa-admin-settings";
 
 export const defaultAdminSettings = {
-  theme: "light",
+  theme: "dark",
   layout: "sidebar",
   sidebarPosition: "left",
   density: "comfortable",
   language: "en",
-  primary: "#4f46e5",
-  accent: "#eef2ff",
-  background: "#f8fafc",
+  primary: "#15803d",
+  accent: "#123b2a",
+  background: "#07130e",
   fontSize: "medium",
 };
 
