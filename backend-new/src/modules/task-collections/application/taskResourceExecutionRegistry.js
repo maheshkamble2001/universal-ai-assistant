@@ -66,11 +66,11 @@ export function createTaskResourceExecutionRegistry({ adapters = {} } = {}) {
         }
         const adapter = (resourceKey && adapterMap.get(resourceType + ":" + resourceKey)) || adapterMap.get(resourceType);
         const capabilities = Array.isArray(adapter?.capabilities) ? adapter.capabilities : [];
-        if (!enabled) return Object.freeze({ ...base, adapterAvailable: Boolean(adapter), capabilities, state: "DISABLED", executionAllowed: false, reason: "Enable execution in this task's resource configuration to allow adapter execution." });
-        if (!adapter || typeof adapter.execute !== "function") return Object.freeze({ ...base, adapterAvailable: false, capabilities, state: "ADAPTER_UNAVAILABLE", executionAllowed: false, reason: "No execution adapter is registered for this resource." });
-        if (!operation) return Object.freeze({ ...base, adapterAvailable: true, capabilities, state: "OPERATION_REQUIRED", executionAllowed: false, reason: "Choose an operation supported by this resource adapter." });
-        if (!capabilities.includes(operation)) return Object.freeze({ ...base, adapterAvailable: true, capabilities, state: "OPERATION_UNSUPPORTED", executionAllowed: false, reason: "The selected operation is not supported by this resource adapter." });
-        return Object.freeze({ ...base, adapterAvailable: true, capabilities, state: "READY", executionAllowed: true, reason: "The adapter is registered and the configured operation is supported. Planning does not execute it." });
+        if (!enabled) return Object.freeze({ ...base, adapterAvailable: Boolean(adapter), adapterResourceKey: adapter?.resourceKey || null, capabilities, state: "DISABLED", executionAllowed: false, reason: "Enable execution in this task's resource configuration to allow adapter execution." });
+        if (!adapter || typeof adapter.execute !== "function") return Object.freeze({ ...base, adapterAvailable: false, adapterResourceKey: null, capabilities, state: "ADAPTER_UNAVAILABLE", executionAllowed: false, reason: "No execution adapter is registered for this resource." });
+        if (!operation) return Object.freeze({ ...base, adapterAvailable: true, adapterResourceKey: adapter?.resourceKey || null, capabilities, state: "OPERATION_REQUIRED", executionAllowed: false, reason: "Choose an operation supported by this resource adapter." });
+        if (!capabilities.includes(operation)) return Object.freeze({ ...base, adapterAvailable: true, adapterResourceKey: adapter?.resourceKey || null, capabilities, state: "OPERATION_UNSUPPORTED", executionAllowed: false, reason: "The selected operation is not supported by this resource adapter." });
+        return Object.freeze({ ...base, adapterAvailable: true, adapterResourceKey: adapter?.resourceKey || null, capabilities, state: "READY", executionAllowed: true, reason: "The adapter is registered and the configured operation is supported. Planning does not execute it." });
       });
     },
   });
