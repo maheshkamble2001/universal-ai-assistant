@@ -54,8 +54,10 @@ import { createTaskResourceCatalogService } from "../application/taskResourceCat
 import { createTaskResourceCatalogRouter } from "../api/createTaskResourceCatalogRouter.js";
 import { createTaskAIResourceResolver } from "../application/createTaskAIResourceResolver.js";
 import { createTaskResourceExecutionRegistry } from "../application/taskResourceExecutionRegistry.js";
+import { createGitHubTaskResourceAdapter } from "../application/createGitHubTaskResourceAdapter.js";
+import { createGitHubRESTClient } from "./createGitHubRESTClient.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const classificationModels = registerClassificationModels(supabase);
@@ -117,7 +119,12 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
         mainAIService,
       })
     : null;
-  const taskResourceExecutionRegistry = createTaskResourceExecutionRegistry();
+  const githubAdapter = githubToken
+    ? createGitHubTaskResourceAdapter({ client: createGitHubRESTClient({ token: githubToken }) })
+    : null;
+  const taskResourceExecutionRegistry = createTaskResourceExecutionRegistry({
+    adapters: githubAdapter ? { "TOOL:github": githubAdapter } : {},
+  });
   const taskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver, taskResourceAssignmentService, taskResourceExecutionRegistry, activityService });
   const taskExecutionQueueService = createTaskExecutionQueueService({ taskService, taskExecutionService, activityLogService: taskActivityLogService });
   const aiTaskStructurePlanner = mainAIService
@@ -250,7 +257,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     taxonomyRepository, taxonomyService,
     taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, taskHierarchyRepository, taskHierarchyService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, taskAIResourceResolver, taskResourceExecutionRegistry, taskExecutionService, taskExecutionQueueService,
+    aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, taskAIResourceResolver, githubAdapter, taskResourceExecutionRegistry, taskExecutionService, taskExecutionQueueService,
     router,
   });
 }
