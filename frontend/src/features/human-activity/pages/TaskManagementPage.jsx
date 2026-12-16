@@ -46,6 +46,9 @@ export default function TaskManagementPage() {
   const [classificationRecordId, setClassificationRecordId] = useState("");
   const [classificationRelationship, setClassificationRelationship] = useState("RELATED_TO");
   const [classificationBusy, setClassificationBusy] = useState(false);
+  const [contextTask, setContextTask] = useState(null);
+  const [contextForm, setContextForm] = useState({ purpose: "", method: "", plannedStartAt: "", plannedEndAt: "", timezone: "Asia/Kolkata", locationType: "OTHER", locationName: "", locationAddress: "", recurrence: "NONE", customRecurrence: "", estimatedDurationMinutes: "" });
+  const [contextBusy, setContextBusy] = useState(false);
   const [assignmentTask, setAssignmentTask] = useState(null);
   const [assignments, setAssignments] = useState([]);
   const [assigneeUserId, setAssigneeUserId] = useState("");
@@ -171,6 +174,49 @@ export default function TaskManagementPage() {
     finally { setClassificationBusy(false); }
   }
 
+  async function openTaskContext(task) {
+    setContextTask(task); setContextBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/context`);
+      if (!result?.success) throw new Error(result?.message || "Unable to load task context.");
+      const value = result.data || {};
+      setContextForm({
+        purpose: value.purpose || "", method: value.method || "",
+        plannedStartAt: value.planned_start_at ? new Date(value.planned_start_at).toISOString().slice(0,16) : "",
+        plannedEndAt: value.planned_end_at ? new Date(value.planned_end_at).toISOString().slice(0,16) : "",
+        timezone: value.timezone || "Asia/Kolkata", locationType: value.location_type || "OTHER",
+        locationName: value.location_name || "", locationAddress: value.location_address || "",
+        recurrence: value.recurrence || "NONE", customRecurrence: value.custom_recurrence || "",
+        estimatedDurationMinutes: value.estimated_duration_minutes ? String(value.estimated_duration_minutes) : "",
+      });
+    } catch (requestError) { setError(requestError.message || "Unable to load task context."); setContextTask(null); }
+    finally { setContextBusy(false); }
+  }
+
+  async function saveTaskContext(event) {
+    event.preventDefault(); if (!contextTask || contextBusy) return;
+    setContextBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${contextTask.id}/context`, {
+        method: "PUT", body: { ...contextForm, plannedStartAt: contextForm.plannedStartAt ? new Date(contextForm.plannedStartAt).toISOString() : null, plannedEndAt: contextForm.plannedEndAt ? new Date(contextForm.plannedEndAt).toISOString() : null, estimatedDurationMinutes: contextForm.estimatedDurationMinutes || null },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to save task context.");
+      setNotice("Task context saved."); setContextTask(null);
+    } catch (requestError) { setError(requestError.message || "Unable to save task context."); }
+    finally { setContextBusy(false); }
+  }
+
+  async function removeTaskContext() {
+    if (!contextTask || contextBusy) return;
+    setContextBusy(true); setError("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${contextTask.id}/context`, { method: "DELETE" });
+      if (!result?.success) throw new Error(result?.message || "Unable to remove task context.");
+      setNotice("Task context removed."); setContextTask(null);
+    } catch (requestError) { setError(requestError.message || "Unable to remove task context."); }
+    finally { setContextBusy(false); }
+  }
+
   async function openAssignments(task) {
     setError("");
     setNotice("");
@@ -287,6 +333,26 @@ export default function TaskManagementPage() {
 
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+
+      {contextTask && (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Task Context & Schedule</h2><p className="text-sm text-muted-foreground">{contextTask.title}</p></div><button type="button" onClick={() => setContextTask(null)} className="text-sm text-muted-foreground">Close</button></div>
+          <form onSubmit={saveTaskContext} className="grid gap-3 md:grid-cols-2">
+            <label className="space-y-1 text-sm">Purpose<textarea className={fieldClass} rows={2} value={contextForm.purpose} onChange={e=>setContextForm(v=>({...v,purpose:e.target.value}))}/></label>
+            <label className="space-y-1 text-sm">Method<textarea className={fieldClass} rows={2} value={contextForm.method} onChange={e=>setContextForm(v=>({...v,method:e.target.value}))}/></label>
+            <label className="space-y-1 text-sm">Planned start<input className={fieldClass} type="datetime-local" value={contextForm.plannedStartAt} onChange={e=>setContextForm(v=>({...v,plannedStartAt:e.target.value}))}/></label>
+            <label className="space-y-1 text-sm">Planned end<input className={fieldClass} type="datetime-local" value={contextForm.plannedEndAt} onChange={e=>setContextForm(v=>({...v,plannedEndAt:e.target.value}))}/></label>
+            <label className="space-y-1 text-sm">Timezone<input className={fieldClass} value={contextForm.timezone} onChange={e=>setContextForm(v=>({...v,timezone:e.target.value}))}/></label>
+            <label className="space-y-1 text-sm">Estimated duration (minutes)<input className={fieldClass} type="number" min="1" max="10080" value={contextForm.estimatedDurationMinutes} onChange={e=>setContextForm(v=>({...v,estimatedDurationMinutes:e.target.value}))}/></label>
+            <label className="space-y-1 text-sm">Location type<select className={fieldClass} value={contextForm.locationType} onChange={e=>setContextForm(v=>({...v,locationType:e.target.value}))}>{["HOME","OFFICE","ONSITE","REMOTE","OUTDOOR","OTHER"].map(v=><option key={v}>{v}</option>)}</select></label>
+            <label className="space-y-1 text-sm">Location name<input className={fieldClass} value={contextForm.locationName} onChange={e=>setContextForm(v=>({...v,locationName:e.target.value}))}/></label>
+            <label className="space-y-1 text-sm md:col-span-2">Location address<input className={fieldClass} value={contextForm.locationAddress} onChange={e=>setContextForm(v=>({...v,locationAddress:e.target.value}))}/></label>
+            <label className="space-y-1 text-sm">Recurrence<select className={fieldClass} value={contextForm.recurrence} onChange={e=>setContextForm(v=>({...v,recurrence:e.target.value}))}>{["NONE","DAILY","WEEKLY","MONTHLY","YEARLY","CUSTOM"].map(v=><option key={v}>{v}</option>)}</select></label>
+            {contextForm.recurrence==="CUSTOM" && <label className="space-y-1 text-sm">Custom recurrence<input className={fieldClass} value={contextForm.customRecurrence} onChange={e=>setContextForm(v=>({...v,customRecurrence:e.target.value}))}/></label>}
+            <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-2"><button type="button" onClick={removeTaskContext} disabled={contextBusy} className="rounded-xl border border-destructive/30 px-4 py-2 text-sm text-destructive disabled:opacity-50">Remove Context</button><button type="submit" disabled={contextBusy} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{contextBusy?"Saving…":"Save Context"}</button></div>
+          </form>
+        </section>
+      )}
 
       {assignmentTask && (
         <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
@@ -454,6 +520,7 @@ export default function TaskManagementPage() {
                     {STATUSES.filter(([value]) => value !== "ALL").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                   <button type="button" onClick={() => openClassificationLinks(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Classifications</button>
+                  <button type="button" onClick={() => openTaskContext(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Context / Schedule</button>
                   <button type="button" onClick={() => openAssignments(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Assignments</button>
                   <button type="button" onClick={() => startEdit(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Edit</button>
                   <button type="button" onClick={() => archiveTask(task)} className="rounded-lg border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/5">Archive</button>
