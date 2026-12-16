@@ -268,6 +268,6 @@ test("resource execution summary counts partial failures, rejected and skipped o
   const result = await service.execute({ ownerUserId: 7, taskId: 10 });
   const created = calls.find(([name]) => name === "History.create")[1];
   assert.equal(result.status, "SUCCEEDED");
-  assert.deepEqual(created.input_snapshot.resourceExecutionSummary, { total: 4, succeeded: 1, failed: 1, rejected: 1, skipped: 1, other: 0, completed: 4, hasIssues: true });
-  assert.match(created.prompt_snapshot, /"hasIssues":true/);
+  assert.deepEqual(result.input_snapshot.resourceExecutionSummary, { total: 4, succeeded: 1, failed: 1, rejected: 1, skipped: 1, other: 0, completed: 4, hasIssues: true });
+  assert.match(result.prompt_snapshot, /"hasIssues":true/);
 });
