@@ -38,3 +38,24 @@ test("matches adapters by resource type and resource key without enabling execut
   assert.equal(browser.adapterAvailable, false);
   assert.equal(browser.state, "PENDING_ADAPTER");
 });
+
+test("executes only explicitly enabled operations supported by the matching resource adapter", async () => {
+  const calls = [];
+  const githubAdapter = {
+    resourceKey: "github",
+    capabilities: ["GET_REPOSITORY"],
+    async execute(input) { calls.push(input); return { repository: { full_name: "owner/repo" } }; },
+  };
+  const registry = createTaskResourceExecutionRegistry({ adapters: { "TOOL:github": githubAdapter } });
+  const outcomes = await registry.executeConfigured([
+    { id: 1, resource_type: "TOOL", resource_key: "github", configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY", input: { owner: "owner", repo: "repo" } } } },
+    { id: 2, resource_type: "TOOL", resource_key: "github", configuration_json: { execution: { enabled: false, operation: "GET_REPOSITORY", input: {} } } },
+    { id: 3, resource_type: "TOOL", resource_key: "github", configuration_json: { execution: { enabled: true, operation: "DELETE_REPOSITORY", input: {} } } },
+    { id: 4, resource_type: "TOOL", resource_key: "browser", configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY", input: {} } } },
+  ]);
+  assert.equal(calls.length, 1);
+  assert.equal(outcomes.length, 3);
+  assert.equal(outcomes[0].status, "SUCCEEDED");
+  assert.equal(outcomes[1].code, "RESOURCE_OPERATION_NOT_ALLOWED");
+  assert.equal(outcomes[2].code, "RESOURCE_ADAPTER_UNAVAILABLE");
+});
