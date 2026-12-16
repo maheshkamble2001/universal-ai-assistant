@@ -323,3 +323,8 @@ The global `/task-collections/tasks` listing supports `collectionScope=ALL|INDEP
 ### Unified Task Details workspace
 
 The global Task Management page opens a unified details workspace for each task. It includes overview, classification links, optional context, activity log, status timeline, direct-child hierarchy/progress, and collection-independent dependency management. Context, activity, timeline, and hierarchy use owner-scoped independent-task endpoints when `collection_id` is null and collection-scoped endpoints otherwise. Dependencies use the collection-free `/tasks/:taskId/dependencies` routes and can connect any two active tasks owned by the same user. The task selector currently offers tasks from the loaded page; cross-page task search is a follow-up improvement.
+
+
+### Dependency detail direction
+
+The collection-independent dependency detail endpoint returns both directions for the selected task. Each row includes `direction` (`OUTGOING` or `INCOMING`) and an owner-scoped, active `related_task` summary containing title, status, priority, and collection ID. Outgoing means the selected task depends on the related task; incoming means another task depends on the selected task. Archived or non-owned related tasks are omitted. The UI separates prerequisite tasks from dependent tasks and removes incoming edges using their source task ID.
