@@ -110,16 +110,8 @@ export default function Login() {
         >
           {/* === Brand === */}
           <div className="login-fade-enter flex flex-col items-center text-center">
-            <div className="login-brand group relative flex h-16 w-16 items-center justify-center rounded-[20px] bg-gradient-to-br from-accent via-accent/85 to-accent/60 shadow-lg shadow-accent/30 ring-1 ring-white/20 transition-transform duration-300 hover:scale-105">
-              <span className="text-2xl font-black text-accent-foreground">U</span>
-              <div className="absolute inset-0 rounded-[20px] bg-accent/40 opacity-0 blur-xl transition-opacity duration-300 group-hover:opacity-100" />
-              <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-[9px] text-white ring-2 ring-card">
-                ✓
-              </span>
-            </div>
-
-            <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.25em] text-muted-foreground/70">
-              Universal AI Assistant
+            <div className="login-brand group relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-[20px] bg-white p-2 shadow-lg shadow-emerald-900/20 ring-1 ring-emerald-700/15 transition-transform duration-300 hover:scale-105 dark:bg-emerald-950">\n              <img src="/aether-mark.svg" alt="Aether logo" className="h-full w-full object-contain" />\n            </div>\n\n            <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.25em] text-muted-foreground/70">
+              Aether AI Assistant
             </p>
 
             <h1 className="login-shimmer-text mt-2 text-[28px] font-bold leading-tight tracking-tight">
