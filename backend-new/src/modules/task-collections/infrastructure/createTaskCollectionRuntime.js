@@ -208,12 +208,13 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   router.use(createTaskTimelineRouter({ service: taskTimelineService }));
   router.use(createTaskHierarchyRouter({ service: taskHierarchyService }));
   router.use(createTaskRouter({ service: taskService }));
+  // Register the static dependency graph route before the collection router's /:id route.
+  router.use(createTaskDependencyRouter({ service: taskDependencyService }));
   router.use(createTaskCollectionRouter({ service }));
   router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
   router.use(createTaskTagRouter({ service: tagService }));
   router.use(createTaskTagAssignmentRouter({ service: tagAssignmentService }));
   router.use(createTaskClassificationLinkRouter({ service: taskClassificationLinkService }));
-  router.use(createTaskDependencyRouter({ service: taskDependencyService }));
   router.use(createTaskAssignmentRouter({ service: taskAssignmentService }));
 
   return Object.freeze({
