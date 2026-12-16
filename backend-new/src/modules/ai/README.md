@@ -267,7 +267,9 @@ Implementation: `application/createResourceDiscoveryAbility.js`
 - Produces Admin-reviewable `RESOURCE_COLLECTION` proposals with domain, capability, description, use cases, relevance and priority.
 - Existing capability inventory is supplied to reduce duplicate proposals.
 - Admin remains responsible for reviewing, collecting, configuring and testing each resource. Discovery does not claim availability, expose credentials, auto-assign resources or execute tools.
-- This ability returns proposals only; persistence into the Admin request inbox and the Admin collection/configuration workflow must be wired through the existing approvals/resource-management services.
+- The live task-collections runtime now injects the existing Approval Service into the resource request service. Master Admin can trigger global discovery through `POST /api/task-collections/resources/discover`; each proposal is persisted as an existing `ApprovalRequest` and appears in the existing `/api/approvals` inbox.
+- The endpoint is Master Admin-only. It does not run automatically on every task, preventing request spam. It records an activity event and deduplicates pending proposals by domain and capability.
+- Approval persistence is integrated, but the downstream Admin collection/configuration/testing/publishing workflow and automatic task-resource assignment are not yet implemented. An approved proposal does not mean the resource is installed or available.
 - Unit coverage: `tests/unit/modules/ai/application/createResourceDiscoveryAbility.test.js`.
 
 Resource collection is therefore not restricted to resources missing from a particular task. Aether can propose a broad reusable ecosystem for Admin review, while actual task execution still uses only resources that Admin has configured, verified and assigned.
