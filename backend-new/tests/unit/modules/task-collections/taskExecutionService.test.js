@@ -155,7 +155,6 @@ test("execution uses the system default prompt when promptId is omitted", async 
   assert.equal(created.prompt_id, null);
   assert.equal(created.prompt_name_snapshot, "System Default Execution Prompt");
   assert.equal(created.input_snapshot.promptSource, "SYSTEM_DEFAULT");
-  assert.equal(created.input_snapshot.retryOfExecutionId, 44);
   assert.match(created.prompt_snapshot, /Current task/);
   assert.equal(calls.some(([name]) => name === "Prompt.findOne"), false);
   assert.equal(calls.some(([name]) => name === "AI.generate"), true);
@@ -189,6 +188,7 @@ test("retry preserves the system default prompt when the failed execution had no
   assert.equal(result.status, "SUCCEEDED");
   assert.equal(created.prompt_id, null);
   assert.equal(created.input_snapshot.promptSource, "SYSTEM_DEFAULT");
+  assert.equal(created.input_snapshot.retryOfExecutionId, 44);
 });
 
 test("retry rejects executions that did not fail", async () => {
