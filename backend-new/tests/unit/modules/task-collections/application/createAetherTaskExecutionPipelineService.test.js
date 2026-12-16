@@ -161,7 +161,7 @@ test("keeps execution successful but marks verification for review when verifier
     taskUnderstandingAbility: { async understand() { return { analysis: { needsClarification: false } }; } },
     taskAnalysisAbility: { async analyze() { return { analysis: { successCriteria: ["Complete"] } }; } },
     taskDecompositionAbility: { async decompose() { return { decomposition: { subtasks: [] } }; } },
-    executionPlanningAbility: { async plan() { return { plan: { readiness: "READY" }; } },
+    executionPlanningAbility: { async plan() { return { plan: { readiness: "READY" } }; } },
     resourceResolutionAbility: { async resolve() { return { readiness: "READY" }; } },
     taskExecutionService: { async execute() { return { id: 502, status: "SUCCEEDED", result_text: "Done" }; } },
     executionEvidenceAdapter: { adapt() { return { status: "SUCCEEDED", results: [{ subtaskId: "main-ai-execution", status: "SUCCEEDED" }] }; } },
