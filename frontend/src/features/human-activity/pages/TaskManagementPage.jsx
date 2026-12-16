@@ -88,6 +88,7 @@ export default function TaskManagementPage() {
   const [queueExecutionTaskId, setQueueExecutionTaskId] = useState(null);
   const [retryingExecutionId, setRetryingExecutionId] = useState(null);
   const [resourceExecutionPlan, setResourceExecutionPlan] = useState(null);
+  const [taskReadiness, setTaskReadiness] = useState(null);
   const [executionPanelErrors, setExecutionPanelErrors] = useState([]);
   const [hierarchyTask, setHierarchyTask] = useState(null);
   const [hierarchyData, setHierarchyData] = useState(null);
@@ -388,13 +389,14 @@ export default function TaskManagementPage() {
 
   async function openTaskTimeline(task) {
     setTimelineTask(task); setTimelineBusy(true); setTimelineData(null);
-    setExecutionHistory([]); setExecutionHistoryPagination({ page: 1, totalPages: 1, totalRecords: 0 }); setResourceExecutionPlan(null); setExecutionPanelErrors([]); setError("");
+    setExecutionHistory([]); setExecutionHistoryPagination({ page: 1, totalPages: 1, totalRecords: 0 }); setResourceExecutionPlan(null); setTaskReadiness(null); setExecutionPanelErrors([]); setError("");
     const requests = await Promise.allSettled([
       apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/timeline`),
       apiRequest(`/task-collections/tasks/${task.id}/execution-history?page=1&limit=20`),
       apiRequest(`/task-collections/tasks/${task.id}/resource-execution-plan`),
+      apiRequest(`/task-collections/tasks/${task.id}/execution-readiness`),
     ]);
-    const [timelineResult, historyResult, resourceResult] = requests;
+    const [timelineResult, historyResult, resourceResult, readinessResult] = requests;
     if (timelineResult.status === "fulfilled" && timelineResult.value?.success) {
       setTimelineData(timelineResult.value.data);
     } else {
@@ -414,6 +416,12 @@ export default function TaskManagementPage() {
     } else {
       const reason = resourceResult.status === "rejected" ? resourceResult.reason : new Error(resourceResult.value?.message || "Resource execution plan unavailable.");
       setExecutionPanelErrors(current => [...current, `Resource plan: ${reason?.message || "unavailable"}`]);
+    }
+    if (readinessResult.status === "fulfilled" && readinessResult.value?.success) {
+      setTaskReadiness(readinessResult.value.data);
+    } else {
+      const reason = readinessResult.status === "rejected" ? readinessResult.reason : new Error(readinessResult.value?.message || "Task readiness unavailable.");
+      setExecutionPanelErrors(current => [...current, `Task readiness: ${reason?.message || "unavailable"}`]);
     }
     setTimelineBusy(false);
   }
@@ -768,6 +776,16 @@ export default function TaskManagementPage() {
                 <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Timer</p><p className="mt-1 font-semibold">{timelineData.duration?.isRunning ? "Running" : "Paused / stopped"}</p></div>
               </div>
               <p className="text-xs text-muted-foreground">Actual duration is calculated from STARTED / RESUMED through PAUSED / COMPLETED events. Planned duration remains in Context / Schedule.</p>
+              <section className="space-y-3 rounded-xl border border-border p-4">
+                <div><h3 className="text-sm font-semibold">Task Execution Readiness</h3><p className="text-xs text-muted-foreground">Dependencies and resource configuration are checked separately before execution.</p></div>
+                {executionPanelErrors.filter(item => item.startsWith("Task readiness:")).map(item => <p key={item} className="text-xs text-destructive">{item}</p>)}
+                {!taskReadiness ? <p className="text-sm text-muted-foreground">Readiness information is unavailable.</p> : <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Dependency status</p><p className="mt-1 text-sm font-semibold">{taskReadiness.eligible ? "Ready" : "Blocked / Review"}</p><p className="text-xs text-muted-foreground">{taskReadiness.prerequisiteCount || 0} prerequisite(s)</p></div>
+                  <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Unfinished blockers</p><p className="mt-1 text-sm font-semibold">{taskReadiness.blockers?.length || 0}</p>{(taskReadiness.blockers || []).map(item => <p key={item.dependencyId} className="mt-1 text-xs text-destructive">{item.title} · {item.status}</p>)}</div>
+                  <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Task status</p><p className="mt-1 text-sm font-semibold">{taskReadiness.taskStatus || timelineData.task?.status || "—"}</p><p className="text-xs text-muted-foreground">{taskReadiness.taskStatusReason || (taskReadiness.eligible ? "Eligible for AI execution" : "Resolve blockers before execution")}</p></div>
+                </div>}
+                <p className="text-xs text-muted-foreground">Resource readiness is shown in the Assigned Resource Execution Readiness section below. Dependency eligibility does not guarantee that every resource is configured.</p>
+              </section>
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold">AI Execution History ({executionHistoryPagination.totalRecords})</h3>
                 {executionPanelErrors.filter(item => item.startsWith("Execution history:") || item.startsWith("Retry:")).map(item => <p key={item} className="text-xs text-destructive">{item}</p>)}
