@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTaskResourceAssignmentService } from "../../../../src/modules/task-collections/application/taskResourceAssignmentService.js";
 
-function setup({ missingTable = false, archivedTask = false } = {}) {
+function setup({ missingTable = false, archivedTask = false, resourceSharingPolicy = null } = {}) {
   const rows = [];
   const Task = { async findOne({ where }) { return where.id === 10 && where.owner_user_id === 7 && where.archived_at === null && !archivedTask ? { id: 10, owner_user_id: 7, archived_at: null } : null; } };
   const TaskResourceAssignment = {
@@ -23,12 +23,12 @@ function setup({ missingTable = false, archivedTask = false } = {}) {
       return row;
     },
   };
-  const TaskResource = { async findOne({ where }) { return where.id === 55 && where.owner_user_id === 7 && where.status === "ACTIVE" && where.archived_at === null ? { id: 55, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" } : null; }, async findAll({ where }) { return where.id.includes(55) && where.owner_user_id === 7 ? [{ id: 55, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" }] : []; } };
+  const TaskResource = { async findOne({ where }) { return where.id === 55 && where.owner_user_id === 7 && where.status === "ACTIVE" && where.archived_at === null ? { id: 55, owner_user_id: 7, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" } : null; }, async findAll({ where }) { return where.id.includes(55) && where.owner_user_id === 7 ? [{ id: 55, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" }] : []; } };
   const runtimeModelMapping = {
     async resolveEligibleModels() { return [{ providerId: "groq", modelKey: "llama-3.3-70b-versatile" }]; },
     async getSummary() { return { mappings: [{ eligible: true, providerId: "groq", modelKey: "llama-3.3-70b-versatile", displayName: "Llama 3.3" }] }; },
   };
-  return { service: createTaskResourceAssignmentService({ Task, TaskResourceAssignment, TaskResource, runtimeModelMapping }), rows };
+  return { service: createTaskResourceAssignmentService({ Task, TaskResourceAssignment, TaskResource, runtimeModelMapping, resourceSharingPolicy }), rows };
 }
 
 test("lists only eligible managed AI model options", async () => {
@@ -123,4 +123,50 @@ test("exposes capability metadata only from resources attached to the owned task
   assert.deepEqual(capabilities[0].capabilities, ["web-search"]);
   assert.equal(capabilities[0].enabled, true);
   assert.equal(capabilities[0].status, "available");
+});
+
+test("allows an Admin-shared catalog resource only through the injected sharing policy and records provenance", async () => {
+  const adminResource = { id: 88, owner_user_id: 1, resource_type: "TOOL", resource_key: "admin-browser", display_name: "Admin Browser", configuration_json: { enabled: true }, capabilities_json: ["browser-automation"], status: "ACTIVE", archived_at: null };
+  const resourceSharingPolicy = {
+    async resolveForTask({ resourceId, resourceType, taskOwnerUserId }) {
+      assert.equal(resourceId, 88);
+      assert.equal(resourceType, "TOOL");
+      assert.equal(taskOwnerUserId, 7);
+      return { resource: adminResource, source: "ADMIN" };
+    },
+  };
+  const { service, rows } = setup({ resourceSharingPolicy });
+  const assignment = await service.create({ ownerUserId: 7, taskId: 10, input: {
+    resourceType: "TOOL", resourceId: 88,
+    configuration: { aetherResourceProvenance: { source: "ADMIN", catalogOwnerUserId: 999 } },
+  } });
+  assert.equal(assignment.configuration_json.aetherResourceProvenance.source, "ADMIN");
+  assert.equal(assignment.configuration_json.aetherResourceProvenance.catalogOwnerUserId, 1);
+  assert.equal(assignment.configuration_json.aetherResourceProvenance.assignedByUserId, 7);
+  const originalFindAll = service;
+  assert.ok(originalFindAll);
+  const capabilities = await service.listAvailableCapabilities({ ownerUserId: 7, taskId: 10 });
+  assert.equal(capabilities[0].source, "admin");
+  assert.equal(capabilities[0].provenance, "ADMIN");
+  assert.deepEqual(capabilities[0].capabilities, ["browser-automation"]);
+  assert.equal(rows.length, 1);
+});
+
+test("denies cross-owner catalog resources when no Admin sharing policy authorizes them", async () => {
+  const { service } = setup();
+  await assert.rejects(service.create({ ownerUserId: 7, taskId: 10, input: {
+    resourceType: "TOOL", resourceId: 88,
+  } }), error => error.code === "RESOURCE_CATALOG_ITEM_NOT_FOUND" && error.statusCode === 404);
+});
+
+test("does not allow callers to forge Admin provenance in assignment configuration", async () => {
+  const { service } = setup();
+  const assignment = await service.create({ ownerUserId: 7, taskId: 10, input: {
+    resourceType: "TOOL", resourceId: 55,
+    configuration: { aetherResourceProvenance: { source: "ADMIN", catalogOwnerUserId: 1 } },
+  } });
+  assert.equal(assignment.configuration_json.aetherResourceProvenance.source, "USER");
+  const capabilities = await service.listAvailableCapabilities({ ownerUserId: 7, taskId: 10 });
+  assert.equal(capabilities[0].source, "task");
+  assert.equal(capabilities[0].provenance, "USER");
 });
