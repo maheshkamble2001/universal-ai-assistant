@@ -161,13 +161,26 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
         const item = plain(row);
         return [String(item.id), item];
       }));
-      return assignments.map(assignment => {
+      return Promise.all(assignments.map(async assignment => {
         const resource = catalogById.get(String(assignment.resource_id)) || null;
+        if (assignment.resource_id != null && !resource) return null;
         const provenance = assignment.configuration_json?.aetherResourceProvenance || null;
         const expectedCatalogOwner = provenance?.source === "ADMIN"
           ? Number(provenance.catalogOwnerUserId) : owner;
         if (resource && Number(resource.owner_user_id) !== expectedCatalogOwner) return null;
-        if (provenance?.source === "ADMIN" && (!Number.isSafeInteger(expectedCatalogOwner) || expectedCatalogOwner < 1 || expectedCatalogOwner === owner)) return null;
+        if (provenance?.source === "ADMIN") {
+          if (!Number.isSafeInteger(expectedCatalogOwner) || expectedCatalogOwner < 1 || expectedCatalogOwner === owner ||
+              !resourceSharingPolicy || typeof resourceSharingPolicy.resolveForTask !== "function") return null;
+          const shared = await resourceSharingPolicy.resolveForTask({
+            resourceId: Number(assignment.resource_id), resourceType: String(assignment.resource_type).toUpperCase(),
+            taskOwnerUserId: owner,
+          });
+          const sharedResource = plain(shared?.resource);
+          if (shared?.source !== "ADMIN" || !sharedResource ||
+              Number(sharedResource.id) !== Number(assignment.resource_id) ||
+              Number(sharedResource.owner_user_id) !== expectedCatalogOwner ||
+              sharedResource.status !== "ACTIVE" || sharedResource.archived_at != null) return null;
+        }
         const config = assignment.configuration_json && typeof assignment.configuration_json === "object"
           ? assignment.configuration_json : {};
         const rawCapabilities = resource?.capabilities_json;
@@ -192,7 +205,7 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
           resourceId: assignment.resource_id ?? null,
           resourceType: rawType,
         });
-      }).filter(Boolean);
+      })).then(items => items.filter(Boolean));
     },
 
     async getPrimaryAIModel({ ownerUserId, taskId } = {}) {
