@@ -298,3 +298,17 @@ test("AI execution resolves collection-linked tasks through the owner's task lis
   const created = calls.find(([name]) => name === "History.create")[1];
   assert.equal(created.task_id, 10);
 });
+
+
+test("explicit user-selected model is blocked when the task AI resolver is unavailable", async () => {
+  const { service, calls } = setup();
+  await assert.rejects(
+    service.execute({
+      ownerUserId: 7,
+      taskId: 10,
+      userPreferences: { providerId: "groq", modelKey: "llama-3.3-70b-versatile" },
+    }),
+    error => error.code === "USER_SELECTED_AI_MODEL_ROUTER_UNAVAILABLE" && error.statusCode === 503,
+  );
+  assert.equal(calls.some(([name]) => name === "History.create" || name === "AI.generate"), false);
+});
