@@ -321,6 +321,8 @@ export default function TaskManagementPage() {
       if (nextRun) {
         setExecutionHistory(current => [nextRun, ...current.filter(item => String(item.id) !== String(nextRun.id))]);
         setExecutionHistoryPagination(current => ({ ...current, totalRecords: current.totalRecords + 1 }));
+        const refreshedTimeline = await apiRequest(`/task-collections/${collectionId}/tasks/${timelineTask.id}/timeline`);
+        if (refreshedTimeline?.success) setTimelineData(refreshedTimeline.data);
       }
     } catch (requestError) {
       setExecutionPanelErrors(current => [...current.filter(item => !item.startsWith("Retry:")), "Retry: " + (requestError.message || "Unable to retry execution.")]);
