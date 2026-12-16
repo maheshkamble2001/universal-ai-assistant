@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTaskUnderstandingAbility } from "../../../../src/modules/ai/application/createTaskUnderstandingAbility.js";
+import { createTaskUnderstandingAbility } from "../../../../../src/modules/ai/application/createTaskUnderstandingAbility.js";
 
 const analysis = {
   taskSummary: "Create a portfolio website",
