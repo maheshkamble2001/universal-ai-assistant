@@ -102,7 +102,7 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       const row = await TaskResourceAssignment.create({
         owner_user_id: owner,
         task_id: task.id,
-        resource_id: catalogResource ? catalogResource.id : null,
+        ...(catalogResource ? { resource_id: catalogResource.id } : {}),
         resource_type: resourceType,
         resource_key: resourceKey,
         display_name: displayName,
