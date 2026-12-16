@@ -81,6 +81,10 @@ export default function ClassificationCollectionManagementPage({ managementKey }
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [taskLinksFor, setTaskLinksFor] = useState(null);
+  const [taskLinks, setTaskLinks] = useState([]);
+  const [taskLinksLoading, setTaskLinksLoading] = useState(false);
+  const [taskLinksError, setTaskLinksError] = useState("");
 
   const loadItems = useCallback(async () => {
     if (!config) return;
@@ -142,6 +146,24 @@ export default function ClassificationCollectionManagementPage({ managementKey }
       await loadItems();
     } catch (err) { setError(err.message || "AI record generation failed."); }
     finally { setGenerating(false); }
+  }
+
+  async function openTaskLinks(item) {
+    setTaskLinksFor(item);
+    setTaskLinks([]);
+    setTaskLinksError("");
+    setTaskLinksLoading(true);
+    try {
+      const result = await apiRequest(`/classifications/${config[2]}/${item.id}/task-links`);
+      if (!result?.success || !Array.isArray(result.data)) {
+        throw new Error(result?.message || "Unable to load linked tasks.");
+      }
+      setTaskLinks(result.data);
+    } catch (err) {
+      setTaskLinksError(err.message || "Unable to load linked tasks.");
+    } finally {
+      setTaskLinksLoading(false);
+    }
   }
 
   async function changeStatus(item, nextStatus) {
@@ -222,10 +244,43 @@ export default function ClassificationCollectionManagementPage({ managementKey }
       </section>
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center justify-between border-b border-border px-4 py-3"><div><h2 className="font-semibold">{config[0].replace(" Management", "")} Directory</h2><p className="text-xs text-muted-foreground">Unlinked personal records can be edited or archived. Records referenced by another table are protected; system records remain read-only.</p></div><span className="text-xs text-muted-foreground">{items.length} records</span></div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Code</th><th className="px-4 py-3">Description</th><th className="px-4 py-3">Source</th><th className="px-4 py-3">Actions</th></tr></thead><tbody className="divide-y divide-border">
-          {loading ? <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">Loading records...</td></tr> : items.length === 0 ? <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No records found. Add the first record to begin.</td></tr> : items.map(item => <tr key={item.id} className="hover:bg-muted/30"><td className="px-4 py-3 font-medium">{item.name}<p className="mt-1 text-xs text-muted-foreground">{item.slug}</p></td><td className="px-4 py-3">{item.code || "—"}</td><td className="max-w-lg px-4 py-3 text-muted-foreground">{item.description || "—"}</td><td className="px-4 py-3 text-xs">{item.visibility_scope === "SYSTEM" ? "System" : item.source || "Manual"}</td><td className="px-4 py-3"><div className="flex flex-wrap items-center gap-2">{item.visibility_scope !== "SYSTEM" && item.has_references && <span title="This record is linked from another classification table and is protected." className="rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">Linked · Protected ({item.reference_count || 0})</span>}{item.visibility_scope !== "SYSTEM" && !item.has_references && item.status !== "ARCHIVED" && <><button type="button" onClick={() => openEdit(item)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Edit</button><button type="button" disabled={busyId === item.id} onClick={() => changeStatus(item, "ARCHIVED")} className="rounded-md border border-border px-2.5 py-1.5 text-xs text-destructive disabled:opacity-50">Archive</button></>}{item.visibility_scope !== "SYSTEM" && !item.has_references && item.status === "ARCHIVED" && <button type="button" disabled={busyId === item.id} onClick={() => changeStatus(item, "ACTIVE")} className="rounded-md border border-border px-2.5 py-1.5 text-xs disabled:opacity-50">Reactivate</button>}</div></td></tr>)}
+        <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Code</th><th className="px-4 py-3">Description</th><th className="px-4 py-3">Task Links</th><th className="px-4 py-3">Source</th><th className="px-4 py-3">Actions</th></tr></thead><tbody className="divide-y divide-border">
+          {loading ? <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Loading records...</td></tr> : items.length === 0 ? <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">No records found. Add the first record to begin.</td></tr> : items.map(item => <tr key={item.id} className="hover:bg-muted/30"><td className="px-4 py-3 font-medium">{item.name}<p className="mt-1 text-xs text-muted-foreground">{item.slug}</p></td><td className="px-4 py-3">{item.code || "—"}</td><td className="max-w-lg px-4 py-3 text-muted-foreground">{item.description || "—"}</td><td className="px-4 py-3 text-xs">{Number(item.task_link_count || 0) > 0 ? <button type="button" onClick={() => openTaskLinks(item)} className="font-medium text-primary underline underline-offset-2">{item.task_link_count} linked task{Number(item.task_link_count) === 1 ? "" : "s"}</button> : <span className="text-muted-foreground">No task links</span>}</td><td className="px-4 py-3 text-xs">{item.visibility_scope === "SYSTEM" ? "System" : item.source || "Manual"}</td><td className="px-4 py-3"><div className="flex flex-wrap items-center gap-2">{item.visibility_scope !== "SYSTEM" && item.has_references && <span title="This record is linked from another classification table and is protected." className="rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">Linked · Protected ({item.reference_count || 0})</span>}{item.visibility_scope !== "SYSTEM" && !item.has_references && item.status !== "ARCHIVED" && <><button type="button" onClick={() => openEdit(item)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Edit</button><button type="button" disabled={busyId === item.id} onClick={() => changeStatus(item, "ARCHIVED")} className="rounded-md border border-border px-2.5 py-1.5 text-xs text-destructive disabled:opacity-50">Archive</button></>}{item.visibility_scope !== "SYSTEM" && !item.has_references && item.status === "ARCHIVED" && <button type="button" disabled={busyId === item.id} onClick={() => changeStatus(item, "ACTIVE")} className="rounded-md border border-border px-2.5 py-1.5 text-xs disabled:opacity-50">Reactivate</button>}</div></td></tr>)}
         </tbody></table></div>
       </section>
+      {taskLinksFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTaskLinksFor(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="classification-task-links-title" className="max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-xl border border-border bg-card shadow-xl">
+            <div className="flex items-start justify-between gap-3 border-b border-border p-4">
+              <div>
+                <h2 id="classification-task-links-title" className="font-semibold text-foreground">Tasks linked to {taskLinksFor.name}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Active Task Classification Links for this {config[0].replace(" Management", "")} record.</p>
+              </div>
+              <button type="button" onClick={() => setTaskLinksFor(null)} className="rounded-md border border-border px-3 py-1.5 text-sm">Close</button>
+            </div>
+            <div className="max-h-[65vh] overflow-y-auto p-4">
+              {taskLinksLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading linked tasks...</p>
+                : taskLinksError ? <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{taskLinksError}</div>
+                  : taskLinks.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No active linked tasks were found.</p>
+                    : <div className="overflow-x-auto">
+                      <table className="w-full min-w-[560px] text-left text-sm">
+                        <thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr>
+                          <th className="px-3 py-2.5">Task</th><th className="px-3 py-2.5">Collection</th><th className="px-3 py-2.5">Status</th><th className="px-3 py-2.5">Relationship</th>
+                        </tr></thead>
+                        <tbody className="divide-y divide-border">
+                          {taskLinks.map((link) => <tr key={link.id}>
+                            <td className="px-3 py-3"><span className="font-medium">{link.task_title || "Untitled task"}</span><p className="mt-0.5 text-xs text-muted-foreground">Task #{link.task_id}</p></td>
+                            <td className="px-3 py-3">{link.collection_name || "—"}{link.collection_id ? <p className="mt-0.5 text-xs text-muted-foreground">Collection #{link.collection_id}</p> : null}</td>
+                            <td className="px-3 py-3">{link.task_status || "—"}</td>
+                            <td className="px-3 py-3">{String(link.relationship_type || "RELATED_TO").replaceAll("_", " ")}</td>
+                          </tr>)}
+                        </tbody>
+                      </table>
+                    </div>}
+            </div>
+          </section>
+        </div>
+      )}
       <p className="text-xs text-muted-foreground">Archive is reversible. Records are preserved and are not permanently deleted.</p>
     </AdminPageContainer>
   );
