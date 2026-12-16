@@ -356,3 +356,7 @@ Queue lifecycle rules:
 - Invalid transitions and blocked prerequisites return HTTP 409.
 
 No new database table or migration is introduced. The AI Execution workspace exposes Start, Pause, Resume and user-confirmed Complete controls.
+
+### Failed AI execution retry
+
+Failed execution records can be retried with `POST /task-collections/execution-history/:executionId/retry`. The endpoint is owner-scoped and only accepts an execution whose status is `FAILED`; running, successful, or otherwise non-failed records return `409 TASK_EXECUTION_NOT_RETRYABLE`. A retry creates a new execution-history record and reuses the original task, prompt ID and saved additional instructions. The task and prompt are revalidated and prerequisite readiness is checked again. The original failed record remains unchanged. The Execution History UI exposes Retry only for failed records. This reuses the existing `task_execution_history` table; no migration is required.
