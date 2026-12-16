@@ -143,8 +143,6 @@ test("allows an Admin-shared catalog resource only through the injected sharing 
   assert.equal(assignment.configuration_json.aetherResourceProvenance.source, "ADMIN");
   assert.equal(assignment.configuration_json.aetherResourceProvenance.catalogOwnerUserId, 1);
   assert.equal(assignment.configuration_json.aetherResourceProvenance.assignedByUserId, 7);
-  const originalFindAll = service;
-  assert.ok(originalFindAll);
   const capabilities = await service.listAvailableCapabilities({ ownerUserId: 7, taskId: 10 });
   assert.equal(capabilities[0].source, "admin");
   assert.equal(capabilities[0].provenance, "ADMIN");
