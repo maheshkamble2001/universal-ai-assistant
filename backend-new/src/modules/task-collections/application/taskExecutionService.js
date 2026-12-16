@@ -18,7 +18,7 @@ function renderTemplate(template, task, additionalInstructions) {
   const values={"task.title":task.title||"","task.description":task.description||"","task.status":task.status||"","task.priority":task.priority||"","task.domain":task.domain_key||"","additionalInstructions":additionalInstructions||""};
   return template.replace(/{{\s*([a-zA-Z.]+)\s*}}/g,(_match,key)=>Object.hasOwn(values,key)?String(values[key]):"");
 }
-export function createTaskExecutionService({ Task, TaskDependency, TaskExecutionPrompt, TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver=null, activityService=null }={}) {
+export function createTaskExecutionService({ Task, TaskDependency, TaskExecutionPrompt, TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver=null, taskResourceAssignmentService=null, taskResourceExecutionRegistry=null, activityService=null }={}) {
   if(!Task||!TaskDependency||!TaskExecutionPrompt||!TaskExecutionHistory||!taskService) throw new TypeError("Task execution and dependency models and task service are required.");
   async function ownedTask(taskId, ownerUserId) {
     const task=await taskService.getIndependent({taskId,ownerUserId});
