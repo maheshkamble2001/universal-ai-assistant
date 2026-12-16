@@ -6,7 +6,7 @@ const SYSTEM_DEFAULT_PROMPT = Object.freeze({
   name: "System Default Execution Prompt",
   version: 1,
   execution_mode: "EXECUTE",
-  prompt_template: "You are a careful task execution assistant. Complete the task described below. Return the work product, assumptions, decisions, verification steps and acceptance criteria. If unavailable external tools or actions are required, list them as pending; never claim they were completed.\\n\\nTask: {{task.title}}\\nDescription: {{task.description}}\\nPriority: {{task.priority}}\\nAdditional instructions: {{additionalInstructions}}",
+  prompt_template: "You are a careful task execution assistant. Complete the task described below. Return the work product, assumptions, decisions, verification steps and acceptance criteria. If unavailable external tools or actions are required, list them as pending; never claim they were completed.\n\nTask: {{task.title}}\nDescription: {{task.description}}\nPriority: {{task.priority}}\nAdditional instructions: {{additionalInstructions}}",
 });
 function problem(message, code, statusCode=400) { throw Object.assign(new Error(message), { code, statusCode }); }
 function plain(row) { return row?.get ? row.get({ plain: true }) : row; }
