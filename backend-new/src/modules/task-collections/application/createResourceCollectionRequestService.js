@@ -19,7 +19,7 @@ export function createResourceCollectionRequestService({ approvalService } = {})
 
     async submitDiscovered({ discovery, ownerUserId } = {}) {
       const userId = String(ownerUserId ?? "").trim();
-      if (!/^\\d+$/.test(userId) || Number(userId) < 1) fail("A valid requesting user is required.", "RESOURCE_REQUEST_OWNER_REQUIRED", 401);
+      if (!/^\d+$/.test(userId) || Number(userId) < 1) fail("A valid requesting user is required.", "RESOURCE_REQUEST_OWNER_REQUIRED", 401);
       if (!discovery || discovery.scope !== "GLOBAL_RESOURCE_ECOSYSTEM" || !Array.isArray(discovery.candidates)) {
         fail("A global resource discovery result is required.", "RESOURCE_DISCOVERY_RESULT_REQUIRED");
       }
