@@ -15,7 +15,12 @@ export function createClassificationRuntime({ supabase, authenticate, mainAIServ
   // Task Collection runtime is initialized first and registers this model on the
   // same Sequelize connection. Keep the link check optional for isolated runtimes.
   const repository = createClassificationRepository({
-    models: { ...models, taskClassificationLinks: supabase.models?.TaskClassificationLink || null },
+    models: {
+      ...models,
+      taskClassificationLinks: supabase.models?.TaskClassificationLink || null,
+      tasks: supabase.models?.Task || null,
+      taskCollections: supabase.models?.TaskCollection || null,
+    },
   });
   const service = createClassificationService({ repository });
   const typeRegistryRepository = createClassificationTypeRegistryRepository({ Model: models.typeRegistry, ValuesModel: models.typeValues });
