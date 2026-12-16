@@ -44,8 +44,13 @@ export function createTaskExecutionQueueService({ taskService, taskExecutionServ
       const requestedStatus = String(status || "ALL").toUpperCase();
       const allowed = new Set(["ALL", "QUEUED", "RUNNING", "PAUSED", "BLOCKED", "COMPLETED", "CANCELLED"]);
       if (!allowed.has(requestedStatus)) fail("Unsupported execution queue status.", "VALIDATION_ERROR");
-      const result = await taskService.listAll({ ownerUserId: owner, ...(collectionId ? { collectionId } : {}), page: 1, limit: 100, status: "ALL" });
-      const tasks = result.rows || [];
+      const firstPage = await taskService.listAll({ ownerUserId: owner, ...(collectionId ? { collectionId } : {}), page: 1, limit: 100, status: "ALL" });
+      const tasks = [...(firstPage.rows || [])];
+      const totalPages = Math.max(1, Number(firstPage.pagination?.totalPages) || 1);
+      for (let currentPage = 2; currentPage <= totalPages; currentPage += 1) {
+        const nextPage = await taskService.listAll({ ownerUserId: owner, ...(collectionId ? { collectionId } : {}), page: currentPage, limit: 100, status: "ALL" });
+        tasks.push(...(nextPage.rows || []));
+      }
       const decorated = await Promise.all(tasks.map(async task => {
         const activities = await activityLogService.list({ taskId: task.id, collectionId: task.collection_id ?? null, ownerUserId: owner, limit: 1 });
         const latestEvent = activities[0]?.event_type || null;
