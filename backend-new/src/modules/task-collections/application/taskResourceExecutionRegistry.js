@@ -59,7 +59,7 @@ export function createTaskResourceExecutionRegistry({ adapters = {} } = {}) {
           operation,
         };
         if (AI_ROUTED_RESOURCE_TYPES.has(resourceType)) {
-          return Object.freeze({ ...base, adapterAvailable: true, capabilities: [], state: "AI_ROUTER_MANAGED", executionAllowed: false, reason: "This resource is handled by the configured AI routing layer, not a direct resource adapter." });
+          return Object.freeze({ ...base, adapterAvailable: false, handledBy: "AI_ROUTER", capabilities: [], state: "AI_ROUTER_MANAGED", executionAllowed: false, reason: "This resource is handled by the configured AI routing layer, not a direct resource adapter." });
         }
         if (!EXECUTABLE_RESOURCE_TYPES.has(resourceType)) {
           return Object.freeze({ ...base, adapterAvailable: false, capabilities: [], state: "UNSUPPORTED_RESOURCE_TYPE", executionAllowed: false, reason: "This resource type has no execution policy." });
