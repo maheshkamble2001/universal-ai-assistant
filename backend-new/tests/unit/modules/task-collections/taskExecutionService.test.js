@@ -148,7 +148,6 @@ test("execution readiness becomes true when all BLOCKS prerequisites are DONE", 
 test("execution uses the system default prompt when promptId is omitted", async () => {
   const { service, calls } = setup();
   const result = await service.execute({ ownerUserId: 7, taskId: 10 });
-  const created = calls.find(([name]) => name === "History.create")[1];
   assert.equal(result.status, "SUCCEEDED");
   assert.equal(created.prompt_id, null);
   assert.equal(created.prompt_name_snapshot, "System Default Execution Prompt");
