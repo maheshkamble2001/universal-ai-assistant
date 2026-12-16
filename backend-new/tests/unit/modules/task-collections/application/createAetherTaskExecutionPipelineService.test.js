@@ -51,7 +51,7 @@ test("runs pre-execution abilities in order and delegates execution once", async
   assert.deepEqual(resolutionInput.analysis.requiredUtilityCapabilities, ["document"]);
   assert.equal(calls.find(item => item[0] === "execute")[1].taskId, 12);
   assert.equal(result.aetherPipeline.stages.planning, "READY");
-  assert.equal(result.aetherPipeline.stages.verification, "NOT_INTEGRATED");
+  assert.equal(result.aetherPipeline.stages.verification, "NOT_CONFIGURED");
   assert.equal(progress.at(-1).progress, 100);
 });
 
@@ -108,4 +108,69 @@ test("returns clarification before analysis or execution", async () => {
 
 test("rejects incomplete pipeline dependencies", () => {
   assert.throws(() => createAetherTaskExecutionPipelineService({}), /dependencies are required/);
+});
+
+
+test("runs verification, delivery and learning on persisted execution evidence when configured", async () => {
+  const calls = [];
+  const task = { id: 12, title: "Prepare report", description: "Research and write a report" };
+  const service = createAetherTaskExecutionPipelineService({
+    taskService: { async getIndependent() { return task; } },
+    taskUnderstandingAbility: { async understand() { return { analysis: { needsClarification: false } }; } },
+    taskAnalysisAbility: { async analyze() { return { analysis: { successCriteria: ["Contains sources"], requiredResources: [], requiredTools: [], requiredUtilities: [] } }; } },
+    taskDecompositionAbility: { async decompose() { return { decomposition: { subtasks: [] } }; } },
+    executionPlanningAbility: { async plan() { return { plan: { readiness: "READY", completionChecks: ["Contains sources"] } }; } },
+    resourceResolutionAbility: { async resolve() { return { readiness: "READY" }; } },
+    taskExecutionService: { async execute() { return { id: 501, status: "SUCCEEDED", result_text: "Draft with sources." }; } },
+    executionEvidenceAdapter: { adapt({ execution }) {
+      calls.push(["evidence", execution.id]);
+      return { status: "SUCCEEDED", results: [{ subtaskId: "main-ai-execution", status: "SUCCEEDED", result: execution.result_text }] };
+    } },
+    executionVerificationAbility: { async verify(input) {
+      calls.push(["verify", input.execution.results.length, input.task.successCriteria[0]]);
+      return { verified: true, status: "VERIFIED", summary: { criteriaTotal: 1, criteriaPassed: 1, criteriaFailed: 0, criteriaUncertain: 0 }, criteria: [{ criterion: "Contains sources", status: "PASS", explanation: "Sources are present.", evidence: ["Draft with sources."] }] };
+    } },
+    taskResultDeliveryAbility: { prepare(input) {
+      calls.push(["deliver", input.verification.status]);
+      return { prepared: true, status: "COMPLETED_VERIFIED", content: "Verified report." };
+    } },
+    executionLearningAbility: { async learn(input) {
+      calls.push(["learn", input.execution.status]);
+      return { analyzed: true, outcome: "VERIFIED", proposals: [] };
+    } },
+  });
+
+  const result = await service.execute({ taskId: 12, ownerUserId: 7 });
+  assert.deepEqual(calls, [
+    ["evidence", 501],
+    ["verify", 1, "Contains sources"],
+    ["deliver", "VERIFIED"],
+    ["learn", "VERIFIED"],
+  ]);
+  assert.equal(result.aetherPipeline.status, "POST_EXECUTION_PROCESSED");
+  assert.equal(result.aetherPipeline.stages.verification, "VERIFIED");
+  assert.equal(result.aetherPipeline.stages.delivery, "PREPARED");
+  assert.equal(result.aetherPipeline.stages.learning, "ANALYZED_NOT_PERSISTED");
+  assert.equal(result.aetherDelivery.content, "Verified report.");
+  assert.equal(result.aetherVerification.verified, true);
+});
+
+test("keeps execution successful but marks verification for review when verifier fails", async () => {
+  const service = createAetherTaskExecutionPipelineService({
+    taskService: { async getIndependent() { return { id: 12, title: "Prepare report", description: "Report" }; } },
+    taskUnderstandingAbility: { async understand() { return { analysis: { needsClarification: false } }; } },
+    taskAnalysisAbility: { async analyze() { return { analysis: { successCriteria: ["Complete"] } }; } },
+    taskDecompositionAbility: { async decompose() { return { decomposition: { subtasks: [] } }; } },
+    executionPlanningAbility: { async plan() { return { plan: { readiness: "READY" }; } },
+    resourceResolutionAbility: { async resolve() { return { readiness: "READY" }; } },
+    taskExecutionService: { async execute() { return { id: 502, status: "SUCCEEDED", result_text: "Done" }; } },
+    executionEvidenceAdapter: { adapt() { return { status: "SUCCEEDED", results: [{ subtaskId: "main-ai-execution", status: "SUCCEEDED" }] }; } },
+    executionVerificationAbility: { async verify() { throw Object.assign(new Error("Evaluator unavailable"), { code: "EVALUATOR_UNAVAILABLE" }); } },
+    taskResultDeliveryAbility: { prepare(input) { return { prepared: true, status: "COMPLETED_REQUIRES_REVIEW", content: input.verification.status }; } },
+    executionLearningAbility: { async learn() { return { analyzed: false }; } },
+  });
+  const result = await service.execute({ taskId: 12, ownerUserId: 7 });
+  assert.equal(result.status, "SUCCEEDED");
+  assert.equal(result.aetherVerification.status, "NEEDS_REVIEW");
+  assert.equal(result.aetherPipeline.stages.verification, "NEEDS_REVIEW");
 });
