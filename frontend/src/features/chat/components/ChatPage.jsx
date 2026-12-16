@@ -1616,7 +1616,7 @@ export default function ChatPage() {
             </div>
 
             <div>
-              <h1 className="font-semibold">Universal AI</h1>
+              <div className="flex items-center gap-2"><img src="/aether-mark.svg" alt="" className="h-7 w-7 object-contain" /><h1 className="font-semibold">Aether</h1></div>
               <p className="text-xs text-gray-400">AI Assistant</p>
             </div>
           </div>
