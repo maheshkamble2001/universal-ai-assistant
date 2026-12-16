@@ -12,7 +12,7 @@ async function runDatabaseOperation(operation) {
   }
 }
 
-export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null, TaskClassificationLink = null, TaskDependency = null } = {}) {
+export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null, TaskClassificationLink = null, TaskResourceAssignment = null, TaskDependency = null } = {}) {
   if (!TaskCollection || !TaskCategory || !TaskType || !Task || !TaskTag || !TaskTagAssignment) throw new TypeError("Task collection, taxonomy, task and tag assignment models are required.");
   return Object.freeze({
     async findOwnedCollection({ collectionId, ownerUserId }) {
@@ -164,6 +164,12 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
             { where: { task_id: taskId, collection_id: row.collection_id ?? null, archived_at: null }, transaction },
           );
         }
+        if (TaskResourceAssignment) {
+          await TaskResourceAssignment.update(
+            { status: "ARCHIVED", is_primary: false, archived_at: now, updated_at: now },
+            { where: { task_id: taskId, status: "ACTIVE", archived_at: null }, transaction },
+          );
+        }
         return plain(row);
       }));
     },
@@ -180,6 +186,9 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
             where: { task_id: taskId, collection_id: row.collection_id ?? null },
             transaction,
           });
+        }
+        if (TaskResourceAssignment) {
+          await TaskResourceAssignment.destroy({ where: { task_id: taskId, owner_user_id: ownerUserId }, transaction });
         }
         await row.destroy({ transaction });
         return { id: taskId, deleted: true };
