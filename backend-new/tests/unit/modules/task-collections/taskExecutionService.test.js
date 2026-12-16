@@ -247,6 +247,8 @@ test("executes explicitly enabled resource operations and persists their results
   assert.equal(executionCallIndex > -1, true);
   assert.equal(executionCallIndex < aiCallIndex, true);
   assert.equal(created.input_snapshot.resourceExecutionResults[0].status, "SUCCEEDED");
+  assert.equal(result.input_snapshot.resourceExecutionResults[0].status, "SUCCEEDED");
+  assert.equal(result.input_snapshot.resourceExecutionSummary.succeeded, 1);
   assert.deepEqual(created.input_snapshot.resourceExecutionSummary, { total: 1, succeeded: 1, failed: 0, rejected: 0, skipped: 0, other: 0, completed: 1, hasIssues: false });
   assert.match(created.prompt_snapshot, /EXTERNAL TOOL EXECUTION RESULTS/);
   assert.match(created.prompt_snapshot, /owner\/repo/);
