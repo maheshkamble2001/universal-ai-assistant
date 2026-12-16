@@ -31,7 +31,7 @@ export default function GroundingAuditHistory(props) {
             <button type="button" onClick={() => loadGroundingAuditHistory(1)} disabled={loadingGroundingAudit || exportingGroundingHistory} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50">
               {loadingGroundingAudit ? "Loading..." : "Load audit history"}
             </button>
-            <button type="button" onClick={loadGroundingExportPreview} disabled={loadingGroundingPreview || exportingGroundingHistory} className="rounded-lg border border-indigo-300 px-3 py-2 text-xs font-semibold text-primary disabled:opacity-50">
+            <button type="button" onClick={loadGroundingExportPreview} disabled={loadingGroundingPreview || exportingGroundingHistory} className="rounded-lg border border-primary/40 px-3 py-2 text-xs font-semibold text-primary disabled:opacity-50">
               {loadingGroundingPreview ? "Preparing preview..." : "Preview export"}
             </button>
             <button type="button" onClick={() => exportGroundingHistory("csv")} disabled={!groundingExportPreview || exportingGroundingHistory} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50">
