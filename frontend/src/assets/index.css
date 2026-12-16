@@ -326,28 +326,28 @@ html[data-navbar-style="pill"] .admin-top-navigation summary { border-radius: 99
    Component styling is applied in later UI phases; these tokens keep the palette centralized. */
 html[data-design-style="futuristic"] {
   --uaa-ink: #07111f;
-  --uaa-sidebar: #081426;
+  --uaa-sidebar: #07130e;
   --uaa-sidebar-elevated: #0d1d33;
   --uaa-sidebar-border: #1c3552;
   --uaa-surface: #101f35;
-  --uaa-surface-raised: #142741;
-  --uaa-surface-muted: #182d49;
+  --uaa-surface-raised: #123b2a;
+  --uaa-surface-muted: #183326;
   --uaa-text: #e8f1ff;
-  --uaa-text-muted: #91a8c4;
-  --uaa-violet: #8b5cf6;
-  --uaa-violet-bright: #a78bfa;
-  --uaa-cyan: #22d3ee;
-  --uaa-focus: #67e8f9;
+  --uaa-text-muted: #a7c4b1;
+  --uaa-violet: #15803d;
+  --uaa-violet-bright: #4ade80;
+  --uaa-cyan: #86efac;
+  --uaa-focus: #86efac;
   --uaa-glow-violet: 0 0 28px rgb(139 92 246 / 18%);
   --uaa-glow-cyan: 0 0 24px rgb(34 211 238 / 14%);
-  --uaa-gradient: linear-gradient(120deg, #8b5cf6 0%, #6366f1 48%, #22d3ee 100%);
+  --uaa-gradient: linear-gradient(120deg, #15803d 0%, #166534 48%, #86efac 100%);
   --uaa-radius-panel: 1rem;
   --uaa-radius-control: 0.75rem;
 }
 
 html[data-design-style="futuristic"] .admin-sidebar {
   color: var(--uaa-text);
-  background: linear-gradient(180deg, var(--uaa-sidebar) 0%, #0a1729 100%);
+  background: linear-gradient(180deg, var(--uaa-sidebar) 0%, #0b1f16 100%);
   border-color: var(--uaa-sidebar-border);
 }
 
@@ -370,7 +370,7 @@ html[data-design-style="futuristic"] .admin-sidebar {
   padding: 0.9rem 0.75rem 0.85rem;
   background:
     radial-gradient(ellipse at 12% 0%, rgb(139 92 246 / 13%), transparent 38%),
-    linear-gradient(180deg, #081426 0%, #09182b 55%, #071321 100%);
+    linear-gradient(180deg, #07130e 0%, #0b1f16 55%, #07130e 100%);
   border-right: 1px solid rgb(103 232 249 / 12%);
   box-shadow: 16px 0 44px rgb(2 8 23 / 24%);
 }
@@ -385,28 +385,28 @@ html[data-design-style="futuristic"] .admin-sidebar-header {
 
 html[data-design-style="futuristic"] .admin-sidebar-header > div:first-child {
   border: 1px solid rgb(196 181 253 / 30%);
-  background: linear-gradient(135deg, #8b5cf6, #4f46e5 58%, #0891b2);
+  background: linear-gradient(135deg, #15803d, #15803d 58%, #0891b2);
   box-shadow: 0 0 24px rgb(139 92 246 / 25%);
 }
 
 html[data-design-style="futuristic"] .admin-sidebar-header h2 {
-  color: #f1f5ff;
+  color: #f0fdf4;
   letter-spacing: -0.02em;
 }
 
 html[data-design-style="futuristic"] .admin-sidebar-header p,
 html[data-design-style="futuristic"] .admin-sidebar .text-muted-foreground {
-  color: #91a8c4;
+  color: #a7c4b1;
 }
 
 html[data-design-style="futuristic"] .admin-sidebar > div:nth-child(2) p {
-  color: #6f87a7;
+  color: #86a994;
   font-size: 0.65rem;
   letter-spacing: 0.14em;
 }
 
 html[data-design-style="futuristic"] .admin-sidebar nav {
-  scrollbar-color: #29415f transparent;
+  scrollbar-color: #245c3a transparent;
   scrollbar-width: thin;
 }
 
@@ -415,7 +415,7 @@ html[data-design-style="futuristic"] .admin-sidebar nav section > button {
   min-height: 2.8rem;
   border: 1px solid transparent;
   border-radius: 0.8rem;
-  color: #b3c4dc;
+  color: #bbf7d0;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
@@ -429,8 +429,8 @@ html[data-design-style="futuristic"] .admin-sidebar nav section > button:hover {
 html[data-design-style="futuristic"] .admin-sidebar nav a.active {
   border-color: rgb(167 139 250 / 30%);
   background: linear-gradient(100deg, rgb(139 92 246 / 23%), rgb(34 211 238 / 8%));
-  color: #e9ddff;
-  box-shadow: inset 2px 0 0 #a78bfa, 0 5px 18px rgb(2 8 23 / 16%);
+  color: #dcfce7;
+  box-shadow: inset 2px 0 0 #4ade80, 0 5px 18px rgb(2 8 23 / 16%);
 }
 
 html[data-design-style="futuristic"] .admin-sidebar nav a.active > span:first-child,
@@ -439,7 +439,7 @@ html[data-design-style="futuristic"] .admin-sidebar nav a > span:first-child {
 }
 
 html[data-design-style="futuristic"] .admin-sidebar nav section > button[aria-expanded="true"] {
-  color: #e5ddff;
+  color: #dcfce7;
 }
 
 html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] {
@@ -448,13 +448,13 @@ html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin
 
 html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] a {
   min-height: 2.45rem;
-  color: #9fb2cb;
+  color: #a7c4b1;
 }
 
 html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] a.active {
   background: rgb(139 92 246 / 17%);
-  color: #e9ddff;
-  box-shadow: inset 2px 0 0 #22d3ee;
+  color: #dcfce7;
+  box-shadow: inset 2px 0 0 #86efac;
 }
 
 html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] [aria-disabled="true"] {
@@ -462,8 +462,8 @@ html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin
 }
 
 html[data-design-style="futuristic"] .admin-sidebar nav section > div[id^="admin-submenu-"] [aria-disabled="true"] span:last-child {
-  background: #172b43;
-  color: #91a8c4;
+  background: #123b2a;
+  color: #a7c4b1;
 }
 
 html[data-design-style="futuristic"] .admin-sidebar > div:last-child {
@@ -476,7 +476,7 @@ html[data-design-style="futuristic"] .admin-sidebar > div:last-child > div {
 }
 
 html[data-design-style="futuristic"] .admin-sidebar > div:last-child > div p:first-child {
-  color: #e6edff;
+  color: #f0fdf4;
 }
 
 html[data-design-style="futuristic"] .admin-sidebar > div:last-child > button {
@@ -515,7 +515,7 @@ html[data-design-style="futuristic"] header.sticky {
 }
 
 html[data-design-style="futuristic"] header.sticky nav[aria-label="Breadcrumb"] {
-  color: #8fa6c3;
+  color: #a7c4b1;
   letter-spacing: 0.015em;
 }
 
@@ -524,7 +524,7 @@ html[data-design-style="futuristic"] header.sticky nav[aria-label="Breadcrumb"] 
 }
 
 html[data-design-style="futuristic"] header.sticky h1 {
-  color: #f1f5ff;
+  color: #f0fdf4;
   letter-spacing: -0.025em;
 }
 
@@ -532,7 +532,7 @@ html[data-design-style="futuristic"] header.sticky > div:last-child > button {
   border-color: rgb(167 139 250 / 35%);
   border-radius: 999px;
   background: rgb(139 92 246 / 12%);
-  color: #ddd6fe;
+  color: #dcfce7;
   padding: 0.55rem 1rem;
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
@@ -544,16 +544,16 @@ html[data-design-style="futuristic"] header.sticky > div:last-child > button:hov
 }
 
 html[data-design-style="futuristic"] header.sticky > div:last-child p:first-child {
-  color: #f1f5ff;
+  color: #f0fdf4;
 }
 
 html[data-design-style="futuristic"] header.sticky > div:last-child p:last-child {
-  color: #8fa6c3;
+  color: #a7c4b1;
 }
 
 html[data-design-style="futuristic"] header.sticky > div:last-child > div[aria-label="Master Admin profile"] {
   border: 1px solid rgb(196 181 253 / 40%);
-  background: linear-gradient(135deg, #8b5cf6, #4f46e5 58%, #0891b2);
+  background: linear-gradient(135deg, #15803d, #15803d 58%, #0891b2);
   color: #fff;
   box-shadow: 0 0 20px rgb(139 92 246 / 24%);
 }
@@ -566,7 +566,7 @@ html[data-design-style="futuristic"] header.sticky button[aria-label="Open navig
 
 html[data-design-style="futuristic"] .admin-top-navigation {
   border-color: rgb(103 232 249 / 12%);
-  background: linear-gradient(100deg, #0b1a2e, #10213a);
+  background: linear-gradient(100deg, #0d2419, #123b2a);
   color: var(--uaa-text);
 }
 
@@ -574,7 +574,7 @@ html[data-design-style="futuristic"] .admin-top-navigation a,
 html[data-design-style="futuristic"] .admin-top-navigation summary {
   border: 1px solid transparent;
   border-radius: 0.75rem;
-  color: #b3c4dc;
+  color: #bbf7d0;
   transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
 }
 
@@ -588,13 +588,13 @@ html[data-design-style="futuristic"] .admin-top-navigation-group[open] > summary
 
 html[data-design-style="futuristic"] .admin-top-navigation-group > div {
   border-color: rgb(103 232 249 / 18%);
-  background: #10213a;
+  background: #123b2a;
   box-shadow: 0 18px 42px rgb(2 8 23 / 42%);
 }
 
 html[data-design-style="futuristic"] .admin-top-navigation-group > div a {
   border: 0;
-  color: #b3c4dc;
+  color: #bbf7d0;
 }
 
 html[data-design-style="futuristic"] .admin-top-navigation-group > div a:hover {
@@ -627,7 +627,7 @@ html[data-design-style="futuristic"] .login-page {
   background:
     radial-gradient(ellipse at 14% 18%, rgb(139 92 246 / 20%), transparent 34%),
     radial-gradient(ellipse at 86% 82%, rgb(34 211 238 / 13%), transparent 35%),
-    linear-gradient(135deg, #050d19 0%, #0a1729 48%, #0b1425 100%);
+    linear-gradient(135deg, #050d19 0%, #0b1f16 48%, #0b1425 100%);
 }
 
 html[data-design-style="futuristic"] .login-page::before,
@@ -677,13 +677,13 @@ html[data-design-style="futuristic"] .login-brand {
   margin-bottom: 1.8rem;
   border: 1px solid rgb(196 181 253 / 38%);
   border-radius: 1rem;
-  background: linear-gradient(135deg, #8b5cf6, #4f46e5 55%, #0891b2);
+  background: linear-gradient(135deg, #15803d, #15803d 55%, #0891b2);
   box-shadow: 0 0 30px rgb(139 92 246 / 28%);
   font-size: 1.65rem;
 }
 
 html[data-design-style="futuristic"] .login-card .eyebrow {
-  color: #67e8f9;
+  color: #86efac;
   font-size: 0.68rem;
   letter-spacing: 0.19em;
 }
@@ -710,7 +710,7 @@ html[data-design-style="futuristic"] .login-card label {
 html[data-design-style="futuristic"] .login-card input {
   min-height: 3rem;
   padding: 0.8rem 0.9rem;
-  border: 1px solid #29415f;
+  border: 1px solid #245c3a;
   border-radius: 0.75rem;
   background: rgb(5 15 29 / 72%);
   color: #f1f7ff;
@@ -722,7 +722,7 @@ html[data-design-style="futuristic"] .login-card input::placeholder {
 }
 
 html[data-design-style="futuristic"] .login-card input:focus {
-  border-color: #8b5cf6;
+  border-color: #15803d;
   outline: none;
   background: rgb(8 22 40 / 94%);
   box-shadow: 0 0 0 3px rgb(139 92 246 / 17%), 0 0 22px rgb(34 211 238 / 8%);
@@ -733,7 +733,7 @@ html[data-design-style="futuristic"] .login-card .primary-button {
   margin-top: 1.6rem;
   border: 1px solid rgb(196 181 253 / 28%);
   border-radius: 0.8rem;
-  background: linear-gradient(105deg, #7c3aed, #6366f1 52%, #0891b2);
+  background: linear-gradient(105deg, #7c3aed, #166534 52%, #0891b2);
   color: #fff;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -793,7 +793,7 @@ html[data-design-style="futuristic"] .chat-workspace .chat-sidebar {
   border-right: 1px solid rgb(103 232 249 / 13%);
   background:
     radial-gradient(ellipse at 12% 0%, rgb(139 92 246 / 15%), transparent 38%),
-    linear-gradient(180deg, #081426 0%, #0a192c 58%, #071321 100%);
+    linear-gradient(180deg, #07130e 0%, #0a192c 58%, #07130e 100%);
   color: #e8f1ff;
   box-shadow: 14px 0 42px rgb(2 8 23 / 18%);
 }
@@ -803,13 +803,13 @@ html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .chat-divider
 }
 
 html[data-design-style="futuristic"] .chat-workspace .chat-sidebar h1 {
-  color: #f1f5ff;
+  color: #f0fdf4;
   letter-spacing: -0.025em;
 }
 
 html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .bg-indigo-600 {
   border: 1px solid rgb(196 181 253 / 32%);
-  background: linear-gradient(135deg, #8b5cf6, #4f46e5 58%, #0891b2);
+  background: linear-gradient(135deg, #15803d, #15803d 58%, #0891b2);
   color: #fff;
   box-shadow: 0 0 22px rgb(139 92 246 / 24%);
 }
@@ -838,7 +838,7 @@ html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group:focus-
 
 html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group [aria-label="Delete conversation"],
 html[data-design-style="futuristic"] .chat-workspace .chat-sidebar .group button {
-  color: #91a8c4;
+  color: #a7c4b1;
 }
 
 html[data-design-style="futuristic"] .chat-workspace .chat-header {
@@ -890,7 +890,7 @@ html[data-design-style="futuristic"] .chat-workspace .chat-message-bubble {
 
 html[data-design-style="futuristic"] .chat-workspace .chat-message-user {
   border: 1px solid color-mix(in srgb, var(--chat-primary) 35%, transparent);
-  background: linear-gradient(125deg, var(--chat-primary), color-mix(in srgb, var(--chat-primary) 65%, #22d3ee));
+  background: linear-gradient(125deg, var(--chat-primary), color-mix(in srgb, var(--chat-primary) 65%, #86efac));
   color: #fff;
   box-shadow: 0 8px 24px color-mix(in srgb, var(--chat-primary) 18%, transparent);
 }
@@ -1019,7 +1019,7 @@ html[data-design-style="futuristic"] {
   --scrollbar-track: rgb(5 15 30 / 58%);
   --scrollbar-thumb: rgb(71 95 128 / 78%);
   --scrollbar-thumb-hover: rgb(103 232 249 / 78%);
-  --scrollbar-thumb-active: #8b5cf6;
+  --scrollbar-thumb-active: #15803d;
 }
 
 /* Firefox and standards-based browsers */
@@ -1114,7 +1114,7 @@ html[data-page-component-style="futuristic"] .admin-metric-card::after {
   position: absolute;
   inset: 0 0 auto;
   height: 2px;
-  background: linear-gradient(90deg, var(--primary), #22d3ee, transparent);
+  background: linear-gradient(90deg, var(--primary), #86efac, transparent);
   content: "";
   opacity: 0.7;
   pointer-events: none;
@@ -1168,7 +1168,7 @@ html[data-scrollbar-style="futuristic"] {
   --scrollbar-track: rgb(5 15 30 / 58%);
   --scrollbar-thumb: rgb(71 95 128 / 78%);
   --scrollbar-thumb-hover: rgb(103 232 249 / 88%);
-  --scrollbar-thumb-active: #8b5cf6;
+  --scrollbar-thumb-active: #15803d;
 }
 html[data-scrollbar-style="futuristic"] ::-webkit-scrollbar {
   width: 10px;
@@ -1228,25 +1228,25 @@ html[data-project-design="futuristic"] {
   --foreground: #e7eefb;
   --card: #101b2d;
   --card-foreground: #f8fafc;
-  --primary: #8b5cf6;
+  --primary: #15803d;
   --primary-foreground: #ffffff;
   --secondary: #1b2b42;
   --secondary-foreground: #dbeafe;
   --muted: #15243a;
   --muted-foreground: #9aadc6;
   --accent: #252044;
-  --accent-foreground: #ddd6fe;
+  --accent-foreground: #dcfce7;
   --border: #263b55;
-  --ring: #67e8f9;
+  --ring: #86efac;
   --radius: 1rem;
-  --login-background: #080f1e;
-  --login-card: #101b2d;
-  --login-border: #263b55;
-  --login-primary: #8b5cf6;
-  --chat-background: #080f1e;
-  --chat-card: #101b2d;
-  --chat-border: #263b55;
-  --chat-primary: #8b5cf6;
+  --login-background: var(--background);
+  --login-card: var(--card);
+  --login-border: var(--border);
+  --login-primary: var(--primary);
+  --chat-background: var(--background);
+  --chat-card: var(--card);
+  --chat-border: var(--border);
+  --chat-primary: var(--primary);
 }
 
 html[data-project-design="glass"] {
@@ -1255,7 +1255,7 @@ html[data-project-design="glass"] {
   --foreground: #172554;
   --card: rgb(255 255 255 / 82%);
   --card-foreground: #172554;
-  --primary: #6366f1;
+  --primary: #166534;
   --primary-foreground: #ffffff;
   --secondary: #e0e7ff;
   --secondary-foreground: #3730a3;
@@ -1263,17 +1263,17 @@ html[data-project-design="glass"] {
   --muted-foreground: #64748b;
   --accent: #e0e7ff;
   --accent-foreground: #3730a3;
-  --border: #c7d2fe;
+  --border: #bbf7d0;
   --ring: #818cf8;
   --radius: 1.15rem;
-  --login-background: #eef2ff;
-  --login-card: rgb(255 255 255 / 82%);
-  --login-border: #c7d2fe;
-  --login-primary: #6366f1;
-  --chat-background: #eef2ff;
-  --chat-card: rgb(255 255 255 / 82%);
-  --chat-border: #c7d2fe;
-  --chat-primary: #6366f1;
+  --login-background: var(--background);
+  --login-card: var(--card);
+  --login-border: var(--border);
+  --login-primary: var(--primary);
+  --chat-background: var(--background);
+  --chat-card: var(--card);
+  --chat-border: var(--border);
+  --chat-primary: var(--primary);
 }
 
 html[data-project-design="minimal"] {
@@ -1293,14 +1293,14 @@ html[data-project-design="minimal"] {
   --border: #cbd5e1;
   --ring: #64748b;
   --radius: 0.55rem;
-  --login-background: #f8fafc;
-  --login-card: #ffffff;
-  --login-border: #cbd5e1;
-  --login-primary: #475569;
-  --chat-background: #f8fafc;
-  --chat-card: #ffffff;
-  --chat-border: #cbd5e1;
-  --chat-primary: #475569;
+  --login-background: var(--background);
+  --login-card: var(--card);
+  --login-border: var(--border);
+  --login-primary: var(--primary);
+  --chat-background: var(--background);
+  --chat-card: var(--card);
+  --chat-border: var(--border);
+  --chat-primary: var(--primary);
 }
 
 html[data-project-design="classic"] {
@@ -1309,7 +1309,7 @@ html[data-project-design="classic"] {
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
-  --primary: #4f46e5;
+  --primary: #15803d;
   --primary-foreground: #ffffff;
   --secondary: #e2e8f0;
   --secondary-foreground: #1e293b;
@@ -1320,14 +1320,14 @@ html[data-project-design="classic"] {
   --border: #e2e8f0;
   --ring: #818cf8;
   --radius: 0.75rem;
-  --login-background: #f8fafc;
-  --login-card: #ffffff;
-  --login-border: #e2e8f0;
-  --login-primary: #4f46e5;
-  --chat-background: #f8fafc;
-  --chat-card: #ffffff;
-  --chat-border: #e2e8f0;
-  --chat-primary: #4f46e5;
+  --login-background: var(--background);
+  --login-card: var(--card);
+  --login-border: var(--border);
+  --login-primary: var(--primary);
+  --chat-background: var(--background);
+  --chat-card: var(--card);
+  --chat-border: var(--border);
+  --chat-primary: var(--primary);
 }
 
 html[data-project-design] body {
@@ -1391,7 +1391,7 @@ html[data-project-design="futuristic"] #root :is(input:not([type="checkbox"]):no
 }
 
 html[data-project-design="futuristic"] #root :is(button, [role="button"]):not(:disabled):hover {
-  border-color: color-mix(in srgb, #67e8f9 32%, var(--border));
+  border-color: color-mix(in srgb, #86efac 32%, var(--border));
 }
 
 html[data-project-design="futuristic"] #root :is(.admin-page-section, .admin-metric-card, .admin-data-table) {
@@ -1429,13 +1429,13 @@ html[data-project-design="futuristic"] {
   --scrollbar-track: rgb(5 15 30 / 68%);
   --scrollbar-thumb: rgb(71 95 128 / 82%);
   --scrollbar-thumb-hover: rgb(103 232 249 / 92%);
-  --scrollbar-thumb-active: #8b5cf6;
+  --scrollbar-thumb-active: #15803d;
 }
 html[data-project-design="glass"] {
   --scrollbar-track: rgb(224 231 255 / 65%);
   --scrollbar-thumb: rgb(99 102 241 / 42%);
   --scrollbar-thumb-hover: rgb(99 102 241 / 78%);
-  --scrollbar-thumb-active: #4f46e5;
+  --scrollbar-thumb-active: #15803d;
 }
 html[data-project-design="minimal"] {
   --scrollbar-track: transparent;
@@ -1447,7 +1447,7 @@ html[data-project-design="classic"] {
   --scrollbar-track: rgb(226 232 240 / 65%);
   --scrollbar-thumb: rgb(100 116 139 / 42%);
   --scrollbar-thumb-hover: rgb(79 70 229 / 72%);
-  --scrollbar-thumb-active: #4f46e5;
+  --scrollbar-thumb-active: #15803d;
 }
 
 html[data-project-design="futuristic"] ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -1490,7 +1490,7 @@ html[data-project-design] #root .admin-top-navigation summary {
 }
 html[data-project-design="futuristic"] #root .admin-sidebar {
   border-color: rgb(103 232 249 / 14%);
-  background: linear-gradient(180deg, #081426 0%, #0a192c 58%, #071321 100%);
+  background: linear-gradient(180deg, #07130e 0%, #0a192c 58%, #07130e 100%);
   color: #e8f1ff;
 }
 html[data-project-design="futuristic"] #root .admin-sidebar :is(h1, h2, h3, p, a, button) {
@@ -1586,7 +1586,7 @@ html[data-project-design="classic"] #root .admin-page-header :is(h1, p) {
 }
 html[data-project-design="classic"] #root .admin-page-header > div > div > div {
   color: #4338ca;
-  border-color: #c7d2fe;
+  border-color: #bbf7d0;
   background: #eef2ff;
 }
 html[data-project-design="futuristic"] #root :is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) {
@@ -1621,7 +1621,7 @@ html[data-project-design="futuristic"] #root .admin-sidebar-header > div:first-c
   flex: 0 0 2.8rem;
   border: 1px solid rgb(196 181 253 / 40%);
   border-radius: 0.95rem;
-  background: linear-gradient(145deg, #a78bfa 0%, #6d5ce7 48%, #0891b2 100%);
+  background: linear-gradient(145deg, #4ade80 0%, #6d5ce7 48%, #0891b2 100%);
   box-shadow: 0 7px 24px rgb(99 102 241 / 30%), inset 0 1px 0 rgb(255 255 255 / 25%);
 }
 
@@ -1679,7 +1679,7 @@ html[data-project-design="futuristic"] #root .admin-sidebar nav a.active {
   border-color: rgb(167 139 250 / 32%);
   background: linear-gradient(105deg, rgb(124 92 246 / 25%), rgb(34 211 238 / 9%));
   color: #f1eaff;
-  box-shadow: inset 3px 0 0 #a78bfa, 0 7px 22px rgb(2 8 23 / 20%);
+  box-shadow: inset 3px 0 0 #4ade80, 0 7px 22px rgb(2 8 23 / 20%);
 }
 html[data-project-design="futuristic"] #root .admin-sidebar nav a > span:first-child,
 html[data-project-design="futuristic"] #root .admin-sidebar nav section > button > span:first-child {
@@ -1695,7 +1695,7 @@ html[data-project-design="futuristic"] #root .admin-sidebar nav section > button
 html[data-project-design="futuristic"] #root .admin-sidebar nav a.active > span:first-child {
   border-color: rgb(167 139 250 / 30%);
   background: rgb(139 92 246 / 18%);
-  color: #c4b5fd;
+  color: #bbf7d0;
 }
 html[data-project-design="futuristic"] #root .admin-sidebar nav section {
   padding: 0.12rem 0;
@@ -1714,14 +1714,14 @@ html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id
   min-height: 2.45rem;
   padding: 0.48rem 0.7rem;
   border-radius: 0.7rem;
-  color: #91a8c4;
+  color: #a7c4b1;
   font-size: 0.75rem;
 }
 html[data-project-design="futuristic"] #root .admin-sidebar nav section > div[id^="admin-submenu-"] a.active {
   border-color: rgb(34 211 238 / 16%);
   background: linear-gradient(90deg, rgb(34 211 238 / 10%), rgb(139 92 246 / 12%));
   color: #d9f8ff;
-  box-shadow: inset 2px 0 0 #22d3ee;
+  box-shadow: inset 2px 0 0 #86efac;
 }
 html[data-project-design="futuristic"] #root .admin-sidebar nav [aria-disabled="true"] {
   opacity: 0.62;
