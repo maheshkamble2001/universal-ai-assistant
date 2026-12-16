@@ -64,8 +64,11 @@ import { createNodeCryptoTaskResourceAdapter } from "../application/createNodeCr
 import { createKnowledgeSourceTaskResourceAdapter } from "../application/createKnowledgeSourceTaskResourceAdapter.js";
 import { createEnvironmentTaskResourceAdapter } from "../application/createEnvironmentTaskResourceAdapter.js";
 import { createInfrastructureTaskResourceAdapter } from "../application/createInfrastructureTaskResourceAdapter.js";
+import { createResourceDiscoveryAbility } from "../../ai/application/createResourceDiscoveryAbility.js";
+import { createResourceCollectionRequestService } from "../application/createResourceCollectionRequestService.js";
+import { requireMasterAdmin } from "../../authorization/domain/rolePolicy.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null, taskLibraryOperations = {}, storageProviderManager = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null, taskLibraryOperations = {}, storageProviderManager = null, approvalService = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const classificationModels = registerClassificationModels(supabase);
@@ -116,6 +119,10 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     : null;
   const aiTaskGenerationPlanner = mainAIService ? createAITaskGenerationPlanner({ mainAIService }) : null;
   const taskResourceCatalogService = createTaskResourceCatalogService({ TaskResource: models.TaskResource });
+  const resourceDiscoveryAbility = mainAIService ? createResourceDiscoveryAbility({ mainAIService }) : null;
+  const resourceCollectionRequestService = approvalService
+    ? createResourceCollectionRequestService({ approvalService })
+    : null;
   const taskResourceAssignmentService = createTaskResourceAssignmentService({
     Task: models.Task,
     TaskResourceAssignment: models.TaskResourceAssignment,
@@ -170,6 +177,41 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   // Authenticate once at the module boundary; nested routers only define routes.
   const router = Router();
   router.use(authenticate);
+  router.post("/resources/discover", async (req, res) => {
+    if (!requireMasterAdmin(req.auth)) {
+      return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only Master Admin can initiate global resource discovery." });
+    }
+    if (!resourceDiscoveryAbility || !resourceCollectionRequestService) {
+      return res.status(503).json({ success: false, code: "RESOURCE_DISCOVERY_UNAVAILABLE", message: "Main AI or the Admin approval workflow is unavailable." });
+    }
+    try {
+      const discovery = await resourceDiscoveryAbility.discover({
+        task: null,
+        context: typeof req.body?.context === "string" ? req.body.context.slice(0, 4000) : "",
+        existingCapabilities: [],
+        responseLanguage: req.body?.responseLanguage || "auto",
+        requestId: req.requestId || null,
+      });
+      const requests = await resourceCollectionRequestService.submitDiscovered({
+        discovery,
+        ownerUserId: req.auth.userId,
+      });
+      if (activityService?.record) {
+        await activityService.record({
+          actorUserId: req.auth.userId, actorType: "USER", module: "RESOURCE_COLLECTION",
+          action: "resource.global_discovery.submitted", entityType: "resource_collection_batch",
+          outcome: "SUCCESS", requestId: req.requestId || null,
+          details: { discovered: discovery.candidates.length, submitted: requests.submitted, alreadyRequested: requests.alreadyRequested },
+        });
+      }
+      return res.status(201).json({ success: true, message: "Global resource proposals submitted for Admin review.", data: { discovery, requests } });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      const safeStatus = status >= 400 && status <= 599 ? status : 502;
+      logger?.warn?.("resource.global_discovery.failed", { code: error?.code || "RESOURCE_DISCOVERY_FAILED", userId: req.auth?.userId });
+      return res.status(safeStatus).json({ success: false, code: error?.code || "RESOURCE_DISCOVERY_FAILED", message: error?.message || "Global resource discovery failed." });
+    }
+  });
   router.get("/ai-autonomy/settings", async (req, res) => {
     try {
       const data = await autonomySettingsService.get(req.auth?.userId);
@@ -287,7 +329,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     taxonomyRepository, taxonomyService,
     taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, taskHierarchyRepository, taskHierarchyService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, taskUnderstandingAbility, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, taskAIResourceResolver, githubAdapter, taskResourceExecutionRegistry, taskExecutionService, taskExecutionQueueService,
+    aiAutonomyRepository, autonomySettingsService, taskUnderstandingAbility, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, resourceDiscoveryAbility, resourceCollectionRequestService, taskAIResourceResolver, githubAdapter, taskResourceExecutionRegistry, taskExecutionService, taskExecutionQueueService,
     router,
   });
 }
