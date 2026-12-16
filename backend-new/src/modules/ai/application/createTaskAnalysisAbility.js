@@ -19,12 +19,24 @@ function text(value, label, max = 1200, required = false) {
   return normalized;
 }
 
+function responseText(value, label, max = 1200, required = false) {
+  if (value == null) {
+    if (required) problem(`${label} is required.`, "TASK_ANALYSIS_RESPONSE_INVALID", 502);
+    return "";
+  }
+  if (typeof value !== "string") problem(`${label} must be text.`, "TASK_ANALYSIS_RESPONSE_INVALID", 502);
+  const normalized = value.trim();
+  if (required && !normalized) problem(`${label} is required.`, "TASK_ANALYSIS_RESPONSE_INVALID", 502);
+  if (normalized.length > max) problem(`${label} exceeds the supported length.`, "TASK_ANALYSIS_RESPONSE_INVALID", 502);
+  return normalized;
+}
+
 function list(value, label, maxLength = 500) {
   if (value == null) return [];
   if (!Array.isArray(value) || value.length > MAX_ITEMS) {
     problem(`${label} must be an array with at most ${MAX_ITEMS} items.`, "TASK_ANALYSIS_RESPONSE_INVALID", 502);
   }
-  return value.map((item) => text(item, label, maxLength, true));
+  return value.map((item) => responseText(item, label, maxLength, true));
 }
 
 function objectList(value, label, normalize) {
@@ -96,7 +108,7 @@ function normalizeAnalysis(value) {
       problem("Main AI returned an unsupported dependency type.", "TASK_ANALYSIS_RESPONSE_INVALID", 502);
     }
     return Object.freeze({
-      description: text(item.description, "dependency description", 800, true),
+      description: responseText(item.description, "dependency description", 800, true),
       type,
       requiredBeforeExecution: item.requiredBeforeExecution !== false,
     });
@@ -105,9 +117,9 @@ function normalizeAnalysis(value) {
     const severity = String(item.severity || "MEDIUM").trim().toUpperCase();
     if (!RISK_LEVELS.has(severity)) problem("Main AI returned an unsupported risk severity.", "TASK_ANALYSIS_RESPONSE_INVALID", 502);
     return Object.freeze({
-      description: text(item.description, "risk description", 800, true),
+      description: responseText(item.description, "risk description", 800, true),
       severity,
-      mitigation: text(item.mitigation, "risk mitigation", 800),
+      mitigation: responseText(item.mitigation, "risk mitigation", 800),
     });
   });
   const executionStages = objectList(value.executionStages, "executionStages", item => {
@@ -116,16 +128,21 @@ function normalizeAnalysis(value) {
       problem("Main AI returned invalid execution stage dependencies.", "TASK_ANALYSIS_RESPONSE_INVALID", 502);
     }
     return Object.freeze({
-      name: text(item.name, "stage name", 160, true),
-      objective: text(item.objective, "stage objective", 800, true),
+      name: responseText(item.name, "stage name", 160, true),
+      objective: responseText(item.objective, "stage objective", 800, true),
       dependsOn: Object.freeze([...new Set(dependsOn)]),
       canRunInParallel: item.canRunInParallel === true,
     });
   });
+  executionStages.forEach((stage, index) => {
+    if (stage.dependsOn.some(dependencyIndex => dependencyIndex >= index)) {
+      problem("Execution stages must depend only on earlier stages.", "TASK_ANALYSIS_RESPONSE_INVALID", 502);
+    }
+  });
   return Object.freeze({
-    summary: text(value.summary, "summary", 1200, true),
+    summary: responseText(value.summary, "summary", 1200, true),
     complexity,
-    complexityReason: text(value.complexityReason, "complexityReason", 1200),
+    complexityReason: responseText(value.complexityReason, "complexityReason", 1200),
     estimatedEffort: Object.freeze({ value: effortValue, unit: effortUnit }),
     dependencies: Object.freeze(dependencies),
     requiredAbilities: Object.freeze(list(value.requiredAbilities, "requiredAbilities")),
