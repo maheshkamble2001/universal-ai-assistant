@@ -57,6 +57,30 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const owner=safeId(ownerUserId,"user id"),id=safeId(promptId,"prompt id");
       try { const row=await TaskExecutionPrompt.findOne({where:{id,owner_user_id:owner,archived_at:null}});if(!row)problem("Execution prompt was not found.","NOT_FOUND",404);const now=new Date().toISOString();await row.update({status:"ARCHIVED",archived_at:now,updated_at:now});return plain(row); } catch(e){throw dbError(e);}
     },
+    async getResourceExecutionPlan({ownerUserId,taskId}={}) {
+      const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id");
+      await ownedTask(taskKey,owner);
+      const assignments=taskResourceAssignmentService
+        ? await taskResourceAssignmentService.list({ownerUserId:owner,taskId:taskKey})
+        : [];
+      const resources=taskResourceExecutionRegistry
+        ? taskResourceExecutionRegistry.plan(assignments)
+        : assignments.map((item)=>({
+            assignmentId:item.id??null,resourceId:item.resource_id??null,
+            resourceType:String(item.resource_type||"").toUpperCase(),
+            resourceKey:item.resource_key||null,displayName:item.display_name||item.resource_key||"Resource",
+            configured:false,executionEnabled:false,operation:null,adapterAvailable:false,
+            capabilities:[],state:"PLANNER_UNAVAILABLE",executionAllowed:false,
+            reason:"The resource execution planner is not configured.",
+          }));
+      const counts=resources.reduce((summary,item)=>{
+        summary.total+=1;
+        summary[item.state]=(summary[item.state]||0)+1;
+        if(item.executionAllowed)summary.ready+=1;
+        return summary;
+      },{total:0,ready:0});
+      return {taskId:taskKey,resources,summary:counts,canExecuteResources:counts.ready>0};
+    },
     async getReadiness({ownerUserId,taskId}={}) {
       const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id");
       const task=await ownedTask(taskKey,owner);
