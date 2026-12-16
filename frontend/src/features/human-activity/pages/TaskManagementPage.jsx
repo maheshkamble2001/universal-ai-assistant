@@ -671,6 +671,17 @@ export default function TaskManagementPage() {
                       <p className="text-xs text-muted-foreground">{run.created_at ? new Date(run.created_at).toLocaleString() : "—"}</p>
                     </div>
                     {(run.provider || run.model) && <p className="text-xs text-muted-foreground">Provider: {run.provider || "—"} · Model: {run.model || "—"}</p>}
+                    <details className="text-sm">
+                      <summary className="cursor-pointer font-medium">Execution diagnostics · Input / Prompt / Usage / Timing</summary>
+                      <div className="mt-2 space-y-2 rounded-lg bg-muted/50 p-3 text-xs">
+                        <p>Started: {run.started_at ? new Date(run.started_at).toLocaleString() : "—"} · Completed: {run.completed_at ? new Date(run.completed_at).toLocaleString() : "—"}</p>
+                        <p>Duration: {run.started_at && run.completed_at ? `${Math.max(0, new Date(run.completed_at).getTime() - new Date(run.started_at).getTime()) / 1000} seconds` : run.status === "RUNNING" && run.started_at ? "Still running" : "Unavailable"}</p>
+                        {run.input_snapshot?.retryOfExecutionId && <p>Retry of execution #{run.input_snapshot.retryOfExecutionId}</p>}
+                        <div><p className="font-semibold">Input snapshot</p><pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words">{JSON.stringify(run.input_snapshot || {}, null, 2)}</pre></div>
+                        <div><p className="font-semibold">Full prompt snapshot</p><pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words">{run.prompt_snapshot || "No prompt snapshot recorded."}</pre></div>
+                        <div><p className="font-semibold">Usage / token details</p><pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words">{JSON.stringify(run.usage || {}, null, 2)}</pre></div>
+                      </div>
+                    </details>
                     {run.input_snapshot?.resourceExecutionSummary && <p className="text-xs">Resources: {run.input_snapshot.resourceExecutionSummary.succeeded || 0} succeeded · {run.input_snapshot.resourceExecutionSummary.failed || 0} failed · {run.input_snapshot.resourceExecutionSummary.rejected || 0} rejected · {run.input_snapshot.resourceExecutionSummary.skipped || 0} skipped</p>}
                     {run.result_text && <details className="text-sm"><summary className="cursor-pointer font-medium">Execution result</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 text-xs">{run.result_text}</pre></details>}
                     {run.error_message && <p className="text-xs text-destructive">{run.error_message}</p>}
