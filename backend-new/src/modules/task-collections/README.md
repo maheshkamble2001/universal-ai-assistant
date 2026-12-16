@@ -328,3 +328,8 @@ The global Task Management page opens a unified details workspace for each task.
 ### Dependency detail direction
 
 The collection-independent dependency detail endpoint returns both directions for the selected task. Each row includes `direction` (`OUTGOING` or `INCOMING`) and an owner-scoped, active `related_task` summary containing title, status, priority, and collection ID. Outgoing means the selected task depends on the related task; incoming means another task depends on the selected task. Archived or non-owned related tasks are omitted. The UI separates prerequisite tasks from dependent tasks and removes incoming edges using their source task ID.
+
+
+### Project / Collection dependency graph
+
+The owner-scoped graph endpoint is `GET /dependency-graph?scope=ALL|INDEPENDENT|COLLECTION&collectionId=<id>`. `COLLECTION` requires an active collection owned by the authenticated user. The response includes active task nodes, active dependency edges whose endpoints are both in scope, and a prerequisite-first `executionOrder` calculated from `BLOCKS` edges only. `RELATES_TO` and `DUPLICATES` are displayed relationships and do not affect execution order. If a blocking cycle exists in existing data, `hasBlockingCycle` is true, `cycleTaskIds` identifies nodes that could not be topologically ordered, and consumers must not treat the partial order as a complete execution plan. The graph is capped at 2,000 tasks per request; `truncated` indicates that the cap was reached. This feature reuses `tasks` and `task_dependencies`; no new table or migration is required.
