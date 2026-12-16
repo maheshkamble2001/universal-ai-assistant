@@ -1611,7 +1611,7 @@ export default function ChatPage() {
       >
         <div className="chat-divider border-b p-4">
           <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-lg font-bold">
               AI
             </div>
 
@@ -1635,16 +1635,16 @@ export default function ChatPage() {
         <div className="border-b border-gray-800 p-3">
           <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">Workspace</p>
           <nav aria-label="Workspace navigation" className="space-y-1">
-            <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-indigo-500/15 font-semibold text-indigo-300" : "text-gray-300 hover:bg-gray-800"}`}>
+            <Link to="/chat" aria-current={location.pathname === "/chat" ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/chat" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}>
               <span aria-hidden="true">✦</span><span>AI Assistant</span>
             </Link>
-            <Link to="/providers" className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/providers" ? "bg-indigo-500/15 font-semibold text-indigo-300" : "text-gray-300 hover:bg-gray-800"}`}>
+            <Link to="/providers" className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/providers" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}>
               <span aria-hidden="true">◇</span><span>Provider Registry</span>
             </Link>
             <Link to="/settings?section=ai" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
               <span aria-hidden="true">◈</span><span>AI Preferences</span>
             </Link>
-            <Link to="/storage" className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/storage" ? "bg-indigo-500/15 font-semibold text-indigo-300" : "text-gray-300 hover:bg-gray-800"}`}><span aria-hidden="true">▣</span><span>Storage Manager</span></Link>
+            <Link to="/storage" className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${location.pathname === "/storage" ? "bg-primary/15 font-semibold text-primary" : "text-gray-300 hover:bg-gray-800"}`}><span aria-hidden="true">▣</span><span>Storage Manager</span></Link>
             <Link to="/settings?section=voice" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-gray-300 transition hover:bg-gray-800">
               <span aria-hidden="true">♫</span><span>Voice & Language</span>
             </Link>
@@ -1726,7 +1726,7 @@ export default function ChatPage() {
         onDrop={handleImageDrop}
       >
         {imageDragActive && (
-          <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-950/80 text-center text-lg font-semibold text-white">
+          <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-primary/20 text-center text-lg font-semibold text-white">
             Drop supported attachments here
           </div>
         )}
@@ -1753,8 +1753,8 @@ export default function ChatPage() {
               )}
               <div className="mt-4 flex justify-end gap-2">
                 <button type="button" onClick={closeCamera} className="rounded-xl border border-gray-700 px-4 py-2 text-sm text-gray-200 hover:bg-gray-800">Cancel</button>
-                {!cameraError && <button type="button" onClick={captureCameraPhoto} className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500">Capture photo</button>}
-                {cameraError && <button type="button" onClick={openCamera} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">Try again</button>}
+                {!cameraError && <button type="button" onClick={captureCameraPhoto} className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:opacity-90">Capture photo</button>}
+                {cameraError && <button type="button" onClick={openCamera} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Try again</button>}
               </div>
             </div>
           </div>
@@ -1877,7 +1877,7 @@ export default function ChatPage() {
                 <div
                   className={`chat-message-bubble max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-7 md:max-w-[80%] ${
                     message.role === "user"
-                      ? "chat-message-user rounded-br-md bg-indigo-600 text-white"
+                      ? "chat-message-user rounded-br-md bg-primary text-white"
                       : "chat-message-assistant rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100"
                   }`}
                 >
@@ -1922,7 +1922,7 @@ export default function ChatPage() {
 
             {loading && (
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 font-semibold">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-semibold">
                   AI
                 </div>
 
@@ -1972,13 +1972,13 @@ export default function ChatPage() {
             </div>
           )}
           {selectedDeveloperFiles.length > 0 && (
-            <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-indigo-700/60 bg-indigo-950/20 p-3">
+            <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 p-3">
               {selectedDeveloperFiles.map((file, index) => <span key={`${file.fileName}-${index}`} className="flex items-center gap-2 rounded-lg bg-gray-900 px-2 py-1 text-xs text-gray-300">{file.fileName}<InputAttachmentActions item={file} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedDeveloperFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={loading} /></span>)}
               <span className="text-xs text-gray-500">{selectedDeveloperFiles.length}/50 files</span>
             </div>
           )}
           {selectedDeveloperProject && (
-            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-indigo-700/60 bg-indigo-950/20 p-3">
+            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 p-3">
               <span aria-hidden="true">🗂️</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedDeveloperProject.fileName}</span>
               <span className="text-xs text-gray-500">{(selectedDeveloperProject.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
               <InputAttachmentActions item={selectedDeveloperProject} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedDeveloperProject(null)} disabled={loading} />
@@ -2013,7 +2013,7 @@ export default function ChatPage() {
             </div>
           )}
           {selectedPst && (
-            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-indigo-700/60 bg-indigo-950/10 p-2">
+            <div className="mx-auto mb-3 flex max-w-3xl items-center gap-2 rounded-xl border border-primary/40 bg-primary/5 p-2">
               <span aria-hidden="true">📂</span><span className="min-w-0 flex-1 truncate text-xs text-gray-300">{selectedPst.fileName} · {(selectedPst.sizeBytes / (1024 * 1024)).toFixed(1)} MB · Outlook mailbox</span>
               <InputAttachmentActions item={selectedPst} onPreview={setSelectedAttachmentPreview} onRemove={() => setSelectedPst(null)} disabled={loading} />
             </div>
