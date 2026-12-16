@@ -83,6 +83,9 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id"),promptKey=safeId(promptId,"prompt id");
       const extra=textValue(additionalInstructions,4000,"Additional instructions");
       const task=await ownedTask(taskKey,owner);
+      let runningExecution;
+      try { runningExecution=await TaskExecutionHistory.findOne({where:{owner_user_id:owner,task_id:taskKey,status:"RUNNING"}}); } catch(e){throw dbError(e);}
+      if(runningExecution)problem("This task already has an AI execution in progress. Wait for it to finish before starting another run.","TASK_EXECUTION_ALREADY_RUNNING",409);
       const readiness=await this.getReadiness({ownerUserId:owner,taskId:taskKey});
       if(!readiness.eligible)problem("This task is blocked by unfinished prerequisite tasks. Complete its BLOCKS prerequisites before execution.","TASK_EXECUTION_BLOCKED",409);
       if(!STATUSES.has(String(task.status||"")))problem("Task status is invalid.","TASK_INVALID",409);
