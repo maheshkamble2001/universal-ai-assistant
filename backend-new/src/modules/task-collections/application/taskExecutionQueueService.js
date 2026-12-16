@@ -25,7 +25,38 @@ export function createTaskExecutionQueueService({ taskService, taskExecutionServ
   async function record(task, ownerUserId, eventType, note) {
     return activityLogService.create({ taskId: task.id, collectionId: task.collection_id ?? null, ownerUserId, input: { eventType, note } });
   }
+  function queueStatus(task, latestEvent) {
+    const status = String(task.status || "").toUpperCase();
+    const event = String(latestEvent || "").toUpperCase();
+    if (status === "DONE" || event === "COMPLETED") return "COMPLETED";
+    if (status === "CANCELLED") return "CANCELLED";
+    if (status === "BLOCKED") return "BLOCKED";
+    if (status === "IN_PROGRESS" && event === "PAUSED") return "PAUSED";
+    if (status === "IN_PROGRESS" || event === "STARTED" || event === "RESUMED") return "RUNNING";
+    return "QUEUED";
+  }
   return Object.freeze({
+    async list({ ownerUserId, collectionId = null, status = "ALL", page = 1, limit = 50 } = {}) {
+      const owner = Number(ownerUserId);
+      if (!Number.isSafeInteger(owner) || owner < 1) fail("A valid owner user id is required.", "VALIDATION_ERROR");
+      const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
+      const safeLimit = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 50));
+      const requestedStatus = String(status || "ALL").toUpperCase();
+      const allowed = new Set(["ALL", "QUEUED", "RUNNING", "PAUSED", "BLOCKED", "COMPLETED", "CANCELLED"]);
+      if (!allowed.has(requestedStatus)) fail("Unsupported execution queue status.", "VALIDATION_ERROR");
+      const result = await taskService.listAll({ ownerUserId: owner, ...(collectionId ? { collectionId } : {}), page: 1, limit: 100, status: "ALL" });
+      const tasks = result.rows || [];
+      const decorated = await Promise.all(tasks.map(async task => {
+        const activities = await activityLogService.list({ taskId: task.id, collectionId: task.collection_id ?? null, ownerUserId: owner, limit: 1 });
+        const latestEvent = activities[0]?.event_type || null;
+        return { ...task, queue_status: queueStatus(task, latestEvent), latest_queue_event: latestEvent };
+      }));
+      const filtered = requestedStatus === "ALL" ? decorated : decorated.filter(task => task.queue_status === requestedStatus);
+      const start = (safePage - 1) * safeLimit;
+      const rows = filtered.slice(start, start + safeLimit);
+      const counts = decorated.reduce((acc, task) => { acc[task.queue_status] = (acc[task.queue_status] || 0) + 1; return acc; }, { QUEUED: 0, RUNNING: 0, PAUSED: 0, BLOCKED: 0, COMPLETED: 0, CANCELLED: 0 });
+      return { rows, counts, pagination: { page: safePage, limit: safeLimit, totalRecords: filtered.length, totalPages: Math.ceil(filtered.length / safeLimit) } };
+    },
     async act({ taskId, ownerUserId, action, note = "" } = {}) {
       const task = await loadTask(taskId, ownerUserId);
       const command = String(action || "").trim().toUpperCase();
