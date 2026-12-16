@@ -273,3 +273,19 @@ Implementation: `application/createResourceDiscoveryAbility.js`
 - Unit coverage: `tests/unit/modules/ai/application/createResourceDiscoveryAbility.test.js`.
 
 Resource collection is therefore not restricted to resources missing from a particular task. Aether can propose a broad reusable ecosystem for Admin review, while actual task execution still uses only resources that Admin has configured, verified and assigned.
+
+
+### Execution Evidence Adapter — Next Evolution Step
+
+Implementation: `application/createExecutionEvidenceAdapter.js`
+
+- Converts the existing persisted `TaskExecutionHistory` record into the structured `results[]` contract expected by Execution Verification.
+- Uses only the persisted execution status and actual `result_text`; it does not infer individual subtask outcomes or invent tool evidence.
+- A successful history record without result text is treated as failed evidence rather than a verified success.
+- Running or non-terminal records are rejected; only `SUCCEEDED` and `FAILED` records are accepted.
+- External resource execution evidence is explicitly excluded until a trustworthy, sanitized evidence contract is designed.
+- This adapter does not itself verify the task, persist new records, mutate task status, or change resource availability.
+
+Unit coverage: `tests/unit/modules/ai/application/createExecutionEvidenceAdapter.test.js`.
+
+This is an integration prerequisite for safely wiring Execution Verification, Result Delivery and Execution Learning into the live Aether pipeline.
