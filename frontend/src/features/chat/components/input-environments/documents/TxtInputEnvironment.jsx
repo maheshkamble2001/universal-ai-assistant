@@ -124,61 +124,61 @@ export default function TxtInputEnvironment({ value, onChange, disabled = false,
   }
 
   return (
-    <section className="mt-2 rounded-xl border border-sky-800/70 bg-sky-950/10 p-3" aria-label="TXT input environment">
+    <section className="mt-2 rounded-xl border border-border bg-card p-3" aria-label="TXT input environment">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-sky-200">TXT Input Environment</h3>
-          <p className="text-[11px] text-gray-400">Plain-text upload · maximum 10 MB</p>
+          <h3 className="text-sm font-semibold text-primary">TXT Input Environment</h3>
+          <p className="text-[11px] text-muted-foreground">Plain-text upload · maximum 10 MB</p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" disabled={disabled} onClick={() => fileInputRef.current?.click()} className="rounded-lg border border-sky-700 px-3 py-1.5 text-xs text-sky-200 hover:bg-sky-900/40 disabled:opacity-50">
+          <button type="button" disabled={disabled} onClick={() => fileInputRef.current?.click()} className="rounded-lg border border-primary/40 px-3 py-1.5 text-xs text-primary hover:bg-primary/10 disabled:opacity-50">
             {value ? "Replace TXT" : "Choose TXT"}
           </button>
-          {value && <button type="button" disabled={disabled} onClick={() => { onChange(null); setPreviewOpen(false); }} className="rounded-lg px-2 py-1.5 text-xs text-gray-400 hover:text-white disabled:opacity-50">Remove</button>}
+          {value && <button type="button" disabled={disabled} onClick={() => { onChange(null); setPreviewOpen(false); }} className="rounded-lg px-2 py-1.5 text-xs text-muted-foreground hover:text-white disabled:opacity-50">Remove</button>}
         </div>
       </div>
       <input ref={fileInputRef} type="file" accept=".txt,text/plain" disabled={disabled} className="hidden" onChange={(event) => { void loadFile(event.target.files?.[0]); event.target.value = ""; }} />
       {!value ? (
-        <button type="button" disabled={disabled} onClick={() => fileInputRef.current?.click()} onDragOver={(event) => { event.preventDefault(); setDragActive(true); }} onDragLeave={() => setDragActive(false)} onDrop={(event) => { event.preventDefault(); setDragActive(false); void loadFile(event.dataTransfer.files?.[0]); }} className={`mt-3 flex min-h-24 w-full flex-col items-center justify-center rounded-lg border border-dashed px-3 py-4 text-center text-xs transition ${dragActive ? "border-sky-400 bg-sky-900/30 text-sky-100" : "border-gray-700 text-gray-400 hover:border-sky-700"}`}>
+        <button type="button" disabled={disabled} onClick={() => fileInputRef.current?.click()} onDragOver={(event) => { event.preventDefault(); setDragActive(true); }} onDragLeave={() => setDragActive(false)} onDrop={(event) => { event.preventDefault(); setDragActive(false); void loadFile(event.dataTransfer.files?.[0]); }} className={`mt-3 flex min-h-24 w-full flex-col items-center justify-center rounded-lg border border-dashed px-3 py-4 text-center text-xs transition ${dragActive ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/40"}`}>
           <span className="text-xl" aria-hidden="true">📄</span>
           <span className="mt-1 font-medium">Drop a TXT file here or browse</span>
-          <span className="mt-1 text-[10px] text-gray-500">UTF-8 and plain-text content is previewed before sending</span>
+          <span className="mt-1 text-[10px] text-muted-foreground">UTF-8 and plain-text content is previewed before sending</span>
         </button>
       ) : (
-        <div className="mt-3 rounded-lg border border-gray-700 bg-gray-950/50 p-3">
+        <div className="mt-3 rounded-lg border border-border bg-gray-950/50 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-gray-100">{value.fileName}</p>
-              <p className="mt-1 text-[10px] text-gray-500">{formatBytes(value.sizeBytes)} · {value.lineCount} lines · {value.wordCount} words · {value.characterCount} characters</p>
+              <p className="truncate text-xs font-medium text-foreground">{value.fileName}</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">{formatBytes(value.sizeBytes)} · {value.lineCount} lines · {value.wordCount} words · {value.characterCount} characters</p>
             </div>
             <div className="flex gap-1.5">
-              <button type="button" onClick={() => setPreviewOpen(true)} className="rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-300 hover:bg-gray-800">Full preview</button>
-              <button type="button" onClick={() => void copyContent()} className="rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-300 hover:bg-gray-800">Copy</button>
-              <button type="button" onClick={downloadContent} className="rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-300 hover:bg-gray-800">Download</button>
+              <button type="button" onClick={() => setPreviewOpen(true)} className="rounded-md border border-border px-2 py-1 text-[11px] text-foreground hover:bg-gray-800">Full preview</button>
+              <button type="button" onClick={() => void copyContent()} className="rounded-md border border-border px-2 py-1 text-[11px] text-foreground hover:bg-gray-800">Copy</button>
+              <button type="button" onClick={downloadContent} className="rounded-md border border-border px-2 py-1 text-[11px] text-foreground hover:bg-gray-800">Download</button>
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5">
-            <button type="button" disabled={disabled || !history.length} onClick={undoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
-            <button type="button" disabled={disabled || !future.length} onClick={redoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Redo</button>
-            <input value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="Find text" aria-label="Find text in TXT" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
-            <input value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label="Replace TXT text with" className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1 text-[11px] text-gray-200" />
-            <button type="button" disabled={disabled || !findText} onClick={replaceMatches} className="rounded border border-sky-800 px-2 py-1 text-[10px] text-sky-200 disabled:opacity-40">Replace all</button>
+            <button type="button" disabled={disabled || !history.length} onClick={undoEdit} className="rounded border border-border px-2 py-1 text-[10px] text-foreground disabled:opacity-40">Undo</button>
+            <button type="button" disabled={disabled || !future.length} onClick={redoEdit} className="rounded border border-border px-2 py-1 text-[10px] text-foreground disabled:opacity-40">Redo</button>
+            <input value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="Find text" aria-label="Find text in TXT" className="min-w-0 flex-1 rounded border border-border bg-gray-950 px-2 py-1 text-[11px] text-foreground" />
+            <input value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label="Replace TXT text with" className="min-w-0 flex-1 rounded border border-border bg-gray-950 px-2 py-1 text-[11px] text-foreground" />
+            <button type="button" disabled={disabled || !findText} onClick={replaceMatches} className="rounded border border-primary/40 px-2 py-1 text-[10px] text-primary disabled:opacity-40">Replace all</button>
           </div>
-          <textarea value={value.textContent || ""} onChange={(event) => updateText(event.target.value)} disabled={disabled} spellCheck="false" aria-label="Edit TXT attachment" className="mt-3 min-h-56 w-full resize-y rounded-md border border-gray-700 bg-black/30 p-3 font-mono text-xs leading-relaxed text-gray-200 outline-none focus:border-sky-600 disabled:opacity-50" />
+          <textarea value={value.textContent || ""} onChange={(event) => updateText(event.target.value)} disabled={disabled} spellCheck="false" aria-label="Edit TXT attachment" className="mt-3 min-h-56 w-full resize-y rounded-md border border-border bg-black/30 p-3 font-mono text-xs leading-relaxed text-foreground outline-none focus:border-primary disabled:opacity-50" />
         </div>
       )}
       {previewOpen && value && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Full TXT preview">
-          <div className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-950 shadow-2xl">
+          <div className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-border bg-gray-950 shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-gray-800 p-3">
-              <div className="min-w-0"><h4 className="truncate text-sm font-semibold text-white">{value.fileName}</h4><p className="text-[10px] text-gray-500">{formatBytes(value.sizeBytes)} · {value.lineCount} lines</p></div>
+              <div className="min-w-0"><h4 className="truncate text-sm font-semibold text-white">{value.fileName}</h4><p className="text-[10px] text-muted-foreground">{formatBytes(value.sizeBytes)} · {value.lineCount} lines</p></div>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => void copyContent()} className="rounded-md border border-gray-700 px-2.5 py-1.5 text-xs text-gray-300">Copy</button>
-                <button type="button" onClick={downloadContent} className="rounded-md border border-gray-700 px-2.5 py-1.5 text-xs text-gray-300">Download</button>
+                <button type="button" onClick={() => void copyContent()} className="rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground">Copy</button>
+                <button type="button" onClick={downloadContent} className="rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground">Download</button>
                 <button type="button" onClick={() => setPreviewOpen(false)} className="rounded-md bg-gray-800 px-3 py-1.5 text-xs text-white" aria-label="Close preview">Close ×</button>
               </div>
             </div>
-            <textarea readOnly value={value.textContent || ""} className="min-h-0 flex-1 resize-none overflow-auto whitespace-pre-wrap break-words bg-transparent p-4 font-mono text-xs leading-relaxed text-gray-200 outline-none" />
+            <textarea readOnly value={value.textContent || ""} className="min-h-0 flex-1 resize-none overflow-auto whitespace-pre-wrap break-words bg-transparent p-4 font-mono text-xs leading-relaxed text-foreground outline-none" />
           </div>
         </div>
       )}
