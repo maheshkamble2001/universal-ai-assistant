@@ -40,7 +40,7 @@ export function createTaskService({ repository } = {}) {
       if (!categoryId || !await repository.findActiveTaskType({ collectionId, categoryId, taskTypeId: values.taskTypeId })) problem("Task type was not found in the selected category.", "TASK_TYPE_NOT_FOUND", 404);
     }
   }
-  function filters({ page, limit, search, status, priority, source, dueDateFrom, dueDateTo, categoryId, tagIds, collectionId, domainKey, parentTaskId, classificationType, classificationId }) {
+  function filters({ page, limit, search, status, priority, source, dueDateFrom, dueDateTo, categoryId, tagIds, collectionId, collectionScope, dependencyFilter, domainKey, parentTaskId, classificationType, classificationId }) {
     const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
     const safeLimit = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 20));
     const safeStatus = status === undefined ? "ALL" : status;
@@ -55,6 +55,11 @@ export function createTaskService({ repository } = {}) {
     if (safeDueDateFrom && safeDueDateTo && safeDueDateFrom > safeDueDateTo) problem("Due-date start must be before due-date end.", "TASK_DUE_DATE_RANGE_INVALID", 400);
     const safeCategoryId = categoryId ? id(categoryId, "category id") : null;
     const safeCollectionId = collectionId ? id(collectionId, "collection id") : null;
+    const safeCollectionScope = collectionScope === undefined ? "ALL" : String(collectionScope).trim().toUpperCase();
+    if (!["ALL", "INDEPENDENT", "LINKED"].includes(safeCollectionScope)) problem("Task collection scope filter is invalid.", "TASK_COLLECTION_SCOPE_INVALID", 400);
+    const safeDependencyFilter = dependencyFilter === undefined ? "ALL" : String(dependencyFilter).trim().toUpperCase();
+    if (!["ALL", "HAS", "NONE"].includes(safeDependencyFilter)) problem("Task dependency filter is invalid.", "TASK_DEPENDENCY_FILTER_INVALID", 400);
+    if (safeCollectionScope === "INDEPENDENT" && safeCollectionId) problem("A collection cannot be selected with the independent-task filter.", "TASK_COLLECTION_SCOPE_CONFLICT", 400);
     const safeDomainKey = domainKey ? String(domainKey).trim().toLowerCase() : null;
     if (safeDomainKey && !["personal", "professional", "it"].includes(safeDomainKey)) problem("Task domain filter is invalid.", "TASK_DOMAIN_INVALID", 400);
     const safeParentTaskId = ["ROOT", "CHILDREN"].includes(parentTaskId) ? parentTaskId : (parentTaskId ? id(parentTaskId, "parent task id") : null);
@@ -65,7 +70,7 @@ export function createTaskService({ repository } = {}) {
     const rawTagIds = Array.isArray(tagIds) ? tagIds : (typeof tagIds === "string" && tagIds.trim() ? tagIds.split(",") : []);
     if (rawTagIds.length > 20) problem("A maximum of 20 tag filters is allowed.", "TASK_TAG_FILTER_LIMIT", 400);
     const safeTagIds = [...new Set(rawTagIds.map(value => id(value, "tag id")))];
-    return { page: safePage, limit: safeLimit, collectionId: safeCollectionId, domainKey: safeDomainKey, parentTaskId: safeParentTaskId, classificationType: safeClassificationType, classificationId: safeClassificationId, source: safeSource, dueDateFrom: safeDueDateFrom?.toISOString() || null, dueDateTo: safeDueDateTo?.toISOString() || null, search: typeof search === "string" ? search.trim().slice(0, 100) : "", status: safeStatus, priority: safePriority, categoryId: safeCategoryId, tagIds: safeTagIds };
+    return { page: safePage, limit: safeLimit, collectionId: safeCollectionId, collectionScope: safeCollectionScope, dependencyFilter: safeDependencyFilter, domainKey: safeDomainKey, parentTaskId: safeParentTaskId, classificationType: safeClassificationType, classificationId: safeClassificationId, source: safeSource, dueDateFrom: safeDueDateFrom?.toISOString() || null, dueDateTo: safeDueDateTo?.toISOString() || null, search: typeof search === "string" ? search.trim().slice(0, 100) : "", status: safeStatus, priority: safePriority, categoryId: safeCategoryId, tagIds: safeTagIds };
   }
 
   return Object.freeze({
@@ -76,7 +81,7 @@ export function createTaskService({ repository } = {}) {
         const activeTagIds = await repository.findActiveTags({ collectionId: filter.collectionId, tagIds: filter.tagIds });
         if (activeTagIds.length !== filter.tagIds.length) problem("One or more selected task tags are not active in this collection.", "TASK_TAG_NOT_FOUND", 404);
       }
-      const result = await repository.listOwned({ ownerUserId: owner, limit: filter.limit, offset: (filter.page - 1) * filter.limit, search: filter.search, status: filter.status, priority: filter.priority, source: filter.source, dueDateFrom: filter.dueDateFrom, dueDateTo: filter.dueDateTo, categoryId: filter.categoryId, tagIds: filter.tagIds, domainKey: filter.domainKey, ...(filter.collectionId ? { collectionId: filter.collectionId } : {}), parentTaskId: filter.parentTaskId, classificationType: filter.classificationType, classificationId: filter.classificationId });
+      const result = await repository.listOwned({ ownerUserId: owner, limit: filter.limit, offset: (filter.page - 1) * filter.limit, search: filter.search, status: filter.status, priority: filter.priority, source: filter.source, dueDateFrom: filter.dueDateFrom, dueDateTo: filter.dueDateTo, categoryId: filter.categoryId, tagIds: filter.tagIds, domainKey: filter.domainKey, ...(filter.collectionId ? { collectionId: filter.collectionId } : {}), collectionScope: filter.collectionScope, dependencyFilter: filter.dependencyFilter, parentTaskId: filter.parentTaskId, classificationType: filter.classificationType, classificationId: filter.classificationId });
       return { ...result, pagination: { page: filter.page, limit: filter.limit, totalRecords: result.count, totalPages: Math.ceil(result.count / filter.limit) } };
     },
     async getIndependent({ taskId, ownerUserId } = {}) {
