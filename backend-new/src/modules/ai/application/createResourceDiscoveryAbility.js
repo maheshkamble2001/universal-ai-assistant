@@ -41,7 +41,7 @@ function normalize(value) {
     const priority=["CRITICAL","HIGH","MEDIUM","LOW"].includes(String(item.priority||"").toUpperCase())?String(item.priority).toUpperCase():"MEDIUM";
     return Object.freeze({candidateId:"resource-candidate-"+(index+1),domain,name,capability,description:clean(item.description,700,true),useCases:Object.freeze(Array.isArray(item.useCases)?item.useCases.slice(0,5).map(x=>clean(x,240,true)):[]),relevance,priority,collectionRequest:{requestType:"RESOURCE_COLLECTION",scope:"GLOBAL_RESOURCE_ECOSYSTEM",domain,resourceName:name,capability,status:"ADMIN_REVIEW_REQUIRED"}});
   });
-  return Object.freeze({discovered:true,scope:"GLOBAL_RESOURCE_ECOSYSTEM",domains:RESOURCE_DOMAINS,candidates:Object.freeze(candidates),adminCollectionRequests:Object.freeze(candidates.map(x=>x.collectionRequest)),policy:Object.freeze({requestsForFutureCapabilities:true,adminCollectsAndConfigures:true,adminVerifiesBeforeAvailability:true,resourcesAutomaticallyAssigned:false,credentialsIncluded:false})});
+  return Object.freeze({discovered:true,scope:"GLOBAL_RESOURCE_ECOSYSTEM",domains:RESOURCE_DOMAINS,candidates:Object.freeze(candidates),adminCollectionRequests:Object.freeze(candidates.map(x=>x.collectionRequest)),policy:Object.freeze({requestsForFutureCapabilities:true,adminCollectsAndConfigures:true,adminVerifiesBeforeAvailability:false,testingRequiredForCollectionCompletion:false,resourcesAutomaticallyAssigned:false,credentialsIncluded:false})});
 }
 /**
  * Discovers a broad, reusable resource ecosystem, not just resources required by
@@ -61,7 +61,7 @@ export function createResourceDiscoveryAbility({mainAIService}={}) {
         "You are Aether's Resource Discovery Ability. Discover a broad, reusable resource ecosystem for Admin to collect and configure.",
         "This is NOT limited to the current task. Include generally useful and future-facing resources across every domain in the supplied domain list, while avoiding speculative product claims.",
         "Identify concrete resource categories, capabilities, example resource names, and use cases. Include providers/models, tools, integrations, utilities, functionalities, APIs, knowledge/data sources, storage/databases, automation, communication, development, media, research, security, analytics, human expertise, and infrastructure.",
-        "Do not claim a resource is already available. Do not include credentials, secrets, or instructions to bypass permissions. Admin must review, collect, configure, test and approve each resource before it becomes available.",
+        "Do not claim a resource is already available. Do not include credentials, secrets, or instructions to bypass permissions. Admin must review, collect and configure each resource. Testing is not a prerequisite for marking the collection request complete; task assignment remains a separate Admin decision.",
         "Avoid duplicates in the existing inventory. Return up to 60 high-value candidates, spread across the domains where relevant. Use TASK_REQUIRED only when the current task genuinely needs it; GENERAL_CAPABILITY for reusable capability; FUTURE_OPTION for optional future value.",
         "Return exactly JSON: {\"candidates\":[{\"domain\":\"one supplied domain\",\"name\":\"resource category or named resource\",\"capability\":\"specific capability\",\"description\":\"why it is useful\",\"useCases\":[\"use case\"],\"relevance\":\"TASK_REQUIRED|GENERAL_CAPABILITY|FUTURE_OPTION\",\"priority\":\"CRITICAL|HIGH|MEDIUM|LOW\"}]}",
         "Domains:",RESOURCE_DOMAINS.join(", "),
