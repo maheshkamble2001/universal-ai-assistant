@@ -175,9 +175,11 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
       return res.status(status).json({ success: false, code: error?.code || "AI_AUTONOMY_SETTINGS_WRITE_FAILED", message: status < 500 ? error.message : "Unable to save AI autonomy settings." });
     }
   });
+  // Register the static /tasks endpoints before the collection router's /:id route.
+  // Otherwise GET /tasks is consumed as GET /:id with id="tasks".
+  router.use(createTaskRouter({ service: taskService }));
   router.use(createTaskCollectionRouter({ service }));
   router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
-  router.use(createTaskRouter({ service: taskService }));
   router.use(createTaskTagRouter({ service: tagService }));
   router.use(createTaskTagAssignmentRouter({ service: tagAssignmentService }));
   router.use(createTaskClassificationLinkRouter({ service: taskClassificationLinkService }));
