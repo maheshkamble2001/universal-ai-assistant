@@ -1,0 +1,60 @@
+const API_BASE = "https://api.github.com";
+const API_VERSION = "2022-11-28";
+
+function encodePath(value) {
+  return String(value).split("/").map(encodeURIComponent).join("/");
+}
+
+export function createGitHubRESTClient({ token, fetchImpl = globalThis.fetch } = {}) {
+  const credential = String(token || "").trim();
+  if (!credential) throw new TypeError("A GitHub token is required.");
+  if (typeof fetchImpl !== "function") throw new TypeError("A Fetch-compatible implementation is required.");
+
+  async function request(path, query = {}) {
+    const url = new URL(`${API_BASE}${path}`);
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
+    }
+    const response = await fetchImpl(url, {
+      method: "GET",
+      headers: {
+        accept: "application/vnd.github+json",
+        authorization: `Bearer ${credential}`,
+        "x-github-api-version": API_VERSION,
+      },
+      redirect: "error",
+    });
+    if (!response.ok) {
+      const error = Object.assign(new Error(`GitHub request failed with status ${response.status}.`), {
+        code: response.status === 404 ? "GITHUB_RESOURCE_NOT_FOUND"
+          : response.status === 401 || response.status === 403 ? "GITHUB_AUTH_OR_PERMISSION_FAILED"
+            : "GITHUB_REQUEST_FAILED",
+        statusCode: response.status === 404 ? 404 : response.status === 401 || response.status === 403 ? 502 : 502,
+      });
+      throw error;
+    }
+    return response.json();
+  }
+
+  return Object.freeze({
+    getRepository: ({ owner, repo }) => request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`),
+    listIssues: ({ owner, repo, state = "open", perPage = 30 }) =>
+      request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues`, { state, per_page: perPage }),
+    getIssue: ({ owner, repo, issueNumber }) =>
+      request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/${issueNumber}`),
+    listPullRequests: ({ owner, repo, state = "open", perPage = 30 }) =>
+      request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls`, { state, per_page: perPage }),
+    getPullRequest: ({ owner, repo, pullNumber }) =>
+      request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls/${pullNumber}`),
+    async getFileContents({ owner, repo, path, ref }) {
+      const result = await request(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodePath(path)}`, { ref });
+      if (Array.isArray(result) || result?.type !== "file") {
+        throw Object.assign(new Error("The requested GitHub path is not a single file."), { code: "GITHUB_FILE_NOT_FOUND", statusCode: 404 });
+      }
+      const content = result.encoding === "base64" && typeof result.content === "string"
+        ? Buffer.from(result.content.replace(/\\s/g, ""), "base64").toString("utf8")
+        : typeof result.content === "string" ? result.content : "";
+      return { path: result.path, sha: result.sha, html_url: result.html_url, content, encoding: "utf-8" };
+    },
+  });
+}
