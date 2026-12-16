@@ -145,6 +145,19 @@ Implementation: `application/createExecutionPlanningAbility.js`
 - This ability is standalone and is not wired into live task execution.
 - Unit coverage: `tests/unit/modules/ai/application/createExecutionPlanningAbility.test.js`.
 
+### Ability 05 — Resource & Capability Resolution
+
+Implementation: `application/createResourceCapabilityResolutionAbility.js`
+
+- Resolves Task Analysis capability requirements against an injected resource catalog.
+- Admin-configured resources are the default; explicit user resource selections take precedence and are not silently replaced.
+- Requires resources to be enabled and tested before marking a capability resolved.
+- Checks an explicitly selected provider/model only through an injected availability checker; without one, availability remains UNVERIFIED and the plan is BLOCKED.
+- Reports missing capabilities and per-subtask resource matches without invoking resources or exposing credentials.
+- Does not execute tasks, call tools/utilities, select replacement providers/models, perform automatic fallback, grant approvals or mutate records.
+- Standalone ability; no new database tables or management UI.
+- Unit coverage: `tests/unit/modules/ai/application/createResourceCapabilityResolutionAbility.test.js`.
+
 ### Development boundary
 
 Develop abilities individually: define the contract, implement the capability, add unit tests, verify CI, and document the reusable output before integrating the next stage. Keep execution, provider routing, resource resolution, permission checks, approvals and audit history in their existing modules. Do not create a duplicate Management module or a new database table for these abilities during this development phase.
