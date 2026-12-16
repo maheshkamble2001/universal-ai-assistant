@@ -32,7 +32,7 @@ export function createTaskDependencyService({ repository } = {}) {
       const task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
       const collection = collectionId == null ? null : positiveId(collectionId, "collection id");
       await assertTask(task, owner, collection);
-      return repository.list({ taskId: task });
+      return repository.list({ taskId: task, ownerUserId: owner });
     },
     async create({ collectionId = null, taskId, ownerUserId, input = {} } = {}) {
       const task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
@@ -50,14 +50,14 @@ export function createTaskDependencyService({ repository } = {}) {
       const edgeCollectionId = sourceTask.collection_id != null && Number(sourceTask.collection_id) === Number(targetTask.collection_id)
         ? Number(sourceTask.collection_id) : null;
       await repository.create({ collectionId: edgeCollectionId, taskId: task, dependsOnTaskId: dependsOnTask, dependencyType: type, createdByUserId: owner });
-      return repository.list({ taskId: task });
+      return repository.list({ taskId: task, ownerUserId: owner });
     },
     async archive({ collectionId = null, taskId, dependencyId, ownerUserId } = {}) {
       const task = positiveId(taskId, "task id"), dependency = positiveId(dependencyId, "dependency id"), owner = positiveId(ownerUserId, "user id");
       const collection = collectionId == null ? null : positiveId(collectionId, "collection id");
       await assertTask(task, owner, collection);
       if (!await repository.archive({ taskId: task, dependencyId: dependency })) problem("Task dependency was not found.", "TASK_DEPENDENCY_NOT_FOUND", 404);
-      return repository.list({ taskId: task });
+      return repository.list({ taskId: task, ownerUserId: owner });
     },
   });
 }
