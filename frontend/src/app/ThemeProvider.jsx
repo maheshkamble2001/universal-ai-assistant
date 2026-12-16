@@ -94,7 +94,12 @@ function applyAdminSettings(settings) {
   root.style.setProperty("--primary", settings.primary);
   root.style.setProperty("--foreground", settings.theme === "dark" ? "#f0fdf4" : "#102018");
   root.style.setProperty("--card-foreground", settings.theme === "dark" ? "#f0fdf4" : "#102018");
+  root.style.setProperty("--secondary", settings.theme === "dark" ? "#183326" : "#e5efe8");
+  root.style.setProperty("--secondary-foreground", settings.theme === "dark" ? "#dcfce7" : "#173b27");
+  root.style.setProperty("--muted", settings.theme === "dark" ? "#14271d" : "#edf5ef");
   root.style.setProperty("--muted-foreground", settings.theme === "dark" ? "#a7c4b1" : "#526b5b");
+  root.style.setProperty("--destructive", settings.theme === "dark" ? "#f87171" : "#dc2626");
+  root.style.setProperty("--destructive-foreground", settings.theme === "dark" ? "#450a0a" : "#ffffff");
   root.style.setProperty("--ring", settings.theme === "dark" ? "#4ade80" : "#15803d");
   root.style.setProperty("--primary-foreground", settings.theme === "dark" ? "#f0fdf4" : "#ffffff");
   root.style.setProperty("--accent", settings.accent);
