@@ -98,7 +98,8 @@ Apply SQL files to Supabase PostgreSQL in this order:
 6. `src/database/schema/task_context_and_activity.sql`
 7. `src/database/schema/task_ai_autonomy_and_audit.sql`
 8. `src/database/schema/task_relationships_and_lifecycle.sql`
-9. `src/database/schema/task_domain_hierarchy_migration.sql`
+9. `src/database/schema/task_dependency_collection_independent_migration.sql` (optional, enables independent and cross-collection dependency links)
+10. `src/database/schema/task_domain_hierarchy_migration.sql`
 
 No Sequelize `sync()` or automatic schema alteration is performed.
 
@@ -307,11 +308,7 @@ The Task Management UI exposes a **Subtasks / Progress** panel for each collecti
 
 ## Task dependencies
 
-Task dependencies are separate from the `parent_task_id` hierarchy and use the existing `task_dependencies` table. Collection-scoped endpoints:
-
-- `GET /:collectionId/tasks/:taskId/dependencies` — list dependencies for a task.
-- `POST /:collectionId/tasks/:taskId/dependencies` — create a dependency with `dependsOnTaskId` and `dependencyType`.
-- `DELETE /:collectionId/tasks/:taskId/dependencies/:dependencyId` — soft-archive a dependency.
+Task dependencies are separate from the `parent_task_id` hierarchy and use the existing `task_dependencies` table. The collection-free endpoints `GET/POST /tasks/:taskId/dependencies` and `DELETE /tasks/:taskId/dependencies/:dependencyId` are the preferred API. Backward-compatible collection-scoped endpoints remain available.
 
 Supported types are `BLOCKS`, `RELATES_TO`, and `DUPLICATES`. For a `BLOCKS` record, the task identified by `dependsOnTaskId` is the prerequisite that must be completed before the current task is ready. Self-dependencies and circular blocking chains are rejected. Both endpoints must be active tasks owned by the authenticated user, but may belong to different collections or be independent. Removing a relationship archives it rather than deleting its history.
 
