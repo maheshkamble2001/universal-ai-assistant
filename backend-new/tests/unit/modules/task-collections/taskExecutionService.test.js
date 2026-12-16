@@ -9,6 +9,7 @@ function setup({
   previousHistoryStatus = "FAILED",
   previousPromptId = 5,
   runningExecution = false,
+  assignedResources = [],
 } = {}) {
   const calls = [];
   const Task = {
@@ -106,6 +107,8 @@ function setup({
     TaskExecutionHistory,
     taskService,
     mainAIService,
+    taskResourceAssignmentService: { async list() { return assignedResources; } },
+    taskResourceExecutionRegistry: { plan(items) { return items.map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, state: "PENDING_ADAPTER", executionAllowed: false })); } },
   });
   return { service, calls };
 }
@@ -195,4 +198,16 @@ test("execution rejects a second run while the same task already has a RUNNING h
   );
   assert.equal(calls.some(([name]) => name === "History.create"), false);
   assert.equal(calls.some(([name]) => name === "AI.generate"), false);
+});
+
+test("execution snapshots assigned resources as pending adapters without claiming external execution", async () => {
+  const { service, calls } = setup({
+    assignedResources: [{ id: 31, resource_id: 55, resource_type: "TOOL", display_name: "GitHub CLI" }],
+  });
+  const result = await service.execute({ ownerUserId: 7, taskId: 10 });
+  const created = calls.find(([name]) => name === "History.create")[1];
+  assert.equal(result.status, "SUCCEEDED");
+  assert.equal(created.input_snapshot.resourceExecutionPlan[0].state, "PENDING_ADAPTER");
+  assert.equal(created.input_snapshot.resourceExecutionPlan[0].executionAllowed, false);
+  assert.match(created.prompt_snapshot, /ASSIGNED RESOURCE EXECUTION PLAN/);
 });
