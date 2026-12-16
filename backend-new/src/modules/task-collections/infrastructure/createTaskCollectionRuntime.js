@@ -56,6 +56,7 @@ import { createTaskAIResourceResolver } from "../application/createTaskAIResourc
 import { createTaskResourceExecutionRegistry } from "../application/taskResourceExecutionRegistry.js";
 import { createGitHubTaskResourceAdapter } from "../application/createGitHubTaskResourceAdapter.js";
 import { createGitHubRESTClient } from "./createGitHubRESTClient.js";
+import { createHttpTaskResourceAdapter } from "../application/createHttpTaskResourceAdapter.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -122,8 +123,15 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const githubAdapter = githubToken
     ? createGitHubTaskResourceAdapter({ client: createGitHubRESTClient({ token: githubToken }) })
     : null;
+  const apiAllowedHosts = process.env.TASK_RESOURCE_API_ALLOWED_HOSTS || "";
+  const apiAdapter = apiAllowedHosts.trim()
+    ? createHttpTaskResourceAdapter({ allowedHosts: apiAllowedHosts })
+    : null;
   const taskResourceExecutionRegistry = createTaskResourceExecutionRegistry({
-    adapters: githubAdapter ? { "TOOL:github": githubAdapter } : {},
+    adapters: {
+      ...(githubAdapter ? { "TOOL:github": githubAdapter } : {}),
+      ...(apiAdapter ? { API: apiAdapter } : {}),
+    },
   });
   const taskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver, taskResourceAssignmentService, taskResourceExecutionRegistry, activityService });
   const taskExecutionQueueService = createTaskExecutionQueueService({ taskService, taskExecutionService, activityLogService: taskActivityLogService });
