@@ -8,6 +8,14 @@ function sendError(res, error) {
 export function createTaskExecutionQueueRouter({ service } = {}) {
   if (!service) throw new TypeError("Task execution queue service is required.");
   const router = Router();
+  router.get("/execution-queue", async (req, res) => {
+    try {
+      const result = await service.list({ ownerUserId: req.auth?.userId, collectionId: req.query.collectionId || null, status: req.query.status || "ALL", page: req.query.page, limit: req.query.limit });
+      return res.status(200).json({ success: true, data: result.rows, counts: result.counts, pagination: result.pagination });
+    } catch (error) {
+      return sendError(res, error);
+    }
+  });
   router.post("/tasks/:taskId/queue-action", async (req, res) => {
     try {
       const data = await service.act({ taskId: req.params.taskId, ownerUserId: req.auth?.userId, action: req.body?.action, note: req.body?.note });
