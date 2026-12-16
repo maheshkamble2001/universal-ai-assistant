@@ -132,7 +132,7 @@ test("independent task listing is owner-scoped without a collection filter", asy
   const { service, calls } = setup();
   const result = await service.listAll({ ownerUserId: 9, status: "TODO" });
   assert.equal(result.rows.length, 1);
-  assert.deepEqual(calls.at(-1)[1], { ownerUserId: 9, limit: 20, offset: 0, search: "", status: "TODO", priority: "ALL", categoryId: null, tagIds: [], domainKey: null, collectionScope: "ALL", dependencyFilter: "ALL", parentTaskId: null, classificationType: null, classificationId: null });
+  assert.deepEqual(calls.at(-1)[1], { ownerUserId: 9, limit: 20, offset: 0, search: "", status: "TODO", priority: "ALL", source: "ALL", dueDateFrom: null, dueDateTo: null, categoryId: null, tagIds: [], domainKey: null, collectionScope: "ALL", dependencyFilter: "ALL", parentTaskId: null, classificationType: null, classificationId: null });
 });
 
 test("global task listing applies domain, collection, category, hierarchy and classification filters", async () => {
