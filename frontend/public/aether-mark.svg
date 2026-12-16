@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Aether</title>
+  <defs>
+    <linearGradient id="aether" x1="18" y1="14" x2="110" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#16a34a"/><stop offset=".55" stop-color="#047857"/><stop offset="1" stop-color="#052e24"/>
+    </linearGradient>
+    <linearGradient id="orbit" x1="8" y1="62" x2="120" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10b981"/><stop offset=".5" stop-color="#84cc16"/><stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <path d="M64 8 116 105H12L64 8Z" fill="url(#aether)" opacity=".13"/>
+  <path d="m64 15 45 83H19L64 15Z" fill="none" stroke="url(#aether)" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m39 79 25-46 25 46M48 63h32" fill="none" stroke="url(#aether)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13 72c18-31 82-39 102-9 10 15-2 30-24 32-25 3-55-13-68-5-8 5-7 14 1 18" fill="none" stroke="url(#orbit)" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#a7f3d0" stroke="#047857" stroke-width="2">
+    <circle cx="64" cy="49" r="5"/><circle cx="53" cy="58" r="4"/><circle cx="75" cy="58" r="4"/>
+    <circle cx="53" cy="73" r="4"/><circle cx="75" cy="73" r="4"/>
+  </g>
+  <path d="M64 54v14M57 61l-4 8m18-8 4 8" stroke="#d1fae5" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
