@@ -163,6 +163,15 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
           });
           if (runningExecution) return { blockedByRunningExecution: true };
         }
+        if (TaskActivityLog) {
+          const latestQueueActivity = await TaskActivityLog.findOne({
+            where: { task_id: taskId },
+            order: [["occurred_at", "DESC"], ["id", "DESC"]],
+            transaction,
+          });
+          const latestEvent = String(latestQueueActivity?.event_type || "").toUpperCase();
+          if (["STARTED", "RESUMED"].includes(latestEvent)) return { blockedByActiveQueue: true };
+        }
         const now = timestamp();
         await row.update({ archived_at: now, updated_at: now }, { transaction });
         if (TaskClassificationLink) {
