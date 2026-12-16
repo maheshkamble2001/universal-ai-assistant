@@ -318,3 +318,8 @@ The Task Management UI provides a Dependencies panel to add, inspect and remove 
 ### Global Task Management filters and pagination
 
 The global `/task-collections/tasks` listing supports `collectionScope=ALL|INDEPENDENT|LINKED` to show all tasks, tasks without a collection, or tasks linked to a collection. It also supports `dependencyFilter=ALL|HAS|NONE` to filter tasks with or without active dependency edges. Existing `parentTaskId=ROOT|CHILDREN` filters parent tasks and subtasks. The global page uses server pagination (20 records per page) and retains AI task generation and independent Task CRUD. These filters reuse the existing `tasks` and `task_dependencies` tables; no migration is required.
+
+
+### Unified Task Details workspace
+
+The global Task Management page opens a unified details workspace for each task. It includes overview, classification links, optional context, activity log, status timeline, direct-child hierarchy/progress, and dependency management for collection-linked tasks. Context, activity, timeline, and hierarchy use owner-scoped independent-task endpoints when `collection_id` is null and collection-scoped endpoints otherwise. Dependency management remains collection-scoped because the current `task_dependencies` repository validates both tasks against an active owned collection; independent tasks can still be created and managed without dependencies or linked to a collection later. This workspace reuses existing task relationship tables and does not require a migration.
