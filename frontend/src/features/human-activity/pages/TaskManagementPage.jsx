@@ -77,6 +77,8 @@ export default function TaskManagementPage() {
   const [timelineData, setTimelineData] = useState(null);
   const [timelineBusy, setTimelineBusy] = useState(false);
   const [executionHistory, setExecutionHistory] = useState([]);
+  const [executionHistoryPagination, setExecutionHistoryPagination] = useState({ page: 1, totalPages: 1, totalRecords: 0 });
+  const [executionHistoryLoadingMore, setExecutionHistoryLoadingMore] = useState(false);
   const [resourceExecutionPlan, setResourceExecutionPlan] = useState(null);
   const [executionPanelErrors, setExecutionPanelErrors] = useState([]);
   const [hierarchyTask, setHierarchyTask] = useState(null);
@@ -293,9 +295,23 @@ export default function TaskManagementPage() {
     finally { setActivityBusy(false); }
   }
 
+  async function loadMoreExecutionHistory() {
+    if (!timelineTask || executionHistoryLoadingMore || executionHistoryPagination.page >= executionHistoryPagination.totalPages) return;
+    const nextPage = executionHistoryPagination.page + 1;
+    setExecutionHistoryLoadingMore(true);
+    try {
+      const result = await apiRequest("/task-collections/tasks/" + timelineTask.id + "/execution-history?page=" + nextPage + "&limit=20");
+      if (!result?.success) throw new Error(result?.message || "Unable to load more execution history.");
+      setExecutionHistory(current => [...current, ...(Array.isArray(result.data) ? result.data : [])]);
+      setExecutionHistoryPagination(result.pagination || { ...executionHistoryPagination, page: nextPage });
+    } catch (requestError) {
+      setExecutionPanelErrors(current => [...current.filter(item => !item.startsWith("Execution history:")), "Execution history: " + (requestError.message || "Unable to load more history.")]);
+    } finally { setExecutionHistoryLoadingMore(false); }
+  }
+
   async function openTaskTimeline(task) {
     setTimelineTask(task); setTimelineBusy(true); setTimelineData(null);
-    setExecutionHistory([]); setResourceExecutionPlan(null); setExecutionPanelErrors([]); setError("");
+    setExecutionHistory([]); setExecutionHistoryPagination({ page: 1, totalPages: 1, totalRecords: 0 }); setResourceExecutionPlan(null); setExecutionPanelErrors([]); setError("");
     const requests = await Promise.allSettled([
       apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/timeline`),
       apiRequest(`/task-collections/tasks/${task.id}/execution-history?page=1&limit=20`),
@@ -311,6 +327,7 @@ export default function TaskManagementPage() {
     }
     if (historyResult.status === "fulfilled" && historyResult.value?.success) {
       setExecutionHistory(Array.isArray(historyResult.value.data) ? historyResult.value.data : []);
+      setExecutionHistoryPagination(historyResult.value.pagination || { page: 1, totalPages: 1, totalRecords: (historyResult.value.data || []).length });
     } else {
       const reason = historyResult.status === "rejected" ? historyResult.reason : new Error(historyResult.value?.message || "Execution history unavailable.");
       setExecutionPanelErrors(current => [...current, `Execution history: ${reason?.message || "unavailable"}`]);
@@ -645,7 +662,7 @@ export default function TaskManagementPage() {
               </div>
               <p className="text-xs text-muted-foreground">Actual duration is calculated from STARTED / RESUMED through PAUSED / COMPLETED events. Planned duration remains in Context / Schedule.</p>
               <div className="space-y-3">
-                <h3 className="text-sm font-semibold">AI Execution History ({executionHistory.length})</h3>
+                <h3 className="text-sm font-semibold">AI Execution History ({executionHistoryPagination.totalRecords})</h3>
                 {executionPanelErrors.filter(item => item.startsWith("Execution history:")).map(item => <p key={item} className="text-xs text-destructive">{item}</p>)}
                 {executionHistory.length === 0 ? <p className="text-sm text-muted-foreground">No AI execution history recorded for this task.</p> : executionHistory.map(run => (
                   <article key={run.id} className="space-y-2 rounded-xl border border-border p-3">
@@ -660,6 +677,7 @@ export default function TaskManagementPage() {
                     {Array.isArray(run.input_snapshot?.resourceExecutionResults) && run.input_snapshot.resourceExecutionResults.length > 0 && <details className="text-sm"><summary className="cursor-pointer font-medium">Resource operation results ({run.input_snapshot.resourceExecutionResults.length})</summary><div className="mt-2 space-y-2">{run.input_snapshot.resourceExecutionResults.map((item,index) => <div key={item.assignmentId || index} className="rounded-lg border border-border p-2 text-xs"><p className="font-semibold">{item.resourceType || "Resource"} · {item.operation || "Operation"} · {item.status || "UNKNOWN"}</p>{item.code && <p className="text-muted-foreground">{item.code}</p>}{item.result && <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap">{JSON.stringify(item.result,null,2)}</pre>}</div>)}</div></details>}
                   </article>
                 ))}
+                {executionHistoryPagination.page < executionHistoryPagination.totalPages && <button type="button" onClick={loadMoreExecutionHistory} disabled={executionHistoryLoadingMore} className="rounded-lg border border-border px-3 py-2 text-xs font-medium disabled:opacity-50">{executionHistoryLoadingMore ? "Loading older executions..." : "Load older executions"}</button>}
               </div>
               <div className="space-y-2">
                 <h3 className="text-sm font-semibold">Assigned Resource Execution Readiness</h3>
