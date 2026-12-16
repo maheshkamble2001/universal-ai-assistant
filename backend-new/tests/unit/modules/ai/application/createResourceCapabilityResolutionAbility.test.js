@@ -58,8 +58,14 @@ test("uses explicit user-selected resources without silently substituting task-a
   assert.equal(result.requirements[0].resources[0].id, "user-doc");
   assert.ok(result.gaps.some(item => item.capability === "web-search"));
 });
-test("does not treat disabled or untested resources as available", async () => {
-  const { ability } = setup({ resources: catalog.map(item => item.id === "admin-doc" ? { ...item, tested: false } : item) });
+test("uses an enabled assigned resource without requiring a separate test flag", async () => {
+  const { ability } = setup({ resources: catalog.map(item => item.id === "admin-doc" ? { ...item, tested: false, status: "ACTIVE" } : item) });
+  const result = await run(ability);
+  assert.equal(result.readiness, "READY");
+  assert.equal(result.requirements[0].status, "RESOLVED");
+});
+test("does not treat disabled resources as available", async () => {
+  const { ability } = setup({ resources: catalog.map(item => item.id === "admin-doc" ? { ...item, enabled: false } : item) });
   const result = await run(ability);
   assert.equal(result.readiness, "BLOCKED");
   assert.equal(result.requirements[0].status, "MISSING");
