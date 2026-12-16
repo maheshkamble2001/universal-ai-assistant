@@ -1,3 +1,4 @@
+import { Op } from "sequelize";
 const MODES = new Set(["EXECUTE", "STEP_BY_STEP", "PLAN_ONLY", "CODE_GENERATION", "DEBUG", "REVIEW", "TEST"]);
 const STATUSES = new Set(["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"]);
 function problem(message, code, statusCode=400) { throw Object.assign(new Error(message), { code, statusCode }); }
@@ -10,8 +11,8 @@ function renderTemplate(template, task, additionalInstructions) {
   const values={"task.title":task.title||"","task.description":task.description||"","task.status":task.status||"","task.priority":task.priority||"","task.domain":task.domain_key||"","additionalInstructions":additionalInstructions||""};
   return template.replace(/{{\s*([a-zA-Z.]+)\s*}}/g,(_match,key)=>Object.hasOwn(values,key)?String(values[key]):"");
 }
-export function createTaskExecutionService({ Task, TaskExecutionPrompt, TaskExecutionHistory, taskService, mainAIService, activityService=null }={}) {
-  if(!Task||!TaskExecutionPrompt||!TaskExecutionHistory||!taskService) throw new TypeError("Task execution models and task service are required.");
+export function createTaskExecutionService({ Task, TaskDependency, TaskExecutionPrompt, TaskExecutionHistory, taskService, mainAIService, activityService=null }={}) {
+  if(!Task||!TaskDependency||!TaskExecutionPrompt||!TaskExecutionHistory||!taskService) throw new TypeError("Task execution and dependency models and task service are required.");
   async function ownedTask(taskId, ownerUserId) {
     const task=await taskService.getIndependent({taskId,ownerUserId});
     return plain(task);
@@ -49,11 +50,39 @@ export function createTaskExecutionService({ Task, TaskExecutionPrompt, TaskExec
       const owner=safeId(ownerUserId,"user id"),id=safeId(promptId,"prompt id");
       try { const row=await TaskExecutionPrompt.findOne({where:{id,owner_user_id:owner,archived_at:null}});if(!row)problem("Execution prompt was not found.","NOT_FOUND",404);const now=new Date().toISOString();await row.update({status:"ARCHIVED",archived_at:now,updated_at:now});return plain(row); } catch(e){throw dbError(e);}
     },
+    async getReadiness({ownerUserId,taskId}={}) {
+      const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id");
+      const task=await ownedTask(taskKey,owner);
+      let dependencies;
+      try {
+        dependencies=await TaskDependency.findAll({where:{task_id:taskKey,dependency_type:"BLOCKS",archived_at:null},attributes:["id","depends_on_task_id"],order:[["id","ASC"]]});
+      } catch(e){throw dbError(e);}
+      const rows=(dependencies||[]).map(plain);
+      const prerequisiteIds=[...new Set(rows.map(row=>Number(row.depends_on_task_id)))];
+      let prerequisites=[];
+      if(prerequisiteIds.length){
+        try { prerequisites=(await Task.findAll({where:{id:{[Op.in]:prerequisiteIds},owner_user_id:owner,archived_at:null},attributes:["id","title","status","priority","collection_id"]})).map(plain); }
+        catch(e){throw dbError(e);}
+      }
+      const byId=new Map(prerequisites.map(row=>[Number(row.id),row]));
+      const blockers=rows.map(edge=>{
+        const prerequisite=byId.get(Number(edge.depends_on_task_id));
+        return prerequisite&&String(prerequisite.status).toUpperCase()==="DONE"?null:{
+          dependencyId:edge.id,taskId:Number(edge.depends_on_task_id),title:prerequisite?.title||"Unavailable prerequisite task",
+          status:prerequisite?.status||"UNAVAILABLE",priority:prerequisite?.priority||null,
+          collectionId:prerequisite?.collection_id??null,
+          reason:prerequisite?"PREREQUISITE_NOT_DONE":"PREREQUISITE_UNAVAILABLE",
+        };
+      }).filter(Boolean);
+      return {taskId:taskKey,taskStatus:task.status,eligible:blockers.length===0,blockers,prerequisiteCount:rows.length};
+    },
     async execute({ownerUserId,taskId,promptId,additionalInstructions="",requestId=null}={}) {
       if(!mainAIService||typeof mainAIService.generate!=="function")problem("Main AI is not ready for task execution.","MAIN_AI_UNAVAILABLE",503);
       const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id"),promptKey=safeId(promptId,"prompt id");
       const extra=textValue(additionalInstructions,4000,"Additional instructions");
       const task=await ownedTask(taskKey,owner);
+      const readiness=await this.getReadiness({ownerUserId:owner,taskId:taskKey});
+      if(!readiness.eligible)problem("This task is blocked by unfinished prerequisite tasks. Complete its BLOCKS prerequisites before execution.","TASK_EXECUTION_BLOCKED",409);
       if(!STATUSES.has(String(task.status||"")))problem("Task status is invalid.","TASK_INVALID",409);
       let prompt;
       try { prompt=plain(await TaskExecutionPrompt.findOne({where:{id:promptKey,owner_user_id:owner,status:"ACTIVE",archived_at:null}})); } catch(e){throw dbError(e);}
