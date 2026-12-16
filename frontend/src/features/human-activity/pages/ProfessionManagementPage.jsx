@@ -300,16 +300,21 @@ export default function ProfessionManagementPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
-              <tr><th className="px-4 py-3">Profession</th><th className="px-4 py-3">Code</th><th className="px-4 py-3">Description</th><th className="px-4 py-3">Source</th><th className="px-4 py-3">Actions</th></tr>
+              <tr><th className="px-4 py-3">Profession</th><th className="px-4 py-3">Code</th><th className="px-4 py-3">Description</th><th className="px-4 py-3">Task Links</th><th className="px-4 py-3">Source</th><th className="px-4 py-3">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {loading ? <tr><td colSpan={5} className="px-4 py-10 text-center"><LoadingProgress label="Loading professions" estimateSeconds={8} compact /></td></tr>
-                : items.length === 0 ? <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No professions found. Add the first profession to begin.</td></tr>
+              {loading ? <tr><td colSpan={6} className="px-4 py-10 text-center"><LoadingProgress label="Loading professions" estimateSeconds={8} compact /></td></tr>
+                : items.length === 0 ? <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">No professions found. Add the first profession to begin.</td></tr>
                 : items.map((item) => (
                   <tr key={item.id} className="hover:bg-muted/30">
                     <td className="px-4 py-3 font-medium text-foreground">{item.name}<p className="mt-1 text-xs text-muted-foreground">{item.slug}</p></td>
                     <td className="px-4 py-3">{item.code || "—"}</td>
                     <td className="max-w-lg px-4 py-3 text-muted-foreground">{item.description || "—"}</td>
+                    <td className="px-4 py-3 text-xs">
+                      {Number(item.task_link_count || 0) > 0
+                        ? <span className="font-medium text-foreground">{item.task_link_count} linked task{Number(item.task_link_count) === 1 ? "" : "s"}</span>
+                        : <span className="text-muted-foreground">No task links</span>}
+                    </td>
                     <td className="px-4 py-3 text-xs">{item.visibility_scope === "SYSTEM" ? "System" : item.source || "Manual"}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
