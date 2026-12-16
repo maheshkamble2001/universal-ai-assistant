@@ -10,7 +10,7 @@ const TYPES = new Set(CLASSIFICATION_TYPES.map(item => item.key));
 const RELATIONSHIPS = new Set(["RELATED_TO", "REQUIRES", "ENABLES", "APPLIES_TO", "SUPPORTS", "DELIVERS", "USES", "PERFORMED_BY"]);
 
 export function createTaskClassificationLinkService({ repository } = {}) {
-  const required = ["findOwnedCollection", "findOwnedTask", "findVisibleClassification", "list", "create", "archive"];
+  const required = ["findOwnedCollection", "findOwnedTask", "findVisibleClassification", "list", "create", "updateRelationship", "archive"];
   if (!repository || !required.every(key => typeof repository[key] === "function")) throw new TypeError("A complete task classification repository is required.");
   async function assertOwnedTask(collectionId, taskId, ownerUserId) {
     const collection = collectionId == null ? null : await repository.findOwnedCollection({ collectionId, ownerUserId });
@@ -42,6 +42,14 @@ export function createTaskClassificationLinkService({ repository } = {}) {
         if (attrs.domainKey !== taskDomain) problem("Task classification must belong to the same domain as its Task Collection.", "TASK_CLASSIFICATION_DOMAIN_MISMATCH", 409);
       }
       await repository.create({ collectionId: collection, taskId: task, classificationType: type, classificationId: recordId, relationshipType, createdByUserId: owner });
+      return repository.list({ collectionId: collection, taskId: task });
+    },
+    async updateRelationship({ collectionId, taskId, linkId, ownerUserId, relationshipType } = {}) {
+      const collection = collectionId == null ? null : positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), link = positiveId(linkId, "link id"), owner = positiveId(ownerUserId, "user id");
+      await assertOwnedTask(collection, task, owner);
+      const relationship = String(relationshipType || "").trim().toUpperCase();
+      if (!RELATIONSHIPS.has(relationship)) problem("Relationship type is not supported.", "TASK_CLASSIFICATION_RELATIONSHIP_INVALID");
+      if (!await repository.updateRelationship({ collectionId: collection, taskId: task, linkId: link, relationshipType: relationship })) problem("Task classification link was not found.", "TASK_CLASSIFICATION_LINK_NOT_FOUND", 404);
       return repository.list({ collectionId: collection, taskId: task });
     },
     async archive({ collectionId, taskId, linkId, ownerUserId } = {}) {
