@@ -179,6 +179,8 @@ export function createTaskService({ repository } = {}) {
       await assertCollection(collection, owner);
       const archived = await repository.archiveOwned({ collectionId: collection, taskId: task, ownerUserId: owner });
       if (!archived) problem("Task was not found.", "NOT_FOUND", 404);
+      if (archived.blockedByRunningExecution) problem("This task has an AI execution in progress. Wait for it to finish before archiving the task.", "TASK_EXECUTION_ALREADY_RUNNING", 409);
+      if (archived.blockedByActiveQueue) problem("This task is currently running in the Execution Queue. Pause or complete it before archiving.", "TASK_QUEUE_ACTIVE", 409);
       return archived;
     },
   });
