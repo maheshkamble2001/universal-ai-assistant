@@ -135,6 +135,8 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const extra=textValue(additionalInstructions,4000,"Additional instructions");
       const preferences=userPreferences&&typeof userPreferences==="object"&&!Array.isArray(userPreferences)?userPreferences:{};
       const language=["auto","en","mr","hi"].includes(responseLanguage)?responseLanguage:"auto";
+      const hasExplicitModel=Boolean(String(preferences.providerId||"").trim()||String(preferences.modelKey||"").trim());
+      if(hasExplicitModel&&!taskAIResourceResolver)problem("The explicitly selected provider/model cannot be routed because the task AI resource resolver is unavailable. No fallback was used.","USER_SELECTED_AI_MODEL_ROUTER_UNAVAILABLE",503);
       const preferenceInstructions=[
         typeof preferences.instructions==="string"&&preferences.instructions.trim()? "USER INSTRUCTIONS: "+preferences.instructions.trim().slice(0,2000):"",
         typeof preferences.outputFormat==="string"&&preferences.outputFormat.trim()? "Requested output format: "+preferences.outputFormat.trim().slice(0,100):"",
