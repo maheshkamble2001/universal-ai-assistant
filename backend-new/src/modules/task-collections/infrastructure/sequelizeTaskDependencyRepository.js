@@ -1,3 +1,4 @@
+import { Op } from "sequelize";
 function plain(row) { return row?.get ? row.get({ plain: true }) : row; }
 function timestamp() { return new Date().toISOString(); }
 function dbError(error) {
@@ -24,7 +25,6 @@ export function createSequelizeTaskDependencyRepository({ Task, TaskDependency }
         const ownedTasks = await Task.findAll({ where: { owner_user_id: ownerUserId, archived_at: null }, attributes: ["id"] });
         const ids = ownedTasks.map(row => Number(plain(row).id));
         if (!ids.length) return [];
-        const { Op } = Task.sequelize.constructor;
         return (await TaskDependency.findAll({
           where: { task_id: { [Op.in]: ids }, depends_on_task_id: { [Op.in]: ids }, dependency_type: "BLOCKS", archived_at: null },
           attributes: ["task_id", "depends_on_task_id"],
