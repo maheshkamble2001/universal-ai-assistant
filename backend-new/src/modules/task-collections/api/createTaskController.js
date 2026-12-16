@@ -50,7 +50,7 @@ export function createTaskController({ service } = {}) {
     },
     async list(req, res) {
       try {
-        const result = await service.list({ collectionId: req.params.collectionId, ownerUserId: owner(req), page: req.query.page, limit: req.query.limit, search: req.query.search, status: req.query.status, priority: req.query.priority, categoryId: req.query.categoryId, tagIds: req.query.tagIds });
+        const result = await service.list({ collectionId: req.params.collectionId, ownerUserId: owner(req), page: req.query.page, limit: req.query.limit, search: req.query.search, status: req.query.status, priority: req.query.priority, categoryId: req.query.categoryId, tagIds: req.query.tagIds, classificationType: req.query.classificationType, classificationId: req.query.classificationId });
         return res.status(200).json({ success: true, data: result.rows, pagination: result.pagination });
       } catch (error) { return respondError(res, error, req); }
     },
