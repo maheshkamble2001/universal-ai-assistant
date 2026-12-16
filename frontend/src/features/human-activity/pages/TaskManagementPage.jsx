@@ -56,6 +56,9 @@ export default function TaskManagementPage() {
   const [timelineTask, setTimelineTask] = useState(null);
   const [timelineData, setTimelineData] = useState(null);
   const [timelineBusy, setTimelineBusy] = useState(false);
+  const [hierarchyTask, setHierarchyTask] = useState(null);
+  const [hierarchyData, setHierarchyData] = useState(null);
+  const [hierarchyBusy, setHierarchyBusy] = useState(false);
   const [assignmentTask, setAssignmentTask] = useState(null);
   const [assignments, setAssignments] = useState([]);
   const [assigneeUserId, setAssigneeUserId] = useState("");
@@ -244,6 +247,16 @@ export default function TaskManagementPage() {
     finally { setTimelineBusy(false); }
   }
 
+  async function openTaskHierarchy(task) {
+    setHierarchyTask(task); setHierarchyBusy(true); setHierarchyData(null); setError("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/hierarchy`);
+      if (!result?.success) throw new Error(result?.message || "Unable to load subtasks.");
+      setHierarchyData(result.data);
+    } catch (requestError) { setError(requestError.message || "Unable to load subtasks."); setHierarchyTask(null); }
+    finally { setHierarchyBusy(false); }
+  }
+
   async function addTaskActivity(event) {
     event.preventDefault(); if (!activityTask || activityBusy) return;
     setActivityBusy(true); setError(""); setNotice("");
@@ -415,6 +428,22 @@ export default function TaskManagementPage() {
           <div className="space-y-2"><h3 className="text-sm font-semibold">History ({activityLogs.length})</h3>
             {activityLogs.length===0?<p className="text-sm text-muted-foreground">No activity recorded yet.</p>:activityLogs.map(log=><div key={log.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-border px-3 py-2"><div><p className="text-sm font-semibold">{String(log.event_type||"").replaceAll("_"," ")}</p>{log.note&&<p className="text-sm text-muted-foreground">{log.note}</p>}{log.location_name&&<p className="text-xs text-muted-foreground">Location: {log.location_name}</p>}</div><time className="text-xs text-muted-foreground">{log.occurred_at?new Date(log.occurred_at).toLocaleString():""}</time></div>)}
           </div>
+        </section>
+      )}
+
+      {hierarchyTask && (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Parent–Child Progress</h2><p className="text-sm text-muted-foreground">{hierarchyTask.title}</p></div><button type="button" onClick={() => setHierarchyTask(null)} className="text-sm text-muted-foreground">Close</button></div>
+          {hierarchyBusy ? <p className="text-sm text-muted-foreground">Loading subtasks…</p> : hierarchyData && (
+            <>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm"><span className="font-medium">{hierarchyData.progress.completed} / {hierarchyData.progress.total} subtasks completed</span><span className="font-semibold">{hierarchyData.progress.percentage ?? 0}%</span></div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width: `${hierarchyData.progress.percentage ?? 0}%`}} /></div>
+                <p className="text-xs text-muted-foreground">Cancelled subtasks are excluded. Parent status is not changed automatically.</p>
+              </div>
+              {!hierarchyData.children.length ? <p className="text-sm text-muted-foreground">No subtasks linked to this task yet.</p> : <div className="space-y-2">{hierarchyData.children.map(child => <div key={child.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2"><div><p className="text-sm font-medium">{child.title}</p><p className="text-xs text-muted-foreground">{child.priority} · {child.status}</p></div><span className="text-xs text-muted-foreground">{child.status === "DONE" ? "Completed" : child.status === "CANCELLED" ? "Cancelled" : "Remaining"}</span></div>)}</div>}
+            </>
+          )}
         </section>
       )}
 
@@ -606,6 +635,7 @@ export default function TaskManagementPage() {
                   <button type="button" onClick={() => openTaskContext(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Context / Schedule</button>
                   <button type="button" onClick={() => openTaskActivity(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Activity</button>
                   <button type="button" onClick={() => openTaskTimeline(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Timeline</button>
+                  <button type="button" onClick={() => openTaskHierarchy(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Subtasks / Progress</button>
                   <button type="button" onClick={() => openAssignments(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Assignments</button>
                   <button type="button" onClick={() => startEdit(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Edit</button>
                   <button type="button" onClick={() => archiveTask(task)} className="rounded-lg border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/5">Archive</button>
