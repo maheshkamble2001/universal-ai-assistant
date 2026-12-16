@@ -50,7 +50,7 @@ export function createTaskService({ repository } = {}) {
     const safeCollectionId = collectionId ? id(collectionId, "collection id") : null;
     const safeDomainKey = domainKey ? String(domainKey).trim().toLowerCase() : null;
     if (safeDomainKey && !["personal", "professional", "it"].includes(safeDomainKey)) problem("Task domain filter is invalid.", "TASK_DOMAIN_INVALID", 400);
-    const safeParentTaskId = parentTaskId === "ROOT" ? "ROOT" : (parentTaskId ? id(parentTaskId, "parent task id") : null);
+    const safeParentTaskId = ["ROOT", "CHILDREN"].includes(parentTaskId) ? parentTaskId : (parentTaskId ? id(parentTaskId, "parent task id") : null);
     const safeClassificationType = classificationType ? String(classificationType).trim().toLowerCase() : null;
     const safeClassificationId = classificationId ? id(classificationId, "classification id") : null;
     if ((safeClassificationType && !safeClassificationId) || (!safeClassificationType && safeClassificationId)) problem("Both classification type and classification id are required.", "TASK_CLASSIFICATION_FILTER_INVALID", 400);
