@@ -64,6 +64,12 @@ test("completion is blocked when the latest execution has failed or skipped reso
   assert.deepEqual(calls, []);
 });
 
+test("completion is blocked when a resource execution was rejected", async () => {
+  const { service, calls } = fixture({ status: "IN_PROGRESS", events: ["STARTED"], executionHistory: [{ id: 23, status: "SUCCEEDED", input_snapshot: { resourceExecutionSummary: { total: 2, succeeded: 1, rejected: 1, failed: 0, skipped: 0 } } }] });
+  await assert.rejects(service.act({ taskId: 7, ownerUserId: 3, action: "COMPLETE" }), error => error.code === "TASK_COMPLETION_RESOURCES_INCOMPLETE" && error.statusCode === 409);
+  assert.deepEqual(calls, []);
+});
+
 test("paused task cannot be completed until resumed", async () => {
   const { service, calls } = fixture({ status: "IN_PROGRESS", events: ["STARTED", "PAUSED"] });
   await assert.rejects(service.act({ taskId: 7, ownerUserId: 3, action: "COMPLETE" }), error => error.code === "TASK_QUEUE_INVALID_TRANSITION" && error.statusCode === 409);
