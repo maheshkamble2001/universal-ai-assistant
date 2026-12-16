@@ -24,8 +24,26 @@ function safeConfig(value) {
   return value;
 }
 
-export function createTaskResourceAssignmentService({ Task, TaskResourceAssignment, TaskResource = null, runtimeModelMapping = null } = {}) {
+export function createTaskResourceAssignmentService({ Task, TaskResourceAssignment, TaskResource = null, runtimeModelMapping = null, resourceSharingPolicy = null } = {}) {
   if (!Task || !TaskResourceAssignment) throw new TypeError("Task and TaskResourceAssignment models are required.");
+
+  async function resolveTaskResource({ resourceId, resourceType, ownerUserId }) {
+    if (!TaskResource) return null;
+    const id = positiveId(resourceId, "resource id");
+    const ownResource = await TaskResource.findOne({ where: {
+      id, owner_user_id: ownerUserId, resource_type: resourceType, status: "ACTIVE", archived_at: null,
+    } });
+    if (ownResource) return { resource: plain(ownResource), source: "USER" };
+    if (!resourceSharingPolicy || typeof resourceSharingPolicy.resolveForTask !== "function") return null;
+    const shared = await resourceSharingPolicy.resolveForTask({ resourceId: id, resourceType, taskOwnerUserId: ownerUserId });
+    if (!shared || !shared.resource) return null;
+    const resource = plain(shared.resource);
+    if (Number(resource.id) !== id || String(resource.resource_type).toUpperCase() !== resourceType ||
+        resource.status !== "ACTIVE" || resource.archived_at != null ||
+        !Number.isSafeInteger(Number(resource.owner_user_id)) || Number(resource.owner_user_id) < 1 ||
+        Number(resource.owner_user_id) === ownerUserId || shared.source !== "ADMIN") return null;
+    return { resource, source: "ADMIN" };
+  }
 
   async function ownedTask(taskId, ownerUserId) {
     const task = await Task.findOne({ where: { id: positiveId(taskId, "task id"), owner_user_id: positiveId(ownerUserId, "user id"), archived_at: null } });
@@ -66,11 +84,10 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       let catalogResource = null;
       if (resourceType !== "AI_MODEL") {
         if (!TaskResource || !input.resourceId) fail("Choose a resource from the Resource Library before assigning it.", "RESOURCE_CATALOG_ITEM_REQUIRED");
-        catalogResource = await TaskResource.findOne({ where: {
-          id: positiveId(input.resourceId, "resource id"), owner_user_id: owner,
-          resource_type: resourceType, status: "ACTIVE", archived_at: null,
-        } });
-        if (!catalogResource) fail("The selected resource is unavailable or belongs to another user.", "RESOURCE_CATALOG_ITEM_NOT_FOUND", 404);
+        const resolved = await resolveTaskResource({ resourceId: input.resourceId, resourceType, ownerUserId: owner });
+        if (!resolved) fail("The selected resource is unavailable or is not shared with this task owner.", "RESOURCE_CATALOG_ITEM_NOT_FOUND", 404);
+        catalogResource = resolved.resource;
+        var resourceSource = resolved.source;
       }
       const resourceKey = catalogResource ? catalogResource.resource_key : cleanText(input.resourceKey, "resourceKey", 240);
       const displayName = catalogResource ? catalogResource.display_name : String(input.displayName ?? resourceKey).trim().slice(0, 240);
@@ -93,7 +110,10 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
         owner_user_id: owner, task_id: task.id, ...(catalogResource ? { resource_id: catalogResource.id } : {}),
         resource_type: resourceType, resource_key: resourceKey, display_name: displayName,
         provider_slug: providerSlug, model_key: modelKey, is_primary: isPrimary,
-        configuration_json: safeConfig(input.configuration ?? (catalogResource?.configuration_json || {})),
+        configuration_json: {
+          ...safeConfig(input.configuration ?? (catalogResource?.configuration_json || {})),
+          ...(catalogResource ? { aetherResourceProvenance: { source: resourceSource || "USER", catalogOwnerUserId: Number(catalogResource.owner_user_id), assignedByUserId: owner } } : {}),
+        },
         status: "ACTIVE", created_at: now, updated_at: now, archived_at: null,
       });
       return plain(row);
@@ -132,7 +152,7 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       const resourceIds = [...new Set(assignments.map(item => Number(item.resource_id)).filter(id => Number.isSafeInteger(id) && id > 0))];
       const catalogRows = TaskResource && resourceIds.length
         ? await TaskResource.findAll({ where: {
-            id: resourceIds, owner_user_id: owner, status: "ACTIVE", archived_at: null,
+            id: resourceIds, status: "ACTIVE", archived_at: null,
           } })
         : [];
       const catalogById = new Map(catalogRows.map(row => {
@@ -155,7 +175,8 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
         return Object.freeze({
           id: String(assignment.id),
           name: String(assignment.display_name || resource?.display_name || assignment.resource_key),
-          source: "task",
+          source: assignment.configuration_json?.aetherResourceProvenance?.source === "ADMIN" ? "admin" : "task",
+          provenance: assignment.configuration_json?.aetherResourceProvenance?.source === "ADMIN" ? "ADMIN" : "USER",
           type,
           capabilities: Object.freeze(capabilities),
           enabled: assignment.status === "ACTIVE" && config.enabled !== false && resource?.status !== "DISABLED",
