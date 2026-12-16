@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTaskExecutionQueueService } from "../../../../src/modules/task-collections/application/taskExecutionQueueService.js";
 
-function fixture({ status = "TODO", events = [], eligible = true } = {}) {
+function fixture({ status = "TODO", events = [], eligible = true, executionHistory = [] } = {}) {
   const task = { id: 7, collection_id: null, status, title: "Example task" };
   const activities = events.map((event_type, index) => ({ id: index + 1, event_type }));
   const calls = [];
@@ -16,7 +16,7 @@ function fixture({ status = "TODO", events = [], eligible = true } = {}) {
     async list() { return [...activities].reverse(); },
     async create({ input }) { const item = { id: activities.length + 1, event_type: input.eventType }; activities.unshift(item); calls.push(["activity", input.eventType]); return item; },
   };
-  const taskExecutionService = { async getReadiness() { return { eligible }; }, async listHistory() { return { rows: [] }; } };
+  const taskExecutionService = { async getReadiness() { return { eligible }; }, async listHistory() { return { rows: executionHistory }; } };
   return { service: createTaskExecutionQueueService({ taskService, taskExecutionService, activityLogService }), task, calls };
 }
 
@@ -46,10 +46,22 @@ test("pause and resume preserve IN_PROGRESS status and record timeline events", 
 });
 
 test("completion requires a running task and records DONE plus COMPLETED", async () => {
-  const { service, task, calls } = fixture({ status: "IN_PROGRESS", events: ["STARTED"] });
+  const { service, task, calls } = fixture({ status: "IN_PROGRESS", events: ["STARTED"], executionHistory: [{ id: 21, status: "SUCCEEDED", input_snapshot: { resourceExecutionSummary: { total: 1, succeeded: 1, failed: 0, skipped: 0 } } }] });
   await service.act({ taskId: 7, ownerUserId: 3, action: "COMPLETE" });
   assert.equal(task.status, "DONE");
   assert.deepEqual(calls, [["status", "DONE"], ["activity", "COMPLETED"]]);
+});
+
+test("completion requires a successful AI execution to review", async () => {
+  const { service, calls } = fixture({ status: "IN_PROGRESS", events: ["STARTED"] });
+  await assert.rejects(service.act({ taskId: 7, ownerUserId: 3, action: "COMPLETE" }), error => error.code === "TASK_COMPLETION_REQUIRES_AI_REVIEW" && error.statusCode === 409);
+  assert.deepEqual(calls, []);
+});
+
+test("completion is blocked when the latest execution has failed or skipped resources", async () => {
+  const { service, calls } = fixture({ status: "IN_PROGRESS", events: ["STARTED"], executionHistory: [{ id: 22, status: "SUCCEEDED", input_snapshot: { resourceExecutionSummary: { total: 2, succeeded: 1, failed: 1, skipped: 0 } } }] });
+  await assert.rejects(service.act({ taskId: 7, ownerUserId: 3, action: "COMPLETE" }), error => error.code === "TASK_COMPLETION_RESOURCES_INCOMPLETE" && error.statusCode === 409);
+  assert.deepEqual(calls, []);
 });
 
 test("paused task cannot be completed until resumed", async () => {
