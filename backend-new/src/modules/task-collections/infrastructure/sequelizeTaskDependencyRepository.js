@@ -16,9 +16,27 @@ export function createSequelizeTaskDependencyRepository({ Task, TaskDependency }
         return row ? plain(row) : null;
       } catch (error) { return dbError(error); }
     },
-    async list({ taskId }) {
-      try { return (await TaskDependency.findAll({ where: { task_id: taskId, archived_at: null }, order: [["id", "ASC"]] })).map(plain); }
-      catch (error) { return dbError(error); }
+    async list({ taskId, ownerUserId }) {
+      try {
+        const edges = await TaskDependency.findAll({
+          where: { [Op.or]: [{ task_id: taskId }, { depends_on_task_id: taskId }], archived_at: null },
+          order: [["id", "ASC"]],
+        });
+        const rows = edges.map(plain);
+        if (!rows.length) return [];
+        const relatedIds = [...new Set(rows.map(edge => Number(edge.task_id) === Number(taskId) ? Number(edge.depends_on_task_id) : Number(edge.task_id)))];
+        const relatedTasks = await Task.findAll({
+          where: { id: { [Op.in]: relatedIds }, owner_user_id: ownerUserId, archived_at: null },
+          attributes: ["id", "title", "status", "priority", "collection_id"],
+        });
+        const byId = new Map(relatedTasks.map(row => { const task = plain(row); return [Number(task.id), task]; }));
+        return rows.flatMap(edge => {
+          const outgoing = Number(edge.task_id) === Number(taskId);
+          const relatedTask = byId.get(outgoing ? Number(edge.depends_on_task_id) : Number(edge.task_id));
+          if (!relatedTask) return [];
+          return [{ ...edge, direction: outgoing ? "OUTGOING" : "INCOMING", related_task: relatedTask }];
+        });
+      } catch (error) { return dbError(error); }
     },
     async listBlockingEdges({ ownerUserId }) {
       try {
