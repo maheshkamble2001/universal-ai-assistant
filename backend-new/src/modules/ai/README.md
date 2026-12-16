@@ -95,3 +95,33 @@ Authenticated Main AI requests are served by `POST /ai/chat`. Optional request f
 The request body accepts `{ "message": "...", "mode": "main|auto|all", "responseLanguage": "auto|en|mr|hi" }`. The response includes safe `routing` metadata: mode, task type, selected provider or providers, fallback/aggregation information and sanitized provider failures. Credentials are resolved only inside provider adapters. Provider status endpoints resolve managed encrypted credential presence without returning credential values.
 
 The orchestrator currently uses a fixed default model per supported provider and a deterministic task classifier. `auto` and `all` modes fail closed unless the provider is enabled, the model is enabled, and its latest connection test passed in the managed Prisma registry. Only the Master Admin can change provider/model activation. The pinned `main` mode remains Claude Haiku 5.5 and does not depend on supporting-provider activation. Cost/latency learning and dynamic model catalogue discovery remain future enhancements.
+
+
+## Aether task abilities
+
+Aether's task abilities are provider-neutral application capabilities. They use the configured Main AI service as the reasoning engine, but their contracts and outputs are not tied to Claude or to any one provider. Supporting providers remain available through the existing provider registry/orchestrator.
+
+### Ability 01 — Task Understanding
+
+Implementation: `application/createTaskUnderstandingAbility.js`
+
+- Converts a user task into a structured understanding: intent, goal, type, scope, requirements, constraints, known/missing information, assumptions, ambiguities, clarification need, success criteria and risk level.
+- Preserves explicit user preferences for output format, provider, model, resources and instructions; it does not invent preferences.
+- Asks for clarification only when missing or ambiguous information materially blocks a correct plan.
+- Does not execute tasks, call tools, mutate records or authorize actions.
+- Integrated before the existing Task Action Planner and Task Execution service. If essential clarification is required, execution is stopped and the question is returned.
+- Unit coverage: `tests/unit/modules/ai/application/createTaskUnderstandingAbility.test.js` and `tests/unit/modules/task-collections/application/createTaskUnderstandingExecutionService.test.js`.
+
+### Ability 02 — Task Analysis
+
+Implementation: `application/createTaskAnalysisAbility.js`
+
+- Accepts the structured result from Task Understanding and analyzes complexity, effort, dependencies, required abilities, resource/tool/utility capabilities, risks and mitigations, execution stages, parallelism, success criteria and open questions.
+- Uses capability names rather than assuming a particular provider, model, tool or resource exists.
+- Can recommend human approval for consequential work, but never grants approval or performs execution.
+- Returns a normalized, validated analysis object for a later planning stage.
+- This ability is currently a standalone application capability; it is not yet wired into live task execution.
+
+### Development boundary
+
+Develop abilities individually: define the contract, implement the capability, add unit tests, verify CI, and document the reusable output before integrating the next stage. Keep execution, provider routing, resource resolution, permission checks, approvals and audit history in their existing modules. Do not create a duplicate Management module or a new database table for these abilities during this development phase.
