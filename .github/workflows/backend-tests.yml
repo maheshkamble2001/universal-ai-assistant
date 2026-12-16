@@ -98,6 +98,7 @@ jobs:
           npm run test:provider-setups
           npm run test:classification
           npm run test:task-collections
+          npm run test:task-resources
 
   frontend-build:
     runs-on: ubuntu-latest
