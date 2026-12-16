@@ -12,7 +12,7 @@ async function runDatabaseOperation(operation) {
   }
 }
 
-export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null } = {}) {
+export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null, TaskClassificationLink = null } = {}) {
   if (!TaskCollection || !TaskCategory || !TaskType || !Task || !TaskTag || !TaskTagAssignment) throw new TypeError("Task collection, taxonomy, task and tag assignment models are required.");
   return Object.freeze({
     async findOwnedCollection({ collectionId, ownerUserId }) {
@@ -39,10 +39,12 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         return rows.map(row => Number(plain(row).id));
       });
     },
-    async listOwned({ collectionId, ownerUserId, limit, offset, search = "", status = "ALL", priority = "ALL", categoryId = null, tagIds = [] }) {
+    async listOwned({ collectionId, ownerUserId, limit, offset, search = "", status = "ALL", priority = "ALL", categoryId = null, tagIds = [], domainKey = null, parentTaskId = null, classificationType = null, classificationId = null }) {
       return runDatabaseOperation(async () => {
         const where = { owner_user_id: ownerUserId, archived_at: null };
-        if (collectionId !== undefined) where.collection_id = collectionId;
+        if (collectionId !== undefined && collectionId !== null) where.collection_id = collectionId;
+        if (domainKey) where.domain_key = domainKey;
+        if (parentTaskId !== null && parentTaskId !== undefined) where.parent_task_id = parentTaskId;
         if (status !== "ALL") where.status = status;
         if (priority !== "ALL") where.priority = priority;
         if (categoryId) where.category_id = categoryId;
@@ -51,6 +53,13 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
           const taskIds = assignments.map(row => Number(plain(row).task_id));
           if (!taskIds.length) return { count: 0, rows: [] };
           where.id = { [Op.in]: taskIds };
+        }
+        if (classificationType || classificationId) {
+          if (!TaskClassificationLink || !classificationType || !classificationId) return { count: 0, rows: [] };
+          const links = await TaskClassificationLink.findAll({ where: { classification_type: classificationType, classification_id: classificationId, archived_at: null }, attributes: ["task_id"] });
+          const linkedTaskIds = links.map(row => Number(plain(row).task_id));
+          if (!linkedTaskIds.length) return { count: 0, rows: [] };
+          where.id = { ...(where.id || {}), [Op.in]: linkedTaskIds };
         }
         if (search) where[Op.or] = [{ title: { [Op.iLike]: `%${search}%` } }, { description: { [Op.iLike]: `%${search}%` } }];
         const result = await Task.findAndCountAll({ where, order: [["updated_at", "DESC"], ["id", "DESC"]], limit, offset });
@@ -71,7 +80,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         const now = timestamp();
         const attributes = {
           collection_id: collectionId ?? null, owner_user_id: ownerUserId, created_by_user_id: createdByUserId,
-          category_id: values.categoryId, task_type_id: values.taskTypeId, parent_task_id: values.parentTaskId ?? null, title: values.title,
+          category_id: values.categoryId, task_type_id: values.taskTypeId, parent_task_id: values.parentTaskId ?? null, domain_key: values.domainKey ?? null, title: values.title,
           description: values.description, status: values.status, priority: values.priority,
           source: values.source, due_at: values.dueAt, completed_at: values.status === "DONE" ? now : null,
           created_at: now, updated_at: now, archived_at: null,
@@ -96,6 +105,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         if (values.categoryId !== undefined) updates.category_id = values.categoryId;
         if (values.taskTypeId !== undefined) updates.task_type_id = values.taskTypeId;
         if (values.parentTaskId !== undefined) updates.parent_task_id = values.parentTaskId;
+        if (values.domainKey !== undefined) updates.domain_key = values.domainKey;
         if (values.title !== undefined) updates.title = values.title;
         if (values.description !== undefined) updates.description = values.description;
         if (values.status !== undefined) {
