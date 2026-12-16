@@ -62,14 +62,21 @@ export function createTaskAIResourceResolver({
   }
 
   return Object.freeze({
-    async generateForTask({ ownerUserId, taskId, message, requestId = null, responseLanguage = "auto", maxOutputTokens = 4000, thinkingLevel = "medium" } = {}) {
+    async generateForTask({ ownerUserId, taskId, message, requestId = null, responseLanguage = "auto", maxOutputTokens = 4000, thinkingLevel = "medium", userPreferences = {} } = {}) {
       if (typeof message !== "string" || !message.trim()) {
         throw resolverError("A task execution message is required.", "TASK_EXECUTION_MESSAGE_REQUIRED", 400);
       }
       const assignment = await getTaskAIResourceAssignment({ ownerUserId, taskId });
-      const providerId = String(assignment?.provider_slug || assignment?.providerId || "").trim().toLowerCase();
-      const modelKey = String(assignment?.model_key || assignment?.modelKey || "").trim();
-      const assignmentId = assignment?.id ?? null;
+      const preferences = userPreferences && typeof userPreferences === "object" && !Array.isArray(userPreferences) ? userPreferences : {};
+      const requestedProviderId = String(preferences.providerId || "").trim().toLowerCase();
+      const requestedModelKey = String(preferences.modelKey || "").trim();
+      const explicitSelection = Boolean(requestedProviderId || requestedModelKey);
+      if (explicitSelection && (!requestedProviderId || !requestedModelKey)) {
+        throw resolverError("Both providerId and modelKey are required for an explicit AI model selection.", "USER_SELECTED_AI_MODEL_INCOMPLETE", 400);
+      }
+      const providerId = explicitSelection ? requestedProviderId : String(assignment?.provider_slug || assignment?.providerId || "").trim().toLowerCase();
+      const modelKey = explicitSelection ? requestedModelKey : String(assignment?.model_key || assignment?.modelKey || "").trim();
+      const assignmentId = explicitSelection ? null : assignment?.id ?? null;
       if (!providerId || !modelKey) {
         return runMainAI({ message, requestId, responseLanguage, maxOutputTokens, thinkingLevel }, {
           assignedResourceId: assignmentId,
@@ -91,6 +98,9 @@ export function createTaskAIResourceResolver({
       }
 
       if (!eligible) {
+        if (explicitSelection) {
+          throw resolverError("The explicitly selected provider/model is unavailable. Aether will not silently substitute another model.", "USER_SELECTED_AI_MODEL_UNAVAILABLE", 409);
+        }
         return runMainAI({ message, requestId, responseLanguage, maxOutputTokens, thinkingLevel }, {
           requestedProviderId: providerId,
           requestedModelKey: modelKey,
@@ -126,6 +136,9 @@ export function createTaskAIResourceResolver({
           }),
         });
       } catch (error) {
+        if (explicitSelection) {
+          throw resolverError("The explicitly selected provider/model failed. Aether will not silently switch providers.", "USER_SELECTED_AI_MODEL_EXECUTION_FAILED", Number(error?.statusCode) >= 400 ? Number(error.statusCode) : 502);
+        }
         const failure = safeFailure(error);
         return runMainAI({ message, requestId, responseLanguage, maxOutputTokens, thinkingLevel }, {
           requestedProviderId: providerId,
