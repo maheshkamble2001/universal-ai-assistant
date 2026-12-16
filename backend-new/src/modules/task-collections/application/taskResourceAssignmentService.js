@@ -125,6 +125,48 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       return plain(row);
     },
 
+    async listAvailableCapabilities({ ownerUserId, taskId } = {}) {
+      const owner = positiveId(ownerUserId, "user id");
+      const assignments = await this.list({ ownerUserId: owner, taskId });
+      if (!assignments.length) return [];
+      const resourceIds = [...new Set(assignments.map(item => Number(item.resource_id)).filter(id => Number.isSafeInteger(id) && id > 0))];
+      const catalogRows = TaskResource && resourceIds.length
+        ? await TaskResource.findAll({ where: {
+            id: resourceIds, owner_user_id: owner, status: "ACTIVE", archived_at: null,
+          } })
+        : [];
+      const catalogById = new Map(catalogRows.map(row => {
+        const item = plain(row);
+        return [String(item.id), item];
+      }));
+      return assignments.map(assignment => {
+        const resource = catalogById.get(String(assignment.resource_id)) || null;
+        const config = resource?.configuration_json && typeof resource.configuration_json === "object"
+          ? resource.configuration_json : assignment.configuration_json || {};
+        const rawCapabilities = resource?.capabilities_json;
+        const capabilities = Array.isArray(rawCapabilities)
+          ? rawCapabilities.map(item => typeof item === "string" ? item : item?.capability).filter(item => typeof item === "string" && item.trim())
+          : [];
+        const rawType = String(assignment.resource_type || "").toUpperCase();
+        const type = rawType === "TOOL" ? "TOOL"
+          : rawType === "AI_FUNCTIONALITY" ? "UTILITY"
+            : rawType === "KNOWLEDGE_SOURCE" ? "KNOWLEDGE"
+              : "OTHER";
+        return Object.freeze({
+          id: String(assignment.id),
+          name: String(assignment.display_name || resource?.display_name || assignment.resource_key),
+          source: "task",
+          type,
+          capabilities: Object.freeze(capabilities),
+          enabled: assignment.status === "ACTIVE" && config.enabled !== false && resource?.status !== "DISABLED",
+          status: assignment.status === "ACTIVE" ? "available" : "disabled",
+          assignmentId: assignment.id,
+          resourceId: assignment.resource_id ?? null,
+          resourceType: rawType,
+        });
+      });
+    },
+
     async getPrimaryAIModel({ ownerUserId, taskId } = {}) {
       const owner = positiveId(ownerUserId, "user id");
       const task = await ownedTask(taskId, owner);
