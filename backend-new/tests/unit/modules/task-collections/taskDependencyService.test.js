@@ -101,6 +101,7 @@ test("identifies the first unfinished task whose BLOCKS prerequisites are DONE",
   }; } });
   const graph = await service.graph({ ownerUserId: 7 });
   assert.equal(graph.nextEligibleTask.id, 11);
+  assert.deepEqual(graph.eligibleTasks.map(task => task.id), [11]);
 });
 test("does not suggest a next eligible task when the blocking graph contains a cycle", async () => {
   const { service } = setup({ listGraph() { return {
