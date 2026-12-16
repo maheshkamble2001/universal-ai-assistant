@@ -156,6 +156,13 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
       return runDatabaseOperation(async () => Task.sequelize.transaction(async transaction => {
         const row = await Task.findOne({ where: { id: taskId, ...(collectionId !== undefined ? { collection_id: collectionId } : {}), owner_user_id: ownerUserId, archived_at: null }, transaction });
         if (!row) return null;
+        if (TaskExecutionHistory) {
+          const runningExecution = await TaskExecutionHistory.findOne({
+            where: { owner_user_id: ownerUserId, task_id: taskId, status: "RUNNING" },
+            transaction,
+          });
+          if (runningExecution) return { blockedByRunningExecution: true };
+        }
         const now = timestamp();
         await row.update({ archived_at: now, updated_at: now }, { transaction });
         if (TaskClassificationLink) {
