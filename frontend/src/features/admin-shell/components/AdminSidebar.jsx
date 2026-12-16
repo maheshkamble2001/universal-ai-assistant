@@ -153,33 +153,10 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
         />
 
         {/* Logo mark — fixed square, no flex-shrink, centered content */}
-        <div className="admin-brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-800 shadow-sm ring-1 ring-emerald-700/20">
-          <svg
-            viewBox="0 0 48 48"
-            className="h-6 w-6 text-accent-foreground"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M24 4.5 41 14.25v19.5L24 43.5 7 33.75v-19.5L24 4.5Z"
-              stroke="currentColor"
-              strokeWidth="1.7"
-            />
-            <path
-              d="m15 30 9-18 9 18M18.4 23.2h11.2M14.5 34h19"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx="24" cy="24" r="2.2" fill="currentColor" />
-          </svg>
-        </div>
-
-        {/* Title block — min-w-0 + truncate so it never pushes logo */}
+        <div className="admin-brand-mark flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-emerald-700/20 dark:bg-emerald-950">\n          <img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" />\n        </div>\n\n        {/* Title block — min-w-0 + truncate so it never pushes logo */}
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="truncate text-sm font-bold tracking-tight text-foreground">
-            Universal AI
+            Aether
           </h2>
           <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">
             Control Center
