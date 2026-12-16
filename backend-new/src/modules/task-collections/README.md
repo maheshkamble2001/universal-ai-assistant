@@ -338,3 +338,21 @@ The owner-scoped graph endpoint is `GET /dependency-graph?scope=ALL|INDEPENDENT|
 ### Prerequisite-aware AI execution
 
 The AI Execution workspace calls `GET /tasks/:taskId/execution-readiness` before enabling execution. The endpoint checks active `BLOCKS` prerequisites and returns their task status. A prerequisite must be `DONE`; missing, archived, or inaccessible prerequisite tasks are treated as unavailable blockers. Tasks already in `DONE`, `CANCELLED`, or `BLOCKED` status are not eligible for AI execution. The execute endpoint repeats the readiness check server-side and responds with `409 TASK_EXECUTION_BLOCKED` when the task is not eligible, so bypassing the UI cannot skip prerequisites. The workspace also displays the prerequisite-first execution sequence from the dependency graph. This uses existing task and dependency records; no migration is required.
+
+
+## Controlled execution queue
+
+The authenticated task execution queue action is:
+
+- `POST /task-collections/tasks/:taskId/queue-action`
+- Body: `{ "action": "START" | "PAUSE" | "RESUME" | "COMPLETE", "note"?: string }`
+
+Queue lifecycle rules:
+
+- `START` moves an eligible `TODO` task to `IN_PROGRESS`, after checking blocking prerequisites, and records `STARTED`.
+- `PAUSE` records `PAUSED` in the existing `task_activity_logs`; the task's main status remains `IN_PROGRESS`.
+- `RESUME` requires the latest activity to be `PAUSED`, rechecks prerequisites, and records `RESUMED`.
+- `COMPLETE` requires an actively running task, changes its status to `DONE` (using the existing task status history mechanism), and records `COMPLETED`. Completion is an explicit user action; AI output never completes a task automatically.
+- Invalid transitions and blocked prerequisites return HTTP 409.
+
+No new database table or migration is introduced. The AI Execution workspace exposes Start, Pause, Resume and user-confirmed Complete controls.
