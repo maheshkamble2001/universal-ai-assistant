@@ -93,15 +93,15 @@ export default function MenuManager({ onChange }) {
         const sortedChildren = [...children].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
         return (
           <section key={section.id} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, section.id)}
-            className="rounded-2xl border border-border bg-card/80 p-4 shadow-sm transition hover:border-violet-400/30">
+            className="rounded-2xl border border-border bg-card/80 p-4 shadow-sm transition hover:border-primary/30">
             <div draggable onDragStart={(event) => onDragStart(event, section.id)} className="flex flex-wrap items-center gap-2">
               <span aria-hidden="true" className="cursor-grab px-1 text-muted-foreground">⠿</span>
               <button type="button" onClick={() => toggleVisibility(section.id)} className="min-w-0 flex-1 text-left">
                 <span className="block text-sm font-semibold text-foreground">{hidden.includes(section.id) ? "○" : "●"} {labels[section.id] || section.label}</span>
                 <span className="text-xs text-muted-foreground">{hidden.includes(section.id) ? "Hidden from navigation" : "Visible in navigation"}</span>
               </button>
-              <input aria-label={`Icon for ${section.label}`} value={icons[section.id] ?? section.icon ?? ""} onChange={(event) => setIcon(section.id, event.target.value)} className="w-12 rounded-lg border border-border bg-background px-2 py-2 text-center text-sm text-foreground outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15" />
-              <input aria-label={`Rename ${section.label}`} value={labels[section.id] ?? section.label} onChange={(event) => rename(section.id, event.target.value)} className="w-36 rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15" />
+              <input aria-label={`Icon for ${section.label}`} value={icons[section.id] ?? section.icon ?? ""} onChange={(event) => setIcon(section.id, event.target.value)} className="w-12 rounded-lg border border-border bg-background px-2 py-2 text-center text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" />
+              <input aria-label={`Rename ${section.label}`} value={labels[section.id] ?? section.label} onChange={(event) => rename(section.id, event.target.value)} className="w-36 rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" />
               <button type="button" disabled={index === 0} onClick={() => moveSection(section.id, -1)} className="rounded border border-border px-2 py-1 text-sm disabled:opacity-30" aria-label="Move up">↑</button>
               <button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(section.id, 1)} className="rounded border border-border px-2 py-1 text-sm disabled:opacity-30" aria-label="Move down">↓</button>
             </div>
@@ -116,7 +116,7 @@ export default function MenuManager({ onChange }) {
                       <span className="mr-2 text-muted-foreground">{hidden.includes(item.id) ? "○" : "●"}</span>{labels[item.id] || item.label}
                     </button>
                     <input aria-label={`Icon for ${item.label}`} value={icons[item.id] ?? item.icon ?? ""} onChange={(event) => setIcon(item.id, event.target.value)} className="w-12 rounded border border-border bg-background px-2 py-1 text-center text-sm" />
-                    <input aria-label={`Rename ${item.label}`} value={labels[item.id] ?? item.label} onChange={(event) => rename(item.id, event.target.value)} className="w-32 rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15" />
+                    <input aria-label={`Rename ${item.label}`} value={labels[item.id] ?? item.label} onChange={(event) => rename(item.id, event.target.value)} className="w-32 rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" />
                     <button type="button" disabled={childIndex === 0} onClick={() => moveChild(section, item.id, -1)} className="rounded border border-border px-2 py-1 text-xs disabled:opacity-30" aria-label="Move up">↑</button>
                     <button type="button" disabled={childIndex === sortedChildren.length - 1} onClick={() => moveChild(section, item.id, 1)} className="rounded border border-border px-2 py-1 text-xs disabled:opacity-30" aria-label="Move down">↓</button>
                   </div>
@@ -136,7 +136,7 @@ export default function MenuManager({ onChange }) {
               <button type="button" onClick={() => update({ customMenuGroups: customGroups.filter((item) => item.id !== group.id) })} className="rounded border border-border px-2 text-xs">Remove group</button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select aria-label={`Add page to ${group.label}`} defaultValue="" onChange={(event) => { addItem(group.id, event.target.value); event.target.value = ""; }} className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-foreground outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/15">
+              <select aria-label={`Add page to ${group.label}`} defaultValue="" onChange={(event) => { addItem(group.id, event.target.value); event.target.value = ""; }} className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
                 <option value="">Add an existing Admin page…</option>
                 {routeItems.filter((item) => !assignedIds.has(item.id)).map((item) => <option key={item.id} value={item.id}>{item.label} — {item.path}</option>)}
               </select>
