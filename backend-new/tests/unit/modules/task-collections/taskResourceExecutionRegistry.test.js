@@ -5,7 +5,7 @@ import { createTaskResourceExecutionRegistry } from "../../../../src/modules/tas
 test("plans assigned tools as pending when no adapter is registered", () => {
   const registry = createTaskResourceExecutionRegistry();
   const [item] = registry.plan([{ id: 3, resource_id: 55, resource_type: "TOOL", display_name: "GitHub CLI" }]);
-  assert.equal(item.state, "PENDING_ADAPTER");
+  assert.equal(item.state, "ADAPTER_UNAVAILABLE");
   assert.equal(item.executionAllowed, false);
   assert.equal(item.resourceId, 55);
 });
@@ -13,14 +13,14 @@ test("plans assigned tools as pending when no adapter is registered", () => {
 test("does not mark a registered adapter as executed", () => {
   const registry = createTaskResourceExecutionRegistry({ adapters: { API: { execute: async () => ({}) } } });
   const [item] = registry.plan([{ id: 4, resource_type: "API", display_name: "Example API" }]);
-  assert.equal(item.state, "ADAPTER_REGISTERED_NOT_EXECUTED");
+  assert.equal(item.state, "DISABLED");
   assert.equal(item.executionAllowed, false);
 });
 
 test("keeps AI model routing separate from external resource adapters", () => {
   const registry = createTaskResourceExecutionRegistry();
   const [item] = registry.plan([{ id: 5, resource_type: "AI_MODEL", display_name: "Assigned model" }]);
-  assert.equal(item.state, "HANDLED_BY_AI_ROUTER");
+  assert.equal(item.state, "AI_ROUTER_MANAGED");
   assert.equal(item.executionAllowed, false);
 });
 
@@ -36,7 +36,7 @@ test("matches adapters by resource type and resource key without enabling execut
   assert.deepEqual(github.capabilities, ["GET_REPOSITORY"]);
   assert.equal(github.executionAllowed, false);
   assert.equal(browser.adapterAvailable, false);
-  assert.equal(browser.state, "PENDING_ADAPTER");
+  assert.equal(browser.state, "ADAPTER_UNAVAILABLE");
 });
 
 test("executes only explicitly enabled operations supported by the matching resource adapter", async () => {
@@ -58,4 +58,25 @@ test("executes only explicitly enabled operations supported by the matching reso
   assert.equal(outcomes[0].status, "SUCCEEDED");
   assert.equal(outcomes[1].code, "RESOURCE_OPERATION_NOT_ALLOWED");
   assert.equal(outcomes[2].code, "RESOURCE_ADAPTER_UNAVAILABLE");
+});
+
+
+test("reports disabled, operation-required, unsupported and ready resource states", () => {
+  const adapter = { resourceKey: "github", capabilities: ["GET_REPOSITORY"], execute: async () => ({}) };
+  const registry = createTaskResourceExecutionRegistry({ adapters: { "TOOL:github": adapter } });
+  const rows = registry.plan([
+    { id: 8, resource_type: "TOOL", resource_key: "github" },
+    { id: 9, resource_type: "TOOL", resource_key: "github", configuration_json: { execution: { enabled: true } } },
+    { id: 10, resource_type: "TOOL", resource_key: "github", configuration_json: { execution: { enabled: true, operation: "DELETE_REPOSITORY" } } },
+    { id: 11, resource_type: "TOOL", resource_key: "github", configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY" } } },
+  ]);
+  assert.deepEqual(rows.map(row => row.state), ["DISABLED", "OPERATION_REQUIRED", "OPERATION_UNSUPPORTED", "READY"]);
+  assert.equal(rows[3].executionAllowed, true);
+  assert.equal(rows[3].adapterResourceKey, "github");
+});
+
+test("routes AI providers, models and functionalities through the AI router", () => {
+  const registry = createTaskResourceExecutionRegistry();
+  const rows = registry.plan(["AI_PROVIDER", "AI_MODEL", "AI_FUNCTIONALITY"].map((resource_type, id) => ({ id, resource_type })));
+  assert.deepEqual(rows.map(row => row.state), ["AI_ROUTER_MANAGED", "AI_ROUTER_MANAGED", "AI_ROUTER_MANAGED"]);
 });
