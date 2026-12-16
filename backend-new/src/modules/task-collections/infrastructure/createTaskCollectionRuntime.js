@@ -60,6 +60,7 @@ import { createHttpTaskResourceAdapter } from "../application/createHttpTaskReso
 import { createLibraryTaskResourceAdapter } from "../application/createLibraryTaskResourceAdapter.js";
 import { createNodeCryptoTaskResourceAdapter } from "../application/createNodeCryptoTaskResourceAdapter.js";
 import { createKnowledgeSourceTaskResourceAdapter } from "../application/createKnowledgeSourceTaskResourceAdapter.js";
+import { createEnvironmentTaskResourceAdapter } from "../application/createEnvironmentTaskResourceAdapter.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null, taskLibraryOperations = {}, storageProviderManager = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -139,6 +140,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
       ...(githubAdapter ? { "TOOL:github": githubAdapter } : {}),
       ...(apiAdapter ? { API: apiAdapter } : {}),
       "LIBRARY:node-crypto": createNodeCryptoTaskResourceAdapter(),
+      ENVIRONMENT: createEnvironmentTaskResourceAdapter({ allowedVariables: String(process.env.TASK_ENVIRONMENT_ALLOWED_VARIABLES || "NODE_ENV,APP_ENV,PORT,TZ").split(",").map((name) => name.trim()).filter(Boolean) }),
       ...(storageProviderManager ? { KNOWLEDGE_SOURCE: createKnowledgeSourceTaskResourceAdapter({ storageProviderManager }) } : {}),
       ...libraryAdapters,
     },
