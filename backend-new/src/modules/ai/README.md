@@ -158,7 +158,9 @@ Implementation: `application/createResourceCapabilityResolutionAbility.js`
 - Standalone ability; no new database tables or management UI.
 - Unit coverage: `tests/unit/modules/ai/application/createResourceCapabilityResolutionAbility.test.js`.
 
-\n\nThe task resource assignment service now exposes `listAvailableCapabilities({ ownerUserId, taskId })`. It returns only active assignments for the authenticated task owner, enriches catalog-backed assignments with their declared capability metadata, and does not expose credentials or invoke adapters. The live runtime composes this catalog into the Resource & Capability Resolution ability; the execution coordinator remains separate until provenance is addressed.\n\n### Ability 06 — Guarded Task Execution
+\n\nThe task resource assignment service exposes `listAvailableCapabilities({ ownerUserId, taskId })`. It returns active assignments for the authenticated task owner, enriches catalog-backed assignments with declared capability metadata, and does not expose credentials or invoke adapters.
+
+Admin-owned catalog resources can now be assigned through an injected `resourceSharingPolicy.resolveForTask({ resourceId, resourceType, taskOwnerUserId })` policy. The policy must explicitly return the active resource and `source: "ADMIN"`; otherwise cross-owner assignment is denied. Assignment provenance is stored in the existing `configuration_json` field, callers cannot forge it, and Admin sharing is rechecked when capabilities are listed so revoked sharing is not treated as available. The runtime accepts an optional `resourceSharingPolicy` dependency, but no default Admin-sharing policy is enabled yet. Existing user-owned resources continue to work without this dependency. This adds no database table or schema column.\n\n### Ability 06 — Guarded Task Execution
 
 Implementation: `application/createTaskExecutionAbility.js`
 
