@@ -19,7 +19,7 @@ function createsCycle(edges, taskId, dependsOnTaskId) {
   return false;
 }
 export function createTaskDependencyService({ repository } = {}) {
-  const required = ["findOwnedTask", "list", "listBlockingEdges", "create", "archive"];
+  const required = ["findOwnedTask", "findOwnedCollection", "listGraph", "list", "listBlockingEdges", "create", "archive"];
   if (!repository || !required.every(key => typeof repository[key] === "function")) throw new TypeError("A complete task dependency repository is required.");
   async function assertTask(taskId, ownerUserId, expectedCollectionId = null) {
     const task = await repository.findOwnedTask({ taskId, ownerUserId });
@@ -28,6 +28,40 @@ export function createTaskDependencyService({ repository } = {}) {
     return task;
   }
   return Object.freeze({
+    async graph({ scope = "ALL", collectionId = null, ownerUserId } = {}) {
+      const owner = positiveId(ownerUserId, "user id");
+      const normalizedScope = String(scope || "ALL").trim().toUpperCase();
+      if (!["ALL", "INDEPENDENT", "COLLECTION"].includes(normalizedScope)) problem("Graph scope must be ALL, INDEPENDENT or COLLECTION.", "TASK_DEPENDENCY_GRAPH_SCOPE_INVALID");
+      let collection = null, selectedCollectionId = null;
+      if (normalizedScope === "COLLECTION") {
+        selectedCollectionId = positiveId(collectionId, "collection id");
+        collection = await repository.findOwnedCollection({ collectionId: selectedCollectionId, ownerUserId: owner });
+        if (!collection) problem("Task collection was not found.", "NOT_FOUND", 404);
+      }
+      const result = await repository.listGraph({ ownerUserId: owner, scope: normalizedScope, collectionId: selectedCollectionId });
+      const nodes = result.nodes || [], edges = result.edges || [];
+      const byId = new Map(nodes.map(node => [Number(node.id), node]));
+      const incoming = new Map(nodes.map(node => [Number(node.id), 0]));
+      const outgoing = new Map(nodes.map(node => [Number(node.id), []]));
+      for (const edge of edges) if (edge.dependency_type === "BLOCKS") {
+        const prerequisite = Number(edge.depends_on_task_id), dependent = Number(edge.task_id);
+        if (byId.has(prerequisite) && byId.has(dependent)) {
+          outgoing.get(prerequisite).push(dependent);
+          incoming.set(dependent, incoming.get(dependent) + 1);
+        }
+      }
+      const ready = [...incoming].filter(([, count]) => count === 0).map(([id]) => id).sort((a,b)=>a-b);
+      const executionOrder = [];
+      while (ready.length) {
+        const id = ready.shift(); executionOrder.push(byId.get(id));
+        for (const dependent of outgoing.get(id) || []) {
+          incoming.set(dependent, incoming.get(dependent) - 1);
+          if (incoming.get(dependent) === 0) { ready.push(dependent); ready.sort((a,b)=>a-b); }
+        }
+      }
+      const cycleTaskIds = [...incoming].filter(([, count]) => count > 0).map(([id]) => id).sort((a,b)=>a-b);
+      return { scope: normalizedScope, collection, nodes, edges, executionOrder, hasBlockingCycle: cycleTaskIds.length > 0, cycleTaskIds, truncated: Boolean(result.truncated) };
+    },
     async list({ collectionId = null, taskId, ownerUserId } = {}) {
       const task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
       const collection = collectionId == null ? null : positiveId(collectionId, "collection id");
