@@ -114,6 +114,7 @@ export function createTaskService({ repository } = {}) {
       const task = id(taskId, "task id"), owner = id(ownerUserId, "user id");
       const archived = await repository.archiveOwned({ taskId: task, ownerUserId: owner });
       if (!archived) problem("Task was not found.", "NOT_FOUND", 404);
+      if (archived.blockedByRunningExecution) problem("This task has an AI execution in progress. Wait for it to finish before archiving the task.", "TASK_EXECUTION_ALREADY_RUNNING", 409);
       return archived;
     },
     async permanentlyDeleteIndependent({ taskId, ownerUserId } = {}) {
