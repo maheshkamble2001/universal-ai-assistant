@@ -27,6 +27,7 @@ export const decideApprovalSchema = z.object({
 });
 
 export const approvalListQuerySchema = z.object({
+  requestType: z.string().trim().min(1).max(100).optional(),
   status: z.enum([
     "PENDING_APPROVAL",
     "APPROVED",
