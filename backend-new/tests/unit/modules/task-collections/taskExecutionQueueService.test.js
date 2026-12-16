@@ -57,3 +57,19 @@ test("paused task cannot be completed until resumed", async () => {
   await assert.rejects(service.act({ taskId: 7, ownerUserId: 3, action: "COMPLETE" }), error => error.code === "TASK_QUEUE_INVALID_TRANSITION" && error.statusCode === 409);
   assert.deepEqual(calls, []);
 });
+
+test("execution queue cannot start a task that has been archived", async () => {
+  const taskService = {
+    async getIndependent() { throw Object.assign(new Error("Task was not found."), { code: "NOT_FOUND", statusCode: 404 }); },
+    async listAll() { return { rows: [] }; },
+  };
+  const service = createTaskExecutionQueueService({
+    taskService,
+    taskExecutionService: { async getReadiness() { return { eligible: true }; } },
+    activityLogService: { async list() { return []; }, async create() { throw new Error("Should not create activity for archived task."); } },
+  });
+  await assert.rejects(
+    service.act({ taskId: 7, ownerUserId: 3, action: "START" }),
+    error => error.code === "NOT_FOUND" && error.statusCode === 404,
+  );
+});
