@@ -166,3 +166,11 @@ test("global task listing rejects conflicting collection scope and invalid depen
   await assert.rejects(service.listAll({ ownerUserId: 9, collectionId: 4, collectionScope: "INDEPENDENT" }), error => error.code === "TASK_COLLECTION_SCOPE_CONFLICT");
   await assert.rejects(service.listAll({ ownerUserId: 9, dependencyFilter: "BLOCKED" }), error => error.code === "TASK_DEPENDENCY_FILTER_INVALID");
 });
+
+test("permanent deletion is blocked when task history must be preserved", async () => {
+  const { service } = setup({ async hardDeleteOwned() { return { blockedByHistory: true }; } });
+  await assert.rejects(
+    service.permanentlyDeleteIndependent({ taskId: 11, ownerUserId: 9 }),
+    error => error.code === "TASK_HAS_HISTORY" && error.statusCode === 409,
+  );
+});
