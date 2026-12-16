@@ -23,7 +23,7 @@ function setup({ missingTable = false, archivedTask = false } = {}) {
       return row;
     },
   };
-  const TaskResource = { async findOne({ where }) { return where.id === 55 && where.owner_user_id === 7 && where.status === "ACTIVE" && where.archived_at === null ? { id: 55, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" } } : null; } };
+  const TaskResource = { async findOne({ where }) { return where.id === 55 && where.owner_user_id === 7 && where.status === "ACTIVE" && where.archived_at === null ? { id: 55, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" } : null; }, async findAll({ where }) { return where.id.includes(55) && where.owner_user_id === 7 ? [{ id: 55, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" }, capabilities_json: ["web-search"], status: "ACTIVE" }] : []; } };
   const runtimeModelMapping = {
     async resolveEligibleModels() { return [{ providerId: "groq", modelKey: "llama-3.3-70b-versatile" }]; },
     async getSummary() { return { mappings: [{ eligible: true, providerId: "groq", modelKey: "llama-3.3-70b-versatile", displayName: "Llama 3.3" }] }; },
@@ -110,4 +110,17 @@ test("rejects resource assignment operations for archived tasks", async () => {
     resourceType: "AI_MODEL", resourceKey: "groq:llama-3.3-70b-versatile",
     providerSlug: "groq", modelKey: "llama-3.3-70b-versatile",
   } }), error => error.code === "TASK_NOT_FOUND" && error.statusCode === 404);
+});
+
+
+test("exposes capability metadata only from resources attached to the owned task", async () => {
+  const { service } = setup();
+  await service.create({ ownerUserId: 7, taskId: 10, input: { resourceType: "TOOL", resourceId: 55 } });
+  const capabilities = await service.listAvailableCapabilities({ ownerUserId: 7, taskId: 10 });
+  assert.equal(capabilities.length, 1);
+  assert.equal(capabilities[0].source, "task");
+  assert.equal(capabilities[0].type, "TOOL");
+  assert.deepEqual(capabilities[0].capabilities, ["web-search"]);
+  assert.equal(capabilities[0].enabled, true);
+  assert.equal(capabilities[0].status, "available");
 });
