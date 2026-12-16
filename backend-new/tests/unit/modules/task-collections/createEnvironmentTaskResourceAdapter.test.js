@@ -5,7 +5,7 @@ import { createEnvironmentTaskResourceAdapter } from "../../../../src/modules/ta
 test("returns runtime metadata without exposing environment values", async () => {
   const adapter = createEnvironmentTaskResourceAdapter({
     env: { NODE_ENV: "test", API_SECRET: "do-not-leak" },
-    allowedVariables: ["NODE_ENV", "API_SECRET"],
+    allowedVariables: ["NODE_ENV", "API_SECRET", "MISSING"],
   });
   const result = await adapter.execute({ operation: "GET_RUNTIME_INFO" });
   assert.equal(result.runtime, "node");
