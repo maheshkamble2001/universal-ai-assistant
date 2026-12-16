@@ -32,6 +32,7 @@ import { createTaskDependencyRouter } from "../api/createTaskDependencyRouter.js
 import { createSequelizeTaskAssignmentRepository } from "./sequelizeTaskAssignmentRepository.js";
 import { createTaskAssignmentService } from "../application/taskAssignmentService.js";
 import { createTaskAssignmentRouter } from "../api/createTaskAssignmentRouter.js";
+import { createSavedFilterViewsRouter } from "../api/createSavedFilterViewsRouter.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, progressService = null, activityService = null, logger = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -179,6 +180,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   });
   // Register the static /tasks endpoints before the collection router's /:id route.
   // Otherwise GET /tasks is consumed as GET /:id with id="tasks".
+  router.use("/saved-filter-views", createSavedFilterViewsRouter({ UserSavedFilterView: models.UserSavedFilterView }));
   router.use(createTaskRouter({ service: taskService }));
   router.use(createTaskCollectionRouter({ service }));
   router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
