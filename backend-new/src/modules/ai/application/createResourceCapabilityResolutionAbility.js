@@ -93,7 +93,7 @@ export function createResourceCapabilityResolutionAbility({ listAvailableResourc
         const eligible = selected.filter(item => {
           const typeMatches = requirement.type === "TOOL" ? item.type === "TOOL"
             : requirement.type === "UTILITY" ? item.type === "UTILITY"
-              : item.type !== "TOOL" && item.type !== "UTILITY';
+              : item.type !== "TOOL" && item.type !== "UTILITY";
           return typeMatches && matchesCapability(item, requirement.capability);
         });
         const usable = eligible.filter(item => item.enabled && item.tested && (!item.status || normalized(item.status) === "ready" || normalized(item.status) === "available"));
