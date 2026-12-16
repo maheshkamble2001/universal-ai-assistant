@@ -299,6 +299,21 @@ export function registerTaskCollectionModels(sequelize) {
     archived_at: { type: DataTypes.TEXT, allowNull: true },
   }, { tableName: "task_resource_assignments", timestamps: false, freezeTableName: true });
 
+  const TaskResource = sequelize.models.TaskResource || sequelize.define("TaskResource", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    owner_user_id: { type: DataTypes.BIGINT, allowNull: false },
+    resource_type: { type: DataTypes.TEXT, allowNull: false },
+    resource_key: { type: DataTypes.TEXT, allowNull: false },
+    display_name: { type: DataTypes.TEXT, allowNull: false },
+    description: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
+    capabilities_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: [] },
+    configuration_json: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "ACTIVE" },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+    archived_at: { type: DataTypes.TEXT, allowNull: true },
+  }, { tableName: "task_resources", timestamps: false, freezeTableName: true });
+
   if (!Task.associations.resourceAssignments) Task.hasMany(TaskResourceAssignment, { foreignKey: "task_id", as: "resourceAssignments", constraints: false });
   if (!TaskResourceAssignment.associations.task) TaskResourceAssignment.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
 
@@ -311,7 +326,7 @@ export function registerTaskCollectionModels(sequelize) {
     updated_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "user_saved_filter_views", timestamps: false, freezeTableName: true });
 
-  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog, TaskClassificationLink, TaskDependency, TaskAssignment, TaskStatusHistory, TaskAIAutonomySetting, TaskAIAuditLog, TaskExecutionPrompt, TaskExecutionHistory, TaskResourceAssignment, UserSavedFilterView });
+  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog, TaskClassificationLink, TaskDependency, TaskAssignment, TaskStatusHistory, TaskAIAutonomySetting, TaskAIAuditLog, TaskExecutionPrompt, TaskExecutionHistory, TaskResourceAssignment, TaskResource, UserSavedFilterView });
   registry.set(sequelize, models);
   return models;
 }
