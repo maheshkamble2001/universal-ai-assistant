@@ -18,7 +18,7 @@ function renderTemplate(template, task, additionalInstructions) {
   const values={"task.title":task.title||"","task.description":task.description||"","task.status":task.status||"","task.priority":task.priority||"","task.domain":task.domain_key||"","additionalInstructions":additionalInstructions||""};
   return template.replace(/{{\s*([a-zA-Z.]+)\s*}}/g,(_match,key)=>Object.hasOwn(values,key)?String(values[key]):"");
 }
-export function createTaskExecutionService({ Task, TaskDependency, TaskExecutionPrompt, TaskExecutionHistory, taskService, mainAIService, activityService=null }={}) {
+export function createTaskExecutionService({ Task, TaskDependency, TaskExecutionPrompt, TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver=null, activityService=null }={}) {
   if(!Task||!TaskDependency||!TaskExecutionPrompt||!TaskExecutionHistory||!taskService) throw new TypeError("Task execution and dependency models and task service are required.");
   async function ownedTask(taskId, ownerUserId) {
     const task=await taskService.getIndependent({taskId,ownerUserId});
@@ -119,11 +119,13 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
         history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority},additionalInstructions:extra,promptSource:promptKey===null?"SYSTEM_DEFAULT":"USER_SAVED"},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
       } catch(e){throw dbError(e);}
       try {
-        const result=await mainAIService.generate({mode:"main",responseLanguage:"auto",maxOutputTokens:4000,thinkingLevel:"medium",message:finalPrompt,requestId});
+        const result=taskAIResourceResolver
+          ? await taskAIResourceResolver.generateForTask({ownerUserId:owner,taskId:taskKey,message:finalPrompt,requestId,responseLanguage:"auto",maxOutputTokens:4000,thinkingLevel:"medium"})
+          : await mainAIService.generate({mode:"main",responseLanguage:"auto",maxOutputTokens:4000,thinkingLevel:"medium",message:finalPrompt,requestId});
         const reply=responseText(result);
         if(!reply)problem("Main AI returned an empty task execution result.","TASK_EXECUTION_EMPTY_RESULT",502);
         const completedAt=new Date().toISOString();
-        await history.update({provider:result?.provider||result?.routing?.provider||null,model:result?.model||result?.routing?.model||null,usage:result?.usage||null,result_text:reply,status:"SUCCEEDED",completed_at:completedAt});
+        await history.update({provider:result?.provider||result?.routing?.provider||result?.routing?.actualProviderId||null,model:result?.model||result?.routing?.model||result?.routing?.actualModel||null,usage:result?.usage||null,input_snapshot:{...plain(history).input_snapshot,resourceRouting:result?.routing||null},result_text:reply,status:"SUCCEEDED",completed_at:completedAt});
         if(activityService?.record)try{await activityService.record({actorUserId:owner,actorType:"AI",module:"HUMAN_ACTIVITY",action:"task.ai_execution.completed",entityType:"task_execution",outcome:"SUCCESS",requestId,details:{taskId:taskKey,executionId:history.id,promptId:promptKey}});}catch{/* audit telemetry must not invalidate a successful execution */}
         return plain(history);
       } catch(error) {
