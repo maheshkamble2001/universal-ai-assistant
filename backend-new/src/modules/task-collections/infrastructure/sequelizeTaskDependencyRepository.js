@@ -7,9 +7,28 @@ function dbError(error) {
   if (code === "23502" && String(error?.original?.column || error?.parent?.column || "").includes("collection_id")) throw Object.assign(new Error("Collection-independent task dependencies are not enabled. Apply task_dependency_collection_independent_migration.sql."), { code: "TASK_DEPENDENCY_MIGRATION_REQUIRED", statusCode: 503 });
   throw error;
 }
-export function createSequelizeTaskDependencyRepository({ Task, TaskDependency } = {}) {
-  if (!Task || !TaskDependency) throw new TypeError("Task and task dependency models are required.");
+export function createSequelizeTaskDependencyRepository({ Task, TaskDependency, TaskCollection } = {}) {
+  if (!Task || !TaskDependency || !TaskCollection) throw new TypeError("Task, task dependency and task collection models are required.");
   return Object.freeze({
+    async findOwnedCollection({ collectionId, ownerUserId }) {
+      try {
+        const row = await TaskCollection.findOne({ where: { id: collectionId, owner_user_id: ownerUserId, status: "ACTIVE", archived_at: null }, attributes: ["id", "name"] });
+        return row ? plain(row) : null;
+      } catch (error) { return dbError(error); }
+    },
+    async listGraph({ ownerUserId, scope = "ALL", collectionId = null }) {
+      try {
+        const where = { owner_user_id: ownerUserId, archived_at: null };
+        if (scope === "INDEPENDENT") where.collection_id = null;
+        if (scope === "COLLECTION") where.collection_id = collectionId;
+        const taskRows = await Task.findAll({ where, attributes: ["id", "title", "status", "priority", "collection_id"], order: [["id", "ASC"]], limit: 2000 });
+        const nodes = taskRows.map(plain);
+        const ids = nodes.map(node => Number(node.id));
+        if (!ids.length) return { nodes: [], edges: [], truncated: false };
+        const edgeRows = await TaskDependency.findAll({ where: { task_id: { [Op.in]: ids }, depends_on_task_id: { [Op.in]: ids }, archived_at: null }, attributes: ["id", "task_id", "depends_on_task_id", "dependency_type"], order: [["id", "ASC"]] });
+        return { nodes, edges: edgeRows.map(plain), truncated: nodes.length === 2000 };
+      } catch (error) { return dbError(error); }
+    },
     async findOwnedTask({ taskId, ownerUserId }) {
       try {
         const row = await Task.findOne({ where: { id: taskId, owner_user_id: ownerUserId, archived_at: null }, attributes: ["id", "collection_id"] });
