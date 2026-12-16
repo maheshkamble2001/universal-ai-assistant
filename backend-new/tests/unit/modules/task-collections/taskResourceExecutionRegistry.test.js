@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTaskResourceExecutionRegistry } from "../../../../src/modules/task-collections/application/taskResourceExecutionRegistry.js";
 import { createNodeCryptoTaskResourceAdapter } from "../../../../src/modules/task-collections/application/createNodeCryptoTaskResourceAdapter.js";
+import { createKnowledgeSourceTaskResourceAdapter } from "../../../../src/modules/task-collections/application/createKnowledgeSourceTaskResourceAdapter.js";
+import { createStorageFileReference } from "../../../../src/modules/storage/application/storageFileReference.js";
 
 test("plans assigned tools as pending when no adapter is registered", () => {
   const registry = createTaskResourceExecutionRegistry();
@@ -98,4 +100,27 @@ test("plans and executes the registered Node crypto library only when explicitly
   assert.equal(outcome.status, "SUCCEEDED");
   assert.equal(outcome.result.algorithm, "sha256");
   assert.equal(outcome.result.digest, "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
+});
+
+test("passes authenticated owner context to Knowledge Source adapters", async () => {
+  const fileId = createStorageFileReference("server-filesystem", "users/42/knowledge/source.txt");
+  let requestedKey = null;
+  const adapter = createKnowledgeSourceTaskResourceAdapter({
+    storageProviderManager: {
+      async getFile({ key }) { requestedKey = key; return { body: Buffer.from("source content"), contentType: "text/plain" }; },
+    },
+  });
+  const registry = createTaskResourceExecutionRegistry({ adapters: { KNOWLEDGE_SOURCE: adapter } });
+  const assignment = {
+    id: 92,
+    resource_type: "KNOWLEDGE_SOURCE",
+    resource_key: "company-handbook",
+    configuration_json: { execution: { enabled: true, operation: "READ_TEXT_DOCUMENT", input: { fileId } } },
+  };
+  const [plan] = registry.plan([assignment]);
+  assert.equal(plan.state, "READY");
+  const [outcome] = await registry.executeConfigured([assignment], { ownerUserId: 42 });
+  assert.equal(outcome.status, "SUCCEEDED");
+  assert.equal(outcome.result.text, "source content");
+  assert.equal(requestedKey, "users/42/knowledge/source.txt");
 });
