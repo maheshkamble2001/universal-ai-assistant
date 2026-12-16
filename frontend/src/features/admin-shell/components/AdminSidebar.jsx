@@ -185,7 +185,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
           className={({ isActive }) =>
             `admin-nav-link group relative mb-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
               isActive
-                ? "is-active bg-emerald-800 text-white shadow-sm"
+                ? "is-active bg-primary text-primary-foreground shadow-sm"
                 : "text-foreground hover:bg-emerald-700/10 hover:text-emerald-800 dark:hover:text-emerald-300"
             }`}
         >
@@ -215,7 +215,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
                 className={({ isActive }) =>
                   `admin-nav-link group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
                     isActive
-                      ? "is-active bg-emerald-800 text-white shadow-sm"
+                      ? "is-active bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:bg-emerald-700/10 hover:text-emerald-800 dark:hover:text-emerald-300"
                   }`
                 }
