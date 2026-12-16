@@ -11,8 +11,14 @@ export function createTaskExecutionQueueService({ taskService, taskExecutionServ
     });
     if (task) return task;
     // Collection-linked tasks are resolved through the owner's task list to preserve the same owner scope.
-    const result = await taskService.listAll({ ownerUserId, page: 1, limit: 100, status: "ALL" });
-    const linked = (result.rows || []).find(item => Number(item.id) === id);
+    const first = await taskService.listAll({ ownerUserId, page: 1, limit: 100, status: "ALL" });
+    const rows = [...(first.rows || [])];
+    const totalPages = Math.max(1, Number(first.pagination?.totalPages) || 1);
+    for (let page = 2; page <= totalPages; page += 1) {
+      const next = await taskService.listAll({ ownerUserId, page, limit: 100, status: "ALL" });
+      rows.push(...(next.rows || []));
+    }
+    const linked = rows.find(item => Number(item.id) === id);
     if (!linked) fail("Task was not found.", "NOT_FOUND", 404);
     return linked;
   }
