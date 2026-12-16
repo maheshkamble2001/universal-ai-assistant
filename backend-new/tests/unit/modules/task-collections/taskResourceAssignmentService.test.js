@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTaskResourceAssignmentService } from "../../../../src/modules/task-collections/application/taskResourceAssignmentService.js";
 
-function setup({ missingTable = false } = {}) {
+function setup({ missingTable = false, archivedTask = false } = {}) {
   const rows = [];
-  const Task = { async findOne({ where }) { return where.id === 10 && where.owner_user_id === 7 ? { id: 10, owner_user_id: 7 } : null; } };
+  const Task = { async findOne({ where }) { return where.id === 10 && where.owner_user_id === 7 && where.archived_at === null && !archivedTask ? { id: 10, owner_user_id: 7, archived_at: null } : null; } };
   const TaskResourceAssignment = {
     async findAll() {
       if (missingTable) throw Object.assign(new Error('relation "task_resource_assignments" does not exist'), { original: { code: "42P01" } });
@@ -102,4 +102,12 @@ test("rejects non-object task resource configuration", async () => {
   await assert.rejects(service.updateConfiguration({
     ownerUserId: 7, taskId: 10, assignmentId: assigned.id, configuration: ["invalid"],
   }), error => error.code === "INVALID_RESOURCE_CONFIGURATION");
+});
+
+test("rejects resource assignment operations for archived tasks", async () => {
+  const { service } = setup({ archivedTask: true });
+  await assert.rejects(service.create({ ownerUserId: 7, taskId: 10, input: {
+    resourceType: "AI_MODEL", resourceKey: "groq:llama-3.3-70b-versatile",
+    providerSlug: "groq", modelKey: "llama-3.3-70b-versatile",
+  } }), error => error.code === "TASK_NOT_FOUND" && error.statusCode === 404);
 });
