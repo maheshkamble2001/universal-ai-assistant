@@ -322,6 +322,34 @@ test("repository detects cross-type links, aliases, child records and active tas
 });
 
 
+test("includes active Task Classification Links in classification list reference counts", async () => {
+  const models = {
+    professions: {
+      findAndCountAll: async () => ({
+        count: 1,
+        rows: [{ id: 11, name: "Software Developer", get: () => ({ id: 11, name: "Software Developer" }) }],
+      }),
+      findAll: async () => [],
+    },
+    relationships: { findAll: async () => [] },
+    aliases: { findAll: async () => [] },
+    taskClassificationLinks: {
+      findAll: async ({ where, attributes }) => {
+        assert.equal(where.classification_type, "professions");
+        assert.deepEqual(where.classification_id[Object.getOwnPropertySymbols(where.classification_id)[0]], [11]);
+        assert.equal(where.archived_at, null);
+        assert.deepEqual(attributes, ["classification_id"]);
+        return [{ classification_id: 11 }, { classification_id: 11 }];
+      },
+    },
+  };
+  const repository = createClassificationRepository({ models });
+  const result = await repository.list({ type: "professions", ownerUserId: 7, limit: 100 });
+  assert.equal(result.rows[0].task_link_count, 2);
+  assert.equal(result.rows[0].reference_count, 2);
+  assert.equal(result.rows[0].has_references, true);
+});
+
 test("lists management records with batched reference counts instead of per-record queries", async () => {
   const calls = [];
   const makeReferenceModel = (name, rows) => ({
