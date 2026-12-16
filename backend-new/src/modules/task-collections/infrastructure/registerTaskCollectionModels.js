@@ -119,7 +119,7 @@ export function registerTaskCollectionModels(sequelize) {
 
   const TaskActivityLog = sequelize.models.TaskActivityLog || sequelize.define("TaskActivityLog", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
-    collection_id: { type: DataTypes.BIGINT, allowNull: false },
+    collection_id: { type: DataTypes.BIGINT, allowNull: true },
     task_id: { type: DataTypes.BIGINT, allowNull: false },
     user_id: { type: DataTypes.BIGINT, allowNull: false },
     event_type: { type: DataTypes.TEXT, allowNull: false },
