@@ -25,6 +25,19 @@ function displayDate(value) {
   return Number.isNaN(date.getTime()) ? "No due date" : date.toLocaleDateString();
 }
 
+async function fetchAllClassificationRecords(type) {
+  const first = await apiRequest(`/classifications/${type}?page=1&limit=100&status=ACTIVE`);
+  if (!first?.success) throw new Error(first?.message || "Unable to load classification records.");
+  const records = Array.isArray(first.data) ? [...first.data] : [];
+  const totalPages = Math.max(1, Number(first.pagination?.totalPages) || 1);
+  for (let page = 2; page <= totalPages; page += 1) {
+    const result = await apiRequest(`/classifications/${type}?page=${page}&limit=100&status=ACTIVE`);
+    if (!result?.success) throw new Error(result?.message || `Unable to load classification records (page ${page}).`);
+    if (Array.isArray(result.data)) records.push(...result.data);
+  }
+  return records;
+}
+
 export default function TaskManagementPage() {
   const { collectionId } = useParams();
   const [collection, setCollection] = useState(null);
@@ -130,9 +143,7 @@ export default function TaskManagementPage() {
   }
 
   async function loadClassificationRecords(type) {
-    const result = await apiRequest(`/classifications/${type}?page=1&limit=100&status=ACTIVE`);
-    if (!result?.success) throw new Error(result?.message || "Unable to load classification records.");
-    const records = Array.isArray(result.data) ? result.data : [];
+    const records = await fetchAllClassificationRecords(type);
     const domainKey = collection?.domain_key;
     setClassificationRecords(domainKey ? records.filter(record => {
       let attrs = record.attributes_json || {};
@@ -155,10 +166,12 @@ export default function TaskManagementPage() {
       setClassificationRelationshipDrafts(Object.fromEntries(links.map(link => [String(link.id), link.relationship_type || "RELATED_TO"])));
       const types = [...new Set(links.map(link => link.classification_type).filter(Boolean))];
       const labelEntries = await Promise.all(types.map(async type => {
-        const recordsResult = await apiRequest(`/classifications/${type}?page=1&limit=100&status=ACTIVE`);
-        if (!recordsResult?.success) return [type, {}];
-        const records = Array.isArray(recordsResult.data) ? recordsResult.data : [];
-        return [type, Object.fromEntries(records.map(record => [String(record.id), record.name]))];
+        try {
+          const records = await fetchAllClassificationRecords(type);
+          return [type, Object.fromEntries(records.map(record => [String(record.id), record.name]))];
+        } catch {
+          return [type, {}];
+        }
       }));
       setClassificationLabels(Object.fromEntries(labelEntries));
       await loadClassificationRecords("professions");
@@ -398,9 +411,7 @@ export default function TaskManagementPage() {
     setCreateClassificationLoading(true);
     setCreateClassificationId("");
     try {
-      const result = await apiRequest(`/classifications/${type}?page=1&limit=100&status=ACTIVE`);
-      if (!result?.success) throw new Error(result?.message || "Unable to load classification records.");
-      const records = Array.isArray(result.data) ? result.data : [];
+      const records = await fetchAllClassificationRecords(type);
       const domainKey = collection?.domain_key;
       setCreateClassificationRecords(domainKey ? records.filter(record => {
         let attrs = record.attributes_json || {};
