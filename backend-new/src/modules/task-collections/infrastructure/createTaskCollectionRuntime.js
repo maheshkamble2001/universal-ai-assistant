@@ -105,6 +105,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const taskResourceAssignmentService = createTaskResourceAssignmentService({
     Task: models.Task,
     TaskResourceAssignment: models.TaskResourceAssignment,
+    TaskResource: models.TaskResource,
     runtimeModelMapping,
   });
   const taskAIResourceResolver = mainAIService && aiProviderRegistry
