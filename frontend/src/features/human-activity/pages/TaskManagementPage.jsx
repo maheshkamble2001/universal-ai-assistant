@@ -53,6 +53,9 @@ export default function TaskManagementPage() {
   const [activityLogs, setActivityLogs] = useState([]);
   const [activityForm, setActivityForm] = useState({ eventType: "NOTE", note: "", locationName: "" });
   const [activityBusy, setActivityBusy] = useState(false);
+  const [timelineTask, setTimelineTask] = useState(null);
+  const [timelineData, setTimelineData] = useState(null);
+  const [timelineBusy, setTimelineBusy] = useState(false);
   const [assignmentTask, setAssignmentTask] = useState(null);
   const [assignments, setAssignments] = useState([]);
   const [assigneeUserId, setAssigneeUserId] = useState("");
@@ -231,6 +234,16 @@ export default function TaskManagementPage() {
     finally { setActivityBusy(false); }
   }
 
+  async function openTaskTimeline(task) {
+    setTimelineTask(task); setTimelineBusy(true); setTimelineData(null); setError("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/timeline`);
+      if (!result?.success) throw new Error(result?.message || "Unable to load task timeline.");
+      setTimelineData(result.data);
+    } catch (requestError) { setError(requestError.message || "Unable to load task timeline."); setTimelineTask(null); }
+    finally { setTimelineBusy(false); }
+  }
+
   async function addTaskActivity(event) {
     event.preventDefault(); if (!activityTask || activityBusy) return;
     setActivityBusy(true); setError(""); setNotice("");
@@ -328,8 +341,17 @@ export default function TaskManagementPage() {
     try {
       const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}`, { method: "PATCH", body: { status } });
       if (!result?.success) throw new Error(result?.message || "Unable to update task status.");
-      setNotice("Task status updated.");
+      let timerWarning = "";
+      const eventType = status === "IN_PROGRESS" ? (task.status === "BLOCKED" ? "RESUMED" : "STARTED") : status === "BLOCKED" ? "PAUSED" : status === "DONE" ? "COMPLETED" : null;
+      if (eventType) {
+        try {
+          const activity = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/activity`, { method: "POST", body: { eventType, note: "Automatically recorded from task status change." } });
+          if (!activity?.success) timerWarning = " Work timer event could not be recorded.";
+        } catch { timerWarning = " Work timer event could not be recorded."; }
+      }
+      setNotice(`Task status updated.${timerWarning}`);
       await loadTasks(pagination.page || 1);
+      if (timelineTask?.id === task.id) await openTaskTimeline({ ...task, status });
     } catch (requestError) {
       setError(requestError.message || "Unable to update task status.");
     }
@@ -393,6 +415,25 @@ export default function TaskManagementPage() {
           <div className="space-y-2"><h3 className="text-sm font-semibold">History ({activityLogs.length})</h3>
             {activityLogs.length===0?<p className="text-sm text-muted-foreground">No activity recorded yet.</p>:activityLogs.map(log=><div key={log.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-border px-3 py-2"><div><p className="text-sm font-semibold">{String(log.event_type||"").replaceAll("_"," ")}</p>{log.note&&<p className="text-sm text-muted-foreground">{log.note}</p>}{log.location_name&&<p className="text-xs text-muted-foreground">Location: {log.location_name}</p>}</div><time className="text-xs text-muted-foreground">{log.occurred_at?new Date(log.occurred_at).toLocaleString():""}</time></div>)}
           </div>
+        </section>
+      )}
+
+      {timelineTask && (
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Task Progress Timeline</h2><p className="text-sm text-muted-foreground">{timelineTask.title}</p></div><button type="button" onClick={() => setTimelineTask(null)} className="text-sm text-muted-foreground">Close</button></div>
+          {timelineBusy ? <p className="text-sm text-muted-foreground">Loading timeline…</p> : timelineData && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Current status</p><p className="mt-1 font-semibold">{timelineData.task?.status || "—"}</p></div>
+                <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Actual work duration</p><p className="mt-1 font-semibold">{Math.floor((timelineData.duration?.totalSeconds||0)/3600)}h {Math.floor(((timelineData.duration?.totalSeconds||0)%3600)/60)}m</p></div>
+                <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Timer</p><p className="mt-1 font-semibold">{timelineData.duration?.isRunning ? "Running" : "Paused / stopped"}</p></div>
+              </div>
+              <p className="text-xs text-muted-foreground">Actual duration is calculated from STARTED / RESUMED through PAUSED / COMPLETED events. Planned duration remains in Context / Schedule.</p>
+              <div className="space-y-2"><h3 className="text-sm font-semibold">Status and activity events</h3>
+                {!timelineData.events?.length ? <p className="text-sm text-muted-foreground">No timeline events yet.</p> : timelineData.events.map(item=><div key={item.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-border px-3 py-2"><div><p className="text-sm font-semibold">{String(item.eventType||"").replaceAll("_"," ")} <span className="text-xs font-normal text-muted-foreground">{item.kind}</span></p>{item.previousStatus&&<p className="text-xs text-muted-foreground">From {item.previousStatus}</p>}{item.note&&<p className="text-sm text-muted-foreground">{item.note}</p>}{item.locationName&&<p className="text-xs text-muted-foreground">Location: {item.locationName}</p>}</div><time className="text-xs text-muted-foreground">{item.occurredAt?new Date(item.occurredAt).toLocaleString():""}</time></div>)}
+              </div>
+            </>
+          )}
         </section>
       )}
 
@@ -564,6 +605,7 @@ export default function TaskManagementPage() {
                   <button type="button" onClick={() => openClassificationLinks(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Classifications</button>
                   <button type="button" onClick={() => openTaskContext(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Context / Schedule</button>
                   <button type="button" onClick={() => openTaskActivity(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Activity</button>
+                  <button type="button" onClick={() => openTaskTimeline(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Timeline</button>
                   <button type="button" onClick={() => openAssignments(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Assignments</button>
                   <button type="button" onClick={() => startEdit(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Edit</button>
                   <button type="button" onClick={() => archiveTask(task)} className="rounded-lg border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/5">Archive</button>
