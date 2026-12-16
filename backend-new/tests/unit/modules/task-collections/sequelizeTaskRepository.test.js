@@ -92,8 +92,6 @@ test("permanently deleting a task removes its classification links in the same t
 });
 
 test("permanent deletion is blocked when task activity history exists", async () => {
-  const { repository, calls } = setup();
-  const originalCount = repository;
   // The history model is optional in isolated repositories; runtime supplies it.
   const guardedRepository = createSequelizeTaskRepository({
     TaskCollection: {}, TaskCategory: {}, TaskType: {},
@@ -107,6 +105,4 @@ test("permanent deletion is blocked when task activity history exists", async ()
   });
   const result = await guardedRepository.hardDeleteOwned({ taskId: 41, ownerUserId: 9 });
   assert.deepEqual(result, { blockedByHistory: true });
-  assert.equal(calls.length >= 0, true);
-  assert.ok(originalCount);
 });
