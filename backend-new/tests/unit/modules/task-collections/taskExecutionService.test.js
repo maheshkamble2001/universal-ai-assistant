@@ -148,6 +148,7 @@ test("execution readiness becomes true when all BLOCKS prerequisites are DONE", 
 test("execution uses the system default prompt when promptId is omitted", async () => {
   const { service, calls } = setup();
   const result = await service.execute({ ownerUserId: 7, taskId: 10 });
+  const created = calls.find(([name]) => name === "History.create")[1];
   assert.equal(result.status, "SUCCEEDED");
   assert.equal(created.prompt_id, null);
   assert.equal(created.prompt_name_snapshot, "System Default Execution Prompt");
@@ -247,8 +248,8 @@ test("executes explicitly enabled resource operations and persists their results
   assert.equal(executionCallIndex < aiCallIndex, true);
   assert.equal(result.input_snapshot.resourceExecutionResults[0].status, "SUCCEEDED");
   assert.equal(result.input_snapshot.resourceExecutionSummary.succeeded, 1);
-  assert.match(created.prompt_snapshot, /EXTERNAL TOOL EXECUTION RESULTS/);
-  assert.match(created.prompt_snapshot, /owner\/repo/);
+  assert.match(result.prompt_snapshot, /EXTERNAL TOOL EXECUTION RESULTS/);
+  assert.match(result.prompt_snapshot, /owner\/repo/);
 });
 
 
