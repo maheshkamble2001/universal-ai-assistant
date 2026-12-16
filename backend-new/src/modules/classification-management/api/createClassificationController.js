@@ -72,6 +72,18 @@ export function createClassificationController({ service } = {}) {
         return res.status(200).json({ success: true, data: result.rows, pagination: { page, limit, totalRecords: result.count, totalPages: Math.ceil(result.count / limit) } });
       } catch (error) { return respondError(res, error); }
     },
+    async listTaskLinks(req, res) {
+      try {
+        return res.status(200).json({
+          success: true,
+          data: await service.listTaskLinks({
+            type: resolveType(req),
+            id: req.params.id,
+            ownerUserId: ownerUserId(req),
+          }),
+        });
+      } catch (error) { return respondError(res, error); }
+    },
     async get(req, res) {
       try { return res.status(200).json({ success: true, data: await service.get({ type: resolveType(req), id: req.params.id, ownerUserId: ownerUserId(req) }) }); }
       catch (error) { return respondError(res, error); }
