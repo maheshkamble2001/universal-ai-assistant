@@ -109,6 +109,7 @@ export default function TaskManagementPage() {
     setShowForm(true);
     setError("");
     setNotice("");
+    loadCreateClassificationRecords(createClassificationType).catch(requestError => setError(requestError.message || "Unable to load classification records."));
   }
 
   function startEdit(task) {
