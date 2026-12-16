@@ -41,6 +41,7 @@ export default function TaskManagementPage() {
   const [notice, setNotice] = useState("");
   const [classificationTask, setClassificationTask] = useState(null);
   const [classificationLinks, setClassificationLinks] = useState([]);
+  const [classificationLabels, setClassificationLabels] = useState({});
   const [classificationRecords, setClassificationRecords] = useState([]);
   const [classificationType, setClassificationType] = useState("professions");
   const [classificationRecordId, setClassificationRecordId] = useState("");
@@ -142,7 +143,16 @@ export default function TaskManagementPage() {
     try {
       const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/classifications`);
       if (!result?.success) throw new Error(result?.message || "Unable to load task classifications.");
-      setClassificationLinks(Array.isArray(result.data) ? result.data : []);
+      const links = Array.isArray(result.data) ? result.data : [];
+      setClassificationLinks(links);
+      const types = [...new Set(links.map(link => link.classification_type).filter(Boolean))];
+      const labelEntries = await Promise.all(types.map(async type => {
+        const recordsResult = await apiRequest(`/classifications/${type}?page=1&limit=100&status=ACTIVE`);
+        if (!recordsResult?.success) return [type, {}];
+        const records = Array.isArray(recordsResult.data) ? recordsResult.data : [];
+        return [type, Object.fromEntries(records.map(record => [String(record.id), record.name]))];
+      }));
+      setClassificationLabels(Object.fromEntries(labelEntries));
       await loadClassificationRecords("professions");
     } catch (requestError) {
       setError(requestError.message || "Unable to load task classifications.");
@@ -608,7 +618,7 @@ export default function TaskManagementPage() {
               <div key={link.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
                 <div className="text-sm">
                   <span className="font-medium">{CLASSIFICATION_TYPES.find(([key]) => key === link.classification_type)?.[1] || link.classification_type}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">Record #{link.classification_id} · {link.relationship_type.replaceAll("_", " ").toLowerCase()}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{link.classification_name || classificationLabels[link.classification_type]?.[String(link.classification_id)] || `Record #${link.classification_id}`} · {link.relationship_type.replaceAll("_", " ").toLowerCase()}</span>
                 </div>
                 <button type="button" disabled={classificationBusy} onClick={() => archiveClassificationLink(link)} className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs text-destructive disabled:opacity-50">Unlink</button>
               </div>
