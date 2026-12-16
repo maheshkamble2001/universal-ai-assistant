@@ -180,14 +180,44 @@ export function registerTaskCollectionModels(sequelize) {
     changed_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "task_status_history", timestamps: false, freezeTableName: true });
 
+  // Core Task relationships remain application-level only. Optional records
+  // must never prevent independent Task CRUD.
+  TaskCollection.hasMany(Task, { foreignKey: "collection_id", as: "tasks", constraints: false });
+  Task.belongsTo(TaskCollection, { foreignKey: "collection_id", as: "collection", constraints: false });
+
+  TaskCategory.hasMany(Task, { foreignKey: "category_id", as: "tasks", constraints: false });
+  Task.belongsTo(TaskCategory, { foreignKey: "category_id", as: "category", constraints: false });
+  TaskType.hasMany(Task, { foreignKey: "task_type_id", as: "tasks", constraints: false });
+  Task.belongsTo(TaskType, { foreignKey: "task_type_id", as: "taskType", constraints: false });
+
+  Task.hasOne(TaskContext, { foreignKey: "task_id", as: "context", constraints: false });
+  TaskContext.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+
+  Task.hasMany(TaskActivityLog, { foreignKey: "task_id", as: "activityLogs", constraints: false });
+  TaskActivityLog.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+
   Task.hasMany(TaskClassificationLink, { foreignKey: "task_id", as: "classificationLinks", constraints: false });
   TaskClassificationLink.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+
+  // A task may depend on other tasks; reverse association identifies tasks
+  // that are waiting on this task as a prerequisite.
   Task.hasMany(TaskDependency, { foreignKey: "task_id", as: "dependencies", constraints: false });
   TaskDependency.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+  Task.hasMany(TaskDependency, { foreignKey: "depends_on_task_id", as: "dependentTasks", constraints: false });
+  TaskDependency.belongsTo(Task, { foreignKey: "depends_on_task_id", as: "prerequisiteTask", constraints: false });
+
   Task.hasMany(TaskAssignment, { foreignKey: "task_id", as: "assignments", constraints: false });
   TaskAssignment.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+
   Task.hasMany(TaskStatusHistory, { foreignKey: "task_id", as: "statusHistory", constraints: false });
   TaskStatusHistory.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
+
+  // Self-referencing hierarchy: parentTask / childTasks.
+  Task.belongsTo(Task, { foreignKey: "parent_task_id", as: "parentTask", constraints: false });
+  Task.hasMany(Task, { foreignKey: "parent_task_id", as: "childTasks", constraints: false });
+
+  Task.hasMany(TaskTagAssignment, { foreignKey: "task_id", as: "tagAssignments", constraints: false });
+  TaskTagAssignment.belongsTo(Task, { foreignKey: "task_id", as: "task", constraints: false });
 
   const TaskAIAutonomySetting = sequelize.models.TaskAIAutonomySetting || sequelize.define("TaskAIAutonomySetting", {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
