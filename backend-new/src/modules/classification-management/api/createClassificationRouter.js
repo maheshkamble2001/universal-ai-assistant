@@ -15,6 +15,7 @@ export function createClassificationRouter({ authenticate, service, typeRegistry
   router.patch("/type-candidates/:id/review", controller.reviewCandidate);
   router.get("/:type", controller.list);
   router.post("/:type", controller.create);
+  router.get("/:type/:id/task-links", controller.listTaskLinks);
   router.get("/:type/:id", controller.get);
   router.patch("/:type/:id", controller.update);
   router.delete("/:type/:id", controller.archive);
