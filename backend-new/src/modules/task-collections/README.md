@@ -229,11 +229,14 @@ The API checks active collection ownership, task ownership, classification type 
 
 ### Task dependency API
 
-- `GET /:collectionId/tasks/:taskId/dependencies` — list active dependencies.
-- `POST /:collectionId/tasks/:taskId/dependencies` — create a dependency with body `{ "dependsOnTaskId": 45, "dependencyType": "BLOCKS" }`.
-- `DELETE /:collectionId/tasks/:taskId/dependencies/:dependencyId` — archive a dependency edge.
+- `GET /tasks/:taskId/dependencies` — list active dependencies for any owned task.
+- `POST /tasks/:taskId/dependencies` — create a dependency with body `{ "dependsOnTaskId": 45, "dependencyType": "BLOCKS" }`.
+- `DELETE /tasks/:taskId/dependencies/:dependencyId` — archive a dependency edge.
+- Backward-compatible collection routes remain available at `/:collectionId/tasks/:taskId/dependencies`.
 
-Both tasks must be active and owned by the signed-in user in the same collection. Self-dependencies are rejected. Blocking dependencies are checked against the existing active blocking-edge graph to prevent cycles. Supported types are `BLOCKS`, `RELATES_TO` and `DUPLICATES`. The API never deletes task records.
+A dependency can connect any two active tasks owned by the same user, including independent tasks and tasks from different collections. The relationship's `collection_id` is populated only when both tasks belong to the same collection; otherwise it is NULL. Apply `src/database/schema/task_dependency_collection_independent_migration.sql` after `task_relationships_and_lifecycle.sql` to make this possible on an existing database. The migration only drops NOT NULL from this relationship metadata column and adds an independent-task lookup index; it does not modify or delete existing edges. The Task Management UI uses the collection-free endpoints. Its task selector currently offers tasks from the currently loaded page; searching across all pages is a follow-up improvement.
+
+Both tasks must be active and owned by the signed-in user; they may be independent or belong to different collections. Self-dependencies are rejected. Blocking dependencies are checked against the owner's active blocking-edge graph to prevent cycles. Supported types are `BLOCKS`, `RELATES_TO` and `DUPLICATES`. The API never deletes task records.
 
 
 ### Task status history
