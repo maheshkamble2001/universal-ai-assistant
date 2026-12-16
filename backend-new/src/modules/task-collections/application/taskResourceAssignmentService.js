@@ -210,8 +210,9 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
           type,
           capabilities: Object.freeze(capabilities),
           enabled: assignment.status === "ACTIVE" &&
-            resource?.status === "ACTIVE" &&
-            resource?.configuration_json?.enabled !== false &&
+            (resource
+              ? resource.status === "ACTIVE" && resource.configuration_json?.enabled !== false
+              : rawType === "AI_MODEL") &&
             assignment.configuration_json?.enabled !== false,
           status: assignment.status === "ACTIVE" ? "available" : "disabled",
           assignmentId: assignment.id,
