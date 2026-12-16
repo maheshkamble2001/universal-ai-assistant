@@ -28,3 +28,7 @@ CREATE INDEX IF NOT EXISTS idx_task_resource_assignments_task_active
 CREATE UNIQUE INDEX IF NOT EXISTS uq_task_resource_assignments_active_key
   ON public.task_resource_assignments (owner_user_id, task_id, resource_type, resource_key)
   WHERE status = 'ACTIVE' AND archived_at IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_task_resource_assignments_primary
+  ON public.task_resource_assignments (owner_user_id, task_id, resource_type)
+  WHERE is_primary = TRUE AND status = 'ACTIVE' AND archived_at IS NULL;
