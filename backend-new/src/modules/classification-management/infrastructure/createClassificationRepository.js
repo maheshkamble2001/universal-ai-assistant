@@ -142,6 +142,54 @@ export function createClassificationRepository({ models } = {}) {
       return { count: Number(result.count), rows };
     },
 
+    async listTaskLinksForClassification({ type, id, ownerUserId }) {
+      const LinkModel = models.taskClassificationLinks;
+      const TaskModel = models.tasks;
+      if (!LinkModel || !TaskModel) return [];
+      const links = await LinkModel.findAll({
+        where: { classification_type: type, classification_id: id, archived_at: null },
+        order: [["created_at", "DESC"], ["id", "DESC"]],
+      });
+      if (!links.length) return [];
+      const linkRows = links.map(plain);
+      const taskIds = [...new Set(linkRows.map((link) => link.task_id))];
+      const tasks = await TaskModel.findAll({
+        where: { id: { [Op.in]: taskIds }, owner_user_id: ownerUserId, archived_at: null },
+        attributes: ["id", "title", "status", "collection_id", "domain_key"],
+      });
+      const taskMap = new Map(tasks.map((task) => {
+        const row = plain(task);
+        return [String(row.id), row];
+      }));
+      const collectionIds = [...new Set(tasks.map((task) => plain(task).collection_id).filter(Boolean))];
+      const collections = models.taskCollections && collectionIds.length
+        ? await models.taskCollections.findAll({
+            where: { id: { [Op.in]: collectionIds }, owner_user_id: ownerUserId },
+            attributes: ["id", "name", "slug"],
+          })
+        : [];
+      const collectionMap = new Map(collections.map((collection) => {
+        const row = plain(collection);
+        return [String(row.id), row];
+      }));
+      return linkRows.flatMap((link) => {
+        const task = taskMap.get(String(link.task_id));
+        if (!task) return [];
+        const collection = task.collection_id ? collectionMap.get(String(task.collection_id)) : null;
+        return [{
+          id: link.id,
+          task_id: task.id,
+          task_title: task.title,
+          task_status: task.status,
+          collection_id: task.collection_id ?? null,
+          collection_name: collection?.name || (task.collection_id ? "Collection unavailable" : "Standalone Task"),
+          relationship_type: link.relationship_type,
+          linked_at: link.created_at,
+          source: link.source,
+        }];
+      });
+    },
+
     async findVisible({ type, id, ownerUserId }) {
       const row = await models[type].findOne({ where: { id, [Op.or]: [
         { visibility_scope: "SYSTEM" },
