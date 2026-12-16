@@ -124,7 +124,7 @@ test("independent task creation does not require collection or category", async 
   assert.equal(result.title, "Standalone task");
   assert.deepEqual(calls.at(-1)[1], {
     collectionId: null, ownerUserId: 9, createdByUserId: 9,
-    values: { title: "Standalone task", description: "No taxonomy yet", categoryId: null, parentTaskId: null, taskTypeId: null, status: "TODO", priority: "NORMAL", source: "MANUAL", dueAt: null },
+    values: { title: "Standalone task", description: "No taxonomy yet", categoryId: null, domainKey: null, parentTaskId: null, taskTypeId: null, status: "TODO", priority: "NORMAL", source: "MANUAL", dueAt: null },
   });
 });
 
@@ -132,5 +132,23 @@ test("independent task listing is owner-scoped without a collection filter", asy
   const { service, calls } = setup();
   const result = await service.listAll({ ownerUserId: 9, status: "TODO" });
   assert.equal(result.rows.length, 1);
-  assert.deepEqual(calls.at(-1)[1], { ownerUserId: 9, limit: 20, offset: 0, search: "", status: "TODO", priority: "ALL", categoryId: null, tagIds: [] });
+  assert.deepEqual(calls.at(-1)[1], { ownerUserId: 9, limit: 20, offset: 0, search: "", status: "TODO", priority: "ALL", categoryId: null, tagIds: [], domainKey: null, parentTaskId: null, classificationType: null, classificationId: null });
+});
+
+test("global task listing applies domain, collection, category, hierarchy and classification filters", async () => {
+  const { service, calls } = setup();
+  await service.listAll({ ownerUserId: 9, collectionId: "7", categoryId: "3", domainKey: "IT", parentTaskId: "CHILDREN", classificationType: "professions", classificationId: "22" });
+  const query = calls.find(([name]) => name === "listOwned")[1];
+  assert.equal(query.collectionId, 7);
+  assert.equal(query.categoryId, 3);
+  assert.equal(query.domainKey, "it");
+  assert.equal(query.parentTaskId, "CHILDREN");
+  assert.equal(query.classificationType, "professions");
+  assert.equal(query.classificationId, 22);
+});
+
+test("global task listing rejects invalid domain and classification types", async () => {
+  const { service } = setup();
+  await assert.rejects(service.listAll({ ownerUserId: 9, domainKey: "unknown" }), error => error.code === "TASK_DOMAIN_INVALID");
+  await assert.rejects(service.listAll({ ownerUserId: 9, classificationType: "profession", classificationId: 1 }), error => error.code === "TASK_CLASSIFICATION_FILTER_INVALID");
 });
