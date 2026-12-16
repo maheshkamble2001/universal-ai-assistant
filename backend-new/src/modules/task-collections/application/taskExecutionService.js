@@ -129,10 +129,16 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const taskStatusAllowsExecution=!["DONE","CANCELLED","BLOCKED"].includes(taskStatus);
       return {taskId:taskKey,taskStatus,eligible:blockers.length===0&&taskStatusAllowsExecution,blockers,prerequisiteCount:rows.length,taskStatusAllowsExecution,taskStatusReason:taskStatusAllowsExecution?null:"Task status "+taskStatus+" does not allow AI execution."};
     },
-    async execute({ownerUserId,taskId,promptId,additionalInstructions="",requestId=null,retryOfExecutionId=null}={}) {
+    async execute({ownerUserId,taskId,promptId,additionalInstructions="",requestId=null,retryOfExecutionId=null,userPreferences={},responseLanguage="auto"}={}) {
       if(!mainAIService||typeof mainAIService.generate!=="function")problem("Main AI is not ready for task execution.","MAIN_AI_UNAVAILABLE",503);
       const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id"),promptKey=promptId===undefined||promptId===null||promptId===""?null:safeId(promptId,"prompt id");
       const extra=textValue(additionalInstructions,4000,"Additional instructions");
+      const preferences=userPreferences&&typeof userPreferences==="object"&&!Array.isArray(userPreferences)?userPreferences:{};
+      const language=["auto","en","mr","hi"].includes(responseLanguage)?responseLanguage:"auto";
+      const preferenceInstructions=[
+        typeof preferences.instructions==="string"&&preferences.instructions.trim()? "USER INSTRUCTIONS: "+preferences.instructions.trim().slice(0,2000):"",
+        typeof preferences.outputFormat==="string"&&preferences.outputFormat.trim()? "Requested output format: "+preferences.outputFormat.trim().slice(0,100):"",
+      ].filter(Boolean).join("\n");
       const retryOfKey=retryOfExecutionId===undefined||retryOfExecutionId===null||retryOfExecutionId===""?null:safeId(retryOfExecutionId,"previous execution id");
       const task=await ownedTask(taskKey,owner);
       const assignedResources=taskResourceAssignmentService
@@ -161,6 +167,7 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
         "Produce the requested work product in your response. If real-world actions or unavailable tools are required, clearly identify them as pending steps instead of claiming completion.",
         "TASK EXECUTION PROMPT:",
         promptBody,
+        preferenceInstructions,
         "ASSIGNED RESOURCE EXECUTION PLAN (informational only; do not claim external actions were performed):",
         JSON.stringify(resourceExecutionPlan),
         "TASK RECORD:",
@@ -191,8 +198,8 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
           });
         }
         const result=taskAIResourceResolver
-          ? await taskAIResourceResolver.generateForTask({ownerUserId:owner,taskId:taskKey,message:finalPrompt,requestId,responseLanguage:"auto",maxOutputTokens:4000,thinkingLevel:"medium"})
-          : await mainAIService.generate({mode:"main",responseLanguage:"auto",maxOutputTokens:4000,thinkingLevel:"medium",message:finalPrompt,requestId});
+          ? await taskAIResourceResolver.generateForTask({ownerUserId:owner,taskId:taskKey,message:finalPrompt,requestId,responseLanguage:language,maxOutputTokens:4000,thinkingLevel:"medium",userPreferences:preferences})
+          : await mainAIService.generate({mode:"main",responseLanguage:language,maxOutputTokens:4000,thinkingLevel:"medium",message:finalPrompt,requestId});
         const reply=responseText(result);
         if(!reply)problem("Main AI returned an empty task execution result.","TASK_EXECUTION_EMPTY_RESULT",502);
         const completedAt=new Date().toISOString();
