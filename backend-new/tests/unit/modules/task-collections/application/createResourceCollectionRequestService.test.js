@@ -31,6 +31,7 @@ test("submits missing resources through existing approval requests", async () =>
   assert.equal(submitted[0].actor.userId, "7");
   assert.deepEqual(submitted[0].input.requiredPermissions, ["resources.request"]);
   assert.equal(JSON.stringify(submitted[0].input).includes("apiKey"), false);
+  assert.equal(submitted[0].input.plan.steps.some(step => /test|verify/i.test(step)), false);
 });
 
 test("does not create duplicate pending requests for the same task and capability", async () => {
@@ -78,6 +79,7 @@ test("submits global resource discovery proposals to Admin approvals without req
   assert.equal(submitted[0].input.requiredPermissions[0], "resources.collect");
   assert.equal(submitted[0].actor.userId, "7");
   assert.equal(submitted[0].input.plan.adminSteps.length, 5);
+  assert.equal(submitted[0].input.plan.adminSteps.some(step => /test|verify/i.test(step)), false);
 });
 
 test("deduplicates global resource requests by domain and capability", async () => {
