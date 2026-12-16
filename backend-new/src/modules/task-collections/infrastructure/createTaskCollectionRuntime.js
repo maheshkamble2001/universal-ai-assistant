@@ -27,6 +27,9 @@ import { createTaskContextRouter } from "../api/createTaskContextRouter.js";
 import { createSequelizeTaskActivityLogRepository } from "./sequelizeTaskActivityLogRepository.js";
 import { createTaskActivityLogService } from "../application/taskActivityLogService.js";
 import { createTaskActivityLogRouter } from "../api/createTaskActivityLogRouter.js";
+import { createSequelizeTaskTimelineRepository } from "./sequelizeTaskTimelineRepository.js";
+import { createTaskTimelineService } from "../application/taskTimelineService.js";
+import { createTaskTimelineRouter } from "../api/createTaskTimelineRouter.js";
 import { registerClassificationModels } from "../../../database/models/registerClassificationModels.js";
 import { createSequelizeTaskClassificationLinkRepository } from "./sequelizeTaskClassificationLinkRepository.js";
 import { createTaskClassificationLinkService } from "../application/taskClassificationLinkService.js";
@@ -51,12 +54,14 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const taxonomyService = createTaskTaxonomyService({ repository: taxonomyRepository });
   // task_status_history is not present in every deployed database yet.
   // Keep independent task CRUD operational without making the optional history table a save prerequisite.
-  const taskRepository = createSequelizeTaskRepository({ ...models, TaskStatusHistory: null, TaskClassificationLink: models.TaskClassificationLink });
+  const taskRepository = createSequelizeTaskRepository({ ...models, TaskStatusHistory: models.TaskStatusHistory, TaskClassificationLink: models.TaskClassificationLink });
   const taskService = createTaskService({ repository: taskRepository });
   const taskContextRepository = createSequelizeTaskContextRepository({ TaskContext: models.TaskContext, Task: models.Task });
   const taskContextService = createTaskContextService({ repository: taskContextRepository });
   const taskActivityLogRepository = createSequelizeTaskActivityLogRepository({ TaskActivityLog: models.TaskActivityLog, Task: models.Task });
   const taskActivityLogService = createTaskActivityLogService({ repository: taskActivityLogRepository });
+  const taskTimelineRepository = createSequelizeTaskTimelineRepository({ Task: models.Task, TaskStatusHistory: models.TaskStatusHistory, TaskActivityLog: models.TaskActivityLog });
+  const taskTimelineService = createTaskTimelineService({ repository: taskTimelineRepository });
   const taskClassificationLinkRepository = createSequelizeTaskClassificationLinkRepository({ TaskCollection: models.TaskCollection, Task: models.Task, TaskClassificationLink: models.TaskClassificationLink, classificationModels });
   const taskClassificationLinkService = createTaskClassificationLinkService({ repository: taskClassificationLinkRepository });
   const taskDependencyRepository = createSequelizeTaskDependencyRepository({ TaskCollection: models.TaskCollection, Task: models.Task, TaskDependency: models.TaskDependency });
@@ -195,6 +200,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   router.use(createTaskExecutionRouter({ service: taskExecutionService }));
   router.use(createTaskContextRouter({ service: taskContextService }));
   router.use(createTaskActivityLogRouter({ service: taskActivityLogService }));
+  router.use(createTaskTimelineRouter({ service: taskTimelineService }));
   router.use(createTaskRouter({ service: taskService }));
   router.use(createTaskCollectionRouter({ service }));
   router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
@@ -207,7 +213,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   return Object.freeze({
     models, repository, service,
     taxonomyRepository, taxonomyService,
-    taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
+    taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
     aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskExecutionService,
     router,
