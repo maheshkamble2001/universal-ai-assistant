@@ -12,6 +12,7 @@ function setup({
   assignedResources = [],
   resourceOutcomes = null,
   archivedTask = false,
+  collectionLinkedTask = false,
 } = {}) {
   const calls = [];
   const Task = {
@@ -87,7 +88,7 @@ function setup({
   };
   const taskService = {
     async getIndependent() {
-      if (archivedTask) throw Object.assign(new Error("Task was not found."), { code: "NOT_FOUND", statusCode: 404 });
+      if (archivedTask || collectionLinkedTask) throw Object.assign(new Error("Task was not found."), { code: "NOT_FOUND", statusCode: 404 });
       return {
         id: 10,
         title: "Current task",
@@ -95,6 +96,10 @@ function setup({
         status: taskStatus,
         priority: "NORMAL",
       };
+    },
+    async listAll(input) {
+      calls.push(["Task.listAll", input]);
+      return { rows: archivedTask ? [] : [{ id: 10, title: "Current task", description: "Task description", status: taskStatus, priority: "NORMAL", collection_id: collectionLinkedTask ? 4 : null }], pagination: { totalPages: 1 } };
     },
   };
   const mainAIService = {
@@ -282,4 +287,14 @@ test("retry cannot execute a task that has since been archived", async () => {
   );
   assert.equal(calls.some(([name]) => name === "History.create"), false);
   assert.equal(calls.some(([name]) => name === "AI.generate"), false);
+});
+
+
+test("AI execution resolves collection-linked tasks through the owner's task list", async () => {
+  const { service, calls } = setup({ collectionLinkedTask: true });
+  const result = await service.execute({ ownerUserId: 7, taskId: 10 });
+  assert.equal(result.status, "SUCCEEDED");
+  assert.equal(calls.some(([name]) => name === "Task.listAll"), true);
+  const created = calls.find(([name]) => name === "History.create")[1];
+  assert.equal(created.task_id, 10);
 });
