@@ -15,7 +15,7 @@ function respondError(res, error, req) {
 function inputFrom(body = {}) {
   const safeBody = body && typeof body === "object" ? body : {};
   const value = {};
-  for (const key of ["title", "description", "categoryId", "taskTypeId", "parentTaskId", "status", "priority", "dueAt", "source"]) {
+  for (const key of ["title", "description", "categoryId", "taskTypeId", "parentTaskId", "domainKey", "status", "priority", "dueAt", "source"]) {
     if (Object.prototype.hasOwnProperty.call(safeBody, key)) value[key] = safeBody[key];
   }
   return value;
@@ -25,7 +25,7 @@ export function createTaskController({ service } = {}) {
   const owner = req => req.auth?.userId;
   return Object.freeze({
     async listAll(req, res) {
-      try { const result = await service.listAll({ ownerUserId: owner(req), page: req.query.page, limit: req.query.limit, search: req.query.search, status: req.query.status, priority: req.query.priority, categoryId: req.query.categoryId }); return res.status(200).json({ success: true, data: result.rows, pagination: result.pagination }); }
+      try { const result = await service.listAll({ ownerUserId: owner(req), page: req.query.page, limit: req.query.limit, search: req.query.search, status: req.query.status, priority: req.query.priority, categoryId: req.query.categoryId, collectionId: req.query.collectionId, domainKey: req.query.domainKey, parentTaskId: req.query.parentTaskId, classificationType: req.query.classificationType, classificationId: req.query.classificationId }); return res.status(200).json({ success: true, data: result.rows, pagination: result.pagination }); }
       catch (error) { return respondError(res, error, req); }
     },
     async createIndependent(req, res) {
