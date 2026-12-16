@@ -65,6 +65,15 @@ test("registry-driven value creation requires an active registered type", async 
   assert.equal(created.type_key, "work_mode");
   assert.equal(created.owner_user_id, 4);
   assert.equal(created.source, "MANUAL");
+  assert.equal(created.attributes_json.domainKey, "professional");
+});
+
+test("manual classification records preserve an explicitly selected valid domain", async () => {
+  const repository = repositoryMock();
+  const service = createClassificationTypeRegistryService({ repository });
+  await service.create({ ownerUserId: 1, input: { display_name: "Work Mode", type_key: "work_mode", description: "A classification of the environment and arrangement in which work is performed.", dimension_name: "Work Context", dimension_key: "WORK_CONTEXT", status: "ACTIVE" } });
+  const created = await service.createValue({ ownerUserId: 4, typeKey: "work_mode", input: { name: "Personal Remote", domainKey: "personal" } });
+  assert.equal(created.attributes_json.domainKey, "personal");
 });
 
 test("AI data generation saves personal records under the selected active type", async () => {
