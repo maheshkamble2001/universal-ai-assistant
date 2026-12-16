@@ -24,7 +24,7 @@ function safeConfig(value) {
   return value;
 }
 
-export function createTaskResourceAssignmentService({ Task, TaskResourceAssignment, runtimeModelMapping = null } = {}) {
+export function createTaskResourceAssignmentService({ Task, TaskResourceAssignment, TaskResource = null, runtimeModelMapping = null } = {}) {
   if (!Task || !TaskResourceAssignment) throw new TypeError("Task and TaskResourceAssignment models are required.");
 
   async function ownedTask(taskId, ownerUserId) {
@@ -67,8 +67,17 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       const task = await ownedTask(taskId, owner);
       const resourceType = cleanText(input.resourceType, "resourceType", 40).toUpperCase();
       if (!RESOURCE_TYPES.has(resourceType)) fail("Unsupported resource type.", "RESOURCE_TYPE_UNSUPPORTED");
-      const resourceKey = cleanText(input.resourceKey, "resourceKey", 240);
-      const displayName = String(input.displayName ?? resourceKey).trim().slice(0, 240);
+      let catalogResource = null;
+      if (resourceType !== "AI_MODEL") {
+        if (!TaskResource || !input.resourceId) fail("Choose a resource from the Resource Library before assigning it.", "RESOURCE_CATALOG_ITEM_REQUIRED");
+        catalogResource = await TaskResource.findOne({ where: {
+          id: positiveId(input.resourceId, "resource id"), owner_user_id: owner,
+          resource_type: resourceType, status: "ACTIVE", archived_at: null,
+        } });
+        if (!catalogResource) fail("The selected resource is unavailable or belongs to another user.", "RESOURCE_CATALOG_ITEM_NOT_FOUND", 404);
+      }
+      const resourceKey = catalogResource ? catalogResource.resource_key : cleanText(input.resourceKey, "resourceKey", 240);
+      const displayName = catalogResource ? catalogResource.display_name : String(input.displayName ?? resourceKey).trim().slice(0, 240);
       const providerSlug = input.providerSlug ? cleanText(input.providerSlug, "providerSlug", 100).toLowerCase() : null;
       const modelKey = input.modelKey ? cleanText(input.modelKey, "modelKey", 180) : null;
       if (resourceType === "AI_MODEL" && (!providerSlug || !modelKey)) {
@@ -93,13 +102,14 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
       const row = await TaskResourceAssignment.create({
         owner_user_id: owner,
         task_id: task.id,
+        resource_id: catalogResource ? catalogResource.id : null,
         resource_type: resourceType,
         resource_key: resourceKey,
         display_name: displayName,
         provider_slug: providerSlug,
         model_key: modelKey,
         is_primary: isPrimary,
-        configuration_json: safeConfig(input.configuration),
+        configuration_json: safeConfig(input.configuration ?? (catalogResource?.configuration_json || {})),
         status: "ACTIVE",
         created_at: now,
         updated_at: now,
