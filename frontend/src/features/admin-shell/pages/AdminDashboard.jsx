@@ -50,10 +50,8 @@ const quickActions = [
 ];
 
 const accentClasses = {
-  emerald: "border-emerald-400/20 bg-emerald-400/10 text-emerald-200 group-hover:border-emerald-300/40",
-  emerald: "border-emerald-400/20 bg-emerald-400/10 text-emerald-200 group-hover:border-emerald-300/40",
-  emerald: "border-emerald-400/20 bg-emerald-400/10 text-emerald-200 group-hover:border-emerald-300/40",
-  green: "border-green-400/20 bg-green-400/10 text-green-200 group-hover:border-green-300/40",
+  emerald: "border-emerald-400/20 bg-emerald-400/10 text-emerald-500 group-hover:border-emerald-300/40",
+  green: "border-green-400/20 bg-green-400/10 text-green-500 group-hover:border-green-300/40",
 };
 
 export default function AdminDashboard() {
@@ -155,12 +153,12 @@ export default function AdminDashboard() {
       </section>
 
       {error && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-rose-400/20 bg-rose-400/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between" role="alert">
+        <div className="flex flex-col gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-5 sm:flex-row sm:items-center sm:justify-between" role="alert">
           <div>
-            <h2 className="text-sm font-semibold text-rose-200">Dashboard status unavailable</h2>
-            <p className="mt-1 text-sm text-rose-200/80">{error}</p>
+            <h2 className="text-sm font-semibold text-destructive">Dashboard status unavailable</h2>
+            <p className="mt-1 text-sm text-destructive/80">{error}</p>
           </div>
-          <button type="button" onClick={loadDashboard} className="w-fit rounded-lg border border-rose-300/30 px-3 py-2 text-sm font-semibold text-rose-100 transition hover:bg-rose-300/10">Try again</button>
+          <button type="button" onClick={loadDashboard} className="w-fit rounded-lg border border-destructive/30 px-3 py-2 text-sm font-semibold text-destructive transition hover:bg-destructive/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Try again</button>
         </div>
       )}
 
@@ -206,7 +204,7 @@ export default function AdminDashboard() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search modules..."
               aria-label="Search administration modules"
-              className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/15"
+              className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-4 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring/20"
             />
           </label>
         </div>
