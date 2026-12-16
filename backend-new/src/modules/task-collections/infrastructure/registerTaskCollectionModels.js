@@ -213,7 +213,16 @@ export function registerTaskCollectionModels(sequelize) {
     created_at: { type: DataTypes.TEXT, allowNull: false },
   }, { tableName: "task_ai_action_audit_logs", timestamps: false, freezeTableName: true });
 
-  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog, TaskClassificationLink, TaskDependency, TaskAssignment, TaskStatusHistory, TaskAIAutonomySetting, TaskAIAuditLog });
+  const UserSavedFilterView = sequelize.models.UserSavedFilterView || sequelize.define("UserSavedFilterView", {
+    id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
+    user_id: { type: DataTypes.BIGINT, allowNull: false },
+    name: { type: DataTypes.TEXT, allowNull: false },
+    filters: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+    created_at: { type: DataTypes.TEXT, allowNull: false },
+    updated_at: { type: DataTypes.TEXT, allowNull: false },
+  }, { tableName: "user_saved_filter_views", timestamps: false, freezeTableName: true });
+
+  const models = Object.freeze({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskContext, TaskActivityLog, TaskClassificationLink, TaskDependency, TaskAssignment, TaskStatusHistory, TaskAIAutonomySetting, TaskAIAuditLog, UserSavedFilterView });
   registry.set(sequelize, models);
   return models;
 }
