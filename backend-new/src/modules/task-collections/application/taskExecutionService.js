@@ -152,7 +152,7 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       } catch(e){throw dbError(e);}
       try {
         const resourceExecutionResults = taskResourceExecutionRegistry && typeof taskResourceExecutionRegistry.executeConfigured === "function"
-          ? await taskResourceExecutionRegistry.executeConfigured(assignedResources)
+          ? await taskResourceExecutionRegistry.executeConfigured(assignedResources, { ownerUserId: owner })
           : [];
         if (resourceExecutionResults.length) {
           const resultByAssignment = new Map(resourceExecutionResults.map((item) => [String(item.assignmentId), item]));
