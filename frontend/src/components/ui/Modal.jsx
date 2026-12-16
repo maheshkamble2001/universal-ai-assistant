@@ -14,7 +14,7 @@ export default function Modal({ open, title, description, onClose, children, foo
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4" onMouseDown={(event) => {
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-foreground/50 p-4" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose?.();
     }}>
       <section role="dialog" aria-modal="true" aria-label={title} className={cn("my-auto w-full max-w-xl rounded-xl border border-border bg-card text-card-foreground shadow-2xl", className)}>
