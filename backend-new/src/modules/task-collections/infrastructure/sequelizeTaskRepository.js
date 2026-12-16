@@ -153,13 +153,19 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
       });
     },
     async archiveOwned({ collectionId, ownerUserId, taskId }) {
-      return runDatabaseOperation(async () => {
-        const row = await Task.findOne({ where: { id: taskId, ...(collectionId !== undefined ? { collection_id: collectionId } : {}), owner_user_id: ownerUserId, archived_at: null } });
+      return runDatabaseOperation(async () => Task.sequelize.transaction(async transaction => {
+        const row = await Task.findOne({ where: { id: taskId, ...(collectionId !== undefined ? { collection_id: collectionId } : {}), owner_user_id: ownerUserId, archived_at: null }, transaction });
         if (!row) return null;
         const now = timestamp();
-        await row.update({ archived_at: now, updated_at: now });
+        await row.update({ archived_at: now, updated_at: now }, { transaction });
+        if (TaskClassificationLink) {
+          await TaskClassificationLink.update(
+            { archived_at: now },
+            { where: { task_id: taskId, collection_id: row.collection_id ?? null, archived_at: null }, transaction },
+          );
+        }
         return plain(row);
-      });
+      }));
     },
     async hardDeleteOwned({ ownerUserId, taskId }) {
       return runDatabaseOperation(async () => Task.sequelize.transaction(async transaction => {
@@ -169,6 +175,12 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         if (childCount > 0) return { blockedByChildren: true };
         await TaskTagAssignment.destroy({ where: { task_id: taskId }, transaction });
         if (TaskStatusHistory) await TaskStatusHistory.destroy({ where: { task_id: taskId }, transaction });
+        if (TaskClassificationLink) {
+          await TaskClassificationLink.destroy({
+            where: { task_id: taskId, collection_id: row.collection_id ?? null },
+            transaction,
+          });
+        }
         await row.destroy({ transaction });
         return { id: taskId, deleted: true };
       }));
