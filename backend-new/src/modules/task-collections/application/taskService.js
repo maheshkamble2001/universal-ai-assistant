@@ -122,6 +122,7 @@ export function createTaskService({ repository } = {}) {
       const deleted = await repository.hardDeleteOwned({ taskId: task, ownerUserId: owner });
       if (!deleted) problem("Task was not found.", "NOT_FOUND", 404);
       if (deleted.blockedByChildren) problem("This task has child tasks. Move or delete its child tasks before permanently deleting it.", "TASK_HAS_CHILDREN", 409);
+      if (deleted.blockedByHistory) problem("This task has execution, activity or audit history. Archive it instead so its history remains available.", "TASK_HAS_HISTORY", 409);
       return { id: task, deleted: true };
     },
     async list({ collectionId, ownerUserId, ...query } = {}) {
