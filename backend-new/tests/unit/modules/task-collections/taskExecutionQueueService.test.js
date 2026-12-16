@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createTaskExecutionQueueService } from "../../../../src/modules/task-collections/application/taskExecutionQueueService.js";
+
+function fixture({ status = "TODO", events = [], eligible = true } = {}) {
+  const task = { id: 7, collection_id: null, status, title: "Example task" };
+  const activities = events.map((event_type, index) => ({ id: index + 1, event_type }));
+  const calls = [];
+  const taskService = {
+    async getIndependent() { return task; },
+    async listAll() { return { rows: [task] }; },
+    async updateIndependent({ input }) { task.status = input.status; calls.push(["status", input.status]); return task; },
+    async update({ input }) { task.status = input.status; calls.push(["status", input.status]); return task; },
+  };
+  const activityLogService = {
+    async list() { return [...activities].reverse(); },
+    async create({ input }) { const item = { id: activities.length + 1, event_type: input.eventType }; activities.unshift(item); calls.push(["activity", input.eventType]); return item; },
+  };
+  const taskExecutionService = { async getReadiness() { return { eligible }; } };
+  return { service: createTaskExecutionQueueService({ taskService, taskExecutionService, activityLogService }), task, calls };
+}
+
+test("execution queue starts an eligible TODO task and records STARTED", async () => {
+  const { service, task, calls } = fixture();
+  await service.act({ taskId: 7, ownerUserId: 3, action: "START" });
+  assert.equal(task.status, "IN_PROGRESS");
+  assert.deepEqual(calls, [["status", "IN_PROGRESS"], ["activity", "STARTED"]]);
+});
+
+test("execution queue refuses to start a task with incomplete prerequisites", async () => {
+  const { service, calls } = fixture({ eligible: false });
+  await assert.rejects(service.act({ taskId: 7, ownerUserId: 3, action: "START" }), error => error.code === "TASK_EXECUTION_BLOCKED" && error.statusCode === 409);
+  assert.deepEqual(calls, []);
+});
+
+test("pause and resume preserve IN_PROGRESS status and record timeline events", async () => {
+  const paused = fixture({ status: "IN_PROGRESS", events: ["STARTED"] });
+  await paused.service.act({ taskId: 7, ownerUserId: 3, action: "PAUSE" });
+  assert.equal(paused.task.status, "IN_PROGRESS");
+  assert.deepEqual(paused.calls, [["activity", "PAUSED"]]);
+
+  const resumed = fixture({ status: "IN_PROGRESS", events: ["STARTED", "PAUSED"] });
+  await resumed.service.act({ taskId: 7, ownerUserId: 3, action: "RESUME" });
+  assert.equal(resumed.task.status, "IN_PROGRESS");
+  assert.deepEqual(resumed.calls, [["activity", "RESUMED"]]);
+});
+
+test("completion requires a running task and records DONE plus COMPLETED", async () => {
+  const { service, task, calls } = fixture({ status: "IN_PROGRESS", events: ["STARTED"] });
+  await service.act({ taskId: 7, ownerUserId: 3, action: "COMPLETE" });
+  assert.equal(task.status, "DONE");
+  assert.deepEqual(calls, [["status", "DONE"], ["activity", "COMPLETED"]]);
+});
+
+test("paused task cannot be completed until resumed", async () => {
+  const { service, calls } = fixture({ status: "IN_PROGRESS", events: ["STARTED", "PAUSED"] });
+  await assert.rejects(service.act({ taskId: 7, ownerUserId: 3, action: "COMPLETE" }), error => error.code === "TASK_QUEUE_INVALID_TRANSITION" && error.statusCode === 409);
+  assert.deepEqual(calls, []);
+});
