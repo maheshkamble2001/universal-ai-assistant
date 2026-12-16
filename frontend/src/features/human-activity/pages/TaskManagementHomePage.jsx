@@ -6,6 +6,7 @@ import LoadingProgress from "../../../components/common/LoadingProgress";
 
 const EMPTY = { title: "", description: "", priority: "NORMAL", domainKey: "professional" };
 const inputClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm";
+const LEGACY_FILTER_VIEW_STORAGE_KEY = "uaa.task-management.saved-filter-views.v1";
 export default function TaskManagementHomePage() {
   const [tasks,setTasks]=useState([]), [loading,setLoading]=useState(true), [saving,setSaving]=useState(false);
   const [search,setSearch]=useState(""), [status,setStatus]=useState("ALL"), [priority,setPriority]=useState("ALL"), [sourceFilter,setSourceFilter]=useState("ALL"), [dueDateFrom,setDueDateFrom]=useState(""), [dueDateTo,setDueDateTo]=useState("");
@@ -48,9 +49,26 @@ export default function TaskManagementHomePage() {
     }catch(e){setError(e.message||"Unable to delete filter view.");}
   }
   useEffect(()=>{let active=true;(async()=>{try{
-    const r=await apiRequest("/task-collections/saved-filter-views");
+    let r=await apiRequest("/task-collections/saved-filter-views");
     if(!r?.success)throw new Error(r?.message||"Unable to load saved filter views.");
-    if(active)setFilterViews(Array.isArray(r.data)?r.data:[]);
+    let remote=Array.isArray(r.data)?r.data:[];
+    // Import legacy browser-only views once; retain the local copy if any upload fails.
+    let legacy=[];
+    try{const raw=window.localStorage.getItem(LEGACY_FILTER_VIEW_STORAGE_KEY);legacy=raw?JSON.parse(raw):[];}catch{legacy=[];}
+    if(Array.isArray(legacy)&&legacy.length){
+      let imported=true;
+      for(const view of legacy){
+        if(!view||typeof view.name!=="string"||!view.filters||typeof view.filters!=="object")continue;
+        if(remote.some(item=>item.name?.toLowerCase()===view.name.toLowerCase()))continue;
+        try{
+          const saved=await apiRequest("/task-collections/saved-filter-views",{method:"POST",body:{name:view.name,filters:view.filters}});
+          if(!saved?.success)throw new Error(saved?.message||"Legacy view import failed.");
+          remote=[saved.data,...remote];
+        }catch{imported=false;break;}
+      }
+      if(imported)window.localStorage.removeItem(LEGACY_FILTER_VIEW_STORAGE_KEY);
+    }
+    if(active)setFilterViews(remote);
   }catch(e){if(active)setError(e.message||"Unable to load saved filter views.");}})();return()=>{active=false;};},[]);
   const load=useCallback(async()=>{setLoading(true);setError("");try{const q=new URLSearchParams({page:"1",limit:"100",search,status,priority,source:sourceFilter});if(dueDateFrom)q.set("dueDateFrom",new Date(dueDateFrom+"T00:00:00.000Z").toISOString());if(dueDateTo)q.set("dueDateTo",new Date(dueDateTo+"T23:59:59.999Z").toISOString());if(domainFilter!=="ALL")q.set("domainKey",domainFilter);if(collectionFilter.trim())q.set("collectionId",collectionFilter.trim());if(categoryFilter.trim())q.set("categoryId",categoryFilter.trim());if(tagFilter.length)q.set("tagIds",tagFilter.join(","));if(parentFilter!=="ALL")q.set("parentTaskId",parentFilter);if(classificationType&&classificationId.trim()){q.set("classificationType",classificationType);q.set("classificationId",classificationId.trim());}const r=await apiRequest("/task-collections/tasks?"+q);if(!r?.success)throw new Error(r?.message||"Unable to load tasks.");setTasks(Array.isArray(r.data)?r.data:[]);}catch(e){setError(e.message||"Unable to load tasks.");}finally{setLoading(false);}},[search,status,priority,sourceFilter,dueDateFrom,dueDateTo,domainFilter,collectionFilter,categoryFilter,tagFilter,parentFilter,classificationType,classificationId]);
   useEffect(()=>{load();},[load]);
