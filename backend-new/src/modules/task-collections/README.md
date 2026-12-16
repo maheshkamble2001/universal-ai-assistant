@@ -262,3 +262,17 @@ Independent tasks can be linked to Classification Management records before a co
 - `DELETE /task-collections/tasks/:taskId/classifications/:linkId`
 
 For an existing database, apply `src/database/schema/task_independent_relationships_migration.sql` after `task_relationships_and_lifecycle.sql` and `task_independent_records_migration.sql`. This migration only makes the nullable collection reference optional for classification links; it does not delete or rewrite existing links. The independent-task relationship API will return a schema error until the migration is applied.
+
+
+### Task context CRUD
+
+Task Context now has owner-scoped read, upsert and remove APIs for both independent and collection-based tasks:
+
+- `GET /task-collections/tasks/:taskId/context`
+- `PUT /task-collections/tasks/:taskId/context`
+- `DELETE /task-collections/tasks/:taskId/context`
+- Collection-based equivalents: `/:collectionId/tasks/:taskId/context`
+
+Context remains optional and separate from the task record. Saving context never creates, updates or deletes the task itself. The API validates dates, recurrence, location type and estimated duration, and verifies task ownership on every request.
+
+For existing databases, apply `src/database/schema/task_independent_context_migration.sql` after `task_context_and_activity.sql` to allow context records for independent tasks. This is additive and does not rewrite existing context rows.
