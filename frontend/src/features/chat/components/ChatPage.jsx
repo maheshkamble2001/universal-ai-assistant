@@ -1869,7 +1869,9 @@ export default function ChatPage() {
                 }`}
               >
                 {message.role !== "user" && (
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-50 p-1 ring-1 ring-emerald-700/15 dark:bg-emerald-950" title={assistantName} aria-label={assistantName}>\n                    <img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" />\n                  </div>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-50 p-1 ring-1 ring-emerald-700/15 dark:bg-emerald-950" title={assistantName} aria-label={assistantName}>
+                    <img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" />
+                  </div>
                 )}
 
                 <div
