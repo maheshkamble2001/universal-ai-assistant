@@ -31,7 +31,7 @@ export default function TaskManagementPage() {
   const [categories, setCategories] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalRecords: 0 });
-  const [filters, setFilters] = useState({ search: "", status: "ALL", priority: "ALL" });
+  const [filters, setFilters] = useState({ search: "", status: "ALL", priority: "ALL", classificationType: "", classificationId: "" });
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -75,6 +75,7 @@ export default function TaskManagementPage() {
     try {
       const query = new URLSearchParams({ page: String(page), limit: "20", status: filters.status, priority: filters.priority });
       if (filters.search.trim()) query.set("search", filters.search.trim());
+      if (filters.classificationType && filters.classificationId.trim()) { query.set("classificationType", filters.classificationType); query.set("classificationId", filters.classificationId.trim()); }
       const [collectionResult, categoryResult, taskResult] = await Promise.all([
         apiRequest(`/task-collections/${collectionId}`),
         apiRequest(`/task-collections/${collectionId}/categories?status=ACTIVE`),
@@ -664,7 +665,7 @@ export default function TaskManagementPage() {
         </form>
       )}
 
-      <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-[1fr_190px_190px]">
+      <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-[1fr_170px_170px_190px_150px]">
         <label className="text-sm font-medium text-foreground">Search tasks
           <input className={fieldClass + " mt-1.5"} value={filters.search} onChange={e => setFilters(v => ({ ...v, search: e.target.value }))} placeholder="Search by title or description" />
         </label>
@@ -673,6 +674,15 @@ export default function TaskManagementPage() {
         </label>
         <label className="text-sm font-medium text-foreground">Priority
           <select className={fieldClass + " mt-1.5"} value={filters.priority} onChange={e => setFilters(v => ({ ...v, priority: e.target.value }))}>{PRIORITIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        </label>
+        <label className="text-sm font-medium text-foreground">Classification Type
+          <select className={fieldClass + " mt-1.5"} value={filters.classificationType} onChange={e => setFilters(v => ({ ...v, classificationType: e.target.value, classificationId: "" }))}>
+            <option value="">All classifications</option>
+            {CLASSIFICATION_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="text-sm font-medium text-foreground">Record ID
+          <input className={fieldClass + " mt-1.5"} type="number" min="1" value={filters.classificationId} onChange={e => setFilters(v => ({ ...v, classificationId: e.target.value }))} placeholder="ID" disabled={!filters.classificationType} />
         </label>
       </section>
 
