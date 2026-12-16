@@ -39,7 +39,7 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         return rows.map(row => Number(plain(row).id));
       });
     },
-    async listOwned({ collectionId, ownerUserId, limit, offset, search = "", status = "ALL", priority = "ALL", categoryId = null, tagIds = [], domainKey = null, parentTaskId = null, classificationType = null, classificationId = null }) {
+    async listOwned({ collectionId, ownerUserId, limit, offset, search = "", status = "ALL", priority = "ALL", source = "ALL", dueDateFrom = null, dueDateTo = null, categoryId = null, tagIds = [], domainKey = null, parentTaskId = null, classificationType = null, classificationId = null }) {
       return runDatabaseOperation(async () => {
         const where = { owner_user_id: ownerUserId, archived_at: null };
         if (collectionId !== undefined && collectionId !== null) where.collection_id = collectionId;
@@ -49,6 +49,12 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         else if (parentTaskId !== null && parentTaskId !== undefined) where.parent_task_id = parentTaskId;
         if (status !== "ALL") where.status = status;
         if (priority !== "ALL") where.priority = priority;
+        if (source !== "ALL") where.source = source;
+        if (dueDateFrom || dueDateTo) {
+          where.due_at = {};
+          if (dueDateFrom) where.due_at[Op.gte] = dueDateFrom;
+          if (dueDateTo) where.due_at[Op.lte] = dueDateTo;
+        }
         if (categoryId) where.category_id = categoryId;
         if (tagIds.length) {
           const assignments = await TaskTagAssignment.findAll({ where: { collection_id: collectionId, tag_id: { [Op.in]: tagIds } }, attributes: ["task_id"], group: ["task_id"] });
