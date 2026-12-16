@@ -127,18 +127,18 @@ export default function PlainTextDocumentInputEnvironment({ format, value, onCha
   }
 
   return (
-    <section className="mt-2 rounded-xl border border-cyan-800/70 bg-cyan-950/10 p-3" aria-label={config.label + " input environment"}>
+    <section className="mt-2 rounded-xl border border-border bg-card p-3" aria-label={config.label + " input environment"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-cyan-200">{config.label} Input Environment</h3>
-          <p className="text-[11px] text-gray-400">{config.description} · editable source preview · maximum 10 MB</p>
+          <h3 className="text-sm font-semibold text-primary">{config.label} Input Environment</h3>
+          <p className="text-[11px] text-muted-foreground">{config.description} · editable source preview · maximum 10 MB</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} className="rounded-lg border border-cyan-700 px-3 py-1.5 text-xs text-cyan-200 disabled:opacity-50">{value ? "Replace file" : "Choose file"}</button>
+          <button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} className="rounded-lg border border-primary/40 px-3 py-1.5 text-xs text-primary disabled:opacity-50">{value ? "Replace file" : "Choose file"}</button>
           {value && <>
-            <button type="button" disabled={disabled} onClick={() => void copyContent()} className="rounded-lg border border-gray-700 px-2 py-1.5 text-xs text-gray-300">Copy</button>
-            <button type="button" disabled={disabled} onClick={downloadContent} className="rounded-lg border border-gray-700 px-2 py-1.5 text-xs text-gray-300">Download</button>
-            <button type="button" disabled={disabled} onClick={() => onChange(null)} className="rounded-lg px-2 py-1.5 text-xs text-gray-400 hover:text-white">Remove</button>
+            <button type="button" disabled={disabled} onClick={() => void copyContent()} className="rounded-lg border border-border px-2 py-1.5 text-xs text-gray-300">Copy</button>
+            <button type="button" disabled={disabled} onClick={downloadContent} className="rounded-lg border border-border px-2 py-1.5 text-xs text-gray-300">Download</button>
+            <button type="button" disabled={disabled} onClick={() => onChange(null)} className="rounded-lg px-2 py-1.5 text-xs text-muted-foreground hover:text-white">Remove</button>
           </>}
         </div>
       </div>
@@ -148,30 +148,30 @@ export default function PlainTextDocumentInputEnvironment({ format, value, onCha
           onDragOver={(event) => { event.preventDefault(); setDragActive(true); }}
           onDragLeave={() => setDragActive(false)}
           onDrop={(event) => { event.preventDefault(); setDragActive(false); void loadFile(event.dataTransfer.files?.[0]); }}
-          className={`mt-3 flex min-h-24 w-full flex-col items-center justify-center rounded-lg border border-dashed px-3 py-4 text-center text-xs ${dragActive ? "border-cyan-400 bg-cyan-900/30 text-cyan-100" : "border-gray-700 text-gray-400 hover:border-cyan-700"}`}>
+          className={`mt-3 flex min-h-24 w-full flex-col items-center justify-center rounded-lg border border-dashed px-3 py-4 text-center text-xs ${dragActive ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/40"}`}>
           <span className="font-medium">Drop {config.label} file here or browse</span>
-          <span className="mt-1 text-[10px] text-gray-500">{extensionList} · UTF-8 plain text</span>
+          <span className="mt-1 text-[10px] text-muted-foreground">{extensionList} · UTF-8 plain text</span>
         </button>
       ) : (
         <div className="mt-3">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-400">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground">
             <span className="max-w-[60%] truncate">{value.fileName}</span>
             <span>{stats.lines} lines · {stats.words} words · {stats.characters} characters</span>
           </div>
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
-            <button type="button" disabled={disabled || !history.length} onClick={undoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
-            <button type="button" disabled={disabled || !future.length} onClick={redoEdit} className="rounded border border-gray-700 px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Redo</button>
-            <button type="button" disabled={disabled || !source} onClick={normalizeDocument} className="rounded border border-cyan-800 px-2 py-1 text-[10px] text-cyan-200 disabled:opacity-40">Normalize lines & trim trailing spaces</button>
+            <button type="button" disabled={disabled || !history.length} onClick={undoEdit} className="rounded border border-border px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Undo</button>
+            <button type="button" disabled={disabled || !future.length} onClick={redoEdit} className="rounded border border-border px-2 py-1 text-[10px] text-gray-300 disabled:opacity-40">Redo</button>
+            <button type="button" disabled={disabled || !source} onClick={normalizeDocument} className="rounded border border-primary/40 px-2 py-1 text-[10px] text-primary disabled:opacity-40">Normalize lines & trim trailing spaces</button>
           </div>
           <div className="mb-2 flex flex-wrap gap-1.5">
-            <input value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="Find exact text" aria-label={"Find text in " + config.label} className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-[11px] text-gray-200" />
-            <input value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label={"Replace text in " + config.label} className="min-w-0 flex-1 rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-[11px] text-gray-200" />
-            <button type="button" disabled={disabled || !findText || !source.includes(findText)} onClick={replaceMatches} className="rounded border border-cyan-800 px-2 py-1.5 text-[10px] text-cyan-200 disabled:opacity-40">Replace all</button>
+            <input value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="Find exact text" aria-label={"Find text in " + config.label} className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1.5 text-[11px] text-foreground" />
+            <input value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with" aria-label={"Replace text in " + config.label} className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1.5 text-[11px] text-foreground" />
+            <button type="button" disabled={disabled || !findText || !source.includes(findText)} onClick={replaceMatches} className="rounded border border-primary/40 px-2 py-1.5 text-[10px] text-primary disabled:opacity-40">Replace all</button>
           </div>
           <textarea value={source} onChange={(event) => void updateSource(event.target.value)} disabled={disabled} spellCheck={false}
-            aria-label={config.label + " source editor"} className="min-h-56 w-full resize-y rounded-lg border border-gray-700 bg-gray-950/80 p-3 font-mono text-xs leading-6 text-gray-200 outline-none focus:border-cyan-600 disabled:opacity-50"
+            aria-label={config.label + " source editor"} className="min-h-56 w-full resize-y rounded-lg border border-border bg-background/80 p-3 font-mono text-xs leading-6 text-foreground outline-none focus:border-primary disabled:opacity-50"
             placeholder={"Write " + config.label + " content here..."} />
-          <p className="mt-1 text-[10px] text-gray-500">Changes in this editor are included in the file sent to Chat AI.</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">Changes in this editor are included in the file sent to Chat AI.</p>
         </div>
       )}
     </section>
