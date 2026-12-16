@@ -84,8 +84,8 @@ export function createClassificationRepository({ models } = {}) {
       const ids = records.map((record) => record.id);
       if (ids.length === 0) return { count: Number(result.count), rows: [] };
 
-      // Fetch reference metadata in three batched queries instead of three queries per row.
-      const [relationships, aliases, childRecords] = await Promise.all([
+      // Fetch reference metadata in batched queries, including active Task links.
+      const [relationships, aliases, childRecords, taskLinks] = await Promise.all([
         models.relationships.findAll({
           where: { [Op.or]: [
             { source_type: type, source_id: { [Op.in]: ids } },
@@ -101,6 +101,12 @@ export function createClassificationRepository({ models } = {}) {
           where: { parent_id: { [Op.in]: ids } },
           attributes: ["parent_id"],
         }),
+        models.taskClassificationLinks
+          ? models.taskClassificationLinks.findAll({
+              where: { classification_type: type, classification_id: { [Op.in]: ids }, archived_at: null },
+              attributes: ["classification_id"],
+            })
+          : Promise.resolve([]),
       ]);
       const counts = new Map(ids.map((id) => [String(id), 0]));
       for (const link of relationships) {
@@ -116,9 +122,22 @@ export function createClassificationRepository({ models } = {}) {
         const id = String(plain(child).parent_id);
         if (counts.has(id)) counts.set(id, counts.get(id) + 1);
       }
+      const taskLinkCounts = new Map(ids.map((id) => [String(id), 0]));
+      for (const link of taskLinks) {
+        const id = String(plain(link).classification_id);
+        if (taskLinkCounts.has(id)) {
+          taskLinkCounts.set(id, taskLinkCounts.get(id) + 1);
+          counts.set(id, (counts.get(id) || 0) + 1);
+        }
+      }
       const rows = records.map((record) => {
         const referenceCount = counts.get(String(record.id)) || 0;
-        return { ...record, reference_count: referenceCount, has_references: referenceCount > 0 };
+        return {
+          ...record,
+          task_link_count: taskLinkCounts.get(String(record.id)) || 0,
+          reference_count: referenceCount,
+          has_references: referenceCount > 0,
+        };
       });
       return { count: Number(result.count), rows };
     },
