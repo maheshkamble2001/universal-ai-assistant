@@ -12,7 +12,7 @@ async function runDatabaseOperation(operation) {
   }
 }
 
-export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null, TaskClassificationLink = null, TaskResourceAssignment = null, TaskDependency = null } = {}) {
+export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null, TaskClassificationLink = null, TaskResourceAssignment = null, TaskAssignment = null, TaskDependency = null } = {}) {
   if (!TaskCollection || !TaskCategory || !TaskType || !Task || !TaskTag || !TaskTagAssignment) throw new TypeError("Task collection, taxonomy, task and tag assignment models are required.");
   return Object.freeze({
     async findOwnedCollection({ collectionId, ownerUserId }) {
@@ -170,6 +170,18 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
             { where: { task_id: taskId, status: "ACTIVE", archived_at: null }, transaction },
           );
         }
+        if (TaskAssignment) {
+          await TaskAssignment.update(
+            { status: "ARCHIVED", archived_at: now },
+            { where: { task_id: taskId, status: "ACTIVE", archived_at: null }, transaction },
+          );
+        }
+        if (TaskDependency) {
+          await TaskDependency.update(
+            { archived_at: now },
+            { where: { [Op.or]: [{ task_id: taskId }, { depends_on_task_id: taskId }], archived_at: null }, transaction },
+          );
+        }
         return plain(row);
       }));
     },
@@ -190,6 +202,8 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         if (TaskResourceAssignment) {
           await TaskResourceAssignment.destroy({ where: { task_id: taskId, owner_user_id: ownerUserId }, transaction });
         }
+        if (TaskAssignment) await TaskAssignment.destroy({ where: { task_id: taskId }, transaction });
+        if (TaskDependency) await TaskDependency.destroy({ where: { [Op.or]: [{ task_id: taskId }, { depends_on_task_id: taskId }] }, transaction });
         await row.destroy({ transaction });
         return { id: taskId, deleted: true };
       }));
