@@ -202,3 +202,15 @@ test("preserves trusted Admin provenance when task resource configuration is upd
   assert.equal(capabilities.length, 1);
   assert.equal(capabilities[0].provenance, "ADMIN");
 });
+
+test("task configuration cannot re-enable an Admin-disabled shared resource", async () => {
+  const disabledAdminResource = { id: 88, owner_user_id: 1, resource_type: "TOOL", resource_key: "admin-browser", display_name: "Admin Browser", configuration_json: { enabled: false }, capabilities_json: ["browser-automation"], status: "ACTIVE", archived_at: null };
+  const resourceSharingPolicy = { async resolveForTask() { return { resource: disabledAdminResource, source: "ADMIN" }; } };
+  const { service } = setup({ resourceSharingPolicy });
+  await service.create({ ownerUserId: 7, taskId: 10, input: {
+    resourceType: "TOOL", resourceId: 88, configuration: { enabled: true },
+  } });
+  const capabilities = await service.listAvailableCapabilities({ ownerUserId: 7, taskId: 10 });
+  assert.equal(capabilities.length, 1);
+  assert.equal(capabilities[0].enabled, false);
+});
