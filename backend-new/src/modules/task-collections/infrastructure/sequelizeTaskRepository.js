@@ -73,8 +73,12 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         }
         if (dependencyFilter !== "ALL") {
           if (!TaskDependency) return { count: 0, rows: [] };
-          const edges = await TaskDependency.findAll({ where: { archived_at: null }, attributes: ["task_id", "depends_on_task_id"] });
-          const dependencyTaskIds = [...new Set(edges.flatMap(edge => { const value = plain(edge); return [Number(value.task_id), Number(value.depends_on_task_id)]; }).filter(Number.isSafeInteger))];
+          const ownedRows = await Task.findAll({ where: { owner_user_id: ownerUserId, archived_at: null }, attributes: ["id"] });
+          const ownedIds = ownedRows.map(row => Number(plain(row).id));
+          if (!ownedIds.length) return { count: 0, rows: [] };
+          const edges = await TaskDependency.findAll({ where: { archived_at: null, [Op.or]: [{ task_id: { [Op.in]: ownedIds } }, { depends_on_task_id: { [Op.in]: ownedIds } }] }, attributes: ["task_id", "depends_on_task_id"] });
+          const ownedIdSet = new Set(ownedIds);
+          const dependencyTaskIds = [...new Set(edges.flatMap(edge => { const value = plain(edge); return [Number(value.task_id), Number(value.depends_on_task_id)]; }).filter(value => ownedIdSet.has(value)))];
           if (dependencyFilter === "HAS") {
             if (!dependencyTaskIds.length) return { count: 0, rows: [] };
             where.id = { ...(where.id || {}), [Op.in]: dependencyTaskIds };
