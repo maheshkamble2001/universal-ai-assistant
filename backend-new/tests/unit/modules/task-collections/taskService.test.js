@@ -174,3 +174,14 @@ test("permanent deletion is blocked when task history must be preserved", async 
     error => error.code === "TASK_HAS_HISTORY" && error.statusCode === 409,
   );
 });
+
+
+test("collection task archive is blocked while an AI execution is running", async () => {
+  const { service, calls } = setup({ async archiveOwned(input) { calls.push(["archiveOwned", input]); return { blockedByRunningExecution: true }; } });
+  await assert.rejects(service.archive({ collectionId: 7, taskId: 11, ownerUserId: 9 }), error => error.code === "TASK_EXECUTION_ALREADY_RUNNING" && error.statusCode === 409);
+});
+
+test("collection task archive is blocked while the execution queue is active", async () => {
+  const { service } = setup({ async archiveOwned() { return { blockedByActiveQueue: true }; } });
+  await assert.rejects(service.archive({ collectionId: 7, taskId: 11, ownerUserId: 9 }), error => error.code === "TASK_QUEUE_ACTIVE" && error.statusCode === 409);
+});
