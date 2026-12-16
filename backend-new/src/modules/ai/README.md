@@ -172,6 +172,19 @@ Implementation: `application/createTaskExecutionAbility.js`
 - Standalone coordination ability; live wiring to the existing task execution service/resource adapters is a separate integration step.
 - Unit coverage: `tests/unit/modules/ai/application/createTaskExecutionAbility.test.js`.
 
+### Ability 07 — Execution Verification & Result Evaluation
+
+Implementation: `application/createExecutionVerificationAbility.js`
+
+- Evaluates execution evidence against task success criteria and execution-plan completion checks.
+- Requires an injected criteria evaluator and validates that every criterion is evaluated exactly once.
+- Uses PASS, FAIL and UNCERTAIN outcomes; only all-PASS criteria with all execution steps successful can be VERIFIED.
+- Execution failures and explicit failed step-verification outcomes prevent successful verification.
+- An unavailable evaluator produces NEEDS_REVIEW; it never silently treats output as successful.
+- Does not perform task actions, fabricate evidence, mutate task records, or grant approvals.
+- Standalone ability; live integration with task execution/history is a separate phase.
+- Unit coverage: `tests/unit/modules/ai/application/createExecutionVerificationAbility.test.js`.
+
 ### Development boundary
 
 Develop abilities individually: define the contract, implement the capability, add unit tests, verify CI, and document the reusable output before integrating the next stage. Keep execution, provider routing, resource resolution, permission checks, approvals and audit history in their existing modules. Do not create a duplicate Management module or a new database table for these abilities during this development phase.
