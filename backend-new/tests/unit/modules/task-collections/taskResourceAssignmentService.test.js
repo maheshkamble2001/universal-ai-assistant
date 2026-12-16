@@ -23,11 +23,12 @@ function setup({ missingTable = false } = {}) {
       return row;
     },
   };
+  const TaskResource = { async findOne({ where }) { return where.id === 55 && where.owner_user_id === 7 && where.status === "ACTIVE" && where.archived_at === null ? { id: 55, resource_type: "TOOL", resource_key: "github-cli", display_name: "GitHub CLI", configuration_json: { scope: "read" } } : null; } };
   const runtimeModelMapping = {
     async resolveEligibleModels() { return [{ providerId: "groq", modelKey: "llama-3.3-70b-versatile" }]; },
     async getSummary() { return { mappings: [{ eligible: true, providerId: "groq", modelKey: "llama-3.3-70b-versatile", displayName: "Llama 3.3" }] }; },
   };
-  return { service: createTaskResourceAssignmentService({ Task, TaskResourceAssignment, runtimeModelMapping }), rows };
+  return { service: createTaskResourceAssignmentService({ Task, TaskResourceAssignment, TaskResource, runtimeModelMapping }), rows };
 }
 
 test("lists only eligible managed AI model options", async () => {
@@ -64,4 +65,19 @@ test("does not prevent Main AI execution when the additive assignment table is n
 test("rejects resource reads for a task owned by another user", async () => {
   const { service } = setup();
   await assert.rejects(service.list({ ownerUserId: 8, taskId: 10 }), error => error.code === "TASK_NOT_FOUND" && error.statusCode === 404);
+});
+
+test("assigns a reusable catalog resource to an owned task", async () => {
+  const { service } = setup();
+  const row = await service.create({ ownerUserId: 7, taskId: 10, input: { resourceType: "TOOL", resourceId: 55 } });
+  assert.equal(row.resource_id, 55);
+  assert.equal(row.resource_key, "github-cli");
+  assert.equal(row.display_name, "GitHub CLI");
+  assert.deepEqual(row.configuration_json, { scope: "read" });
+});
+
+test("rejects catalog resources that are unavailable or owned by another user", async () => {
+  const { service } = setup();
+  await assert.rejects(service.create({ ownerUserId: 8, taskId: 10, input: { resourceType: "TOOL", resourceId: 55 } }), error => error.code === "TASK_NOT_FOUND");
+  await assert.rejects(service.create({ ownerUserId: 7, taskId: 10, input: { resourceType: "TOOL", resourceId: 99 } }), error => error.code === "RESOURCE_CATALOG_ITEM_NOT_FOUND");
 });
