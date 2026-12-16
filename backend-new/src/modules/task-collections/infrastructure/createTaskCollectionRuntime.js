@@ -55,6 +55,7 @@ import { createTaskResourceAssignmentRouter } from "../api/createTaskResourceAss
 import { createTaskResourceCatalogService } from "../application/taskResourceCatalogService.js";
 import { createTaskResourceCatalogRouter } from "../api/createTaskResourceCatalogRouter.js";
 import { createTaskAIResourceResolver } from "../application/createTaskAIResourceResolver.js";
+import { createResourceCapabilityResolutionAbility } from "../../ai/application/createResourceCapabilityResolutionAbility.js";
 import { createTaskResourceExecutionRegistry } from "../application/taskResourceExecutionRegistry.js";
 import { createGitHubTaskResourceAdapter } from "../application/createGitHubTaskResourceAdapter.js";
 import { createGitHubRESTClient } from "./createGitHubRESTClient.js";
@@ -129,6 +130,11 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     TaskResource: models.TaskResource,
     runtimeModelMapping,
   });
+  const resourceCapabilityResolutionAbility = mainAIService
+    ? createResourceCapabilityResolutionAbility({
+        listAvailableResources: ({ ownerUserId, taskId }) => taskResourceAssignmentService.listAvailableCapabilities({ ownerUserId, taskId }),
+      })
+    : null;
   const taskAIResourceResolver = mainAIService && aiProviderRegistry
     ? createTaskAIResourceResolver({
         getTaskAIResourceAssignment: ({ ownerUserId, taskId }) => taskResourceAssignmentService.getPrimaryAIModel({ ownerUserId, taskId }),
@@ -329,7 +335,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     taxonomyRepository, taxonomyService,
     taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, taskHierarchyRepository, taskHierarchyService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, taskUnderstandingAbility, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, resourceDiscoveryAbility, resourceCollectionRequestService, taskAIResourceResolver, githubAdapter, taskResourceExecutionRegistry, taskExecutionService, taskExecutionQueueService,
+    aiAutonomyRepository, autonomySettingsService, taskUnderstandingAbility, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, resourceDiscoveryAbility, resourceCollectionRequestService, resourceCapabilityResolutionAbility, taskAIResourceResolver, githubAdapter, taskResourceExecutionRegistry, taskExecutionService, taskExecutionQueueService,
     router,
   });
 }
