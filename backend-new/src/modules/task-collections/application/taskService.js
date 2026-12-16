@@ -71,7 +71,12 @@ export function createTaskService({ repository } = {}) {
   return Object.freeze({
     async listAll({ ownerUserId, ...query } = {}) {
       const owner = id(ownerUserId, "user id"), filter = filters(query);
-      const result = await repository.listOwned({ ownerUserId: owner, limit: filter.limit, offset: (filter.page - 1) * filter.limit, search: filter.search, status: filter.status, priority: filter.priority, source: filter.source, dueDateFrom: filter.dueDateFrom, dueDateTo: filter.dueDateTo, categoryId: filter.categoryId, tagIds: [], domainKey: filter.domainKey, ...(filter.collectionId ? { collectionId: filter.collectionId } : {}), parentTaskId: filter.parentTaskId, classificationType: filter.classificationType, classificationId: filter.classificationId });
+      if (filter.tagIds.length) {
+        if (!filter.collectionId) problem("Select a collection before filtering by its tags.", "TASK_TAG_FILTER_REQUIRES_COLLECTION", 400);
+        const activeTagIds = await repository.findActiveTags({ collectionId: filter.collectionId, tagIds: filter.tagIds });
+        if (activeTagIds.length !== filter.tagIds.length) problem("One or more selected task tags are not active in this collection.", "TASK_TAG_NOT_FOUND", 404);
+      }
+      const result = await repository.listOwned({ ownerUserId: owner, limit: filter.limit, offset: (filter.page - 1) * filter.limit, search: filter.search, status: filter.status, priority: filter.priority, source: filter.source, dueDateFrom: filter.dueDateFrom, dueDateTo: filter.dueDateTo, categoryId: filter.categoryId, tagIds: filter.tagIds, domainKey: filter.domainKey, ...(filter.collectionId ? { collectionId: filter.collectionId } : {}), parentTaskId: filter.parentTaskId, classificationType: filter.classificationType, classificationId: filter.classificationId });
       return { ...result, pagination: { page: filter.page, limit: filter.limit, totalRecords: result.count, totalPages: Math.ceil(result.count / filter.limit) } };
     },
     async getIndependent({ taskId, ownerUserId } = {}) {
