@@ -58,6 +58,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
  const api=Router(),encryption=createTransportEncryption({enabled:config.encryptionEnabled,redis,masterKey:config.encryptionKey,encryptionContext:config.encryptionContext,logger});
  const storageRuntime=createStorageRuntime({config,logger});
  let activityService=null;
+ let approvalService=null;
  let storageAdminSetting=null;
  if(identityRuntime){
   try{
@@ -90,6 +91,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
    const approvals=createApprovalRuntime({supabase,authenticate:identityRuntime.authenticate});
+   approvalService=approvals.service;
    api.use("/approvals",approvals.router);
   }catch(error){
    logger?.warn?.("approvals.runtime.disabled",{code:error?.code||"APPROVAL_RUNTIME_DISABLED"});
@@ -301,7 +303,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
    const userDirectory={findActiveById:async(userId)=>{const user=await identityRuntime.models.User.findByPk(userId,{attributes:["id","is_active"],raw:true});return user&& (user.is_active===true||user.is_active===1||user.is_active==="1")?user:null;}};
-   const taskCollections=createTaskCollectionRuntime({supabase,authenticate:identityRuntime.authenticate,userDirectory,authorizationService:identityRuntime.authorizationService,mainAIService,aiProviderRegistry,runtimeModelMapping,progressService:aiProgressService,activityService,logger,storageProviderManager:storageRuntime.providerManager});
+   const taskCollections=createTaskCollectionRuntime({supabase,authenticate:identityRuntime.authenticate,userDirectory,authorizationService:identityRuntime.authorizationService,mainAIService,aiProviderRegistry,runtimeModelMapping,progressService:aiProgressService,activityService,logger,storageProviderManager:storageRuntime.providerManager,approvalService});
    api.use("/task-collections",taskCollections.router);
    logger?.info?.("task_collections.runtime.ready");
   } catch(error) {
