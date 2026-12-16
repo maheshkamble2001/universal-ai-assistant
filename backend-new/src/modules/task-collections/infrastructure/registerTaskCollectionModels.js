@@ -286,6 +286,7 @@ export function registerTaskCollectionModels(sequelize) {
     id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true },
     owner_user_id: { type: DataTypes.BIGINT, allowNull: false },
     task_id: { type: DataTypes.BIGINT, allowNull: false },
+    resource_id: { type: DataTypes.BIGINT, allowNull: true },
     resource_type: { type: DataTypes.TEXT, allowNull: false },
     resource_key: { type: DataTypes.TEXT, allowNull: false },
     display_name: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
