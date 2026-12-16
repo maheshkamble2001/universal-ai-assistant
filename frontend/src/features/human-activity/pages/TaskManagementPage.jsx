@@ -85,6 +85,7 @@ export default function TaskManagementPage() {
   const [queueLoading, setQueueLoading] = useState(false);
   const [queueActionTaskId, setQueueActionTaskId] = useState(null);
   const [queueError, setQueueError] = useState("");
+  const [queueExecutionTaskId, setQueueExecutionTaskId] = useState(null);
   const [retryingExecutionId, setRetryingExecutionId] = useState(null);
   const [resourceExecutionPlan, setResourceExecutionPlan] = useState(null);
   const [executionPanelErrors, setExecutionPanelErrors] = useState([]);
@@ -317,6 +318,27 @@ export default function TaskManagementPage() {
   }, [collectionId, queueFilter]);
 
   useEffect(() => { loadExecutionQueue(); }, [loadExecutionQueue]);
+
+  async function executeQueueTask(task) {
+    if (!task || queueExecutionTaskId !== null) return;
+    setQueueExecutionTaskId(task.id);
+    setQueueError("");
+    try {
+      const readiness = await apiRequest("/task-collections/tasks/" + task.id + "/execution-readiness");
+      if (!readiness?.success) throw new Error(readiness?.message || "Unable to check task readiness.");
+      if (!readiness.data?.eligible) {
+        const blockers = (readiness.data?.blockers || []).map(item => item.title + " (" + item.status + ")");
+        throw new Error("Task is not ready to execute." + (blockers.length ? " Blockers: " + blockers.join(", ") : ""));
+      }
+      const result = await apiRequest("/task-collections/tasks/" + task.id + "/execute", { method: "POST", body: {} });
+      if (!result?.success) throw new Error(result?.message || "AI execution could not be started.");
+      setNotice("AI execution started for " + task.title + ".");
+      await loadExecutionQueue();
+      await openTaskTimeline(task);
+    } catch (requestError) {
+      setQueueError(requestError.message || "Unable to execute this task.");
+    } finally { setQueueExecutionTaskId(null); }
+  }
 
   async function runQueueAction(task, action) {
     setQueueActionTaskId(task.id);
@@ -643,6 +665,8 @@ export default function TaskManagementPage() {
             <div className="min-w-0"><p className="truncate text-sm font-semibold">{task.title}</p><p className="text-xs text-muted-foreground">Task #{task.id} · {task.priority || "NORMAL"} · {task.queue_status}</p></div>
             <div className="flex flex-wrap gap-2">
               {task.queue_status === "QUEUED" && <button type="button" disabled={queueActionTaskId !== null} onClick={() => runQueueAction(task,"START")} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">Start</button>}
+              {task.queue_status === "RUNNING" && <button type="button" disabled={queueExecutionTaskId !== null || queueActionTaskId !== null} onClick={() => executeQueueTask(task)} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{queueExecutionTaskId === task.id ? "Starting AI..." : "Execute AI"}</button>}
+              <button type="button" onClick={() => openTaskTimeline(task)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold">View details</button>
               {task.queue_status === "RUNNING" && <><button type="button" disabled={queueActionTaskId !== null} onClick={() => runQueueAction(task,"PAUSE")} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Pause</button><button type="button" disabled={queueActionTaskId !== null} onClick={() => runQueueAction(task,"COMPLETE")} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Complete</button></>}
               {task.queue_status === "PAUSED" && <button type="button" disabled={queueActionTaskId !== null} onClick={() => runQueueAction(task,"RESUME")} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">Resume</button>}
               {task.queue_status === "FAILED" && task.latest_execution_id && <button type="button" disabled={queueActionTaskId !== null} onClick={async () => { setQueueActionTaskId(task.id); try { const retry = await apiRequest("/task-collections/execution-history/" + task.latest_execution_id + "/retry", { method: "POST" }); if (!retry?.success) throw new Error(retry?.message || "Unable to retry failed execution."); setNotice("Retry started for " + task.title + "."); await loadExecutionQueue(); } catch (retryError) { setQueueError(retryError.message || "Unable to retry execution."); } finally { setQueueActionTaskId(null); } }} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">Retry AI</button>}
