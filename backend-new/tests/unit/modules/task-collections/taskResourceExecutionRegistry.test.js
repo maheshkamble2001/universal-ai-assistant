@@ -23,3 +23,18 @@ test("keeps AI model routing separate from external resource adapters", () => {
   assert.equal(item.state, "HANDLED_BY_AI_ROUTER");
   assert.equal(item.executionAllowed, false);
 });
+
+test("matches adapters by resource type and resource key without enabling execution", () => {
+  const githubAdapter = { resourceKey: "github", capabilities: ["GET_REPOSITORY"], execute: async () => ({}) };
+  const registry = createTaskResourceExecutionRegistry({ adapters: { "TOOL:github": githubAdapter } });
+  const [github, browser] = registry.plan([
+    { id: 6, resource_type: "TOOL", resource_key: "github", display_name: "GitHub" },
+    { id: 7, resource_type: "TOOL", resource_key: "browser", display_name: "Browser" },
+  ]);
+  assert.equal(github.adapterAvailable, true);
+  assert.equal(github.adapterResourceKey, "github");
+  assert.deepEqual(github.capabilities, ["GET_REPOSITORY"]);
+  assert.equal(github.executionAllowed, false);
+  assert.equal(browser.adapterAvailable, false);
+  assert.equal(browser.state, "PENDING_ADAPTER");
+});
