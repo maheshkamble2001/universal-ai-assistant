@@ -58,6 +58,7 @@ import { createGitHubTaskResourceAdapter } from "../application/createGitHubTask
 import { createGitHubRESTClient } from "./createGitHubRESTClient.js";
 import { createHttpTaskResourceAdapter } from "../application/createHttpTaskResourceAdapter.js";
 import { createLibraryTaskResourceAdapter } from "../application/createLibraryTaskResourceAdapter.js";
+import { createNodeCryptoTaskResourceAdapter } from "../application/createNodeCryptoTaskResourceAdapter.js";
 
 export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null, taskLibraryOperations = {} } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
@@ -136,6 +137,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     adapters: {
       ...(githubAdapter ? { "TOOL:github": githubAdapter } : {}),
       ...(apiAdapter ? { API: apiAdapter } : {}),
+      "LIBRARY:node-crypto": createNodeCryptoTaskResourceAdapter(),
       ...libraryAdapters,
     },
   });
