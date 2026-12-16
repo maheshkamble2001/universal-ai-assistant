@@ -6,7 +6,7 @@ export function createTaskClassificationLinkController({ service } = {}) {
   if (!service) throw new TypeError("A task classification link service is required.");
   return Object.freeze({
     async list(req, res) {
-      try { return res.status(200).json({ success: true, data: await service.list({ collectionId: req.params.collectionId, taskId: req.params.taskId, ownerUserId: req.auth?.userId }) }); }
+      try { return res.status(200).json({ success: true, data: await service.list({ collectionId: req.params.collectionId || null, taskId: req.params.taskId, ownerUserId: req.auth?.userId }) }); }
       catch (error) { return respondError(res, error); }
     },
     async create(req, res) {
