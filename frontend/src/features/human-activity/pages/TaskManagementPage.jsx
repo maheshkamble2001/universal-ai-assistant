@@ -79,6 +79,7 @@ export default function TaskManagementPage() {
   const [executionHistory, setExecutionHistory] = useState([]);
   const [executionHistoryPagination, setExecutionHistoryPagination] = useState({ page: 1, totalPages: 1, totalRecords: 0 });
   const [executionHistoryLoadingMore, setExecutionHistoryLoadingMore] = useState(false);
+  const [retryingExecutionId, setRetryingExecutionId] = useState(null);
   const [resourceExecutionPlan, setResourceExecutionPlan] = useState(null);
   const [executionPanelErrors, setExecutionPanelErrors] = useState([]);
   const [hierarchyTask, setHierarchyTask] = useState(null);
@@ -307,6 +308,23 @@ export default function TaskManagementPage() {
     } catch (requestError) {
       setExecutionPanelErrors(current => [...current.filter(item => !item.startsWith("Execution history:")), "Execution history: " + (requestError.message || "Unable to load more history.")]);
     } finally { setExecutionHistoryLoadingMore(false); }
+  }
+
+  async function retryTaskExecution(run) {
+    if (!timelineTask || retryingExecutionId || String(run.status || "").toUpperCase() !== "FAILED") return;
+    setRetryingExecutionId(run.id);
+    setExecutionPanelErrors(current => current.filter(item => !item.startsWith("Retry:")));
+    try {
+      const result = await apiRequest("/execution-history/" + run.id + "/retry", { method: "POST" });
+      if (!result?.success) throw new Error(result?.message || "Unable to retry this execution.");
+      const nextRun = result.data;
+      if (nextRun) {
+        setExecutionHistory(current => [nextRun, ...current.filter(item => String(item.id) !== String(nextRun.id))]);
+        setExecutionHistoryPagination(current => ({ ...current, totalRecords: current.totalRecords + 1 }));
+      }
+    } catch (requestError) {
+      setExecutionPanelErrors(current => [...current.filter(item => !item.startsWith("Retry:")), "Retry: " + (requestError.message || "Unable to retry execution.")]);
+    } finally { setRetryingExecutionId(null); }
   }
 
   async function openTaskTimeline(task) {
@@ -663,7 +681,7 @@ export default function TaskManagementPage() {
               <p className="text-xs text-muted-foreground">Actual duration is calculated from STARTED / RESUMED through PAUSED / COMPLETED events. Planned duration remains in Context / Schedule.</p>
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold">AI Execution History ({executionHistoryPagination.totalRecords})</h3>
-                {executionPanelErrors.filter(item => item.startsWith("Execution history:")).map(item => <p key={item} className="text-xs text-destructive">{item}</p>)}
+                {executionPanelErrors.filter(item => item.startsWith("Execution history:") || item.startsWith("Retry:")).map(item => <p key={item} className="text-xs text-destructive">{item}</p>)}
                 {executionHistory.length === 0 ? <p className="text-sm text-muted-foreground">No AI execution history recorded for this task.</p> : executionHistory.map(run => (
                   <article key={run.id} className="space-y-2 rounded-xl border border-border p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -685,6 +703,9 @@ export default function TaskManagementPage() {
                     {run.input_snapshot?.resourceExecutionSummary && <p className="text-xs">Resources: {run.input_snapshot.resourceExecutionSummary.succeeded || 0} succeeded · {run.input_snapshot.resourceExecutionSummary.failed || 0} failed · {run.input_snapshot.resourceExecutionSummary.rejected || 0} rejected · {run.input_snapshot.resourceExecutionSummary.skipped || 0} skipped</p>}
                     {run.result_text && <details className="text-sm"><summary className="cursor-pointer font-medium">Execution result</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 text-xs">{run.result_text}</pre></details>}
                     {run.error_message && <p className="text-xs text-destructive">{run.error_message}</p>}
+                    {run.input_snapshot?.retryOfExecutionId && <p className="text-xs text-muted-foreground">Retry chain: previous execution #{run.input_snapshot.retryOfExecutionId}</p>}
+                    {executionHistory.some(candidate => String(candidate.input_snapshot?.retryOfExecutionId || "") === String(run.id)) && <p className="text-xs text-muted-foreground">Retried by execution #{executionHistory.find(candidate => String(candidate.input_snapshot?.retryOfExecutionId || "") === String(run.id))?.id}</p>}
+                    {String(run.status || "").toUpperCase() === "FAILED" && !timelineTask?.archived_at && <button type="button" className="rounded-md border border-border px-3 py-1.5 text-xs font-medium disabled:opacity-50" disabled={retryingExecutionId !== null} onClick={() => retryTaskExecution(run)}>{retryingExecutionId === run.id ? "Retrying..." : "Retry execution"}</button>}
                     {Array.isArray(run.input_snapshot?.resourceExecutionResults) && run.input_snapshot.resourceExecutionResults.length > 0 && <details className="text-sm"><summary className="cursor-pointer font-medium">Resource operation results ({run.input_snapshot.resourceExecutionResults.length})</summary><div className="mt-2 space-y-2">{run.input_snapshot.resourceExecutionResults.map((item,index) => <div key={item.assignmentId || index} className="rounded-lg border border-border p-2 text-xs"><p className="font-semibold">{item.resourceType || "Resource"} · {item.operation || "Operation"} · {item.status || "UNKNOWN"}</p>{item.code && <p className="text-muted-foreground">{item.code}</p>}{item.result && <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap">{JSON.stringify(item.result,null,2)}</pre>}</div>)}</div></details>}
                   </article>
                 ))}
