@@ -122,6 +122,17 @@ Implementation: `application/createTaskAnalysisAbility.js`
 - Returns a normalized, validated analysis object for a later planning stage.
 - This ability is currently a standalone application capability; it is not yet wired into live task execution.
 
+### Ability 03 — Task Decomposition
+
+Implementation: `application/createTaskDecompositionAbility.js`
+
+- Accepts Task Understanding and Task Analysis outputs and converts them into a bounded list of ordered, actionable subtasks.
+- Each subtask includes an objective, description, dependencies, priority, required ability/resource/tool/utility capabilities and acceptance criteria.
+- Identifies safe parallel groups and review checkpoints; dependency indexes are validated to prevent forward references and cycles.
+- Does not execute, schedule or dispatch subtasks, select providers/models, mutate records or grant approvals.
+- This ability is standalone and is not wired into live task execution.
+- Unit coverage: `tests/unit/modules/ai/application/createTaskDecompositionAbility.test.js`.
+
 ### Development boundary
 
 Develop abilities individually: define the contract, implement the capability, add unit tests, verify CI, and document the reusable output before integrating the next stage. Keep execution, provider routing, resource resolution, permission checks, approvals and audit history in their existing modules. Do not create a duplicate Management module or a new database table for these abilities during this development phase.
