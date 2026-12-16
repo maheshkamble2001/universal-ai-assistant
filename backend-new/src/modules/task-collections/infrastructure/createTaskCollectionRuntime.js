@@ -30,6 +30,9 @@ import { createTaskActivityLogRouter } from "../api/createTaskActivityLogRouter.
 import { createSequelizeTaskTimelineRepository } from "./sequelizeTaskTimelineRepository.js";
 import { createTaskTimelineService } from "../application/taskTimelineService.js";
 import { createTaskTimelineRouter } from "../api/createTaskTimelineRouter.js";
+import { createSequelizeTaskHierarchyRepository } from "./sequelizeTaskHierarchyRepository.js";
+import { createTaskHierarchyService } from "../application/taskHierarchyService.js";
+import { createTaskHierarchyRouter } from "../api/createTaskHierarchyRouter.js";
 import { registerClassificationModels } from "../../../database/models/registerClassificationModels.js";
 import { createSequelizeTaskClassificationLinkRepository } from "./sequelizeTaskClassificationLinkRepository.js";
 import { createTaskClassificationLinkService } from "../application/taskClassificationLinkService.js";
@@ -62,6 +65,8 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const taskActivityLogService = createTaskActivityLogService({ repository: taskActivityLogRepository });
   const taskTimelineRepository = createSequelizeTaskTimelineRepository({ Task: models.Task, TaskStatusHistory: models.TaskStatusHistory, TaskActivityLog: models.TaskActivityLog });
   const taskTimelineService = createTaskTimelineService({ repository: taskTimelineRepository });
+  const taskHierarchyRepository = createSequelizeTaskHierarchyRepository({ Task: models.Task });
+  const taskHierarchyService = createTaskHierarchyService({ repository: taskHierarchyRepository });
   const taskClassificationLinkRepository = createSequelizeTaskClassificationLinkRepository({ TaskCollection: models.TaskCollection, Task: models.Task, TaskClassificationLink: models.TaskClassificationLink, classificationModels });
   const taskClassificationLinkService = createTaskClassificationLinkService({ repository: taskClassificationLinkRepository });
   const taskDependencyRepository = createSequelizeTaskDependencyRepository({ TaskCollection: models.TaskCollection, Task: models.Task, TaskDependency: models.TaskDependency });
@@ -201,6 +206,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   router.use(createTaskContextRouter({ service: taskContextService }));
   router.use(createTaskActivityLogRouter({ service: taskActivityLogService }));
   router.use(createTaskTimelineRouter({ service: taskTimelineService }));
+  router.use(createTaskHierarchyRouter({ service: taskHierarchyService }));
   router.use(createTaskRouter({ service: taskService }));
   router.use(createTaskCollectionRouter({ service }));
   router.use(createTaskTaxonomyRouter({ service: taxonomyService }));
@@ -213,7 +219,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   return Object.freeze({
     models, repository, service,
     taxonomyRepository, taxonomyService,
-    taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
+    taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, taskHierarchyRepository, taskHierarchyService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
     aiAutonomyRepository, autonomySettingsService, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskExecutionService,
     router,
