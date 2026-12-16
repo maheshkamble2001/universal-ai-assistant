@@ -108,7 +108,7 @@ function setup({
     taskService,
     mainAIService,
     taskResourceAssignmentService: { async list() { return assignedResources; } },
-    taskResourceExecutionRegistry: { plan(items) { return items.map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, state: "PENDING_ADAPTER", executionAllowed: false })); } },
+    taskResourceExecutionRegistry: { plan(items) { return items.map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, state: "PENDING_ADAPTER", executionAllowed: false })); }, async executeConfigured(items) { calls.push(["Resource.executeConfigured", items]); return items.filter((item) => item.configuration_json?.execution?.enabled === true).map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, resourceKey: item.resource_key, operation: item.configuration_json.execution.operation, status: "SUCCEEDED", result: { repository: "owner/repo" } })); } },
   });
   return { service, calls };
 }
@@ -210,4 +210,27 @@ test("execution snapshots assigned resources as pending adapters without claimin
   assert.equal(created.input_snapshot.resourceExecutionPlan[0].state, "PENDING_ADAPTER");
   assert.equal(created.input_snapshot.resourceExecutionPlan[0].executionAllowed, false);
   assert.match(created.prompt_snapshot, /ASSIGNED RESOURCE EXECUTION PLAN/);
+});
+
+test("executes explicitly enabled resource operations and persists their results before Main AI", async () => {
+  const { service, calls } = setup({
+    assignedResources: [{
+      id: 32,
+      resource_id: 56,
+      resource_type: "TOOL",
+      resource_key: "github",
+      display_name: "GitHub",
+      configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY", input: { owner: "owner", repo: "repo" } } },
+    }],
+  });
+  const result = await service.execute({ ownerUserId: 7, taskId: 10 });
+  const created = calls.find(([name]) => name === "History.create")[1];
+  const executionCallIndex = calls.findIndex(([name]) => name === "Resource.executeConfigured");
+  const aiCallIndex = calls.findIndex(([name]) => name === "AI.generate");
+  assert.equal(result.status, "SUCCEEDED");
+  assert.equal(executionCallIndex > -1, true);
+  assert.equal(executionCallIndex < aiCallIndex, true);
+  assert.equal(created.input_snapshot.resourceExecutionResults[0].status, "SUCCEEDED");
+  assert.match(created.prompt_snapshot, /EXTERNAL TOOL EXECUTION RESULTS/);
+  assert.match(created.prompt_snapshot, /owner\/repo/);
 });
