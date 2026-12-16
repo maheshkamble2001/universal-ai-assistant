@@ -57,9 +57,9 @@ function readInitialSettings() {
       : "futuristic";
     const designPalettes = {
       futuristic: { theme: "dark", designStyle: "futuristic", designTemplate: "futuristic", primary: "#15803d", accent: "#123b2a", background: "#07130e", card: "#0d1f17", border: "#1c3a2b", pageComponentStyle: "futuristic", scrollbarStyle: "futuristic", sidebarStyle: "dark", navbarStyle: "glass" },
-      glass: { theme: "light", designStyle: "glass", designTemplate: "glass", primary: "#6366f1", accent: "#e0e7ff", background: "#eef2ff", card: "#ffffff", border: "#c7d2fe", pageComponentStyle: "glass", scrollbarStyle: "rounded", sidebarStyle: "glass", navbarStyle: "glass" },
-      minimal: { theme: "light", designStyle: "minimal", designTemplate: "minimal", primary: "#475569", accent: "#e2e8f0", background: "#f8fafc", card: "#ffffff", border: "#cbd5e1", pageComponentStyle: "minimal", scrollbarStyle: "slim", sidebarStyle: "minimal", navbarStyle: "minimal" },
-      classic: { theme: "light", designStyle: "classic", designTemplate: "classic", primary: "#4f46e5", accent: "#eef2ff", background: "#f8fafc", card: "#ffffff", border: "#e2e8f0", pageComponentStyle: "soft", scrollbarStyle: "rounded", sidebarStyle: "elevated", navbarStyle: "solid" },
+      glass: { theme: "light", designStyle: "glass", designTemplate: "glass", primary: "#15803d", accent: "#e8f5ec", background: "#f4faf6", card: "#ffffff", border: "#d4e5da", pageComponentStyle: "glass", scrollbarStyle: "rounded", sidebarStyle: "glass", navbarStyle: "glass" },
+      minimal: { theme: "light", designStyle: "minimal", designTemplate: "minimal", primary: "#15803d", accent: "#e8f5ec", background: "#f8fafc", card: "#ffffff", border: "#d4e5da", pageComponentStyle: "minimal", scrollbarStyle: "slim", sidebarStyle: "minimal", navbarStyle: "minimal" },
+      classic: { theme: "light", designStyle: "classic", designTemplate: "classic", primary: "#15803d", accent: "#e8f5ec", background: "#f8fafc", card: "#ffffff", border: "#d4e5da", pageComponentStyle: "soft", scrollbarStyle: "rounded", sidebarStyle: "elevated", navbarStyle: "solid" },
     };
     const migratingLegacySettings = !stored.projectDesign;
     const migratingOldPurpleDefault = designId === "futuristic" && stored.primary === "#8b5cf6" && stored.accent === "#252044";
