@@ -90,6 +90,12 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const owner=safeId(ownerUserId,"user id"),taskKey=safeId(taskId,"task id"),promptKey=promptId===undefined||promptId===null||promptId===""?null:safeId(promptId,"prompt id");
       const extra=textValue(additionalInstructions,4000,"Additional instructions");
       const task=await ownedTask(taskKey,owner);
+      const assignedResources=taskResourceAssignmentService
+        ? await taskResourceAssignmentService.list({ownerUserId:owner,taskId:taskKey})
+        : [];
+      const resourceExecutionPlan=taskResourceExecutionRegistry
+        ? taskResourceExecutionRegistry.plan(assignedResources)
+        : [];
       let runningExecution;
       try { runningExecution=await TaskExecutionHistory.findOne({where:{owner_user_id:owner,task_id:taskKey,status:"RUNNING"}}); } catch(e){throw dbError(e);}
       if(runningExecution)problem("This task already has an AI execution in progress. Wait for it to finish before starting another run.","TASK_EXECUTION_ALREADY_RUNNING",409);
@@ -110,13 +116,15 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
         "Produce the requested work product in your response. If real-world actions or unavailable tools are required, clearly identify them as pending steps instead of claiming completion.",
         "TASK EXECUTION PROMPT:",
         promptBody,
+        "ASSIGNED RESOURCE EXECUTION PLAN (informational only; do not claim external actions were performed):",
+        JSON.stringify(resourceExecutionPlan),
         "TASK RECORD:",
         JSON.stringify({id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority,domainKey:task.domain_key||null,dueAt:task.due_at||null}),
       ].join("\n\n");
       const now=new Date().toISOString();
       let history;
       try {
-        history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority},additionalInstructions:extra,promptSource:promptKey===null?"SYSTEM_DEFAULT":"USER_SAVED"},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
+        history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority},additionalInstructions:extra,promptSource:promptKey===null?"SYSTEM_DEFAULT":"USER_SAVED",resourceExecutionPlan},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
       } catch(e){throw dbError(e);}
       try {
         const result=taskAIResourceResolver
