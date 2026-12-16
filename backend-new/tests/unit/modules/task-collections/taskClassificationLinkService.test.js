@@ -57,3 +57,32 @@ test("classification link rejects a record from a different domain", async () =>
   );
   assert.equal(calls.some(([name]) => name === "create"), false);
 });
+
+test("independent task can be linked to an accessible classification record", async () => {
+  const { service, calls } = setup({
+    async findOwnedTask(input) { calls.push(["findOwnedTaskIndependent", input]); return { id: input.taskId, collection_id: null, domain_key: null }; },
+  });
+  const result = await service.create({ taskId: 12, ownerUserId: 9, input: { classificationType: "skills", classificationId: 12 } });
+  assert.equal(result[0].classification_type, "skills");
+  assert.deepEqual(calls.find(([name]) => name === "findOwnedTaskIndependent")[1], { collectionId: null, taskId: 12, ownerUserId: 9 });
+  assert.equal(calls.find(([name]) => name === "create")[1].collectionId, null);
+});
+
+test("independent task classification links can be listed and archived", async () => {
+  const { service, calls } = setup({
+    async findOwnedTask(input) { calls.push(["findOwnedTaskIndependent", input]); return { id: input.taskId, collection_id: null, domain_key: null }; },
+  });
+  await service.list({ taskId: 12, ownerUserId: 9 });
+  await service.archive({ taskId: 12, linkId: 5, ownerUserId: 9 });
+  assert.deepEqual(calls.filter(([name]) => name === "list").map(([, input]) => input.collectionId), [null, null]);
+  assert.equal(calls.find(([name]) => name === "archive")[1].collectionId, null);
+});
+
+test("independent task classification link enforces matching task domain", async () => {
+  const { service, calls } = setup({
+    async findOwnedTask(input) { return { id: input.taskId, collection_id: null, domain_key: "it" }; },
+    async findVisibleClassification(input) { return { id: input.classificationId, attributes_json: { domainKey: "personal" } }; },
+  });
+  await assert.rejects(service.create({ taskId: 12, ownerUserId: 9, input: { classificationType: "skills", classificationId: 12 } }), error => error.code === "TASK_CLASSIFICATION_DOMAIN_MISMATCH");
+  assert.equal(calls.some(([name]) => name === "create"), false);
+});
