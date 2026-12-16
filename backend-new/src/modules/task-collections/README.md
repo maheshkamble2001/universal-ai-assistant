@@ -301,3 +301,15 @@ The existing `tasks.parent_task_id` field represents hierarchy; no duplicate hie
 The response includes the parent, active direct children, and a progress roll-up. Progress is `DONE active children / all non-cancelled active children × 100`; cancelled children are excluded. A parent with no active children returns `percentage: null`. The roll-up is display-only and never changes the parent status. Parent deletion remains blocked while children exist. Task dependencies (BLOCKS / RELATES_TO / DUPLICATES) remain a separate relationship from parent–child hierarchy.
 
 The Task Management UI exposes a **Subtasks / Progress** panel for each collection task. No database migration is required for this feature because it reads the existing `parent_task_id` field.
+
+## Task dependencies
+
+Task dependencies are separate from the `parent_task_id` hierarchy and use the existing `task_dependencies` table. Collection-scoped endpoints:
+
+- `GET /:collectionId/tasks/:taskId/dependencies` — list dependencies for a task.
+- `POST /:collectionId/tasks/:taskId/dependencies` — create a dependency with `dependsOnTaskId` and `dependencyType`.
+- `DELETE /:collectionId/tasks/:taskId/dependencies/:dependencyId` — soft-archive a dependency.
+
+Supported types are `BLOCKS`, `RELATES_TO`, and `DUPLICATES`. For a `BLOCKS` record, the task identified by `dependsOnTaskId` is the prerequisite that must be completed before the current task is ready. Self-dependencies and circular blocking chains are rejected. All task and dependency-target lookups are scoped to the authenticated owner's active collection. Removing a relationship archives it rather than deleting its history.
+
+The Task Management UI provides a Dependencies panel to add, inspect and remove these links. It displays an outstanding prerequisite when the prerequisite task is present in the currently loaded task page and is not `DONE`. This is informational only: task status transitions are not automatically blocked or changed. The existing `task_relationships_and_lifecycle.sql` migration creates the dependency table; no additional migration is needed for this UI and validation work.
