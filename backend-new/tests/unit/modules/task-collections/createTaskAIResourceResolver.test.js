@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTaskAIResourceResolver } from "../../../../src/modules/task-collections/application/createTaskAIResourceResolver.js";
 
-function setup({ assignment = null, eligible = [{ providerId: "groq", modelKey: "llama-3.3-70b-versatile" }], providerFails = false } = {}) {
+function setup({ assignment = null, eligible = [{ providerId: "groq", modelKey: "llama-3.3-70b-versatile" }], providerFails = false, providerFailureMessage = "Provider timed out." } = {}) {
   const calls = [];
   const runtimeRegistry = {
     getModel: () => ({ configured: true, capability: "chat-completion" }),
     async executeModel(providerId, modelKey, input) {
       calls.push(["assigned", providerId, modelKey, input]);
-      if (providerFails) throw Object.assign(new Error("Provider timed out."), { code: "AI_PROVIDER_TIMEOUT", statusCode: 504 });
+      if (providerFails) throw Object.assign(new Error(providerFailureMessage), { code: "AI_PROVIDER_TIMEOUT", statusCode: 504 });
       return { providerId, provider: "Groq", modelKey, model: "llama-3.3-70b", reply: "Assigned model result.", usage: { inputTokens: 10 } };
     },
   };
@@ -125,4 +125,17 @@ test("requires both provider and model for an explicit selection", async () => {
     error => error.code === "USER_SELECTED_AI_MODEL_INCOMPLETE",
   );
   assert.equal(calls.length, 0);
+});
+
+
+test("redacts secret values from assigned-provider failure details before fallback", async () => {
+  const { resolver } = setup({
+    assignment: { id: 25, resource_type: "AI_MODEL", provider_slug: "groq", model_key: "llama-3.3-70b-versatile" },
+    providerFails: true,
+    providerFailureMessage: "Request failed: api_key=super-secret-value authorization: Bearer top-secret-token",
+  });
+  const result = await resolver.generateForTask({ ownerUserId: 7, taskId: 10, message: "Do the task." });
+  assert.equal(result.routing.fallbackUsed, true);
+  assert.doesNotMatch(result.routing.failure.message, /super-secret-value|top-secret-token/);
+  assert.match(result.routing.failure.message, /\[REDACTED\]/);
 });
