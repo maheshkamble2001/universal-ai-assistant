@@ -256,3 +256,18 @@ The Resource & Capability Resolution ability distinguishes utilities already ava
 - No new database table is introduced. Existing approval request/event tables are reused.
 
 Tests: `tests/unit/modules/ai/application/createResourceCapabilityResolutionAbility.test.js`, `tests/unit/modules/task-collections/application/createResourceCollectionRequestService.test.js`, and `tests/unit/modules/task-collections/application/createAetherTaskExecutionPipelineService.test.js`.
+
+
+### Ability 10 — Global Resource Ecosystem Discovery
+
+Implementation: `application/createResourceDiscoveryAbility.js`
+
+- Discovers reusable resources beyond the immediate requirements of one task.
+- Covers AI providers/models, tools/integrations, utilities/functionalities, APIs/services, knowledge/data, storage/databases, automation, communication, development, media, research, security, analytics, human expertise and infrastructure.
+- Produces Admin-reviewable `RESOURCE_COLLECTION` proposals with domain, capability, description, use cases, relevance and priority.
+- Existing capability inventory is supplied to reduce duplicate proposals.
+- Admin remains responsible for reviewing, collecting, configuring and testing each resource. Discovery does not claim availability, expose credentials, auto-assign resources or execute tools.
+- This ability returns proposals only; persistence into the Admin request inbox and the Admin collection/configuration workflow must be wired through the existing approvals/resource-management services.
+- Unit coverage: `tests/unit/modules/ai/application/createResourceDiscoveryAbility.test.js`.
+
+Resource collection is therefore not restricted to resources missing from a particular task. Aether can propose a broad reusable ecosystem for Admin review, while actual task execution still uses only resources that Admin has configured, verified and assigned.
