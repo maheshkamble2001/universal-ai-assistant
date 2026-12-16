@@ -30,7 +30,7 @@ export default function AdminSettingsPage() {
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "universal-ai-admin-settings.json";
+    link.download = "aether-admin-settings.json";
     link.click();
     URL.revokeObjectURL(url);
     setFeedback("Settings backup exported.");
@@ -141,7 +141,7 @@ export default function AdminSettingsPage() {
 
   return (
     <AdminPageContainer className="relative">
-      <PageHeader title="Workspace Preferences" description="Manage the appearance and behavior of your Universal AI workspace." />
+      <PageHeader title="Workspace Preferences" description="Manage the appearance and behavior of your Aether workspace." />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/80 p-5 shadow-sm">
         <div><p className="text-sm font-semibold text-foreground">Customization preferences</p><p className="mt-1 text-xs text-muted-foreground">Preview changes immediately. Save to keep them on this browser.</p></div>
         <div className="flex flex-wrap gap-2">
