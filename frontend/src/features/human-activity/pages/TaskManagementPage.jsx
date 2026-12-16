@@ -76,6 +76,9 @@ export default function TaskManagementPage() {
   const [timelineTask, setTimelineTask] = useState(null);
   const [timelineData, setTimelineData] = useState(null);
   const [timelineBusy, setTimelineBusy] = useState(false);
+  const [executionHistory, setExecutionHistory] = useState([]);
+  const [resourceExecutionPlan, setResourceExecutionPlan] = useState(null);
+  const [executionPanelErrors, setExecutionPanelErrors] = useState([]);
   const [hierarchyTask, setHierarchyTask] = useState(null);
   const [hierarchyData, setHierarchyData] = useState(null);
   const [hierarchyBusy, setHierarchyBusy] = useState(false);
@@ -291,13 +294,34 @@ export default function TaskManagementPage() {
   }
 
   async function openTaskTimeline(task) {
-    setTimelineTask(task); setTimelineBusy(true); setTimelineData(null); setError("");
-    try {
-      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/timeline`);
-      if (!result?.success) throw new Error(result?.message || "Unable to load task timeline.");
-      setTimelineData(result.data);
-    } catch (requestError) { setError(requestError.message || "Unable to load task timeline."); setTimelineTask(null); }
-    finally { setTimelineBusy(false); }
+    setTimelineTask(task); setTimelineBusy(true); setTimelineData(null);
+    setExecutionHistory([]); setResourceExecutionPlan(null); setExecutionPanelErrors([]); setError("");
+    const requests = await Promise.allSettled([
+      apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/timeline`),
+      apiRequest(`/task-collections/tasks/${task.id}/execution-history?page=1&limit=20`),
+      apiRequest(`/task-collections/tasks/${task.id}/resource-execution-plan`),
+    ]);
+    const [timelineResult, historyResult, resourceResult] = requests;
+    if (timelineResult.status === "fulfilled" && timelineResult.value?.success) {
+      setTimelineData(timelineResult.value.data);
+    } else {
+      const reason = timelineResult.status === "rejected" ? timelineResult.reason : new Error(timelineResult.value?.message || "Unable to load task timeline.");
+      setError(reason?.message || "Unable to load task timeline.");
+      setTimelineTask(null);
+    }
+    if (historyResult.status === "fulfilled" && historyResult.value?.success) {
+      setExecutionHistory(Array.isArray(historyResult.value.data) ? historyResult.value.data : []);
+    } else {
+      const reason = historyResult.status === "rejected" ? historyResult.reason : new Error(historyResult.value?.message || "Execution history unavailable.");
+      setExecutionPanelErrors(current => [...current, `Execution history: ${reason?.message || "unavailable"}`]);
+    }
+    if (resourceResult.status === "fulfilled" && resourceResult.value?.success) {
+      setResourceExecutionPlan(resourceResult.value.data);
+    } else {
+      const reason = resourceResult.status === "rejected" ? resourceResult.reason : new Error(resourceResult.value?.message || "Resource execution plan unavailable.");
+      setExecutionPanelErrors(current => [...current, `Resource plan: ${reason?.message || "unavailable"}`]);
+    }
+    setTimelineBusy(false);
   }
 
   async function openTaskDependencies(task) {
@@ -620,6 +644,33 @@ export default function TaskManagementPage() {
                 <div className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">Timer</p><p className="mt-1 font-semibold">{timelineData.duration?.isRunning ? "Running" : "Paused / stopped"}</p></div>
               </div>
               <p className="text-xs text-muted-foreground">Actual duration is calculated from STARTED / RESUMED through PAUSED / COMPLETED events. Planned duration remains in Context / Schedule.</p>
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold">AI Execution History ({executionHistory.length})</h3>
+                {executionPanelErrors.filter(item => item.startsWith("Execution history:")).map(item => <p key={item} className="text-xs text-destructive">{item}</p>)}
+                {executionHistory.length === 0 ? <p className="text-sm text-muted-foreground">No AI execution history recorded for this task.</p> : executionHistory.map(run => (
+                  <article key={run.id} className="space-y-2 rounded-xl border border-border p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div><p className="text-sm font-semibold">Execution #{run.id} · {run.status}</p><p className="text-xs text-muted-foreground">{run.prompt_name_snapshot || "System Default Execution Prompt"} · {run.execution_mode || "EXECUTE"}</p></div>
+                      <p className="text-xs text-muted-foreground">{run.created_at ? new Date(run.created_at).toLocaleString() : "—"}</p>
+                    </div>
+                    {(run.provider || run.model) && <p className="text-xs text-muted-foreground">Provider: {run.provider || "—"} · Model: {run.model || "—"}</p>}
+                    {run.input_snapshot?.resourceExecutionSummary && <p className="text-xs">Resources: {run.input_snapshot.resourceExecutionSummary.succeeded || 0} succeeded · {run.input_snapshot.resourceExecutionSummary.failed || 0} failed · {run.input_snapshot.resourceExecutionSummary.rejected || 0} rejected · {run.input_snapshot.resourceExecutionSummary.skipped || 0} skipped</p>}
+                    {run.result_text && <details className="text-sm"><summary className="cursor-pointer font-medium">Execution result</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 text-xs">{run.result_text}</pre></details>}
+                    {run.error_message && <p className="text-xs text-destructive">{run.error_message}</p>}
+                    {Array.isArray(run.input_snapshot?.resourceExecutionResults) && run.input_snapshot.resourceExecutionResults.length > 0 && <details className="text-sm"><summary className="cursor-pointer font-medium">Resource operation results ({run.input_snapshot.resourceExecutionResults.length})</summary><div className="mt-2 space-y-2">{run.input_snapshot.resourceExecutionResults.map((item,index) => <div key={item.assignmentId || index} className="rounded-lg border border-border p-2 text-xs"><p className="font-semibold">{item.resourceType || "Resource"} · {item.operation || "Operation"} · {item.status || "UNKNOWN"}</p>{item.code && <p className="text-muted-foreground">{item.code}</p>}{item.result && <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap">{JSON.stringify(item.result,null,2)}</pre>}</div>)}</div></details>}
+                  </article>
+                ))}
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold">Assigned Resource Execution Readiness</h3>
+                {executionPanelErrors.filter(item => item.startsWith("Resource plan:")).map(item => <p key={item} className="text-xs text-destructive">{item}</p>)}
+                {!resourceExecutionPlan ? <p className="text-sm text-muted-foreground">Resource execution plan is not available for this task.</p> : (
+                  <>
+                    <p className="text-xs text-muted-foreground">{resourceExecutionPlan.summary?.ready || 0} ready for execution · {resourceExecutionPlan.summary?.total || 0} assigned resources</p>
+                    {!resourceExecutionPlan.resources?.length ? <p className="text-sm text-muted-foreground">No resources assigned to this task.</p> : resourceExecutionPlan.resources.map((resource,index) => <div key={resource.assignmentId || index} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2"><div><p className="text-sm font-medium">{resource.displayName || resource.resourceKey || resource.resourceType || "Resource"}</p><p className="text-xs text-muted-foreground">{resource.resourceType} · {resource.operation || "No operation configured"}</p></div><span className="text-xs font-semibold">{resource.state || (resource.executionAllowed ? "READY" : "NOT READY")}</span></div>)}
+                  </>
+                )}
+              </div>
               <div className="space-y-2"><h3 className="text-sm font-semibold">Status and activity events</h3>
                 {!timelineData.events?.length ? <p className="text-sm text-muted-foreground">No timeline events yet.</p> : timelineData.events.map(item=><div key={item.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-border px-3 py-2"><div><p className="text-sm font-semibold">{String(item.eventType||"").replaceAll("_"," ")} <span className="text-xs font-normal text-muted-foreground">{item.kind}</span></p>{item.previousStatus&&<p className="text-xs text-muted-foreground">From {item.previousStatus}</p>}{item.note&&<p className="text-sm text-muted-foreground">{item.note}</p>}{item.locationName&&<p className="text-xs text-muted-foreground">Location: {item.locationName}</p>}</div><time className="text-xs text-muted-foreground">{item.occurredAt?new Date(item.occurredAt).toLocaleString():""}</time></div>)}
               </div>
