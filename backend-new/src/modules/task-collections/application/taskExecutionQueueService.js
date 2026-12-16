@@ -1,0 +1,59 @@
+function fail(message, code, statusCode=400) { throw Object.assign(new Error(message), { code, statusCode }); }
+
+export function createTaskExecutionQueueService({ taskService, taskExecutionService, activityLogService } = {}) {
+  if (!taskService || !taskExecutionService || !activityLogService) throw new TypeError("Task service, execution readiness and activity log service are required.");
+  async function loadTask(taskId, ownerUserId) {
+    const id = Number(taskId);
+    if (!Number.isSafeInteger(id) || id < 1) fail("A valid task id is required.", "VALIDATION_ERROR");
+    const task = await taskService.getIndependent({ taskId: id, ownerUserId }).catch(async error => {
+      if (error?.code !== "NOT_FOUND") throw error;
+      return null;
+    });
+    if (task) return task;
+    // Collection-linked tasks are resolved through the owner's task list to preserve the same owner scope.
+    const result = await taskService.listAll({ ownerUserId, page: 1, limit: 100, status: "ALL" });
+    const linked = (result.rows || []).find(item => Number(item.id) === id);
+    if (!linked) fail("Task was not found.", "NOT_FOUND", 404);
+    return linked;
+  }
+  async function updateStatus(task, ownerUserId, status) {
+    const input = { status };
+    return task.collection_id
+      ? taskService.update({ collectionId: task.collection_id, taskId: task.id, ownerUserId, input })
+      : taskService.updateIndependent({ taskId: task.id, ownerUserId, input });
+  }
+  async function record(task, ownerUserId, eventType, note) {
+    return activityLogService.create({ taskId: task.id, collectionId: task.collection_id ?? null, ownerUserId, input: { eventType, note } });
+  }
+  return Object.freeze({
+    async act({ taskId, ownerUserId, action, note = "" } = {}) {
+      const task = await loadTask(taskId, ownerUserId);
+      const command = String(action || "").trim().toUpperCase();
+      const status = String(task.status || "").toUpperCase();
+      const activities = await activityLogService.list({ taskId: task.id, collectionId: task.collection_id ?? null, ownerUserId, limit: 100 });
+      const latest = activities[0]?.event_type ? String(activities[0].event_type).toUpperCase() : null;
+      if (command === "START") {
+        if (status !== "TODO") fail("Only a TODO task can be started. Use Resume for a paused task.", "TASK_QUEUE_INVALID_TRANSITION", 409);
+        const readiness = await taskExecutionService.getReadiness({ taskId: task.id, ownerUserId });
+        if (!readiness.eligible) fail("Task is not ready. Complete its blocking prerequisites first.", "TASK_EXECUTION_BLOCKED", 409);
+        await updateStatus(task, ownerUserId, "IN_PROGRESS");
+        await record(task, ownerUserId, "STARTED", note || "Task started from Execution Queue.");
+      } else if (command === "PAUSE") {
+        if (status !== "IN_PROGRESS" || !["STARTED", "RESUMED"].includes(latest)) fail("Only a running task can be paused.", "TASK_QUEUE_INVALID_TRANSITION", 409);
+        await record(task, ownerUserId, "PAUSED", note || "Task paused from Execution Queue.");
+      } else if (command === "RESUME") {
+        if (status !== "IN_PROGRESS" || latest !== "PAUSED") fail("Only a paused task can be resumed.", "TASK_QUEUE_INVALID_TRANSITION", 409);
+        const readiness = await taskExecutionService.getReadiness({ taskId: task.id, ownerUserId });
+        if (!readiness.eligible) fail("Task is not ready to resume because a blocking prerequisite is incomplete.", "TASK_EXECUTION_BLOCKED", 409);
+        await record(task, ownerUserId, "RESUMED", note || "Task resumed from Execution Queue.");
+      } else if (command === "COMPLETE") {
+        if (status !== "IN_PROGRESS" || !["STARTED", "RESUMED"].includes(latest)) fail("Only a running task can be completed. Resume it first if it is paused.", "TASK_QUEUE_INVALID_TRANSITION", 409);
+        await updateStatus(task, ownerUserId, "DONE");
+        await record(task, ownerUserId, "COMPLETED", note || "Task marked complete by user.");
+      } else {
+        fail("Action must be START, PAUSE, RESUME or COMPLETE.", "TASK_QUEUE_ACTION_INVALID");
+      }
+      return { task: await loadTask(task.id, ownerUserId), action: command, activity: (await activityLogService.list({ taskId: task.id, collectionId: task.collection_id ?? null, ownerUserId, limit: 1 }))[0] || null };
+    },
+  });
+}
