@@ -10,11 +10,11 @@ export function createTaskClassificationLinkController({ service } = {}) {
       catch (error) { return respondError(res, error); }
     },
     async create(req, res) {
-      try { return res.status(201).json({ success: true, message: "Classification linked to task.", data: await service.create({ collectionId: req.params.collectionId, taskId: req.params.taskId, ownerUserId: req.auth?.userId, input: req.body }) }); }
+      try { return res.status(201).json({ success: true, message: "Classification linked to task.", data: await service.create({ collectionId: req.params.collectionId || null, taskId: req.params.taskId, ownerUserId: req.auth?.userId, input: req.body }) }); }
       catch (error) { return respondError(res, error); }
     },
     async archive(req, res) {
-      try { return res.status(200).json({ success: true, message: "Classification link archived.", data: await service.archive({ collectionId: req.params.collectionId, taskId: req.params.taskId, linkId: req.params.linkId, ownerUserId: req.auth?.userId }) }); }
+      try { return res.status(200).json({ success: true, message: "Classification link archived.", data: await service.archive({ collectionId: req.params.collectionId || null, taskId: req.params.taskId, linkId: req.params.linkId, ownerUserId: req.auth?.userId }) }); }
       catch (error) { return respondError(res, error); }
     },
   });
