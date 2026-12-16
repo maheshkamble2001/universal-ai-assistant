@@ -13,7 +13,7 @@ export function createTaskResourceAssignmentRouter({ service } = {}) {
   if (!service) throw new TypeError("Task resource assignment service is required.");
   const router = Router();
 
-  router.get("/tasks/:taskId/resources", async (req, res) => {
+  router.get("/ai-resource-options", async (_req, res) => {\n    try { return res.json({ success: true, data: await service.listAvailableAIModels() }); }\n    catch (error) { return sendError(res, error); }\n  });\n\n  router.get("/tasks/:taskId/resources", async (req, res) => {
     try {
       const data = await service.list({ ownerUserId: req.auth?.userId, taskId: req.params.taskId });
       return res.json({ success: true, data });
