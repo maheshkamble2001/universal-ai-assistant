@@ -32,7 +32,8 @@ function fixture({ planReadiness = "READY", approvalRequired = false, resolution
       return { success: true, data: { executionId: 99 } };
     } },
   };
-  if (resourceRequestService) abilities.resourceRequestService = resourceRequestService;\n  return { calls, service: createAetherTaskExecutionPipelineService(abilities) };
+  if (resourceRequestService) abilities.resourceRequestService = resourceRequestService;
+  return { calls, service: createAetherTaskExecutionPipelineService(abilities) };
 }
 
 test("runs pre-execution abilities in order and delegates execution once", async () => {
@@ -72,7 +73,19 @@ test("does not execute when resource resolution is blocked", async () => {
   assert.equal(calls.some(item => item[0] === "execute"), false);
 });
 
-test("submits missing resource requests and still blocks execution", async () => {\n  const submissions = [];\n  const { calls, service } = fixture({ resolutionReadiness: "BLOCKED", resourceRequestService: { async submitMissing(input) { submissions.push(input); return { submitted: 1 }; } } });\n  await assert.rejects(\n    service.execute({ taskId: 12, ownerUserId: 7 }),\n    error => error.code === "AETHER_RESOURCE_RESOLUTION_BLOCKED" && error.resourceRequestSubmission.submitted === 1,\n  );\n  assert.equal(submissions.length, 1);\n  assert.equal(submissions[0].task.id, 12);\n  assert.equal(calls.some(item => item[0] === "execute"), false);\n});\n\ntest("returns clarification before analysis or execution", async () => {
+test("submits missing resource requests and still blocks execution", async () => {
+  const submissions = [];
+  const { calls, service } = fixture({ resolutionReadiness: "BLOCKED", resourceRequestService: { async submitMissing(input) { submissions.push(input); return { submitted: 1 }; } } });
+  await assert.rejects(
+    service.execute({ taskId: 12, ownerUserId: 7 }),
+    error => error.code === "AETHER_RESOURCE_RESOLUTION_BLOCKED" && error.resourceRequestSubmission.submitted === 1,
+  );
+  assert.equal(submissions.length, 1);
+  assert.equal(submissions[0].task.id, 12);
+  assert.equal(calls.some(item => item[0] === "execute"), false);
+});
+
+test("returns clarification before analysis or execution", async () => {
   const { calls, service } = fixture();
   const understanding = {
     async understand() { return { analysis: { needsClarification: true, clarificationQuestion: "Which audience?" } }; },
