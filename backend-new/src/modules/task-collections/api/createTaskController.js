@@ -44,6 +44,10 @@ export function createTaskController({ service } = {}) {
       try { const data = await service.archiveIndependent({ taskId: req.params.taskId, ownerUserId: owner(req) }); return res.status(200).json({ success: true, message: "Task archived successfully.", data }); }
       catch (error) { return respondError(res, error, req); }
     },
+    async permanentlyDeleteIndependent(req, res) {
+      try { const data = await service.permanentlyDeleteIndependent({ taskId: req.params.taskId, ownerUserId: owner(req) }); return res.status(200).json({ success: true, message: "Task permanently deleted.", data }); }
+      catch (error) { return respondError(res, error, req); }
+    },
     async list(req, res) {
       try {
         const result = await service.list({ collectionId: req.params.collectionId, ownerUserId: owner(req), page: req.query.page, limit: req.query.limit, search: req.query.search, status: req.query.status, priority: req.query.priority, categoryId: req.query.categoryId, tagIds: req.query.tagIds });
