@@ -33,6 +33,19 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
   }
 
   return Object.freeze({
+    async listAvailableAIModels() {
+      if (!runtimeModelMapping || typeof runtimeModelMapping.getSummary !== "function") return [];
+      const summary = await runtimeModelMapping.getSummary();
+      return (summary.mappings || []).filter((item) => item.eligible).map((item) => ({
+        providerId: item.providerId,
+        providerName: item.providerName,
+        modelId: item.modelId,
+        modelKey: item.modelKey,
+        displayName: item.displayName,
+        capability: item.capability,
+      }));
+    },
+
     async list({ ownerUserId, taskId } = {}) {
       const owner = positiveId(ownerUserId, "user id");
       const task = await ownedTask(taskId, owner);
