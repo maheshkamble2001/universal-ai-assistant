@@ -46,6 +46,7 @@ import { createTaskAssignmentService } from "../application/taskAssignmentServic
 import { createTaskAssignmentRouter } from "../api/createTaskAssignmentRouter.js";
 import { createSavedFilterViewsRouter } from "../api/createSavedFilterViewsRouter.js";
 import { createTaskExecutionService } from "../application/taskExecutionService.js";
+import { createTaskUnderstandingExecutionService } from "../application/createTaskUnderstandingExecutionService.js";
 import { createTaskExecutionRouter } from "../api/createTaskExecutionRouter.js";
 import { createTaskExecutionQueueService } from "../application/taskExecutionQueueService.js";
 import { createTaskExecutionQueueRouter } from "../api/createTaskExecutionQueueRouter.js";
@@ -151,7 +152,10 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
       ...libraryAdapters,
     },
   });
-  const taskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver, taskResourceAssignmentService, taskResourceExecutionRegistry, activityService });
+  const baseTaskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver, taskResourceAssignmentService, taskResourceExecutionRegistry, activityService });
+  const taskExecutionService = taskUnderstandingAbility
+    ? createTaskUnderstandingExecutionService({ taskExecutionService: baseTaskExecutionService, taskService, taskUnderstandingAbility })
+    : baseTaskExecutionService;
   const taskExecutionQueueService = createTaskExecutionQueueService({ taskService, taskExecutionService, activityLogService: taskActivityLogService });
   const aiTaskStructurePlanner = mainAIService
     ? createAITaskStructurePlanner({
