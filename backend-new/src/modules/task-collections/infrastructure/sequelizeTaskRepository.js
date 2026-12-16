@@ -128,5 +128,17 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         return plain(row);
       });
     },
+    async hardDeleteOwned({ ownerUserId, taskId }) {
+      return runDatabaseOperation(async () => Task.sequelize.transaction(async transaction => {
+        const row = await Task.findOne({ where: { id: taskId, owner_user_id: ownerUserId, archived_at: null }, transaction });
+        if (!row) return null;
+        const childCount = await Task.count({ where: { parent_task_id: taskId }, transaction });
+        if (childCount > 0) return { blockedByChildren: true };
+        await TaskTagAssignment.destroy({ where: { task_id: taskId }, transaction });
+        if (TaskStatusHistory) await TaskStatusHistory.destroy({ where: { task_id: taskId }, transaction });
+        await row.destroy({ transaction });
+        return { id: taskId, deleted: true };
+      }));
+    },
   });
 }
