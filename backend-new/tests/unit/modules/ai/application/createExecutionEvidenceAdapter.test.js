@@ -5,7 +5,7 @@ import { createExecutionEvidenceAdapter } from "../../../../../src/modules/ai/ap
 test("adapts a successful persisted execution without inventing subtask evidence", () => {
   const adapter = createExecutionEvidenceAdapter();
   const result = adapter.adapt({
-    execution: { id: 44, status: "SUCCEEDED", result_text: "Report drafted.", input_snapshot: { resourceExecutionResults: [{ status: "SUCCEEDED" }] } },
+    execution: { id: 44, status: "SUCCEEDED", result_text: "Report drafted." },
   });
 
   assert.equal(result.sourceExecutionId, 44);
