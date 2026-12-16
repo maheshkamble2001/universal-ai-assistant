@@ -464,7 +464,7 @@ export default function AdminNotificationsPanel() {
               <h3 className="text-sm font-semibold text-slate-900">Failed delivery queue</h3>
               <p className="mt-1 text-xs text-slate-500">{failedItems.length} recent failed item(s) shown. Automatic retry excludes exhausted items; those require reason-recorded manual recovery below.</p>
             </div>
-            <button type="button" onClick={retryFailed} disabled={!backlog.retryableFailed || Boolean(busy)} className="w-fit rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={retryFailed} disabled={!backlog.retryableFailed || Boolean(busy)} className="w-fit rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
               {busy === "retry" ? "Queuing..." : "Retry failed deliveries"}
             </button>
           </div>
@@ -631,7 +631,7 @@ export default function AdminNotificationsPanel() {
               <button type="button" onClick={clearReadNotifications} disabled={Boolean(busy) || !(notifications?.total > 0)} className="text-sm font-semibold text-slate-600 hover:text-slate-900 disabled:opacity-50">
                 {busy === "clear-read" ? "Clearing..." : "Clear read notifications"}
               </button>
-              <button type="button" onClick={markAllRead} disabled={!notifications?.unreadCount || Boolean(busy)} className="text-sm font-semibold text-indigo-700 hover:text-indigo-900 disabled:opacity-50">
+              <button type="button" onClick={markAllRead} disabled={!notifications?.unreadCount || Boolean(busy)} className="text-sm font-semibold text-primary hover:opacity-80 disabled:opacity-50">
                 {busy === "read-all" ? "Saving..." : "Mark all read"}
               </button>
             </div>
@@ -642,13 +642,13 @@ export default function AdminNotificationsPanel() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                        {!item.isRead && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">Unread</span>}
+                        {!item.isRead && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">Unread</span>}
                       </div>
                       <p className="mt-1 text-sm text-slate-600">{item.message}</p>
                       <p className="mt-1 text-xs text-slate-400">{formatDate(item.createdAt)}</p>
                     </div>
                     {!item.isRead && (
-                      <button type="button" onClick={() => markRead(item.id)} disabled={Boolean(busy)} className="w-fit text-xs font-semibold text-indigo-700 hover:text-indigo-900 disabled:opacity-50">
+                      <button type="button" onClick={() => markRead(item.id)} disabled={Boolean(busy)} className="w-fit text-xs font-semibold text-primary hover:opacity-80 disabled:opacity-50">
                         {busy === `read-${item.id}` ? "Saving..." : "Mark read"}
                       </button>
                     )}
