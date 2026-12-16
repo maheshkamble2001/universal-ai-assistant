@@ -57,8 +57,9 @@ import { createTaskResourceExecutionRegistry } from "../application/taskResource
 import { createGitHubTaskResourceAdapter } from "../application/createGitHubTaskResourceAdapter.js";
 import { createGitHubRESTClient } from "./createGitHubRESTClient.js";
 import { createHttpTaskResourceAdapter } from "../application/createHttpTaskResourceAdapter.js";
+import { createLibraryTaskResourceAdapter } from "../application/createLibraryTaskResourceAdapter.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null, taskLibraryOperations = {} } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const classificationModels = registerClassificationModels(supabase);
@@ -127,10 +128,15 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const apiAdapter = apiAllowedHosts.trim()
     ? createHttpTaskResourceAdapter({ allowedHosts: apiAllowedHosts })
     : null;
+  const libraryAdapters = Object.fromEntries(Object.entries(taskLibraryOperations || {}).map(([resourceKey, operations]) => [
+    "LIBRARY:" + String(resourceKey).trim().toLowerCase(),
+    createLibraryTaskResourceAdapter({ resourceKey, operations }),
+  ]));
   const taskResourceExecutionRegistry = createTaskResourceExecutionRegistry({
     adapters: {
       ...(githubAdapter ? { "TOOL:github": githubAdapter } : {}),
       ...(apiAdapter ? { API: apiAdapter } : {}),
+      ...libraryAdapters,
     },
   });
   const taskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver, taskResourceAssignmentService, taskResourceExecutionRegistry, activityService });
