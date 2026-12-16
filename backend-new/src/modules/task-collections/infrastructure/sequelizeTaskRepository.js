@@ -12,7 +12,7 @@ async function runDatabaseOperation(operation) {
   }
 }
 
-export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null, TaskClassificationLink = null } = {}) {
+export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, TaskType, Task, TaskTag, TaskTagAssignment, TaskStatusHistory = null, TaskClassificationLink = null, TaskDependency = null } = {}) {
   if (!TaskCollection || !TaskCategory || !TaskType || !Task || !TaskTag || !TaskTagAssignment) throw new TypeError("Task collection, taxonomy, task and tag assignment models are required.");
   return Object.freeze({
     async findOwnedCollection({ collectionId, ownerUserId }) {
@@ -39,10 +39,12 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         return rows.map(row => Number(plain(row).id));
       });
     },
-    async listOwned({ collectionId, ownerUserId, limit, offset, search = "", status = "ALL", priority = "ALL", source = "ALL", dueDateFrom = null, dueDateTo = null, categoryId = null, tagIds = [], domainKey = null, parentTaskId = null, classificationType = null, classificationId = null }) {
+    async listOwned({ collectionId, ownerUserId, limit, offset, search = "", status = "ALL", priority = "ALL", source = "ALL", dueDateFrom = null, dueDateTo = null, categoryId = null, tagIds = [], domainKey = null, collectionScope = "ALL", dependencyFilter = "ALL", parentTaskId = null, classificationType = null, classificationId = null }) {
       return runDatabaseOperation(async () => {
         const where = { owner_user_id: ownerUserId, archived_at: null };
         if (collectionId !== undefined && collectionId !== null) where.collection_id = collectionId;
+        if (collectionScope === "INDEPENDENT") where.collection_id = null;
+        else if (collectionScope === "LINKED") where.collection_id = { [Op.not]: null };
         if (domainKey) where.domain_key = domainKey;
         if (parentTaskId === "ROOT") where.parent_task_id = null;
         else if (parentTaskId === "CHILDREN") where.parent_task_id = { [Op.not]: null };
@@ -68,6 +70,15 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
           const linkedTaskIds = links.map(row => Number(plain(row).task_id));
           if (!linkedTaskIds.length) return { count: 0, rows: [] };
           where.id = { ...(where.id || {}), [Op.in]: linkedTaskIds };
+        }
+        if (dependencyFilter !== "ALL") {
+          if (!TaskDependency) return { count: 0, rows: [] };
+          const edges = await TaskDependency.findAll({ where: { archived_at: null }, attributes: ["task_id", "depends_on_task_id"] });
+          const dependencyTaskIds = [...new Set(edges.flatMap(edge => { const value = plain(edge); return [Number(value.task_id), Number(value.depends_on_task_id)]; }).filter(Number.isSafeInteger))];
+          if (dependencyFilter === "HAS") {
+            if (!dependencyTaskIds.length) return { count: 0, rows: [] };
+            where.id = { ...(where.id || {}), [Op.in]: dependencyTaskIds };
+          } else if (dependencyTaskIds.length) where.id = { ...(where.id || {}), [Op.notIn]: dependencyTaskIds };
         }
         if (search) where[Op.or] = [{ title: { [Op.iLike]: `%${search}%` } }, { description: { [Op.iLike]: `%${search}%` } }];
         const result = await Task.findAndCountAll({ where, order: [["updated_at", "DESC"], ["id", "DESC"]], limit, offset });
