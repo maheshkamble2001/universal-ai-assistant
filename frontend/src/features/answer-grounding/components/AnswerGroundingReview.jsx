@@ -15,7 +15,7 @@ export default function AnswerGroundingReview(props) {
           <input id="grounding-query" required maxLength={500} value={groundingQuery} onChange={(event) => setGroundingQuery(event.target.value)} className="w-full rounded-xl border border-border px-3 py-2 text-sm" placeholder="e.g. SQLite database backup" />
           <label className="block text-xs font-semibold text-foreground" htmlFor="grounding-answer">Answer to review</label>
           <textarea id="grounding-answer" required maxLength={8000} rows={5} value={groundingAnswer} onChange={(event) => setGroundingAnswer(event.target.value)} className="w-full rounded-xl border border-border px-3 py-2 text-sm" placeholder="Paste an AI answer to compare with retrieved knowledge." />
-          <button type="submit" disabled={evaluatingGrounding} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{evaluatingGrounding ? "Checking..." : "Evaluate answer grounding"}</button>
+          <button type="submit" disabled={evaluatingGrounding} className="rounded-lg bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{evaluatingGrounding ? "Checking..." : "Evaluate answer grounding"}</button>
         </form>
         {groundingResult && <div className="mt-4 space-y-3 border-t border-border/70 pt-4">
           <div className="grid gap-2 sm:grid-cols-3">
