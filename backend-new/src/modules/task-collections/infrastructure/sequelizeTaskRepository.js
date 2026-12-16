@@ -44,7 +44,8 @@ export function createSequelizeTaskRepository({ TaskCollection, TaskCategory, Ta
         const where = { owner_user_id: ownerUserId, archived_at: null };
         if (collectionId !== undefined && collectionId !== null) where.collection_id = collectionId;
         if (domainKey) where.domain_key = domainKey;
-        if (parentTaskId !== null && parentTaskId !== undefined) where.parent_task_id = parentTaskId;
+        if (parentTaskId === "ROOT") where.parent_task_id = null;
+        else if (parentTaskId !== null && parentTaskId !== undefined) where.parent_task_id = parentTaskId;
         if (status !== "ALL") where.status = status;
         if (priority !== "ALL") where.priority = priority;
         if (categoryId) where.category_id = categoryId;
