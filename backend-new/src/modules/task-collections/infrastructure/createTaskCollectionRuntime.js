@@ -79,7 +79,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const taskContextService = createTaskContextService({ repository: taskContextRepository });
   const taskActivityLogRepository = createSequelizeTaskActivityLogRepository({ TaskActivityLog: models.TaskActivityLog, Task: models.Task });
   const taskActivityLogService = createTaskActivityLogService({ repository: taskActivityLogRepository });
-  const taskTimelineRepository = createSequelizeTaskTimelineRepository({ Task: models.Task, TaskStatusHistory: models.TaskStatusHistory, TaskActivityLog: models.TaskActivityLog });
+  const taskTimelineRepository = createSequelizeTaskTimelineRepository({ Task: models.Task, TaskStatusHistory: models.TaskStatusHistory, TaskActivityLog: models.TaskActivityLog, TaskExecutionHistory: models.TaskExecutionHistory });
   const taskTimelineService = createTaskTimelineService({ repository: taskTimelineRepository });
   const taskHierarchyRepository = createSequelizeTaskHierarchyRepository({ Task: models.Task });
   const taskHierarchyService = createTaskHierarchyService({ repository: taskHierarchyRepository });
