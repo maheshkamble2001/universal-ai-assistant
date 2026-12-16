@@ -151,14 +151,14 @@ Implementation: `application/createResourceCapabilityResolutionAbility.js`
 
 - Resolves Task Analysis capability requirements against an injected resource catalog.
 - Admin-configured resources are the default; explicit user resource selections take precedence and are not silently replaced.
-- Requires resources to be enabled and tested before marking a capability resolved.
+- Requires a resource to be assigned to the task and enabled before marking a capability resolved; a separate test flag is not required by the resource-collection policy.
 - Checks an explicitly selected provider/model only through an injected availability checker; without one, availability remains UNVERIFIED and the plan is BLOCKED.
 - Reports missing capabilities and per-subtask resource matches without invoking resources or exposing credentials.
 - Does not execute tasks, call tools/utilities, select replacement providers/models, perform automatic fallback, grant approvals or mutate records.
 - Standalone ability; no new database tables or management UI.
 - Unit coverage: `tests/unit/modules/ai/application/createResourceCapabilityResolutionAbility.test.js`.
 
-### Ability 06 — Guarded Task Execution
+\n\nThe task resource assignment service now exposes `listAvailableCapabilities({ ownerUserId, taskId })`. It returns only active assignments for the authenticated task owner, enriches catalog-backed assignments with their declared capability metadata, and does not expose credentials or invoke adapters. The live runtime composes this catalog into the Resource & Capability Resolution ability; the execution coordinator remains separate until provenance is addressed.\n\n### Ability 06 — Guarded Task Execution
 
 Implementation: `application/createTaskExecutionAbility.js`
 
