@@ -37,6 +37,9 @@ export function createSequelizeTaskDependencyRepository({ Task, TaskDependency, 
             const relatedRows = await Task.findAll({ where: { id: { [Op.in]: relatedIds }, owner_user_id: ownerUserId, archived_at: null }, attributes: ["id", "title", "status", "priority", "collection_id"] });
             nodes.push(...relatedRows.map(plain));
           }
+          const visibleIds = new Set(nodes.map(node => Number(node.id)));
+          const visibleEdges = edges.filter(edge => visibleIds.has(Number(edge.task_id)) && visibleIds.has(Number(edge.depends_on_task_id)));
+          return { nodes, edges: visibleEdges, truncated: taskRows.length === 2000 };
         }
         return { nodes, edges, truncated: taskRows.length === 2000 };
       } catch (error) { return dbError(error); }
