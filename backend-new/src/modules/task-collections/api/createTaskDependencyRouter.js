@@ -3,6 +3,7 @@ import { createTaskDependencyController } from "./createTaskDependencyController
 export function createTaskDependencyRouter({ service } = {}) {
   const controller = createTaskDependencyController({ service });
   const router = Router();
+  router.get("/dependency-graph", controller.graph);
   // Collection-free routes support independent tasks and cross-collection relationships.
   router.get("/tasks/:taskId/dependencies", controller.list);
   router.post("/tasks/:taskId/dependencies", controller.create);
