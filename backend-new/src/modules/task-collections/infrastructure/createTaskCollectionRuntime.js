@@ -94,7 +94,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     ? createAITaskActionPlanner({ mainAIService, taskService, taxonomyService, actionExecutor: aiTaskActionExecutor })
     : null;
   const aiTaskGenerationPlanner = mainAIService ? createAITaskGenerationPlanner({ mainAIService }) : null;
-  const taskExecutionService = createTaskExecutionService({ Task: models.Task, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, activityService });
+  const taskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, activityService });
   const aiTaskStructurePlanner = mainAIService
     ? createAITaskStructurePlanner({
         mainAIService,
