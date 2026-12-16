@@ -63,7 +63,7 @@ export function createMainAIFallbackResponse({
     reply = language === "mr"
       ? "नमस्कार! Aether उपलब्ध आहे. सध्या बाह्य AI Providers उपलब्ध नसल्यास मी मर्यादित अंतर्गत कार्ये आणि प्रकाशित Knowledge तपासू शकतो."
       : language === "hi"
-        ? "नमस्ते! Main AI Core उपलब्ध है। बाहरी AI Providers अनुपलब्ध होने पर मैं सीमित आंतरिक कार्य और प्रकाशित Knowledge देख सकता हूँ।"
+        ? "नमस्ते! Aether उपलब्ध है। बाहरी AI Providers अनुपलब्ध होने पर मैं सीमित आंतरिक कार्य और प्रकाशित Knowledge देख सकता हूँ।"
         : "Hello! Aether is available. If external AI providers are unavailable, I can still perform limited internal tasks and search published knowledge.";
     fallbackMode = "INTERNAL_ASSISTANT";
   } else if (excerpts.length) {

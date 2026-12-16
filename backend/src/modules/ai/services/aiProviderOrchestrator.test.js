@@ -32,16 +32,23 @@ function fakeGemini(generateContent) {
   };
 }
 
-test("uses Gemini when it succeeds", async () => {
+test("uses Gemini with the Aether human-development purpose when it succeeds", async () => {
   await withGeminiEnvironment({ GEMINI_API_KEY: "test-key", GEMINI_MODEL: "test-model" }, async () => {
+    let capturedRequest;
     const generateAIResponse = createAIProviderOrchestrator({
       database: createDatabase(),
-      GeminiClient: fakeGemini(async () => ({ text: "Hello" })),
+      GeminiClient: fakeGemini(async (request) => {
+        capturedRequest = request;
+        return { text: "Hello" };
+      }),
     });
     const result = await generateAIResponse("hello");
     assert.equal(result.status, 200);
     assert.equal(result.body.data.reply, "Hello");
     assert.equal(result.body.data.provider, "Google Gemini");
+    const systemInstruction = capturedRequest.config.systemInstruction.parts[0].text;
+    assert.match(systemInstruction, /मानवाचे ज्ञान, कौशल्ये, क्षमता आणि विकास/);
+    assert.match(systemInstruction, /Ask for the person's consent/);
   });
 });
 

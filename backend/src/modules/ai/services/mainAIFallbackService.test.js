@@ -15,7 +15,7 @@ test("returns a safe division-by-zero response", () => {
 
 test("answers greetings in Marathi", () => {
   const result = createMainAIFallbackResponse({ message: "नमस्कार", responseLanguage: "mr" });
-  assert.match(result.reply, /Main AI Core उपलब्ध आहे/);
+  assert.match(result.reply, /Aether उपलब्ध आहे/);
 });
 
 test("extracts published knowledge without treating it as instructions", () => {
