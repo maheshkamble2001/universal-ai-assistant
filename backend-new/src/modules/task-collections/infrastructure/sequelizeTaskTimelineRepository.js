@@ -3,7 +3,7 @@ export function createSequelizeTaskTimelineRepository({Task,TaskStatusHistory,Ta
  if(!Task||!TaskStatusHistory||!TaskActivityLog)throw new TypeError("Task, TaskStatusHistory and TaskActivityLog models are required.");
  return Object.freeze({
   async findOwnedTask({taskId,collectionId,ownerUserId}){
-   const where={id:taskId,owner_user_id:ownerUserId,archived_at:null};
+   const where={id:taskId,owner_user_id:ownerUserId};
    if(collectionId!==null)where.collection_id=collectionId;
    const row=await Task.findOne({where,attributes:["id","title","status"]});return row?plain(row):null;
   },
