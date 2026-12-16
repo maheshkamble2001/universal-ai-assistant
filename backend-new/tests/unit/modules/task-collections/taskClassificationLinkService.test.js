@@ -11,6 +11,7 @@ function setup(overrides = {}) {
     async list(input) { calls.push(["list", input]); return [{ id: 5, classification_type: "skills", classification_id: 12 }]; },
     async create(input) { calls.push(["create", input]); return { id: 5, ...input }; },
     async archive(input) { calls.push(["archive", input]); return true; },
+    async updateRelationship(input) { calls.push(["updateRelationship", input]); return true; },
     ...overrides,
   };
   return { service: createTaskClassificationLinkService({ repository }), calls };
@@ -85,4 +86,18 @@ test("independent task classification link enforces matching task domain", async
   });
   await assert.rejects(service.create({ taskId: 12, ownerUserId: 9, input: { classificationType: "skills", classificationId: 12 } }), error => error.code === "TASK_CLASSIFICATION_DOMAIN_MISMATCH");
   assert.equal(calls.some(([name]) => name === "create"), false);
+});
+
+test("classification relationship can be updated with an allowed value", async () => {
+  const { service, calls } = setup();
+  const result = await service.updateRelationship({ collectionId: 7, taskId: 8, linkId: 5, ownerUserId: 9, relationshipType: "uses" });
+  assert.equal(result[0].classification_id, 12);
+  assert.deepEqual(calls.find(([name]) => name === "updateRelationship")[1], { collectionId: 7, taskId: 8, linkId: 5, relationshipType: "USES" });
+});
+
+test("classification relationship update rejects invalid values and missing links", async () => {
+  const { service } = setup();
+  await assert.rejects(service.updateRelationship({ collectionId: 7, taskId: 8, linkId: 5, ownerUserId: 9, relationshipType: "HACKS" }), error => error.code === "TASK_CLASSIFICATION_RELATIONSHIP_INVALID");
+  const missing = setup({ async updateRelationship() { return false; } });
+  await assert.rejects(missing.service.updateRelationship({ collectionId: 7, taskId: 8, linkId: 5, ownerUserId: 9, relationshipType: "USES" }), error => error.code === "TASK_CLASSIFICATION_LINK_NOT_FOUND" && error.statusCode === 404);
 });
