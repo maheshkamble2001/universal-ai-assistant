@@ -101,7 +101,7 @@ test("rejects unsupported priorities and missing acceptance criteria types", asy
 });
 
 test("accepts fenced JSON and reports progress without allowing callback failures to interrupt", async () => {
-  const { ability } = createAbility(```json\n${valid}\n```);
+  const { ability } = createAbility("```json\\n" + valid + "\\n```");
   const progress = [];
   const result = await ability.decompose({
     task: "Prepare a project report",
