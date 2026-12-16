@@ -289,3 +289,17 @@ Implementation: `application/createExecutionEvidenceAdapter.js`
 Unit coverage: `tests/unit/modules/ai/application/createExecutionEvidenceAdapter.test.js`.
 
 This is an integration prerequisite for safely wiring Execution Verification, Result Delivery and Execution Learning into the live Aether pipeline.
+
+
+#### Resource execution evidence extension
+
+The Execution Evidence Adapter now also reads actual `input_snapshot.resourceExecutionResults` persisted by the task resource execution registry.
+
+- Emits one evidence result per persisted resource adapter outcome, alongside the Main AI result.
+- Maps `SUCCEEDED`, `FAILED`, `REJECTED`, and `SKIPPED` into verification-compatible states; rejected resources become `BLOCKED`.
+- Any non-successful configured resource outcome prevents the aggregate evidence status from being successful.
+- Does not infer outcomes from the resource execution plan; a planned/ready resource without an actual persisted adapter result is not reported as executed.
+- Redacts secret-like keys from structured resource results and bounds nested output size.
+- Resource evidence is limited to the existing persisted adapter result records; no new table or schema migration is introduced.
+
+Tests cover success/failure aggregation, missing resource evidence, rejected/skipped outcomes and secret-key redaction.
