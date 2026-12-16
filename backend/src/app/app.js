@@ -68,7 +68,7 @@ app.use("/api/database-migration", databaseMigrationRoutes);
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "Universal AI Assistant API is running",
+    message: "Aether API is running",
     encryptionEnabled: transportEncryption.enabled,
     timestamp: new Date().toISOString(),
   });
