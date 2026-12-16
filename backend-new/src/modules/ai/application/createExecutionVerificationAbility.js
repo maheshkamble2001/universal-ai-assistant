@@ -72,7 +72,7 @@ export function createExecutionVerificationAbility({ evaluateCriteria } = {}) {
       if (!criteria.length) problem("At least one task success criterion or plan completion check is required.", "EXECUTION_VERIFICATION_CRITERIA_REQUIRED");
       const results = parseExecution(execution);
       const failedSteps = results.filter(item => item.status !== "SUCCEEDED");
-      const failedVerificationSteps = results.filter(item => item.verification && item.verification.verified !== true);
+      const failedVerificationSteps = results.filter(item => item.verification && item.verification.status !== "NOT_CONFIGURED" && item.verification.verified !== true);
       const report = async (progress, stage) => { try { await onProgress?.({ progress, stage }); } catch { /* Progress telemetry is non-critical. */ } };
       await report(10, "Preparing execution evidence");
       let evaluated = [];
