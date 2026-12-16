@@ -240,3 +240,19 @@ user-owned resources; the existing `task_resources` schema has no source
 field. Verification, delivery, and learning are also not claimed as integrated:
 the current execution result needs a trustworthy evidence adapter and approval
 lifecycle integration before those post-execution abilities can safely run.
+
+
+### Main AI Core and Missing Resource Collection Requests
+
+The Resource & Capability Resolution ability distinguishes utilities already available inside Main AI from additional task resources:
+
+- Inject Main AI's built-in utility catalogue through `listInternalCapabilities`. A matching built-in utility is resolved as `RESOLVED_INTERNAL` and does not create an external resource request.
+- When no explicit user resource selection exists, task-attached resources and the existing admin resource catalogue are checked. An explicit user selection is never silently substituted.
+- External resources must be enabled and tested before they are considered ready.
+- Missing external capabilities produce structured `RESOURCE_COLLECTION` request descriptors. The resolver itself does not persist requests, expose credentials or invoke resources.
+- `createResourceCollectionRequestService` converts those descriptors into the existing `ApprovalRequest` / `ApprovalEvent` workflow. It uses `request_type=RESOURCE_COLLECTION`, records only capability metadata (never secrets), and avoids duplicate pending requests for the same task and capability.
+- The Aether pipeline accepts an optional `resourceRequestService`. When resource resolution is blocked, it submits missing-resource requests if that service is injected, then stops execution. A request being submitted does not make the resource available; the task remains blocked until setup and verification are completed.
+- This is an application-level integration seam. The current live task-collections runtime has not yet injected the approval-backed request service; runtime composition and the user/admin setup workflow remain a separate integration step.
+- No new database table is introduced. Existing approval request/event tables are reused.
+
+Tests: `tests/unit/modules/ai/application/createResourceCapabilityResolutionAbility.test.js`, `tests/unit/modules/task-collections/application/createResourceCollectionRequestService.test.js`, and `tests/unit/modules/task-collections/application/createAetherTaskExecutionPipelineService.test.js`.
