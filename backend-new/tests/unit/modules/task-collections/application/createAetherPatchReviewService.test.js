@@ -15,18 +15,24 @@ const patch = [
 ].join("\n");
 function setup({ scopeStatus = "APPROVED", resultText = patch, taskId = 91, historyStatus = "SUCCEEDED" } = {}) {
   const approvalCalls = [];
+  const createdRequests = [];
   const approvalService = {
-    async submit(input) { approvalCalls.push(input); return { requestId: "patch-review-1", status: "PENDING_APPROVAL" }; },
+    async submit(input) {
+      approvalCalls.push(input);
+      const request = { ...input, requestId: "patch-review-" + approvalCalls.length, status: "PENDING_APPROVAL" };
+      createdRequests.push(request);
+      return request;
+    },
     async list({ requestType }) {
       const target = { id: String(taskId), recommendationId };
       if (requestType === "AETHER_IMPLEMENTATION") return { data: [{ requestId: "impl-1", status: "APPROVED", target }], pagination: { totalPages: 1 } };
       if (requestType === "AETHER_CHANGE_SCOPE") return { data: [{ requestId: "scope-1", status: scopeStatus, target, plan: { scopeManifest: { affectedFiles: [{ path: "backend-new/src/example.js" }], resources: [], tests: ["npm test"], acceptanceCriteria: ["Expected behavior is preserved"] } } }], pagination: { totalPages: 1 } };
-      return { data: [], pagination: { totalPages: 1 } };
+      return { data: createdRequests.filter(item => item.requestType === requestType), pagination: { totalPages: createdRequests.filter(item => item.requestType === requestType).length } };
     },
   };
   const taskService = { async getIndependent() { return { id: taskId, description: "Recommendation: " + recommendationId }; } };
   const taskExecutionService = { async getHistory() { return { id: 333, task_id: taskId, status: historyStatus, result_text: resultText }; } };
-  return { service: createAetherPatchReviewService({ approvalService, taskService, taskExecutionService }), approvalCalls };
+  return { service: createAetherPatchReviewService({ approvalService, taskService, taskExecutionService }), approvalCalls, createdRequests };
 }
 test("returns an Admin review patch only from a successful execution and approved scope", async () => {
   const { service, approvalCalls } = setup();
@@ -90,4 +96,28 @@ test("rejects incomplete approved-file coverage and non-canonical diff path pref
   await assert.rejects(() => service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_INCOMPLETE_SCOPE", statusCode: 409 });
   const invalidPrefix = setup({ resultText: patch.replace("+++ b/backend-new/src/example.js", "+++ backend-new/src/example.js") });
   await assert.rejects(() => invalidPrefix.service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_FORMAT_INVALID", statusCode: 400 });
+});
+
+test("records bounded Admin self-reported test evidence against exact approved command and patch hash", async () => {
+  const { service, createdRequests } = setup();
+  const patchReview = await service.review({ taskId: 91, recommendationId, executionId: 333 }, actor);
+  const evidence = await service.recordTestEvidence({
+    taskId: 91, recommendationId, executionId: 333, patchHash: patchReview.patchHash,
+    command: "npm test", outcome: "PASS", evidenceSummary: "All relevant unit tests passed locally.",
+  }, actor);
+  assert.equal(evidence.outcome, "PASS");
+  assert.equal(evidence.evidenceType, "ADMIN_SELF_REPORTED");
+  assert.equal(evidence.independentlyVerified, false);
+  const request = createdRequests.find(item => item.requestType === "AETHER_TEST_EVIDENCE");
+  assert.equal(request.plan.patchHash, patchReview.patchHash);
+  assert.equal(request.plan.command, "npm test");
+  assert.equal(request.plan.independentlyVerified, false);
+  await assert.rejects(() => service.recordTestEvidence({
+    taskId: 91, recommendationId, executionId: 333, patchHash: patchReview.patchHash,
+    command: "npm test -- --force", outcome: "PASS", evidenceSummary: "Tests passed.",
+  }, actor), { code: "AETHER_TEST_COMMAND_OUT_OF_SCOPE", statusCode: 403 });
+  await assert.rejects(() => service.recordTestEvidence({
+    taskId: 91, recommendationId, executionId: 333, patchHash: patchReview.patchHash,
+    command: "npm test", outcome: "PASS", evidenceSummary: "Duplicate submission.",
+  }, actor), { code: "AETHER_TEST_EVIDENCE_DUPLICATE", statusCode: 409 });
 });
