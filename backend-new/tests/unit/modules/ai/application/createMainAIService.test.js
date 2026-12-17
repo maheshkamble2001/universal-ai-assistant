@@ -198,7 +198,7 @@ test("continues an Anthropic response only when stop_reason is max_tokens and ag
     assert.equal(requests[1].max_tokens, 120000);
     assert.ok(requests[1].messages.some((item) => item.role === "assistant" && item.content[0]?.text === "Part one"));
     assert.match(requests[1].messages.at(-1).content, /Continue exactly where/);
-    assert.equal(result.reply, "Part one\\nPart two");
+    assert.equal(result.reply, "Part one\nPart two");
     assert.deepEqual(result.usage, { inputTokens: 30, outputTokens: 8020 });
     assert.equal(result.completion.status, "complete");
     assert.equal(result.completion.continuationCount, 1);
