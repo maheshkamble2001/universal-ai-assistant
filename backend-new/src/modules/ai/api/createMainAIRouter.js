@@ -42,7 +42,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   router.post("/knowledge/drafts", authenticate, async (req, res) => {
     if (!knowledgeDraftService) return res.status(503).json({ success: false, code: "KNOWLEDGE_DRAFTS_UNAVAILABLE", message: "Knowledge draft review is temporarily unavailable." });
     try {
-      const data = await knowledgeDraftService.saveForReview({ structuredResult: req.body?.structuredResult, actor: req.auth });
+      const data = await knowledgeDraftService.saveForReview({ structuredResult: req.body?.structuredResult, sourceText: req.body?.sourceText, actor: req.auth });
       return res.status(201).json({ success: true, data });
     } catch (error) {
       const status = Number(error?.statusCode);
