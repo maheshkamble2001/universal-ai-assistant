@@ -30,6 +30,7 @@ export default function WorkflowManagementPage() {
 
   const selected = visible.find((flow) => flow.id === selectedId) || visible[0] || null;
   const implemented = aetherWorkflowRegistry.filter((flow) => flow.status === "IMPLEMENTED").length;
+  const partial = aetherWorkflowRegistry.filter((flow) => flow.status === "PARTIAL").length;
   const planned = aetherWorkflowRegistry.filter((flow) => flow.status === "PLANNED").length;
 
   return (
@@ -39,9 +40,10 @@ export default function WorkflowManagementPage() {
         description="Central inventory of the project's major workflows, their implementation boundaries, dependencies and affected management areas."
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><GitBranch className="h-4 w-4" /> Registry version</div><p className="mt-2 text-2xl font-semibold text-foreground">{AETHER_WORKFLOW_REGISTRY_VERSION}</p></div>
         <div className="rounded-xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Activity className="h-4 w-4" /> Implemented flows</div><p className="mt-2 text-2xl font-semibold text-foreground">{implemented}</p></div>
+        <div className="rounded-xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Activity className="h-4 w-4" /> Partial flows</div><p className="mt-2 text-2xl font-semibold text-foreground">{partial}</p></div>
         <div className="rounded-xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Boxes className="h-4 w-4" /> Planned flows</div><p className="mt-2 text-2xl font-semibold text-foreground">{planned}</p></div>
       </div>
 
