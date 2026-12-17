@@ -4,9 +4,9 @@ const MIN_OUTPUT_TOKENS = 64;
 function classifyOutput(prompt = "", documents = []) {
   const text = String(prompt).toLowerCase();
   if (/\b(full|complete|entire|large|multi[- ]file|web app|application|project|codebase)\b/.test(text) || documents.some((item) => ["developer_project", "developer_file"].includes(item?.inputType))) return "largeCode";
-  if (/\b(code|coding|program|debug|refactor|implement|build|create app|javascript|typescript|python|sql)\b/.test(text)) return "coding";
-  if (/\b(research|investigate|comprehensive|in depth|detailed analysis|document|report|summari[sz]e)\b/.test(text)) return "research";
-  if (/\b(analy[sz]e|reason|compare|evaluate|architecture|plan|strategy|explain|step by step)\b/.test(text)) return "reasoning";
+  if (/\b(code|coding|program|debug|refactor|implement|build|create app|javascript|typescript|python|sql)\b/.test(text) || ["कोड", "प्रोग्राम", "बग", "दुरुस्त", "अंमलबजावणी", "तयार कर", "वेब अॅप"].some((term) => text.includes(term))) return "coding";
+  if (/\b(research|investigate|comprehensive|in depth|detailed analysis|document|report|summari[sz]e)\b/.test(text) || ["संशोधन", "सविस्तर अहवाल", "सखोल विश्लेषण", "दस्तऐवज", "सारांश"].some((term) => text.includes(term))) return "research";
+  if (/\b(analy[sz]e|reason|compare|evaluate|architecture|plan|strategy|explain|step by step)\b/.test(text) || ["विश्लेषण", "तुलना", "मूल्यमापन", "आर्किटेक्चर", "योजना", "समजावून", "स्पष्टीकरण"].some((term) => text.includes(term))) return "reasoning";
   return "general";
 }
 
