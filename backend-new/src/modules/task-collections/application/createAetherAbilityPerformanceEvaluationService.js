@@ -86,13 +86,11 @@ export function createAetherAbilityPerformanceEvaluationService({ activityServic
       }
       const buckets = new Map();
       let eventCount = 0;
-      let ignoredOutOfWindow = 0;
       for (const item of records) {
         const type = eventTypeOf(item);
         if (!type) continue;
         const createdAt = new Date(item.createdAt);
         if (Number.isNaN(createdAt.getTime()) || createdAt < start || createdAt > end) {
-          ignoredOutOfWindow += 1;
           continue;
         }
         const details = detailsOf(item);
