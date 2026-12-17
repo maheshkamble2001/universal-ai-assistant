@@ -575,3 +575,16 @@ This is an evidence-capture step, not an automated test runner. The evidence req
 
 
 Patch approval has a server-side evidence gate: an Admin cannot approve an \`AETHER_PATCH_REVIEW\` request until every exact command in its \`requiredTests\` list has a matching \`AETHER_TEST_EVIDENCE\` request that is itself approved, reports \`PASS\`, and matches the same task, recommendation, execution and patch hash. A missing command, a FAIL report, a different patch hash, or merely pending evidence blocks patch approval. Test-evidence approval is a separate decision; approving the patch does not run or apply it.
+
+
+### Aether finalization and manual application package
+
+The Master Admin-only read endpoint \`GET /api/task-collections/aether/implementations/:taskId/finalization?recommendationId=...&executionId=...\` prepares a finalization bundle only when:
+- The implementation and change-scope approvals are still approved.
+- The referenced patch-generation execution belongs to the implementation task and succeeded.
+- The exact patch hash has an approved \`AETHER_PATCH_REVIEW\` request.
+- Every required test command has a matching approved \`AETHER_TEST_EVIDENCE\` request with \`PASS\` for the same task, recommendation, execution and patch hash.
+
+The bundle contains the exact patch and hash, changed-file list, acceptance criteria, required commands and approved evidence summaries, implementation steps, rollback steps, post-change verification and a manual application checklist. The Approval Center exposes this bundle only from an approved patch-review request.
+
+This is a read-only preparation step. It does not apply the patch, inspect or change a local checkout, run tests, create commits, push, merge or deploy. Test evidence remains Admin-reported and is not independently verified. Admin must manually apply the exact reviewed patch, run the tests against the target repository, check acceptance criteria and record the actual change reference in the normal change-management process. If any verification fails, the patch must not be deployed; use the approved rollback steps and return to patch generation/review as needed. No new database table or migration is introduced.
