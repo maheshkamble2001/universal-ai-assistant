@@ -83,6 +83,7 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
       }
       const supplied = plainObject(abilityInputs);
       const dependencyPlan = dependencyManager.plan(routing);
+      const executionStartedAt = Date.now();
       const results = [];
       const completedResults = [];
       const recoveryEvents = [];
@@ -134,7 +135,7 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
               recovery = failureRecoveryManager.decide({ error: finalError, attempt });
               break;
             }
-            completed = Object.freeze({ id: candidate.id, name: candidate.name, status: "COMPLETED", result, quality, attempts: attempt });
+            completed = Object.freeze({ id: candidate.id, name: candidate.name, status: "COMPLETED", result, quality, attempts: attempt, durationMs: Date.now() - startedAt });
             break;
           } catch (error) {
             finalError = error;
@@ -162,6 +163,7 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
             status: "FAILED",
             errorCode: finalError?.code || "OPTIONAL_ABILITY_FAILED",
             attempts: recovery?.attempt || 1,
+            durationMs: Date.now() - startedAt,
             recovery: recovery || failureRecoveryManager.decide({ error: finalError, attempt: 1 }),
             ...(finalError?.quality ? { quality: finalError.quality } : {}),
           });
@@ -172,6 +174,7 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
       await emit({ eventType: "SUMMARY", status: results.some(item => item.status === "FAILED" || item.status === "BLOCKED_DEPENDENCY") ? "COMPLETED_WITH_ISSUES" : "COMPLETED", selected: results.length, completed: results.filter(item => item.status === "COMPLETED").length, failed: results.filter(item => item.status === "FAILED").length, retried: recoveryEvents.length });
       return Object.freeze({
         selected: results.length,
+        durationMs: Date.now() - executionStartedAt,
         completed: results.filter(item => item.status === "COMPLETED").length,
         failed: results.filter(item => item.status === "FAILED").length,
         results: Object.freeze(results),
