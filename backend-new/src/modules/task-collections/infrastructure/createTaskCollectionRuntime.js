@@ -286,7 +286,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     ? createAetherImprovementDecisionService({ recommendationService: abilityImprovementRecommendationService, approvalService, taskService })
     : null;
   const aetherChangeScopeService = approvalService
-    ? createAetherChangeScopeService({ approvalService, taskService })
+    ? createAetherChangeScopeService({ approvalService, taskService, taskResourceAssignmentService })
     : null;
   const router = Router();
   router.use(authenticate);
