@@ -30,6 +30,21 @@ export default function AIActivityManagementPage() {
     }catch(err){setPerformanceError(err.message||"Unable to load Aether performance.");}
     finally{setPerformanceLoading(false);}
   },[performanceDays]);
+  const [decisionReasons,setDecisionReasons]=useState({}),[decisionLoadingId,setDecisionLoadingId]=useState(null),[decisionNotice,setDecisionNotice]=useState("");
+  const decideRecommendation=useCallback(async(item,decision)=>{
+    setDecisionLoadingId(item.id);setDecisionNotice("");
+    try{
+      const result=await apiRequest(`/task-collections/aether/abilities/improvement-recommendations/${encodeURIComponent(item.id)}/decision`,{
+        method:"POST",
+        body:{decision,days:Number(performanceDays),reason:decisionReasons[item.id]||""}
+      });
+      if(!result?.success)throw new Error(result?.message||"Unable to record recommendation decision.");
+      const taskId=result.data?.implementationTask?.id;
+      setDecisionNotice(decision==="ACCEPT"?`Accepted. Implementation task #${taskId} created.`:decision==="REJECT"?"Recommendation rejected and recorded.":"Recommendation deferred; it remains pending in Approval Center.");
+      await loadRecommendations();
+    }catch(err){setDecisionNotice(err.message||"Recommendation decision failed.");}
+    finally{setDecisionLoadingId(null);}
+  },[performanceDays,decisionReasons,loadRecommendations]);
   const load=useCallback(async()=>{
     setLoading(true);setError("");
     try{
@@ -61,12 +76,15 @@ export default function AIActivityManagementPage() {
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Aether Improvement Recommendations</h2><p className="text-xs text-muted-foreground">Evidence-based suggestions derived from measured execution signals. No changes are applied automatically.</p></div>
         <div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-rose-500/10 px-3 py-1 font-semibold text-rose-700">High: {recommendationData?.summary?.high??0}</span><span className="rounded-full bg-amber-500/10 px-3 py-1 font-semibold text-amber-700">Medium: {recommendationData?.summary?.medium??0}</span><span className="rounded-full bg-muted px-3 py-1 font-semibold">Low: {recommendationData?.summary?.low??0}</span></div></div>
       {recommendationsError&&<ErrorState message={recommendationsError} onRetry={loadRecommendations}/>}
+      {decisionNotice&&<p role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm">{decisionNotice}</p>}
       {recommendationsLoading?<LoadingState message="Generating evidence-based improvement recommendations..."/>:recommendationData&&<>
         {recommendationData.recommendations?.length?<div className="grid gap-3 xl:grid-cols-2">{recommendationData.recommendations.map(item=><article key={item.id} className="space-y-3 rounded-xl border border-border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs text-muted-foreground">{item.abilityName} · Ability {item.abilityId}</p><h3 className="mt-1 font-semibold">{item.issue}</h3></div><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${item.priority==="HIGH"?"bg-rose-500/10 text-rose-700":item.priority==="MEDIUM"?"bg-amber-500/10 text-amber-700":"bg-muted text-muted-foreground"}`}>{item.priority}</span></div>
           <p className="text-sm leading-6 text-foreground">{item.proposedChange}</p>
           <div><p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">Evidence</p><div className="flex flex-wrap gap-2">{item.evidence.map((evidence,index)=><span key={`${evidence.metric}-${index}`} className="rounded-lg bg-muted px-2 py-1 text-xs">{evidence.metric}: {typeof evidence.value==="object"?JSON.stringify(evidence.value):String(evidence.value)}</span>)}</div></div>
           <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm font-semibold">Validation plan & safeguards</summary><ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">{item.validationPlan.map((step,index)=><li key={index}>{step}</li>)}</ol><p className="mt-3 text-xs text-muted-foreground">Risk: {item.risk} · Confidence: {item.confidence} · Manual approval required</p></details>
+          <label className="block text-xs font-semibold text-muted-foreground">Admin note (optional)<textarea value={decisionReasons[item.id]||""} onChange={event=>setDecisionReasons(current=>({...current,[item.id]:event.target.value}))} maxLength={2000} rows={2} placeholder="Reason or implementation guidance..." className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"/></label>
+          <div className="flex flex-wrap gap-2"><button type="button" disabled={decisionLoadingId===item.id} onClick={()=>decideRecommendation(item,"ACCEPT")} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{decisionLoadingId===item.id?"Saving...":"Accept & create task"}</button><button type="button" disabled={decisionLoadingId===item.id} onClick={()=>decideRecommendation(item,"DEFER")} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Defer</button><button type="button" disabled={decisionLoadingId===item.id} onClick={()=>decideRecommendation(item,"REJECT")} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Reject</button></div>
         </article>)}</div>:<p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No actionable improvement recommendations for this time window. More execution evidence may be needed.</p>}
         <p className="text-xs text-muted-foreground">Method: deterministic metric rules · Source records: {recommendationData.sourceRecordsRead} · {recommendationData.sourceMayBeTruncated?"Audit source is capped; recommendations may omit older events.":"Audit source scan is within the configured limit."} · Every recommendation requires manual review; no prompt, code, resource or deployment changes are made.</p>
       </>}
