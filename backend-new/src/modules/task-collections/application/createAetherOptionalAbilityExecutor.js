@@ -26,8 +26,8 @@ function buildInput(id, payload, task, context, responseLanguage, requestId, onP
     case 16: return { ...common, goal: payload.goal || task, context: payload.context || context };
     case 17: return common;
     case 18: return { ...common, purpose: payload.purpose || task, context: payload.context || context };
-    case 19: return { ...common, task: payload.task || task, constraints: payload.constraints || context };
-    case 20: return { ...common, objective: payload.objective || task, constraints: payload.constraints || context };
+    case 19: return { ...common, task: payload.task || task, tools: payload.tools || payload.assignedTools, constraints: payload.constraints || context };
+    case 20: return { ...common, objective: payload.objective || payload.evolutionObjective || task, constraints: payload.constraints || context };
     default: return common;
   }
 }
