@@ -342,10 +342,11 @@ of task-specific provider/model choices.
 Implementation: `application/createKnowledgeAcquisitionAbility.js`
 
 - Converts user-supplied text into a structured knowledge preview: summary, topics, evidence-linked facts, concepts, entities, relationships, action items, open questions and keywords.
-- Supports text, document text, webpage text, email, code/technical notes, transcripts and other text sources; source extraction remains the responsibility of the existing Chat input environments.
+- Supports pasted text and extracted source text from existing Chat attachments. PDF, DOCX, TXT, Markdown, LOG, YAML, SQL, LaTeX and HTML/HTM/XHTML extraction is connected where the existing Chat input environment provides a safe text extractor. Unsupported binary formats are not decoded as text.
 - Treats source content as untrusted data and instructs Main AI to ignore embedded instructions.
 - Requires exact source quotations for extracted facts and other evidence-bearing items. Items whose evidence cannot be found in the supplied source are discarded.
 - Enforces bounded source length, response arrays and field lengths; reports uncertainty and limitations instead of adding outside facts.
 - Exposes authenticated `POST /api/ai/knowledge/structure` and a Chat UI preview panel.
 - Does not persist source content, create Knowledge Base records, index, publish, train models or perform external actions. Saving/review/publishing is a separate future integration with the existing Knowledge governance workflow; no database schema or table is added.
-- Unit coverage: `tests/unit/modules/ai/application/createKnowledgeAcquisitionAbility.test.js`.
+- Unit coverage: `tests/unit/modules/ai/application/createKnowledgeAcquisitionAbility.test.js` and `frontend/src/features/chat/components/knowledgeSourceAdapter.test.js`.
+- The Chat Knowledge panel can select extracted attachment text or accept pasted text; source text above 60,000 characters is not submitted. Original attachment payloads are not forwarded by this integration.
