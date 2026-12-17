@@ -51,7 +51,7 @@ export function createAetherPatchReviewService({ approvalService, taskService, t
       if (!Number.isSafeInteger(id) || id < 1) fail("A valid implementation task ID is required.", "VALIDATION_ERROR", 400);
       if (typeof recommendationId !== "string" || !/^ability-\d+-(failure-rate|quality-rejections|retry-rate|dependency-blocks|input-clarity)$/.test(recommendationId)) fail("A valid Aether recommendation ID is required.", "VALIDATION_ERROR", 400);
       const task = await taskService.getIndependent({ taskId: id, ownerUserId: actor.userId });
-      if (!task || !String(task.description || "").includes("Recommendation: " + recommendationId)) fail("The implementation task does not match the supplied recommendation.", "AETHER_PATCH_TASK_MISMATCH", 409);
+      if (!task || Number(task.id) !== id || !String(task.description || "").includes("Recommendation: " + recommendationId)) fail("The implementation task does not match the supplied recommendation.", "AETHER_PATCH_TASK_MISMATCH", 409);
       const authorization = await resolveAetherImprovementExecutionAuthorization({ approvalService, task, ownerUserId: actor.userId });
       if (authorization?.phase !== "APPROVED_IMPLEMENTATION" || !authorization.scopeManifest) fail("An approved AETHER_CHANGE_SCOPE request is required before reviewing a patch.", "AETHER_CHANGE_SCOPE_APPROVAL_REQUIRED", 409);
       const history = await taskExecutionService.getHistory({ ownerUserId: actor.userId, executionId });
