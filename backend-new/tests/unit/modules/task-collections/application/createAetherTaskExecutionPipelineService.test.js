@@ -208,16 +208,16 @@ test("executes a selected optional ability and passes its result to planning and
     taskDecompositionAbility: { async decompose(input) { calls.push(["decompose", input.context.includes("Customer update draft")]); return { decomposition: { subtasks: [] } }; } },
     executionPlanningAbility: { async plan(input) { calls.push(["plan", input.context.includes("Customer update draft")]); return { plan: { readiness: "READY" } }; } },
     resourceResolutionAbility: { async resolve() { return { readiness: "READY" }; } },
-    taskExecutionService: { async execute(input) { calls.push(["execute", input.additionalInstructions.includes("Customer update draft")]); return { success: true }; } },
+    taskExecutionService: { async execute(input) { calls.push(["execute", input.additionalInstructions.includes("Customer update draft"), input.abilityInputs === undefined]); return { success: true }; } },
     abilityRouter: createAetherAbilityRouter({ availableAbilityIds: [18] }),
     optionalAbilityExecutor,
   });
-  const result = await service.execute({ taskId: 22, ownerUserId: 7 });
+  const result = await service.execute({ taskId: 22, ownerUserId: 7, abilityInputs: { 18: { purpose: "Customer email" } } });
   assert.deepEqual(calls, [
     ["compose", "Write an email\n\nEmail the customer with an update"],
     ["decompose", true],
     ["plan", true],
-    ["execute", true],
+    ["execute", true, true],
   ]);
   assert.equal(result.aetherPipeline.optionalAbilityExecution.completed, 1);
   assert.equal(result.aetherPipeline.optionalAbilityExecution.results[0].status, "COMPLETED");
