@@ -194,6 +194,7 @@ test("registry exposes model token capabilities and continues truncated Anthropi
           modality: ["text"],
           maxOutputTokens: 128000,
           contextWindow: 1000000,
+          pricing: { currency: "USD", inputPerMillionTokens: 0.1, outputPerMillionTokens: 0.5 },
         }],
         get: () => ({
           countTokens: async () => ({ input_tokens: 100 }),
@@ -221,6 +222,7 @@ test("registry exposes model token capabilities and continues truncated Anthropi
   assert.equal(result.reply, "Part one\nPart two");
   assert.equal(result.completion.status, "complete");
   assert.equal(result.completion.continuationCount, 1);
+  assert.equal(result.estimatedCost.estimatedCost, 0.008035);
   assert.deepEqual(result.usage, { inputTokens: 250, outputTokens: 16020, totalTokens: 16270 });
 });
 
