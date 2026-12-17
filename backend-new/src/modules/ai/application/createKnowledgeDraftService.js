@@ -18,7 +18,7 @@ function boundedArray(value, label, max = 30) {
   if (!Array.isArray(value) || value.length > max) fail(label + " is invalid.", "KNOWLEDGE_DRAFT_INVALID");
   return value;
 }
-function normalizedEvidence(value) { return String(value || "").replace(/\\s+/g, " ").trim().toLocaleLowerCase(); }
+function normalizedEvidence(value) { return String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase(); }
 function safeStructuredResult(value, sourceText) {
   if (!value || typeof value !== "object" || Array.isArray(value) || value.structured !== true) {
     fail("A structured Knowledge preview is required.", "KNOWLEDGE_DRAFT_INVALID");
