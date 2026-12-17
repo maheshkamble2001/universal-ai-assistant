@@ -77,7 +77,7 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
   }
   return Object.freeze({
     availableAbilityIds: Object.freeze([...normalized.keys()]),
-    async execute({ routing, abilityInputs = {}, task, context = "", responseLanguage = "auto", requestId = null, onProgress = null } = {}) {
+    async execute({ routing, abilityInputs = {}, task, context = "", responseLanguage = "auto", requestId = null, ownerUserId = null, taskId = null, onProgress = null, onEvent = null } = {}) {
       if (!routing || !Array.isArray(routing.selectedAbilities) || typeof task !== "string") {
         throw Object.assign(new TypeError("Ability execution routing and task are required."), { code: "AETHER_OPTIONAL_ABILITY_INPUT_INVALID", statusCode: 400 });
       }
@@ -86,28 +86,39 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
       const results = [];
       const completedResults = [];
       const recoveryEvents = [];
+      const emit = async event => {
+        if (typeof onEvent !== "function") return;
+        try { await onEvent(Object.freeze({ ...event, requestId, ownerUserId, taskId })); } catch { /* Audit telemetry must not interrupt task execution. */ }
+      };
       for (const candidate of dependencyPlan.orderedCandidates) {
         if (candidate.status !== "READY_TO_INVOKE") {
-          results.push(Object.freeze({ id: candidate.id, name: candidate.name, status: candidate.status, missingInputs: candidate.missingInputs || [] }));
+          const skipped = Object.freeze({ id: candidate.id, name: candidate.name, status: candidate.status, missingInputs: candidate.missingInputs || [] });
+          results.push(skipped);
+          await emit({ eventType: candidate.status, abilityId: candidate.id, abilityName: candidate.name, status: candidate.status, missingInputCount: (candidate.missingInputs || []).length });
           continue;
         }
         if (!dependencyManager.canExecute(candidate, results)) {
-          results.push(Object.freeze({
+          const blocked = Object.freeze({
             id: candidate.id,
             name: candidate.name,
             status: "BLOCKED_DEPENDENCY",
             blockedBy: Object.freeze([...(candidate.dependsOn || [])].filter(id => !results.some(item => item.id === id && item.status === "COMPLETED"))),
-          }));
+          });
+          results.push(blocked);
+          await emit({ eventType: "BLOCKED_DEPENDENCY", abilityId: candidate.id, abilityName: candidate.name, status: blocked.status, blockedBy: blocked.blockedBy });
           continue;
         }
         const service = normalized.get(candidate.id);
         const method = ABILITY_METHODS[candidate.id];
         if (!service || typeof service[method] !== "function") {
           results.push(Object.freeze({ id: candidate.id, name: candidate.name, status: "NOT_CONNECTED", errorCode: "ABILITY_SERVICE_UNAVAILABLE" }));
+          await emit({ eventType: "NOT_CONNECTED", abilityId: candidate.id, abilityName: candidate.name, status: "NOT_CONNECTED", errorCode: "ABILITY_SERVICE_UNAVAILABLE" });
           continue;
         }
         const payload = plainObject(supplied[candidate.id] || supplied[String(candidate.id)] || supplied);
         const abilityContext = boundedContext(context, completedResults);
+        const startedAt = Date.now();
+        await emit({ eventType: "STARTED", abilityId: candidate.id, abilityName: candidate.name, status: "RUNNING", attempt: 1, maxAttempts: failureRecoveryManager.maxAttempts });
         let completed = null;
         let finalError = null;
         let recovery = null;
@@ -129,20 +140,23 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
             finalError = error;
             recovery = failureRecoveryManager.decide({ error, attempt });
             if (!recovery.retry) break;
-            recoveryEvents.push(Object.freeze({
+            const retryEvent = Object.freeze({
               id: candidate.id,
               attempt,
               nextAttempt: recovery.nextAttempt,
               category: recovery.category,
               errorCode: error?.code || "OPTIONAL_ABILITY_FAILED",
-            }));
+            });
+            recoveryEvents.push(retryEvent);
+            await emit({ eventType: "RETRY_SCHEDULED", abilityId: candidate.id, abilityName: candidate.name, status: "RETRYING", ...retryEvent });
           }
         }
         if (completed) {
           results.push(completed);
           completedResults.push(completed);
+          await emit({ eventType: "COMPLETED", abilityId: candidate.id, abilityName: candidate.name, status: "COMPLETED", attempts: completed.attempts, durationMs: Date.now() - startedAt, qualityStatus: completed.quality.status });
         } else {
-          results.push(Object.freeze({
+          const failed = Object.freeze({
             id: candidate.id,
             name: candidate.name,
             status: "FAILED",
@@ -150,9 +164,12 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
             attempts: recovery?.attempt || 1,
             recovery: recovery || failureRecoveryManager.decide({ error: finalError, attempt: 1 }),
             ...(finalError?.quality ? { quality: finalError.quality } : {}),
-          }));
+          });
+          results.push(failed);
+          await emit({ eventType: "FAILED", abilityId: candidate.id, abilityName: candidate.name, status: "FAILED", errorCode: failed.errorCode, attempts: failed.attempts, durationMs: Date.now() - startedAt, recoveryCategory: failed.recovery?.category || null, humanReviewRequired: failed.recovery?.humanReviewRequired === true, qualityStatus: failed.quality?.status || null });
         }
       }
+      await emit({ eventType: "SUMMARY", status: results.some(item => item.status === "FAILED" || item.status === "BLOCKED_DEPENDENCY") ? "COMPLETED_WITH_ISSUES" : "COMPLETED", selected: results.length, completed: results.filter(item => item.status === "COMPLETED").length, failed: results.filter(item => item.status === "FAILED").length, retried: recoveryEvents.length });
       return Object.freeze({
         selected: results.length,
         completed: results.filter(item => item.status === "COMPLETED").length,
