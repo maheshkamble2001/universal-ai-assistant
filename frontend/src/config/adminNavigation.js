@@ -353,7 +353,21 @@ export const adminNavigation = [
   takeAll("governance-compliance", "Security & Governance", "Governance & Compliance"),
   takeAll("feature-capability", "Platform & Integrations", "Features & Capabilities"),
   takeAll("plugins", "Platform & Integrations", "Plugins & Integrations"),
-  takeAll("workflow-automation", "Platform & Integrations", "Workflow Automation"),
+  (() => {
+    const section = takeSection("workflow-automation", "Project Architecture", "Project Mapping & Relationships",
+      (item) => item.id === "workflow-builder", "project-mapping");
+    return section ? {
+      ...section,
+      children: section.children.map((item) => ({
+        ...item,
+        label: "Project Mapping & Relationships",
+        pageTitle: "Aether Project Mapping & Relationships",
+        description: "Static project architecture, relationships and change impact analysis.",
+      })),
+    } : null;
+  })(),
+  takeSection("workflow-automation", "Platform & Integrations", "Workflow Automation",
+    (item) => item.id !== "workflow-builder", "workflow-automation"),
   takeAll("marketplace-developer-tools", "Platform & Integrations", "Marketplace & Developer Tools"),
   takeAll("desktop-app-management", "Platform & Integrations", "Desktop Applications"),
   takeAll("notifications", "Operations & Insights", "Notifications"),
