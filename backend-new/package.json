@@ -91,7 +91,8 @@
     "test:aether-improvement-decisions": "node --test tests/unit/modules/task-collections/application/createAetherImprovementDecisionService.test.js",
     "test:aether-change-scope": "node --test tests/unit/modules/task-collections/application/createAetherChangeScopeService.test.js",
     "test:aether-patch-review": "node --test tests/unit/modules/task-collections/application/createAetherPatchReviewService.test.js",
-    "test:aether-e2e": "node --test tests/integration/aether-end-to-end.execution.test.js tests/integration/aether-main-ai-resource-routing.integration.test.js tests/integration/aether-task-execution-routing.integration.test.js"
+    "test:aether-e2e": "node --test tests/integration/aether-end-to-end.execution.test.js tests/integration/aether-main-ai-resource-routing.integration.test.js tests/integration/aether-task-execution-routing.integration.test.js",
+    "preflight:aether": "node scripts/aether-runtime-preflight.mjs"
   },
   "engines": {
     "node": ">=20.9.0"
