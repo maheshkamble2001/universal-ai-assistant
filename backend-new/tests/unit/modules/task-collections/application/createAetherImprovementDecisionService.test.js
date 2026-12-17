@@ -37,6 +37,10 @@ test("accept records approval and creates an independent AI implementation task"
   assert.equal(calls.find(call => call[0] === "submit")[1].requestType, "AETHER_IMPROVEMENT");
   assert.equal(calls.find(call => call[0] === "decide")[2].decision, "APPROVE");
   assert.equal(calls.find(call => call[0] === "createTask")[1].input.source, "AI");
+  const implementationApproval = calls.filter(call => call[0] === "submit")[1][1];
+  assert.equal(implementationApproval.requestType, "AETHER_IMPLEMENTATION");
+  assert.equal(implementationApproval.target.id, "91");
+  assert.equal(result.implementationApproval.status, "PENDING_APPROVAL");
 });
 
 test("reject records a rejected approval and does not create a task", async () => {
