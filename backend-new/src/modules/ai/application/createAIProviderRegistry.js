@@ -319,7 +319,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       const continuationMessages = [...messages];
       while (id === "anthropic"
         && response?.stop_reason === "max_tokens"
-        && continuationCount < 3
+        && continuationCount < 7
         && totalOutputTokens < maxTokens
         && Array.isArray(response?.content)
         && response.content.length) {
@@ -332,8 +332,8 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
         try {
           response = await setup.generate({
             messages: continuationMessages,
-            maxTokens: maxTokens - totalOutputTokens,
-            maxOutputTokens: maxTokens - totalOutputTokens,
+            maxTokens: Math.min(maxTokens - totalOutputTokens, 16000),
+            maxOutputTokens: Math.min(maxTokens - totalOutputTokens, 16000),
             thinking: { type: "adaptive" },
             effort: input.thinkingLevel || "medium",
             signal: input.signal,
