@@ -7,7 +7,7 @@ test("invokes only routed ready abilities and passes bounded task context", asyn
   const executor = createAetherOptionalAbilityExecutor({
     abilities: {
       13: { async solveProblem(input) { calls.push(["problem", input]); return { solved: true, result: { problemStatement: "Issue", solutions: [{ title: "Fix" }] } }; } },
-      18: { async compose(input) { calls.push(["communication", input]); return { result: "draft" }; } },
+      18: { async compose(input) { calls.push(["communication", input]); return { result: { draft: "draft" } }; } },
     },
   });
   const result = await executor.execute({
@@ -153,7 +153,7 @@ test("allows optional dependent ability to continue when prior ability fails", a
   const calls = [];
   const executor = createAetherOptionalAbilityExecutor({ abilities: {
     13: { async solveProblem() { throw Object.assign(new Error("failed"), { code: "FAILED" }); } },
-    15: { async evaluateDecision() { calls.push(15); return {}; } },
+    15: { async evaluateDecision() { calls.push(15); return { evaluated: true, result: { decisionQuestion: "Q", options: [{ title: "A" }, { title: "B" }] } }; } },
   } });
   const result = await executor.execute({
     routing: { selectedAbilities: [
@@ -186,4 +186,57 @@ test("does not chain an ability output rejected by the quality gate", async () =
   assert.doesNotMatch(received, /PREVIOUS AETHER ABILITY OUTPUTS/);
   assert.equal(result.qualityRejected, 1);
   assert.equal(result.results[1].status, "COMPLETED");
+});
+
+
+test("retries a known transient provider failure once and then completes", async () => {
+  let attempts = 0;
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    13: { async solveProblem() {
+      attempts += 1;
+      if (attempts === 1) throw Object.assign(new Error("Temporary timeout"), { code: "AI_PROVIDER_TIMEOUT" });
+      return { solved: true, result: { problemStatement: "Issue", solutions: [{ title: "Fix" }] } };
+    } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [{ id: 13, name: "Problem Solving", status: "READY_TO_INVOKE" }] },
+    task: "Solve this problem",
+  });
+  assert.equal(attempts, 2);
+  assert.equal(result.completed, 1);
+  assert.equal(result.results[0].attempts, 2);
+  assert.equal(result.retried, 1);
+  assert.equal(result.recoveryEvents[0].category, "TRANSIENT_PROVIDER_OR_NETWORK");
+});
+
+test("does not retry quality-gate failures or unknown errors", async () => {
+  let attempts = 0;
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    13: { async solveProblem() { attempts += 1; return { solved: true, result: { rootCauses: [] } }; } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [{ id: 13, name: "Problem Solving", status: "READY_TO_INVOKE" }] },
+    task: "Solve this problem",
+  });
+  assert.equal(attempts, 1);
+  assert.equal(result.failed, 1);
+  assert.equal(result.results[0].recovery.retry, false);
+  assert.equal(result.results[0].recovery.category, "NON_RETRYABLE");
+});
+
+test("does not retry a transient-looking error when side effects may have occurred", async () => {
+  let attempts = 0;
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    13: { async solveProblem() {
+      attempts += 1;
+      throw Object.assign(new Error("Timeout after action"), { code: "ETIMEDOUT", sideEffectsPossible: true });
+    } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [{ id: 13, name: "Problem Solving", status: "READY_TO_INVOKE" }] },
+    task: "Solve this problem",
+  });
+  assert.equal(attempts, 1);
+  assert.equal(result.results[0].recovery.retry, false);
+  assert.equal(result.results[0].recovery.category, "NON_RETRYABLE");
 });
