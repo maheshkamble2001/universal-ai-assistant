@@ -15,6 +15,7 @@ function setup({
   collectionLinkedTask = false,
   taskDescription = "Task description",
   implementationApprovals = [],
+  changeScopeApprovals = [],
 } = {}) {
   const calls = [];
   const Task = {
@@ -110,7 +111,7 @@ function setup({
       return { text: "Completed work product." };
     },
   };
-  const approvalService = { async list(input) { calls.push(["Approval.list", input]); return { data: implementationApprovals }; } };
+  const approvalService = { async list(input) { calls.push(["Approval.list", input]); return { data: input.requestType === "AETHER_IMPLEMENTATION" ? implementationApprovals : changeScopeApprovals, pagination: { totalPages: 1 } }; } };
   const service = createTaskExecutionService({
     Task,
     TaskDependency,
@@ -359,4 +360,46 @@ test("Aether scope discovery executes only explicitly configured read-only resou
   assert.deepEqual(invoked.map(resource => resource.id), [51]);
   assert.match(result.prompt_snapshot, /read-only scope discovery/i);
   assert.match(result.prompt_snapshot, /Write tool/);
+});
+
+
+test("Aether implementation is blocked while a submitted change scope is pending Admin approval", async () => {
+  const { service, calls } = setup({
+    taskDescription: "Recommendation: ability-13-failure-rate",
+    implementationApprovals: [{ requestType: "AETHER_IMPLEMENTATION", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" } }],
+    changeScopeApprovals: [{ requestType: "AETHER_CHANGE_SCOPE", status: "PENDING_APPROVAL", target: { id: "10", recommendationId: "ability-13-failure-rate" } }],
+  });
+  await assert.rejects(service.execute({ ownerUserId: 7, taskId: 10 }), error => error.code === "AETHER_CHANGE_SCOPE_APPROVAL_REQUIRED" && error.statusCode === 409);
+  assert.equal(calls.some(([name]) => name === "History.create"), false);
+  assert.equal(calls.some(([name]) => name === "Resource.executeConfigured"), false);
+  assert.equal(calls.some(([name]) => name === "AI.generate"), false);
+});
+
+test("approved Aether scope authorizes only exact assigned operations and exact approved write paths", async () => {
+  const scopeManifest = {
+    affectedFiles: [{ path: "backend-new/src/modules/ai/example.js" }],
+    resources: [
+      { assignmentId: 61, operation: "GET_REPOSITORY", access: "READ" },
+      { assignmentId: 62, operation: "UPDATE_FILE", access: "WRITE" },
+    ],
+  };
+  const { service, calls } = setup({
+    taskDescription: "Recommendation: ability-13-failure-rate",
+    implementationApprovals: [{ requestType: "AETHER_IMPLEMENTATION", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" } }],
+    changeScopeApprovals: [{ requestId: "scope-1", requestType: "AETHER_CHANGE_SCOPE", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" }, plan: { scopeManifest } }],
+    assignedResources: [
+      { id: 61, resource_type: "API", configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY", input: {} } } },
+      { id: 62, resource_type: "TOOL", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/example.js" } } } },
+      { id: 63, resource_type: "TOOL", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/other.js" } } } },
+    ],
+  });
+  const result = await service.execute({ ownerUserId: 7, taskId: 10 });
+  const invoked = calls.find(([name]) => name === "Resource.executeConfigured")[1];
+  const history = calls.find(([name]) => name === "History.create")[1];
+  assert.equal(result.status, "SUCCEEDED");
+  assert.deepEqual(invoked.map(resource => resource.id), [61, 62]);
+  assert.equal(history.input_snapshot.aetherChangeControl.phase, "APPROVED_IMPLEMENTATION");
+  assert.equal(history.input_snapshot.aetherChangeControl.scopeApprovalId, "scope-1");
+  assert.match(result.prompt_snapshot, /AETHER APPROVED CHANGE SCOPE/);
+  assert.match(result.prompt_snapshot, /PHASE 2 — APPROVED IMPLEMENTATION ONLY/);
 });
