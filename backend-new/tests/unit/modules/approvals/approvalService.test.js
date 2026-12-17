@@ -34,3 +34,12 @@ test("resource collection lifecycle rejects PENDING as a transition and does not
  assert.equal(done.status,"DONE");
  assert.equal(Object.hasOwn(done,"assignedTaskIds"),false);
 });
+
+test("Master Admin can defer a pending request without changing its status",async()=>{
+ const {service,events}=setup();
+ const request=await service.submit(input,user);
+ const deferred=await service.defer(request.requestId,"Review after more evidence.",admin);
+ assert.equal(deferred.status,"PENDING_APPROVAL");
+ assert.equal(events.at(-1).eventType,"REQUEST_DEFERRED");
+ await assert.rejects(service.defer(request.requestId,"",user),{statusCode:403});
+});
