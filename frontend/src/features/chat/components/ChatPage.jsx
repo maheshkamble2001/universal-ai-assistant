@@ -59,6 +59,7 @@ export default function ChatPage() {
   const [researchPanelOpen, setResearchPanelOpen] = useState(false);
   const [decisionPanelOpen, setDecisionPanelOpen] = useState(false);
   const [goalPlanningPanelOpen, setGoalPlanningPanelOpen] = useState(false);
+  const [activeGoalPlan, setActiveGoalPlan] = useState(null);
   const [progressTrackingPanelOpen, setProgressTrackingPanelOpen] = useState(false);
   const [activeInputCategory, setActiveInputCategory] = useState("media");
   const [selectedInputOption, setSelectedInputOption] = useState(null);
@@ -2287,8 +2288,8 @@ export default function ChatPage() {
           {problemSolvingPanelOpen && <ProblemSolvingPanel onClose={() => setProblemSolvingPanelOpen(false)} initialProblem={input} />}
           {researchPanelOpen && <ResearchPanel onClose={() => setResearchPanelOpen(false)} initialQuestion={input} />}
           {decisionPanelOpen && <DecisionPanel onClose={() => setDecisionPanelOpen(false)} initialQuestion={input} />}
-          {goalPlanningPanelOpen && <GoalPlanningPanel onClose={() => setGoalPlanningPanelOpen(false)} initialGoal={input} />}
-          {progressTrackingPanelOpen && <ProgressTrackingPanel onClose={() => setProgressTrackingPanelOpen(false)} />}
+          {goalPlanningPanelOpen && <GoalPlanningPanel onClose={() => setGoalPlanningPanelOpen(false)} initialGoal={input} onPlanCreated={setActiveGoalPlan} />}
+          {progressTrackingPanelOpen && <ProgressTrackingPanel onClose={() => setProgressTrackingPanelOpen(false)} initialPlan={activeGoalPlan} />}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-2xl border p-3 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10"
