@@ -85,6 +85,11 @@ export default function ApprovalsPage() {
   const [patchExecutionId, setPatchExecutionId] = useState("");
   const [patchReviewResult, setPatchReviewResult] = useState(null);
   const [patchReviewLoading, setPatchReviewLoading] = useState(false);
+  const [testEvidenceCommand, setTestEvidenceCommand] = useState("");
+  const [testEvidenceOutcome, setTestEvidenceOutcome] = useState("PASS");
+  const [testEvidenceSummary, setTestEvidenceSummary] = useState("");
+  const [testEvidenceSubmitting, setTestEvidenceSubmitting] = useState(false);
+  const [testEvidenceResult, setTestEvidenceResult] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const refresh = useCallback(() => {
@@ -235,6 +240,33 @@ export default function ApprovalsPage() {
       setActionError(err.message || "Patch review failed.");
     } finally {
       setPatchReviewLoading(false);
+    }
+  }
+
+  async function handleTestEvidenceSubmit() {
+    if (!selectedRequest || selectedRequest.requestType !== "AETHER_CHANGE_SCOPE" || !patchReviewResult?.patchHash || !testEvidenceCommand.trim() || !testEvidenceSummary.trim()) return;
+    setTestEvidenceSubmitting(true);
+    setTestEvidenceResult(null);
+    setActionError("");
+    try {
+      const result = await apiRequest(\`/task-collections/aether/implementations/\${encodeURIComponent(selectedRequest.target?.id)}/test-evidence\`, {
+        method: "POST",
+        body: {
+          recommendationId: selectedRequest.target?.recommendationId,
+          executionId: Number(patchExecutionId),
+          patchHash: patchReviewResult.patchHash,
+          command: testEvidenceCommand,
+          outcome: testEvidenceOutcome,
+          evidenceSummary: testEvidenceSummary,
+        },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to submit test evidence.");
+      setTestEvidenceResult(result.data);
+      refresh();
+    } catch (err) {
+      setActionError(err.message || "Test evidence submission failed.");
+    } finally {
+      setTestEvidenceSubmitting(false);
     }
   }
 
@@ -499,6 +531,20 @@ export default function ApprovalsPage() {
                       <pre className="max-h-96 overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">{patchReviewResult.patch}</pre>
                       <pre className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">{JSON.stringify(patchReviewResult.checks, null, 2)}</pre>
                       <p className="text-xs text-muted-foreground">{patchReviewResult.nextStep}</p>
+                      <div className="space-y-3 rounded-lg border border-border p-3">
+                        <h4 className="text-sm font-semibold text-foreground">Submit manual test evidence</h4>
+                        <p className="text-xs text-muted-foreground">Run only the exact test command listed in the approved change scope. This form records Admin-reported evidence; it does not run or independently verify tests.</p>
+                        <input value={testEvidenceCommand} onChange={(event) => setTestEvidenceCommand(event.target.value)} placeholder="Exact approved test command" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground" />
+                        <select value={testEvidenceOutcome} onChange={(event) => setTestEvidenceOutcome(event.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground">
+                          <option value="PASS">PASS</option>
+                          <option value="FAIL">FAIL</option>
+                        </select>
+                        <textarea value={testEvidenceSummary} onChange={(event) => setTestEvidenceSummary(event.target.value)} maxLength={4000} rows={3} placeholder="Test output summary, environment and any relevant failure details" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground" />
+                        <button type="button" onClick={handleTestEvidenceSubmit} disabled={testEvidenceSubmitting || !testEvidenceCommand.trim() || !testEvidenceSummary.trim()} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground disabled:opacity-50">
+                          {testEvidenceSubmitting ? "Submitting evidence..." : "Submit test evidence for review"}
+                        </button>
+                        {testEvidenceResult && <p role="status" className="text-xs text-emerald-700">Evidence request {testEvidenceResult.requestId} created · {testEvidenceResult.outcome} · Admin-reported, not independently verified.</p>}
+                      </div>
                     </div>
                   )}
                 </div>
