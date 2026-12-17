@@ -14,6 +14,10 @@ function safeId(value, label) { const n=Number(value); if(!Number.isSafeInteger(
 function textValue(value, max, label, required=false) { const valueText=typeof value==="string"?value.trim():""; if(required&&!valueText) problem(`${label} is required.`,"VALIDATION_ERROR",400); if(valueText.length>max) problem(`${label} must not exceed ${max} characters.`,"VALIDATION_ERROR",400); return valueText; }
 function dbError(error) { if(error?.original?.code==="42P01"||error?.parent?.code==="42P01") return Object.assign(new Error("Task execution schema is not installed. Apply task_execution_management.sql to Supabase."),{code:"TASK_EXECUTION_SCHEMA_NOT_READY",statusCode:503}); return error; }
 function responseText(value) { for(const candidate of [value?.reply,value?.text,value?.output_text,value?.content,value?.message?.content,value?.data?.text]) { if(typeof candidate==="string"&&candidate.trim()) return candidate.trim(); if(Array.isArray(candidate)){const joined=candidate.map(x=>typeof x==="string"?x:x?.text||"").filter(Boolean).join("\n");if(joined)return joined;} } return ""; }
+function isReadOnlyScopeOperation(resource) {
+  const operation = String(resource?.configuration_json?.execution?.operation || "").trim().toUpperCase();
+  return /^(GET|LIST|READ|SEARCH|FETCH|INSPECT|STATUS|SHOW|DESCRIBE|VIEW)_/.test(operation);
+}
 function summarizeResourceExecutionResults(results=[]) {
   const summary={total:results.length,succeeded:0,failed:0,rejected:0,skipped:0,other:0};
   for(const item of results){const status=String(item?.status||"").toUpperCase();if(status==="SUCCEEDED")summary.succeeded+=1;else if(status==="FAILED")summary.failed+=1;else if(status==="REJECTED")summary.rejected+=1;else if(status==="SKIPPED")summary.skipped+=1;else summary.other+=1;}
@@ -160,6 +164,9 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const assignedResources=taskResourceAssignmentService
         ? await taskResourceAssignmentService.list({ownerUserId:owner,taskId:taskKey})
         : [];
+      const scopeDiscoveryResources = recommendationMatch
+        ? assignedResources.filter(isReadOnlyScopeOperation)
+        : assignedResources;
       const resourceExecutionPlan=taskResourceExecutionRegistry
         ? taskResourceExecutionRegistry.plan(assignedResources)
         : [];
@@ -196,8 +203,12 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       } catch(e){throw dbError(e);}
       try {
         const resourceExecutionResults = taskResourceExecutionRegistry && typeof taskResourceExecutionRegistry.executeConfigured === "function"
-          ? await taskResourceExecutionRegistry.executeConfigured(assignedResources, { ownerUserId: owner })
+          ? await taskResourceExecutionRegistry.executeConfigured(scopeDiscoveryResources, { ownerUserId: owner })
           : [];
+        if (recommendationMatch) {
+          const excludedWriteResources = assignedResources.filter(resource => !isReadOnlyScopeOperation(resource));
+          finalPrompt += "\n\nAETHER CHANGE-SCOPE DISCOVERY SAFETY: This is read-only scope discovery. Only explicitly configured read-only GET/LIST/READ/SEARCH/FETCH/INSPECT/STATUS/SHOW/DESCRIBE/VIEW operations were eligible to run. Write-capable, unknown and unclassified operations were not invoked. Do not infer repository file paths if read-only inspection evidence is unavailable; report the limitation and request the required read-only resource. Excluded assigned resources: " + JSON.stringify(excludedWriteResources.map(resource => ({ assignmentId: resource.id, type: resource.resource_type, name: resource.display_name, operation: resource.configuration_json?.execution?.operation || null })));
+        }
         if (resourceExecutionResults.length) {
           const resultByAssignment = new Map(resourceExecutionResults.map((item) => [String(item.assignmentId), item]));
           const updatedResourceExecutionPlan = resourceExecutionPlan.map((item) => {
