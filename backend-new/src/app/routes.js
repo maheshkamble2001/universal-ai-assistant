@@ -17,7 +17,8 @@ import {registerApplicationModels} from "../database/models/registerApplicationM
 import {createMainAIService} from "../modules/ai/application/createMainAIService.js";
 import {createKnowledgeAcquisitionAbility} from "../modules/ai/application/createKnowledgeAcquisitionAbility.js";
 import {createKnowledgeDraftService} from "../modules/ai/application/createKnowledgeDraftService.js";
-import {createIdeaGenerationAbility} from "../modules/ai/application/createIdeaGenerationAbility.js";\nimport {createProblemSolvingAbility} from "../modules/ai/application/createProblemSolvingAbility.js";
+import {createIdeaGenerationAbility} from "../modules/ai/application/createIdeaGenerationAbility.js";
+import {createProblemSolvingAbility} from "../modules/ai/application/createProblemSolvingAbility.js";
 import {createAIProgressService} from "../modules/ai/infrastructure/createAIProgressService.js";
 import {createAIOrchestrator} from "../modules/ai/application/createAIOrchestrator.js";
 import {createDefaultAIProviderRegistry} from "../modules/ai/infrastructure/createDefaultAIProviderRegistry.js";
@@ -232,7 +233,8 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   }
   const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator,activityService});
   const knowledgeAcquisitionAbility=createKnowledgeAcquisitionAbility({mainAIService});
-  const ideaGenerationAbility=createIdeaGenerationAbility({mainAIService});\n  const problemSolvingAbility=createProblemSolvingAbility({mainAIService});
+  const ideaGenerationAbility=createIdeaGenerationAbility({mainAIService});
+  const problemSolvingAbility=createProblemSolvingAbility({mainAIService});
   const knowledgeDraftService=approvalService ? createKnowledgeDraftService({approvalService}) : null;
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
