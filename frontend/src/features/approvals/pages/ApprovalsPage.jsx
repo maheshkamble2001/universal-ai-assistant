@@ -249,7 +249,7 @@ export default function ApprovalsPage() {
     setTestEvidenceResult(null);
     setActionError("");
     try {
-      const result = await apiRequest(\`/task-collections/aether/implementations/\${encodeURIComponent(selectedRequest.target?.id)}/test-evidence\`, {
+      const result = await apiRequest(`/task-collections/aether/implementations/${encodeURIComponent(selectedRequest.target?.id)}/test-evidence`, {
         method: "POST",
         body: {
           recommendationId: selectedRequest.target?.recommendationId,
