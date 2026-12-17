@@ -21,7 +21,7 @@ import AttachmentPreviewContent from "./input-environments/shared/AttachmentPrev
 import VersionComparison from "./input-environments/shared/VersionComparison.jsx";
 import ScreenInputEnvironment from "./input-environments/shared/ScreenInputEnvironment.jsx";
 import KnowledgeStructuringPanel from "./KnowledgeStructuringPanel.jsx";
-import IdeaGenerationPanel from "./IdeaGenerationPanel.jsx";
+import IdeaGenerationPanel from "./IdeaGenerationPanel.jsx";\nimport ProblemSolvingPanel from "./ProblemSolvingPanel.jsx";
 
 export default function ChatPage() {
   const { settings, updateSettings } = useTheme();
@@ -49,7 +49,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([initialMessage]);
   const [inputPickerOpen, setInputPickerOpen] = useState(false);
   const [knowledgePanelOpen, setKnowledgePanelOpen] = useState(false);
-  const [ideaPanelOpen, setIdeaPanelOpen] = useState(false);
+  const [ideaPanelOpen, setIdeaPanelOpen] = useState(false);\n  const [problemSolvingPanelOpen, setProblemSolvingPanelOpen] = useState(false);
   const [activeInputCategory, setActiveInputCategory] = useState("media");
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
@@ -2269,7 +2269,7 @@ export default function ChatPage() {
             </button>
           </div>
           {knowledgePanelOpen && <KnowledgeStructuringPanel onClose={() => setKnowledgePanelOpen(false)} sources={knowledgeSources} />}
-          {ideaPanelOpen && <IdeaGenerationPanel onClose={() => setIdeaPanelOpen(false)} initialPrompt={input} />}
+          {ideaPanelOpen && <IdeaGenerationPanel onClose={() => setIdeaPanelOpen(false)} initialPrompt={input} />}\n          {problemSolvingPanelOpen && <ProblemSolvingPanel onClose={() => setProblemSolvingPanelOpen(false)} initialProblem={input} />}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-2xl border p-3 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10"
@@ -2320,7 +2320,7 @@ export default function ChatPage() {
                 {inputPickerOpen ? "×" : "+"}
               </button>
               <button type="button" onClick={() => setKnowledgePanelOpen((open) => !open)} disabled={loading} aria-expanded={knowledgePanelOpen} aria-label="Structure knowledge from source text" title="Structure knowledge" className="flex h-10 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 disabled:opacity-40">✧ <span>Knowledge</span></button>
-              <div className="ml-auto flex items-center gap-2">
+                <button type="button" onClick={() => setProblemSolvingPanelOpen((open) => !open)} disabled={loading} aria-expanded={problemSolvingPanelOpen} aria-label="Analyze a problem" title="Problem solving" className="flex h-10 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 disabled:opacity-40">⚙ <span>Problem</span></button>\n            <div className="ml-auto flex items-center gap-2">
                 <button
                   type="button"
                   onClick={toggleVoiceInput}
