@@ -16,6 +16,17 @@ export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic
   }
   return Object.freeze({
     listModels: () => request("models"),
+    countTokens: ({ model, messages, thinking, effort, signal }) => {
+      const system = messages.filter((item) => item.role === "system").map((item) => item.content).join("\\n");
+      const conversation = messages.filter((item) => item.role !== "system");
+      return request("messages/count_tokens", {
+        model,
+        ...(system ? { system } : {}),
+        messages: conversation,
+        ...(thinking ? { thinking } : {}),
+        ...(effort ? { output_config: { effort } } : {}),
+      }, { signal });
+    },
     generate: ({ model, messages, maxTokens = 1024, thinking, effort, signal }) => {
       const system = messages.filter((item) => item.role === "system").map((item) => item.content).join("\n");
       const conversation = messages.filter((item) => item.role !== "system");
@@ -46,6 +57,6 @@ export function createAnthropicModelRegistry({ env = process.env, client, creden
   };
   return createProviderModelRegistry({ providerId: "anthropic", catalog: ANTHROPIC_MODEL_CATALOG, createSetup: (key) => {
     const model = ANTHROPIC_MODEL_CATALOG.find((item) => item.key === key);
-    return Object.freeze({ providerId: "anthropic", ...model, modelId: model.apiModelId, async testConnection() { try { const response = await (await getClient()).listModels(); return Object.freeze({ success: true, providerId: "anthropic", modelId: model.apiModelId, available: Array.isArray(response.data) ? response.data.some((item) => item.id === model.apiModelId) : null }); } catch (error) { return Object.freeze({ success: false, error: normalizeProviderError(error, { providerId: "anthropic" }) }); } }, async generate(input) { return (async () => (await getClient()).generate({ ...input, model: model.apiModelId }))(); } });
+    return Object.freeze({ providerId: "anthropic", ...model, modelId: model.apiModelId, async testConnection() { try { const response = await (await getClient()).listModels(); return Object.freeze({ success: true, providerId: "anthropic", modelId: model.apiModelId, available: Array.isArray(response.data) ? response.data.some((item) => item.id === model.apiModelId) : null }); } catch (error) { return Object.freeze({ success: false, error: normalizeProviderError(error, { providerId: "anthropic" }) }); } }, async countTokens(input) { return (await getClient()).countTokens({ ...input, model: model.apiModelId }); }, async generate(input) { return (async () => (await getClient()).generate({ ...input, model: model.apiModelId }))(); } });
   }});
 }
