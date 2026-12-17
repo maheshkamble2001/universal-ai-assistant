@@ -22,6 +22,7 @@ import {createProblemSolvingAbility} from "../modules/ai/application/createProbl
 import {createResearchAbility} from "../modules/ai/application/createResearchAbility.js";
 import {createCriticalThinkingAbility} from "../modules/ai/application/createCriticalThinkingAbility.js";
 import {createGoalPlanningAbility} from "../modules/ai/application/createGoalPlanningAbility.js";
+import {createProgressTrackingAbility} from "../modules/ai/application/createProgressTrackingAbility.js";
 import {createAIProgressService} from "../modules/ai/infrastructure/createAIProgressService.js";
 import {createAIOrchestrator} from "../modules/ai/application/createAIOrchestrator.js";
 import {createDefaultAIProviderRegistry} from "../modules/ai/infrastructure/createDefaultAIProviderRegistry.js";
@@ -241,6 +242,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   const researchAbility=createResearchAbility({mainAIService});
   const criticalThinkingAbility=createCriticalThinkingAbility({mainAIService});
   const goalPlanningAbility=createGoalPlanningAbility({mainAIService});
+  const progressTrackingAbility=createProgressTrackingAbility({mainAIService});
   const knowledgeDraftService=approvalService ? createKnowledgeDraftService({approvalService}) : null;
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
@@ -308,7 +310,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     message:"User Settings could not initialize. Check database connectivity and backend startup logs."
    }));
   }
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility,knowledgeDraftService,ideaGenerationAbility,problemSolvingAbility,researchAbility,criticalThinkingAbility,goalPlanningAbility}));
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility,knowledgeDraftService,ideaGenerationAbility,problemSolvingAbility,researchAbility,criticalThinkingAbility,goalPlanningAbility,progressTrackingAbility}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
