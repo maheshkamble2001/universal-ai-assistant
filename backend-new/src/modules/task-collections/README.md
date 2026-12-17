@@ -402,3 +402,5 @@ The current dispatcher uses the existing contracts: knowledge structure, idea ge
 This integration does not publish knowledge, persist drafts or progress, execute external tools, send communications, change user tasks, approve actions or deploy changes. Ability 19 remains planning-only. Resource resolution, task assignment checks, human approval and the existing execution guards remain authoritative.
 
 Focused tests: `npm run test:aether-integration`.
+
+Structured `abilityInputs` are accepted only by the authenticated task execution endpoint and consumed by the selected ability services. Raw structured inputs are deliberately removed before delegating to the base task executor, so source text and other raw ability payloads are not copied into the task execution history input snapshot. Only bounded ability results/context needed for the task execution prompt are forwarded.
