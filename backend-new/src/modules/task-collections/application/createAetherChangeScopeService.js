@@ -1,3 +1,4 @@
+import { createAetherResourceConfigurationFingerprint } from "./createAetherResourceConfigurationFingerprint.js";
 import { requireMasterAdmin } from "../../authorization/domain/rolePolicy.js";
 
 function fail(message, code, statusCode) {
@@ -92,7 +93,7 @@ async function findAll(approvalService, actor, requestType) {
   return records;
 }
 
-export function createAetherChangeScopeService({ approvalService, taskService } = {}) {
+export function createAetherChangeScopeService({ approvalService, taskService, taskResourceAssignmentService = null } = {}) {
   if (!approvalService || typeof approvalService.submit !== "function" || typeof approvalService.list !== "function") {
     throw new TypeError("Aether change-scope service requires the approval service.");
   }
@@ -126,7 +127,35 @@ export function createAetherChangeScopeService({ approvalService, taskService } 
       if (existing && ["PENDING_APPROVAL", "APPROVED", "EXECUTION_AUTHORIZED", "EXECUTING", "SUCCEEDED"].includes(existing.status)) {
         fail("A change-scope request is already active or approved for this implementation task. Review its current status instead of creating a duplicate.", "AETHER_SCOPE_ALREADY_SUBMITTED", 409);
       }
-      const scopeManifest = validateScope(scope);
+      let scopeManifest = validateScope(scope);
+      if (scopeManifest.resources.length) {
+        if (!taskResourceAssignmentService || typeof taskResourceAssignmentService.list !== "function") {
+          fail("Task resource assignments cannot be verified; no resource operation can be included in the approved scope.", "AETHER_SCOPE_RESOURCES_UNAVAILABLE", 503);
+        }
+        const assigned = await taskResourceAssignmentService.list({ ownerUserId: actor.userId, taskId: id });
+        const boundResources = scopeManifest.resources.map(resource => {
+          const assignment = (assigned || []).find(item => Number(item.id) === resource.assignmentId);
+          if (!assignment) fail(`Resource assignment ${resource.assignmentId} is not attached to this task.`, "AETHER_SCOPE_RESOURCE_NOT_ASSIGNED", 409);
+          const execution = assignment.configuration_json?.execution || assignment.configurationJson?.execution || {};
+          const operation = String(execution.operation || "").trim().toUpperCase();
+          if (execution.enabled !== true || operation !== resource.operation) {
+            fail(`Resource assignment ${resource.assignmentId} is not enabled with the exact operation ${resource.operation}.`, "AETHER_SCOPE_RESOURCE_CONFIGURATION_MISMATCH", 409);
+          }
+          const readOnly = /^(GET|LIST|READ|SEARCH|FETCH|INSPECT|STATUS|SHOW|DESCRIBE|VIEW)_/.test(operation);
+          if ((resource.access === "READ" && !readOnly) || (resource.access === "WRITE" && readOnly)) {
+            fail(`Resource assignment ${resource.assignmentId} access type does not match its operation.`, "AETHER_SCOPE_RESOURCE_ACCESS_MISMATCH", 400);
+          }
+          if (resource.access === "WRITE") {
+            const input = execution.input && typeof execution.input === "object" ? execution.input : {};
+            const targetPath = String(input.path || input.filePath || input.repositoryPath || "").replace(/\\\\/g, "/").replace(/^\\//, "");
+            if (!targetPath || !scopeManifest.affectedFiles.some(file => file.path === targetPath)) {
+              fail(`Write resource assignment ${resource.assignmentId} must target an exact approved affected file.`, "AETHER_SCOPE_WRITE_PATH_MISMATCH", 400);
+            }
+          }
+          return Object.freeze({ ...resource, configurationFingerprint: createAetherResourceConfigurationFingerprint(assignment) });
+        });
+        scopeManifest = Object.freeze({ ...scopeManifest, resources: Object.freeze(boundResources) });
+      }
       return approvalService.submit({
         requestType: "AETHER_CHANGE_SCOPE",
         target: {
