@@ -6,7 +6,7 @@ test("invokes only routed ready abilities and passes bounded task context", asyn
   const calls = [];
   const executor = createAetherOptionalAbilityExecutor({
     abilities: {
-      13: { async solveProblem(input) { calls.push(["problem", input]); return { result: "options" }; } },
+      13: { async solveProblem(input) { calls.push(["problem", input]); return { solved: true, result: { problemStatement: "Issue", solutions: [{ title: "Fix" }] } }; } },
       18: { async compose(input) { calls.push(["communication", input]); return { result: "draft" }; } },
     },
   });
@@ -32,9 +32,9 @@ test("invokes only routed ready abilities and passes bounded task context", asyn
 test("passes per-ability structured inputs to research, decision and progress abilities", async () => {
   const calls = [];
   const executor = createAetherOptionalAbilityExecutor({ abilities: {
-    14: { async investigate(input) { calls.push(["research", input]); return {}; } },
-    15: { async evaluateDecision(input) { calls.push(["decision", input]); return {}; } },
-    17: { async assessProgress(input) { calls.push(["progress", input]); return {}; } },
+    14: { async investigate(input) { calls.push(["research", input]); return { researched: true, result: { researchQuestion: "Q", executiveSummary: "Summary", findings: [{ claim: "Claim", sourceIds: ["s1"] }] } }; } },
+    15: { async evaluateDecision(input) { calls.push(["decision", input]); return { evaluated: true, result: { decisionQuestion: "Q", options: [{ title: "A" }, { title: "B" }] } }; } },
+    17: { async assessProgress(input) { calls.push(["progress", input]); return { assessed: true, result: { overallStatus: "INSUFFICIENT_DATA", progressSummary: "Unknown" } }; } },
   } });
   const abilityInputs = {
     14: { sources: [{ id: "s1", text: "source" }] },
@@ -75,7 +75,7 @@ test("chains completed ability output into the next ability context in routing o
   const received = [];
   const executor = createAetherOptionalAbilityExecutor({ abilities: {
     13: { async solveProblem(input) {
-      return { rootCause: "Missing validation", recommendedFix: "Add schema validation" };
+      return { solved: true, result: { problemStatement: "Issue", solutions: [{ title: "Add schema validation" }], rootCause: "Missing validation", recommendedFix: "Add schema validation" } };
     } },
     18: { async compose(input) {
       received.push(input.context);
@@ -117,8 +117,8 @@ test("does not pass failed ability output into later ability context", async () 
 test("executes dependencies first even when routing candidates are out of order", async () => {
   const calls = [];
   const executor = createAetherOptionalAbilityExecutor({ abilities: {
-    13: { async solveProblem() { calls.push(13); return { rootCause: "Known" }; } },
-    15: { async evaluateDecision(input) { calls.push(15); return { choice: "A" }; } },
+    13: { async solveProblem() { calls.push(13); return { solved: true, result: { problemStatement: "Issue", solutions: [{ title: "Known fix" }], rootCause: "Known" } }; } },
+    15: { async evaluateDecision(input) { calls.push(15); return { evaluated: true, result: { decisionQuestion: "Q", options: [{ title: "A" }, { title: "B" }] } }; } },
   } });
   const result = await executor.execute({
     routing: { selectedAbilities: [
@@ -135,7 +135,7 @@ test("blocks a required dependent ability when its dependency fails", async () =
   const calls = [];
   const executor = createAetherOptionalAbilityExecutor({ abilities: {
     13: { async solveProblem() { throw Object.assign(new Error("failed"), { code: "FAILED" }); } },
-    15: { async evaluateDecision() { calls.push(15); return {}; } },
+    15: { async evaluateDecision() { calls.push(15); return { evaluated: true, result: { decisionQuestion: "Q", options: [{ title: "A" }, { title: "B" }] } }; } },
   } });
   const result = await executor.execute({
     routing: { selectedAbilities: [
