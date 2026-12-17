@@ -403,7 +403,7 @@ export function createMainAIService({
       let preflightInputTokens = estimatedInputTokens;
       let inputTokenCountMode = "text-estimate";
       const modelContextWindow = modelSetup.contextWindow ?? 200000;
-      if (!orchestrator && typeof modelSetup.countTokens === "function") {
+      if (!orchestrator && !generateInteraction && typeof modelSetup.countTokens === "function") {
         await reportProgress(42, "Counting input tokens");
         try {
           const count = await modelSetup.countTokens({
