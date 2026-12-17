@@ -2,7 +2,7 @@ import React from "react";
 
 function cleanMarkdown(source) {
   return String(source || "")
-    .replace(/\\([#*_|>~-`])/g, "$1")
+    .replace(/\\([#*_|>~`\-])/g, "$1")
     .replace(/\\\\n/g, "\n");
 }
 
