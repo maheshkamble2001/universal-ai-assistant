@@ -15,6 +15,7 @@ import {createChatDataRouter} from "../modules/ai/api/createChatDataRouter.js";
 import {createChatDataService} from "../modules/ai/application/createChatDataService.js";
 import {registerApplicationModels} from "../database/models/registerApplicationModels.js";
 import {createMainAIService} from "../modules/ai/application/createMainAIService.js";
+import {createKnowledgeAcquisitionAbility} from "../modules/ai/application/createKnowledgeAcquisitionAbility.js";
 import {createAIProgressService} from "../modules/ai/infrastructure/createAIProgressService.js";
 import {createAIOrchestrator} from "../modules/ai/application/createAIOrchestrator.js";
 import {createDefaultAIProviderRegistry} from "../modules/ai/infrastructure/createDefaultAIProviderRegistry.js";
@@ -228,6 +229,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    catch(error) { logger?.warn?.("ai.progress.disabled",{code:error?.code||"AI_PROGRESS_INIT_FAILED"}); }
   }
   const mainAIService=createMainAIService({promptOptimizerService,credentialResolver,orchestrator:aiOrchestrator,activityService});
+  const knowledgeAcquisitionAbility=createKnowledgeAcquisitionAbility({mainAIService});
   const mainAITaskExecutor=createMainAITaskExecutor({mainAIService});
   const aiUtilityService=createAIUtilityService({taskExecutor:mainAITaskExecutor});
   const chatAITaskExecutor=createChatAIDynamicTaskExecutor({fallbackExecutor:mainAITaskExecutor,registry:usageTrackedAIProviderRegistry,telemetry:providerUsageTelemetry,promptOptimizerService,activityService,enabled:config.chatAIDynamicModelSelection});
@@ -294,7 +296,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     message:"User Settings could not initialize. Check database connectivity and backend startup logs."
    }));
   }
-  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager}));
+  api.use("/ai",createMainAIRouter({authenticate:identityRuntime.authenticate,mainAIService,chatAIUtilityService,progressService:aiProgressService,chatDataService,activityService,serverStorageRoot:config.serverStorageRoot,providerManager:storageRuntime.providerManager,knowledgeAcquisitionAbility}));
   api.use("/admin/ai-utilities",createAdminAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:aiUtilityService,logger}));
   api.use("/ai/utilities",createChatAIUtilityRouter({authenticate:identityRuntime.authenticate,utilityService:chatAIUtilityService,promptOptimizerService}));
   api.use("/ai/google-models",createGoogleAIModelRouter({authenticate:identityRuntime.authenticate}));
