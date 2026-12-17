@@ -1,3 +1,5 @@
+import { estimateProviderUsageCost } from "../../provider-management/application/estimateProviderUsageCost.js";
+
 /**
  * Adds best-effort usage telemetry and one audit event for each real provider
  * execution. A retry is a separate execution and therefore a separate audit row.
@@ -53,9 +55,13 @@ export function createProviderUsageTrackedRegistry({ registry, telemetry, activi
       try {
         const result = await registry.executeModel(providerId, modelKey, input);
         const latencyMs = Math.max(0, now() - startedAt);
+        const model = registry.listModels({ providerId }).find((item) => item.key === modelKey);
+        const estimatedCost = estimateProviderUsageCost({ usage: result?.usage, pricing: model?.pricing });
+        const enrichedResult = Object.freeze({ ...result, estimatedCost });
         await recordSafely({
           providerId, modelKey, success: true, latencyMs,
           usage: result?.usage ?? null,
+          estimatedCost,
         });
         if (input.chatAIActivity === true) await auditSafely({
           actorUserId,
@@ -71,9 +77,10 @@ export function createProviderUsageTrackedRegistry({ registry, telemetry, activi
             latencyMs,
             inputTokens: result?.usage?.inputTokens ?? result?.usage?.promptTokens ?? null,
             outputTokens: result?.usage?.outputTokens ?? result?.usage?.completionTokens ?? null,
+            estimatedCostUsd: estimatedCost.available && estimatedCost.currency === "USD" ? estimatedCost.estimatedCost : null,
           },
         });
-        return result;
+        return enrichedResult;
       } catch (error) {
         const latencyMs = Math.max(0, now() - startedAt);
         await recordSafely({
