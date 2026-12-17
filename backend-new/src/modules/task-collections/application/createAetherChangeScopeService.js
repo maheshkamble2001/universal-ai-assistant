@@ -27,7 +27,7 @@ function validateScope(input) {
   }
   const affectedFiles = input.affectedFiles.map((file, index) => {
     if (!file || typeof file !== "object" || Array.isArray(file)) fail(`affectedFiles[${index}] must be an object.`, "AETHER_SCOPE_INVALID", 400);
-    const path = nonEmpty(file.path, `affectedFiles[${index}].path`, 300).replace(/\\\\/g, "/");
+    const path = nonEmpty(file.path, `affectedFiles[${index}].path`, 300).replace(/\\/g, "/");
     if (path.startsWith("/") || /^[A-Za-z]:/.test(path) || path.split("/").some(part => part === ".." || part === ".")) {
       fail(`affectedFiles[${index}].path must be a safe repository-relative path.`, "AETHER_SCOPE_INVALID", 400);
     }
