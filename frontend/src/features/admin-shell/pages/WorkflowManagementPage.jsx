@@ -10,12 +10,17 @@ import {
   aetherProjectEntities, aetherProjectEntityTypes, aetherProjectRelationships,
 } from "../../../config/aetherProjectMap";
 
-const typeLabels = { project: "Project", workflow: "Workflow", component: "Component", dependency: "Dependency", page: "UI Page", api: "API Endpoint" };
+const typeLabels = { project: "Project", management: "Management", workflow: "Workflow", ai_system: "AI System", ability: "AI Ability", module: "Module", component: "Component", dependency: "Dependency", page: "UI Page", api: "API Endpoint", infrastructure: "Infrastructure" };
 const typeStyles = {
   project: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  management: "bg-teal-500/10 text-teal-700 dark:text-teal-300",
   workflow: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+  ai_system: "bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-300",
+  ability: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
+  module: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
   component: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
   dependency: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  infrastructure: "bg-orange-500/10 text-orange-700 dark:text-orange-300",
   page: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
   api: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
 };
@@ -79,10 +84,14 @@ export default function WorkflowManagementPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric icon={Layers3} label="Managements" value={count("management")} />
         <Metric icon={Workflow} label="Workflows" value={count("workflow")} />
-        <Metric icon={Boxes} label="Components" value={count("component")} />
-        <Metric icon={GitBranch} label="Dependencies" value={count("dependency")} />
-        <Metric icon={Layers3} label="Pages & API endpoints" value={count("page") + count("api")} />
+        <Metric icon={Boxes} label="AI Systems & Abilities" value={count("ai_system") + count("ability")} />
+        <Metric icon={GitBranch} label="Modules & Components" value={count("module") + count("component")} />
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
+        Additional mapped items: {count("dependency")} dependencies · {count("api")} API endpoints · {count("page")} UI pages · {count("infrastructure")} infrastructure boundaries.
       </div>
 
       <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm">
