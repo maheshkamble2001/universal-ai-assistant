@@ -1,6 +1,6 @@
 const planned = (id, label) => ({ id, label, status: "PLANNED" });
 
-export const adminNavigation = [
+const sourceAdminNavigation = [
   { group: "Workspace", id: "overview", label: "Overview", path: "/admin", icon: "◫", end: true, pageTitle: "Admin Overview", description: "Platform health and administration summary." },
   { group: "Workspace", id: "human-activity-management", label: "Human Activity Management", icon: "◉",
     children: [
@@ -301,6 +301,67 @@ export const adminNavigation = [
   },
 
 ];
+
+
+const sourceById = new Map(sourceAdminNavigation.map((section) => [section.id, section]));
+const takeSection = (id, group, label, predicate = () => true, sectionId = id) => {
+  const source = sourceById.get(id);
+  if (!source) return null;
+  const children = (source.children || []).filter(predicate);
+  return children.length
+    ? { id: sectionId, group, label, icon: source.icon, children }
+    : null;
+};
+const takeAll = (id, group, label, sectionId = id) =>
+  takeSection(id, group, label, () => true, sectionId);
+const isTaskFlow = (item) =>
+  /task-collections|task-management|ai-generation|ai-execution|execution-prompts|execution-history|ai-autonomy|categories$|variations$|schedule$|history$|ai-suggestions/.test(item.id);
+const isResourceFlow = (item) =>
+  /resource$|tool$|ai-functionalities|tools-catalog|apis-catalog|libraries-catalog|knowledge-catalog|environments-catalog|infrastructure-catalog|resource-collection-requests/.test(item.id);
+
+const humanActivityTasks = takeSection(
+  "human-activity-management", "Aether Workflows", "Tasks & Execution", isTaskFlow
+);
+const humanActivityResources = takeSection(
+  "human-activity-management", "Aether Workflows", "Resource Catalog & Requests",
+  isResourceFlow, "human-activity-resource-catalog"
+);
+const humanActivityClassifications = takeSection(
+  "human-activity-management", "Aether Workflows", "Human Activity & Classifications",
+  (item) => !isTaskFlow(item) && !isResourceFlow(item), "human-activity-classifications"
+);
+
+export const adminNavigation = [
+  { ...sourceById.get("overview"), group: "Workspace", label: "Aether Overview" },
+  ...[
+    humanActivityTasks,
+    humanActivityResources,
+    humanActivityClassifications,
+  ].filter(Boolean),
+  takeAll("provider-management", "AI Systems", "AI Providers & Models"),
+  takeAll("ai-management", "AI Systems", "AI Configuration & Intelligence"),
+  takeAll("ai-operations", "AI Systems", "AI Operations & Monitoring"),
+  takeAll("diagnostics-evaluation", "AI Systems", "AI Diagnostics & Evaluation"),
+  takeAll("knowledge", "Knowledge & Data", "Knowledge & Learning"),
+  takeAll("database-management", "Knowledge & Data", "Database Management"),
+  takeAll("users-access", "People & Access", "Users, Roles & Workspaces"),
+  takeAll("personal-development", "People & Access", "Personal Development"),
+  takeAll("security", "Security & Governance", "Security Management"),
+  takeAll("approvals", "Security & Governance", "Approvals & Requests"),
+  takeAll("audit", "Security & Governance", "Audit & Activity"),
+  takeAll("governance-compliance", "Security & Governance", "Governance & Compliance"),
+  takeAll("feature-capability", "Platform & Integrations", "Features & Capabilities"),
+  takeAll("plugins", "Platform & Integrations", "Plugins & Integrations"),
+  takeAll("workflow-automation", "Platform & Integrations", "Workflow Automation"),
+  takeAll("marketplace-developer-tools", "Platform & Integrations", "Marketplace & Developer Tools"),
+  takeAll("desktop-app-management", "Platform & Integrations", "Desktop Applications"),
+  takeAll("notifications", "Operations & Insights", "Notifications"),
+  takeAll("dependencies", "Operations & Insights", "Dependencies"),
+  takeAll("backup-recovery", "Operations & Insights", "System Monitoring & Recovery"),
+  takeAll("system-config", "Operations & Insights", "System Configuration"),
+  takeAll("reports", "Operations & Insights", "Reports & Analytics"),
+  takeAll("page-management", "Operations & Insights", "Pages & Navigation"),
+].filter(Boolean);
 
 export function findAdminPage(pathname) {
   for (const section of adminNavigation) {
