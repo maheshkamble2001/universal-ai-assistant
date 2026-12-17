@@ -111,6 +111,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
             provider: result.provider ?? candidate.providerId,
             model: result.model ?? candidate.modelId ?? candidate.key,
             usage: result.usage ?? null,
+            ...(result.completion ? { completion: result.completion } : {}),
             routing: { mode: "chat-dynamic", taskType, selectedProvider: candidate.providerId, selectedModel: candidate.key, fallbackUsed: failures.length > 0, failures },
           };
         } catch (error) {
