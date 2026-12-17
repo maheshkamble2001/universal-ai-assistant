@@ -21,7 +21,8 @@ for (const flow of aetherWorkflowRegistry) {
   for (const component of flow.components || []) {
     const id = `component:${slug(component)}`;
     addEntity({ id, type: "component", name: component, area: flow.area, status: "REGISTERED", summary: "Architecture component referenced by the project workflow inventory." });
-    addRelationship(workflowId, id, "implements", flow.id);
+    addRelationship(id, workflowId, "implements", flow.id);
+    addRelationship(workflowId, id, "uses", flow.id);
   }
   for (const dependency of flow.dependencies || []) {
     const id = `dependency:${slug(dependency)}`;
