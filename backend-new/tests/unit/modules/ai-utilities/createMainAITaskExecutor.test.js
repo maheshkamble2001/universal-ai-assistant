@@ -26,3 +26,15 @@ test("adapts utility tasks to Main AI and returns normalized provider metadata",
     routing: { mode: "auto", selectedProvider: "provider-a" },
   });
 });
+
+
+test("uses the supported 4000-token default when no utility token budget is supplied", async () => {
+  let received;
+  const executor = createMainAITaskExecutor({
+    mainAIService: {
+      generate: async (args) => { received = args; return { reply: "Complete response" }; },
+    },
+  });
+  await executor.execute({ prompt: "Prepare a detailed report" });
+  assert.equal(received.maxOutputTokens, 4000);
+});
