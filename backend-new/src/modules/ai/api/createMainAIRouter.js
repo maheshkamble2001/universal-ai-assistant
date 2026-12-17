@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
@@ -11,6 +11,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   const router = Router();
   const chatLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "CHAT_RATE_LIMITED", message: "Too many chat requests. Please try again later." } });
   const knowledgeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 12, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "KNOWLEDGE_RATE_LIMITED", message: "Too many knowledge structuring requests. Please try again later." } });
+  const ideaLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "IDEA_GENERATION_RATE_LIMITED", message: "Too many idea generation requests. Please try again later." } });
   const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager });
 
   // Keep the profile endpoint available under the primary /ai router as well.
@@ -39,6 +40,41 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
+  router.post("/ideas/generate", ideaLimiter, authenticate, async (req, res) => {
+    if (!ideaGenerationAbility) return res.status(503).json({ success: false, code: "IDEA_GENERATION_UNAVAILABLE", message: "Idea generation is temporarily unavailable." });
+    try {
+      const data = await ideaGenerationAbility.generateIdeas({
+        prompt: req.body?.prompt,
+        goal: req.body?.goal,
+        context: req.body?.context,
+        constraints: req.body?.constraints,
+        maxIdeas: req.body?.maxIdeas,
+        responseLanguage: req.body?.responseLanguage || "auto",
+        requestId: req.requestId || null,
+      });
+      if (activityService?.record) {
+        await activityService.record({
+          actorUserId: req.auth?.userId,
+          actorType: "AI",
+          module: "AI",
+          action: "ai.ideas.generated",
+          entityType: "idea_generation",
+          outcome: "SUCCESS",
+          requestId: req.requestId || null,
+          details: { ideaCount: data.result.ideas.length, responseLanguage: req.body?.responseLanguage || "auto" },
+        });
+      }
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      const safeStatus = status >= 400 && status <= 599 ? status : 502;
+      return res.status(safeStatus).json({
+        success: false,
+        code: error?.code || "IDEA_GENERATION_FAILED",
+        message: safeStatus >= 500 ? "Aether could not generate ideas. Please try again." : error.message,
+      });
+    }
+  });
   router.post("/knowledge/drafts", knowledgeLimiter, authenticate, async (req, res) => {
     if (!knowledgeDraftService) return res.status(503).json({ success: false, code: "KNOWLEDGE_DRAFTS_UNAVAILABLE", message: "Knowledge draft review is temporarily unavailable." });
     try {
