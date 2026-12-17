@@ -10,7 +10,7 @@ It is not an operational workflow engine and is not connected to live Tasks, Use
 
 - `frontend/src/config/aetherWorkflowRegistry.js` contains the reviewed workflow inventory.
 - `frontend/src/config/aetherProjectMap.js` derives typed architecture entities and relationships from that inventory and includes a static transcription of API router mounts from `backend-new/src/app/routes.js`.
-- `frontend/src/features/admin-shell/pages/WorkflowManagementPage.jsx` presents the architecture explorer, type filters, relationship browser, impact view and copyable change proposal.
+- `frontend/src/features/admin-shell/pages/WorkflowManagementPage.jsx` presents the architecture explorer, type filters, relationship browser, transitive impact view and copyable change proposal.
 
 The map version is declared in `aetherProjectMap.js`. Keep entity IDs stable. Update the code-managed registry through reviewed source changes. Every dependency and entrypoint must describe an architecture concept or code boundary, not a live database row.
 
@@ -41,7 +41,7 @@ Other relationship vocabulary such as `triggers`, `connects_to` and `replaces` m
 
 ## Change impact and approval
 
-The current impact view uses registered direct relationships. It is an architecture-level aid, not a source-code dependency scanner. A future enhancement may add transitive graph traversal and repository-backed evidence.
+The impact view traverses registered relationships to show direct and indirect potential impacts. Direction rules are explicit: changes to a dependency or used component can affect its consumer (`depends_on` / `uses` are traversed in reverse); implementation, exposure and API-call paths are traversed from source to target; `connects_to`, if added with evidence, is traversed both ways. `contains` is excluded because it is organizational grouping, not a dependency. The shortest discovered path is displayed for each impacted entity. This remains an architecture-level aid, not a source-code dependency scanner or proof of runtime impact.
 
 The change proposal is a copyable review artifact only. It is not persisted or auto-approved.
 
