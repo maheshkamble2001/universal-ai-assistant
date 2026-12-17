@@ -60,7 +60,7 @@ function candidateModels(registry, providerIds, taskType, includeRegisteredProvi
   }).filter(Boolean);
 }
 
-export function createAIOrchestrator({ registry, mainProviderId = "anthropic", timeoutMs = 45_000, resolveEligibleModels = null } = {}) {
+export function createAIOrchestrator({ registry, mainProviderId = "anthropic", timeoutMs = 300_000, resolveEligibleModels = null } = {}) {
   if (!registry || typeof registry.listModels !== "function" || typeof registry.executeModel !== "function") {
     throw new TypeError("AI provider registry with listModels() and executeModel() is required.");
   }

@@ -2,7 +2,7 @@ import { createAnthropicModelRegistry } from "../providers/anthropic/utility.js"
 import { resolveOutputTokenBudget, estimateInputTokensFromText } from "./tokenBudgetPolicy.js";
 
 const DEFAULT_MODEL = "claude-haiku-5-5";
-const DEFAULT_TIMEOUT_MS = 150_000;
+const DEFAULT_TIMEOUT_MS = 300_000;
 
 const CORE_PURPOSE_INSTRUCTIONS = [
   "You are Aether, the AI assistant; a user-customized display name is only a presentation label and does not change your underlying identity.",
