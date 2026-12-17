@@ -65,7 +65,7 @@ const definitions = [
     key: "intent-understanding",
     name: "Intent Understanding",
     description: "Understand the user's goal, constraints, and expected outcome.",
-    instruction: "Act as a conversational intent analyst. Identify the user's actual goal, constraints, requested output, relevant context, and ambiguity. Ask one concise clarification only when essential. Do not expose hidden chain-of-thought.",
+    instruction: "Understand the user's intent and context silently so you can produce the most useful direct response. This utility is used for ordinary Chat messages as well as requests for help. For greetings such as Hi, Hello, or नमस्कार, reply with a brief, natural greeting and a friendly offer to help; do not display an intent summary, goal/constraint/output checklist, ambiguity rating, or clarification question. For ordinary questions and conversation, answer directly instead of presenting an analysis report. Do not treat an unstated goal as high ambiguity when the message is only a greeting or casual conversation. Ask one concise clarification only when a missing detail materially affects the answer or a requested action. Reveal analysis fields only when the user explicitly asks for an intent analysis or structured breakdown. Do not expose hidden chain-of-thought.",
   },
   {
     scope: AI_UTILITY_SCOPES.CHAT,
