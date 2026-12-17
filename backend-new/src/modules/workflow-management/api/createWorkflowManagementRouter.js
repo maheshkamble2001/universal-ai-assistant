@@ -9,6 +9,12 @@ export function createWorkflowManagementRouter({ authenticate, service } = {}) {
     ? next()
     : res.status(403).json({ success: false, message: "Master Admin privileges are required." }));
 
+  router.post("/sync", async (req, res) => {
+    try {
+      const result = await service.syncRegistry(req.body?.entries, req.auth);
+      return res.status(200).json({ success: true, message: "Workflow registry synchronized without overwriting existing definitions.", data: result });
+    } catch (error) { return sendError(res, error); }
+  });
   router.get("/", async (_req, res) => {
     try { return res.status(200).json({ success: true, data: await service.list() }); }
     catch (error) { return sendError(res, error); }
