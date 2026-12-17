@@ -103,7 +103,7 @@ export function createAetherChangeScopeService({ approvalService, taskService } 
       if (!requireMasterAdmin(actor)) fail("Master Admin privileges are required.", "FORBIDDEN", 403);
       const id = Number(taskId);
       if (!Number.isSafeInteger(id) || id < 1) fail("A valid implementation task ID is required.", "VALIDATION_ERROR", 400);
-      if (typeof recommendationId !== "string" || !/^ability-\\d+-(failure-rate|quality-rejections|retry-rate|dependency-blocks|input-clarity)$/.test(recommendationId)) {
+      if (typeof recommendationId !== "string" || !/^ability-\d+-(failure-rate|quality-rejections|retry-rate|dependency-blocks|input-clarity)$/.test(recommendationId)) {
         fail("A valid Aether recommendation ID is required.", "VALIDATION_ERROR", 400);
       }
       const task = await taskService.getIndependent({ taskId: id, ownerUserId: actor.userId });
