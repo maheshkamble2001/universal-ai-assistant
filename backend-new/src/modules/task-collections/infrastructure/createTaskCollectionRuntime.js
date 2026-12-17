@@ -203,10 +203,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   }) : null;
   const taskResultDeliveryAbility = createTaskResultDeliveryAbility();
   const executionLearningAbility = createExecutionLearningAbility();
-  const optionalAbilityExecutor = createAetherOptionalAbilityExecutor({
-    abilities: optionalAbilities,
-    onEvent: null,
-  });
+  const optionalAbilityExecutor = createAetherOptionalAbilityExecutor({ abilities: optionalAbilities });
   const aetherAbilityRouter = createAetherAbilityRouter({ availableAbilityIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...optionalAbilityExecutor.availableAbilityIds] });
   const aetherAbilityInputResolver = createAetherAbilityInputResolver();
   const aetherPipelineService = mainAIService && taskAnalysisAbility && taskDecompositionAbility
@@ -227,6 +224,35 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
         abilityRouter: aetherAbilityRouter,
         abilityInputResolver: aetherAbilityInputResolver,
         optionalAbilityExecutor,
+        abilityExecutionAudit: activityService?.record ? async event => activityService.record({
+          actorUserId: event.ownerUserId,
+          actorType: "AI",
+          module: "AETHER",
+          action: "aether.ability.execution." + String(event.eventType || "event").toLowerCase(),
+          entityType: "ability_execution",
+          outcome: event.status === "FAILED" ? "FAILURE" : event.status === "COMPLETED" ? "SUCCESS" : "INFO",
+          requestId: event.requestId || null,
+          details: {
+            taskId: event.taskId ?? null,
+            abilityId: event.abilityId ?? null,
+            abilityName: event.abilityName ?? null,
+            status: event.status ?? null,
+            attempt: event.attempt ?? null,
+            attempts: event.attempts ?? null,
+            maxAttempts: event.maxAttempts ?? null,
+            durationMs: event.durationMs ?? null,
+            errorCode: event.errorCode ?? null,
+            recoveryCategory: event.recoveryCategory ?? event.category ?? null,
+            qualityStatus: event.qualityStatus ?? null,
+            humanReviewRequired: event.humanReviewRequired ?? null,
+            blockedBy: event.blockedBy ?? null,
+            missingInputCount: event.missingInputCount ?? null,
+            selected: event.selected ?? null,
+            completed: event.completed ?? null,
+            failed: event.failed ?? null,
+            retried: event.retried ?? null,
+          },
+        }) : null,
       })
     : null;
   const taskExecutionService = aetherPipelineService
