@@ -500,6 +500,27 @@ export default function ApprovalsPage() {
                 </div>
               </div>
 
+              {selectedRequest.requestType === "AETHER_PATCH_REVIEW" && (
+                <div className="space-y-3 rounded-xl border border-border p-3">
+                  <h3 className="text-sm font-semibold text-foreground">Aether generated patch</h3>
+                  <p className="text-xs text-muted-foreground">Patch SHA-256: {selectedRequest.plan?.patchHash}</p>
+                  <p className="text-xs text-muted-foreground">Required tests: {(selectedRequest.plan?.requiredTests || []).join(", ") || "None listed"}</p>
+                  <pre className="max-h-[32rem] overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">{selectedRequest.plan?.patch || "Patch content unavailable."}</pre>
+                  <p className="text-xs text-amber-700">Approval is blocked until every required command has a separately approved PASS evidence request for this exact patch hash.</p>
+                </div>
+              )}
+
+              {selectedRequest.requestType === "AETHER_TEST_EVIDENCE" && (
+                <div className="space-y-2 rounded-xl border border-border p-3">
+                  <h3 className="text-sm font-semibold text-foreground">Submitted test evidence</h3>
+                  <p className="text-sm">Outcome: <strong>{selectedRequest.plan?.outcome}</strong></p>
+                  <p className="text-xs text-muted-foreground">Command: {selectedRequest.plan?.command}</p>
+                  <p className="text-xs text-muted-foreground">Patch SHA-256: {selectedRequest.plan?.patchHash}</p>
+                  <p className="whitespace-pre-wrap text-sm text-foreground">{selectedRequest.plan?.evidenceSummary}</p>
+                  <p className="text-xs text-amber-700">Evidence type: Admin self-reported · Independently verified: No</p>
+                </div>
+              )}
+
               {selectedRequest.requestType === "AETHER_CHANGE_SCOPE" && selectedRequest.status === "APPROVED" && (
                 <div className="space-y-3 rounded-xl border border-border p-3">
                   <div>
