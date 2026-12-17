@@ -58,7 +58,7 @@ export function createAetherTaskExecutionPipelineService({
     || (executionLearningAbility != null && typeof executionLearningAbility.learn !== "function")
     || (abilityRouter != null && typeof abilityRouter.route !== "function")
     || (abilityInputResolver != null && typeof abilityInputResolver.resolve !== "function")
-    || (optionalAbilityExecutor != null && typeof optionalAbilityExecutor.execute !== "function")) {
+    || (optionalAbilityExecutor != null && typeof optionalAbilityExecutor.execute !== "function")\n    || (abilityExecutionAudit != null && typeof abilityExecutionAudit !== "function")) {
     throw new TypeError("Aether task execution pipeline dependencies are invalid.");
   }
 
