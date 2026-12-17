@@ -4,6 +4,9 @@ import {API_PREFIX,HEALTH_PATH} from "../shared/constants/index.js";
 import {createTransportEncryption} from "../modules/transport-encryption/index.js";
 import {createDecryptPayloadHandler} from "../modules/transport-encryption/api/createDecryptPayloadHandler.js";
 import {createApprovalRuntime} from "../modules/approvals/infrastructure/createApprovalRuntime.js";
+import {registerWorkflowModels} from "../modules/workflow-management/infrastructure/registerWorkflowModels.js";
+import {createWorkflowManagementService} from "../modules/workflow-management/application/createWorkflowManagementService.js";
+import {createWorkflowManagementRouter} from "../modules/workflow-management/api/createWorkflowManagementRouter.js";
 import {createNotificationRuntime} from "../modules/notifications/infrastructure/createNotificationRuntime.js";
 import {registerNotificationModels} from "../modules/notifications/infrastructure/registerNotificationModels.js";
 import {createMigrationRouter} from "../modules/databases/api/createMigrationRouter.js";
@@ -107,6 +110,17 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
   }catch(error){
    logger?.warn?.("approvals.runtime.disabled",{code:error?.code||"APPROVAL_RUNTIME_DISABLED"});
    api.use("/approvals",(_req,res)=>res.status(503).json({success:false,message:"Approvals service is temporarily unavailable because Supabase is not connected."}));
+  }
+  try{
+   const supabase=databaseRuntime?.getSequelize?.("supabase");
+   if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
+   const workflowModels=registerWorkflowModels(supabase);
+   const workflowService=createWorkflowManagementService(workflowModels);
+   api.use("/admin/workflows",createWorkflowManagementRouter({authenticate:identityRuntime.authenticate,service:workflowService}));
+   logger?.info?.("workflow_management.runtime.ready",{database:"supabase"});
+  }catch(error){
+   logger?.warn?.("workflow_management.runtime.disabled",{code:error?.code||"WORKFLOW_MANAGEMENT_RUNTIME_DISABLED",message:error.message});
+   api.use("/admin/workflows",(_req,res)=>res.status(503).json({success:false,code:"WORKFLOW_MANAGEMENT_UNAVAILABLE",message:"Workflow management is unavailable. Check Supabase connectivity and apply aether_workflow_management.sql."}));
   }
   try{
    const supabase=databaseRuntime?.getSequelize?.("supabase");
