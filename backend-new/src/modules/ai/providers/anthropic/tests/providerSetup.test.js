@@ -78,6 +78,37 @@ test("Anthropic Messages API sends system prompt, adaptive thinking and effort i
   }
 });
 
+
+test("Anthropic token counting sends system, conversation, images and adaptive-thinking options", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), body: JSON.parse(options.body) };
+    return { ok: true, status: 200, json: async () => ({ input_tokens: 1234 }) };
+  };
+  try {
+    const client = createAnthropicClient({ apiKey: "unit-test-key" });
+    const result = await client.countTokens({
+      model: "claude-haiku-5-5",
+      messages: [
+        { role: "system", content: "System prompt" },
+        { role: "user", content: [{ type: "text", text: "Describe this" }, { type: "image", source: { type: "base64", media_type: "image/png", data: "aGVsbG8=" } }] },
+      ],
+      thinking: { type: "adaptive" },
+      effort: "medium",
+    });
+    assert.equal(result.input_tokens, 1234);
+    assert.equal(captured.url, "https://api.anthropic.com/v1/messages/count_tokens");
+    assert.equal(captured.body.model, "claude-haiku-5-5");
+    assert.equal(captured.body.system, "System prompt");
+    assert.equal(captured.body.messages.length, 1);
+    assert.deepEqual(captured.body.thinking, { type: "adaptive" });
+    assert.deepEqual(captured.body.output_config, { effort: "medium" });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("Anthropic client reports provider HTTP errors with their status code", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => ({
