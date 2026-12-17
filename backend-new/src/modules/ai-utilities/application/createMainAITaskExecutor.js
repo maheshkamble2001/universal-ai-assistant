@@ -25,6 +25,7 @@ export function createMainAITaskExecutor({ mainAIService } = {}) {
         provider: result.provider ?? null,
         model: result.model ?? null,
         usage: result.usage ?? null,
+        ...(result.estimatedCost ? { estimatedCost: result.estimatedCost } : {}),
         ...(result.completion ? { completion: result.completion } : {}),
         ...(result.routing ? { routing: result.routing } : {}),
       };
