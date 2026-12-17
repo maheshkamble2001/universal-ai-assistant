@@ -14,7 +14,9 @@ const patch = [
   "+export default oldValue;",
 ].join("\n");
 function setup({ scopeStatus = "APPROVED", resultText = patch, taskId = 91, historyStatus = "SUCCEEDED" } = {}) {
+  const approvalCalls = [];
   const approvalService = {
+    async submit(input) { approvalCalls.push(input); return { requestId: "patch-review-1", status: "PENDING_APPROVAL" }; },
     async list({ requestType }) {
       const target = { id: String(taskId), recommendationId };
       if (requestType === "AETHER_IMPLEMENTATION") return { data: [{ requestId: "impl-1", status: "APPROVED", target }], pagination: { totalPages: 1 } };
@@ -23,16 +25,22 @@ function setup({ scopeStatus = "APPROVED", resultText = patch, taskId = 91, hist
   };
   const taskService = { async getIndependent() { return { id: taskId, description: "Recommendation: " + recommendationId }; } };
   const taskExecutionService = { async getHistory() { return { id: 333, task_id: taskId, status: historyStatus, result_text: resultText }; } };
-  return { service: createAetherPatchReviewService({ approvalService, taskService, taskExecutionService }) };
+  return { service: createAetherPatchReviewService({ approvalService, taskService, taskExecutionService }), approvalCalls };
 }
 test("returns an Admin review patch only from a successful execution and approved scope", async () => {
-  const { service } = setup();
+  const { service, approvalCalls } = setup();
   const result = await service.review({ taskId: 91, recommendationId, executionId: 333 }, actor);
   assert.equal(result.status, "READY_FOR_ADMIN_REVIEW");
   assert.deepEqual(result.files, [{ path: "backend-new/src/example.js", operation: "UPDATE" }]);
   assert.equal(result.checks.repositoryModified, false);
   assert.equal(result.checks.commitCreated, false);
   assert.match(result.patch, /const oldValue = false/);
+  assert.equal(result.patchApprovalRequestId, "patch-review-1");
+  assert.equal(result.patchApprovalStatus, "PENDING_APPROVAL");
+  assert.equal(approvalCalls[0].requestType, "AETHER_PATCH_REVIEW");
+  assert.equal(approvalCalls[0].plan.validationEvidence.automatedTests, "NOT_EXECUTED_BY_PATCH_REVIEW");
+  assert.deepEqual(approvalCalls[0].plan.requiredTests, ["npm test"]);
+  assert.equal(approvalCalls[0].plan.safety.repositoryModified, false);
 });
 test("blocks patch review until scope is approved", async () => {
   const { service } = setup({ scopeStatus: "PENDING_APPROVAL" });
