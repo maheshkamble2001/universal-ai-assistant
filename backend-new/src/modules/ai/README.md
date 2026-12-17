@@ -611,3 +611,28 @@ These tests validate service composition and routing policy without contacting l
 The `tests/integration/aether-task-execution-routing.integration.test.js` suite composes the actual Task Execution Service, Task AI Resource Resolver, Task Resource Assignment Service and Main AI Service. It verifies that a task without a primary AI assignment executes through Main AI (Claude Haiku 5.5), while a task with an eligible persisted primary AI assignment executes through that assigned model. It also checks that the selected provider/model and routing metadata are written to execution history.
 
 Run with `npm run test:aether-e2e`. The test uses in-memory model/service doubles and deterministic provider adapters; it exercises application-service composition and history handling but does not connect to a live database, Anthropic, or a real external provider. A deployment-environment smoke test is still required for those systems.
+
+
+## Read-only deployment runtime preflight
+
+Run `npm run preflight:aether` from `backend-new` to perform a read-only deployment smoke check. Set `AETHER_BASE_URL` to the backend origin and `AETHER_AUTH_TOKEN` to a short-lived authenticated user's access token. Optionally set `AETHER_TASK_ID` to check that user's task execution readiness.
+
+The script checks `GET /api/health`, authenticated `GET /api/ai/status`, and optionally authenticated `GET /api/task-collections/tasks/:taskId/execution-readiness`. It reports only HTTP status, safe error codes, Main AI provider/model and whether its credential is configured. It never prints or persists the access token, calls a generation endpoint, executes a task, or mutates data. A passing preflight confirms API reachability, authentication, Main AI credential configuration and (when requested) task readiness; it does not prove that a live Anthropic generation succeeds. A separately approved, controlled live generation is still required for that.
+
+Example PowerShell setup:
+
+```powershell
+$env:AETHER_BASE_URL = "https://your-backend.example"
+$env:AETHER_AUTH_TOKEN = "<short-lived-user-access-token>"
+$env:AETHER_TASK_ID = "123"
+npm run preflight:aether
+```
+
+Example Git Bash setup:
+
+```bash
+export AETHER_BASE_URL="https://your-backend.example"
+export AETHER_AUTH_TOKEN="<short-lived-user-access-token>"
+export AETHER_TASK_ID="123"
+npm run preflight:aether
+```
