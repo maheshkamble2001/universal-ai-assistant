@@ -294,7 +294,31 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
       return res.status(503).json({ success: false, code: "AETHER_RECOMMENDATIONS_UNAVAILABLE", message: "Existing activity audit storage is unavailable." });
     }
     try {
-      const data = await abilityImprovementRecommendationService.generate({ days: req.query.days ?? 30 });
+      const generated = await abilityImprovementRecommendationService.generate({ days: req.query.days ?? 30 });
+      let trackedIds = new Set();
+      if (approvalService?.list) {
+        const firstPage = await approvalService.list({ actor: req.auth, requestType: "AETHER_IMPROVEMENT", page: 1, limit: 100 });
+        const records = [...(firstPage.data || [])];
+        const pages = Math.min(10, Number(firstPage.pagination?.totalPages) || 1);
+        for (let page = 2; page <= pages; page += 1) {
+          const nextPage = await approvalService.list({ actor: req.auth, requestType: "AETHER_IMPROVEMENT", page, limit: 100 });
+          records.push(...(nextPage.data || []));
+        }
+        trackedIds = new Set(records.map(request => request.target?.id).filter(Boolean));
+      }
+      const recommendations = generated.recommendations.filter(item => !trackedIds.has(item.id));
+      const data = {
+        ...generated,
+        recommendations,
+        summary: {
+          total: recommendations.length,
+          high: recommendations.filter(item => item.priority === "HIGH").length,
+          medium: recommendations.filter(item => item.priority === "MEDIUM").length,
+          low: recommendations.filter(item => item.priority === "LOW").length,
+          humanApprovalRequired: recommendations.length,
+        },
+        alreadyTrackedCount: trackedIds.size,
+      };
       return res.status(200).json({ success: true, data });
     } catch (error) {
       const status = Number(error?.statusCode);
