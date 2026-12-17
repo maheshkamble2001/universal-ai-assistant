@@ -4,9 +4,9 @@ import { createAetherTaskExecutionPipelineService } from "../../../../../src/mod
 import { createAetherOptionalAbilityExecutor } from "../../../../../src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js";
 import { createAetherAbilityRouter } from "../../../../../src/modules/task-collections/application/createAetherAbilityRouter.js";
 
-function fixture({ planReadiness = "READY", approvalRequired = false, resolutionReadiness = "READY", resourceRequestService = null, abilityExecutionAudit = null, optionalAbilityExecutor = null, abilityRouter = null } = {}) {
+function fixture({ planReadiness = "READY", approvalRequired = false, resolutionReadiness = "READY", resourceRequestService = null, abilityExecutionAudit = null, optionalAbilityExecutor = null, abilityRouter = null, approvalService = null, taskDescription = "Research and write a report" } = {}) {
   const calls = [];
-  const task = { id: 12, title: "Prepare report", description: "Research and write a report", priority: "HIGH", status: "TODO" };
+  const task = { id: 12, title: "Prepare report", description: taskDescription, priority: "HIGH", status: "TODO" };
   const abilities = {
     taskService: { async getIndependent(input) { calls.push(["task", input]); return task; } },
     taskUnderstandingAbility: { async understand(input) {
@@ -35,7 +35,7 @@ function fixture({ planReadiness = "READY", approvalRequired = false, resolution
     } },
   };
   if (resourceRequestService) abilities.resourceRequestService = resourceRequestService;
-  return { calls, service: createAetherTaskExecutionPipelineService({ ...abilities, abilityExecutionAudit, optionalAbilityExecutor, abilityRouter }) };
+  return { calls, service: createAetherTaskExecutionPipelineService({ ...abilities, abilityExecutionAudit, optionalAbilityExecutor, abilityRouter, approvalService }) };
 }
 
 test("runs pre-execution abilities in order and delegates execution once", async () => {
@@ -243,4 +243,37 @@ test("forwards task identity and audit callback to optional ability execution", 
   assert.equal(calls[0].requestId, "req-1");
   assert.equal(typeof calls[0].onEvent, "function");
   assert.equal(auditEvents[0].abilityId, 18);
+});
+
+
+test("Aether improvement approval gate runs before task understanding or any AI ability", async () => {
+  const approvalCalls = [];
+  const approvalService = {
+    async list(input) {
+      approvalCalls.push(input.requestType);
+      if (input.requestType === "AETHER_IMPLEMENTATION") {
+        return { data: [{ status: "APPROVED", target: { id: "12", recommendationId: "ability-13-failure-rate" } }], pagination: { totalPages: 1 } };
+      }
+      return { data: [{ status: "PENDING_APPROVAL", target: { id: "12", recommendationId: "ability-13-failure-rate" } }], pagination: { totalPages: 1 } };
+    },
+  };
+  const { calls, service } = fixture({
+    taskDescription: "Recommendation: ability-13-failure-rate",
+    approvalService,
+  });
+  await assert.rejects(
+    service.execute({ taskId: 12, ownerUserId: 7 }),
+    error => error.code === "AETHER_CHANGE_SCOPE_APPROVAL_REQUIRED" && error.statusCode === 409,
+  );
+  assert.deepEqual(calls.map(item => item[0]), ["task"]);
+  assert.deepEqual(approvalCalls, ["AETHER_IMPLEMENTATION", "AETHER_CHANGE_SCOPE"]);
+});
+
+test("Aether improvement tasks cannot enter the pipeline when approval service is unavailable", async () => {
+  const { calls, service } = fixture({ taskDescription: "Recommendation: ability-13-failure-rate" });
+  await assert.rejects(
+    service.execute({ taskId: 12, ownerUserId: 7 }),
+    error => error.code === "AETHER_IMPLEMENTATION_APPROVAL_REQUIRED" && error.statusCode === 409,
+  );
+  assert.deepEqual(calls.map(item => item[0]), ["task"]);
 });
