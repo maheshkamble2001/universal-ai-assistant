@@ -384,7 +384,7 @@ test("approved Aether scope authorizes only exact assigned operations and exact 
     ],
   };
   const { service, calls } = setup({
-    taskDescription: "Recommendation: ability-13-failure-rate",
+    taskDescription: "Recommendation: ability-13-failure-rate\\nPHASE 1 — SCOPE DISCOVERY ONLY. Inspect and report scope. Do not edit files. Deployment remains manual.",
     implementationApprovals: [{ requestType: "AETHER_IMPLEMENTATION", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" } }],
     changeScopeApprovals: [{ requestId: "scope-1", requestType: "AETHER_CHANGE_SCOPE", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" }, plan: { scopeManifest } }],
     assignedResources: [
