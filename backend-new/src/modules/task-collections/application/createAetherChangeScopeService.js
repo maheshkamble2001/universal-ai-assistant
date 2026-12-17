@@ -147,7 +147,7 @@ export function createAetherChangeScopeService({ approvalService, taskService, t
           }
           if (resource.access === "WRITE") {
             const input = execution.input && typeof execution.input === "object" ? execution.input : {};
-            const targetPath = String(input.path || input.filePath || input.repositoryPath || "").replace(/\\\\/g, "/").replace(/^\\//, "");
+            const targetPath = String(input.path || input.filePath || input.repositoryPath || "").replace(/\\/g, "/").replace(/^\//, "");
             if (!targetPath || !scopeManifest.affectedFiles.some(file => file.path === targetPath)) {
               fail(`Write resource assignment ${resource.assignmentId} must target an exact approved affected file.`, "AETHER_SCOPE_WRITE_PATH_MISMATCH", 400);
             }
