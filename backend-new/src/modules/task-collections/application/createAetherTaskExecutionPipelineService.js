@@ -33,6 +33,7 @@ export function createAetherTaskExecutionPipelineService({
   taskResultDeliveryAbility = null,
   executionLearningAbility = null,
   abilityRouter = null,
+  abilityInputResolver = null,
   optionalAbilityExecutor = null,
 } = {}) {
   const required = {
@@ -56,6 +57,7 @@ export function createAetherTaskExecutionPipelineService({
     || (taskResultDeliveryAbility != null && typeof taskResultDeliveryAbility.prepare !== "function")
     || (executionLearningAbility != null && typeof executionLearningAbility.learn !== "function")
     || (abilityRouter != null && typeof abilityRouter.route !== "function")
+    || (abilityInputResolver != null && typeof abilityInputResolver.resolve !== "function")
     || (optionalAbilityExecutor != null && typeof optionalAbilityExecutor.execute !== "function")) {
     throw new TypeError("Aether task execution pipeline dependencies are invalid.");
   }
@@ -108,9 +110,15 @@ export function createAetherTaskExecutionPipelineService({
         context: [context, compact({ summary: analysis.summary, complexity: analysis.complexity, risks: analysis.risks }, 4000)].filter(Boolean).join("\n\n"),
         abilityInputs: input.abilityInputs || {},
       }) : null;
-      const optionalAbilityExecution = abilityRouting && optionalAbilityExecutor
+      const abilityInputResolution = abilityRouting && abilityInputResolver
+        ? abilityInputResolver.resolve({ routing: abilityRouting, abilityInputs: input.abilityInputs || {} })
+        : null;
+      const resolvedAbilityRouting = abilityInputResolution
+        ? { ...abilityRouting, selectedAbilities: abilityInputResolution.selectedAbilities }
+        : abilityRouting;
+      const optionalAbilityExecution = resolvedAbilityRouting && optionalAbilityExecutor
         ? await optionalAbilityExecutor.execute({
-            routing: abilityRouting,
+            routing: resolvedAbilityRouting,
             abilityInputs: input.abilityInputs || {},
             task: taskText,
             context,
@@ -310,6 +318,7 @@ export function createAetherTaskExecutionPipelineService({
             plan,
             resourceResolution: resolution,
             ...(abilityRouting ? { abilityRouting } : {}),
+            ...(abilityInputResolution ? { abilityInputResolution } : {}),
             ...(optionalAbilityExecution ? { optionalAbilityExecution } : {}),
             ...(postExecution ? { postExecution } : {}),
           }),
