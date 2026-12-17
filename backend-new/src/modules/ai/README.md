@@ -361,3 +361,17 @@ Implementation: `application/createKnowledgeAcquisitionAbility.js`
 - Draft review requests currently use the approval service's maximum 24-hour expiry. An approved review is not a Knowledge Base publish; durable knowledge storage, indexing and a separate publish action remain future work.
 - No new database table, schema sync, legacy SQLite access or automatic publish is introduced.
 - Unit coverage: `tests/unit/modules/ai/application/createKnowledgeDraftService.test.js`.
+
+
+### Ability 12 — Idea Generation
+
+Implementation: `application/createIdeaGenerationAbility.js`
+
+- Generates a bounded set of differentiated candidate ideas from a user prompt, goal, context and constraints.
+- Each idea includes its description, rationale, benefits, requirements, risks, next steps, assumptions, feasibility, novelty and calibrated confidence.
+- Supports up to 12 ideas per request and validates all model output before returning it.
+- Uses the provider-neutral Main AI executor in `main` mode; it does not select or silently substitute a task provider/model.
+- Treats supplied content as data and does not execute, persist, publish, approve or claim implementation of any idea.
+- Human decision is required before any idea is acted upon. Persistence and idea evaluation/selection are separate future integrations.
+- Unit coverage: `tests/unit/modules/ai/application/createIdeaGenerationAbility.test.js`.
+
