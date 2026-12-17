@@ -90,6 +90,7 @@ export function createProviderModelRegistry({ providerId, catalog, createSetup }
         tier: model.tier ?? null,
         status: model.status ?? "CATALOGUED",
         maxOutputTokens: model.maxOutputTokens ?? null,
+        contextWindow: model.contextWindow ?? null,
       }));
     },
     get(modelKey) {
