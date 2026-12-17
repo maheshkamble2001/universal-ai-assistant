@@ -296,8 +296,9 @@ export default function ApprovalsPage() {
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground">
-                      {request.requestType}
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-foreground">{request.target?.title || request.action?.title || request.requestType}</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{request.requestType}</span>
                     </span>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(request.status)}`}>
                       {request.status.replaceAll("_", " ")}
