@@ -101,7 +101,36 @@ export function createAetherImprovementDecisionService({
             source: "AI",
           },
         });
-        return { decision, approvalRequest: decided, implementationTask };
+        const implementationApproval = await approvalService.submit({
+          requestType: "AETHER_IMPLEMENTATION",
+          target: {
+            type: "AETHER_IMPLEMENTATION_TASK",
+            id: String(implementationTask.id),
+            title: implementationTask.title || `Aether improvement: ${item.issue}`,
+            recommendationId: item.id,
+            abilityId: item.abilityId,
+          },
+          action: {
+            type: "AUTHORIZE_IMPLEMENTATION_EXECUTION",
+            title: "Authorize implementation execution",
+            description: "Review task scope, affected files, assigned resources and validation plan before allowing AI execution.",
+          },
+          plan: {
+            recommendationId: item.id,
+            implementationTaskId: implementationTask.id,
+            proposedChange: item.proposedChange,
+            evidence: item.evidence,
+            validationPlan: item.validationPlan,
+            risk: item.risk,
+            confidence: item.confidence,
+            deploymentAuthority: "MANUAL_ADMIN_ONLY",
+          },
+          planVersion: 1,
+          riskLevel: RISK_BY_PRIORITY[item.priority] || "MEDIUM",
+          requiredPermissions: ["TASK_EXECUTE"],
+          expiresInMinutes: 1440,
+        }, actor);
+        return { decision, approvalRequest: decided, implementationTask, implementationApproval };
       } catch (error) {
         throw Object.assign(new Error("The recommendation was approved, but its implementation task could not be created. Keep the approval request ID and retry task creation manually."), {
           code: "AETHER_IMPLEMENTATION_TASK_CREATE_FAILED",
