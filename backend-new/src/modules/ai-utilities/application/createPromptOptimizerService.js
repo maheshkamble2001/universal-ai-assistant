@@ -1,4 +1,4 @@
-const LIMITS = Object.freeze({ task: 20000, context: 10000, listItem: 1000, listCount: 12, maxOutputTokens: 4000 });
+const LIMITS = Object.freeze({ task: 20000, context: 10000, listItem: 1000, listCount: 12, maxOutputTokens: 128000 });
 
 function promptError(message, code, statusCode = 400) {
   return Object.assign(new Error(message), { code, statusCode });
