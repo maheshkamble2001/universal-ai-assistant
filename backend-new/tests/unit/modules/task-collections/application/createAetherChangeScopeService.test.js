@@ -19,7 +19,7 @@ const scope = {
   rollbackSteps: ["Revert the scoped code change."],
   postChangeVerification: ["Run the affected tests after implementation."],
 };
-function setup({ implementationStatus = "APPROVED", existingScopes = [] } = {}) {
+function setup({ implementationStatus = "APPROVED", existingScopes = [], assignedResources = [{ id: 41, resource_id: 81, resource_type: "TOOL", resource_key: "github", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/example.js" } } } }] } = {}) {
   const calls = [];
   const approvalService = {
     async list({ requestType, page }) {
@@ -35,7 +35,8 @@ function setup({ implementationStatus = "APPROVED", existingScopes = [] } = {}) 
     calls.push(["task", taskId, ownerUserId]);
     return { id: 91, title: "Aether improvement", description: `Recommendation: ${recommendationId}` };
   } };
-  return { service: createAetherChangeScopeService({ approvalService, taskService }), calls };
+  const taskResourceAssignmentService = { async list(input) { calls.push(["assignments", input]); return assignedResources; } };
+  return { service: createAetherChangeScopeService({ approvalService, taskService, taskResourceAssignmentService }), calls };
 }
 
 test("submits a separate change-scope approval with exact manifest and scoped execution policy", async () => {
@@ -47,6 +48,8 @@ test("submits a separate change-scope approval with exact manifest and scoped ex
   assert.equal(submitted.target.id, "91");
   assert.equal(submitted.plan.scopeManifest.affectedFiles[0].path, scope.affectedFiles[0].path);
   assert.equal(submitted.plan.scopeManifest.resources[0].access, "WRITE");
+  assert.match(submitted.plan.scopeManifest.resources[0].configurationFingerprint, /^[a-f0-9]{64}$/);
+  assert.equal(calls.some(call => call[0] === "assignments"), true);
   assert.equal(submitted.plan.executionPolicy.onlyListedFilesAndSteps, true);
   assert.equal(submitted.plan.executionPolicy.onlyListedResourceAssignmentsAndOperations, true);
   assert.equal(submitted.plan.executionPolicy.deploymentAuthority, "MANUAL_ADMIN_ONLY");
@@ -80,4 +83,9 @@ test("rejects mismatched task, unauthenticated and non-admin requests", async ()
     taskService: { async getIndependent() { return { id: 91, description: "unrelated task" }; } },
   });
   await assert.rejects(() => mismatch.submit({ taskId: 91, recommendationId, scope }, actor), { code: "AETHER_SCOPE_TASK_MISMATCH", statusCode: 409 });
+});
+
+test("rejects resource operations that are not enabled and exactly assigned to the task", async () => {
+  const { service } = setup({ assignedResources: [{ id: 41, resource_type: "TOOL", configuration_json: { execution: { enabled: false, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/example.js" } } } }] });
+  await assert.rejects(() => service.submit({ taskId: 91, recommendationId, scope }, actor), { code: "AETHER_SCOPE_RESOURCE_CONFIGURATION_MISMATCH", statusCode: 409 });
 });
