@@ -1,0 +1,71 @@
+const OPTIONAL_ABILITIES = Object.freeze([
+  { id: 11, name: "Knowledge Acquisition & Structuring", patterns: [/\b(knowledge|extract|summari[sz]e source|structure notes|organize information)\b/i], requiredInputs: ["sourceText"] },
+  { id: 12, name: "Idea Generation", patterns: [/\b(brainstorm|generate ideas|creative ideas|ideation|ideas for)\b/i], requiredInputs: [] },
+  { id: 13, name: "Problem Solving", patterns: [/\b(solve|fix|troubleshoot|root cause|problem|issue|debug)\b/i], requiredInputs: [] },
+  { id: 14, name: "Research & Investigation", patterns: [/\b(research|investigate|compare evidence|findings|study)\b/i], requiredInputs: ["sources"] },
+  { id: 15, name: "Critical Thinking & Decision Making", patterns: [/\b(decide|decision|evaluate options|which option|trade.?off)\b/i], requiredInputs: ["options"] },
+  { id: 16, name: "Planning & Goal Management", patterns: [/\b(plan|roadmap|milestone|goal|strategy|schedule)\b/i], requiredInputs: [] },
+  { id: 17, name: "Progress Tracking & Adaptive Improvement", patterns: [/\b(progress|track|status update|behind schedule|blocked steps)\b/i], requiredInputs: ["plan", "progress"] },
+  { id: 18, name: "Communication & Expression", patterns: [/\b(email|message|letter|announcement|speech|social post|rewrite|translate)\b/i], requiredInputs: [] },
+  { id: 19, name: "Tool Usage & Planning", patterns: [/\b(use tools|tool plan|automation|invoke tool|run command|execute with)\b/i], requiredInputs: ["assignedTools"] },
+  { id: 20, name: "Self-Improvement & Evolution", patterns: [/\b(evolve|self.?improv|improve aether|ability assessment|capability assessment)\b/i], requiredInputs: ["evolutionObjective"] },
+]);
+
+const CORE_ABILITIES = Object.freeze([
+  { id: 1, name: "Task Understanding" },
+  { id: 2, name: "Task Analysis" },
+  { id: 3, name: "Task Decomposition" },
+  { id: 4, name: "Execution Planning" },
+  { id: 5, name: "Resource & Capability Resolution" },
+  { id: 6, name: "Guarded Task Execution" },
+  { id: 7, name: "Execution Verification & Result Evaluation" },
+  { id: 8, name: "Result Delivery & Reporting" },
+  { id: 9, name: "Execution History & Learning" },
+  { id: 10, name: "Global Resource Ecosystem Discovery" },
+]);
+
+function hasInput(input, key) {
+  const value = input?.[key];
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "string") return value.trim().length > 0;
+  return value != null && typeof value === "object" && Object.keys(value).length > 0;
+}
+
+export function createAetherAbilityRouter({ availableAbilityIds = [] } = {}) {
+  if (!Array.isArray(availableAbilityIds) || availableAbilityIds.some(id => !Number.isInteger(id) || id < 1 || id > 20)) {
+    throw new TypeError("availableAbilityIds must contain ability IDs from 1 to 20.");
+  }
+  const available = new Set(availableAbilityIds);
+  return Object.freeze({
+    route({ task = "", context = "", abilityInputs = {} } = {}) {
+      if (typeof task !== "string" || typeof context !== "string" || !abilityInputs || typeof abilityInputs !== "object" || Array.isArray(abilityInputs)) {
+        throw Object.assign(new TypeError("Ability routing input is invalid."), { code: "AETHER_ABILITY_ROUTING_INPUT_INVALID", statusCode: 400 });
+      }
+      const text = (task + "\n" + context).slice(0, 12000);
+      const selected = OPTIONAL_ABILITIES.filter(ability => ability.patterns.some(pattern => pattern.test(text))).map(ability => {
+        const missingInputs = ability.requiredInputs.filter(key => !hasInput(abilityInputs, key));
+        const connected = available.has(ability.id);
+        return Object.freeze({
+          id: ability.id,
+          name: ability.name,
+          status: !connected ? "NOT_CONNECTED" : missingInputs.length ? "NEEDS_INPUT" : "READY_TO_INVOKE",
+          missingInputs: Object.freeze(missingInputs),
+          reason: !connected
+            ? "Ability is catalogued but is not connected to this task execution runtime."
+            : missingInputs.length
+              ? "Required structured input must be supplied before this ability can run."
+              : "Task intent matches this ability and its required inputs are present.",
+        });
+      });
+      return Object.freeze({
+        version: 1,
+        mode: "RULE_BASED_INTENT_ROUTING",
+        coreAbilities: CORE_ABILITIES,
+        selectedAbilities: Object.freeze(selected),
+        unselectedOptionalAbilityIds: Object.freeze(OPTIONAL_ABILITIES.filter(ability => !selected.some(item => item.id === ability.id)).map(ability => ability.id)),
+        executionPerformed: false,
+        note: "Routing selects candidate abilities only. It does not invoke an ability, grant permissions, or bypass resource and approval gates.",
+      });
+    },
+  });
+}
