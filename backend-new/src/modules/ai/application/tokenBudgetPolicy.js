@@ -13,7 +13,7 @@ function classifyOutput(prompt = "", documents = []) {
 export function resolveOutputTokenBudget({ prompt = "", documents = [], requestedMaxOutputTokens, modelMaxOutputTokens = 4000 } = {}) {
   const modelLimit = Number.isInteger(modelMaxOutputTokens) && modelMaxOutputTokens >= MIN_OUTPUT_TOKENS ? modelMaxOutputTokens : 4000;
   const taskClass = classifyOutput(prompt, documents);
-  const proposed = requestedMaxOutputTokens == null ? DEFAULT_OUTPUT_BUDGETS[taskClass] : requestedMaxOutputTokens;
+  const proposed = requestedMaxOutputTokens == null ? Math.min(DEFAULT_OUTPUT_BUDGETS[taskClass], modelLimit) : requestedMaxOutputTokens;
   if (!Number.isInteger(proposed) || proposed < MIN_OUTPUT_TOKENS) {
     const error = new Error("maxOutputTokens must be an integer of at least 64.");
     error.code = "AI_INVALID_TOKEN_BUDGET";
