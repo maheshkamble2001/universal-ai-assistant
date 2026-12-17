@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
@@ -13,6 +13,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   const knowledgeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 12, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "KNOWLEDGE_RATE_LIMITED", message: "Too many knowledge structuring requests. Please try again later." } });
   const ideaLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "IDEA_GENERATION_RATE_LIMITED", message: "Too many idea generation requests. Please try again later." } });
   const problemLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "PROBLEM_SOLVING_RATE_LIMITED", message: "Too many problem-solving requests. Please try again later." } });
+  const researchLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "RESEARCH_RATE_LIMITED", message: "Too many research requests. Please try again later." } });
   const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager });
 
   // Keep the profile endpoint available under the primary /ai router as well.
@@ -41,6 +42,28 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
+  router.post("/research/investigate", researchLimiter, authenticate, async (req, res) => {
+    if (!researchAbility) return res.status(503).json({ success: false, code: "RESEARCH_UNAVAILABLE", message: "Research is temporarily unavailable." });
+    try {
+      const data = await researchAbility.investigate({
+        question: req.body?.question,
+        sources: req.body?.sources,
+        responseLanguage: req.body?.responseLanguage || "auto",
+        requestId: req.requestId || null,
+      });
+      if (activityService?.record) await activityService.record({
+        actorUserId: req.auth?.userId, actorType: "AI", module: "AI",
+        action: "ai.research.investigated", entityType: "research_report", outcome: "SUCCESS",
+        requestId: req.requestId || null,
+        details: { sourceCount: data.sources.length, findingCount: data.result.findings.length },
+      });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      const safeStatus = status >= 400 && status <= 599 ? status : 502;
+      return res.status(safeStatus).json({ success: false, code: error?.code || "RESEARCH_FAILED", message: safeStatus >= 500 ? "Aether could not complete this research analysis." : error.message });
+    }
+  });
   router.post("/problems/solve", problemLimiter, authenticate, async (req, res) => {
     if (!problemSolvingAbility) return res.status(503).json({ success: false, code: "PROBLEM_SOLVING_UNAVAILABLE", message: "Problem solving is temporarily unavailable." });
     try {
