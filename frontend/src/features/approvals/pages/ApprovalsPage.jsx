@@ -230,6 +230,7 @@ export default function ApprovalsPage() {
       });
       if (!result?.success) throw new Error(result?.message || "Unable to validate the Aether patch.");
       setPatchReviewResult(result.data);
+      refresh();
     } catch (err) {
       setActionError(err.message || "Patch review failed.");
     } finally {
