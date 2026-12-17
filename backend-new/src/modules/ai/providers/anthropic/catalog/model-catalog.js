@@ -4,6 +4,7 @@ export const ANTHROPIC_MODEL_CATALOG = Object.freeze([
     key: "claude-haiku-5-5",
     name: "Claude Haiku 5.5",
     apiModelId: "claude-haiku-5-5",
+    maxOutputTokens: 128000,
     capability: "chat-completion",
     modality: ["text", "image"],
     tier: "fast",
