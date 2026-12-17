@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null, progressTrackingAbility = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
@@ -16,6 +16,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   const researchLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "RESEARCH_RATE_LIMITED", message: "Too many research requests. Please try again later." } });
   const decisionLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "DECISION_RATE_LIMITED", message: "Too many decision analysis requests. Please try again later." } });
   const goalPlanningLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "GOAL_PLAN_RATE_LIMITED", message: "Too many goal planning requests. Please try again later." } });
+  const progressTrackingLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "PROGRESS_TRACKING_RATE_LIMITED", message: "Too many progress assessment requests. Please try again later." } });
   const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager });
 
   // Keep the profile endpoint available under the primary /ai router as well.
@@ -62,6 +63,25 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
     } catch (error) {
       const status = Number(error?.statusCode), safeStatus = status >= 400 && status <= 599 ? status : 502;
       return res.status(safeStatus).json({ success: false, code: error?.code || "GOAL_PLANNING_FAILED", message: safeStatus >= 500 ? "Aether could not create this goal plan." : error.message });
+    }
+  });
+  router.post("/progress/assess", progressTrackingLimiter, authenticate, async (req, res) => {
+    if (!progressTrackingAbility) return res.status(503).json({ success: false, code: "PROGRESS_TRACKING_UNAVAILABLE", message: "Progress tracking is temporarily unavailable." });
+    try {
+      const data = await progressTrackingAbility.assessProgress({
+        plan: req.body?.plan, progress: req.body?.progress, context: req.body?.context,
+        responseLanguage: req.body?.responseLanguage || "auto", requestId: req.requestId || null,
+      });
+      if (activityService?.record) await activityService.record({
+        actorUserId: req.auth?.userId, actorType: "AI", module: "AI",
+        action: "ai.progress_assessed", entityType: "progress_assessment", outcome: "SUCCESS",
+        requestId: req.requestId || null,
+        details: { overallStatus: data.result.overallStatus, revisionProposalCount: data.result.revisionProposals.length },
+      });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode), safeStatus = status >= 400 && status <= 599 ? status : 502;
+      return res.status(safeStatus).json({ success: false, code: error?.code || "PROGRESS_TRACKING_FAILED", message: safeStatus >= 500 ? "Aether could not assess this progress report." : error.message });
     }
   });
   router.post("/decisions/evaluate", decisionLimiter, authenticate, async (req, res) => {
