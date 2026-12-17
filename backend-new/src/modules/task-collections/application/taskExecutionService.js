@@ -1,3 +1,4 @@
+import { createAetherResourceConfigurationFingerprint } from "./createAetherResourceConfigurationFingerprint.js";
 import { Op } from "sequelize";
 const MODES = new Set(["EXECUTE", "STEP_BY_STEP", "PLAN_ONLY", "CODE_GENERATION", "DEBUG", "REVIEW", "TEST"]);
 const STATUSES = new Set(["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"]);
@@ -25,7 +26,8 @@ function matchesApprovedScopeResource(resource, scopeManifest) {
   const approved = (scopeManifest?.resources || []).find(item =>
     Number(item.assignmentId) === assignmentId && String(item.operation).toUpperCase() === operation
   );
-  if (!approved) return false;
+  if (!approved || !approved.configurationFingerprint) return false;
+  if (createAetherResourceConfigurationFingerprint(resource) !== approved.configurationFingerprint) return false;
   if (approved.access !== "WRITE") return isReadOnlyScopeOperation(resource);
   const input = execution.input && typeof execution.input === "object" ? execution.input : {};
   const configuredPath = String(input.path || input.filePath || input.repositoryPath || "").replace(/\\/g, "/").replace(/^\//, "");
