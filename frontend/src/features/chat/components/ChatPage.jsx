@@ -16,6 +16,7 @@ import PlainTextDocumentInputEnvironment from "./input-environments/documents/Pl
 import { RtfInputEnvironment, OdtInputEnvironment, decodeRtf } from "./input-environments/documents/RichDocumentInputEnvironments.jsx";
 import TextMessageInputEnvironment from "./input-environments/messages/TextMessageInputEnvironment.jsx";
 import ChatMessageEnvironment from "./ChatMessageEnvironment.jsx";
+import MarkdownMessage from "./MarkdownMessage.jsx";
 import InputAttachmentActions from "./input-environments/shared/InputAttachmentActions.jsx";
 import AttachmentPreviewContent from "./input-environments/shared/AttachmentPreviewContent.jsx";
 import VersionComparison from "./input-environments/shared/VersionComparison.jsx";
@@ -1919,7 +1920,7 @@ export default function ChatPage() {
                   }`}
                 >
                   {Array.isArray(message.imagePreviews) && message.imagePreviews.map((src, imageIndex) => <img key={imageIndex} src={src} alt={`Attached image ${imageIndex + 1}`} className="mb-2 mr-2 inline-block max-h-40 max-w-[45%] rounded-lg object-contain" />)}
-                  {message.content && <p>{message.content}</p>}
+                  {message.content && (message.role === "assistant" ? <MarkdownMessage content={message.content} /> : <p>{message.content}</p>)}
                   {message.role === "user" && message.processingStatus && <p role="status" className="mt-1 text-[10px] opacity-75">{message.processingStatus === "pending" ? "Processing…" : message.processingStatus === "failed" ? `Failed: ${message.processingError || "AI request failed. Retry is available."}` : "Completed"}</p>}
                   {Array.isArray(message.attachmentNames) && message.attachmentNames.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{message.attachmentNames.map((name, attachmentIndex) => <span key={`${name}-${attachmentIndex}`} className="rounded-md border border-white/15 bg-black/10 px-2 py-1 text-[10px]">{name}</span>)}</div>}
                   {message.role === "user" && Array.isArray(message.serverStorageAttachments) && message.serverStorageAttachments.length > 0 && <div className="mt-2 space-y-2">{message.serverStorageAttachments.map((attachment) => <div key={attachment.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/15 bg-black/10 px-2 py-2 text-[11px]"><span className="min-w-0 flex-1 truncate">📎 {attachment.fileName}{attachment.versionGroupId && attachment.versionNumber ? " · v" + attachment.versionNumber : ""}</span><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(attachment, "preview")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">{storageFileBusy === attachment.id ? "Loading…" : "Preview"}</button><button type="button" disabled={Boolean(storageFileBusy)} onClick={() => void openServerStorageAttachment(attachment, "download")} className="rounded-md border border-white/20 px-2 py-1 disabled:opacity-40">Download</button></div>)}</div>}
