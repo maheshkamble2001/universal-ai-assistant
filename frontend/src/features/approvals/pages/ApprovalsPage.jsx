@@ -82,6 +82,9 @@ export default function ApprovalsPage() {
   const [scopeManifestText, setScopeManifestText] = useState("");
   const [scopeSubmitting, setScopeSubmitting] = useState(false);
   const [scopeNotice, setScopeNotice] = useState("");
+  const [patchExecutionId, setPatchExecutionId] = useState("");
+  const [patchReviewResult, setPatchReviewResult] = useState(null);
+  const [patchReviewLoading, setPatchReviewLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const refresh = useCallback(() => {
@@ -212,6 +215,25 @@ export default function ApprovalsPage() {
       setActionError(err.message || "Unable to update approval decision.");
     } finally {
       setDeciding(false);
+    }
+  }
+
+  async function handlePatchReview() {
+    if (!selectedRequest || selectedRequest.requestType !== "AETHER_CHANGE_SCOPE" || selectedRequest.status !== "APPROVED" || !patchExecutionId.trim()) return;
+    setPatchReviewLoading(true);
+    setPatchReviewResult(null);
+    setActionError("");
+    try {
+      const result = await apiRequest(`/task-collections/aether/implementations/${encodeURIComponent(selectedRequest.target?.id)}/patch-review`, {
+        method: "POST",
+        body: { recommendationId: selectedRequest.target?.recommendationId, executionId: Number(patchExecutionId) },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to validate the Aether patch.");
+      setPatchReviewResult(result.data);
+    } catch (err) {
+      setActionError(err.message || "Patch review failed.");
+    } finally {
+      setPatchReviewLoading(false);
     }
   }
 
@@ -444,6 +466,40 @@ export default function ApprovalsPage() {
                   ))}
                 </div>
               </div>
+
+              {selectedRequest.requestType === "AETHER_CHANGE_SCOPE" && selectedRequest.status === "APPROVED" && (
+                <div className="space-y-3 rounded-xl border border-border p-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">Review Aether generated patch</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">Enter the successful execution history ID for this implementation task. The server checks every diff path against the approved scope and returns a review-only patch. No repository files are changed.</p>
+                  </div>
+                  <input
+                    type="number"
+                    min="1"
+                    value={patchExecutionId}
+                    onChange={(event) => setPatchExecutionId(event.target.value)}
+                    placeholder="Successful execution history ID"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                  />
+                  {actionError && <p role="alert" className="text-sm text-rose-600">{actionError}</p>}
+                  <button
+                    type="button"
+                    onClick={handlePatchReview}
+                    disabled={patchReviewLoading || !patchExecutionId.trim()}
+                    className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  >
+                    {patchReviewLoading ? "Validating patch..." : "Validate and preview patch"}
+                  </button>
+                  {patchReviewResult && (
+                    <div className="space-y-2">
+                      <p role="status" className="text-sm font-semibold text-emerald-700">Patch is ready for Admin review · {patchReviewResult.files?.length || 0} file(s)</p>
+                      <pre className="max-h-96 overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">{patchReviewResult.patch}</pre>
+                      <pre className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">{JSON.stringify(patchReviewResult.checks, null, 2)}</pre>
+                      <p className="text-xs text-muted-foreground">{patchReviewResult.nextStep}</p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {selectedRequest.requestType === "AETHER_IMPLEMENTATION" && selectedRequest.status === "APPROVED" && (
                 <div className="space-y-3 rounded-xl border border-border p-3">
