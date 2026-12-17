@@ -181,8 +181,11 @@ test("continues an Anthropic response only when stop_reason is max_tokens and ag
   const originalFetch = globalThis.fetch;
   const requests = [];
   let call = 0;
-  globalThis.fetch = async (_url, options) => {
+  globalThis.fetch = async (url, options) => {
     const body = JSON.parse(options.body);
+    if (String(url).endsWith("/messages/count_tokens")) {
+      return { ok: true, status: 200, json: async () => ({ input_tokens: 10 }) };
+    }
     requests.push(body);
     call += 1;
     const payload = call === 1
