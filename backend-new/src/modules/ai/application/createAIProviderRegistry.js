@@ -364,7 +364,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       }
       if (!reply) throw registryError("The provider returned an empty text response.", "AI_EMPTY_RESPONSE");
       const sourceUsage = response?.usage ?? response?.usageMetadata ?? null;
-      const estimatedCost = estimateProviderUsageCost({ usageSegments, usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens }, pricing: model.pricing });
+      const estimatedCost = estimateProviderUsageCost({ usageSegments, usage: usageSegments.length ? { inputTokens: totalInputTokens, outputTokens: totalOutputTokens } : null, pricing: model.pricing });
       return Object.freeze({
         providerId: id,
         provider: provider.name,
