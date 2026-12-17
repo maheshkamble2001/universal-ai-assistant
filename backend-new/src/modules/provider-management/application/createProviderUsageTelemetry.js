@@ -123,7 +123,7 @@ export function createProviderUsageTelemetry({ redis = null, logger = console, r
           pricedRequests: totals.pricedRequests,
           averageLatencyMs: totals.requests ? Math.round(totals.latencyMsTotal / totals.requests) : null,
         },
-        providers: [...providersById.values()],
+        providers: [...providersById.values()].map((provider) => ({ ...provider, estimatedCostUsd: provider.pricedRequests ? provider.estimatedCostUsd : null })),
       };
     } catch (error) {
       logger.warn?.("provider.usage.telemetry_read_failed", { code: error?.code || "REDIS_TELEMETRY_READ_FAILED" });
