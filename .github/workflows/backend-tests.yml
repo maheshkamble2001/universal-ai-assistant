@@ -92,6 +92,7 @@ jobs:
           npm run test:provider-management
           npm run test:provider-health
           npm run test:provider-usage
+          npm run test:token-budget
           npm run test:runtime-model-mapping
           npm run test:provider-quota
           npm run test:provider-reporting-credentials
