@@ -230,7 +230,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
           module: "AETHER",
           action: "aether.ability.execution." + String(event.eventType || "event").toLowerCase(),
           entityType: "ability_execution",
-          outcome: event.status === "FAILED" ? "FAILURE" : event.status === "COMPLETED" ? "SUCCESS" : "INFO",
+          outcome: event.status === "FAILED" ? "FAILURE" : "SUCCESS",
           requestId: event.requestId || null,
           details: {
             taskId: event.taskId ?? null,
