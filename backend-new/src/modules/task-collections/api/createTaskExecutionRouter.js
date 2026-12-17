@@ -1,8 +1,11 @@
 import { Router } from "express";
 function sendError(res,error) { const status=Number(error?.statusCode)||500; const body={success:false,code:error?.code||"TASK_EXECUTION_FAILED",message:status<500?error.message:"Task execution request failed."}; if(error?.clarificationQuestion)body.clarificationQuestion=error.clarificationQuestion; if(error?.taskUnderstanding)body.taskUnderstanding=error.taskUnderstanding; return res.status(status).json(body); }
-export function createTaskExecutionRouter({service}={}) {
+export function createTaskExecutionRouter({service,patchReviewService=null}={}) {
   if(!service)throw new TypeError("Task execution service is required.");
   const router=Router();
+  if(patchReviewService){
+    router.post("/aether/implementations/:taskId/patch-review",async(req,res)=>{try{return res.json({success:true,data:await patchReviewService.review({taskId:req.params.taskId,recommendationId:req.body?.recommendationId,executionId:req.body?.executionId},req.auth)});}catch(e){return sendError(res,e);}});
+  }
   router.get("/execution-prompts",async(req,res)=>{try{return res.json({success:true,data:await service.listPrompts({ownerUserId:req.auth?.userId,status:req.query.status||"ACTIVE"})});}catch(e){return sendError(res,e);}});
   router.post("/execution-prompts",async(req,res)=>{try{return res.status(201).json({success:true,data:await service.createPrompt({ownerUserId:req.auth?.userId,input:req.body||{}})});}catch(e){return sendError(res,e);}});
   router.patch("/execution-prompts/:promptId",async(req,res)=>{try{return res.json({success:true,data:await service.updatePrompt({ownerUserId:req.auth?.userId,promptId:req.params.promptId,input:req.body||{}})});}catch(e){return sendError(res,e);}});
