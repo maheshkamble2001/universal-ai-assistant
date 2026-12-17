@@ -45,3 +45,13 @@ test("rejects invalid router configuration and inputs", () => {
   const router = createAetherAbilityRouter();
   assert.throws(() => router.route({ task: 12 }), error => error.code === "AETHER_ABILITY_ROUTING_INPUT_INVALID");
 });
+
+test("recognizes Marathi and Romanized Marathi task intent", () => {
+  const router = createAetherAbilityRouter({ availableAbilityIds: [18, 13, 15] });
+  const communication = router.route({ task: "ग्राहकाला ईमेल लिहून दे" });
+  const problem = router.route({ task: "ही समस्या सोडव" });
+  const decision = router.route({ task: "मला योग्य निर्णय घेण्यासाठी मदत कर" });
+  assert.equal(communication.selectedAbilities[0].id, 18);
+  assert.equal(problem.selectedAbilities[0].id, 13);
+  assert.equal(decision.selectedAbilities[0].id, 15);
+});
