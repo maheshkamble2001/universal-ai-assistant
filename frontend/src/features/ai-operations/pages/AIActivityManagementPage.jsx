@@ -11,6 +11,16 @@ function Metric({ label, value }) {
 export default function AIActivityManagementPage() {
   const [items,setItems]=useState([]),[total,setTotal]=useState(0),[search,setSearch]=useState(""),[actorType,setActorType]=useState(""),[outcome,setOutcome]=useState(""),[limit,setLimit]=useState("50"),[offset,setOffset]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(""),[expandedId,setExpandedId]=useState(null);
   const [performance,setPerformance]=useState(null),[performanceDays,setPerformanceDays]=useState("30"),[performanceLoading,setPerformanceLoading]=useState(true),[performanceError,setPerformanceError]=useState("");
+  const [recommendationData,setRecommendationData]=useState(null),[recommendationsLoading,setRecommendationsLoading]=useState(true),[recommendationsError,setRecommendationsError]=useState("");
+  const loadRecommendations=useCallback(async()=>{
+    setRecommendationsLoading(true);setRecommendationsError("");
+    try{
+      const result=await apiRequest(`/task-collections/aether/abilities/improvement-recommendations?days=${performanceDays}`);
+      if(!result?.success||!result.data)throw new Error(result?.message||"Unable to load improvement recommendations.");
+      setRecommendationData(result.data);
+    }catch(err){setRecommendationsError(err.message||"Unable to load improvement recommendations.");}
+    finally{setRecommendationsLoading(false);}
+  },[performanceDays]);
   const loadPerformance=useCallback(async()=>{
     setPerformanceLoading(true);setPerformanceError("");
     try{
@@ -32,10 +42,11 @@ export default function AIActivityManagementPage() {
   },[limit,offset,search,actorType,outcome]);
   useEffect(()=>{load();},[load]);
   useEffect(()=>{loadPerformance();},[loadPerformance]);
+  useEffect(()=>{loadRecommendations();},[loadRecommendations]);
   const userCount=new Set(items.filter(x=>x.actor?.type==="USER").map(x=>x.actor.id)).size;
   const failedCount=items.filter(x=>x.outcome!=="SUCCESS").length;
   return <AdminPageContainer>
-    <PageHeader title="AI & Aether Activity Management" description="Chat AI activity history and Aether ability execution performance, retries, failures, quality checks, and execution duration." actions={<div className="flex gap-2"><button type="button" onClick={loadPerformance} disabled={performanceLoading} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50">Refresh performance</button><button type="button" onClick={load} disabled={loading} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50">Refresh activity</button></div>}/>
+    <PageHeader title="AI & Aether Activity Management" description="Chat AI activity history and Aether ability execution performance, retries, failures, quality checks, and execution duration." actions={<div className="flex gap-2"><button type="button" onClick={()=>{loadPerformance();loadRecommendations();}} disabled={performanceLoading||recommendationsLoading} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50">Refresh performance & recommendations</button><button type="button" onClick={load} disabled={loading} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50">Refresh activity</button></div>}/>
     <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Aether Ability Performance</h2><p className="text-xs text-muted-foreground">Aggregate metrics from existing Aether audit records. No generated content is displayed.</p></div>
         <label className="text-xs font-semibold text-muted-foreground">Time window<select value={performanceDays} onChange={e=>setPerformanceDays(e.target.value)} className="ml-2 rounded-xl border border-border bg-background px-3 py-2 text-sm"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
@@ -44,6 +55,20 @@ export default function AIActivityManagementPage() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><Metric label="Ability starts" value={performance.totals?.started??0}/><Metric label="Completed" value={performance.totals?.completed??0}/><Metric label="Failed" value={performance.totals?.failed??0}/><Metric label="Retries" value={performance.totals?.retries??0}/><Metric label="Success rate" value={performance.totals?.successRate==null?"—":`${performance.totals.successRate}%`}/></div>
         {performance.abilities?.length?<div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr><th className="p-3">Ability</th><th className="p-3">Started</th><th className="p-3">Completed</th><th className="p-3">Failed</th><th className="p-3">Success</th><th className="p-3">Avg. duration</th><th className="p-3">Retries</th><th className="p-3">Quality rejects</th><th className="p-3">Blocked</th></tr></thead><tbody>{performance.abilities.map(item=><tr key={item.abilityId} className="border-t border-border"><td className="p-3 font-semibold">{item.abilityName}</td><td className="p-3 tabular-nums">{item.started}</td><td className="p-3 tabular-nums">{item.completed}</td><td className="p-3 tabular-nums">{item.failed}</td><td className="p-3 tabular-nums">{item.successRate==null?"—":`${item.successRate}%`}</td><td className="p-3 tabular-nums">{item.averageDurationMs==null?"—":`${item.averageDurationMs} ms`}</td><td className="p-3 tabular-nums">{item.retries}</td><td className="p-3 tabular-nums">{item.qualityRejected}</td><td className="p-3 tabular-nums">{item.blocked}</td></tr>)}</tbody></table></div>:<p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No Aether ability execution events found for this period.</p>}
         <p className="text-xs text-muted-foreground">Audit records read: {performance.sourceRecordsRead} · {performance.sourceMayBeTruncated?"Latest audit source is capped; older records may be omitted.":"Source scan is within the configured limit."} · Success rate excludes abilities without a completed or failed event.</p>
+      </>}
+    </section>
+    <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Aether Improvement Recommendations</h2><p className="text-xs text-muted-foreground">Evidence-based suggestions derived from measured execution signals. No changes are applied automatically.</p></div>
+        <div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-rose-500/10 px-3 py-1 font-semibold text-rose-700">High: {recommendationData?.summary?.high??0}</span><span className="rounded-full bg-amber-500/10 px-3 py-1 font-semibold text-amber-700">Medium: {recommendationData?.summary?.medium??0}</span><span className="rounded-full bg-muted px-3 py-1 font-semibold">Low: {recommendationData?.summary?.low??0}</span></div></div>
+      {recommendationsError&&<ErrorState message={recommendationsError} onRetry={loadRecommendations}/>}
+      {recommendationsLoading?<LoadingState message="Generating evidence-based improvement recommendations..."/>:recommendationData&&<>
+        {recommendationData.recommendations?.length?<div className="grid gap-3 xl:grid-cols-2">{recommendationData.recommendations.map(item=><article key={item.id} className="space-y-3 rounded-xl border border-border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs text-muted-foreground">{item.abilityName} · Ability {item.abilityId}</p><h3 className="mt-1 font-semibold">{item.issue}</h3></div><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${item.priority==="HIGH"?"bg-rose-500/10 text-rose-700":item.priority==="MEDIUM"?"bg-amber-500/10 text-amber-700":"bg-muted text-muted-foreground"}`}>{item.priority}</span></div>
+          <p className="text-sm leading-6 text-foreground">{item.proposedChange}</p>
+          <div><p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">Evidence</p><div className="flex flex-wrap gap-2">{item.evidence.map((evidence,index)=><span key={`${evidence.metric}-${index}`} className="rounded-lg bg-muted px-2 py-1 text-xs">{evidence.metric}: {typeof evidence.value==="object"?JSON.stringify(evidence.value):String(evidence.value)}</span>)}</div></div>
+          <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm font-semibold">Validation plan & safeguards</summary><ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">{item.validationPlan.map((step,index)=><li key={index}>{step}</li>)}</ol><p className="mt-3 text-xs text-muted-foreground">Risk: {item.risk} · Confidence: {item.confidence} · Manual approval required</p></details>
+        </article>)}</div>:<p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No actionable improvement recommendations for this time window. More execution evidence may be needed.</p>}
+        <p className="text-xs text-muted-foreground">Method: deterministic metric rules · Source records: {recommendationData.sourceRecordsRead} · {recommendationData.sourceMayBeTruncated?"Audit source is capped; recommendations may omit older events.":"Audit source scan is within the configured limit."} · Every recommendation requires manual review; no prompt, code, resource or deployment changes are made.</p>
       </>}
     </section>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Records in page" value={items.length}/><Metric label="Matching records" value={total}/><Metric label="Users represented" value={userCount}/><Metric label="Failed actions in page" value={failedCount}/></div>
