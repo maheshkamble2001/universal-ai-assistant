@@ -10,6 +10,16 @@ function Metric({ label, value }) {
 }
 export default function AIActivityManagementPage() {
   const [items,setItems]=useState([]),[total,setTotal]=useState(0),[search,setSearch]=useState(""),[actorType,setActorType]=useState(""),[outcome,setOutcome]=useState(""),[limit,setLimit]=useState("50"),[offset,setOffset]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(""),[expandedId,setExpandedId]=useState(null);
+  const [performance,setPerformance]=useState(null),[performanceDays,setPerformanceDays]=useState("30"),[performanceLoading,setPerformanceLoading]=useState(true),[performanceError,setPerformanceError]=useState("");
+  const loadPerformance=useCallback(async()=>{
+    setPerformanceLoading(true);setPerformanceError("");
+    try{
+      const result=await apiRequest(`/task-collections/aether/abilities/performance?days=${performanceDays}`);
+      if(!result?.success||!result.data)throw new Error(result?.message||"Unable to load Aether performance.");
+      setPerformance(result.data);
+    }catch(err){setPerformanceError(err.message||"Unable to load Aether performance.");}
+    finally{setPerformanceLoading(false);}
+  },[performanceDays]);
   const load=useCallback(async()=>{
     setLoading(true);setError("");
     try{
@@ -21,10 +31,21 @@ export default function AIActivityManagementPage() {
     }catch(err){setError(err.message||"Unable to load activity records.");}finally{setLoading(false);}
   },[limit,offset,search,actorType,outcome]);
   useEffect(()=>{load();},[load]);
+  useEffect(()=>{loadPerformance();},[loadPerformance]);
   const userCount=new Set(items.filter(x=>x.actor?.type==="USER").map(x=>x.actor.id)).size;
   const failedCount=items.filter(x=>x.outcome!=="SUCCESS").length;
   return <AdminPageContainer>
-    <PageHeader title="Chat AI Activity Management" description="Separate activity history for Chat AI prompts, responses, provider/model selection, execution, and Chat API requests." actions={<button type="button" onClick={load} disabled={loading} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50">Refresh</button>}/>
+    <PageHeader title="AI & Aether Activity Management" description="Chat AI activity history and Aether ability execution performance, retries, failures, quality checks, and execution duration." actions={<div className="flex gap-2"><button type="button" onClick={loadPerformance} disabled={performanceLoading} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50">Refresh performance</button><button type="button" onClick={load} disabled={loading} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50">Refresh activity</button></div>}/>
+    <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Aether Ability Performance</h2><p className="text-xs text-muted-foreground">Aggregate metrics from existing Aether audit records. No generated content is displayed.</p></div>
+        <label className="text-xs font-semibold text-muted-foreground">Time window<select value={performanceDays} onChange={e=>setPerformanceDays(e.target.value)} className="ml-2 rounded-xl border border-border bg-background px-3 py-2 text-sm"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label></div>
+      {performanceError&&<ErrorState message={performanceError} onRetry={loadPerformance}/>}
+      {performanceLoading?<LoadingState message="Calculating Aether ability performance..."/>:performance&&<>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><Metric label="Ability starts" value={performance.totals?.started??0}/><Metric label="Completed" value={performance.totals?.completed??0}/><Metric label="Failed" value={performance.totals?.failed??0}/><Metric label="Retries" value={performance.totals?.retries??0}/><Metric label="Success rate" value={performance.totals?.successRate==null?"—":`${performance.totals.successRate}%`}/></div>
+        {performance.abilities?.length?<div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr><th className="p-3">Ability</th><th className="p-3">Started</th><th className="p-3">Completed</th><th className="p-3">Failed</th><th className="p-3">Success</th><th className="p-3">Avg. duration</th><th className="p-3">Retries</th><th className="p-3">Quality rejects</th><th className="p-3">Blocked</th></tr></thead><tbody>{performance.abilities.map(item=><tr key={item.abilityId} className="border-t border-border"><td className="p-3 font-semibold">{item.abilityName}</td><td className="p-3 tabular-nums">{item.started}</td><td className="p-3 tabular-nums">{item.completed}</td><td className="p-3 tabular-nums">{item.failed}</td><td className="p-3 tabular-nums">{item.successRate==null?"—":`${item.successRate}%`}</td><td className="p-3 tabular-nums">{item.averageDurationMs==null?"—":`${item.averageDurationMs} ms`}</td><td className="p-3 tabular-nums">{item.retries}</td><td className="p-3 tabular-nums">{item.qualityRejected}</td><td className="p-3 tabular-nums">{item.blocked}</td></tr>)}</tbody></table></div>:<p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No Aether ability execution events found for this period.</p>}
+        <p className="text-xs text-muted-foreground">Audit records read: {performance.sourceRecordsRead} · {performance.sourceMayBeTruncated?"Latest audit source is capped; older records may be omitted.":"Source scan is within the configured limit."} · Success rate excludes abilities without a completed or failed event.</p>
+      </>}
+    </section>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Records in page" value={items.length}/><Metric label="Matching records" value={total}/><Metric label="Users represented" value={userCount}/><Metric label="Failed actions in page" value={failedCount}/></div>
     <section className="rounded-2xl border border-border bg-card p-4"><div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_170px_170px_130px_auto] md:items-end">
       <label className="text-xs font-semibold text-muted-foreground">Search actor, action or endpoint<input value={search} onChange={e=>{setSearch(e.target.value);setOffset(0);}} onKeyDown={e=>{if(e.key==="Enter")load();}} placeholder="Search activity..." className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"/></label>
@@ -44,6 +65,6 @@ export default function AIActivityManagementPage() {
         <div className="grid gap-3 lg:grid-cols-2"><section className="rounded-xl border border-border p-3"><h3 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Actor details</h3><pre className="whitespace-pre-wrap break-words text-xs">{JSON.stringify(item.actor,null,2)}</pre></section><section className="rounded-xl border border-border p-3"><h3 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Event metadata</h3><pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(item.metadata,null,2)}</pre></section></div></div>}
     </article>)}</section>}
     <div className="flex items-center justify-between text-xs text-muted-foreground"><span>Showing {total?offset+1:0}–{Math.min(offset+items.length,total)} of {total}</span><div className="flex gap-2"><button disabled={loading||offset===0} onClick={()=>setOffset(v=>Math.max(0,v-Number(limit)))} className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">Previous</button><button disabled={loading||offset+items.length>=total} onClick={()=>setOffset(v=>v+Number(limit))} className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">Next</button></div></div>
-    <p className="text-xs leading-5 text-muted-foreground">This page is limited to Chat AI events. Prompt, response, profile selection, provider/model usage, execution failures, and Chat AI API requests are stored as separate records.</p>
+    <p className="text-xs leading-5 text-muted-foreground">The activity list below contains Chat AI records. Aether performance is shown separately using aggregate ability audit events; generated prompts and outputs are not included in performance metrics.</p>
   </AdminPageContainer>;
 }
