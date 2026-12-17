@@ -74,6 +74,7 @@ import { createAetherOptionalAbilityExecutor } from "../application/createAether
 import { createAetherAbilityPerformanceEvaluationService } from "../application/createAetherAbilityPerformanceEvaluationService.js";
 import { createAetherAbilityImprovementRecommendationService } from "../application/createAetherAbilityImprovementRecommendationService.js";
 import { createAetherImprovementDecisionService } from "../application/createAetherImprovementDecisionService.js";
+import { createAetherChangeScopeService } from "../application/createAetherChangeScopeService.js";
 import { createAdminResourceSharingPolicy } from "../application/createAdminResourceSharingPolicy.js";
 import { createTaskAnalysisAbility } from "../../ai/application/createTaskAnalysisAbility.js";
 import { createTaskDecompositionAbility } from "../../ai/application/createTaskDecompositionAbility.js";
@@ -284,6 +285,9 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const aetherImprovementDecisionService = abilityImprovementRecommendationService && approvalService
     ? createAetherImprovementDecisionService({ recommendationService: abilityImprovementRecommendationService, approvalService, taskService })
     : null;
+  const aetherChangeScopeService = approvalService
+    ? createAetherChangeScopeService({ approvalService, taskService })
+    : null;
   const router = Router();
   router.use(authenticate);
   router.get("/aether/abilities/improvement-recommendations", async (req, res) => {
@@ -351,6 +355,29 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
         code: error?.code || "AETHER_DECISION_FAILED",
         message: error?.message || "Aether recommendation decision failed.",
         ...(error?.approvalRequestId ? { approvalRequestId: error.approvalRequestId } : {}),
+      });
+    }
+  });
+  router.post("/aether/implementations/:taskId/change-scope", async (req, res) => {
+    if (!requireMasterAdmin(req.auth)) {
+      return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only Master Admin can submit an Aether change scope for approval." });
+    }
+    if (!aetherChangeScopeService) {
+      return res.status(503).json({ success: false, code: "AETHER_CHANGE_SCOPE_UNAVAILABLE", message: "Approval or task services are unavailable." });
+    }
+    try {
+      const data = await aetherChangeScopeService.submit({
+        taskId: req.params.taskId,
+        recommendationId: req.body?.recommendationId,
+        scope: req.body?.scopeManifest,
+      }, req.auth);
+      return res.status(201).json({ success: true, data, message: "Validated change scope submitted for separate Admin approval." });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 500).json({
+        success: false,
+        code: error?.code || "AETHER_CHANGE_SCOPE_FAILED",
+        message: error?.message || "Aether change scope could not be submitted.",
       });
     }
   });
