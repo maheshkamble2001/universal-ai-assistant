@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createResearchAbility } from "../../../../src/modules/ai/application/createResearchAbility.js";
+import { createResearchAbility } from "../../../../../src/modules/ai/application/createResearchAbility.js";
 const source={id:"s1",title:"Internal report",url:"https://example.com/report",content:"The service returned HTTP 503 in three recorded incidents."};
 const valid={researchQuestion:"Why did the service fail?",executiveSummary:"Three recorded incidents show HTTP 503 responses.",findings:[{claim:"The service returned HTTP 503.",detail:"The supplied report records three incidents.",sourceIds:["s1"],confidence:0.95,limitations:"Only three incidents are included."}],conflicts:[],gaps:["No deployment timeline supplied."],conclusions:["The source supports that 503 errors occurred, not their cause."],nextResearchSteps:["Compare incident timestamps with deployment records."]};
 test("research report is grounded in supplied sources and preserves uncertainty",async()=>{let prompt="";const ability=createResearchAbility({mainAIService:{generate:async input=>{prompt=input.message;return {text:JSON.stringify(valid),providerId:"anthropic"};}}});const result=await ability.investigate({question:"Why did the service fail?",sources:[source]});assert.equal(result.result.findings[0].sourceIds[0],"s1");assert.equal(result.governance.externalSourcesFetched,false);assert.match(prompt,/Do not browse or imply you accessed sources beyond those supplied/);});
