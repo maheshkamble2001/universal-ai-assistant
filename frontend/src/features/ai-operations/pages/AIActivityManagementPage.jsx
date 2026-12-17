@@ -32,6 +32,7 @@ export default function AIActivityManagementPage() {
     finally{setPerformanceLoading(false);}
   },[performanceDays]);
   const [decisionReasons,setDecisionReasons]=useState({}),[decisionLoadingId,setDecisionLoadingId]=useState(null),[decisionNotice,setDecisionNotice]=useState(""),[createdImplementationTaskId,setCreatedImplementationTaskId]=useState(null);
+  const [createdRecommendationId,setCreatedRecommendationId]=useState(null),[scopeManifestText,setScopeManifestText]=useState(""),[scopeSubmitting,setScopeSubmitting]=useState(false);
   const decideRecommendation=useCallback(async(item,decision)=>{
     setDecisionLoadingId(item.id);setDecisionNotice("");
     try{
@@ -42,11 +43,29 @@ export default function AIActivityManagementPage() {
       if(!result?.success)throw new Error(result?.message||"Unable to record recommendation decision.");
       const taskId=result.data?.implementationTask?.id;
       setCreatedImplementationTaskId(decision==="ACCEPT"&&taskId?taskId:null);
+      setCreatedRecommendationId(decision==="ACCEPT"&&taskId?item.id:null);
+      setScopeManifestText("");
       setDecisionNotice(decision==="ACCEPT"?`Accepted. Implementation task #${taskId} created.`:decision==="REJECT"?"Recommendation rejected and recorded.":"Recommendation deferred; it remains pending in Approval Center.");
       await loadRecommendations();
     }catch(err){setDecisionNotice(err.message||"Recommendation decision failed.");}
     finally{setDecisionLoadingId(null);}
   },[performanceDays,decisionReasons,loadRecommendations]);
+  const submitChangeScope=useCallback(async()=>{
+    if(!createdImplementationTaskId||!createdRecommendationId)return;
+    let scopeManifest;
+    try{scopeManifest=JSON.parse(scopeManifestText);}catch{setDecisionNotice("Change scope must be valid JSON. Please correct the manifest and try again.");return;}
+    setScopeSubmitting(true);setDecisionNotice("");
+    try{
+      const result=await apiRequest(`/task-collections/aether/implementations/${encodeURIComponent(createdImplementationTaskId)}/change-scope`,{
+        method:"POST",
+        body:{recommendationId:createdRecommendationId,scopeManifest}
+      });
+      if(!result?.success)throw new Error(result?.message||"Unable to submit change scope.");
+      setDecisionNotice("Change scope submitted for separate Admin approval. Implementation remains blocked until that request is approved.");
+      setScopeManifestText("");
+    }catch(err){setDecisionNotice(err.message||"Change scope submission failed.");}
+    finally{setScopeSubmitting(false);}
+  },[createdImplementationTaskId,createdRecommendationId,scopeManifestText]);
   const load=useCallback(async()=>{
     setLoading(true);setError("");
     try{
@@ -79,6 +98,24 @@ export default function AIActivityManagementPage() {
         <div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-rose-500/10 px-3 py-1 font-semibold text-rose-700">High: {recommendationData?.summary?.high??0}</span><span className="rounded-full bg-amber-500/10 px-3 py-1 font-semibold text-amber-700">Medium: {recommendationData?.summary?.medium??0}</span><span className="rounded-full bg-muted px-3 py-1 font-semibold">Low: {recommendationData?.summary?.low??0}</span></div></div>
       {recommendationsError&&<ErrorState message={recommendationsError} onRetry={loadRecommendations}/>}
       {decisionNotice&&<div role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm"><p>{decisionNotice}</p>{createdImplementationTaskId&&<Link to="/admin/human-activity/tasks" className="mt-2 inline-flex font-semibold text-primary underline underline-offset-2">Open Task Management to track task #{createdImplementationTaskId}</Link>}</div>}
+      {createdImplementationTaskId&&createdRecommendationId&&<div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+        <div><h3 className="font-semibold">Submit implementation change scope</h3><p className="mt-1 text-xs text-muted-foreground">After the scope-discovery task is completed, paste its structured manifest JSON here. Master Admin submission creates a separate AETHER_CHANGE_SCOPE request; it does not approve or execute the changes.</p></div>
+        <textarea value={scopeManifestText} onChange={event=>setScopeManifestText(event.target.value)} rows={12} maxLength={30000} placeholder={`{
+  "affectedFiles": [{"path":"backend-new/src/...","reason":"Why this file changes","evidence":"Repository evidence"}],
+  "affectedModules": ["Module name"],
+  "currentBehavior": "Current behavior",
+  "proposedBehavior": "Proposed behavior",
+  "tests": ["Exact test command or test file"],
+  "resources": [{"assignmentId": 1, "operation": "UPDATE_FILE", "access": "WRITE", "purpose": "Why this exact assigned operation is required"}],
+  "schemaImpact": "NONE or exact migration impact",
+  "risks": ["Risk and mitigation"],
+  "implementationSteps": ["Step 1"],
+  "acceptanceCriteria": ["Measurable acceptance criterion"],
+  "rollbackSteps": ["Rollback step"],
+  "postChangeVerification": ["Verification step"]
+}`} className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"/>
+        <button type="button" onClick={submitChangeScope} disabled={scopeSubmitting||!scopeManifestText.trim()} className="rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{scopeSubmitting?"Submitting...":"Submit scope for Admin approval"}</button>
+      </div>}
       {recommendationsLoading?<LoadingState message="Generating evidence-based improvement recommendations..."/>:recommendationData&&<>
         {recommendationData.recommendations?.length?<div className="grid gap-3 xl:grid-cols-2">{recommendationData.recommendations.map(item=><article key={item.id} className="space-y-3 rounded-xl border border-border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs text-muted-foreground">{item.abilityName} · Ability {item.abilityId}</p><h3 className="mt-1 font-semibold">{item.issue}</h3></div><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${item.priority==="HIGH"?"bg-rose-500/10 text-rose-700":item.priority==="MEDIUM"?"bg-amber-500/10 text-amber-700":"bg-muted text-muted-foreground"}`}>{item.priority}</span></div>
