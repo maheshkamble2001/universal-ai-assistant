@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createProblemSolvingAbility } from "../../../../src/modules/ai/application/createProblemSolvingAbility.js";
+import { createProblemSolvingAbility } from "../../../../../src/modules/ai/application/createProblemSolvingAbility.js";
 
 const valid = {
   problemStatement: "Build takes too long.",
