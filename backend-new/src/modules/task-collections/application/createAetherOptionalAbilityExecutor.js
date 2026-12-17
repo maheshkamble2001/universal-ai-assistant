@@ -71,7 +71,6 @@ export function createAetherOptionalAbilityExecutor({ abilities = {} } = {}) {
             name: candidate.name,
             status: "FAILED",
             errorCode: error?.code || "OPTIONAL_ABILITY_FAILED",
-            message: String(error?.message || "Ability execution failed.").slice(0, 500),
           }));
         }
       }
