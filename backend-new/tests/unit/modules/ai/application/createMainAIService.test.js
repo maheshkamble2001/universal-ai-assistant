@@ -211,6 +211,29 @@ test("continues an Anthropic response only when stop_reason is max_tokens and ag
   }
 });
 
+
+test("rejects requests whose counted input and output exceed the model context window", async () => {
+  const originalFetch = globalThis.fetch;
+  let generationCalled = false;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/messages/count_tokens")) {
+      return { ok: true, status: 200, json: async () => ({ input_tokens: 999999 }) };
+    }
+    generationCalled = true;
+    return { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: "should not run" }] }) };
+  };
+  try {
+    const service = createMainAIService({ env: { ANTHROPIC_API_KEY: "test-key" } });
+    await assert.rejects(service.generate({ message: "A context-heavy request" }), {
+      code: "AI_CONTEXT_WINDOW_EXCEEDED",
+      statusCode: 413,
+    });
+    assert.equal(generationCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("Main AI status reports managed database credential source without exposing the credential", async () => {
   const credentialResolver = {
     resolve: async (slug, fallbacks) => {
