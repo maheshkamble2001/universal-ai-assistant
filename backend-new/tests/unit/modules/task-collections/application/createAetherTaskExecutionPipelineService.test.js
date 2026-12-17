@@ -177,7 +177,7 @@ test("keeps execution successful but marks verification for review when verifier
 
 test("includes central ability routing in the task execution result", async () => {
   const { createAetherAbilityRouter } = await import("../../../../../src/modules/task-collections/application/createAetherAbilityRouter.js");
-  const { calls, service } = fixture();
+  const calls = [];
   const routedService = createAetherTaskExecutionPipelineService({
     taskService: { async getIndependent(input) { calls.push(["task", input]); return { id: 12, title: "Write an email", description: "Email the customer" }; } },
     taskUnderstandingAbility: { async understand(input) { calls.push(["understand", input]); return { analysis: { needsClarification: false } }; } },
