@@ -255,7 +255,7 @@ export default function ApprovalsPage() {
         recommendationId: selectedRequest.target?.recommendationId || "",
         executionId: String(selectedRequest.target?.executionId || ""),
       });
-      const result = await apiRequest(\`/task-collections/aether/implementations/\${encodeURIComponent(selectedRequest.target?.id)}/finalization?\${query.toString()}\`);
+      const result = await apiRequest(`/task-collections/aether/implementations/${encodeURIComponent(selectedRequest.target?.id)}/finalization?${query.toString()}`);
       if (!result?.success) throw new Error(result?.message || "Unable to prepare the finalization bundle.");
       setFinalizationBundle(result.data);
     } catch (err) {
