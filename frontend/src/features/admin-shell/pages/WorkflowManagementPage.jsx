@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Activity, ArrowUpRight, Boxes, GitBranch, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../../api/adminApi";
@@ -20,6 +20,44 @@ export default function WorkflowManagementPage() {
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
   const [syncError, setSyncError] = useState("");
+  const [persistedWorkflows, setPersistedWorkflows] = useState([]);
+  const [draftDefinition, setDraftDefinition] = useState("");
+  const [changeSummary, setChangeSummary] = useState("");
+  const [workflowActionMessage, setWorkflowActionMessage] = useState("");
+  const [workflowActionError, setWorkflowActionError] = useState("");
+
+  const createDraftVersion = async () => {
+    if (!persistedWorkflow?.id) return;
+    setWorkflowActionMessage("");
+    setWorkflowActionError("");
+    try {
+      const definition = JSON.parse(draftDefinition);
+      if (!changeSummary.trim()) throw new Error("Change summary is required.");
+      const result = await apiRequest(`/admin/workflows/${persistedWorkflow.id}/versions`, {
+        method: "POST",
+        body: { definition, changeSummary },
+      });
+      setWorkflowActionMessage(result?.message || "Draft version created. It is not active until approved.");
+      setChangeSummary("");
+      const registryResult = await apiRequest("/admin/workflows");
+      setPersistedWorkflows(registryResult?.data || []);
+    } catch (error) {
+      setWorkflowActionError(error instanceof SyntaxError ? "Workflow definition must be valid JSON." : error?.message || "Unable to create draft version.");
+    }
+  };
+
+  const approveDraftVersion = async (versionId) => {
+    setWorkflowActionMessage("");
+    setWorkflowActionError("");
+    try {
+      const result = await apiRequest(`/admin/workflows/${persistedWorkflow.id}/versions/${versionId}/approve`, { method: "POST", body: {} });
+      setWorkflowActionMessage(result?.message || "Workflow version approved.");
+      const registryResult = await apiRequest("/admin/workflows");
+      setPersistedWorkflows(registryResult?.data || []);
+    } catch (error) {
+      setWorkflowActionError(error?.message || "Unable to approve workflow version.");
+    }
+  };
 
   const syncRegistry = async () => {
     setSyncing(true);
@@ -31,6 +69,8 @@ export default function WorkflowManagementPage() {
         body: { entries: aetherWorkflowRegistry },
       });
       const summary = result?.data || result?.result?.data || {};
+      const registryResult = await apiRequest("/admin/workflows");
+      setPersistedWorkflows(registryResult?.data || []);
       setSyncMessage(`Registry sync complete: ${summary.created ?? 0} created, ${summary.existing ?? 0} already present. Existing workflows were not overwritten.`);
     } catch (error) {
       setSyncError(error?.message || "Unable to synchronize the workflow registry.");
@@ -51,6 +91,11 @@ export default function WorkflowManagementPage() {
   }, [search, area, status]);
 
   const selected = visible.find((flow) => flow.id === selectedId) || visible[0] || null;
+  const persistedWorkflow = persistedWorkflows.find((item) => item.workflow_key === selected?.id) || null;
+  const draftVersions = (persistedWorkflow?.versions || []).filter((item) => item.status === "DRAFT").sort((a, b) => b.version_number - a.version_number);
+  useEffect(() => {
+    if (selected) setDraftDefinition(JSON.stringify(selected, null, 2));
+  }, [selected?.id]);
   const implemented = aetherWorkflowRegistry.filter((flow) => flow.status === "IMPLEMENTED").length;
   const partial = aetherWorkflowRegistry.filter((flow) => flow.status === "PARTIAL").length;
   const planned = aetherWorkflowRegistry.filter((flow) => flow.status === "PLANNED").length;
@@ -108,6 +153,26 @@ export default function WorkflowManagementPage() {
             <DetailList title="Registered implementation components" values={selected.components} empty="No implementation components are registered." />
             <DetailList title="Dependencies" values={selected.dependencies} />
             <DetailList title="Affected areas when this flow changes" values={selected.impacts} />
+            <div className="mt-5 rounded-xl border border-border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground">Version control</h3>
+                <span className="text-xs text-muted-foreground">{persistedWorkflow ? `Supabase ID: ${persistedWorkflow.id}` : "Not yet synchronized"}</span>
+              </div>
+              {persistedWorkflow ? <>
+                <p className="mt-2 text-xs text-muted-foreground">Active version: {persistedWorkflow.active_version_id ? (persistedWorkflow.versions || []).find((item) => String(item.id) === String(persistedWorkflow.active_version_id))?.version_number || "Available" : "Not set"}</p>
+                <label className="mt-3 block text-xs font-medium text-foreground">Proposed workflow definition (JSON)</label>
+                <textarea value={draftDefinition} onChange={(event) => setDraftDefinition(event.target.value)} rows={10} spellCheck={false} className="mt-1 w-full rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground" />
+                <label className="mt-3 block text-xs font-medium text-foreground">Change summary</label>
+                <input value={changeSummary} onChange={(event) => setChangeSummary(event.target.value)} placeholder="Explain what should change and why" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground" />
+                <button type="button" onClick={createDraftVersion} className="mt-3 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted">Save as draft version</button>
+                {draftVersions.map((version) => <div key={version.id} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 p-3">
+                  <span className="text-xs text-foreground">Draft v{version.version_number} · {version.change_summary}</span>
+                  <button type="button" onClick={() => approveDraftVersion(version.id)} className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white">Approve & activate</button>
+                </div>)}
+              </> : <p className="mt-2 text-sm text-muted-foreground">Synchronize the registry to Supabase to create its initial immutable versions before editing.</p>}
+              {workflowActionMessage && <p role="status" className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">{workflowActionMessage}</p>}
+              {workflowActionError && <p role="alert" className="mt-2 text-xs text-red-600">{workflowActionError}</p>}
+            </div>
             <div className="mt-5 border-t border-border pt-4"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Related management pages</p><div className="flex flex-wrap gap-2">{selected.entrypoints.map((path) => <Link key={path} to={path} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:border-emerald-500/50 hover:bg-muted">{path}<ArrowUpRight className="h-3 w-3" /></Link>)}</div></div>
           </>}
         </section>
