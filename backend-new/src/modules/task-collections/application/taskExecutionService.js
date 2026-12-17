@@ -260,6 +260,7 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
         } else if (recommendationMatch && approvedChangeScope) {
           finalPrompt += "\n\nAETHER APPROVED CHANGE SCOPE (binding allowlist): " + JSON.stringify(approvedChangeScope) + "\nOnly the exact files, implementation steps, tests and assigned resource operations in this manifest are authorized. The server has filtered executable resource assignments against this manifest. Any action outside this scope must be reported as blocked and must not be attempted. Deployment remains manual Admin-only.";
         }
+        await history.update({ prompt_snapshot: finalPrompt });
         if (resourceExecutionResults.length) {
           const resultByAssignment = new Map(resourceExecutionResults.map((item) => [String(item.assignmentId), item]));
           const updatedResourceExecutionPlan = resourceExecutionPlan.map((item) => {
