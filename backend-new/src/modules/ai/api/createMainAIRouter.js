@@ -39,7 +39,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
-  router.post("/knowledge/drafts", authenticate, async (req, res) => {
+  router.post("/knowledge/drafts", knowledgeLimiter, authenticate, async (req, res) => {
     if (!knowledgeDraftService) return res.status(503).json({ success: false, code: "KNOWLEDGE_DRAFTS_UNAVAILABLE", message: "Knowledge draft review is temporarily unavailable." });
     try {
       const data = await knowledgeDraftService.saveForReview({ structuredResult: req.body?.structuredResult, sourceText: req.body?.sourceText, actor: req.auth });
@@ -49,7 +49,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
       return res.status(status >= 400 && status <= 599 ? status : 500).json({ success: false, code: error?.code || "KNOWLEDGE_DRAFT_SAVE_FAILED", message: status >= 500 ? "Knowledge draft could not be submitted." : error.message });
     }
   });
-  router.get("/knowledge/drafts", authenticate, async (req, res) => {
+  router.get("/knowledge/drafts", knowledgeLimiter, authenticate, async (req, res) => {
     if (!knowledgeDraftService) return res.status(503).json({ success: false, code: "KNOWLEDGE_DRAFTS_UNAVAILABLE", message: "Knowledge draft review is temporarily unavailable." });
     try {
       const page = Math.max(1, Number(req.query.page) || 1);
