@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
@@ -15,6 +15,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   const problemLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "PROBLEM_SOLVING_RATE_LIMITED", message: "Too many problem-solving requests. Please try again later." } });
   const researchLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "RESEARCH_RATE_LIMITED", message: "Too many research requests. Please try again later." } });
   const decisionLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "DECISION_RATE_LIMITED", message: "Too many decision analysis requests. Please try again later." } });
+  const goalPlanningLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "GOAL_PLAN_RATE_LIMITED", message: "Too many goal planning requests. Please try again later." } });
   const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager });
 
   // Keep the profile endpoint available under the primary /ai router as well.
@@ -43,6 +44,26 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
+  router.post("/goals/plan", goalPlanningLimiter, authenticate, async (req, res) => {
+    if (!goalPlanningAbility) return res.status(503).json({ success: false, code: "GOAL_PLANNING_UNAVAILABLE", message: "Goal planning is temporarily unavailable." });
+    try {
+      const data = await goalPlanningAbility.createPlan({
+        goal: req.body?.goal, context: req.body?.context, timeHorizon: req.body?.timeHorizon,
+        deadline: req.body?.deadline, availableHoursPerWeek: req.body?.availableHoursPerWeek,
+        skills: req.body?.skills, constraints: req.body?.constraints,
+        responseLanguage: req.body?.responseLanguage || "auto", requestId: req.requestId || null,
+      });
+      if (activityService?.record) await activityService.record({
+        actorUserId: req.auth?.userId, actorType: "AI", module: "AI",
+        action: "ai.goal_plan_created", entityType: "goal_plan_preview", outcome: "SUCCESS",
+        requestId: req.requestId || null, details: { stepCount: data.plan.steps.length, milestoneCount: data.plan.milestones.length },
+      });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode), safeStatus = status >= 400 && status <= 599 ? status : 502;
+      return res.status(safeStatus).json({ success: false, code: error?.code || "GOAL_PLANNING_FAILED", message: safeStatus >= 500 ? "Aether could not create this goal plan." : error.message });
+    }
+  });
   router.post("/decisions/evaluate", decisionLimiter, authenticate, async (req, res) => {
     if (!criticalThinkingAbility) return res.status(503).json({ success: false, code: "DECISION_UNAVAILABLE", message: "Decision analysis is temporarily unavailable." });
     try {
