@@ -1,3 +1,5 @@
+import { estimateProviderUsageCost } from "../../provider-management/application/estimateProviderUsageCost.js";
+
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 function registryError(message, code = "AI_PROVIDER_REGISTRY_INVALID") {
@@ -316,6 +318,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       let continuationErrorCode = null;
       let totalInputTokens = Number(response?.usage?.input_tokens ?? response?.usage?.prompt_tokens ?? response?.usageMetadata?.promptTokenCount) || 0;
       let totalOutputTokens = Number(response?.usage?.output_tokens ?? response?.usage?.completion_tokens ?? response?.usageMetadata?.candidatesTokenCount) || 0;
+      const usageSegments = [{ inputTokens: totalInputTokens, outputTokens: totalOutputTokens }];
       const continuationMessages = [...messages];
       while (id === "anthropic"
         && response?.stop_reason === "max_tokens"
@@ -343,17 +346,22 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
           break;
         }
         reply = [reply, readReply(response)].filter(Boolean).join("\n");
-        totalInputTokens += Number(response?.usage?.input_tokens ?? response?.usage?.prompt_tokens ?? response?.usageMetadata?.promptTokenCount) || 0;
-        totalOutputTokens += Number(response?.usage?.output_tokens ?? response?.usage?.completion_tokens ?? response?.usageMetadata?.candidatesTokenCount) || 0;
+        const nextInputTokens = Number(response?.usage?.input_tokens ?? response?.usage?.prompt_tokens ?? response?.usageMetadata?.promptTokenCount) || 0;
+        const nextOutputTokens = Number(response?.usage?.output_tokens ?? response?.usage?.completion_tokens ?? response?.usageMetadata?.candidatesTokenCount) || 0;
+        usageSegments.push({ inputTokens: nextInputTokens, outputTokens: nextOutputTokens });
+        totalInputTokens += nextInputTokens;
+        totalOutputTokens += nextOutputTokens;
       }
       if (!reply) throw registryError("The provider returned an empty text response.", "AI_EMPTY_RESPONSE");
       const sourceUsage = response?.usage ?? response?.usageMetadata ?? null;
+      const estimatedCost = estimateProviderUsageCost({ usageSegments, usage: { inputTokens: totalInputTokens, outputTokens: totalOutputTokens }, pricing: model.pricing });
       return Object.freeze({
         providerId: id,
         provider: provider.name,
         modelKey: key,
         model: model.modelId,
         reply,
+        ...(estimatedCost.available ? { estimatedCost } : {}),
         usage: sourceUsage || (id === "anthropic" && (totalInputTokens || totalOutputTokens)) ? Object.freeze({
           inputTokens: id === "anthropic" ? totalInputTokens : sourceUsage.input_tokens ?? sourceUsage.prompt_tokens ?? sourceUsage.promptTokenCount ?? null,
           outputTokens: id === "anthropic" ? totalOutputTokens : sourceUsage.output_tokens ?? sourceUsage.completion_tokens ?? sourceUsage.candidatesTokenCount ?? null,
