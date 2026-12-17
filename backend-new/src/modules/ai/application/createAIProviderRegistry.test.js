@@ -178,6 +178,51 @@ test("registry executes a chat model and normalizes its response and usage", asy
   assert.deepEqual(result.usage, { inputTokens: 12, outputTokens: 4, totalTokens: 16 });
 });
 
+
+test("registry exposes model token capabilities and continues truncated Anthropic output", async () => {
+  const calls = [];
+  const registry = createAIProviderRegistry({
+    providers: [{
+      id: "anthropic",
+      name: "Anthropic",
+      modelRegistry: {
+        list: () => [{
+          key: "claude-haiku-5-5",
+          name: "Claude Haiku 5.5",
+          modelId: "claude-haiku-5-5",
+          capability: "chat-completion",
+          modality: ["text"],
+          maxOutputTokens: 128000,
+          contextWindow: 1000000,
+        }],
+        get: () => ({
+          countTokens: async () => ({ input_tokens: 100 }),
+          generate: async ({ messages, maxTokens }) => {
+            calls.push({ messages, maxTokens });
+            return calls.length === 1
+              ? { stop_reason: "max_tokens", content: [{ type: "text", text: "Part one" }], usage: { input_tokens: 100, output_tokens: 8000 } }
+              : { stop_reason: "end_turn", content: [{ type: "text", text: "Part two" }], usage: { input_tokens: 150, output_tokens: 20 } };
+          },
+        }),
+      },
+      getCredentials: () => ({ configured: true }),
+    }],
+  });
+  const model = registry.getModel("anthropic", "claude-haiku-5-5");
+  assert.equal(model.maxOutputTokens, 128000);
+  assert.equal(model.contextWindow, 1000000);
+  const result = await registry.executeModel("anthropic", "claude-haiku-5-5", {
+    messages: [{ role: "system", content: "System" }, { role: "user", content: "Hello" }],
+    maxOutputTokens: 8000,
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].maxTokens, 120000);
+  assert.equal(result.reply, "Part one\\nPart two");
+  assert.equal(result.completion.status, "complete");
+  assert.equal(result.completion.continuationCount, 1);
+  assert.deepEqual(result.usage, { inputTokens: 250, outputTokens: 8020, totalTokens: 8270 });
+});
+
 test("registry resolves managed database credentials for safe provider and model status", async () => {
   const registry = createAIProviderRegistry({
     providers: [provider({
