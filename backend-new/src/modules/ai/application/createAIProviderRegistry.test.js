@@ -213,14 +213,14 @@ test("registry exposes model token capabilities and continues truncated Anthropi
   assert.equal(model.contextWindow, 1000000);
   const result = await registry.executeModel("anthropic", "claude-haiku-5-5", {
     messages: [{ role: "system", content: "System" }, { role: "user", content: "Hello" }],
-    maxOutputTokens: 8000,
+    maxOutputTokens: 32000,
   });
   assert.equal(calls.length, 2);
-  assert.equal(calls[1].maxTokens, 120000);
+  assert.equal(calls[0].maxTokens, 16000);\n  assert.equal(calls[1].maxTokens, 16000);
   assert.equal(result.reply, "Part one\nPart two");
   assert.equal(result.completion.status, "complete");
   assert.equal(result.completion.continuationCount, 1);
-  assert.deepEqual(result.usage, { inputTokens: 250, outputTokens: 8020, totalTokens: 8270 });
+  assert.deepEqual(result.usage, { inputTokens: 250, outputTokens: 16020, totalTokens: 16270 });
 });
 
 test("registry resolves managed database credentials for safe provider and model status", async () => {
