@@ -400,6 +400,34 @@ export function createMainAIService({
         { role: "user", content: userContent },
       ];
 
+      let preflightInputTokens = estimatedInputTokens;
+      let inputTokenCountMode = "text-estimate";
+      const modelContextWindow = modelSetup.contextWindow ?? 200000;
+      if (!orchestrator && typeof modelSetup.countTokens === "function") {
+        await reportProgress(42, "Counting input tokens");
+        try {
+          const count = await modelSetup.countTokens({
+            messages,
+            thinking: { type: "adaptive" },
+            effort: safeThinkingLevel,
+          });
+          if (Number.isInteger(count?.input_tokens) && count.input_tokens >= 0) {
+            preflightInputTokens = count.input_tokens;
+            inputTokenCountMode = "provider-count";
+          }
+        } catch {
+          // Token counting is preflight assistance; the generation request remains
+          // authoritative if the counting endpoint is temporarily unavailable.
+        }
+      }
+      if (preflightInputTokens + allocatedOutputTokens > modelContextWindow) {
+        throw createMainAIError(
+          `Input and output budgets exceed the model context window of ${modelContextWindow} tokens. Reduce the supplied content or split the task.`,
+          "AI_CONTEXT_WINDOW_EXCEEDED",
+          413,
+        );
+      }
+
       if (orchestrator) {
         try {
           await reportProgress(48, "Selecting AI provider");
@@ -539,6 +567,9 @@ export function createMainAIService({
             outputTokenBudget: allocatedOutputTokens,
             modelMaxOutputTokens: tokenBudget.modelMaxOutputTokens,
             estimatedInputTokens,
+            preflightInputTokens,
+            inputTokenCountMode,
+            modelContextWindow,
             continuationCount,
             totalInputTokens: response.usage?.inputTokens ?? estimatedInputTokens,
             totalOutputTokens: response.usage?.outputTokens ?? null,
