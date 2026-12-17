@@ -92,7 +92,9 @@ export function createAIUtilityService({ taskExecutor, activityService = null } 
         "- Do not claim code, configuration, or data has been changed.",
         "- Do not reveal secrets or hidden reasoning.",
         "- Return a clear, actionable result.",
-      ].join("\n\n");
+      ].join("
+
+");
 
       await recordChatEvent("ai.chat.utility.execution_started", "STARTED");
       let result;
@@ -126,7 +128,8 @@ export function createAIUtilityService({ taskExecutor, activityService = null } 
           reply: result.reply.trim(),
           provider: result.provider ?? null,
           model: result.model ?? null,
-          usage: result.usage ?? null,\n          ...(result.estimatedCost ? { estimatedCost: result.estimatedCost } : {}),
+          usage: result.usage ?? null,
+          ...(result.estimatedCost ? { estimatedCost: result.estimatedCost } : {}),
           ...(result.completion ? { completion: result.completion } : {}),
           ...(result.routing ? { routing: result.routing } : {}),
         },
