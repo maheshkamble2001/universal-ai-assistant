@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
@@ -39,6 +39,28 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
+  router.post("/knowledge/drafts", authenticate, async (req, res) => {
+    if (!knowledgeDraftService) return res.status(503).json({ success: false, code: "KNOWLEDGE_DRAFTS_UNAVAILABLE", message: "Knowledge draft review is temporarily unavailable." });
+    try {
+      const data = await knowledgeDraftService.saveForReview({ structuredResult: req.body?.structuredResult, actor: req.auth });
+      return res.status(201).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 500).json({ success: false, code: error?.code || "KNOWLEDGE_DRAFT_SAVE_FAILED", message: status >= 500 ? "Knowledge draft could not be submitted." : error.message });
+    }
+  });
+  router.get("/knowledge/drafts", authenticate, async (req, res) => {
+    if (!knowledgeDraftService) return res.status(503).json({ success: false, code: "KNOWLEDGE_DRAFTS_UNAVAILABLE", message: "Knowledge draft review is temporarily unavailable." });
+    try {
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+      const data = await knowledgeDraftService.listMine({ actor: req.auth, page, limit, status: req.query.status || undefined });
+      return res.status(200).json({ success: true, data: data.data, pagination: data.pagination });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 500).json({ success: false, code: error?.code || "KNOWLEDGE_DRAFT_LIST_FAILED", message: status >= 500 ? "Knowledge drafts could not be loaded." : error.message });
+    }
+  });
   router.post("/knowledge/structure", knowledgeLimiter, authenticate, async (req, res) => {
     if (!knowledgeAcquisitionAbility) {
       return res.status(503).json({ success: false, code: "KNOWLEDGE_STRUCTURING_UNAVAILABLE", message: "Knowledge structuring is temporarily unavailable." });
