@@ -174,3 +174,22 @@ test("keeps execution successful but marks verification for review when verifier
   assert.equal(result.aetherVerification.status, "NEEDS_REVIEW");
   assert.equal(result.aetherPipeline.stages.verification, "NEEDS_REVIEW");
 });
+
+test("includes central ability routing in the task execution result", async () => {
+  const { createAetherAbilityRouter } = await import("../../../../../src/modules/task-collections/application/createAetherAbilityRouter.js");
+  const { calls, service } = fixture();
+  const routedService = createAetherTaskExecutionPipelineService({
+    taskService: { async getIndependent(input) { calls.push(["task", input]); return { id: 12, title: "Write an email", description: "Email the customer" }; } },
+    taskUnderstandingAbility: { async understand(input) { calls.push(["understand", input]); return { analysis: { needsClarification: false } }; } },
+    taskAnalysisAbility: { async analyze(input) { calls.push(["analyze", input]); return { analysis: { summary: "Communication task", requiredResources: [], requiredTools: [], requiredUtilities: [] } }; } },
+    taskDecompositionAbility: { async decompose(input) { calls.push(["decompose", input]); return { decomposition: { subtasks: [] } }; } },
+    executionPlanningAbility: { async plan(input) { calls.push(["plan", input]); return { plan: { readiness: "READY" } }; } },
+    resourceResolutionAbility: { async resolve(input) { calls.push(["resolve", input]); return { readiness: "READY" }; } },
+    taskExecutionService: { async execute(input) { calls.push(["execute", input]); return { success: true }; } },
+    abilityRouter: createAetherAbilityRouter({ availableAbilityIds: [18] }),
+  });
+  const result = await routedService.execute({ taskId: 12, ownerUserId: 7 });
+  assert.equal(result.aetherPipeline.abilityRouting.selectedAbilities[0].id, 18);
+  assert.equal(result.aetherPipeline.abilityRouting.selectedAbilities[0].status, "READY_TO_INVOKE");
+  assert.equal(result.aetherPipeline.abilityRouting.executionPerformed, false);
+});
