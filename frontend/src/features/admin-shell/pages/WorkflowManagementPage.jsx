@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Activity, ArrowUpRight, Boxes, GitBranch, Search } from "lucide-react";
 import { Link } from "react-router-dom";
+import { apiRequest } from "../../../api/adminApi";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import { aetherWorkflowAreas, aetherWorkflowRegistry, AETHER_WORKFLOW_REGISTRY_VERSION } from "../../../config/aetherWorkflowRegistry";
@@ -16,6 +17,27 @@ export default function WorkflowManagementPage() {
   const [area, setArea] = useState("ALL");
   const [status, setStatus] = useState("ALL");
   const [selectedId, setSelectedId] = useState(aetherWorkflowRegistry[0]?.id || "");
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState("");
+  const [syncError, setSyncError] = useState("");
+
+  const syncRegistry = async () => {
+    setSyncing(true);
+    setSyncMessage("");
+    setSyncError("");
+    try {
+      const result = await apiRequest("/admin/workflows/sync", {
+        method: "POST",
+        body: { entries: aetherWorkflowRegistry },
+      });
+      const summary = result?.data || result?.result?.data || {};
+      setSyncMessage(`Registry sync complete: ${summary.created ?? 0} created, ${summary.existing ?? 0} already present. Existing workflows were not overwritten.`);
+    } catch (error) {
+      setSyncError(error?.message || "Unable to synchronize the workflow registry.");
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -39,6 +61,13 @@ export default function WorkflowManagementPage() {
         title="Aether Project Workflow Management"
         description="Central inventory of the project's major workflows, their implementation boundaries, dependencies and affected management areas."
       />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+        <div><p className="font-medium text-foreground">Supabase workflow registry</p><p className="text-xs text-muted-foreground">Import missing registry entries without overwriting existing definitions or approved versions.</p></div>
+        <button type="button" onClick={syncRegistry} disabled={syncing} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">{syncing ? "Synchronizing..." : "Sync registry to Supabase"}</button>
+        {syncMessage && <p role="status" className="w-full text-sm text-emerald-700 dark:text-emerald-300">{syncMessage}</p>}
+        {syncError && <p role="alert" className="w-full text-sm text-red-600">{syncError}</p>}
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><GitBranch className="h-4 w-4" /> Registry version</div><p className="mt-2 text-2xl font-semibold text-foreground">{AETHER_WORKFLOW_REGISTRY_VERSION}</p></div>
