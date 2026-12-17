@@ -7,6 +7,9 @@ import { Link, useLocation } from "react-router-dom";
 import { translate } from "../../../i18n/translations";
 import LoadingProgress from "../../../components/common/LoadingProgress";
 import { extractPdfText } from "../../../utils/pdfTextExtractor.js";
+import { extractDocxText } from "../../../utils/docxTextExtractor.js";
+import { extractHtmlText } from "../../../utils/htmlTextExtractor.js";
+import { createKnowledgeSourceOptions } from "./knowledgeSourceAdapter.js";
 import TxtInputEnvironment from "./input-environments/documents/TxtInputEnvironment.jsx";
 import MarkdownInputEnvironment from "./input-environments/documents/MarkdownInputEnvironment.jsx";
 import PlainTextDocumentInputEnvironment from "./input-environments/documents/PlainTextDocumentInputEnvironment.jsx";
@@ -45,6 +48,11 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([initialMessage]);
   const [inputPickerOpen, setInputPickerOpen] = useState(false);
   const [knowledgePanelOpen, setKnowledgePanelOpen] = useState(false);
+  const knowledgeSources = createKnowledgeSourceOptions({
+    documents: selectedDocuments,
+    htmlDocuments: selectedHtmlDocuments,
+    textDocuments: [selectedTxt, selectedMarkdown, selectedPlainTextDocument].filter(Boolean),
+  });
   const [activeInputCategory, setActiveInputCategory] = useState("media");
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
@@ -508,7 +516,9 @@ export default function ChatPage() {
             : extension === "odt" ? "application/vnd.oasis.opendocument.text"
             : "text/plain";
           const dataUrl = reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`);
-          const extractedText = extension === "pdf" ? await extractPdfText(file, { ocrLanguages: "eng+hin+mar" }) : null;
+          const extractedText = extension === "pdf" ? await extractPdfText(file, { ocrLanguages: "eng+hin+mar" })
+            : extension === "docx" ? await extractDocxText(file)
+              : ["txt", "md", "log", "yaml", "yml", "sql", "tex"].includes(extension) ? await file.text() : null;
           resolve({ dataUrl, fileName: file.name, mimeType, sizeBytes: file.size, ...(extractedText ? { extractedText } : {}) });
         } catch (error) {
           reject(error);
@@ -536,7 +546,13 @@ export default function ChatPage() {
     Promise.all(files.map((file) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       const mimeType = /\.xhtml$/i.test(file.name) ? "application/xhtml+xml" : "text/html";
-      reader.onload = () => typeof reader.result === "string" ? resolve({ dataUrl: reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`), fileName: file.name, mimeType, sizeBytes: file.size }) : reject(new Error("Unable to read HTML document."));
+      reader.onload = async () => {
+        try {
+          if (typeof reader.result !== "string") return reject(new Error("Unable to read HTML document."));
+          const extractedText = await extractHtmlText(file);
+          resolve({ dataUrl: reader.result.replace(/^data:[^;]+;base64,/, `data:${mimeType};base64,`), fileName: file.name, mimeType, sizeBytes: file.size, extractedText });
+        } catch (error) { reject(error); }
+      };
       reader.onerror = () => reject(new Error("Unable to read HTML document."));
       reader.readAsDataURL(file);
     }))).then((loaded) => { setSelectedHtmlDocuments((previous) => [...previous, ...loaded]); setError(""); }).catch(() => setError("Unable to read one or more HTML documents."));
@@ -2242,7 +2258,7 @@ export default function ChatPage() {
                   {selectedInputOption} — its dedicated input and processing connection will be added in a later step.
                 </p>
               ) : null}
-          {knowledgePanelOpen && <KnowledgeStructuringPanel onClose={() => setKnowledgePanelOpen(false)} />}
+          {knowledgePanelOpen && <KnowledgeStructuringPanel onClose={() => setKnowledgePanelOpen(false)} sources={knowledgeSources} />}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-2xl border p-3 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10"
