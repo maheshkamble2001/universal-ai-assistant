@@ -25,28 +25,32 @@ import AdminNotificationsPanel from "../../../components/admin/AdminNotification
 import LoadingProgress from "../../../components/common/LoadingProgress";
 
 const modules = [
-  { title: "Users", description: "Review registered accounts, invitations and account status.", path: "/admin/users", icon: Users, category: "Access", accent: "emerald" },
-  { title: "Roles & Permissions", description: "Control roles and permissions across the platform.", path: "/admin/roles", icon: KeyRound, category: "Access", accent: "emerald" },
-  { title: "Settings & Security", description: "Manage authentication protection and active sessions.", path: "/admin/security", icon: ShieldCheck, category: "Security", accent: "emerald" },
-  { title: "Monitoring & Reports", description: "Review system health, usage metrics and backups.", path: "/admin/system-operations", icon: Activity, category: "Operations", accent: "green" },
-  { title: "Workspaces", description: "Manage workspaces, memberships and collaboration boundaries.", path: "/admin/workspaces", icon: Network, category: "Access", accent: "emerald" },
-  { title: "AI Providers", description: "Configure AI provider connections and credentials.", path: "/admin/ai-providers", icon: BrainCircuit, category: "AI platform", accent: "emerald" },
-  { title: "AI Profiles", description: "Manage AI profiles and model selection.", path: "/admin/ai-profiles", icon: Settings2, category: "AI platform", accent: "green" },
-  { title: "AI Operations Center", description: "Monitor provider traffic, request health and latency.", path: "/admin/ai-operations", icon: Gauge, category: "AI platform", accent: "emerald" },
-  { title: "AI Evaluation & Benchmark", description: "Compare model responses, quality and latency.", path: "/admin/ai-evaluation", icon: Workflow, category: "AI platform", accent: "emerald" },
-  { title: "Knowledge Management", description: "Ingest, review, version and publish trusted knowledge.", path: "/admin/knowledge", icon: BookOpen, category: "Knowledge", accent: "green" },
-  { title: "Debugging & Diagnostics", description: "Inspect sanitized failures and trace request activity.", path: "/admin/diagnostics", icon: Activity, category: "Operations", accent: "emerald" },
-  { title: "Approvals", description: "Review proposed protected actions before execution.", path: "/admin/approvals", icon: ClipboardCheck, category: "Governance", accent: "emerald" },
-  { title: "Features", description: "Review platform feature controls and availability.", path: "/admin/features", icon: Sparkles, category: "Governance", accent: "emerald" },
-  { title: "Requests", description: "Review user requests and access needs.", path: "/admin/requests", icon: ArrowUpRight, category: "Governance", accent: "green" },
-  { title: "Audit Logs", description: "Inspect administrative activity records.", path: "/admin/audit-logs", icon: Database, category: "Governance", accent: "emerald" },
+  { title: "Task Management", description: "Review Aether tasks, task context, assignments and lifecycle.", path: "/admin/human-activity/tasks", icon: Workflow, category: "Aether workflows", accent: "emerald" },
+  { title: "Resource Collection Requests", description: "Collect missing providers, models, tools and other task resources.", path: "/admin/human-activity/resource-collection", icon: ClipboardCheck, category: "Aether workflows", accent: "green" },
+  { title: "Task Collections", description: "Organize tasks by management area and work context.", path: "/admin/human-activity", icon: Network, category: "Aether workflows", accent: "emerald" },
+  { title: "AI Task Execution", description: "Manage execution plans, resource resolution and task execution.", path: "/admin/human-activity/task-ai/execution", icon: BrainCircuit, category: "Aether workflows", accent: "emerald" },
+  { title: "Execution History", description: "Inspect previous task runs, outcomes and failures.", path: "/admin/human-activity/task-ai/history", icon: Activity, category: "Aether workflows", accent: "green" },
+  { title: "Provider Management", description: "Configure AI providers, credentials and availability.", path: "/admin/provider-management", icon: BrainCircuit, category: "AI systems", accent: "emerald" },
+  { title: "Models", description: "Manage provider models and their task assignments.", path: "/admin/provider-management/models", icon: Settings2, category: "AI systems", accent: "green" },
+  { title: "AI Profiles", description: "Configure Aether assistant profiles and default behavior.", path: "/admin/ai-profiles", icon: Sparkles, category: "AI systems", accent: "emerald" },
+  { title: "AI Operations Center", description: "Monitor AI traffic, provider health, latency and usage.", path: "/admin/ai-operations", icon: Gauge, category: "AI systems", accent: "emerald" },
+  { title: "AI Evaluation", description: "Evaluate response quality, model performance and reliability.", path: "/admin/ai-evaluation", icon: ClipboardCheck, category: "AI systems", accent: "green" },
+  { title: "Human Activity & Classifications", description: "Manage professions, roles, skills, goals and work classifications.", path: "/admin/human-activity/classifications", icon: Users, category: "Human activity", accent: "emerald" },
+  { title: "Resource Catalog", description: "Manage tools, utilities, APIs, environments and other capabilities.", path: "/admin/human-activity/resource", icon: Network, category: "Resources", accent: "green" },
+  { title: "Knowledge Management", description: "Manage trusted knowledge, sources and learning materials.", path: "/admin/knowledge", icon: BookOpen, category: "Knowledge & data", accent: "green" },
+  { title: "Users & Access", description: "Manage user accounts, roles, permissions and workspaces.", path: "/admin/users", icon: Users, category: "People & access", accent: "emerald" },
+  { title: "Security Management", description: "Manage platform security, encryption and access protection.", path: "/admin/security", icon: ShieldCheck, category: "Security", accent: "emerald" },
+  { title: "Approvals & Requests", description: "Review administrative approvals and protected requests.", path: "/admin/approvals", icon: ClipboardCheck, category: "Governance", accent: "green" },
+  { title: "Audit Logs", description: "Review administrative and system activity records.", path: "/admin/audit-logs", icon: Database, category: "Governance", accent: "emerald" },
+  { title: "Diagnostics", description: "Inspect application health, errors and execution diagnostics.", path: "/admin/diagnostics", icon: Activity, category: "Operations", accent: "green" },
+  { title: "System Monitoring", description: "Review infrastructure, runtime and platform health.", path: "/admin/system-operations", icon: Gauge, category: "Operations", accent: "emerald" },
 ];
 
 const quickActions = [
-  { title: "Manage users", description: "Accounts and access", path: "/admin/users", icon: Users },
-  { title: "Configure AI", description: "Providers and profiles", path: "/admin/ai-providers", icon: BrainCircuit },
-  { title: "Review approvals", description: "Protected actions", path: "/admin/approvals", icon: ClipboardCheck },
-  { title: "Knowledge hub", description: "Trusted information", path: "/admin/knowledge", icon: BookOpen },
+  { title: "Manage tasks", description: "Task lifecycle and assignments", path: "/admin/human-activity/tasks", icon: Workflow },
+  { title: "Collect resources", description: "Admin resource requests", path: "/admin/human-activity/resource-collection", icon: ClipboardCheck },
+  { title: "Configure AI providers", description: "Providers and models", path: "/admin/provider-management", icon: BrainCircuit },
+  { title: "Monitor AI execution", description: "Runs, health and results", path: "/admin/ai-operations", icon: Gauge },
 ];
 
 const accentClasses = {
