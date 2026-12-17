@@ -473,3 +473,8 @@ Implementation: `application/createSelfImprovementEvolutionAbility.js`
 - Every proposal requires human approval. The ability cannot modify code, prompts, configuration, data, permissions or production systems; it cannot execute actions or deploy.
 - Deployment authority remains MANUAL. No new database table or Knowledge Store dependency is introduced.
 - Unit coverage: `tests/unit/modules/ai/application/createSelfImprovementEvolutionAbility.test.js`.
+
+
+### Aether Ability Input Resolution & Clarification
+
+The task pipeline now runs a deterministic input-resolution step after ability intent routing and before optional ability execution. It rechecks required structured inputs, preserves disconnected-ability states, and aggregates missing information into one clarification question. Only abilities with their required inputs explicitly present are eligible for invocation. Previous ability outputs remain bounded untrusted context and are never silently converted into required structured inputs. The resolver does not infer source documents, research evidence, decision options, progress updates, assigned tools, or evolution objectives. Ready abilities may proceed while other selected abilities remain in `NEEDS_INPUT`; the consolidated clarification details are exposed in the pipeline result under `aetherPipeline.abilityInputResolution`. No database table, persistent draft, external action, or new Management UI is introduced.
