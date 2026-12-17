@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiRequest } from "../../../lib/apiClient";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
@@ -30,7 +31,7 @@ export default function AIActivityManagementPage() {
     }catch(err){setPerformanceError(err.message||"Unable to load Aether performance.");}
     finally{setPerformanceLoading(false);}
   },[performanceDays]);
-  const [decisionReasons,setDecisionReasons]=useState({}),[decisionLoadingId,setDecisionLoadingId]=useState(null),[decisionNotice,setDecisionNotice]=useState("");
+  const [decisionReasons,setDecisionReasons]=useState({}),[decisionLoadingId,setDecisionLoadingId]=useState(null),[decisionNotice,setDecisionNotice]=useState(""),[createdImplementationTaskId,setCreatedImplementationTaskId]=useState(null);
   const decideRecommendation=useCallback(async(item,decision)=>{
     setDecisionLoadingId(item.id);setDecisionNotice("");
     try{
@@ -40,6 +41,7 @@ export default function AIActivityManagementPage() {
       });
       if(!result?.success)throw new Error(result?.message||"Unable to record recommendation decision.");
       const taskId=result.data?.implementationTask?.id;
+      setCreatedImplementationTaskId(decision==="ACCEPT"&&taskId?taskId:null);
       setDecisionNotice(decision==="ACCEPT"?`Accepted. Implementation task #${taskId} created.`:decision==="REJECT"?"Recommendation rejected and recorded.":"Recommendation deferred; it remains pending in Approval Center.");
       await loadRecommendations();
     }catch(err){setDecisionNotice(err.message||"Recommendation decision failed.");}
@@ -76,7 +78,7 @@ export default function AIActivityManagementPage() {
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Aether Improvement Recommendations</h2><p className="text-xs text-muted-foreground">Evidence-based suggestions derived from measured execution signals. No changes are applied automatically.</p></div>
         <div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-rose-500/10 px-3 py-1 font-semibold text-rose-700">High: {recommendationData?.summary?.high??0}</span><span className="rounded-full bg-amber-500/10 px-3 py-1 font-semibold text-amber-700">Medium: {recommendationData?.summary?.medium??0}</span><span className="rounded-full bg-muted px-3 py-1 font-semibold">Low: {recommendationData?.summary?.low??0}</span></div></div>
       {recommendationsError&&<ErrorState message={recommendationsError} onRetry={loadRecommendations}/>}
-      {decisionNotice&&<p role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm">{decisionNotice}</p>}
+      {decisionNotice&&<div role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm"><p>{decisionNotice}</p>{createdImplementationTaskId&&<Link to="/admin/human-activity/tasks" className="mt-2 inline-flex font-semibold text-primary underline underline-offset-2">Open Task Management to track task #{createdImplementationTaskId}</Link>}</div>}
       {recommendationsLoading?<LoadingState message="Generating evidence-based improvement recommendations..."/>:recommendationData&&<>
         {recommendationData.recommendations?.length?<div className="grid gap-3 xl:grid-cols-2">{recommendationData.recommendations.map(item=><article key={item.id} className="space-y-3 rounded-xl border border-border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs text-muted-foreground">{item.abilityName} · Ability {item.abilityId}</p><h3 className="mt-1 font-semibold">{item.issue}</h3></div><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${item.priority==="HIGH"?"bg-rose-500/10 text-rose-700":item.priority==="MEDIUM"?"bg-amber-500/10 text-amber-700":"bg-muted text-muted-foreground"}`}>{item.priority}</span></div>
