@@ -519,7 +519,7 @@ export function createMainAIService({
         const continuationMessages = [...messages];
         while (!generateInteraction
           && response.stopReason === "max_tokens"
-          && continuationCount < 3
+          && continuationCount < 7
           && totalOutputTokens < continuationLimit
           && Array.isArray(rawResponse?.content)
           && rawResponse.content.length) {
@@ -534,7 +534,7 @@ export function createMainAIService({
           try {
             continuation = await modelSetup.generate({
               messages: continuationMessages,
-              maxTokens: remainingTokens,
+              maxTokens: Math.min(remainingTokens, 16000),
               thinking: { type: "adaptive" },
               effort: safeThinkingLevel,
               signal: controller.signal,
