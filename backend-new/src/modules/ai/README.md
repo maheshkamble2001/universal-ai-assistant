@@ -459,3 +459,17 @@ Implementation: `application/createToolUsageAbility.js`
 - Consequential actions (send, delete, publish, purchase, deploy, permission changes) require human approval in the eventual execution flow.
 - Uses provider-neutral Main AI in `main` mode. No new database table or Knowledge Store dependency.
 - Unit coverage: `tests/unit/modules/ai/application/createToolUsageAbility.test.js`.
+
+
+### Ability 20 — Self-Improvement & Evolution
+
+Implementation: `application/createSelfImprovementEvolutionAbility.js`
+
+- Reviews an explicitly supplied ability inventory and bounded evidence/feedback records; it does not claim access to hidden telemetry, repository files, provider logs or user history.
+- Separates observed strengths, limitations and patterns, and returns an evidence-bounded maturity assessment.
+- Produces up to eight reviewable improvement proposals with scope, evidence, expected benefit, affected ability IDs, test plan, risk and rollback plan.
+- Can identify resource gaps for Admin collection requests; it does not provision resources or assign them to tasks.
+- Exposes authenticated `POST /api/ai/evolution/assess`, rate limiting, activity logging and the Chat `Evolve Aether` panel.
+- Every proposal requires human approval. The ability cannot modify code, prompts, configuration, data, permissions or production systems; it cannot execute actions or deploy.
+- Deployment authority remains MANUAL. No new database table or Knowledge Store dependency is introduced.
+- Unit coverage: `tests/unit/modules/ai/application/createSelfImprovementEvolutionAbility.test.js`.
