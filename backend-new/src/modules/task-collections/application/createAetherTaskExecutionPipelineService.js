@@ -201,8 +201,10 @@ export function createAetherTaskExecutionPipelineService({
         ...(optionalAbilityExecution ? ["AETHER OPTIONAL ABILITY RESULTS:", compact(optionalAbilityExecution, 6000)] : []),
       ].filter(Boolean).join("\n\n").slice(0, 12000);
 
+      // Structured ability inputs can contain source text or private user context. They are consumed by the abilities above, but must not be copied into the base execution history snapshot.
+      const { abilityInputs: _abilityInputs, ...executionInput } = input;
       const execution = await taskExecutionService.execute({
-        ...input,
+        ...executionInput,
         additionalInstructions: executionContext,
       });
 
