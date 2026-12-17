@@ -547,3 +547,19 @@ Run its focused tests with:
 ```bash
 npm run test:aether-patch-review
 ```
+
+
+### Aether patch approval and validation evidence
+
+The Master Admin patch-review endpoint now creates an auditable \`AETHER_PATCH_REVIEW\` request in the existing Approval System. The request stores the exact unified diff, SHA-256 patch hash, affected files, approved acceptance criteria and required test commands. Repeated review of the same task, execution and patch hash reuses an existing pending/approved request instead of creating a duplicate.
+
+The patch validator requires canonical unified-diff \`a/\` and \`b/\` paths, rejects unsafe/out-of-scope paths, and requires every approved affected file to appear exactly once. Binary patches, deletes and renames remain unsupported. The Approval Center displays the patch review request ID and explicitly warns that tests have not been run by this review step.
+
+Important evidence boundary:
+- A successful task execution proves that the patch-generation task completed; it does not prove that the generated code compiles or passes tests.
+- The patch-review endpoint does not execute test commands, apply the diff, modify a repository, commit, push, merge or deploy.
+- Semantic correctness and acceptance-criteria satisfaction require Admin review.
+- The patch approval request records required tests and requires manual test evidence before an Admin should approve or manually apply the change.
+- Manual repository application and deployment remain separate Admin-controlled actions.
+
+No new database table or migration is introduced; the exact patch and review metadata use the existing Approval System plan storage.
