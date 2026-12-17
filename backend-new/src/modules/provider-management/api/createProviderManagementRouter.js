@@ -10,7 +10,8 @@ export function createProviderManagementRouter({ authenticate, usageTelemetry = 
   const router = Router();
   const controller = createProviderManagementController({ usageTelemetry });
   router.use(authenticate, createMasterAdminMiddleware());
-  router.get("/usage", controller.getUsageSummary);\n  router.get("/modules", controller.listModules);
+  router.get("/usage", controller.getUsageSummary);
+  router.get("/modules", controller.listModules);
   router.get("/modules/:moduleId", controller.getModule);
   return router;
 }
