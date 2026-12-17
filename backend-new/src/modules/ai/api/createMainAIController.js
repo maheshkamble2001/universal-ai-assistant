@@ -2144,6 +2144,30 @@ export function createMainAIController({ mainAIService, chatAIUtilityService = n
         if (canReportProgress) await progressService.complete(progressId);
         return res.status(200).json({ success: true, message: "Main AI response generated successfully.", data, userMessageId: persistedUserMessage?.id ?? null });
       } catch (error) {
+        // Diagnostic logging intentionally excludes request bodies, prompts, credentials,
+        // encrypted payloads and attachment contents.
+        const safeErrorMessage = String(error?.message || "Chat AI request failed.")
+          .replace(/(authorization\\s*[:=]\\s*)Bearer\\s+[^\\s,;]+/gi, "$1[REDACTED]")
+          .replace(/(api[_ -]?key|authorization|bearer|access[_ -]?token|refresh[_ -]?token)(\\s*[:=]\\s*)([^\\s,;]+)/gi, "$1$2[REDACTED]")
+          .replace(/Bearer\\s+[^\\s,;]+/gi, "Bearer [REDACTED]")
+          .slice(0, 500);
+        console.error("[Aether Chat API] Request failed", JSON.stringify({
+          requestId,
+          route: "POST /api/ai/chat",
+          statusCode: Number(error?.statusCode) || null,
+          errorName: String(error?.name || "Error").slice(0, 100),
+          errorCode: String(error?.code || "AI_REQUEST_FAILED").slice(0, 120),
+          errorMessage: safeErrorMessage,
+          durationMs: Date.now() - requestStartedAt,
+          hasMessage: Boolean(message),
+          messageLength: message.length,
+          hasAttachments: Boolean(
+            images.length || documents.length || htmlDocuments.length || ebook || mhtml ||
+            email || outlookMsg || mbox || spreadsheets.length || structuredData.length ||
+            presentation || developerProjects.length || developerFiles.length || audio ||
+            video || website
+          ),
+        }));
         if (!turnCompleted && persistedUserMessage?.id && chatDataService?.failTurn) {
           try {
             await chatDataService.failTurn({
