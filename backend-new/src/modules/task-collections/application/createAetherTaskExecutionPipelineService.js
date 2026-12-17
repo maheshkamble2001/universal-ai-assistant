@@ -129,6 +129,7 @@ export function createAetherTaskExecutionPipelineService({
         : null;
       const abilityContext = [
         context,
+        ...(abilityInputResolution ? ["AETHER ABILITY INPUT RESOLUTION (missing information must be clarified; do not invent it):", compact(abilityInputResolution, 3000)] : []),
         ...(optionalAbilityExecution ? ["AETHER SELECTED ABILITY RESULTS (use only completed results; failed or unavailable abilities did not run):", compact(optionalAbilityExecution, 6000)] : []),
       ].filter(Boolean).join("\n\n");
 
