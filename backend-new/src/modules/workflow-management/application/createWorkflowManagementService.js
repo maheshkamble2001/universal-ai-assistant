@@ -3,6 +3,40 @@ function plain(row) { return row?.get ? row.get({ plain: true }) : row; }
 export function createWorkflowManagementService({ WorkflowDefinition, WorkflowVersion } = {}) {
   if (!WorkflowDefinition || !WorkflowVersion) throw new TypeError("Workflow models are required.");
   return Object.freeze({
+    async syncRegistry(entries, actor) {
+      if (!Array.isArray(entries) || entries.length > 200) {
+        throw Object.assign(new Error("A registry array with at most 200 entries is required."), { statusCode: 400, code: "INVALID_WORKFLOW_REGISTRY" });
+      }
+      const results = [];
+      for (const entry of entries) {
+        const workflowKey = String(entry?.id || "").trim();
+        const name = String(entry?.name || "").trim();
+        if (!/^[a-z0-9][a-z0-9-]{1,119}$/.test(workflowKey) || !name) continue;
+        const [workflow, created] = await WorkflowDefinition.findOrCreate({
+          where: { workflow_key: workflowKey },
+          defaults: {
+            workflow_key: workflowKey, name,
+            area: String(entry.area || "General"),
+            description: String(entry.summary || ""),
+            lifecycle_status: "ACTIVE",
+            created_by: actor?.userId || actor?.id || null,
+            created_at: new Date(), updated_at: new Date(),
+          },
+        });
+        if (created) {
+          const version = await WorkflowVersion.create({
+            workflow_id: workflow.id, version_number: 1,
+            definition_json: entry, change_summary: "Initial import from the Aether workflow registry.",
+            status: "APPROVED", created_by: actor?.userId || actor?.id || null,
+            approved_by: actor?.userId || actor?.id || null,
+            created_at: new Date(), approved_at: new Date(),
+          });
+          await workflow.update({ active_version_id: version.id, updated_at: new Date() });
+        }
+        results.push({ workflowKey, created });
+      }
+      return { total: results.length, created: results.filter((item) => item.created).length, existing: results.filter((item) => !item.created).length };
+    },
     async list() {
       const rows = await WorkflowDefinition.findAll({
         where: { lifecycle_status: "ACTIVE" },
