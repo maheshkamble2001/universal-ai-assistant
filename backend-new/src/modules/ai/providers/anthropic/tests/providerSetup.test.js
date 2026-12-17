@@ -65,7 +65,7 @@ test("Anthropic Messages API sends system prompt, adaptive thinking and effort i
     assert.equal(captured.url, "https://api.anthropic.com/v1/messages");
     assert.equal(captured.options.method, "POST");
     assert.equal(captured.options.headers["x-api-key"], "unit-test-key");
-    assert.equal(captured.options.headers["anthropic-version"], "2023-06-01");
+    assert.equal(captured.options.headers["anthropic-version"], "2026-10-21");
     assert.equal(captured.body.model, "claude-haiku-5-5");
     assert.equal(captured.body.max_tokens, 1200);
     assert.equal(captured.body.system, "System instruction A\nSystem instruction B");
