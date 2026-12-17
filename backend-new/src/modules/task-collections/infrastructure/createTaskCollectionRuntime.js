@@ -69,6 +69,7 @@ import { createResourceDiscoveryAbility } from "../../ai/application/createResou
 import { createResourceCollectionRequestService } from "../application/createResourceCollectionRequestService.js";
 import { createAetherTaskExecutionPipelineService } from "../application/createAetherTaskExecutionPipelineService.js";
 import { createAetherAbilityRouter } from "../application/createAetherAbilityRouter.js";
+import { createAetherOptionalAbilityExecutor } from "../application/createAetherOptionalAbilityExecutor.js";
 import { createAdminResourceSharingPolicy } from "../application/createAdminResourceSharingPolicy.js";
 import { createTaskAnalysisAbility } from "../../ai/application/createTaskAnalysisAbility.js";
 import { createTaskDecompositionAbility } from "../../ai/application/createTaskDecompositionAbility.js";
@@ -79,7 +80,7 @@ import { createTaskResultDeliveryAbility } from "../../ai/application/createTask
 import { createExecutionLearningAbility } from "../../ai/application/createExecutionLearningAbility.js";
 import { requireMasterAdmin } from "../../authorization/domain/rolePolicy.js";
 
-export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, User = null, mainAIService = null, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null, taskLibraryOperations = {}, storageProviderManager = null, approvalService = null, resourceSharingPolicy = null } = {}) {
+export function createTaskCollectionRuntime({ supabase, authenticate, userDirectory, User = null, mainAIService = null, optionalAbilities = {}, aiProviderRegistry = null, runtimeModelMapping = null, progressService = null, activityService = null, logger = null, githubToken = process.env.GITHUB_TOKEN || null, taskLibraryOperations = {}, storageProviderManager = null, approvalService = null, resourceSharingPolicy = null } = {}) {
   if (!supabase || typeof authenticate !== "function") throw new TypeError("Supabase and authentication dependencies are required.");
   const models = registerTaskCollectionModels(supabase);
   const classificationModels = registerClassificationModels(supabase);
@@ -201,7 +202,8 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   }) : null;
   const taskResultDeliveryAbility = createTaskResultDeliveryAbility();
   const executionLearningAbility = createExecutionLearningAbility();
-  const aetherAbilityRouter = createAetherAbilityRouter({ availableAbilityIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] });
+  const optionalAbilityExecutor = createAetherOptionalAbilityExecutor({ abilities: optionalAbilities });
+  const aetherAbilityRouter = createAetherAbilityRouter({ availableAbilityIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...optionalAbilityExecutor.availableAbilityIds] });
   const aetherPipelineService = mainAIService && taskAnalysisAbility && taskDecompositionAbility
     && executionPlanningAbility && resourceCapabilityResolutionAbility
     ? createAetherTaskExecutionPipelineService({
@@ -218,6 +220,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
         taskResultDeliveryAbility,
         executionLearningAbility,
         abilityRouter: aetherAbilityRouter,
+        optionalAbilityExecutor,
       })
     : null;
   const taskExecutionService = aetherPipelineService
@@ -391,7 +394,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     taxonomyRepository, taxonomyService,
     taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, taskHierarchyRepository, taskHierarchyService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, taskUnderstandingAbility, taskAnalysisAbility, taskDecompositionAbility, executionPlanningAbility, aetherPipelineService, executionEvidenceAdapter, executionVerificationAbility, taskResultDeliveryAbility, executionLearningAbility, aetherAbilityRouter, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, resourceDiscoveryAbility, resourceCollectionRequestService, resourceCapabilityResolutionAbility, taskAIResourceResolver, githubAdapter, taskResourceExecutionRegistry, taskExecutionService, taskExecutionQueueService,
+    aiAutonomyRepository, autonomySettingsService, taskUnderstandingAbility, taskAnalysisAbility, taskDecompositionAbility, executionPlanningAbility, aetherPipelineService, executionEvidenceAdapter, executionVerificationAbility, taskResultDeliveryAbility, executionLearningAbility, aetherAbilityRouter, optionalAbilityExecutor, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, resourceDiscoveryAbility, resourceCollectionRequestService, resourceCapabilityResolutionAbility, taskAIResourceResolver, githubAdapter, taskResourceExecutionRegistry, taskExecutionService, taskExecutionQueueService,
     router,
   });
 }
