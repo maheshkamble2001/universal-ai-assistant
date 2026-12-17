@@ -1,14 +1,14 @@
 const OPTIONAL_ABILITIES = Object.freeze([
-  { id: 11, name: "Knowledge Acquisition & Structuring", patterns: [/\b(knowledge|extract|summari[sz]e source|structure notes|organize information)\b/i], requiredInputs: ["sourceText"] },
-  { id: 12, name: "Idea Generation", patterns: [/\b(brainstorm|generate ideas|creative ideas|ideation|ideas for)\b/i], requiredInputs: [] },
-  { id: 13, name: "Problem Solving", patterns: [/\b(solve|fix|troubleshoot|root cause|problem|issue|debug)\b/i], requiredInputs: [] },
-  { id: 14, name: "Research & Investigation", patterns: [/\b(research|investigate|compare evidence|findings|study)\b/i], requiredInputs: ["sources"] },
-  { id: 15, name: "Critical Thinking & Decision Making", patterns: [/\b(decide|decision|evaluate options|which option|trade.?off)\b/i], requiredInputs: ["options"] },
-  { id: 16, name: "Planning & Goal Management", patterns: [/\b(plan|roadmap|milestone|goal|strategy|schedule)\b/i], requiredInputs: [] },
-  { id: 17, name: "Progress Tracking & Adaptive Improvement", patterns: [/\b(progress|track|status update|behind schedule|blocked steps)\b/i], requiredInputs: ["plan", "progress"] },
-  { id: 18, name: "Communication & Expression", patterns: [/\b(email|message|letter|announcement|speech|social post|rewrite|translate)\b/i], requiredInputs: [] },
-  { id: 19, name: "Tool Usage & Planning", patterns: [/\b(use tools|tool plan|automation|invoke tool|run command|execute with)\b/i], requiredInputs: ["assignedTools"] },
-  { id: 20, name: "Self-Improvement & Evolution", patterns: [/\b(evolve|self.?improv|improve aether|ability assessment|capability assessment)\b/i], requiredInputs: ["evolutionObjective"] },
+  { id: 11, name: "Knowledge Acquisition & Structuring", patterns: [/\b(knowledge|extract|summari[sz]e source|structure notes|organize information)\b/i], requiredInputs: ["sourceText"], phrases: ["ज्ञान संरचना", "माहिती व्यवस्थित", "सारांश तयार"] },
+  { id: 12, name: "Idea Generation", patterns: [/\b(brainstorm|generate ideas|creative ideas|ideation|ideas for)\b/i], requiredInputs: [], phrases: ["कल्पना सुचव", "नवीन कल्पना", "brainstorm kar"] },
+  { id: 13, name: "Problem Solving", patterns: [/\b(solve|fix|troubleshoot|root cause|problem|issue|debug)\b/i], requiredInputs: [], phrases: ["समस्या सोडव", "प्रॉब्लेम सोडव", "समस्या शोध", "bug fix kar"] },
+  { id: 14, name: "Research & Investigation", patterns: [/\b(research|investigate|compare evidence|findings|study)\b/i], requiredInputs: ["sources"], phrases: ["संशोधन", "शोध घे", "माहिती तपास", "research kar"] },
+  { id: 15, name: "Critical Thinking & Decision Making", patterns: [/\b(decide|decision|evaluate options|which option|trade.?off)\b/i], requiredInputs: ["options"], phrases: ["निर्णय घे", "निर्णयासाठी", "कोणता पर्याय", "nirnay ghe"] },
+  { id: 16, name: "Planning & Goal Management", patterns: [/\b(plan|roadmap|milestone|goal|strategy|schedule)\b/i], requiredInputs: [], phrases: ["योजना तयार", "ध्येय पूर्ण", "roadmap tayar", "planning kar"] },
+  { id: 17, name: "Progress Tracking & Adaptive Improvement", patterns: [/\b(progress|track|status update|behind schedule|blocked steps)\b/i], requiredInputs: ["plan", "progress"], phrases: ["प्रगती तपास", "प्रगती नोंद", "कामाची स्थिती", "progress check"] },
+  { id: 18, name: "Communication & Expression", patterns: [/\b(email|message|letter|announcement|speech|social post|rewrite|translate)\b/i], requiredInputs: [], phrases: ["ईमेल लिह", "संदेश तयार", "पत्र लिह", "मराठीत भाषांतर", "message lih"] },
+  { id: 19, name: "Tool Usage & Planning", patterns: [/\b(use tools|tool plan|automation|invoke tool|run command|execute with)\b/i], requiredInputs: ["assignedTools"], phrases: ["साधने वापर", "tool vapra", "automation chalav"] },
+  { id: 20, name: "Self-Improvement & Evolution", patterns: [/\b(evolve|self.?improv|improve aether|ability assessment|capability assessment)\b/i], requiredInputs: ["evolutionObjective"], phrases: ["स्वतःमध्ये सुधारणा", "aether evolve", "aether सुधार"] },
 ]);
 
 const CORE_ABILITIES = Object.freeze([
@@ -42,7 +42,7 @@ export function createAetherAbilityRouter({ availableAbilityIds = [] } = {}) {
         throw Object.assign(new TypeError("Ability routing input is invalid."), { code: "AETHER_ABILITY_ROUTING_INPUT_INVALID", statusCode: 400 });
       }
       const text = (task + "\n" + context).slice(0, 12000);
-      const selected = OPTIONAL_ABILITIES.filter(ability => ability.patterns.some(pattern => pattern.test(text))).map(ability => {
+      const selected = OPTIONAL_ABILITIES.filter(ability => ability.patterns.some(pattern => pattern.test(text)) || ability.phrases.some(phrase => text.toLocaleLowerCase().includes(phrase.toLocaleLowerCase()))).map(ability => {
         const missingInputs = ability.requiredInputs.filter(key => !hasInput(abilityInputs, key));
         const connected = available.has(ability.id);
         return Object.freeze({
