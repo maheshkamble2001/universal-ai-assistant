@@ -240,3 +240,37 @@ test("does not retry a transient-looking error when side effects may have occurr
   assert.equal(result.results[0].recovery.retry, false);
   assert.equal(result.results[0].recovery.category, "NON_RETRYABLE");
 });
+
+
+test("emits safe execution audit events without including ability output", async () => {
+  const events = [];
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    18: { async compose() { return { result: { draft: "private message content" } }; } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [{ id: 18, name: "Communication", status: "READY_TO_INVOKE" }] },
+    task: "Write a message",
+    taskId: 42,
+    ownerUserId: 7,
+    requestId: "request-1",
+    onEvent: async event => events.push(event),
+  });
+  assert.deepEqual(events.map(event => event.eventType), ["STARTED", "COMPLETED", "SUMMARY"]);
+  assert.equal(events[0].taskId, 42);
+  assert.equal(events[0].ownerUserId, 7);
+  assert.equal(events[1].durationMs >= 0, true);
+  assert.equal(JSON.stringify(events).includes("private message content"), false);
+  assert.equal(result.completed, 1);
+});
+
+test("audit callback failures never interrupt ability execution", async () => {
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    18: { async compose() { return { result: { draft: "safe" } }; } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [{ id: 18, name: "Communication", status: "READY_TO_INVOKE" }] },
+    task: "Write a message",
+    onEvent: async () => { throw new Error("audit store unavailable"); },
+  });
+  assert.equal(result.completed, 1);
+});
