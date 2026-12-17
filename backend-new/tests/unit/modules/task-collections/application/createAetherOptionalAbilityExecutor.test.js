@@ -112,3 +112,56 @@ test("does not pass failed ability output into later ability context", async () 
   assert.equal(result.results[0].status, "FAILED");
   assert.equal(result.results[1].status, "COMPLETED");
 });
+
+
+test("executes dependencies first even when routing candidates are out of order", async () => {
+  const calls = [];
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    13: { async solveProblem() { calls.push(13); return { rootCause: "Known" }; } },
+    15: { async evaluateDecision(input) { calls.push(15); return { choice: "A" }; } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [
+      { id: 15, name: "Decision", status: "READY_TO_INVOKE", dependsOn: [13], dependencyMode: "OPTIONAL_CONTEXT_FROM_PREVIOUS_ABILITY" },
+      { id: 13, name: "Problem Solving", status: "READY_TO_INVOKE", dependsOn: [], dependencyMode: "NONE" },
+    ] },
+    task: "Solve and decide",
+  });
+  assert.deepEqual(calls, [13, 15]);
+  assert.deepEqual(result.dependencyPlan.executionOrder, [13, 15]);
+});
+
+test("blocks a required dependent ability when its dependency fails", async () => {
+  const calls = [];
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    13: { async solveProblem() { throw Object.assign(new Error("failed"), { code: "FAILED" }); } },
+    15: { async evaluateDecision() { calls.push(15); return {}; } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [
+      { id: 15, name: "Decision", status: "READY_TO_INVOKE", dependsOn: [13], dependencyMode: "REQUIRED" },
+      { id: 13, name: "Problem Solving", status: "READY_TO_INVOKE", dependsOn: [], dependencyMode: "NONE" },
+    ] },
+    task: "Solve and decide",
+  });
+  assert.deepEqual(calls, []);
+  assert.equal(result.results.find(item => item.id === 15).status, "BLOCKED_DEPENDENCY");
+  assert.equal(result.blockedByDependency, 1);
+});
+
+test("allows optional dependent ability to continue when prior ability fails", async () => {
+  const calls = [];
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    13: { async solveProblem() { throw Object.assign(new Error("failed"), { code: "FAILED" }); } },
+    15: { async evaluateDecision() { calls.push(15); return {}; } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [
+      { id: 15, name: "Decision", status: "READY_TO_INVOKE", dependsOn: [13], dependencyMode: "OPTIONAL_CONTEXT_FROM_PREVIOUS_ABILITY" },
+      { id: 13, name: "Problem Solving", status: "READY_TO_INVOKE", dependsOn: [], dependencyMode: "NONE" },
+    ] },
+    task: "Solve and decide",
+  });
+  assert.deepEqual(calls, [15]);
+  assert.equal(result.results.find(item => item.id === 15).status, "COMPLETED");
+});
