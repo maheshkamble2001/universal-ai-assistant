@@ -83,7 +83,7 @@ export default function KnowledgeStructuringPanel({ onClose, sources = [] }) {
             if (savingDraft || !result?.structured) return;
             setSavingDraft(true); setDraftMessage("");
             try {
-              const response = await secureApiRequest("/ai/knowledge/drafts", { method: "POST", body: { structuredResult: result } });
+              const response = await secureApiRequest("/ai/knowledge/drafts", { method: "POST", body: { structuredResult: result, sourceText } });
               if (!response?.success) throw new Error(response?.message || "Unable to submit knowledge for review.");
               setDraftMessage("Submitted to Admin Approval Center for review. Original source text was not saved.");
             } catch (error) { setDraftMessage(error.message || "Unable to submit knowledge for review."); }
