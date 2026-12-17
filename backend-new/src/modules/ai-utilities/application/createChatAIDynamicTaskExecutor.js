@@ -1,3 +1,5 @@
+import { resolveOutputTokenBudget } from "../../ai/application/tokenBudgetPolicy.js";
+
 const RESTRICTED = new Set(["RESTRICTED_FOR_NEW_PROJECTS", "VERIFY_API_ID", "NOT_AVAILABLE_IN_GEMINI_DEVELOPER_API"]);
 const TIER_COST = Object.freeze({ free: 0, economy: 1, "low-cost": 1, low_cost: 1, standard: 2, premium: 3 });
 
