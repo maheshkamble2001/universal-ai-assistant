@@ -28,21 +28,57 @@ function formatMessageType(message) {
   return "Plain text";
 }
 
+async function writeClipboardText(text) {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to the legacy browser copy method when permission is denied.
+    }
+  }
+
+  if (typeof document === "undefined" || typeof document.execCommand !== "function") return false;
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.setAttribute("aria-hidden", "true");
+  textarea.style.position = "fixed";
+  textarea.style.top = "0";
+  textarea.style.left = "-9999px";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  textarea.setSelectionRange(0, textarea.value.length);
+
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  } finally {
+    textarea.remove();
+  }
+  return copied;
+}
+
 export default function ChatMessageEnvironment({ message, onRetry, onPreviewAttachment, retryDisabled = false, retryTitle = "Retry this message" }) {
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
   const isUser = message?.role === "user";
   const content = String(message?.content || "");
   const title = isUser ? "Your message" : "Aether response";
   const type = formatMessageType(message);
 
-
   async function copyContent() {
-    const parts = [content, message?.markdownAttachment?.textContent].filter(Boolean);
-    try {
-      await navigator.clipboard.writeText(parts.join("\n\n"));
-    } catch {
-      // Clipboard permissions can be unavailable in non-secure contexts.
+    if (!content) {
+      setCopyStatus("There is no message text to copy.");
+      return;
     }
+    const copied = await writeClipboardText(content);
+    setCopyStatus(copied ? "Message copied." : "Copy failed. Your browser blocked clipboard access.");
   }
 
   async function shareContent() {
@@ -72,7 +108,7 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
     <>
       <div className={`mt-2 flex flex-wrap items-center gap-2 border-t pt-2 ${isUser ? "border-white/15" : "border-gray-700"}`}>
         <IconAction icon="preview" label="Preview sent message" onClick={() => setPreviewOpen(true)} />
-        <IconAction icon="copy" label="Copy message" onClick={() => void copyContent()} />
+        <IconAction icon="copy" label={copyStatus === "Message copied." ? "Copied" : "Copy message"} onClick={() => void copyContent()} />
         <IconAction icon="share" label="Share message" onClick={() => void shareContent()} />
         <IconAction icon="download" label="Download message" onClick={downloadContent} />
         {isUser && (
@@ -82,6 +118,7 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
             </svg>
           </button>
         )}
+        {copyStatus && <span role="status" aria-live="polite" className="text-xs opacity-80">{copyStatus}</span>}
       </div>
       {previewOpen && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`${title} preview`}>
@@ -89,10 +126,11 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 p-4">
               <div><h3 className="text-sm font-semibold">{title} Environment</h3><p className="mt-1 text-[11px] text-gray-400">{type}{message?.attachmentNames?.length ? ` · ${message.attachmentNames.length} attachment(s)` : ""}</p></div>
               <div className="flex flex-wrap gap-2">
-                <IconAction icon="copy" label="Copy message" onClick={() => void copyContent()} />
+                <IconAction icon="copy" label={copyStatus === "Message copied." ? "Copied" : "Copy message"} onClick={() => void copyContent()} />
                 <IconAction icon="share" label="Share message" onClick={() => void shareContent()} />
                 <IconAction icon="download" label="Download message" onClick={downloadContent} />
                 <button type="button" onClick={() => setPreviewOpen(false)} className="rounded-lg bg-gray-800 px-3 py-1.5 text-xs">Close ×</button>
+                {copyStatus && <span role="status" aria-live="polite" className="self-center text-xs text-gray-300">{copyStatus}</span>}
               </div>
             </header>
             <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
