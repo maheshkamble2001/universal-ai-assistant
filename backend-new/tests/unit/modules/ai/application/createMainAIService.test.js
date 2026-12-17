@@ -176,6 +176,38 @@ test("uses the real Anthropic adapter for Main AI generation and extracts respon
 });
 
 
+
+test("continues an Anthropic response only when stop_reason is max_tokens and aggregates usage", async () => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  let call = 0;
+  globalThis.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    requests.push(body);
+    call += 1;
+    const payload = call === 1
+      ? { id: "msg-part-1", stop_reason: "max_tokens", content: [{ type: "text", text: "Part one" }], usage: { input_tokens: 10, output_tokens: 8000 } }
+      : { id: "msg-part-2", stop_reason: "end_turn", content: [{ type: "text", text: "Part two" }], usage: { input_tokens: 20, output_tokens: 20 } };
+    return { ok: true, status: 200, json: async () => payload };
+  };
+  try {
+    const service = createMainAIService({ env: { ANTHROPIC_API_KEY: "test-key" } });
+    const result = await service.generate({ message: "Prepare a detailed answer" });
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].max_tokens, 8000);
+    assert.equal(requests[1].max_tokens, 120000);
+    assert.ok(requests[1].messages.some((item) => item.role === "assistant" && item.content[0]?.text === "Part one"));
+    assert.match(requests[1].messages.at(-1).content, /Continue exactly where/);
+    assert.equal(result.reply, "Part one\\nPart two");
+    assert.deepEqual(result.usage, { inputTokens: 30, outputTokens: 8020 });
+    assert.equal(result.completion.status, "complete");
+    assert.equal(result.completion.continuationCount, 1);
+    assert.equal(result.completion.totalOutputTokens, 8020);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("Main AI status reports managed database credential source without exposing the credential", async () => {
   const credentialResolver = {
     resolve: async (slug, fallbacks) => {
