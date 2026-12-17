@@ -170,7 +170,7 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
         return [String(item.id), item];
       }));
       return Promise.all(assignments.map(async assignment => {
-        const resource = catalogById.get(String(assignment.resource_id)) || null;
+        let resource = catalogById.get(String(assignment.resource_id)) || null;
         if (assignment.resource_id != null && !resource) return null;
         const provenance = assignment.configuration_json?.aetherResourceProvenance || null;
         const expectedCatalogOwner = provenance?.source === "ADMIN"
@@ -188,6 +188,9 @@ export function createTaskResourceAssignmentService({ Task, TaskResourceAssignme
               Number(sharedResource.id) !== Number(assignment.resource_id) ||
               Number(sharedResource.owner_user_id) !== expectedCatalogOwner ||
               sharedResource.status !== "ACTIVE" || sharedResource.archived_at != null) return null;
+          // The sharing policy is authoritative for the live Admin-owned resource;
+          // do not trust a stale or inconsistent catalog lookup for enabled/config state.
+          resource = sharedResource;
         }
         const config = {
           ...(resource?.configuration_json && typeof resource.configuration_json === "object" ? resource.configuration_json : {}),
