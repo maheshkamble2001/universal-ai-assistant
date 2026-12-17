@@ -48,7 +48,7 @@ A model without configured pricing is reported as `estimatedCostUsd: null`; Aeth
 
 Pricing source: https://www.anthropic.com/claude/haiku
 
-Cost is an estimate. Current calculation excludes cache read/write pricing, prompt caching discounts, batch discounts, tool charges, taxes, and provider-specific adjustments. Do not treat the estimate as an invoice or exact provider bill.
+Cost is an estimate. Prompt-length pricing is applied separately to each measured provider request, including continuation requests. Current calculation excludes cache read/write pricing, prompt caching discounts, batch discounts, tool charges, taxes, and provider-specific adjustments. Do not treat the estimate as an invoice or exact provider bill.
 
 ## Verification
 
