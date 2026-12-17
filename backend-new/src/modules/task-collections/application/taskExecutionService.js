@@ -251,9 +251,6 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
         history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:taskForExecution.id,title:taskForExecution.title,description:taskForExecution.description,status:taskForExecution.status,priority:taskForExecution.priority},additionalInstructions:extra,promptSource:promptKey===null?"SYSTEM_DEFAULT":"USER_SAVED",retryOfExecutionId:retryOfKey,resourceExecutionPlan,aetherChangeControl:recommendationMatch?{phase:scopeDiscoveryPhase?"SCOPE_DISCOVERY":"APPROVED_IMPLEMENTATION",scopeApprovalId:changeScopeApproval?.requestId||null}:null},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
       } catch(e){throw dbError(e);}
       try {
-        const resourceExecutionResults = taskResourceExecutionRegistry && typeof taskResourceExecutionRegistry.executeConfigured === "function"
-          ? await taskResourceExecutionRegistry.executeConfigured(executionResources, { ownerUserId: owner })
-          : [];
         if (recommendationMatch && scopeDiscoveryPhase) {
           const excludedResources = assignedResources.filter(resource => !isReadOnlyScopeOperation(resource));
           finalPrompt += "\n\nAETHER CHANGE-SCOPE DISCOVERY SAFETY: This is read-only scope discovery. Only explicitly configured read-only operations were eligible to run. Write-capable, unknown and unclassified operations were not invoked. Do not infer repository file paths if read-only evidence is unavailable. Excluded assigned resources: " + JSON.stringify(excludedResources.map(resource => ({ assignmentId: resource.id, type: resource.resource_type, name: resource.display_name, operation: resource.configuration_json?.execution?.operation || null })));
@@ -261,6 +258,9 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
           finalPrompt += "\n\nAETHER APPROVED CHANGE SCOPE (binding allowlist): " + JSON.stringify(approvedChangeScope) + "\nOnly the exact files, implementation steps, tests and assigned resource operations in this manifest are authorized. The server has filtered executable resource assignments against this manifest. Any action outside this scope must be reported as blocked and must not be attempted. Deployment remains manual Admin-only.";
         }
         await history.update({ prompt_snapshot: finalPrompt });
+        const resourceExecutionResults = taskResourceExecutionRegistry && typeof taskResourceExecutionRegistry.executeConfigured === "function"
+          ? await taskResourceExecutionRegistry.executeConfigured(executionResources, { ownerUserId: owner })
+          : [];
         if (resourceExecutionResults.length) {
           const resultByAssignment = new Map(resourceExecutionResults.map((item) => [String(item.assignmentId), item]));
           const updatedResourceExecutionPlan = resourceExecutionPlan.map((item) => {
