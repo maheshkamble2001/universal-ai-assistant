@@ -32,6 +32,7 @@ export function createAdminResourceSharingPolicy({ TaskResource, User } = {}) {
       ]);
       if (!row) return null;
       const resource = plain(row);
+      if (resource.status !== "ACTIVE" || resource.archived_at != null || String(resource.resource_type || "").toUpperCase() !== type) return null;
       const adminIds = new Set((admins || []).map((item) => positiveId(item.id)).filter(Boolean));
       const ownerId = positiveId(resource.owner_user_id);
       const sharing = resource.configuration_json?.aetherSharing;
