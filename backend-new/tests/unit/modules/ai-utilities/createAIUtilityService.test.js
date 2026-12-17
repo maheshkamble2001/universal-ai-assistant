@@ -49,7 +49,10 @@ test("allows authenticated users to use Chat utilities", async () => {
   assert.equal(result.result.reply, "Utility result");
   assert.equal(executor.calls.length, 1);
   assert.equal(executor.calls[0].utilityScope, AI_UTILITY_SCOPES.CHAT);
-  assert.match(executor.calls[0].prompt, /conversational intent analyst/i);
+  assert.match(executor.calls[0].prompt, /Understand the user's intent and context silently/i);
+  assert.match(executor.calls[0].prompt, /do not display an intent summary/i);
+  assert.match(executor.calls[0].prompt, /For greetings such as Hi, Hello, or नमस्कार/i);
+  assert.match(executor.calls[0].prompt, /Reveal analysis fields only when the user explicitly asks/i);
 });
 
 test("routes Admin tasks through the provider-independent task executor contract", async () => {
