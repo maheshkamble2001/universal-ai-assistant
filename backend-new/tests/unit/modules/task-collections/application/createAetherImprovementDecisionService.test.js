@@ -77,3 +77,9 @@ test("requires authenticated admin identity and surfaces task creation failure w
   });
   await assert.rejects(() => failing.decide({ recommendationId: recommendation.id, decision: "ACCEPT" }, actor), error => error.code === "AETHER_IMPLEMENTATION_TASK_CREATE_FAILED" && error.approvalRequestId === "approval-failed");
 });
+
+test("rejects regular users even when they have an authenticated identity", async () => {
+  const { service, calls } = setup();
+  await assert.rejects(() => service.decide({ recommendationId: recommendation.id, decision: "ACCEPT" }, { userId: 7, roleId: 2, isMasterAdmin: false }), { code: "FORBIDDEN", statusCode: 403 });
+  assert.equal(calls.some(call => call[0] === "submit"), false);
+});
