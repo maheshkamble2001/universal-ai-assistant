@@ -101,6 +101,7 @@ export default function AIActivityManagementPage() {
       {createdImplementationTaskId&&createdRecommendationId&&<div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
         <div><h3 className="font-semibold">Submit implementation change scope</h3><p className="mt-1 text-xs text-muted-foreground">After the scope-discovery task is completed, paste its structured manifest JSON here. Master Admin submission creates a separate AETHER_CHANGE_SCOPE request; it does not approve or execute the changes.</p></div>
         <textarea value={scopeManifestText} onChange={event=>setScopeManifestText(event.target.value)} rows={12} maxLength={30000} placeholder={`{
+  "scopeReady": true,
   "affectedFiles": [{"path":"backend-new/src/...","reason":"Why this file changes","evidence":"Repository evidence"}],
   "affectedModules": ["Module name"],
   "currentBehavior": "Current behavior",
