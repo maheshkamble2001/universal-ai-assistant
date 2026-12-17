@@ -452,9 +452,9 @@ Implementation: `application/createToolUsageAbility.js`
 
 - Interprets a task and selects only from the supplied tool catalog and declared capabilities; it cannot invent tool IDs or operations.
 - Produces a bounded sequence of tool steps, input requirements, safety checks and clarification questions.
-- Marks tools executable only when their trusted catalog metadata reports both `READY` and `executionAllowed`; non-ready tools are explicitly listed as unavailable.
+- Treats client-supplied tool metadata as unverified and never marks a tool executable; listed capabilities are used only to prepare a non-binding plan.
 - Exposes authenticated `POST /api/ai/tools/plan`, rate limiting, activity logging and a Chat Tool Usage panel.
-- Current API accepts tool metadata as planning input only. The frontend sample catalog is illustrative; it is not loaded from Admin Task Resource Assignments.
+- Current API accepts tool metadata as planning input only. The frontend sample catalog is illustrative; it is not loaded from Admin Task Resource Assignments. Client-supplied `READY` / `executionAllowed` claims are ignored.
 - **Execution is intentionally not enabled in this ability yet.** The repository already has a task resource execution registry and adapters, but the live runtime has not connected owner-scoped Admin task assignments, resource-sharing policy and durable pre/post-execution audit to this chat path. Connecting those trusted dependencies is required before invocation. This ability never calls an adapter, sends a request, changes data or performs an external action.
 - Consequential actions (send, delete, publish, purchase, deploy, permission changes) require human approval in the eventual execution flow.
 - Uses provider-neutral Main AI in `main` mode. No new database table or Knowledge Store dependency.
