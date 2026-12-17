@@ -360,3 +360,24 @@ No new database table or migration is introduced. The AI Execution workspace exp
 ### Failed AI execution retry
 
 The execute endpoint also checks for an existing `RUNNING` history record for the same owner and task and returns `409 TASK_EXECUTION_ALREADY_RUNNING` rather than starting an obvious duplicate. This is a preflight guard; it is not a cross-request atomic lock, so strict concurrent-request exclusion would require a database-level partial unique index and a separately approved migration.\n\nFailed execution records can be retried with `POST /task-collections/execution-history/:executionId/retry`. The endpoint is owner-scoped and only accepts an execution whose status is `FAILED`; running, successful, or otherwise non-failed records return `409 TASK_EXECUTION_NOT_RETRYABLE`. A retry creates a new execution-history record and reuses the original task, prompt ID and saved additional instructions. The task and prompt are revalidated and prerequisite readiness is checked again. The original failed record remains unchanged. The Execution History UI exposes Retry only for failed records. This reuses the existing `task_execution_history` table; no migration is required.
+
+
+## Aether ability pipeline integration
+
+When Main AI is configured, the task execution runtime composes the existing abilities into the live task execution endpoint:
+
+1. Task Understanding
+2. Task Analysis
+3. Task Decomposition
+4. Execution Planning and approval gate
+5. Assigned-resource resolution (including explicitly shared Admin resources)
+6. Existing task execution service and assigned resource adapters
+7. Evidence extraction, acceptance-criteria verification, result delivery and execution learning
+
+The runtime reuses existing task/resource/approval/execution records and adapters. Missing assigned resources are submitted through the existing Admin Resource Collection Request workflow; execution remains blocked until the task has the required assigned resources. Admin-owned resources are visible cross-owner only when a Master Admin explicitly publishes an active resource using the existing `aetherSharing` configuration. Ordinary user resources are not cross-shared.
+
+The existing task execution router and queue now delegate execution through this pipeline while retaining prompt, history and retry service methods. If Main AI is unavailable, the runtime retains the existing task execution behavior rather than failing the whole task-collections module.
+
+Verification uses Main AI against sanitized persisted execution evidence. A failed/unavailable verifier does not rewrite the underlying execution record as verified; the result is marked `NEEDS_REVIEW`. Learning remains an analysis signal and is not persisted as permanent Knowledge Store data.
+
+Focused regression suite: `npm run test:aether-integration`.
