@@ -604,3 +604,10 @@ This is a read-only preparation step. It does not apply the patch, inspect or ch
 Run `npm run test:aether-e2e` to exercise the Aether orchestration test and the service-level Main AI/resource-routing integration suite. The routing suite composes the real task resource assignment service, task AI resource resolver, and Main AI service with deterministic provider adapters. It verifies that an unassigned task uses Main AI (Claude Haiku 5.5), an eligible persisted primary task assignment is used instead, and an explicitly selected unavailable model is never silently substituted.
 
 These tests validate service composition and routing policy without contacting live Anthropic or task-model endpoints or requiring a production database. Live credential, network, database, and Admin UI smoke testing remains a separate deployment-environment check.
+
+
+## Task Execution Service AI-routing integration test
+
+The `tests/integration/aether-task-execution-routing.integration.test.js` suite composes the actual Task Execution Service, Task AI Resource Resolver, Task Resource Assignment Service and Main AI Service. It verifies that a task without a primary AI assignment executes through Main AI (Claude Haiku 5.5), while a task with an eligible persisted primary AI assignment executes through that assigned model. It also checks that the selected provider/model and routing metadata are written to execution history.
+
+Run with `npm run test:aether-e2e`. The test uses in-memory model/service doubles and deterministic provider adapters; it exercises application-service composition and history handling but does not connect to a live database, Anthropic, or a real external provider. A deployment-environment smoke test is still required for those systems.
