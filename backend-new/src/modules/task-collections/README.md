@@ -381,3 +381,13 @@ The existing task execution router and queue now delegate execution through this
 Verification uses Main AI against sanitized persisted execution evidence. A failed/unavailable verifier does not rewrite the underlying execution record as verified; the result is marked `NEEDS_REVIEW`. Learning remains an analysis signal and is not persisted as permanent Knowledge Store data.
 
 Focused regression suite: `npm run test:aether-integration`.
+
+
+## Central Ability Router (initial integration)
+
+- `application/createAetherAbilityRouter.js` maintains a bounded catalog for the known Ability 01–20 roadmap and deterministically routes task intent to candidate optional abilities (11–20).
+- The live task execution pipeline invokes the router after task analysis and includes its result in `aetherPipeline.abilityRouting`.
+- The router reports `NOT_CONNECTED` when a selected ability is not wired into this task runtime, and `NEEDS_INPUT` when required structured inputs (for example research sources, decision options, or a progress plan) are absent.
+- The currently connected core task pipeline is identified separately from optional ability selection. The router does not claim that optional abilities ran, does not invoke them yet, and cannot bypass task resource resolution, approvals or execution guards.
+- Intent matching is deterministic and conservative; it is a first routing layer, not a learned classifier. Ambiguous requests may require later improvements.
+- Tests: `npm run test:aether-ability-router` and `npm run test:aether-integration`.
