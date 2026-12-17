@@ -69,3 +69,46 @@ test("rejects services that do not implement their ability contract", () => {
   assert.throws(() => createAetherOptionalAbilityExecutor({ abilities: { 18: {} } }), /does not implement compose/);
   assert.throws(() => createAetherOptionalAbilityExecutor({ abilities: { 10: {} } }), /between 11 and 20/);
 });
+
+
+test("chains completed ability output into the next ability context in routing order", async () => {
+  const received = [];
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    13: { async solveProblem(input) {
+      return { rootCause: "Missing validation", recommendedFix: "Add schema validation" };
+    } },
+    18: { async compose(input) {
+      received.push(input.context);
+      return { draft: "Customer update" };
+    } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [
+      { id: 13, name: "Problem Solving", status: "READY_TO_INVOKE" },
+      { id: 18, name: "Communication", status: "READY_TO_INVOKE" },
+    ] },
+    task: "Solve the issue and write a customer update",
+  });
+  assert.match(received[0], /Missing validation/);
+  assert.match(received[0], /Add schema validation/);
+  assert.deepEqual(result.chaining.completedAbilityIds, [13, 18]);
+  assert.equal(result.completed, 2);
+});
+
+test("does not pass failed ability output into later ability context", async () => {
+  let received = "";
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    13: { async solveProblem() { throw Object.assign(new Error("failed"), { code: "FAILED" }); } },
+    18: { async compose(input) { received = input.context; return { draft: "Safe fallback draft" }; } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [
+      { id: 13, name: "Problem Solving", status: "READY_TO_INVOKE" },
+      { id: 18, name: "Communication", status: "READY_TO_INVOKE" },
+    ] },
+    task: "Solve issue and write update",
+  });
+  assert.doesNotMatch(received, /PREVIOUS AETHER ABILITY OUTPUTS/);
+  assert.equal(result.results[0].status, "FAILED");
+  assert.equal(result.results[1].status, "COMPLETED");
+});
