@@ -41,6 +41,15 @@ test("accept records approval and creates an independent AI implementation task"
   assert.equal(implementationApproval.requestType, "AETHER_IMPLEMENTATION");
   assert.equal(implementationApproval.target.id, "91");
   assert.equal(result.implementationApproval.status, "PENDING_APPROVAL");
+  const implementationPlan = calls.filter(call => call[0] === "submit")[1][1].plan;
+  assert.equal(implementationPlan.changeControl.phase, "SCOPE_DISCOVERY_ONLY");
+  assert.equal(implementationPlan.changeControl.affectedFiles.length, 0);
+  assert.equal(implementationPlan.changeControl.repositoryInspectionRequired, true);
+  assert.equal(implementationPlan.changeControl.nextApprovalRequired, "AETHER_CHANGE_SCOPE");
+  assert.ok(implementationPlan.changeControl.forbiddenBeforeScopeApproval.includes("Code, prompt, configuration, database or permission changes"));
+  const taskDescription = calls.find(call => call[0] === "createTask")[1].input.description;
+  assert.match(taskDescription, /PHASE 1 — SCOPE DISCOVERY ONLY/);
+  assert.match(taskDescription, /Do not edit files/);
 });
 
 test("reject records a rejected approval and does not create a task", async () => {
