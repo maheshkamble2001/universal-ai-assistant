@@ -636,3 +636,17 @@ export AETHER_AUTH_TOKEN="<short-lived-user-access-token>"
 export AETHER_TASK_ID="123"
 npm run preflight:aether
 ```
+
+
+## Human-Centered Input Understanding & Output Intelligence — foundation
+
+Main AI's shared system instructions now require every response to consider the user's intended outcome, relevant conversation context, explicit constraints, technical depth, language, human usability and the most useful response shape.
+
+- Selects an appropriate response shape (direct answer, explanation, steps, comparison, plan, code, draft, structured data or file) instead of assuming every request needs a generated file.
+- Explicitly requested output format, language, audience, tone and detail take priority when supported; unsupported formats must not be silently substituted.
+- Adapts technical depth only from explicit or demonstrated cues; it must not guess age, education, identity or personal circumstances.
+- Clarifies only when an unknown materially affects correctness, safety or usefulness; otherwise uses a safe assumption.
+- Separates facts, assumptions, recommendations and uncertainty; never claims an action or file was completed without evidence.
+- Task execution remains subject to available abilities, task-assigned resources, permissions and approval gates.
+
+This is the shared reasoning/presentation foundation for the Text Input phase and is reusable by later Voice, Document, Image and other input processors. It does not add a database table, Knowledge Store, extra provider call or new output-format generator. Specialized task execution and actual file generation still depend on their existing capabilities and adapters.
