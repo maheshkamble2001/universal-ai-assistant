@@ -8,7 +8,7 @@ const OUTPUT_CONTRACTS = Object.freeze({
   17: ["overallStatus", "progressSummary"],
   18: ["draft"],
   19: ["selectedTools"],
-  20: ["assessmentSummary", "readiness"],
+  20: ["assessmentSummary", "maturityLevel"],
 });
 
 function invalid(message, code = "AETHER_ABILITY_OUTPUT_INVALID") {
