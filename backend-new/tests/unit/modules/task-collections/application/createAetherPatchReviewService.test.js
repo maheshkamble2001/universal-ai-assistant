@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAetherPatchReviewService } from "../../../../../src/modules/task-collections/application/createAetherPatchReviewService.js";
+
+const actor = { userId: 1, roleId: 1, isMasterAdmin: true };
+const recommendationId = "ability-13-failure-rate";
+const patch = [
+  "diff --git a/backend-new/src/example.js b/backend-new/src/example.js",
+  "index 1111111..2222222 100644",
+  "--- a/backend-new/src/example.js",
+  "+++ b/backend-new/src/example.js",
+  "@@ -1,1 +1,2 @@",
+  "-const oldValue = true;",
+  "+const oldValue = false;",
+  "+export default oldValue;",
+].join("\n");
+
+function setup({ scopeStatus = "APPROVED", resultText = patch, taskId = 91, historyStatus = "SUCCEEDED" } = {}) {
+  const calls = [];
+  const approvalService = {
+    async list({ requestType }) {
+      calls.push(["approval", requestType]);
+      const target = { id: String(taskId), recommendationId };
+      if (requestType === "AETHER_IMPLEMENTATION") return { data: [{ requestId: "impl-1", status: "APPROVED", target }], pagination: { totalPages: 1 } };
+      return { data: [{ requestId: "scope-1", status: scopeStatus, target, plan: { scopeManifest: {
+        affectedFiles: [{ path: "backend-new/src/example.js" }], resources: [],
+      } } }], pagination: { totalPages: 1 } };
+    },
+  };
+  const taskService = { async getIndependent() { return { id: taskId, description: "Recommendation: " + recommendationId }; } };
+  const taskExecutionService = { async getHistory(input) {
+    calls.push(["history", input]);
+    return { id: 333, task_id: taskId, status: historyStatus, result_text: resultText };
+  } };
+  return { service: createAetherPatchReviewService({ approvalService, taskService, taskExecutionService }), calls };
+}
+
+test("returns an Admin review patch only from a successful execution and approved scope", async () => {
+  const { service } = setup();
+  const result = await service.review({ taskId: 91, recommendationId, executionId: 333 }, actor);
+  assert.equal(result.status, "READY_FOR_ADMIN_REVIEW");
+  assert.deepEqual(result.files, [{ path: "backend-new/src/example.js", operation: "UPDATE" }]);
+  assert.equal(result.checks.repositoryModified, false);
+  assert.equal(result.checks.commitCreated, false);
+  assert.match(result.patch, /const oldValue = false/);
+});
+
+test("blocks patch review until scope is approved", async () => {
+  const { service } = setup({ scopeStatus: "PENDING_APPROVAL" });
+  await assert.rejects(() => service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_CHANGE_SCOPE_APPROVAL_REQUIRED", statusCode: 409 });
+});
+
+test("blocks history not owned by task or not successful", async () => {
+  const wrongTask = setup({ taskId: 92 });
+  await assert.rejects(() => wrongTask.service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_TASK_MISMATCH", statusCode: 409 });
+  const failed = setup({ historyStatus: "FAILED" });
+  await assert.rejects(() => failed.service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_EXECUTION_INVALID", statusCode: 409 });
+});
+
+test("rejects files outside approved scope and unsafe path traversal", async () => {
+  const outside = setup({ resultText: patch.replaceAll("backend-new/src/example.js", "backend-new/src/other.js") });
+  await assert.rejects(() => outside.service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_OUT_OF_SCOPE", statusCode: 403 });
+  const traversal = setup({ resultText: patch.replaceAll("backend-new/src/example.js", "../secrets.env") });
+  await assert.rejects(() => traversal.service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_PATH_INVALID", statusCode: 400 });
+});
+
+test("rejects deletion, rename, binary and malformed diffs", async () => {
+  const deletion = setup({ resultText: patch.replace("+++ b/backend-new/src/example.js", "+++ /dev/null") });
+  await assert.rejects(() => deletion.service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_OPERATION_UNSUPPORTED", statusCode: 400 });
+  const binary = setup({ resultText: "diff --git a/backend-new/src/example.js b/backend-new/src/example.js\nGIT binary patch" });
+  await assert.rejects(() => binary.service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_OPERATION_UNSUPPORTED", statusCode: 400 });
+  const malformed = setup({ resultText: "not a diff" });
+  await assert.rejects(() => malformed.service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_FORMAT_INVALID", statusCode: 400 });
+});
+
+test("requires Master Admin", async () => {
+  const { service } = setup();
+  await assert.rejects(() => service.review({ taskId: 91, recommendationId, executionId: 333 }, { userId: 2, roleId: 2, isMasterAdmin: false }), { code: "FORBIDDEN", statusCode: 403 });
+});
