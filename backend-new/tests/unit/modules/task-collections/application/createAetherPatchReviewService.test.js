@@ -26,7 +26,7 @@ function setup({ scopeStatus = "APPROVED", resultText = patch, taskId = 91, hist
     async list({ requestType }) {
       const target = { id: String(taskId), recommendationId };
       if (requestType === "AETHER_IMPLEMENTATION") return { data: [{ requestId: "impl-1", status: "APPROVED", target }], pagination: { totalPages: 1 } };
-      if (requestType === "AETHER_CHANGE_SCOPE") return { data: [{ requestId: "scope-1", status: scopeStatus, target, plan: { scopeManifest: { affectedFiles: [{ path: "backend-new/src/example.js" }], resources: [], tests: ["npm test"], acceptanceCriteria: ["Expected behavior is preserved"] } } }], pagination: { totalPages: 1 } };
+      if (requestType === "AETHER_CHANGE_SCOPE") return { data: [{ requestId: "scope-1", status: scopeStatus, target, plan: { scopeManifest: { affectedFiles: [{ path: "backend-new/src/example.js" }], resources: [], tests: ["npm test"], acceptanceCriteria: ["Expected behavior is preserved"], implementationSteps: ["Update the example"], rollbackSteps: ["Restore the previous file"], postChangeVerification: ["Run npm test"] } } }], pagination: { totalPages: 1 } };
       return { data: createdRequests.filter(item => item.requestType === requestType), pagination: { totalPages: createdRequests.filter(item => item.requestType === requestType).length } };
     },
   };
@@ -120,4 +120,39 @@ test("records bounded Admin self-reported test evidence against exact approved c
     taskId: 91, recommendationId, executionId: 333, patchHash: patchReview.patchHash,
     command: "npm test", outcome: "PASS", evidenceSummary: "Duplicate submission.",
   }, actor), { code: "AETHER_TEST_EVIDENCE_DUPLICATE", statusCode: 409 });
+});
+
+test("builds manual application bundle only after patch and every required test evidence are approved", async () => {
+  const { service, createdRequests } = setup();
+  const reviewed = await service.review({ taskId: 91, recommendationId, executionId: 333 }, actor);
+  await assert.rejects(() => service.getFinalizationBundle({ taskId: 91, recommendationId, executionId: 333 }, actor), {
+    code: "AETHER_PATCH_APPROVAL_REQUIRED", statusCode: 409,
+  });
+  const evidence = await service.recordTestEvidence({
+    taskId: 91, recommendationId, executionId: 333, patchHash: reviewed.patchHash,
+    command: "npm test", outcome: "PASS", evidenceSummary: "All targeted tests passed in the local development environment.",
+  }, actor);
+  createdRequests[0].status = "APPROVED";
+  createdRequests[1].status = "APPROVED";
+  const bundle = await service.getFinalizationBundle({ taskId: 91, recommendationId, executionId: 333 }, actor);
+  assert.equal(bundle.status, "READY_FOR_MANUAL_APPLICATION");
+  assert.equal(bundle.patchHash, reviewed.patchHash);
+  assert.deepEqual(bundle.requiredTests, ["npm test"]);
+  assert.equal(bundle.approvedTestEvidence[0].requestId, evidence.requestId);
+  assert.deepEqual(bundle.rollbackSteps, ["Restore the previous file"]);
+  assert.equal(bundle.safety.patchApplied, false);
+  assert.equal(bundle.safety.deploymentPerformed, false);
+  assert.ok(bundle.manualApplicationChecklist.length >= 5);
+});
+test("blocks finalization when a required PASS evidence request is not approved", async () => {
+  const { service, createdRequests } = setup();
+  const reviewed = await service.review({ taskId: 91, recommendationId, executionId: 333 }, actor);
+  await service.recordTestEvidence({
+    taskId: 91, recommendationId, executionId: 333, patchHash: reviewed.patchHash,
+    command: "npm test", outcome: "PASS", evidenceSummary: "Reported passing.",
+  }, actor);
+  createdRequests[0].status = "APPROVED";
+  await assert.rejects(() => service.getFinalizationBundle({ taskId: 91, recommendationId, executionId: 333 }, actor), {
+    code: "AETHER_TEST_EVIDENCE_REQUIRED", statusCode: 409,
+  });
 });
