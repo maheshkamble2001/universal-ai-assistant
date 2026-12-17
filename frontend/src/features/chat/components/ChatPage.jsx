@@ -29,6 +29,7 @@ import GoalPlanningPanel from "./GoalPlanningPanel.jsx";
 import ProgressTrackingPanel from "./ProgressTrackingPanel.jsx";
 import CommunicationPanel from "./CommunicationPanel.jsx";
 import ToolUsagePanel from "./ToolUsagePanel.jsx";
+import SelfImprovementPanel from "./SelfImprovementPanel.jsx";
 
 export default function ChatPage() {
   const { settings, updateSettings } = useTheme();
@@ -65,6 +66,7 @@ export default function ChatPage() {
   const [progressTrackingPanelOpen, setProgressTrackingPanelOpen] = useState(false);
   const [communicationPanelOpen, setCommunicationPanelOpen] = useState(false);
   const [toolUsagePanelOpen, setToolUsagePanelOpen] = useState(false);
+  const [selfImprovementPanelOpen, setSelfImprovementPanelOpen] = useState(false);
   const [activeInputCategory, setActiveInputCategory] = useState("media");
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
@@ -2283,6 +2285,7 @@ export default function ChatPage() {
             <button type="button" onClick={() => { setProgressTrackingPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{progressTrackingPanelOpen ? "Close Progress" : "Track Progress"}</button>
             <button type="button" onClick={() => { setCommunicationPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{communicationPanelOpen ? "Close Communication" : "Communication"}</button>
             <button type="button" onClick={() => { setToolUsagePanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{toolUsagePanelOpen ? "Close Tools" : "Use Tools"}</button>
+            <button type="button" onClick={() => { setSelfImprovementPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{selfImprovementPanelOpen ? "Close Evolution" : "Evolve Aether"}</button>
             <button type="button" onClick={() => { setDecisionPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{decisionPanelOpen ? "Close Decision" : "Decision"}</button>
             <button type="button" onClick={() => { setResearchPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{researchPanelOpen ? "Close Research" : "Research"}</button>
             <button type="button" onClick={() => { setIdeaPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">
@@ -2298,6 +2301,7 @@ export default function ChatPage() {
           {progressTrackingPanelOpen && <ProgressTrackingPanel onClose={() => setProgressTrackingPanelOpen(false)} initialPlan={activeGoalPlan} />}
           {communicationPanelOpen && <CommunicationPanel onClose={() => setCommunicationPanelOpen(false)} initialPurpose={input} />}
           {toolUsagePanelOpen && <ToolUsagePanel onClose={() => setToolUsagePanelOpen(false)} initialTask={input} />}
+          {selfImprovementPanelOpen && <SelfImprovementPanel onClose={() => setSelfImprovementPanelOpen(false)} />}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-2xl border p-3 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10"
