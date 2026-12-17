@@ -304,7 +304,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
           const nextPage = await approvalService.list({ actor: req.auth, requestType: "AETHER_IMPROVEMENT", page, limit: 100 });
           records.push(...(nextPage.data || []));
         }
-        trackedIds = new Set(records.map(request => request.target?.id).filter(Boolean));
+        trackedIds = new Set(records.filter(request => request.status !== "EXPIRED").map(request => request.target?.id).filter(Boolean));
       }
       const recommendations = generated.recommendations.filter(item => !trackedIds.has(item.id));
       const data = {
