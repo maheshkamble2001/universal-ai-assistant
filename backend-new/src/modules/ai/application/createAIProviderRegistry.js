@@ -62,6 +62,8 @@ function normalizeModel(providerId, providerConfigured, model) {
     capability,
     modality: Object.freeze(modality),
     tier: model.tier ?? null,
+    maxOutputTokens: model.maxOutputTokens ?? null,
+    contextWindow: model.contextWindow ?? null,
     status: model.status ?? "CATALOGUED",
     configured: providerConfigured,
     // A configured credential is not proof that a model connection was tested.
@@ -248,6 +250,28 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       const messages = Array.isArray(input.messages) ? input.messages : [];
       if (!messages.length) throw registryError("At least one conversation message is required.", "AI_MESSAGES_REQUIRED");
       const maxTokens = Number.isInteger(input.maxOutputTokens) ? input.maxOutputTokens : 2048;
+      let preflightInputTokens = null;
+      let inputTokenCountMode = "provider-usage-only";
+      const modelContextWindow = model.contextWindow ?? null;
+      if (id === "anthropic" && typeof setup.countTokens === "function") {
+        try {
+          const count = await setup.countTokens({
+            messages,
+            thinking: { type: "adaptive" },
+            effort: input.thinkingLevel || "medium",
+            signal: input.signal,
+          });
+          if (Number.isInteger(count?.input_tokens) && count.input_tokens >= 0) {
+            preflightInputTokens = count.input_tokens;
+            inputTokenCountMode = "provider-count";
+          }
+        } catch {
+          inputTokenCountMode = "provider-count-unavailable";
+        }
+      }
+      if (preflightInputTokens !== null && modelContextWindow && preflightInputTokens + maxTokens > modelContextWindow) {
+        throw registryError("Input and output budgets exceed the selected model context window.", "AI_CONTEXT_WINDOW_EXCEEDED");
+      }
       let response;
       if (typeof setup.generate === "function") {
         response = await setup.generate({
@@ -277,11 +301,41 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
         throw registryError("The selected provider adapter does not expose text generation.", "AI_MODEL_EXECUTION_UNSUPPORTED");
       }
 
-      const reply = typeof response?.text === "string" ? response.text.trim()
-        : typeof response?.output_text === "string" ? response.output_text.trim()
-          : typeof response?.choices?.[0]?.message?.content === "string" ? response.choices[0].message.content.trim()
-            : Array.isArray(response?.content) ? response.content.filter((block) => block?.type === "text").map((block) => block.text).join("\n").trim()
+      const readReply = (value) => typeof value?.text === "string" ? value.text.trim()
+        : typeof value?.output_text === "string" ? value.output_text.trim()
+          : typeof value?.choices?.[0]?.message?.content === "string" ? value.choices[0].message.content.trim()
+            : Array.isArray(value?.content) ? value.content.filter((block) => block?.type === "text").map((block) => block.text).join("\n").trim()
               : "";
+      let reply = readReply(response);
+      let continuationCount = 0;
+      let totalInputTokens = Number(response?.usage?.input_tokens ?? response?.usage?.prompt_tokens ?? response?.usageMetadata?.promptTokenCount) || 0;
+      let totalOutputTokens = Number(response?.usage?.output_tokens ?? response?.usage?.completion_tokens ?? response?.usageMetadata?.candidatesTokenCount) || 0;
+      const continuationMessages = [...messages];
+      while (id === "anthropic"
+        && response?.stop_reason === "max_tokens"
+        && continuationCount < 3
+        && model.maxOutputTokens
+        && totalOutputTokens < model.maxOutputTokens
+        && Array.isArray(response?.content)
+        && response.content.length) {
+        continuationCount += 1;
+        const previousResponse = response;
+        continuationMessages.push(
+          { role: "assistant", content: previousResponse.content },
+          { role: "user", content: "Continue exactly where your previous response stopped. Do not repeat completed sections or introductory text. Finish the requested task and clearly complete any unfinished lists, code blocks, tables, or conclusions." },
+        );
+        response = await setup.generate({
+          messages: continuationMessages,
+          maxTokens: model.maxOutputTokens - totalOutputTokens,
+          maxOutputTokens: model.maxOutputTokens - totalOutputTokens,
+          thinking: { type: "adaptive" },
+          effort: input.thinkingLevel || "medium",
+          signal: input.signal,
+        });
+        reply = [reply, readReply(response)].filter(Boolean).join("\n");
+        totalInputTokens += Number(response?.usage?.input_tokens ?? response?.usage?.prompt_tokens ?? response?.usageMetadata?.promptTokenCount) || 0;
+        totalOutputTokens += Number(response?.usage?.output_tokens ?? response?.usage?.completion_tokens ?? response?.usageMetadata?.candidatesTokenCount) || 0;
+      }
       if (!reply) throw registryError("The provider returned an empty text response.", "AI_EMPTY_RESPONSE");
       const sourceUsage = response?.usage ?? response?.usageMetadata ?? null;
       return Object.freeze({
@@ -291,10 +345,22 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
         model: model.modelId,
         reply,
         usage: sourceUsage ? Object.freeze({
-          inputTokens: sourceUsage.input_tokens ?? sourceUsage.prompt_tokens ?? sourceUsage.promptTokenCount ?? null,
-          outputTokens: sourceUsage.output_tokens ?? sourceUsage.completion_tokens ?? sourceUsage.candidatesTokenCount ?? null,
+          inputTokens: id === "anthropic" ? totalInputTokens : sourceUsage.input_tokens ?? sourceUsage.prompt_tokens ?? sourceUsage.promptTokenCount ?? null,
+          outputTokens: id === "anthropic" ? totalOutputTokens : sourceUsage.output_tokens ?? sourceUsage.completion_tokens ?? sourceUsage.candidatesTokenCount ?? null,
           totalTokens: sourceUsage.total_tokens ?? sourceUsage.totalTokenCount ?? null,
         }) : null,
+        ...(id === "anthropic" ? { completion: Object.freeze({
+          status: response?.stop_reason === "max_tokens" ? "truncated" : response?.stop_reason ? "complete" : "unknown",
+          stopReason: response?.stop_reason ?? null,
+          continuationCount,
+          preflightInputTokens,
+          inputTokenCountMode,
+          modelContextWindow,
+          totalInputTokens,
+          totalOutputTokens,
+          outputTokenBudget: maxTokens,
+          modelMaxOutputTokens: model.maxOutputTokens,
+        }) } : {}),
       });
     },
 
