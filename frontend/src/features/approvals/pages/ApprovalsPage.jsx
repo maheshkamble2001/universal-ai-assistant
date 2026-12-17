@@ -79,6 +79,9 @@ export default function ApprovalsPage() {
   const [error, setError] = useState("");
   const [detailError, setDetailError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [scopeManifestText, setScopeManifestText] = useState("");
+  const [scopeSubmitting, setScopeSubmitting] = useState(false);
+  const [scopeNotice, setScopeNotice] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
   const refresh = useCallback(() => {
@@ -209,6 +212,34 @@ export default function ApprovalsPage() {
       setActionError(err.message || "Unable to update approval decision.");
     } finally {
       setDeciding(false);
+    }
+  }
+
+  async function handleChangeScopeSubmit() {
+    if (!selectedRequest || selectedRequest.requestType !== "AETHER_IMPLEMENTATION" || selectedRequest.status !== "APPROVED") return;
+    let scopeManifest;
+    try {
+      scopeManifest = JSON.parse(scopeManifestText);
+    } catch {
+      setScopeNotice("Change scope must be valid JSON. Correct the manifest and try again.");
+      return;
+    }
+    setScopeSubmitting(true);
+    setScopeNotice("");
+    setActionError("");
+    try {
+      const result = await apiRequest(`/task-collections/aether/implementations/${encodeURIComponent(selectedRequest.target?.id)}/change-scope`, {
+        method: "POST",
+        body: { recommendationId: selectedRequest.target?.recommendationId, scopeManifest },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to submit the Aether change scope.");
+      setScopeManifestText("");
+      setScopeNotice("Change scope submitted. Implementation remains blocked until the separate AETHER_CHANGE_SCOPE request is approved.");
+      refresh();
+    } catch (err) {
+      setScopeNotice(err.message || "Change scope submission failed.");
+    } finally {
+      setScopeSubmitting(false);
     }
   }
 
@@ -413,6 +444,46 @@ export default function ApprovalsPage() {
                   ))}
                 </div>
               </div>
+
+              {selectedRequest.requestType === "AETHER_IMPLEMENTATION" && selectedRequest.status === "APPROVED" && (
+                <div className="space-y-3 rounded-xl border border-border p-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">Submit the discovered change scope</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">After the implementation task completes read-only scope discovery, paste its JSON manifest here. This creates a separate Admin approval; it does not execute changes.</p>
+                  </div>
+                  <textarea
+                    value={scopeManifestText}
+                    onChange={(event) => setScopeManifestText(event.target.value)}
+                    rows={12}
+                    maxLength={30000}
+                    placeholder={`{
+  "scopeReady": true,
+  "affectedFiles": [{"path":"backend-new/src/...","reason":"Why this file changes","evidence":"Repository evidence"}],
+  "affectedModules": ["Module name"],
+  "currentBehavior": "Current behavior",
+  "proposedBehavior": "Proposed behavior",
+  "tests": ["Exact test file or command"],
+  "resources": [{"assignmentId": 1, "operation": "EXACT_CONFIGURED_OPERATION", "access": "READ", "purpose": "Why required"}],
+  "schemaImpact": "NONE or exact impact",
+  "risks": ["Risk and mitigation"],
+  "implementationSteps": ["Step 1"],
+  "acceptanceCriteria": ["Measurable criterion"],
+  "rollbackSteps": ["Rollback step"],
+  "postChangeVerification": ["Verification step"]
+}`}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                  />
+                  {scopeNotice && <p role="status" className="text-sm text-muted-foreground">{scopeNotice}</p>}
+                  <button
+                    type="button"
+                    onClick={handleChangeScopeSubmit}
+                    disabled={scopeSubmitting || !scopeManifestText.trim()}
+                    className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  >
+                    {scopeSubmitting ? "Submitting..." : "Submit scope for separate approval"}
+                  </button>
+                </div>
+              )}
 
               {selectedRequest.status === "PENDING_APPROVAL" && (
                 <div className="space-y-3 rounded-xl border border-border p-3">
