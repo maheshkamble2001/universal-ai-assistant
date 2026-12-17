@@ -86,6 +86,45 @@ const getManagement = (path, area) => {
 
 const infrastructurePattern = /(supabase|database|redis|queue|worker|storage|filesystem|server|encryption|infrastructure|credential|runtime)/i;
 
+// Static transcription of API router mounts in backend-new/src/app/routes.js.
+// MOUNT entries represent router prefixes, not every nested HTTP endpoint.
+const apiMountRegistry = [
+  ["USE", "/admin/activity-management"], ["POST", "/crypto/session"],
+  ["POST", "/crypto/decrypt"], ["GET", "/health"], ["POST", "/crypto/test"],
+  ["USE", "/approvals"], ["USE", "/admin/notifications"], ["USE", "/migrations"],
+  ["USE", "/database-migration"], ["USE", "/databases"], ["USE", "/admin/infrastructure"],
+  ["USE", "/admin/prompt-ai"], ["USE", "/admin/ai-providers"],
+  ["USE", "/admin/provider-management/models"], ["USE", "/admin/provider-management"],
+  ["USE", "/provider-registry"], ["USE", "/admin/ai-providers/intelligence"],
+  ["USE", "/ai"], ["USE", "/ai/profiles"], ["USE", "/ai/conversations"],
+  ["USE", "/user-settings"], ["USE", "/admin/ai-utilities"], ["USE", "/ai/utilities"],
+  ["USE", "/ai/google-models"], ["USE", "/ai/tts"], ["USE", "/task-collections"],
+  ["USE", "/classifications"], ["USE", "/storage/providers"], ["USE", "/storage"],
+  ["USE", "/storage/user"], ["USE", "/auth"], ["USE", "/authorization"],
+  ["USE", "/admin"], ["USE", "/admin/workspaces"], ["POST", "/ai/chat"],
+];
+const apiModuleId = "module:api-surface";
+addEntity({
+  id: apiModuleId, type: "module", name: "Backend API Surface",
+  area: "Backend API", status: "REGISTERED",
+  summary: "Static inventory of API router mounts and directly registered routes from backend-new/src/app/routes.js.",
+});
+addRelationship("project:aether", apiModuleId, "contains");
+
+for (const [method, routePath] of apiMountRegistry) {
+  const fullPath = `/api${routePath === "/health" ? routePath : routePath}`;
+  const id = `api:${slug(fullPath)}:${method.toLowerCase()}`;
+  addEntity({
+    id, type: "api", name: `${method} ${fullPath}`,
+    area: "Backend API", status: "REGISTERED",
+    summary: method === "USE"
+      ? "Mounted API router prefix. Nested endpoints are defined by its router."
+      : "Directly registered HTTP route in the application route registry.",
+    path: fullPath, method, routeKind: method === "USE" ? "router_mount" : "direct_route",
+  });
+  addRelationship(apiModuleId, id, "contains");
+}
+
 for (const flow of aetherWorkflowRegistry) {
   const workflowId = `workflow:${flow.id}`;
   const moduleId = getModule(flow.area);
@@ -177,5 +216,5 @@ export const aetherProjectEntityTypes = Object.freeze([
   "project", "management", "workflow", "ai_system", "ability",
   "module", "component", "dependency", "api", "infrastructure", "page",
 ]);
-export const AETHER_PROJECT_MAP_VERSION = "0.3.0";
+export const AETHER_PROJECT_MAP_VERSION = "0.4.0";
 export const AETHER_PROJECT_MAP_SOURCE = "Code-managed static architecture registry";
