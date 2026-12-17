@@ -13,13 +13,14 @@ test("disabled mode delegates unchanged to existing Main AI executor", async () 
 
 test("dynamic mode selects lower-cost and healthier configured models for Chat AI only", async () => {
   const calls = [];
+  let receivedInput;
   const fallbackExecutor = { execute: async () => ({ reply: "fallback" }) };
   const registry = {
     listModels: () => [
       { providerId: "premium", key: "expensive", capability: "chat-completion", configured: true, tier: "premium", status: "AVAILABLE" },
       { providerId: "economy", key: "cheap", capability: "chat-completion", configured: true, tier: "free", status: "AVAILABLE" },
     ],
-    executeModel: async (providerId, key) => { calls.push(providerId + ":" + key); return { reply: "dynamic reply", provider: providerId, model: key, usage: { inputTokens: 4 } }; },
+    executeModel: async (providerId, key, input) => { calls.push(providerId + ":" + key); receivedInput = input; return { reply: "dynamic reply", provider: providerId, model: key, usage: { inputTokens: 4 } }; },
   };
   const telemetry = { getSummary: async () => ({ providers: [{ providerId: "economy", models: [{ modelKey: "cheap", requests: 10, failed: 8, rateLimited: 6, averageLatencyMs: 4000 }] }] }) };
   const executor = createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, telemetry, enabled: true });
@@ -27,6 +28,7 @@ test("dynamic mode selects lower-cost and healthier configured models for Chat A
   assert.deepEqual(calls, ["premium:expensive"]);
   assert.equal(result.routing.mode, "chat-dynamic");
   assert.equal(result.reply, "dynamic reply");
+  assert.equal(receivedInput.maxOutputTokens, 4000);
 });
 
 test("dynamic mode falls back to the existing executor when every provider fails", async () => {
