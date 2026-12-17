@@ -126,7 +126,7 @@ export function createAIUtilityService({ taskExecutor, activityService = null } 
           reply: result.reply.trim(),
           provider: result.provider ?? null,
           model: result.model ?? null,
-          usage: result.usage ?? null,
+          usage: result.usage ?? null,\n          ...(result.estimatedCost ? { estimatedCost: result.estimatedCost } : {}),
           ...(result.completion ? { completion: result.completion } : {}),
           ...(result.routing ? { routing: result.routing } : {}),
         },
