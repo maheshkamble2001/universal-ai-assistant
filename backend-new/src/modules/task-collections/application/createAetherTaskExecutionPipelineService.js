@@ -33,6 +33,7 @@ export function createAetherTaskExecutionPipelineService({
   taskResultDeliveryAbility = null,
   executionLearningAbility = null,
   abilityRouter = null,
+  optionalAbilityExecutor = null,
 } = {}) {
   const required = {
     taskExecutionService, taskService, taskUnderstandingAbility,
@@ -54,7 +55,8 @@ export function createAetherTaskExecutionPipelineService({
     || (executionVerificationAbility != null && typeof executionVerificationAbility.verify !== "function")
     || (taskResultDeliveryAbility != null && typeof taskResultDeliveryAbility.prepare !== "function")
     || (executionLearningAbility != null && typeof executionLearningAbility.learn !== "function")
-    || (abilityRouter != null && typeof abilityRouter.route !== "function")) {
+    || (abilityRouter != null && typeof abilityRouter.route !== "function")
+    || (optionalAbilityExecutor != null && typeof optionalAbilityExecutor.execute !== "function")) {
     throw new TypeError("Aether task execution pipeline dependencies are invalid.");
   }
 
@@ -106,10 +108,25 @@ export function createAetherTaskExecutionPipelineService({
         context: [context, compact({ summary: analysis.summary, complexity: analysis.complexity, risks: analysis.risks }, 4000)].filter(Boolean).join("\n\n"),
         abilityInputs: input.abilityInputs || {},
       }) : null;
+      const optionalAbilityExecution = abilityRouting && optionalAbilityExecutor
+        ? await optionalAbilityExecutor.execute({
+            routing: abilityRouting,
+            abilityInputs: input.abilityInputs || {},
+            task: taskText,
+            context,
+            responseLanguage,
+            requestId,
+            onProgress: input.onProgress,
+          })
+        : null;
+      const abilityContext = [
+        context,
+        ...(optionalAbilityExecution ? ["AETHER SELECTED ABILITY RESULTS (use only completed results; failed or unavailable abilities did not run):", compact(optionalAbilityExecution, 6000)] : []),
+      ].filter(Boolean).join("\n\n");
 
       await report(27, "Aether: decomposing task");
       const decompositionResult = await taskDecompositionAbility.decompose({
-        task: taskText, understanding, analysis, context, responseLanguage, requestId,
+        task: taskText, understanding, analysis, context: abilityContext, responseLanguage, requestId,
       });
       const decomposition = decompositionResult.decomposition;
 
@@ -119,7 +136,7 @@ export function createAetherTaskExecutionPipelineService({
         understanding,
         analysis,
         decomposition,
-        context,
+        context: abilityContext,
         userPreferences,
         responseLanguage,
         requestId,
@@ -180,7 +197,8 @@ export function createAetherTaskExecutionPipelineService({
         compact(resolution, 4000),
         "AETHER TASK DECOMPOSITION:",
         compact(decomposition, 6000),
-        ...(abilityRouting ? ["AETHER ABILITY ROUTING (selection metadata only; do not claim unavailable abilities ran):", compact(abilityRouting, 4000)] : []),
+        ...(abilityRouting ? ["AETHER ABILITY ROUTING:", compact(abilityRouting, 4000)] : []),
+        ...(optionalAbilityExecution ? ["AETHER OPTIONAL ABILITY RESULTS:", compact(optionalAbilityExecution, 6000)] : []),
       ].filter(Boolean).join("\n\n").slice(0, 12000);
 
       const execution = await taskExecutionService.execute({
