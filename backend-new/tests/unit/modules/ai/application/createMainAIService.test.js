@@ -42,6 +42,13 @@ test("generates chat through Claude Haiku adapter with conversation and adaptive
   assert.match(request.input, /You are Aether, the AI assistant/);
   assert.match(request.input, /मानवाचे ज्ञान, कौशल्ये, क्षमता आणि विकास/);
   assert.match(request.input, /Ask for the person's consent/);
+  assert.match(request.input, /Understand the user's intended outcome/);
+  assert.match(request.input, /Choose the response shape that best serves the request/);
+  assert.match(request.input, /Do not create a file merely because a file format exists/);
+  assert.match(request.input, /Adapt technical depth to explicit expertise cues/);
+  assert.match(request.input, /Never guess the user's age, education, identity/);
+  assert.match(request.input, /Ask a concise clarification question only when/);
+  assert.match(request.input, /never present advice as completed execution/);
   assert.match(request.input, /assistant: Hello/);
   assert.match(request.input, /user: नमस्कार/);
   assert.equal(result.provider, "Anthropic Claude");
