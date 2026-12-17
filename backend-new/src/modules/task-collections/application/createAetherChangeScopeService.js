@@ -22,6 +22,7 @@ function validateScope(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     fail("A structured change-scope manifest is required.", "AETHER_SCOPE_INVALID", 400);
   }
+  if (input.scopeReady !== true) fail("Only a complete scope manifest with scopeReady=true can be submitted for Admin approval.", "AETHER_SCOPE_INCOMPLETE", 400);
   if (!Array.isArray(input.affectedFiles) || input.affectedFiles.length < 1 || input.affectedFiles.length > 30) {
     fail("affectedFiles must contain between 1 and 30 evidence-backed file entries.", "AETHER_SCOPE_INVALID", 400);
   }
@@ -62,6 +63,7 @@ function validateScope(input) {
   }
   const schemaImpact = nonEmpty(input.schemaImpact, "schemaImpact", 2000);
   const scopeManifest = Object.freeze({
+    scopeReady: true,
     affectedFiles: Object.freeze(affectedFiles),
     affectedModules: Object.freeze(stringList(input.affectedModules, "affectedModules", { min: 1, max: 30, itemMax: 300 })),
     currentBehavior: nonEmpty(input.currentBehavior, "currentBehavior", 4000),
