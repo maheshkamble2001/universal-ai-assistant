@@ -217,7 +217,7 @@ test("registry exposes model token capabilities and continues truncated Anthropi
   });
   assert.equal(calls.length, 2);
   assert.equal(calls[1].maxTokens, 120000);
-  assert.equal(result.reply, "Part one\\nPart two");
+  assert.equal(result.reply, "Part one\nPart two");
   assert.equal(result.completion.status, "complete");
   assert.equal(result.completion.continuationCount, 1);
   assert.deepEqual(result.usage, { inputTokens: 250, outputTokens: 8020, totalTokens: 8270 });
