@@ -46,7 +46,7 @@ A model without configured pricing is reported as `estimatedCostUsd: null`; Aeth
 - Up to 100,000 prompt tokens: USD $0.10 / million input tokens and $0.50 / million output tokens.
 - Over 100,000 prompt tokens: USD $0.50 / million input tokens and $2.50 / million output tokens.
 
-Pricing source: https://www.anthropic.com/claude/haiku
+Pricing source: https://platform.claude.com/docs/en/about-claude/pricing
 
 Cost is an estimate. Prompt-length pricing is applied separately to each measured provider request, including continuation requests. Current calculation excludes cache read/write pricing, prompt caching discounts, batch discounts, tool charges, taxes, and provider-specific adjustments. Do not treat the estimate as an invoice or exact provider bill.
 
