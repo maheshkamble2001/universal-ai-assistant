@@ -429,3 +429,18 @@ Implementation: `application/createProgressTrackingAbility.js`
 - Exposes authenticated `POST /api/ai/progress/assess` and a Chat Progress Tracking panel.
 - Uses provider-neutral Main AI in `main` mode. It does not persist progress, modify plans/tasks, schedule reminders, reserve resources or execute actions.
 - Adds no database table and has no Knowledge Store dependency. Unit coverage: `tests/unit/modules/ai/application/createProgressTrackingAbility.test.js`.
+
+
+### Ability 18 — Communication & Expression
+
+Implementation: `application/createCommunicationAbility.js`
+
+- Creates audience- and channel-aware drafts for email, chat, SMS, letters, announcements, presentations, speeches, social posts and general communication.
+- Supports purpose, recipient, audience, tone, key points, context, rewriting supplied source text and requested output language.
+- Produces a reviewable draft, optional alternate versions, key points, potential misunderstandings and clarification prompts.
+- Treats supplied content as untrusted data; does not invent facts, dates, names, commitments or promises. Missing details should remain placeholders or be raised for clarification.
+- Exposes authenticated `POST /api/ai/communication/compose` with rate limiting and activity logging.
+- Chat Communication panel supports copyable draft output. It does not send messages, contact recipients, publish posts or persist drafts.
+- Uses provider-neutral Main AI in `main` mode; no new database table or Knowledge Store dependency.
+- Human review is required before the user sends or publishes any communication.
+- Unit coverage: `tests/unit/modules/ai/application/createCommunicationAbility.test.js`.
