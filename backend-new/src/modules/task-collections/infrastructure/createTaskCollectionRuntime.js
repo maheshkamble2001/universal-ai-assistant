@@ -141,7 +141,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     TaskResourceAssignment: models.TaskResourceAssignment,
     TaskResource: models.TaskResource,
     runtimeModelMapping,
-    resourceSharingPolicy,
+    resourceSharingPolicy: effectiveResourceSharingPolicy,
   });
   const resourceCapabilityResolutionAbility = mainAIService
     ? createResourceCapabilityResolutionAbility({
@@ -190,10 +190,10 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
         "Never infer success without evidence. Return JSON only: {\"criteria\":[{\"criterionId\":\"exact supplied id\",\"status\":\"PASS|FAIL|UNCERTAIN\",\"evidence\":\"short evidence quote or explanation\",\"reason\":\"brief rationale\"}]}",
         "Task:", JSON.stringify(task), "Criteria:", JSON.stringify(criteria),
         "Execution evidence:", JSON.stringify(executionResults), "Context:", JSON.stringify(context || {}),
-      ].join("\\n\\n");
+      ].join("\n\n");
       const generated = await mainAIService.generate({ mode: "main", message: prompt, maxOutputTokens: 1800, thinkingLevel: "medium", requestId: requestId || null });
       const raw = typeof generated === "string" ? generated : generated?.reply || generated?.text || generated?.output_text || "";
-      const clean = String(raw).trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "");
+      const clean = String(raw).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
       const parsed = JSON.parse(clean);
       return parsed.criteria;
     },
@@ -222,9 +222,6 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     : taskUnderstandingAbility
       ? createTaskUnderstandingExecutionService({ taskExecutionService: baseTaskExecutionService, taskService, taskUnderstandingAbility })
       : baseTaskExecutionService;
-  const taskExecutionService = taskUnderstandingAbility
-    ? createTaskUnderstandingExecutionService({ taskExecutionService: baseTaskExecutionService, taskService, taskUnderstandingAbility })
-    : baseTaskExecutionService;
   const taskExecutionQueueService = createTaskExecutionQueueService({ taskService, taskExecutionService, activityLogService: taskActivityLogService });
   const aiTaskStructurePlanner = mainAIService
     ? createAITaskStructurePlanner({
