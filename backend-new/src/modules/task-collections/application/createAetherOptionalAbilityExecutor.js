@@ -1,3 +1,4 @@
+import { createAetherAbilityFailureRecoveryManager } from "./createAetherAbilityFailureRecoveryManager.js";
 import { createAetherAbilityOutputQualityGate } from "./createAetherAbilityOutputQualityGate.js";
 import { createAetherAbilityDependencyManager } from "./createAetherAbilityDependencyManager.js";
 
@@ -55,7 +56,7 @@ function buildInput(id, payload, task, context, responseLanguage, requestId, onP
   }
 }
 
-export function createAetherOptionalAbilityExecutor({ abilities = {}, dependencyManager = createAetherAbilityDependencyManager(), outputQualityGate = createAetherAbilityOutputQualityGate() } = {}) {
+export function createAetherOptionalAbilityExecutor({ abilities = {}, dependencyManager = createAetherAbilityDependencyManager(), outputQualityGate = createAetherAbilityOutputQualityGate(), failureRecoveryManager = createAetherAbilityFailureRecoveryManager() } = {}) {
   const normalized = new Map();
   for (const [rawId, service] of Object.entries(abilities)) {
     const id = Number(rawId);
@@ -64,6 +65,9 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
       throw new TypeError(`Ability ${id} does not implement ${ABILITY_METHODS[id]}().`);
     }
     normalized.set(id, service);
+  }
+  if (!failureRecoveryManager || typeof failureRecoveryManager.decide !== "function") {
+    throw new TypeError("Aether ability failure recovery manager is invalid.");
   }
   if (!outputQualityGate || typeof outputQualityGate.evaluate !== "function") {
     throw new TypeError("Aether ability output quality gate is invalid.");
@@ -81,6 +85,7 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
       const dependencyPlan = dependencyManager.plan(routing);
       const results = [];
       const completedResults = [];
+      const recoveryEvents = [];
       for (const candidate of dependencyPlan.orderedCandidates) {
         if (candidate.status !== "READY_TO_INVOKE") {
           results.push(Object.freeze({ id: candidate.id, name: candidate.name, status: candidate.status, missingInputs: candidate.missingInputs || [] }));
@@ -103,22 +108,48 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
         }
         const payload = plainObject(supplied[candidate.id] || supplied[String(candidate.id)] || supplied);
         const abilityContext = boundedContext(context, completedResults);
-        try {
-          const result = await service[method](buildInput(candidate.id, payload, task, abilityContext, responseLanguage, requestId, onProgress));
-          const quality = outputQualityGate.evaluate({ candidate, output: result });
-          if (!quality.outputForwardable) {
-            results.push(Object.freeze({ id: candidate.id, name: candidate.name, status: "FAILED", errorCode: "ABILITY_OUTPUT_QUALITY_REJECTED", quality }));
-            continue;
+        let completed = null;
+        let finalError = null;
+        let recovery = null;
+        for (let attempt = 1; attempt <= failureRecoveryManager.maxAttempts; attempt += 1) {
+          try {
+            const result = await service[method](buildInput(candidate.id, payload, task, abilityContext, responseLanguage, requestId, onProgress));
+            const quality = outputQualityGate.evaluate({ candidate, output: result });
+            if (!quality.outputForwardable) {
+              finalError = Object.assign(new Error("Ability output failed structural quality validation."), {
+                code: "ABILITY_OUTPUT_QUALITY_REJECTED",
+                quality,
+              });
+              recovery = failureRecoveryManager.decide({ error: finalError, attempt });
+              break;
+            }
+            completed = Object.freeze({ id: candidate.id, name: candidate.name, status: "COMPLETED", result, quality, attempts: attempt });
+            break;
+          } catch (error) {
+            finalError = error;
+            recovery = failureRecoveryManager.decide({ error, attempt });
+            if (!recovery.retry) break;
+            recoveryEvents.push(Object.freeze({
+              id: candidate.id,
+              attempt,
+              nextAttempt: recovery.nextAttempt,
+              category: recovery.category,
+              errorCode: error?.code || "OPTIONAL_ABILITY_FAILED",
+            }));
           }
-          const completed = Object.freeze({ id: candidate.id, name: candidate.name, status: "COMPLETED", result, quality });
+        }
+        if (completed) {
           results.push(completed);
           completedResults.push(completed);
-        } catch (error) {
+        } else {
           results.push(Object.freeze({
             id: candidate.id,
             name: candidate.name,
             status: "FAILED",
-            errorCode: error?.code || "OPTIONAL_ABILITY_FAILED",
+            errorCode: finalError?.code || "OPTIONAL_ABILITY_FAILED",
+            attempts: recovery?.attempt || 1,
+            recovery: recovery || failureRecoveryManager.decide({ error: finalError, attempt: 1 }),
+            ...(finalError?.quality ? { quality: finalError.quality } : {}),
           }));
         }
       }
@@ -130,6 +161,8 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
         dependencyPlan,
         blockedByDependency: results.filter(item => item.status === "BLOCKED_DEPENDENCY").length,
         qualityRejected: results.filter(item => item.errorCode === "ABILITY_OUTPUT_QUALITY_REJECTED").length,
+        retried: recoveryEvents.length,
+        recoveryEvents: Object.freeze(recoveryEvents),
         chaining: Object.freeze({
           enabled: true,
           completedAbilityIds: Object.freeze(completedResults.map(item => item.id)),
