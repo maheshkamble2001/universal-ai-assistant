@@ -1,3 +1,4 @@
+import { requireMasterAdmin } from "../../authorization/domain/rolePolicy.js";
 function fail(message, code, statusCode) {
   throw Object.assign(new Error(message), { code, statusCode });
 }
@@ -22,8 +23,9 @@ export function createAetherImprovementDecisionService({
   return Object.freeze({
     async decide({ recommendationId, decision, days = 30, reason = "" } = {}, actor) {
       if (!actor || !Number.isSafeInteger(Number(actor.userId)) || Number(actor.userId) < 1) {
-        fail("Authenticated Master Admin is required.", "UNAUTHENTICATED", 401);
+        fail("Authentication is required.", "UNAUTHENTICATED", 401);
       }
+      if (!requireMasterAdmin(actor)) fail("Master Admin privileges are required.", "FORBIDDEN", 403);
       if (!DECISIONS.has(decision)) fail("decision must be ACCEPT, REJECT or DEFER.", "VALIDATION_ERROR", 400);
       if (typeof recommendationId !== "string" || !/^ability-\d+-(failure-rate|quality-rejections|retry-rate|dependency-blocks|input-clarity)$/.test(recommendationId)) {
         fail("A valid Aether recommendation ID is required.", "VALIDATION_ERROR", 400);
