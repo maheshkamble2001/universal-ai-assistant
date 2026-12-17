@@ -18,7 +18,7 @@ export function createKnowledgeSourceOptions({ documents = [], htmlDocuments = [
   return candidates.filter(({ item, text }) => item && typeof text === "string" && text.trim())
     .map(({ item, text }) => {
       const title = String(item.fileName || "Untitled source");
-      const id = title + "\\u0000" + text.length;
+      const id = title + ":" + text.length + ":" + text.slice(0, 64);
       if (seen.has(id)) return null;
       seen.add(id);
       return Object.freeze({ id, title, sourceType: inferSourceType(title), sourceText: text.trim(), characterCount: text.length, supported: text.length <= 60000 });
