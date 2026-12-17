@@ -403,3 +403,16 @@ Implementation: `application/createCriticalThinkingAbility.js`
 - Exposes authenticated `POST /api/ai/decisions/evaluate` and a Chat Decision panel.
 - Uses provider-neutral Main AI in `main` mode; it does not execute actions, persist decisions, grant approvals or change systems.
 - Adds no database table or Knowledge Store dependency. Unit coverage: `tests/unit/modules/ai/application/createCriticalThinkingAbility.test.js`.
+
+
+### Ability 16 — Planning & Goal Management
+
+Implementation: `application/createGoalPlanningAbility.js`
+
+- Converts a user-defined goal into a structured, measurable plan with ordered steps, milestones, acceptance criteria, dependencies, skills/resources, risks, review cadence and adaptation rules.
+- Captures time horizon, deadline, available hours, existing skills and constraints when supplied; unknown information is labelled as assumptions rather than invented.
+- Validates bounded step/milestone counts, unique step IDs, dependency references and acyclic forward-only ordering.
+- Exposes authenticated `POST /api/ai/goals/plan` and a Chat Goal Planning panel.
+- Uses provider-neutral Main AI in `main` mode. This is a plan preview only: it does not create tasks, calendar events, reminders, reserve resources, persist progress or execute actions.
+- Human review remains required before turning the plan into work. No new database table or Knowledge Store dependency is introduced.
+- Unit coverage: `tests/unit/modules/ai/application/createGoalPlanningAbility.test.js`.
