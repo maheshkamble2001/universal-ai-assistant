@@ -89,6 +89,29 @@ export default function WorkflowManagementPage() {
   const indirectImpacts = impactAnalysis.filter((item) => item.depth > 1);
 
   const count = (kind) => aetherProjectEntities.filter((item) => item.type === kind).length;
+  const coverageAudit = useMemo(() => {
+    const workflows = aetherProjectEntities.filter((item) => item.type === "workflow");
+    const isolatedEntities = aetherProjectEntities.filter((entity) =>
+      !aetherProjectRelationships.some((edge) => edge.from === entity.id || edge.to === entity.id)
+    );
+    const missingComponents = workflows.filter((flow) => {
+      const implementsEdge = aetherProjectRelationships.some((edge) => edge.to === flow.id && edge.type === "implements");
+      const usesComponent = aetherProjectRelationships.some((edge) => edge.from === flow.id && edge.type === "uses"
+        && aetherProjectEntities.some((entity) => entity.id === edge.to && entity.type === "component"));
+      return !implementsEdge && !usesComponent;
+    });
+    const missingEntrypoints = workflows.filter((flow) =>
+      !aetherProjectRelationships.some((edge) => edge.from === flow.id && ["exposes", "calls"].includes(edge.type))
+    );
+    const brokenRelationships = aetherProjectRelationships.filter((edge) =>
+      !aetherProjectEntities.some((entity) => entity.id === edge.from)
+      || !aetherProjectEntities.some((entity) => entity.id === edge.to)
+    );
+    const apiMounts = aetherProjectEntities.filter((entity) => entity.type === "api" && entity.routeKind === "router_mount").length;
+    const directApiRoutes = aetherProjectEntities.filter((entity) => entity.type === "api" && entity.routeKind === "direct_route").length;
+    return { workflowCount: workflows.length, isolatedEntities, missingComponents, missingEntrypoints, brokenRelationships, apiMounts, directApiRoutes };
+  }, []);
+  const graphNodes = related.slice(0, 14);
   const proposalText = [
     "# Aether Project Change Proposal", "",
     `Target: ${selected?.name || "Unselected architecture item"}`,
@@ -128,6 +151,56 @@ export default function WorkflowManagementPage() {
       <div className="rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
         Additional mapped items: {count("dependency")} dependencies · {count("api")} API endpoints · {count("page")} UI pages · {count("infrastructure")} infrastructure boundaries.
       </div>
+
+      <section className="grid gap-4 xl:grid-cols-2">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div><h2 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Network className="h-4 w-4" /> Dependency Graph Explorer</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Select any item to inspect its direct architecture connections.</p></div>
+            <span className="rounded-full bg-muted px-2 py-1 text-[10px] text-muted-foreground">{related.length} edges</span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center">
+            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 sm:col-span-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Selected node</p>
+              <p className="mt-1 text-sm font-semibold text-foreground">{selected?.name || "Select an architecture item"}</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">{selected ? typeLabels[selected.type] : "Architecture node"}</p>
+            </div>
+            {graphNodes.length ? graphNodes.map(({ edge, entity, outgoing }) => <button key={edge.id} type="button"
+              onClick={() => { setSelectedId(entity.id); setType("ALL"); }}
+              className="min-w-0 rounded-lg border border-border p-3 text-left transition hover:border-emerald-500/50 hover:bg-muted/50">
+              <p className="truncate text-xs font-semibold text-foreground">{entity.name}</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">{outgoing ? "Selected → Node" : "Node → Selected"}</p>
+              <p className="mt-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">{edge.type.replaceAll("_", " ")}</p>
+            </button>) : <p className="text-xs text-muted-foreground sm:col-span-3">No direct graph connections for the selected item.</p>}
+          </div>
+          {related.length > graphNodes.length && <p className="mt-3 text-xs text-muted-foreground">Showing first {graphNodes.length} of {related.length} direct connections. Use the Relationships panel to inspect all edges.</p>}
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div><h2 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Activity className="h-4 w-4" /> Architecture Coverage Audit</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Static registry consistency checks; not a live source-code scanner.</p></div>
+            <span className="rounded-full bg-muted px-2 py-1 text-[10px] text-muted-foreground">{coverageAudit.workflowCount} workflows</span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <AuditMetric label="Workflows missing components" value={coverageAudit.missingComponents.length} />
+            <AuditMetric label="Workflows missing entrypoints" value={coverageAudit.missingEntrypoints.length} />
+            <AuditMetric label="Isolated map entities" value={coverageAudit.isolatedEntities.length} />
+            <AuditMetric label="Broken relationship endpoints" value={coverageAudit.brokenRelationships.length} />
+          </div>
+          <div className="mt-3 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+            API inventory: {coverageAudit.apiMounts} router mounts and {coverageAudit.directApiRoutes} direct HTTP routes. Router mounts do not count nested endpoints.
+          </div>
+          {(coverageAudit.missingComponents.length > 0 || coverageAudit.missingEntrypoints.length > 0 || coverageAudit.isolatedEntities.length > 0 || coverageAudit.brokenRelationships.length > 0)
+            ? <div className="mt-3 space-y-2">
+              {coverageAudit.missingComponents.length > 0 && <AuditList title="Workflows without component links" items={coverageAudit.missingComponents} onSelect={(id) => { setSelectedId(id); setType("ALL"); }} />}
+              {coverageAudit.missingEntrypoints.length > 0 && <AuditList title="Workflows without entrypoint links" items={coverageAudit.missingEntrypoints} onSelect={(id) => { setSelectedId(id); setType("ALL"); }} />}
+              {coverageAudit.isolatedEntities.length > 0 && <AuditList title="Isolated architecture items" items={coverageAudit.isolatedEntities} onSelect={(id) => { setSelectedId(id); setType("ALL"); }} />}
+              {coverageAudit.brokenRelationships.length > 0 && <p className="text-xs text-rose-600">Some relationships reference missing entity IDs.</p>}
+            </div>
+            : <p className="mt-3 flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" /> No registry consistency gaps detected by these checks.</p>}
+        </div>
+      </section>
 
       <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm">
         <p className="font-semibold text-foreground">Architecture-only boundary</p>
@@ -234,4 +307,19 @@ function Metric({ icon: Icon, label, value }) {
 function Detail({ title, values }) {
   return <div className="mt-4"><h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
     <ul className="space-y-1.5">{values.map((value) => <li key={value} className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-foreground">{value}</li>)}</ul></div>;
+}
+
+function AuditMetric({ label, value }) {
+  return <div className="rounded-lg bg-muted/50 p-3">
+    <p className="text-xl font-semibold text-foreground">{value}</p>
+    <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{label}</p>
+  </div>;
+}
+function AuditList({ title, items, onSelect }) {
+  return <div><p className="mb-1 text-xs font-semibold text-foreground">{title}</p>
+    <div className="flex flex-wrap gap-1.5">{items.slice(0, 8).map((item) =>
+      <button key={item.id} type="button" onClick={() => onSelect(item.id)}
+        className="rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-muted">{item.name}</button>
+    )}{items.length > 8 && <span className="px-2 py-1 text-[10px] text-muted-foreground">+{items.length - 8} more</span>}</div>
+  </div>;
 }
