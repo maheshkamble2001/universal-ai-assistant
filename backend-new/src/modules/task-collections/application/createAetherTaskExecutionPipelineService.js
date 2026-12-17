@@ -35,6 +35,7 @@ export function createAetherTaskExecutionPipelineService({
   abilityRouter = null,
   abilityInputResolver = null,
   optionalAbilityExecutor = null,
+  abilityExecutionAudit = null,
 } = {}) {
   const required = {
     taskExecutionService, taskService, taskUnderstandingAbility,
