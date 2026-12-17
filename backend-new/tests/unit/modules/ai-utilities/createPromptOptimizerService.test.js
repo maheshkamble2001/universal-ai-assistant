@@ -41,6 +41,16 @@ test("falls back to local compiler when Main AI is unavailable", async () => {
   assert.equal(result.optimization.fallbackReason, "AI_PROVIDER_UNAVAILABLE");
 });
 
+test("accepts task-aware output budgets above the legacy 4000-token limit", async () => {
+  const result = await createPromptOptimizerService().optimize({
+    task: "Prepare a detailed implementation plan",
+    maxOutputTokens: 16000,
+    useAI: false,
+  });
+  assert.equal(result.metrics.maxOutputTokens, 16000);
+  assert.match(result.prompt, /Target a response of at most 16000 tokens/);
+});
+
 test("supports explicitly local optimization and omits empty sections", async () => {
   const result = await createPromptOptimizerService().optimize({ task: "Summarize this file", useAI: false });
   assert.doesNotMatch(result.prompt, /CONTEXT/);
