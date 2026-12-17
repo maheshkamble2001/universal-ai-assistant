@@ -325,7 +325,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
    const supabase=databaseRuntime?.getSequelize?.("supabase");
    if(!supabase)throw Object.assign(new Error("Supabase is unavailable."),{code:"SUPABASE_UNAVAILABLE"});
    const userDirectory={findActiveById:async(userId)=>{const user=await identityRuntime.models.User.findByPk(userId,{attributes:["id","is_active"],raw:true});return user&& (user.is_active===true||user.is_active===1||user.is_active==="1")?user:null;}};
-   const taskCollections=createTaskCollectionRuntime({supabase,authenticate:identityRuntime.authenticate,userDirectory,User:identityRuntime.models.User,authorizationService:identityRuntime.authorizationService,mainAIService,aiProviderRegistry,runtimeModelMapping,progressService:aiProgressService,activityService,logger,storageProviderManager:storageRuntime.providerManager,approvalService});
+   const taskCollections=createTaskCollectionRuntime({supabase,authenticate:identityRuntime.authenticate,userDirectory,User:identityRuntime.models.User,authorizationService:identityRuntime.authorizationService,mainAIService,optionalAbilities:{11:knowledgeAcquisitionAbility,12:ideaGenerationAbility,13:problemSolvingAbility,14:researchAbility,15:criticalThinkingAbility,16:goalPlanningAbility,17:progressTrackingAbility,18:communicationAbility,19:toolUsageAbility,20:selfImprovementEvolutionAbility},aiProviderRegistry,runtimeModelMapping,progressService:aiProgressService,activityService,logger,storageProviderManager:storageRuntime.providerManager,approvalService});
    api.use("/task-collections",taskCollections.router);
    logger?.info?.("task_collections.runtime.ready");
   } catch(error) {
