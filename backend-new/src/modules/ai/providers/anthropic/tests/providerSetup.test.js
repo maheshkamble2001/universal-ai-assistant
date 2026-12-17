@@ -21,6 +21,7 @@ test("Claude Haiku 5.5 is registered with the official API model ID", () => {
   const model = registry.get("claude-haiku-5-5");
   assert.equal(model.name, "Claude Haiku 5.5");
   assert.equal(model.modelId, "claude-haiku-5-5");
+  assert.equal(model.maxOutputTokens, 128000);
   assert.equal(model.capability, "chat-completion");
   assert.deepEqual(model.modality, ["text", "image"]);
   assert.equal(typeof model.testConnection, "function");
