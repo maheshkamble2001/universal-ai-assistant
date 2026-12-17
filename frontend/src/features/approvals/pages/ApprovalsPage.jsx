@@ -90,6 +90,8 @@ export default function ApprovalsPage() {
   const [testEvidenceSummary, setTestEvidenceSummary] = useState("");
   const [testEvidenceSubmitting, setTestEvidenceSubmitting] = useState(false);
   const [testEvidenceResult, setTestEvidenceResult] = useState(null);
+  const [finalizationLoading, setFinalizationLoading] = useState(false);
+  const [finalizationBundle, setFinalizationBundle] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const refresh = useCallback(() => {
@@ -240,6 +242,26 @@ export default function ApprovalsPage() {
       setActionError(err.message || "Patch review failed.");
     } finally {
       setPatchReviewLoading(false);
+    }
+  }
+
+  async function handleFinalizationPreview() {
+    if (!selectedRequest || selectedRequest.requestType !== "AETHER_PATCH_REVIEW" || selectedRequest.status !== "APPROVED") return;
+    setFinalizationLoading(true);
+    setFinalizationBundle(null);
+    setActionError("");
+    try {
+      const query = new URLSearchParams({
+        recommendationId: selectedRequest.target?.recommendationId || "",
+        executionId: String(selectedRequest.target?.executionId || ""),
+      });
+      const result = await apiRequest(\`/task-collections/aether/implementations/\${encodeURIComponent(selectedRequest.target?.id)}/finalization?\${query.toString()}\`);
+      if (!result?.success) throw new Error(result?.message || "Unable to prepare the finalization bundle.");
+      setFinalizationBundle(result.data);
+    } catch (err) {
+      setActionError(err.message || "Finalization preview failed.");
+    } finally {
+      setFinalizationLoading(false);
     }
   }
 
@@ -507,6 +529,45 @@ export default function ApprovalsPage() {
                   <p className="text-xs text-muted-foreground">Required tests: {(selectedRequest.plan?.requiredTests || []).join(", ") || "None listed"}</p>
                   <pre className="max-h-[32rem] overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">{selectedRequest.plan?.patch || "Patch content unavailable."}</pre>
                   <p className="text-xs text-amber-700">Approval is blocked until every required command has a separately approved PASS evidence request for this exact patch hash.</p>
+                </div>
+              )}
+
+              {selectedRequest.requestType === "AETHER_PATCH_REVIEW" && selectedRequest.status === "APPROVED" && (
+                <div className="space-y-3 rounded-xl border border-border p-3">
+                  <h3 className="text-sm font-semibold text-foreground">Finalization & manual application package</h3>
+                  <p className="text-xs text-muted-foreground">Prepare the final patch package only after the patch and all required PASS evidence requests are approved.</p>
+                  <button type="button" onClick={handleFinalizationPreview} disabled={finalizationLoading} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground disabled:opacity-50">
+                    {finalizationLoading ? "Preparing package..." : "Prepare finalization package"}
+                  </button>
+                  {finalizationBundle && (
+                    <div className="space-y-3">
+                      <p role="status" className="text-sm font-semibold text-emerald-700">Ready for manual application · {finalizationBundle.files?.length || 0} file(s)</p>
+                      <p className="break-all text-xs text-muted-foreground">Patch SHA-256: {finalizationBundle.patchHash}</p>
+                      <div>
+                        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Changed files</h4>
+                        <ul className="list-disc pl-5 text-sm">{(finalizationBundle.files || []).map(file => <li key={file.path}>{file.operation}: {file.path}</li>)}</ul>
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Approved test evidence</h4>
+                        <ul className="list-disc pl-5 text-sm">{(finalizationBundle.approvedTestEvidence || []).map(item => <li key={item.requestId}>{item.command} — {item.outcome} · {item.evidenceType} · independently verified: {item.independentlyVerified ? "Yes" : "No"}</li>)}</ul>
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Acceptance criteria</h4>
+                        <ul className="list-disc pl-5 text-sm">{(finalizationBundle.acceptanceCriteria || []).map((item, index) => <li key={index}>{typeof item === "string" ? item : JSON.stringify(item)}</li>)}</ul>
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Rollback steps</h4>
+                        <ul className="list-disc pl-5 text-sm">{(finalizationBundle.rollbackSteps || []).map((item, index) => <li key={index}>{typeof item === "string" ? item : JSON.stringify(item)}</li>)}</ul>
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-semibold uppercase text-muted-foreground">Manual application checklist</h4>
+                        <ol className="list-decimal space-y-1 pl-5 text-sm">{(finalizationBundle.manualApplicationChecklist || []).map((item, index) => <li key={index}>{item}</li>)}</ol>
+                      </div>
+                      <pre className="max-h-[32rem] overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">{finalizationBundle.patch}</pre>
+                      <p className="text-xs text-amber-700">{finalizationBundle.evidenceLimitations}</p>
+                      <p className="text-xs text-muted-foreground">No repository change, commit, push, merge or deployment has been performed by preparing this package.</p>
+                    </div>
+                  )}
                 </div>
               )}
 
