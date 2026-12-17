@@ -344,10 +344,10 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
         modelKey: key,
         model: model.modelId,
         reply,
-        usage: sourceUsage ? Object.freeze({
+        usage: sourceUsage || (id === "anthropic" && (totalInputTokens || totalOutputTokens)) ? Object.freeze({
           inputTokens: id === "anthropic" ? totalInputTokens : sourceUsage.input_tokens ?? sourceUsage.prompt_tokens ?? sourceUsage.promptTokenCount ?? null,
           outputTokens: id === "anthropic" ? totalOutputTokens : sourceUsage.output_tokens ?? sourceUsage.completion_tokens ?? sourceUsage.candidatesTokenCount ?? null,
-          totalTokens: sourceUsage.total_tokens ?? sourceUsage.totalTokenCount ?? null,
+          totalTokens: id === "anthropic" ? totalInputTokens + totalOutputTokens : sourceUsage.total_tokens ?? sourceUsage.totalTokenCount ?? null,
         }) : null,
         ...(id === "anthropic" ? { completion: Object.freeze({
           status: response?.stop_reason === "max_tokens" ? "truncated" : response?.stop_reason ? "complete" : "unknown",
