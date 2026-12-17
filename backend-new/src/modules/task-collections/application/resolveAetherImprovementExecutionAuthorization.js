@@ -14,7 +14,7 @@ async function findApproval(approvalService, actor, requestType, predicate) {
 }
 
 export async function resolveAetherImprovementExecutionAuthorization({ approvalService, task, ownerUserId } = {}) {
-  const recommendationMatch = String(task?.description || "").match(/Recommendation:\\s*(ability-\\d+-(?:failure-rate|quality-rejections|retry-rate|dependency-blocks|input-clarity))/i);
+  const recommendationMatch = String(task?.description || "").match(/Recommendation:\s*(ability-\d+-(?:failure-rate|quality-rejections|retry-rate|dependency-blocks|input-clarity))/i);
   if (!recommendationMatch) return null;
   if (!approvalService || typeof approvalService.list !== "function") {
     problem("Aether improvement execution requires Admin approval records. Approval service is unavailable.", "AETHER_IMPLEMENTATION_APPROVAL_REQUIRED");
