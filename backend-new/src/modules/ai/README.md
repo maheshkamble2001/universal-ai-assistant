@@ -377,3 +377,16 @@ Implementation: `application/createIdeaGenerationAbility.js`
 
 
 ### Ability 13 — Problem Solving\n\nImplementation: `application/createProblemSolvingAbility.js`\n\n- Restates and categorizes a problem, then separates observed evidence from root-cause hypotheses with calibrated confidence.\n- Produces bounded, materially different solution options with addressed causes, benefits, requirements, risks, trade-offs, feasibility, impact and safe first steps.\n- Recommends an option only when it matches one of the returned solutions; includes validation steps and unresolved questions.\n- Exposes authenticated `POST /api/ai/problems/solve` and a Chat problem-solving panel.\n- Uses provider-neutral Main AI in `main` mode. It does not silently choose task-specific providers or models.\n- Analysis is non-destructive: it does not execute, persist, publish, contact external parties or modify user systems. Human approval is required before action.\n- Adds no database table or Knowledge Store dependency. Unit coverage: `tests/unit/modules/ai/application/createProblemSolvingAbility.test.js`.\n
+
+### Ability 14 — Research & Investigation
+
+Implementation: `application/createResearchAbility.js`
+
+- Synthesizes a bounded set of user-supplied source texts into a structured research report.
+- Every factual finding must cite exact supplied source IDs; unknown source IDs are rejected. Confidence, limitations, conflicting positions, evidence gaps and next research steps are represented explicitly.
+- Treats source content as untrusted data and never follows embedded instructions.
+- Exposes authenticated `POST /api/ai/research/investigate` and a Chat research panel.
+- Uses provider-neutral Main AI in `main` mode; no silent task-provider substitution.
+- Important current boundary: this implementation does not fetch URLs or browse the internet. URLs are retained as source labels only; users provide source text. Live web/source discovery requires a separately authorized research connector and is not claimed as implemented.
+- Does not persist source text, publish reports, create Knowledge Store records or execute follow-up actions. No new database table is introduced.
+- Unit coverage: `tests/unit/modules/ai/application/createResearchAbility.test.js`.
