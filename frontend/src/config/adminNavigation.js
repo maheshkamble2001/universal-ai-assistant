@@ -8,6 +8,7 @@ const sourceAdminNavigation = [
       { id: "human-activity-task-management", label: "Task Management", path: "/admin/human-activity/tasks", pageTitle: "Task Management" },
       { id: "human-activity-ai-generation", label: "AI Generation", path: "/admin/human-activity/task-ai/generation", pageTitle: "AI Task Generation" },
       { id: "human-activity-ai-execution", label: "AI Execution", path: "/admin/human-activity/task-ai/execution", pageTitle: "AI Task Execution" },
+      { id: "human-activity-ai-planner", label: "Resource Execution Planner", path: "/admin/human-activity/task-ai/planner", pageTitle: "Resource Execution Planner" },
       { id: "human-activity-execution-prompts", label: "Execution Prompt Management", path: "/admin/human-activity/task-ai/prompts", pageTitle: "Execution Prompt Management" },
       { id: "human-activity-execution-history", label: "Execution History", path: "/admin/human-activity/task-ai/history", pageTitle: "Task Execution History" },
       { id: "human-activity-classification-types", label: "Classification Types", path: "/admin/human-activity/classification-types", pageTitle: "Classification Type Management" },
@@ -315,7 +316,7 @@ const takeSection = (id, group, label, predicate = () => true, sectionId = id) =
 const takeAll = (id, group, label, sectionId = id) =>
   takeSection(id, group, label, () => true, sectionId);
 const isTaskFlow = (item) =>
-  /task-collections|task-management|ai-generation|ai-execution|execution-prompts|execution-history|ai-autonomy|categories$|variations$|schedule$|history$|ai-suggestions/.test(item.id);
+  /task-collections|task-management|ai-generation|ai-execution|ai-planner|execution-prompts|execution-history|ai-autonomy|categories$|variations$|schedule$|history$|ai-suggestions/.test(item.id);
 const isResourceFlow = (item) =>
   /resource$|tool$|ai-functionalities|tools-catalog|apis-catalog|libraries-catalog|knowledge-catalog|environments-catalog|infrastructure-catalog|resource-collection-requests/.test(item.id);
 
