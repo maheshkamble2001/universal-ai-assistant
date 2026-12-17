@@ -376,7 +376,7 @@ test("Aether implementation is blocked while a submitted change scope is pending
   assert.equal(calls.some(([name]) => name === "AI.generate"), false);
 });
 
-test("approved Aether scope authorizes only exact assigned operations and exact approved write paths", async () => {
+test("approved Aether implementation runs only approved read resources and never invokes write resources", async () => {
   const assignedResources = [
     { id: 61, resource_type: "API", configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY", input: {} } } },
     { id: 62, resource_type: "TOOL", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/example.js" } } } },
@@ -399,11 +399,13 @@ test("approved Aether scope authorizes only exact assigned operations and exact 
   const invoked = calls.find(([name]) => name === "Resource.executeConfigured")[1];
   const history = calls.find(([name]) => name === "History.create")[1];
   assert.equal(result.status, "SUCCEEDED");
-  assert.deepEqual(invoked.map(resource => resource.id), [61, 62]);
+  assert.deepEqual(invoked.map(resource => resource.id), [61]);
   assert.equal(history.input_snapshot.aetherChangeControl.phase, "APPROVED_IMPLEMENTATION");
   assert.equal(history.input_snapshot.aetherChangeControl.scopeApprovalId, "scope-1");
   assert.match(result.prompt_snapshot, /AETHER APPROVED CHANGE SCOPE/);
   assert.match(result.prompt_snapshot, /PHASE 2 — APPROVED IMPLEMENTATION ONLY/);
+  assert.match(result.prompt_snapshot, /PATCH GENERATION ONLY/);
+  assert.match(result.prompt_snapshot, /unified Git diff beginning with diff --git headers/);
 });
 
 
