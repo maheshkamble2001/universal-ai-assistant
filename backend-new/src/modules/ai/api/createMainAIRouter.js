@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null, progressTrackingAbility = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null, progressTrackingAbility = null, communicationAbility = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
@@ -17,6 +17,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   const decisionLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "DECISION_RATE_LIMITED", message: "Too many decision analysis requests. Please try again later." } });
   const goalPlanningLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "GOAL_PLAN_RATE_LIMITED", message: "Too many goal planning requests. Please try again later." } });
   const progressTrackingLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "PROGRESS_TRACKING_RATE_LIMITED", message: "Too many progress assessment requests. Please try again later." } });
+  const communicationLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "COMMUNICATION_RATE_LIMITED", message: "Too many communication drafting requests. Please try again later." } });
   const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager });
 
   // Keep the profile endpoint available under the primary /ai router as well.
@@ -63,6 +64,27 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
     } catch (error) {
       const status = Number(error?.statusCode), safeStatus = status >= 400 && status <= 599 ? status : 502;
       return res.status(safeStatus).json({ success: false, code: error?.code || "GOAL_PLANNING_FAILED", message: safeStatus >= 500 ? "Aether could not create this goal plan." : error.message });
+    }
+  });
+  router.post("/communication/compose", communicationLimiter, authenticate, async (req, res) => {
+    if (!communicationAbility) return res.status(503).json({ success: false, code: "COMMUNICATION_UNAVAILABLE", message: "Communication drafting is temporarily unavailable." });
+    try {
+      const data = await communicationAbility.compose({
+        purpose: req.body?.purpose, recipient: req.body?.recipient, audience: req.body?.audience,
+        channel: req.body?.channel, tone: req.body?.tone, language: req.body?.language,
+        keyPoints: req.body?.keyPoints, context: req.body?.context, sourceText: req.body?.sourceText,
+        responseLanguage: req.body?.responseLanguage || "auto", requestId: req.requestId || null,
+      });
+      if (activityService?.record) await activityService.record({
+        actorUserId: req.auth?.userId, actorType: "AI", module: "AI",
+        action: "ai.communication_drafted", entityType: "communication_draft", outcome: "SUCCESS",
+        requestId: req.requestId || null,
+        details: { channel: req.body?.channel || "GENERAL", tone: req.body?.tone || "PROFESSIONAL" },
+      });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode), safeStatus = status >= 400 && status <= 599 ? status : 502;
+      return res.status(safeStatus).json({ success: false, code: error?.code || "COMMUNICATION_FAILED", message: safeStatus >= 500 ? "Aether could not create this communication draft." : error.message });
     }
   });
   router.post("/progress/assess", progressTrackingLimiter, authenticate, async (req, res) => {
