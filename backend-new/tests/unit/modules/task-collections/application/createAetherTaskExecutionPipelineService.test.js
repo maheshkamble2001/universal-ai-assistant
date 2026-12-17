@@ -4,7 +4,7 @@ import { createAetherTaskExecutionPipelineService } from "../../../../../src/mod
 import { createAetherOptionalAbilityExecutor } from "../../../../../src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js";
 import { createAetherAbilityRouter } from "../../../../../src/modules/task-collections/application/createAetherAbilityRouter.js";
 
-function fixture({ planReadiness = "READY", approvalRequired = false, resolutionReadiness = "READY", resourceRequestService = null } = {}) {
+function fixture({ planReadiness = "READY", approvalRequired = false, resolutionReadiness = "READY", resourceRequestService = null, abilityExecutionAudit = null, optionalAbilityExecutor = null, abilityRouter = null } = {}) {
   const calls = [];
   const task = { id: 12, title: "Prepare report", description: "Research and write a report", priority: "HIGH", status: "TODO" };
   const abilities = {
@@ -35,7 +35,7 @@ function fixture({ planReadiness = "READY", approvalRequired = false, resolution
     } },
   };
   if (resourceRequestService) abilities.resourceRequestService = resourceRequestService;
-  return { calls, service: createAetherTaskExecutionPipelineService(abilities) };
+  return { calls, service: createAetherTaskExecutionPipelineService({ ...abilities, abilityExecutionAudit, optionalAbilityExecutor, abilityRouter }) };
 }
 
 test("runs pre-execution abilities in order and delegates execution once", async () => {
@@ -221,4 +221,26 @@ test("executes a selected optional ability and passes its result to planning and
   ]);
   assert.equal(result.aetherPipeline.optionalAbilityExecution.completed, 1);
   assert.equal(result.aetherPipeline.optionalAbilityExecution.results[0].status, "COMPLETED");
+});
+
+
+test("forwards task identity and audit callback to optional ability execution", async () => {
+  const auditEvents = [];
+  const calls = [];
+  const { service } = fixture({
+    abilityRouter: { route() { return { selectedAbilities: [{ id: 18, name: "Communication", status: "READY_TO_INVOKE" }] }; } },
+    optionalAbilityExecutor: { async execute(input) {
+      calls.push(input);
+      await input.onEvent({ eventType: "COMPLETED", abilityId: 18, status: "COMPLETED" });
+      return { selected: 1, completed: 1, failed: 0, results: [] };
+    } },
+    abilityExecutionAudit: async event => auditEvents.push(event),
+  });
+  await service.execute({ taskId: 12, ownerUserId: 7, requestId: "req-1" });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].taskId, 12);
+  assert.equal(calls[0].ownerUserId, 7);
+  assert.equal(calls[0].requestId, "req-1");
+  assert.equal(typeof calls[0].onEvent, "function");
+  assert.equal(auditEvents[0].abilityId, 18);
 });
