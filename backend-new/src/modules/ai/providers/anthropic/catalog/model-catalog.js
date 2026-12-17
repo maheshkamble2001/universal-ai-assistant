@@ -14,7 +14,7 @@ export const ANTHROPIC_MODEL_CATALOG = Object.freeze([
       outputPerMillionTokensOverThreshold: 2.50,
       promptThresholdTokens: 100000,
       effectiveDate: "2026-10-07",
-      source: "https://www.anthropic.com/claude/haiku",
+      source: "https://platform.claude.com/docs/en/about-claude/pricing",
     },
     capability: "chat-completion",
     modality: ["text", "image"],
