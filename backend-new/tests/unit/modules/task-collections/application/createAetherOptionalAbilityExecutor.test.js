@@ -165,3 +165,25 @@ test("allows optional dependent ability to continue when prior ability fails", a
   assert.deepEqual(calls, [15]);
   assert.equal(result.results.find(item => item.id === 15).status, "COMPLETED");
 });
+
+
+test("does not chain an ability output rejected by the quality gate", async () => {
+  let received = "";
+  const executor = createAetherOptionalAbilityExecutor({ abilities: {
+    13: { async solveProblem() { return { solved: true, result: { rootCauses: [] } }; } },
+    18: { async compose(input) { received = input.context; return { result: { draft: "Safe update" } }; } },
+  } });
+  const result = await executor.execute({
+    routing: { selectedAbilities: [
+      { id: 13, name: "Problem Solving", status: "READY_TO_INVOKE" },
+      { id: 18, name: "Communication", status: "READY_TO_INVOKE" },
+    ] },
+    task: "Solve issue and write an update",
+  });
+  assert.equal(result.results[0].status, "FAILED");
+  assert.equal(result.results[0].errorCode, "ABILITY_OUTPUT_QUALITY_REJECTED");
+  assert.equal(result.results[0].quality.outputForwardable, false);
+  assert.doesNotMatch(received, /PREVIOUS AETHER ABILITY OUTPUTS/);
+  assert.equal(result.qualityRejected, 1);
+  assert.equal(result.results[1].status, "COMPLETED");
+});
