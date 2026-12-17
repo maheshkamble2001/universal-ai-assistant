@@ -32,6 +32,7 @@ export function createAetherTaskExecutionPipelineService({
   executionVerificationAbility = null,
   taskResultDeliveryAbility = null,
   executionLearningAbility = null,
+  abilityRouter = null,
 } = {}) {
   const required = {
     taskExecutionService, taskService, taskUnderstandingAbility,
@@ -52,7 +53,8 @@ export function createAetherTaskExecutionPipelineService({
     || (executionEvidenceAdapter != null && typeof executionEvidenceAdapter.adapt !== "function")
     || (executionVerificationAbility != null && typeof executionVerificationAbility.verify !== "function")
     || (taskResultDeliveryAbility != null && typeof taskResultDeliveryAbility.prepare !== "function")
-    || (executionLearningAbility != null && typeof executionLearningAbility.learn !== "function")) {
+    || (executionLearningAbility != null && typeof executionLearningAbility.learn !== "function")
+    || (abilityRouter != null && typeof abilityRouter.route !== "function")) {
     throw new TypeError("Aether task execution pipeline dependencies are invalid.");
   }
 
@@ -99,6 +101,11 @@ export function createAetherTaskExecutionPipelineService({
         task: taskText, understanding, context, responseLanguage, requestId,
       });
       const analysis = analysisResult.analysis;
+      const abilityRouting = abilityRouter ? abilityRouter.route({
+        task: taskText,
+        context: [context, compact({ summary: analysis.summary, complexity: analysis.complexity, risks: analysis.risks }, 4000)].filter(Boolean).join("\n\n"),
+        abilityInputs: input.abilityInputs || {},
+      }) : null;
 
       await report(27, "Aether: decomposing task");
       const decompositionResult = await taskDecompositionAbility.decompose({
@@ -173,6 +180,7 @@ export function createAetherTaskExecutionPipelineService({
         compact(resolution, 4000),
         "AETHER TASK DECOMPOSITION:",
         compact(decomposition, 6000),
+        ...(abilityRouting ? ["AETHER ABILITY ROUTING (selection metadata only; do not claim unavailable abilities ran):", compact(abilityRouting, 4000)] : []),
       ].filter(Boolean).join("\n\n").slice(0, 12000);
 
       const execution = await taskExecutionService.execute({
@@ -281,6 +289,7 @@ export function createAetherTaskExecutionPipelineService({
             decomposition,
             plan,
             resourceResolution: resolution,
+            ...(abilityRouting ? { abilityRouting } : {}),
             ...(postExecution ? { postExecution } : {}),
           }),
         });
