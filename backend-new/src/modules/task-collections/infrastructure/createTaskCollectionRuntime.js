@@ -72,6 +72,7 @@ import { createAetherAbilityRouter } from "../application/createAetherAbilityRou
 import { createAetherAbilityInputResolver } from "../application/createAetherAbilityInputResolver.js";
 import { createAetherOptionalAbilityExecutor } from "../application/createAetherOptionalAbilityExecutor.js";
 import { createAetherAbilityPerformanceEvaluationService } from "../application/createAetherAbilityPerformanceEvaluationService.js";
+import { createAetherAbilityImprovementRecommendationService } from "../application/createAetherAbilityImprovementRecommendationService.js";
 import { createAdminResourceSharingPolicy } from "../application/createAdminResourceSharingPolicy.js";
 import { createTaskAnalysisAbility } from "../../ai/application/createTaskAnalysisAbility.js";
 import { createTaskDecompositionAbility } from "../../ai/application/createTaskDecompositionAbility.js";
@@ -276,8 +277,30 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const abilityPerformanceEvaluationService = activityService?.list
     ? createAetherAbilityPerformanceEvaluationService({ activityService })
     : null;
+  const abilityImprovementRecommendationService = abilityPerformanceEvaluationService
+    ? createAetherAbilityImprovementRecommendationService({ performanceEvaluationService: abilityPerformanceEvaluationService })
+    : null;
   const router = Router();
   router.use(authenticate);
+  router.get("/aether/abilities/improvement-recommendations", async (req, res) => {
+    if (!requireMasterAdmin(req.auth)) {
+      return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only Master Admin can view Aether improvement recommendations." });
+    }
+    if (!abilityImprovementRecommendationService) {
+      return res.status(503).json({ success: false, code: "AETHER_RECOMMENDATIONS_UNAVAILABLE", message: "Existing activity audit storage is unavailable." });
+    }
+    try {
+      const data = await abilityImprovementRecommendationService.generate({ days: req.query.days ?? 30 });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 500).json({
+        success: false,
+        code: error?.code || "AETHER_RECOMMENDATIONS_FAILED",
+        message: error?.message || "Aether improvement recommendations could not be generated.",
+      });
+    }
+  });
   router.get("/aether/abilities/performance", async (req, res) => {
     if (!requireMasterAdmin(req.auth)) {
       return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only Master Admin can view Aether performance metrics." });
