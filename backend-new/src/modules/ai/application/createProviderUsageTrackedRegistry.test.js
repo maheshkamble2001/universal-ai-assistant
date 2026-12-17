@@ -14,6 +14,20 @@ test("records successful usage while preserving the provider response", async ()
   assert.deepEqual(records[0].usage, expected.usage);
 });
 
+test("attaches and records estimated cost when model pricing is configured", async () => {
+  const records = [];
+  const model = { key: "claude-haiku-5-5", pricing: { currency: "USD", inputPerMillionTokens: 0.1, outputPerMillionTokens: 0.5 } };
+  const registry = {
+    listModels: () => [model],
+    executeModel: async () => ({ reply: "Done", usage: { inputTokens: 10000, outputTokens: 20000 } }),
+  };
+  const tracked = createProviderUsageTrackedRegistry({ registry, telemetry: { record: async (entry) => records.push(entry) } });
+  const result = await tracked.executeModel("anthropic", model.key);
+  assert.equal(result.estimatedCost.available, true);
+  assert.equal(result.estimatedCost.estimatedCost, 0.011);
+  assert.equal(records[0].estimatedCost.estimatedCost, 0.011);
+});
+
 test("records rate-limit failures and rethrows the original error", async () => {
   const records = [];
   const failure = Object.assign(new Error("Rate limited"), { status: 429 });
