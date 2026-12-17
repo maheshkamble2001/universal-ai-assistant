@@ -1,3 +1,4 @@
+import { createAetherAbilityOutputQualityGate } from "./createAetherAbilityOutputQualityGate.js";
 import { createAetherAbilityDependencyManager } from "./createAetherAbilityDependencyManager.js";
 
 const ABILITY_METHODS = Object.freeze({
@@ -54,7 +55,7 @@ function buildInput(id, payload, task, context, responseLanguage, requestId, onP
   }
 }
 
-export function createAetherOptionalAbilityExecutor({ abilities = {}, dependencyManager = createAetherAbilityDependencyManager() } = {}) {
+export function createAetherOptionalAbilityExecutor({ abilities = {}, dependencyManager = createAetherAbilityDependencyManager(), outputQualityGate = createAetherAbilityOutputQualityGate() } = {}) {
   const normalized = new Map();
   for (const [rawId, service] of Object.entries(abilities)) {
     const id = Number(rawId);
@@ -63,6 +64,9 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
       throw new TypeError(`Ability ${id} does not implement ${ABILITY_METHODS[id]}().`);
     }
     normalized.set(id, service);
+  }
+  if (!outputQualityGate || typeof outputQualityGate.evaluate !== "function") {
+    throw new TypeError("Aether ability output quality gate is invalid.");
   }
   if (!dependencyManager || typeof dependencyManager.plan !== "function" || typeof dependencyManager.canExecute !== "function") {
     throw new TypeError("Aether ability dependency manager is invalid.");
@@ -101,7 +105,12 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
         const abilityContext = boundedContext(context, completedResults);
         try {
           const result = await service[method](buildInput(candidate.id, payload, task, abilityContext, responseLanguage, requestId, onProgress));
-          const completed = Object.freeze({ id: candidate.id, name: candidate.name, status: "COMPLETED", result });
+          const quality = outputQualityGate.evaluate({ candidate, output: result });
+          if (!quality.outputForwardable) {
+            results.push(Object.freeze({ id: candidate.id, name: candidate.name, status: "FAILED", errorCode: "ABILITY_OUTPUT_QUALITY_REJECTED", quality }));
+            continue;
+          }
+          const completed = Object.freeze({ id: candidate.id, name: candidate.name, status: "COMPLETED", result, quality });
           results.push(completed);
           completedResults.push(completed);
         } catch (error) {
@@ -120,6 +129,7 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
         results: Object.freeze(results),
         dependencyPlan,
         blockedByDependency: results.filter(item => item.status === "BLOCKED_DEPENDENCY").length,
+        qualityRejected: results.filter(item => item.errorCode === "ABILITY_OUTPUT_QUALITY_REJECTED").length,
         chaining: Object.freeze({
           enabled: true,
           completedAbilityIds: Object.freeze(completedResults.map(item => item.id)),
