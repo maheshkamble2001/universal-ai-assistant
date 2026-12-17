@@ -138,6 +138,91 @@ export function createAetherPatchReviewService({ approvalService, taskService, t
         nextStep: "Review the AETHER_PATCH_REVIEW request in Approval Center. Verify the diff and required test evidence. Any repository application remains a separate manual Admin action.",
       });
     },
+    async getFinalizationBundle({ taskId, recommendationId, executionId } = {}, actor) {
+      if (!actor || !Number.isSafeInteger(Number(actor.userId)) || Number(actor.userId) < 1) fail("Authentication is required.", "UNAUTHENTICATED", 401);
+      if (!requireMasterAdmin(actor)) fail("Master Admin privileges are required.", "FORBIDDEN", 403);
+      const id = Number(taskId);
+      if (!Number.isSafeInteger(id) || id < 1) fail("A valid implementation task ID is required.", "VALIDATION_ERROR", 400);
+      if (typeof recommendationId !== "string" || !/^ability-\d+-(failure-rate|quality-rejections|retry-rate|dependency-blocks|input-clarity)$/.test(recommendationId)) fail("A valid Aether recommendation ID is required.", "VALIDATION_ERROR", 400);
+      const task = await taskService.getIndependent({ taskId: id, ownerUserId: actor.userId });
+      if (!task || Number(task.id) !== id || !String(task.description || "").includes("Recommendation: " + recommendationId)) fail("The implementation task does not match the supplied recommendation.", "AETHER_PATCH_TASK_MISMATCH", 409);
+      const authorization = await resolveAetherImprovementExecutionAuthorization({ approvalService, task, ownerUserId: actor.userId });
+      if (authorization?.phase !== "APPROVED_IMPLEMENTATION" || !authorization.scopeManifest) fail("An approved implementation and change scope are required.", "AETHER_CHANGE_SCOPE_APPROVAL_REQUIRED", 409);
+      const history = await taskExecutionService.getHistory({ ownerUserId: actor.userId, executionId });
+      if (Number(history.task_id) !== id || String(history.status).toUpperCase() !== "SUCCEEDED") fail("Finalization requires the successful patch-generation execution for this task.", "AETHER_PATCH_EXECUTION_INVALID", 409);
+      const inspected = inspectUnifiedPatch(history.result_text, authorization.scopeManifest.affectedFiles);
+      const patchHash = createHash("sha256").update(inspected.patch, "utf8").digest("hex");
+      const patchResult = await approvalService.list({ actor, requestType: "AETHER_PATCH_REVIEW", page: 1, limit: 100 });
+      const patchRequest = (patchResult.data || []).find(item =>
+        String(item.target?.id) === String(id)
+        && item.target?.recommendationId === recommendationId
+        && String(item.target?.executionId) === String(history.id)
+        && item.plan?.patchHash === patchHash
+      );
+      if (!patchRequest || patchRequest.status !== "APPROVED") fail("The exact patch must be approved before finalization.", "AETHER_PATCH_APPROVAL_REQUIRED", 409);
+      const requiredTests = Array.isArray(patchRequest.plan?.requiredTests) ? patchRequest.plan.requiredTests : [];
+      if (!requiredTests.length) fail("Finalization requires at least one approved test command.", "AETHER_TEST_EVIDENCE_REQUIRED", 409);
+      const evidenceResult = await approvalService.list({ actor, requestType: "AETHER_TEST_EVIDENCE", page: 1, limit: 100 });
+      const evidenceRequests = evidenceResult.data || [];
+      const approvedEvidence = requiredTests.map(command => {
+        const evidence = evidenceRequests.find(item =>
+          item.status === "APPROVED"
+          && String(item.target?.id) === String(id)
+          && item.target?.recommendationId === recommendationId
+          && String(item.target?.executionId) === String(history.id)
+          && item.plan?.patchHash === patchHash
+          && item.plan?.command === command
+          && item.plan?.outcome === "PASS"
+        );
+        if (!evidence) fail("Finalization is blocked until PASS evidence is approved for: " + command, "AETHER_TEST_EVIDENCE_REQUIRED", 409);
+        return Object.freeze({
+          requestId: evidence.requestId,
+          command,
+          outcome: evidence.plan.outcome,
+          evidenceSummary: evidence.plan.evidenceSummary,
+          evidenceType: evidence.plan.evidenceType,
+          independentlyVerified: evidence.plan.independentlyVerified === true,
+          submittedAt: evidence.plan.submittedAt,
+        });
+      });
+      const manifest = authorization.scopeManifest;
+      return Object.freeze({
+        status: "READY_FOR_MANUAL_APPLICATION",
+        taskId: id,
+        recommendationId,
+        executionId: history.id,
+        patchApprovalRequestId: patchRequest.requestId,
+        patchHash,
+        patch: inspected.patch,
+        files: inspected.files,
+        acceptanceCriteria: manifest.acceptanceCriteria || [],
+        requiredTests,
+        approvedTestEvidence: approvedEvidence,
+        implementationSteps: manifest.implementationSteps || [],
+        rollbackSteps: manifest.rollbackSteps || [],
+        postChangeVerification: manifest.postChangeVerification || [],
+        manualApplicationChecklist: [
+          "Confirm the target repository and branch before applying this exact patch hash.",
+          "Review every changed file and compare it with the approved change scope.",
+          "Preserve a recoverable backup or branch before manual application.",
+          "Apply the patch manually; do not include unrelated changes.",
+          "Run every listed test command in the target repository and retain actual terminal/CI output.",
+          "Check every approved acceptance criterion and post-change verification item.",
+          "If any check fails, do not deploy; use the approved rollback steps and submit a new patch review if code changes are needed.",
+          "Record the actual applied commit or change reference in the Admin's normal change-management process.",
+        ],
+        safety: {
+          repositoryModified: false,
+          patchApplied: false,
+          commitCreated: false,
+          pushPerformed: false,
+          mergePerformed: false,
+          deploymentPerformed: false,
+          manualApplicationOnly: true,
+        },
+        evidenceLimitations: "Approval evidence is Admin-reported and not independently verified. This bundle does not prove that tests were run against the target repository or that the patch was applied.",
+      });
+    },
     async recordTestEvidence({ taskId, recommendationId, executionId, patchHash, command, outcome, evidenceSummary } = {}, actor) {
       if (!actor || !Number.isSafeInteger(Number(actor.userId)) || Number(actor.userId) < 1) fail("Authentication is required.", "UNAUTHENTICATED", 401);
       if (!requireMasterAdmin(actor)) fail("Master Admin privileges are required.", "FORBIDDEN", 403);
