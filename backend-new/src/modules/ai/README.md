@@ -444,3 +444,18 @@ Implementation: `application/createCommunicationAbility.js`
 - Uses provider-neutral Main AI in `main` mode; no new database table or Knowledge Store dependency.
 - Human review is required before the user sends or publishes any communication.
 - Unit coverage: `tests/unit/modules/ai/application/createCommunicationAbility.test.js`.
+
+
+### Ability 19 — Tool Usage & Planning
+
+Implementation: `application/createToolUsageAbility.js`
+
+- Interprets a task and selects only from the supplied tool catalog and declared capabilities; it cannot invent tool IDs or operations.
+- Produces a bounded sequence of tool steps, input requirements, safety checks and clarification questions.
+- Marks tools executable only when their trusted catalog metadata reports both `READY` and `executionAllowed`; non-ready tools are explicitly listed as unavailable.
+- Exposes authenticated `POST /api/ai/tools/plan`, rate limiting, activity logging and a Chat Tool Usage panel.
+- Current API accepts tool metadata as planning input only. The frontend sample catalog is illustrative; it is not loaded from Admin Task Resource Assignments.
+- **Execution is intentionally not enabled in this ability yet.** The repository already has a task resource execution registry and adapters, but the live runtime has not connected owner-scoped Admin task assignments, resource-sharing policy and durable pre/post-execution audit to this chat path. Connecting those trusted dependencies is required before invocation. This ability never calls an adapter, sends a request, changes data or performs an external action.
+- Consequential actions (send, delete, publish, purchase, deploy, permission changes) require human approval in the eventual execution flow.
+- Uses provider-neutral Main AI in `main` mode. No new database table or Knowledge Store dependency.
+- Unit coverage: `tests/unit/modules/ai/application/createToolUsageAbility.test.js`.
