@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createAetherTaskExecutionPipelineService } from "../../../../../src/modules/task-collections/application/createAetherTaskExecutionPipelineService.js";
+import { createAetherOptionalAbilityExecutor } from "../../../../../src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js";
+import { createAetherAbilityRouter } from "../../../../../src/modules/task-collections/application/createAetherAbilityRouter.js";
 
 function fixture({ planReadiness = "READY", approvalRequired = false, resolutionReadiness = "READY", resourceRequestService = null } = {}) {
   const calls = [];
@@ -192,4 +194,31 @@ test("includes central ability routing in the task execution result", async () =
   assert.equal(result.aetherPipeline.abilityRouting.selectedAbilities[0].id, 18);
   assert.equal(result.aetherPipeline.abilityRouting.selectedAbilities[0].status, "READY_TO_INVOKE");
   assert.equal(result.aetherPipeline.abilityRouting.executionPerformed, false);
+});
+
+test("executes a selected optional ability and passes its result to planning and execution", async () => {
+  const calls = [];
+  const optionalAbilityExecutor = createAetherOptionalAbilityExecutor({
+    abilities: { 18: { async compose(input) { calls.push(["compose", input.purpose]); return { result: { draft: "Customer update draft" } }; } } },
+  });
+  const service = createAetherTaskExecutionPipelineService({
+    taskService: { async getIndependent() { return { id: 22, title: "Write an email", description: "Email the customer with an update" }; } },
+    taskUnderstandingAbility: { async understand() { return { analysis: { needsClarification: false } }; } },
+    taskAnalysisAbility: { async analyze() { return { analysis: { summary: "Write customer email", requiredResources: [], requiredTools: [], requiredUtilities: [] } }; } },
+    taskDecompositionAbility: { async decompose(input) { calls.push(["decompose", input.context.includes("Customer update draft")]); return { decomposition: { subtasks: [] } }; } },
+    executionPlanningAbility: { async plan(input) { calls.push(["plan", input.context.includes("Customer update draft")]); return { plan: { readiness: "READY" } }; } },
+    resourceResolutionAbility: { async resolve() { return { readiness: "READY" }; } },
+    taskExecutionService: { async execute(input) { calls.push(["execute", input.additionalInstructions.includes("Customer update draft")]); return { success: true }; } },
+    abilityRouter: createAetherAbilityRouter({ availableAbilityIds: [18] }),
+    optionalAbilityExecutor,
+  });
+  const result = await service.execute({ taskId: 22, ownerUserId: 7 });
+  assert.deepEqual(calls, [
+    ["compose", "Write an email\n\nEmail the customer with an update"],
+    ["decompose", true],
+    ["plan", true],
+    ["execute", true],
+  ]);
+  assert.equal(result.aetherPipeline.optionalAbilityExecution.completed, 1);
+  assert.equal(result.aetherPipeline.optionalAbilityExecution.results[0].status, "COMPLETED");
 });
