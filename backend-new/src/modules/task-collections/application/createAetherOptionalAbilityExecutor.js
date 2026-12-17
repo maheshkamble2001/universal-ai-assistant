@@ -1,3 +1,5 @@
+import { createAetherAbilityDependencyManager } from "./createAetherAbilityDependencyManager.js";
+
 const ABILITY_METHODS = Object.freeze({
   11: "structure",
   12: "generateIdeas",
@@ -52,7 +54,7 @@ function buildInput(id, payload, task, context, responseLanguage, requestId, onP
   }
 }
 
-export function createAetherOptionalAbilityExecutor({ abilities = {} } = {}) {
+export function createAetherOptionalAbilityExecutor({ abilities = {}, dependencyManager = createAetherAbilityDependencyManager() } = {}) {
   const normalized = new Map();
   for (const [rawId, service] of Object.entries(abilities)) {
     const id = Number(rawId);
@@ -62,6 +64,9 @@ export function createAetherOptionalAbilityExecutor({ abilities = {} } = {}) {
     }
     normalized.set(id, service);
   }
+  if (!dependencyManager || typeof dependencyManager.plan !== "function" || typeof dependencyManager.canExecute !== "function") {
+    throw new TypeError("Aether ability dependency manager is invalid.");
+  }
   return Object.freeze({
     availableAbilityIds: Object.freeze([...normalized.keys()]),
     async execute({ routing, abilityInputs = {}, task, context = "", responseLanguage = "auto", requestId = null, onProgress = null } = {}) {
@@ -69,11 +74,21 @@ export function createAetherOptionalAbilityExecutor({ abilities = {} } = {}) {
         throw Object.assign(new TypeError("Ability execution routing and task are required."), { code: "AETHER_OPTIONAL_ABILITY_INPUT_INVALID", statusCode: 400 });
       }
       const supplied = plainObject(abilityInputs);
+      const dependencyPlan = dependencyManager.plan(routing);
       const results = [];
       const completedResults = [];
-      for (const candidate of routing.selectedAbilities) {
+      for (const candidate of dependencyPlan.orderedCandidates) {
         if (candidate.status !== "READY_TO_INVOKE") {
           results.push(Object.freeze({ id: candidate.id, name: candidate.name, status: candidate.status, missingInputs: candidate.missingInputs || [] }));
+          continue;
+        }
+        if (!dependencyManager.canExecute(candidate, results)) {
+          results.push(Object.freeze({
+            id: candidate.id,
+            name: candidate.name,
+            status: "BLOCKED_DEPENDENCY",
+            blockedBy: Object.freeze([...(candidate.dependsOn || [])].filter(id => !results.some(item => item.id === id && item.status === "COMPLETED"))),
+          }));
           continue;
         }
         const service = normalized.get(candidate.id);
@@ -103,6 +118,8 @@ export function createAetherOptionalAbilityExecutor({ abilities = {} } = {}) {
         completed: results.filter(item => item.status === "COMPLETED").length,
         failed: results.filter(item => item.status === "FAILED").length,
         results: Object.freeze(results),
+        dependencyPlan,
+        blockedByDependency: results.filter(item => item.status === "BLOCKED_DEPENDENCY").length,
         chaining: Object.freeze({
           enabled: true,
           completedAbilityIds: Object.freeze(completedResults.map(item => item.id)),
