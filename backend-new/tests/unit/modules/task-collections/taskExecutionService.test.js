@@ -341,3 +341,22 @@ test("Aether improvement implementation proceeds only after separate Admin appro
   assert.equal(calls.some(([name]) => name === "Approval.list"), true);
   assert.equal(calls.some(([name]) => name === "AI.generate"), true);
 });
+
+
+test("Aether scope discovery executes only explicitly configured read-only resources", async () => {
+  const { service, calls } = setup({
+    taskDescription: "Recommendation: ability-13-failure-rate",
+    implementationApprovals: [{ requestType: "AETHER_IMPLEMENTATION", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" } }],
+    assignedResources: [
+      { id: 51, resource_type: "API", display_name: "Repository read API", configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY" } } },
+      { id: 52, resource_type: "TOOL", display_name: "Write tool", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE" } } },
+      { id: 53, resource_type: "TOOL", display_name: "Unknown operation", configuration_json: { execution: { enabled: true, operation: "RUN_SCRIPT" } } },
+    ],
+  });
+  const result = await service.execute({ ownerUserId: 7, taskId: 10 });
+  const invoked = calls.find(([name]) => name === "Resource.executeConfigured")[1];
+  assert.equal(result.status, "SUCCEEDED");
+  assert.deepEqual(invoked.map(resource => resource.id), [51]);
+  assert.match(result.prompt_snapshot, /read-only scope discovery/i);
+  assert.match(result.prompt_snapshot, /Write tool/);
+});
