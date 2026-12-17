@@ -563,3 +563,12 @@ Important evidence boundary:
 - Manual repository application and deployment remain separate Admin-controlled actions.
 
 No new database table or migration is introduced; the exact patch and review metadata use the existing Approval System plan storage.
+
+
+### Admin-submitted Aether test evidence
+
+The Master Admin-only endpoint \`POST /api/task-collections/aether/implementations/:taskId/test-evidence\` records a test evidence report against the exact successful patch-generation execution and SHA-256 patch hash. The command must exactly match one of the test commands in the approved change-scope manifest. Evidence summaries are bounded to 4,000 characters, and duplicate submissions for the same task, execution, patch hash and command are rejected.
+
+Evidence is stored as a separate \`AETHER_TEST_EVIDENCE\` approval request using the existing Approval System. It records \`PASS\` or \`FAIL\`, the exact command, Admin-provided summary, patch hash and \`ADMIN_SELF_REPORTED\` provenance. The Approval Center form does not execute commands or inspect a local terminal. \`independentlyVerified\` remains false: the system cannot prove the command was actually run or that the summary is accurate.
+
+This is an evidence-capture step, not an automated test runner. The evidence request is reviewed separately by an Admin. A PASS report is not itself proof of correctness, and a FAIL report should prevent manual application until the issue is resolved. No repository writes, shell execution, test execution, commits, pushes, merges or deployments are performed by this endpoint.
