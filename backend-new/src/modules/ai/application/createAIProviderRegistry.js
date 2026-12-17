@@ -314,11 +314,20 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
             : Array.isArray(value?.content) ? value.content.filter((block) => block?.type === "text").map((block) => block.text).join("\n").trim()
               : "";
       let reply = readReply(response);
+      const readUsageSegment = (value) => {
+        const source = value?.usage ?? value?.usageMetadata;
+        if (!source) return null;
+        const inputValue = source.input_tokens ?? source.prompt_tokens ?? source.promptTokenCount;
+        const outputValue = source.output_tokens ?? source.completion_tokens ?? source.candidatesTokenCount;
+        if (inputValue == null && outputValue == null) return null;
+        return { inputTokens: Number(inputValue) || 0, outputTokens: Number(outputValue) || 0 };
+      };
       let continuationCount = 0;
       let continuationErrorCode = null;
-      let totalInputTokens = Number(response?.usage?.input_tokens ?? response?.usage?.prompt_tokens ?? response?.usageMetadata?.promptTokenCount) || 0;
-      let totalOutputTokens = Number(response?.usage?.output_tokens ?? response?.usage?.completion_tokens ?? response?.usageMetadata?.candidatesTokenCount) || 0;
-      const usageSegments = [{ inputTokens: totalInputTokens, outputTokens: totalOutputTokens }];
+      const firstUsageSegment = readUsageSegment(response);
+      let totalInputTokens = firstUsageSegment?.inputTokens ?? 0;
+      let totalOutputTokens = firstUsageSegment?.outputTokens ?? 0;
+      const usageSegments = firstUsageSegment ? [firstUsageSegment] : [];
       const continuationMessages = [...messages];
       while (id === "anthropic"
         && response?.stop_reason === "max_tokens"
@@ -346,11 +355,12 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
           break;
         }
         reply = [reply, readReply(response)].filter(Boolean).join("\n");
-        const nextInputTokens = Number(response?.usage?.input_tokens ?? response?.usage?.prompt_tokens ?? response?.usageMetadata?.promptTokenCount) || 0;
-        const nextOutputTokens = Number(response?.usage?.output_tokens ?? response?.usage?.completion_tokens ?? response?.usageMetadata?.candidatesTokenCount) || 0;
-        usageSegments.push({ inputTokens: nextInputTokens, outputTokens: nextOutputTokens });
-        totalInputTokens += nextInputTokens;
-        totalOutputTokens += nextOutputTokens;
+        const nextUsageSegment = readUsageSegment(response);
+        if (nextUsageSegment) {
+          usageSegments.push(nextUsageSegment);
+          totalInputTokens += nextUsageSegment.inputTokens;
+          totalOutputTokens += nextUsageSegment.outputTokens;
+        }
       }
       if (!reply) throw registryError("The provider returned an empty text response.", "AI_EMPTY_RESPONSE");
       const sourceUsage = response?.usage ?? response?.usageMetadata ?? null;
