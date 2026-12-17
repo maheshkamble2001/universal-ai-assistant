@@ -111,7 +111,7 @@ export default function KnowledgeStructuringPanel({ onClose, sources = [] }) {
               </div>
             ))}
           </div>
-          <p className="rounded-lg bg-amber-950/30 px-3 py-2 text-xs text-amber-200/80">Preview only — this knowledge has not been saved, indexed or published.</p>
+          <p className="rounded-lg bg-amber-950/30 px-3 py-2 text-xs text-amber-200/80">{draftMessage.startsWith("Submitted to Admin") ? "Submitted for Admin review. It is not yet approved, saved to the Knowledge Base or published." : "Preview only — this knowledge has not been saved, indexed or published."}</p>
         </div>
       )}
     </section>
