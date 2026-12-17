@@ -492,7 +492,9 @@ export default function ApprovalsPage() {
                   </button>
                   {patchReviewResult && (
                     <div className="space-y-2">
-                      <p role="status" className="text-sm font-semibold text-emerald-700">Patch is ready for Admin review · {patchReviewResult.files?.length || 0} file(s)</p>
+                      <p role="status" className="text-sm font-semibold text-emerald-700">Patch review request created · {patchReviewResult.files?.length || 0} file(s)</p>
+                      <p className="text-xs text-muted-foreground">Approval request: {patchReviewResult.patchApprovalRequestId} · {patchReviewResult.patchApprovalStatus}</p>
+                      <p className="text-xs text-amber-700">Automated tests have not been run by this review step. Verify the required tests and acceptance criteria manually before approving or applying the patch.</p>
                       <pre className="max-h-96 overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">{patchReviewResult.patch}</pre>
                       <pre className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-xs text-foreground">{JSON.stringify(patchReviewResult.checks, null, 2)}</pre>
                       <p className="text-xs text-muted-foreground">{patchReviewResult.nextStep}</p>
