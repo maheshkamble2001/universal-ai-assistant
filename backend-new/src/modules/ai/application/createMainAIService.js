@@ -470,9 +470,8 @@ export function createMainAIService({
             signal: controller.signal,
           });
         await reportProgress(62, "Generating AI response");
-        const rawResponse = await Promise.race([invoke, timeout]);
-        await reportProgress(94, "Processing AI response");
-        const response = generateInteraction
+        let rawResponse = await Promise.race([invoke, timeout]);
+        let response = generateInteraction
           ? {
             text: typeof rawResponse?.text === "string" ? rawResponse.text.trim() : "",
             interactionId: rawResponse?.interactionId ?? null,
@@ -480,6 +479,49 @@ export function createMainAIService({
             stopReason: rawResponse?.stopReason ?? rawResponse?.stop_reason ?? null,
           }
           : extractAnthropicResponse(rawResponse);
+
+        // Continue only when Anthropic explicitly reports max_tokens. Preserve
+        // the original content blocks (including adaptive-thinking blocks) so
+        // the next request continues the same conversation safely.
+        let continuationCount = 0;
+        let totalOutputTokens = Number(response.usage?.outputTokens) || 0;
+        let totalInputTokens = Number(response.usage?.inputTokens) || 0;
+        const continuationLimit = tokenBudget.modelMaxOutputTokens;
+        while (!generateInteraction
+          && response.stopReason === "max_tokens"
+          && continuationCount < 3
+          && totalOutputTokens < continuationLimit
+          && Array.isArray(rawResponse?.content)
+          && rawResponse.content.length) {
+          continuationCount += 1;
+          const remainingTokens = continuationLimit - totalOutputTokens;
+          await reportProgress(78 + continuationCount * 4, "Continuing incomplete response");
+          const continuation = await modelSetup.generate({
+            messages: [
+              ...messages,
+              { role: "assistant", content: rawResponse.content },
+              { role: "user", content: "Continue exactly where your previous response stopped. Do not repeat completed sections or introductory text. Finish the requested task and clearly complete any unfinished lists, code blocks, tables, or conclusions." },
+            ],
+            maxTokens: remainingTokens,
+            thinking: { type: "adaptive" },
+            effort: safeThinkingLevel,
+            signal: controller.signal,
+          });
+          const next = extractAnthropicResponse(continuation);
+          rawResponse = continuation;
+          response = {
+            text: [response.text, next.text].filter(Boolean).join("\n"),
+            interactionId: next.interactionId ?? response.interactionId,
+            stopReason: next.stopReason,
+            usage: {
+              inputTokens: totalInputTokens + (Number(next.usage?.inputTokens) || 0),
+              outputTokens: totalOutputTokens + (Number(next.usage?.outputTokens) || 0),
+            },
+          };
+          totalInputTokens = Number(response.usage?.inputTokens) || totalInputTokens;
+          totalOutputTokens = Number(response.usage?.outputTokens) || totalOutputTokens;
+        }
+        await reportProgress(94, "Processing AI response");
         if (!response.text) {
           throw createMainAIError("Claude Haiku 5.5 returned an empty response.", "AI_EMPTY_RESPONSE", 502);
         }
@@ -496,6 +538,9 @@ export function createMainAIService({
             outputTokenBudget: allocatedOutputTokens,
             modelMaxOutputTokens: tokenBudget.modelMaxOutputTokens,
             estimatedInputTokens,
+            continuationCount,
+            totalInputTokens: response.usage?.inputTokens ?? estimatedInputTokens,
+            totalOutputTokens: response.usage?.outputTokens ?? null,
           },
           promptOptimization,
         });
