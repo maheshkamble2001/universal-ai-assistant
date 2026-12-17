@@ -50,9 +50,43 @@ export default function WorkflowManagementPage() {
     entity: aetherProjectEntities.find((item) => item.id === (edge.from === selected.id ? edge.to : edge.from)),
     outgoing: edge.from === selected.id,
   })).filter((item) => item.entity);
-  const relatedWorkflows = selected ? aetherProjectEntities.filter((entity) =>
-    entity.type === "workflow" && (entity.id === selected.id || connected.some((edge) => edge.from === entity.id || edge.to === entity.id))
-  ) : [];
+  // Traverse only relationships that express dependency or implementation flow.
+  // "contains" is deliberately excluded because it is organizational grouping, not impact.
+  const impactAnalysis = useMemo(() => {
+    if (!selected) return [];
+    const impactEdges = aetherProjectRelationships.filter((edge) =>
+      ["depends_on", "uses", "implements", "exposes", "calls", "connects_to"].includes(edge.type)
+    );
+    const queue = [{ id: selected.id, depth: 0, path: [] }];
+    const visited = new Set([selected.id]);
+    const results = [];
+
+    while (queue.length) {
+      const current = queue.shift();
+      for (const edge of impactEdges) {
+        let nextId = null;
+        if (edge.type === "depends_on" || edge.type === "uses") {
+          if (edge.to === current.id) nextId = edge.from;
+        } else if (edge.type === "connects_to") {
+          if (edge.from === current.id) nextId = edge.to;
+          else if (edge.to === current.id) nextId = edge.from;
+        } else if (edge.from === current.id) {
+          nextId = edge.to;
+        }
+        if (!nextId || visited.has(nextId)) continue;
+        visited.add(nextId);
+        const nextPath = [...current.path, edge.type];
+        const entity = aetherProjectEntities.find((item) => item.id === nextId);
+        if (entity) results.push({ entity, depth: current.depth + 1, path: nextPath });
+        queue.push({ id: nextId, depth: current.depth + 1, path: nextPath });
+      }
+    }
+    return results;
+  }, [selected]);
+
+  const impactedWorkflows = impactAnalysis.filter(({ entity }) => entity.type === "workflow");
+  const directImpacts = impactAnalysis.filter((item) => item.depth === 1);
+  const indirectImpacts = impactAnalysis.filter((item) => item.depth > 1);
 
   const count = (kind) => aetherProjectEntities.filter((item) => item.type === kind).length;
   const proposalText = [
@@ -61,7 +95,8 @@ export default function WorkflowManagementPage() {
     `Target ID: ${selected?.id || "N/A"}`, "",
     "## Proposed change", proposal.trim() || "(Describe the proposed change.)", "",
     "## Reason / expected outcome", reason.trim() || "(Add the reason and expected outcome.)", "",
-    "## Related architecture items", ...related.map(({ entity, edge }) => `- ${entity.name} (${edge.type})`), "",
+    "## Direct relationships", ...related.map(({ entity, edge }) => `- ${entity.name} (${edge.type})`), "",
+    "## Potentially impacted items", ...impactAnalysis.map(({ entity, depth, path }) => `- ${entity.name} (${depth === 1 ? "direct" : "indirect"}; ${path.join(" → ")})`), "",
     "## Safety", "- Review artifact only; nothing has been changed.",
     "- Implementation and deployment require explicit manual approval.",
   ].join("\n");
@@ -151,10 +186,22 @@ export default function WorkflowManagementPage() {
 
           <div className="rounded-xl border border-border bg-card p-4">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Activity className="h-4 w-4" /> Change impact analysis</h3>
-            <p className="mt-1 text-xs text-muted-foreground">Impact is derived from registered architecture relationships, not live runtime records.</p>
-            {relatedWorkflows.length ? <ul className="mt-3 space-y-2">{relatedWorkflows.map((flow) =>
-              <li key={flow.id} className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-foreground">{flow.name}<span className="ml-2 text-xs text-muted-foreground">{flow.status}</span></li>
-            )}</ul> : <p className="mt-3 text-sm text-muted-foreground">Select an item to inspect connected workflows.</p>}
+            <p className="mt-1 text-xs text-muted-foreground">Impact paths follow dependency, usage, implementation, exposure and API-call relationships. Organizational "contains" links are excluded. Results are potential source-architecture impact, not proof of runtime impact.</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xl font-semibold text-foreground">{directImpacts.length}</p><p className="text-xs text-muted-foreground">Directly affected</p></div>
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xl font-semibold text-foreground">{indirectImpacts.length}</p><p className="text-xs text-muted-foreground">Indirectly affected</p></div>
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xl font-semibold text-foreground">{impactedWorkflows.length}</p><p className="text-xs text-muted-foreground">Affected workflows</p></div>
+            </div>
+            {impactAnalysis.length ? <div className="mt-3 space-y-2">
+              {impactAnalysis.map(({ entity, depth, path }) =>
+                <button key={entity.id} type="button" onClick={() => { setSelectedId(entity.id); setType("ALL"); }}
+                  className="flex w-full items-start justify-between gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted/50">
+                  <span className="min-w-0"><span className="block truncate text-sm font-medium text-foreground">{entity.name}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{path.join(" → ")}</span></span>
+                  <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground">{depth === 1 ? "Direct" : `Level ${depth}`}</span>
+                </button>
+              )}
+            </div> : <p className="mt-3 text-sm text-muted-foreground">No dependency-driven impact path is registered for this item. Grouping relationships are intentionally excluded.</p>}
           </div>
 
           <div className="rounded-xl border border-border bg-card p-4">
