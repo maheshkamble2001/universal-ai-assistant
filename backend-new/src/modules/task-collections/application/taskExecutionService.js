@@ -18,6 +18,29 @@ function isReadOnlyScopeOperation(resource) {
   const operation = String(resource?.configuration_json?.execution?.operation || "").trim().toUpperCase();
   return /^(GET|LIST|READ|SEARCH|FETCH|INSPECT|STATUS|SHOW|DESCRIBE|VIEW)_/.test(operation);
 }
+function matchesApprovedScopeResource(resource, scopeManifest) {
+  const execution = resource?.configuration_json?.execution || {};
+  const operation = String(execution.operation || "").trim().toUpperCase();
+  const assignmentId = Number(resource?.id);
+  const approved = (scopeManifest?.resources || []).find(item =>
+    Number(item.assignmentId) === assignmentId && String(item.operation).toUpperCase() === operation
+  );
+  if (!approved) return false;
+  if (approved.access !== "WRITE") return isReadOnlyScopeOperation(resource);
+  const input = execution.input && typeof execution.input === "object" ? execution.input : {};
+  const configuredPath = String(input.path || input.filePath || input.repositoryPath || "").replace(/\\/g, "/").replace(/^\//, "");
+  return Boolean(configuredPath && (scopeManifest.affectedFiles || []).some(file => file.path === configuredPath));
+}
+async function findApprovalRecord(approvalService, actor, requestType, predicate) {
+  const first = await approvalService.list({ actor, requestType, page: 1, limit: 100 });
+  let found = (first.data || []).find(predicate) || null;
+  const pages = Math.max(1, Number(first.pagination?.totalPages) || 1);
+  for (let page = 2; !found && page <= pages; page += 1) {
+    const next = await approvalService.list({ actor, requestType, page, limit: 100 });
+    found = (next.data || []).find(predicate) || null;
+  }
+  return found;
+}
 function summarizeResourceExecutionResults(results=[]) {
   const summary={total:results.length,succeeded:0,failed:0,rejected:0,skipped:0,other:0};
   for(const item of results){const status=String(item?.status||"").toUpperCase();if(status==="SUCCEEDED")summary.succeeded+=1;else if(status==="FAILED")summary.failed+=1;else if(status==="REJECTED")summary.rejected+=1;else if(status==="SKIPPED")summary.skipped+=1;else summary.other+=1;}
@@ -148,36 +171,44 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       const retryOfKey=retryOfExecutionId===undefined||retryOfExecutionId===null||retryOfExecutionId===""?null:safeId(retryOfExecutionId,"previous execution id");
       const task=await ownedTask(taskKey,owner);
       const recommendationMatch = String(task.description || "").match(/Recommendation:\s*(ability-\d+-(?:failure-rate|quality-rejections|retry-rate|dependency-blocks|input-clarity))/i);
+      let approvedChangeScope = null;
+      let changeScopeApproval = null;
+      let scopeDiscoveryPhase = false;
       if (recommendationMatch) {
         if (!approvalService || typeof approvalService.list !== "function") {
-          problem("Aether improvement execution requires a separate Admin implementation approval. Approval service is unavailable.","AETHER_IMPLEMENTATION_APPROVAL_REQUIRED",409);
+          problem("Aether improvement execution requires Admin approval records. Approval service is unavailable.","AETHER_IMPLEMENTATION_APPROVAL_REQUIRED",409);
         }
-        let authorization = null;
-        const firstPage = await approvalService.list({ actor: { userId: owner }, requestType: "AETHER_IMPLEMENTATION", page: 1, limit: 100 });
-        authorization = (firstPage.data || []).find(item =>
-          String(item.target?.id) === String(taskKey)
-          && item.target?.recommendationId === recommendationMatch[1]
-        ) || null;
-        const totalPages = Math.max(1, Number(firstPage.pagination?.totalPages) || 1);
-        for (let page = 2; !authorization && page <= totalPages; page += 1) {
-          const nextPage = await approvalService.list({ actor: { userId: owner }, requestType: "AETHER_IMPLEMENTATION", page, limit: 100 });
-          authorization = (nextPage.data || []).find(item =>
-            String(item.target?.id) === String(taskKey)
-            && item.target?.recommendationId === recommendationMatch[1]
-          ) || null;
-        }
+        const approvalActor = { userId: owner };
+        const authorization = await findApprovalRecord(approvalService, approvalActor, "AETHER_IMPLEMENTATION", item =>
+          String(item.target?.id) === String(taskKey) && item.target?.recommendationId === recommendationMatch[1]
+        );
         if (!authorization || authorization.status !== "APPROVED") {
-          problem("This Aether improvement task cannot execute until Master Admin separately approves its implementation scope.","AETHER_IMPLEMENTATION_APPROVAL_REQUIRED",409);
+          problem("This Aether improvement task cannot execute until Master Admin approves its implementation task.","AETHER_IMPLEMENTATION_APPROVAL_REQUIRED",409);
+        }
+        changeScopeApproval = await findApprovalRecord(approvalService, approvalActor, "AETHER_CHANGE_SCOPE", item =>
+          String(item.target?.id) === String(taskKey) && item.target?.recommendationId === recommendationMatch[1]
+        );
+        if (!changeScopeApproval) {
+          scopeDiscoveryPhase = true;
+        } else if (changeScopeApproval.status !== "APPROVED") {
+          problem("Aether implementation is blocked until the separate AETHER_CHANGE_SCOPE request is approved. Current scope status: " + changeScopeApproval.status + ".","AETHER_CHANGE_SCOPE_APPROVAL_REQUIRED",409);
+        } else {
+          approvedChangeScope = changeScopeApproval.plan?.scopeManifest || null;
+          if (!approvedChangeScope || !Array.isArray(approvedChangeScope.affectedFiles) || !Array.isArray(approvedChangeScope.resources)) {
+            problem("The approved AETHER_CHANGE_SCOPE request has no valid scope manifest. Ask Admin to review and resubmit the scope.","AETHER_CHANGE_SCOPE_INVALID",409);
+          }
         }
       }
       const assignedResources=taskResourceAssignmentService
         ? await taskResourceAssignmentService.list({ownerUserId:owner,taskId:taskKey})
         : [];
-      const scopeDiscoveryResources = recommendationMatch
-        ? assignedResources.filter(isReadOnlyScopeOperation)
+      const executionResources = recommendationMatch
+        ? (scopeDiscoveryPhase
+          ? assignedResources.filter(isReadOnlyScopeOperation)
+          : assignedResources.filter(resource => matchesApprovedScopeResource(resource, approvedChangeScope)))
         : assignedResources;
       const resourceExecutionPlan=taskResourceExecutionRegistry
-        ? taskResourceExecutionRegistry.plan(assignedResources)
+        ? taskResourceExecutionRegistry.plan(executionResources)
         : [];
       let runningExecution;
       try { runningExecution=await TaskExecutionHistory.findOne({where:{owner_user_id:owner,task_id:taskKey,status:"RUNNING"}}); } catch(e){throw dbError(e);}
@@ -190,7 +221,16 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
         try { prompt=plain(await TaskExecutionPrompt.findOne({where:{id:promptKey,owner_user_id:owner,status:"ACTIVE",archived_at:null}})); } catch(e){throw dbError(e);}
         if(!prompt)problem("Active execution prompt was not found.","TASK_EXECUTION_PROMPT_NOT_FOUND",404);
       }
-      const promptBody=renderTemplate(prompt.prompt_template,task,extra);
+      const taskForExecution = recommendationMatch && approvedChangeScope
+        ? {
+            ...task,
+            description: String(task.description || "").replace(
+              /PHASE 1 — SCOPE DISCOVERY ONLY[\s\S]*?Deployment remains manual\./,
+              "PHASE 2 — APPROVED IMPLEMENTATION ONLY. Implement only the approved change scope included below. Do not modify files outside the exact approved affectedFiles list. Do not run resource operations unless their assignment ID and exact operation are listed in the approved scope. For WRITE operations, the configured target path must exactly match an approved affected file. Do not perform schema changes unless explicitly included in schemaImpact and approved. Do not change permissions, secrets, unrelated files or deployment configuration. Run only the approved tests and acceptance checks. Do not commit, push, merge or deploy. Deployment remains manual Admin-only."
+            ),
+          }
+        : task;
+      const promptBody=renderTemplate(prompt.prompt_template,taskForExecution,extra);
       let finalPrompt=[
         "You are performing a user-requested task for Human Task Management.",
         `Execution mode: ${prompt.execution_mode}.`,
@@ -203,20 +243,22 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
         "ASSIGNED RESOURCE EXECUTION PLAN (informational only; do not claim external actions were performed):",
         JSON.stringify(resourceExecutionPlan),
         "TASK RECORD:",
-        JSON.stringify({id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority,domainKey:task.domain_key||null,dueAt:task.due_at||null}),
+        JSON.stringify({id:taskForExecution.id,title:taskForExecution.title,description:taskForExecution.description,status:taskForExecution.status,priority:taskForExecution.priority,domainKey:taskForExecution.domain_key||null,dueAt:taskForExecution.due_at||null}),
       ].join("\n\n");
       const now=new Date().toISOString();
       let history;
       try {
-        history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:task.id,title:task.title,description:task.description,status:task.status,priority:task.priority},additionalInstructions:extra,promptSource:promptKey===null?"SYSTEM_DEFAULT":"USER_SAVED",retryOfExecutionId:retryOfKey,resourceExecutionPlan},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
+        history=await TaskExecutionHistory.create({owner_user_id:owner,task_id:taskKey,prompt_id:promptKey,prompt_name_snapshot:prompt.name,prompt_version:Number(prompt.version||1),execution_mode:prompt.execution_mode,input_snapshot:{task:{id:taskForExecution.id,title:taskForExecution.title,description:taskForExecution.description,status:taskForExecution.status,priority:taskForExecution.priority},additionalInstructions:extra,promptSource:promptKey===null?"SYSTEM_DEFAULT":"USER_SAVED",retryOfExecutionId:retryOfKey,resourceExecutionPlan,aetherChangeControl:recommendationMatch?{phase:scopeDiscoveryPhase?"SCOPE_DISCOVERY":"APPROVED_IMPLEMENTATION",scopeApprovalId:changeScopeApproval?.requestId||null}:null},prompt_snapshot:finalPrompt,provider:null,model:null,usage:null,result_text:null,status:"RUNNING",error_code:null,error_message:null,request_id:requestId,started_at:now,completed_at:null,created_at:now});
       } catch(e){throw dbError(e);}
       try {
         const resourceExecutionResults = taskResourceExecutionRegistry && typeof taskResourceExecutionRegistry.executeConfigured === "function"
-          ? await taskResourceExecutionRegistry.executeConfigured(scopeDiscoveryResources, { ownerUserId: owner })
+          ? await taskResourceExecutionRegistry.executeConfigured(executionResources, { ownerUserId: owner })
           : [];
-        if (recommendationMatch) {
-          const excludedWriteResources = assignedResources.filter(resource => !isReadOnlyScopeOperation(resource));
-          finalPrompt += "\n\nAETHER CHANGE-SCOPE DISCOVERY SAFETY: This is read-only scope discovery. Only explicitly configured read-only GET/LIST/READ/SEARCH/FETCH/INSPECT/STATUS/SHOW/DESCRIBE/VIEW operations were eligible to run. Write-capable, unknown and unclassified operations were not invoked. Do not infer repository file paths if read-only inspection evidence is unavailable; report the limitation and request the required read-only resource. Excluded assigned resources: " + JSON.stringify(excludedWriteResources.map(resource => ({ assignmentId: resource.id, type: resource.resource_type, name: resource.display_name, operation: resource.configuration_json?.execution?.operation || null })));
+        if (recommendationMatch && scopeDiscoveryPhase) {
+          const excludedResources = assignedResources.filter(resource => !isReadOnlyScopeOperation(resource));
+          finalPrompt += "\n\nAETHER CHANGE-SCOPE DISCOVERY SAFETY: This is read-only scope discovery. Only explicitly configured read-only operations were eligible to run. Write-capable, unknown and unclassified operations were not invoked. Do not infer repository file paths if read-only evidence is unavailable. Excluded assigned resources: " + JSON.stringify(excludedResources.map(resource => ({ assignmentId: resource.id, type: resource.resource_type, name: resource.display_name, operation: resource.configuration_json?.execution?.operation || null })));
+        } else if (recommendationMatch && approvedChangeScope) {
+          finalPrompt += "\n\nAETHER APPROVED CHANGE SCOPE (binding allowlist): " + JSON.stringify(approvedChangeScope) + "\nOnly the exact files, implementation steps, tests and assigned resource operations in this manifest are authorized. The server has filtered executable resource assignments against this manifest. Any action outside this scope must be reported as blocked and must not be attempted. Deployment remains manual Admin-only.";
         }
         if (resourceExecutionResults.length) {
           const resultByAssignment = new Map(resourceExecutionResults.map((item) => [String(item.assignmentId), item]));
