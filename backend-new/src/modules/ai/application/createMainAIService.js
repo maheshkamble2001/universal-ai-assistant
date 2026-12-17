@@ -407,7 +407,7 @@ export function createMainAIService({
           const routed = await orchestrator.execute({
             mode,
             messages,
-            maxOutputTokens,
+            maxOutputTokens: allocatedOutputTokens,
             thinkingLevel: safeThinkingLevel,
             chatAIActivity,
             actorUserId,
