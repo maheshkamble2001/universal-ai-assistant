@@ -416,3 +416,16 @@ Implementation: `application/createGoalPlanningAbility.js`
 - Uses provider-neutral Main AI in `main` mode. This is a plan preview only: it does not create tasks, calendar events, reminders, reserve resources, persist progress or execute actions.
 - Human review remains required before turning the plan into work. No new database table or Knowledge Store dependency is introduced.
 - Unit coverage: `tests/unit/modules/ai/application/createGoalPlanningAbility.test.js`.
+
+
+### Ability 17 — Progress Tracking & Adaptive Improvement
+
+Implementation: `application/createProgressTrackingAbility.js`
+
+- Compares a supplied goal plan with explicit user-reported step updates and context.
+- Classifies supplied steps as completed, in progress, blocked or not started; reports overall status, variance, blockers, risks and follow-up questions.
+- Does not treat missing updates as proof that work has not started, and does not claim live monitoring or historical tracking.
+- Produces bounded revision proposals with affected step IDs, rationale and trade-offs. Every proposal requires human approval.
+- Exposes authenticated `POST /api/ai/progress/assess` and a Chat Progress Tracking panel.
+- Uses provider-neutral Main AI in `main` mode. It does not persist progress, modify plans/tasks, schedule reminders, reserve resources or execute actions.
+- Adds no database table and has no Knowledge Store dependency. Unit coverage: `tests/unit/modules/ai/application/createProgressTrackingAbility.test.js`.
