@@ -588,3 +588,12 @@ The Master Admin-only read endpoint \`GET /api/task-collections/aether/implement
 The bundle contains the exact patch and hash, changed-file list, acceptance criteria, required commands and approved evidence summaries, implementation steps, rollback steps, post-change verification and a manual application checklist. The Approval Center exposes this bundle only from an approved patch-review request.
 
 This is a read-only preparation step. It does not apply the patch, inspect or change a local checkout, run tests, create commits, push, merge or deploy. Test evidence remains Admin-reported and is not independently verified. Admin must manually apply the exact reviewed patch, run the tests against the target repository, check acceptance criteria and record the actual change reference in the normal change-management process. If any verification fails, the patch must not be deployed; use the approved rollback steps and return to patch generation/review as needed. No new database table or migration is introduced.
+
+### Aether end-to-end execution integration test
+
+- Run `npm run test:aether-e2e` from `backend-new` to exercise the integrated task pipeline with deterministic test doubles.
+- The success scenario covers task lookup, understanding, analysis, intent routing, structured-input resolution, sequential optional ability execution and output quality checks, resource readiness, existing task execution delegation, execution evidence adaptation, verification, result delivery, learning analysis and safe ability audit events.
+- The chained scenario routes both Idea Generation and Problem Solving and confirms the prior completed ability output is passed as untrusted context to the next ability.
+- A blocked-resource scenario confirms that the base task execution service is not invoked when resource resolution is not READY.
+- The suite is included in `test:main-ai` and `test:aether-integration`.
+- These are deterministic integration tests using test doubles. They validate orchestration contracts and control flow, not live provider behavior, production database connectivity, Admin UI operations or real-world semantic correctness.
