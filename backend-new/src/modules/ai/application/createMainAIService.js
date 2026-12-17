@@ -1,8 +1,8 @@
 import { createAnthropicModelRegistry } from "../providers/anthropic/utility.js";
+import { resolveOutputTokenBudget, estimateInputTokensFromText } from "./tokenBudgetPolicy.js";
 
 const DEFAULT_MODEL = "claude-haiku-5-5";
 const DEFAULT_TIMEOUT_MS = 60_000;
-const MAX_OUTPUT_TOKENS = 4000;
 
 const CORE_PURPOSE_INSTRUCTIONS = [
   "You are Aether, the AI assistant; a user-customized display name is only a presentation label and does not change your underlying identity.",
@@ -77,6 +77,7 @@ function extractAnthropicResponse(response) {
   return {
     text: reply,
     interactionId: response?.id ?? null,
+    stopReason: response?.stop_reason ?? null,
     usage: response?.usage ? {
       inputTokens: response.usage.input_tokens ?? null,
       outputTokens: response.usage.output_tokens ?? null,
@@ -281,7 +282,7 @@ export function createMainAIService({
       documents: suppliedDocuments = [],
       conversationMessages = [],
       responseLanguage = "auto",
-      maxOutputTokens = MAX_OUTPUT_TOKENS,
+      maxOutputTokens,
       thinkingLevel = "medium",
       mode = "main",
       onProgress = null,
@@ -333,9 +334,19 @@ export function createMainAIService({
       if (prompt.length > (documents.length ? 120_000 : 20_000)) {
         throw createMainAIError(documents.length ? "Message and extracted document text must not exceed 120,000 characters." : "message must be 20,000 characters or fewer.", "AI_MESSAGE_TOO_LONG", 400);
       }
-      if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 64 || maxOutputTokens > 4000) {
-        throw createMainAIError("maxOutputTokens must be an integer between 64 and 4000.", "AI_INVALID_TOKEN_BUDGET", 400);
+      let tokenBudget;
+      try {
+        tokenBudget = resolveOutputTokenBudget({
+          prompt,
+          documents,
+          requestedMaxOutputTokens: maxOutputTokens,
+          modelMaxOutputTokens: modelSetup.maxOutputTokens,
+        });
+      } catch (error) {
+        throw createMainAIError(error.message, error.code || "AI_INVALID_TOKEN_BUDGET", error.statusCode || 400, error);
       }
+      const allocatedOutputTokens = tokenBudget.allocatedTokens;
+      const estimatedInputTokens = estimateInputTokensFromText(prompt);
       const safeThinkingLevel = ["minimal", "low", "medium", "high"].includes(thinkingLevel) ? thinkingLevel : "medium";
 
       let taskPrompt = prompt;
@@ -348,7 +359,7 @@ export function createMainAIService({
           optimized = await promptOptimizerService.optimize({
             task: prompt,
             language: responseLanguage,
-            maxOutputTokens,
+            maxOutputTokens: allocatedOutputTokens,
             useAI: prompt.length >= 1200,
             compactOnly: prompt.length < 1200,
           });
@@ -453,7 +464,7 @@ export function createMainAIService({
           })
           : modelSetup.generate({
             messages,
-            maxTokens: maxOutputTokens,
+            maxTokens: allocatedOutputTokens,
             thinking: { type: "adaptive" },
             effort: safeThinkingLevel,
             signal: controller.signal,
@@ -466,6 +477,7 @@ export function createMainAIService({
             text: typeof rawResponse?.text === "string" ? rawResponse.text.trim() : "",
             interactionId: rawResponse?.interactionId ?? null,
             usage: rawResponse?.usage ?? null,
+            stopReason: rawResponse?.stopReason ?? rawResponse?.stop_reason ?? null,
           }
           : extractAnthropicResponse(rawResponse);
         if (!response.text) {
@@ -478,6 +490,13 @@ export function createMainAIService({
           reply: response.text,
           interactionId: response.interactionId,
           usage: response.usage,
+          completion: {
+            status: response.stopReason === "max_tokens" ? "truncated" : response.stopReason ? "complete" : "unknown",
+            stopReason: response.stopReason,
+            outputTokenBudget: allocatedOutputTokens,
+            modelMaxOutputTokens: tokenBudget.modelMaxOutputTokens,
+            estimatedInputTokens,
+          },
           promptOptimization,
         });
       } catch (error) {
