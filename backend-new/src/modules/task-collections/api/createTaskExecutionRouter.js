@@ -5,6 +5,7 @@ export function createTaskExecutionRouter({service,patchReviewService=null}={}) 
   const router=Router();
   if(patchReviewService){
     router.post("/aether/implementations/:taskId/patch-review",async(req,res)=>{try{return res.json({success:true,data:await patchReviewService.review({taskId:req.params.taskId,recommendationId:req.body?.recommendationId,executionId:req.body?.executionId},req.auth)});}catch(e){return sendError(res,e);}});
+    router.post("/aether/implementations/:taskId/test-evidence",async(req,res)=>{try{return res.status(201).json({success:true,data:await patchReviewService.recordTestEvidence({taskId:req.params.taskId,recommendationId:req.body?.recommendationId,executionId:req.body?.executionId,patchHash:req.body?.patchHash,command:req.body?.command,outcome:req.body?.outcome,evidenceSummary:req.body?.evidenceSummary},req.auth)});}catch(e){return sendError(res,e);}});
   }
   router.get("/execution-prompts",async(req,res)=>{try{return res.json({success:true,data:await service.listPrompts({ownerUserId:req.auth?.userId,status:req.query.status||"ACTIVE"})});}catch(e){return sendError(res,e);}});
   router.post("/execution-prompts",async(req,res)=>{try{return res.status(201).json({success:true,data:await service.createPrompt({ownerUserId:req.auth?.userId,input:req.body||{}})});}catch(e){return sendError(res,e);}});
