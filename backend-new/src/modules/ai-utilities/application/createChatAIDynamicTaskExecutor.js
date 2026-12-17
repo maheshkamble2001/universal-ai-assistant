@@ -45,7 +45,7 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
   }
 
   return Object.freeze({
-    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 1200, thinkingLevel = "low", onProgress = null, preferredProviderId = null, preferredModelKey = null, actor = null, requestId = null } = {}) {
+    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = 4000, thinkingLevel = "low", onProgress = null, preferredProviderId = null, preferredModelKey = null, actor = null, requestId = null } = {}) {
       const reportProgress = async (progress, stage) => { if (typeof onProgress === "function") { try { await onProgress({ progress, stage }); } catch { /* progress is best-effort */ } } };
       const audit = async (action, outcome, details = {}) => { if (!activityService?.record) return; try { await activityService.record({ actorUserId: actor?.userId ?? null, actorType: "AI", module: "AI", action, entityType: "ai_model_routing", outcome, requestId, details }); } catch { /* audit must not change generation outcome */ } };
       if (!enabled && (preferredProviderId || preferredModelKey)) {
