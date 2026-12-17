@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createTaskExecutionService } from "../../../../src/modules/task-collections/application/taskExecutionService.js";
+import { createAetherResourceConfigurationFingerprint } from "../../../../src/modules/task-collections/application/createAetherResourceConfigurationFingerprint.js";
 
 function setup({
   taskStatus = "TODO",
@@ -376,22 +377,23 @@ test("Aether implementation is blocked while a submitted change scope is pending
 });
 
 test("approved Aether scope authorizes only exact assigned operations and exact approved write paths", async () => {
+  const assignedResources = [
+    { id: 61, resource_type: "API", configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY", input: {} } } },
+    { id: 62, resource_type: "TOOL", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/example.js" } } } },
+    { id: 63, resource_type: "TOOL", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/other.js" } } } },
+  ];
   const scopeManifest = {
     affectedFiles: [{ path: "backend-new/src/modules/ai/example.js" }],
     resources: [
-      { assignmentId: 61, operation: "GET_REPOSITORY", access: "READ" },
-      { assignmentId: 62, operation: "UPDATE_FILE", access: "WRITE" },
+      { assignmentId: 61, operation: "GET_REPOSITORY", access: "READ", configurationFingerprint: createAetherResourceConfigurationFingerprint(assignedResources[0]) },
+      { assignmentId: 62, operation: "UPDATE_FILE", access: "WRITE", configurationFingerprint: createAetherResourceConfigurationFingerprint(assignedResources[1]) },
     ],
   };
   const { service, calls } = setup({
     taskDescription: "Recommendation: ability-13-failure-rate\\nPHASE 1 — SCOPE DISCOVERY ONLY. Inspect and report scope. Do not edit files. Deployment remains manual.",
     implementationApprovals: [{ requestType: "AETHER_IMPLEMENTATION", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" } }],
     changeScopeApprovals: [{ requestId: "scope-1", requestType: "AETHER_CHANGE_SCOPE", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" }, plan: { scopeManifest } }],
-    assignedResources: [
-      { id: 61, resource_type: "API", configuration_json: { execution: { enabled: true, operation: "GET_REPOSITORY", input: {} } } },
-      { id: 62, resource_type: "TOOL", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/example.js" } } } },
-      { id: 63, resource_type: "TOOL", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/other.js" } } } },
-    ],
+    assignedResources,
   });
   const result = await service.execute({ ownerUserId: 7, taskId: 10 });
   const invoked = calls.find(([name]) => name === "Resource.executeConfigured")[1];
@@ -402,4 +404,25 @@ test("approved Aether scope authorizes only exact assigned operations and exact 
   assert.equal(history.input_snapshot.aetherChangeControl.scopeApprovalId, "scope-1");
   assert.match(result.prompt_snapshot, /AETHER APPROVED CHANGE SCOPE/);
   assert.match(result.prompt_snapshot, /PHASE 2 — APPROVED IMPLEMENTATION ONLY/);
+});
+
+
+test("approved Aether scope does not execute a resource after its configuration changes", async () => {
+  const original = { id: 62, resource_type: "TOOL", configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/example.js" } } } };
+  const scopeManifest = {
+    affectedFiles: [{ path: "backend-new/src/modules/ai/example.js" }],
+    resources: [{ assignmentId: 62, operation: "UPDATE_FILE", access: "WRITE", configurationFingerprint: createAetherResourceConfigurationFingerprint(original) }],
+  };
+  const changed = { ...original, configuration_json: { execution: { enabled: true, operation: "UPDATE_FILE", input: { path: "backend-new/src/modules/ai/other.js" } } } };
+  const { service, calls } = setup({
+    taskDescription: "Recommendation: ability-13-failure-rate\\nPHASE 1 — SCOPE DISCOVERY ONLY. Inspect and report scope. Do not edit files. Deployment remains manual.",
+    implementationApprovals: [{ requestType: "AETHER_IMPLEMENTATION", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" } }],
+    changeScopeApprovals: [{ requestId: "scope-2", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" }, plan: { scopeManifest } }],
+    assignedResources: [changed],
+  });
+  const result = await service.execute({ ownerUserId: 7, taskId: 10 });
+  const invoked = calls.find(([name]) => name === "Resource.executeConfigured")[1];
+  assert.equal(result.status, "SUCCEEDED");
+  assert.deepEqual(invoked, []);
+  assert.match(result.prompt_snapshot, /AETHER APPROVED CHANGE SCOPE/);
 });
