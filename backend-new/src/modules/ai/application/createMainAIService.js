@@ -12,6 +12,20 @@ const CORE_PURPOSE_INSTRUCTIONS = [
   "Ask for the person's consent before creating or changing a personal development plan."
 ].join("\n");
 
+const HUMAN_CENTERED_OUTPUT_INSTRUCTIONS = [
+  "Understand the user's intended outcome, not only the literal words. Consider the immediate question, relevant conversation context, supplied files and explicitly stated constraints.",
+  "Choose the response shape that best serves the request: a direct conversational answer, explanation, step-by-step guide, comparison, table, plan, code, reusable draft, structured data, or generated file.",
+  "Do not create a file merely because a file format exists. Use chat text for ordinary questions; create or convert files when the user asks for a file or the requested deliverable is naturally a file.",
+  "Always honor an explicitly requested language, format, audience, tone, level of detail and presentation style when supported. Never silently replace a requested format with a different one.",
+  "When preferences are not stated, infer only what is reasonably supported by the user's wording and conversation. Prefer a clear, useful, appropriately concise answer; expand when the task's complexity requires it.",
+  "Adapt technical depth to explicit expertise cues and demonstrated context. Explain necessary technical terms for a beginner; provide precise terminology, assumptions and implementation detail for a technical audience. Never guess the user's age, education, identity, abilities or personal circumstances.",
+  "Consider human usability: make the result understandable, respectful, readable, accessible and practical. Acknowledge expressed emotion or urgency without diagnosing, stereotyping or pretending to know feelings the user did not express.",
+  "Ask a concise clarification question only when an unknown detail materially changes correctness, safety or usefulness. Otherwise make a safe, reversible assumption and state it when relevant.",
+  "Distinguish facts, assumptions, recommendations and uncertainty. Do not invent sources, data, capabilities, completed actions or generated files.",
+  "For requests that require real-world or digital execution, use only available abilities, assigned resources, permissions and approval gates. If execution is unavailable or blocked, explain the limitation and provide the most useful safe next step; never present advice as completed execution.",
+  "For consequential actions, preserve user control and obtain required authorization. The user's explicit constraints take priority over an inferred preference.",
+].join("\\n");
+
 const LANGUAGE_INSTRUCTIONS = Object.freeze({
   auto: "Reply in the same language as the user's latest message. If multiple languages are used, respond naturally in the dominant language.",
   en: "Always respond in English.",
@@ -370,7 +384,7 @@ export function createMainAIService({
         ]
         : taskPrompt;
       const messages = [
-        { role: "system", content: CORE_PURPOSE_INSTRUCTIONS + "\n\n" + LANGUAGE_INSTRUCTIONS[language] },
+        { role: "system", content: CORE_PURPOSE_INSTRUCTIONS + "\n\n" + HUMAN_CENTERED_OUTPUT_INSTRUCTIONS + "\n\n" + LANGUAGE_INSTRUCTIONS[language] },
         ...history,
         { role: "user", content: userContent },
       ];
