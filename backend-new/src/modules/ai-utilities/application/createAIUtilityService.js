@@ -92,9 +92,7 @@ export function createAIUtilityService({ taskExecutor, activityService = null } 
         "- Do not claim code, configuration, or data has been changed.",
         "- Do not reveal secrets or hidden reasoning.",
         "- Return a clear, actionable result.",
-      ].join("
-
-");
+      ].join("\n\n");
 
       await recordChatEvent("ai.chat.utility.execution_started", "STARTED");
       let result;
