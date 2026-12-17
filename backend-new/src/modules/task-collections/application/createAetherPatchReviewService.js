@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { requireMasterAdmin } from "../../authorization/domain/rolePolicy.js";
 import { resolveAetherImprovementExecutionAuthorization } from "./resolveAetherImprovementExecutionAuthorization.js";
 const MAX_PATCH_CHARS = 200_000;
@@ -37,10 +38,13 @@ function inspectUnifiedPatch(rawPatch, approvedFiles) {
     files.push(Object.freeze({ path: newPath, operation: oldPath ? "UPDATE" : "CREATE" }));
   }
   if (new Set(files.map(file => file.path)).size !== files.length) fail("A patch may contain each approved file only once.", "AETHER_PATCH_DUPLICATE_FILE", 400);
+  const patchedPaths = new Set(files.map(file => file.path));
+  const missingApprovedFiles = approvedFiles.map(file => file.path).filter(path => !patchedPaths.has(path));
+  if (missingApprovedFiles.length) fail("Patch omits approved affected files: " + missingApprovedFiles.join(", "), "AETHER_PATCH_INCOMPLETE_SCOPE", 409);
   return Object.freeze({ patch, files: Object.freeze(files) });
 }
 export function createAetherPatchReviewService({ approvalService, taskService, taskExecutionService } = {}) {
-  if (!approvalService || typeof approvalService.list !== "function") throw new TypeError("Aether patch review requires approval service.");
+  if (!approvalService || typeof approvalService.list !== "function" || typeof approvalService.submit !== "function") throw new TypeError("Aether patch review requires approval service list and submit.");
   if (!taskService || typeof taskService.getIndependent !== "function") throw new TypeError("Aether patch review requires task service.");
   if (!taskExecutionService || typeof taskExecutionService.getHistory !== "function") throw new TypeError("Aether patch review requires task execution history service.");
   return Object.freeze({
@@ -57,11 +61,80 @@ export function createAetherPatchReviewService({ approvalService, taskService, t
       const history = await taskExecutionService.getHistory({ ownerUserId: actor.userId, executionId });
       if (Number(history.task_id) !== id || String(history.status).toUpperCase() !== "SUCCEEDED") fail("Patch review requires a successful execution history record belonging to this implementation task.", "AETHER_PATCH_EXECUTION_INVALID", 409);
       const inspected = inspectUnifiedPatch(history.result_text, authorization.scopeManifest.affectedFiles);
+      const patchHash = createHash("sha256").update(inspected.patch, "utf8").digest("hex");
+      const existing = await approvalService.list({ actor, requestType: "AETHER_PATCH_REVIEW", page: 1, limit: 100 });
+      const prior = (existing.data || []).find(item =>
+        String(item.target?.id) === String(id)
+        && item.target?.recommendationId === recommendationId
+        && String(item.target?.executionId) === String(history.id)
+        && item.plan?.patchHash === patchHash
+        && ["PENDING_APPROVAL", "APPROVED"].includes(item.status)
+      );
+      const patchApproval = prior || await approvalService.submit({
+        requestType: "AETHER_PATCH_REVIEW",
+        target: {
+          type: "AETHER_PATCH_REVIEW",
+          id: String(id),
+          title: "Aether patch review: " + recommendationId,
+          recommendationId,
+          executionId: String(history.id),
+        },
+        action: {
+          type: "REVIEW_GENERATED_PATCH",
+          title: "Review generated code patch",
+          description: "Inspect the exact patch, verify semantic correctness, check acceptance criteria and require test evidence before manually applying any change.",
+        },
+        plan: {
+          recommendationId,
+          implementationTaskId: id,
+          executionId: history.id,
+          patchHash,
+          patch: inspected.patch,
+          files: inspected.files,
+          acceptanceCriteria: authorization.scopeManifest.acceptanceCriteria || [],
+          requiredTests: authorization.scopeManifest.tests || [],
+          validationEvidence: {
+            patchGenerationExecution: "SUCCEEDED",
+            automatedTests: "NOT_EXECUTED_BY_PATCH_REVIEW",
+            acceptanceCriteria: "HUMAN_REVIEW_REQUIRED",
+            manualTestEvidenceRequired: true,
+          },
+          safety: {
+            repositoryModified: false,
+            commitCreated: false,
+            pushPerformed: false,
+            mergePerformed: false,
+            deploymentPerformed: false,
+            manualApplicationOnly: true,
+          },
+        },
+        planVersion: 1,
+        riskLevel: "MEDIUM",
+        requiredPermissions: ["TASK_EXECUTE"],
+        expiresInMinutes: 1440,
+      }, actor);
       return Object.freeze({
-        taskId: id, recommendationId, executionId: history.id, status: "READY_FOR_ADMIN_REVIEW",
+        taskId: id, recommendationId, executionId: history.id,
+        status: "READY_FOR_ADMIN_REVIEW",
+        patchApprovalRequestId: patchApproval.requestId,
+        patchApprovalStatus: patchApproval.status,
+        patchHash,
         files: inspected.files, patch: inspected.patch,
-        checks: { implementationApproval: "APPROVED", changeScopeApproval: "APPROVED", executionHistory: "SUCCEEDED", allFilesWithinApprovedScope: true, binaryRenameDeleteOperations: "NOT_PRESENT", repositoryModified: false, commitCreated: false, pushPerformed: false, deploymentPerformed: false },
-        nextStep: "Admin must review and manually apply this patch. This endpoint does not modify the repository.",
+        checks: {
+          implementationApproval: "APPROVED",
+          changeScopeApproval: "APPROVED",
+          executionHistory: "SUCCEEDED",
+          allApprovedFilesIncluded: true,
+          allFilesWithinApprovedScope: true,
+          binaryRenameDeleteOperations: "NOT_PRESENT",
+          automatedTests: "NOT_RUN",
+          semanticCorrectness: "REQUIRES_HUMAN_REVIEW",
+          repositoryModified: false,
+          commitCreated: false,
+          pushPerformed: false,
+          deploymentPerformed: false,
+        },
+        nextStep: "Review the AETHER_PATCH_REVIEW request in Approval Center. Verify the diff and required test evidence. Any repository application remains a separate manual Admin action.",
       });
     },
   });
