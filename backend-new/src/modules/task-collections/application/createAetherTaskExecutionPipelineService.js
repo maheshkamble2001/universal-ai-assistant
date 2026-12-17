@@ -1,3 +1,4 @@
+import { resolveAetherImprovementExecutionAuthorization } from "./resolveAetherImprovementExecutionAuthorization.js";
 function plain(row) {
   return row?.get ? row.get({ plain: true }) : row;
 }
@@ -36,6 +37,7 @@ export function createAetherTaskExecutionPipelineService({
   abilityInputResolver = null,
   optionalAbilityExecutor = null,
   abilityExecutionAudit = null,
+  approvalService = null,
 } = {}) {
   const required = {
     taskExecutionService, taskService, taskUnderstandingAbility,
@@ -71,6 +73,12 @@ export function createAetherTaskExecutionPipelineService({
         ownerUserId: input.ownerUserId,
       }));
       if (!task) problem("Task was not found.", "NOT_FOUND", 404);
+      // Approval gates run before task understanding, optional abilities or any Main AI call.
+      await resolveAetherImprovementExecutionAuthorization({
+        approvalService,
+        task,
+        ownerUserId: input.ownerUserId,
+      });
 
       const requestId = input.requestId || null;
       const responseLanguage = input.responseLanguage || "auto";
