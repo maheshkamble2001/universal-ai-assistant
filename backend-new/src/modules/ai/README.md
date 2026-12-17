@@ -350,3 +350,14 @@ Implementation: `application/createKnowledgeAcquisitionAbility.js`
 - Does not persist source content, create Knowledge Base records, index, publish, train models or perform external actions. Saving/review/publishing is a separate future integration with the existing Knowledge governance workflow; no database schema or table is added.
 - Unit coverage: `tests/unit/modules/ai/application/createKnowledgeAcquisitionAbility.test.js` and `frontend/src/features/chat/components/knowledgeSourceAdapter.test.js`.
 - The Chat Knowledge panel can select extracted attachment text or accept pasted text; source text above 60,000 characters is not submitted. Original attachment payloads are not forwarded by this integration.
+
+
+### Knowledge Draft Review Integration
+
+- `createKnowledgeDraftService.js` saves an explicitly submitted structured preview as an existing Supabase `ApprovalRequest` with request type `KNOWLEDGE_REVIEW`.
+- The request appears in the existing Master Admin Approval Center; approval/rejection remains governed by the existing approval service.
+- Only the bounded structured result and source metadata are saved. Original source text, file payloads, credentials and raw attachments are not copied into the approval record.
+- User endpoints: `POST /api/ai/knowledge/drafts` and `GET /api/ai/knowledge/drafts`.
+- Draft review requests currently use the approval service's maximum 24-hour expiry. An approved review is not a Knowledge Base publish; durable knowledge storage, indexing and a separate publish action remain future work.
+- No new database table, schema sync, legacy SQLite access or automatic publish is introduced.
+- Unit coverage: `tests/unit/modules/ai/application/createKnowledgeDraftService.test.js`.
