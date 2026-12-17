@@ -391,3 +391,14 @@ Focused regression suite: `npm run test:aether-integration`.
 - The currently connected core task pipeline is identified separately from optional ability selection. The router does not claim that optional abilities ran, does not invoke them yet, and cannot bypass task resource resolution, approvals or execution guards.
 - Intent matching is deterministic and conservative; it is a first routing layer, not a learned classifier. Ambiguous requests may require later improvements.
 - Tests: `npm run test:aether-ability-router` and `npm run test:aether-integration`.
+
+
+### Optional ability execution
+
+The task runtime receives the existing Ability 11–20 service instances from the application composition root. After task analysis, the central router selects matching abilities; the optional ability executor invokes only selected abilities that are connected and have their required structured inputs. It supports per-ability input payloads keyed by ability ID (for example `abilityInputs[14].sources`).
+
+The current dispatcher uses the existing contracts: knowledge structure, idea generation, problem solving, research, decision evaluation, goal planning, progress assessment, communication composition, tool planning and evolution assessment. Their bounded results are passed into decomposition/planning and the existing task execution prompt. Missing inputs are reported as `NEEDS_INPUT`; unavailable services are `NOT_CONNECTED`; failures are surfaced as `FAILED` without being described as completed.
+
+This integration does not publish knowledge, persist drafts or progress, execute external tools, send communications, change user tasks, approve actions or deploy changes. Ability 19 remains planning-only. Resource resolution, task assignment checks, human approval and the existing execution guards remain authoritative.
+
+Focused tests: `npm run test:aether-integration`.
