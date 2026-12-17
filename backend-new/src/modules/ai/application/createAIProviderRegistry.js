@@ -328,6 +328,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       let totalInputTokens = firstUsageSegment?.inputTokens ?? 0;
       let totalOutputTokens = firstUsageSegment?.outputTokens ?? 0;
       const usageSegments = firstUsageSegment ? [firstUsageSegment] : [];
+      let usageSegmentsComplete = Boolean(firstUsageSegment);
       const continuationMessages = [...messages];
       while (id === "anthropic"
         && response?.stop_reason === "max_tokens"
@@ -360,11 +361,13 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
           usageSegments.push(nextUsageSegment);
           totalInputTokens += nextUsageSegment.inputTokens;
           totalOutputTokens += nextUsageSegment.outputTokens;
+        } else {
+          usageSegmentsComplete = false;
         }
       }
       if (!reply) throw registryError("The provider returned an empty text response.", "AI_EMPTY_RESPONSE");
       const sourceUsage = response?.usage ?? response?.usageMetadata ?? null;
-      const estimatedCost = estimateProviderUsageCost({ usageSegments, usage: usageSegments.length ? { inputTokens: totalInputTokens, outputTokens: totalOutputTokens } : null, pricing: model.pricing });
+      const estimatedCost = estimateProviderUsageCost({ usageSegments: usageSegmentsComplete ? usageSegments : null, usage: usageSegmentsComplete && usageSegments.length ? { inputTokens: totalInputTokens, outputTokens: totalOutputTokens } : null, pricing: model.pricing });
       return Object.freeze({
         providerId: id,
         provider: provider.name,
