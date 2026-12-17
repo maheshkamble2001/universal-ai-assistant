@@ -48,11 +48,6 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([initialMessage]);
   const [inputPickerOpen, setInputPickerOpen] = useState(false);
   const [knowledgePanelOpen, setKnowledgePanelOpen] = useState(false);
-  const knowledgeSources = createKnowledgeSourceOptions({
-    documents: selectedDocuments,
-    htmlDocuments: selectedHtmlDocuments,
-    textDocuments: [selectedTxt, selectedMarkdown, selectedPlainTextDocument].filter(Boolean),
-  });
   const [activeInputCategory, setActiveInputCategory] = useState("media");
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
@@ -85,6 +80,11 @@ export default function ChatPage() {
   const [selectedDeveloperFiles, setSelectedDeveloperFiles] = useState([]);
   const [selectedAudio, setSelectedAudio] = useState(null);
   const [selectedVideo, setSelectedVideo] = useState(null);
+  const knowledgeSources = createKnowledgeSourceOptions({
+    documents: selectedDocuments,
+    htmlDocuments: selectedHtmlDocuments,
+    textDocuments: [selectedTxt, selectedMarkdown, selectedPlainTextDocument].filter(Boolean),
+  });
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [audioRecording, setAudioRecording] = useState(false);
   const [screenInputOpen, setScreenInputOpen] = useState(false);
