@@ -71,3 +71,25 @@ test("requires Master Admin", async () => {
   const { service } = setup();
   await assert.rejects(() => service.review({ taskId: 91, recommendationId, executionId: 333 }, { userId: 2, roleId: 2, isMasterAdmin: false }), { code: "FORBIDDEN", statusCode: 403 });
 });
+
+test("rejects incomplete approved-file coverage and non-canonical diff path prefixes", async () => {
+  const secondFile = setup();
+  const incomplete = secondFile.service;
+  const taskService = { async getIndependent() { return { id: 91, description: "Recommendation: " + recommendationId }; } };
+  const approvalService = {
+    async submit() { return { requestId: "x", status: "PENDING_APPROVAL" }; },
+    async list({ requestType }) {
+      const target = { id: "91", recommendationId };
+      if (requestType === "AETHER_IMPLEMENTATION") return { data: [{ requestId: "i", status: "APPROVED", target }], pagination: { totalPages: 1 } };
+      return { data: [{ requestId: "s", status: "APPROVED", target, plan: { scopeManifest: {
+        affectedFiles: [{ path: "backend-new/src/example.js" }, { path: "backend-new/src/second.js" }],
+        resources: [], tests: ["npm test"], acceptanceCriteria: ["Both files updated"],
+      } } }], pagination: { totalPages: 1 } };
+    },
+  };
+  const taskExecutionService = { async getHistory() { return { id: 333, task_id: 91, status: "SUCCEEDED", result_text: patch }; } };
+  const service = createAetherPatchReviewService({ approvalService, taskService, taskExecutionService });
+  await assert.rejects(() => service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_INCOMPLETE_SCOPE", statusCode: 409 });
+  const invalidPrefix = setup({ resultText: patch.replace("+++ b/backend-new/src/example.js", "+++ backend-new/src/example.js") });
+  await assert.rejects(() => invalidPrefix.service.review({ taskId: 91, recommendationId, executionId: 333 }, actor), { code: "AETHER_PATCH_FORMAT_INVALID", statusCode: 400 });
+});
