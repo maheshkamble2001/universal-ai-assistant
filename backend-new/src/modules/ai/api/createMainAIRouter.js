@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null, progressTrackingAbility = null, communicationAbility = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null, goalPlanningAbility = null, progressTrackingAbility = null, communicationAbility = null, toolUsageAbility = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
@@ -18,6 +18,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   const goalPlanningLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "GOAL_PLAN_RATE_LIMITED", message: "Too many goal planning requests. Please try again later." } });
   const progressTrackingLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "PROGRESS_TRACKING_RATE_LIMITED", message: "Too many progress assessment requests. Please try again later." } });
   const communicationLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "COMMUNICATION_RATE_LIMITED", message: "Too many communication drafting requests. Please try again later." } });
+  const toolUsageLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "TOOL_USAGE_RATE_LIMITED", message: "Too many tool planning requests. Please try again later." } });
   const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager });
 
   // Keep the profile endpoint available under the primary /ai router as well.
@@ -64,6 +65,25 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
     } catch (error) {
       const status = Number(error?.statusCode), safeStatus = status >= 400 && status <= 599 ? status : 502;
       return res.status(safeStatus).json({ success: false, code: error?.code || "GOAL_PLANNING_FAILED", message: safeStatus >= 500 ? "Aether could not create this goal plan." : error.message });
+    }
+  });
+  router.post("/tools/plan", toolUsageLimiter, authenticate, async (req, res) => {
+    if (!toolUsageAbility) return res.status(503).json({ success: false, code: "TOOL_USAGE_UNAVAILABLE", message: "Tool planning is temporarily unavailable." });
+    try {
+      const data = await toolUsageAbility.plan({
+        task: req.body?.task, tools: req.body?.tools, constraints: req.body?.constraints,
+        responseLanguage: req.body?.responseLanguage || "auto", requestId: req.requestId || null,
+      });
+      if (activityService?.record) await activityService.record({
+        actorUserId: req.auth?.userId, actorType: "AI", module: "AI",
+        action: "ai.tools_planned", entityType: "tool_usage_plan", outcome: "SUCCESS",
+        requestId: req.requestId || null,
+        details: { selectedToolCount: data.result.steps.length, executed: false },
+      });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode), safeStatus = status >= 400 && status <= 599 ? status : 502;
+      return res.status(safeStatus).json({ success: false, code: error?.code || "TOOL_USAGE_FAILED", message: safeStatus >= 500 ? "Aether could not prepare this tool plan." : error.message });
     }
   });
   router.post("/communication/compose", communicationLimiter, authenticate, async (req, res) => {
