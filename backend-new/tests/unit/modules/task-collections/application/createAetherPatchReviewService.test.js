@@ -20,7 +20,8 @@ function setup({ scopeStatus = "APPROVED", resultText = patch, taskId = 91, hist
     async list({ requestType }) {
       const target = { id: String(taskId), recommendationId };
       if (requestType === "AETHER_IMPLEMENTATION") return { data: [{ requestId: "impl-1", status: "APPROVED", target }], pagination: { totalPages: 1 } };
-      return { data: [{ requestId: "scope-1", status: scopeStatus, target, plan: { scopeManifest: { affectedFiles: [{ path: "backend-new/src/example.js" }], resources: [] } } }], pagination: { totalPages: 1 } };
+      if (requestType === "AETHER_CHANGE_SCOPE") return { data: [{ requestId: "scope-1", status: scopeStatus, target, plan: { scopeManifest: { affectedFiles: [{ path: "backend-new/src/example.js" }], resources: [], tests: ["npm test"], acceptanceCriteria: ["Expected behavior is preserved"] } } }], pagination: { totalPages: 1 } };
+      return { data: [], pagination: { totalPages: 1 } };
     },
   };
   const taskService = { async getIndependent() { return { id: taskId, description: "Recommendation: " + recommendationId }; } };
