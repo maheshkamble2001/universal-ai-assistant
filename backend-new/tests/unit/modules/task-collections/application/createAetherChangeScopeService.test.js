@@ -5,6 +5,7 @@ import { createAetherChangeScopeService } from "../../../../../src/modules/task-
 const actor = { userId: 1, roleId: 1, isMasterAdmin: true };
 const recommendationId = "ability-13-failure-rate";
 const scope = {
+  scopeReady: true,
   affectedFiles: [{ path: "backend-new/src/modules/ai/example.js", reason: "Contains the affected behavior.", evidence: "Repository inspection confirmed the current implementation." }],
   affectedModules: ["AI application module"],
   currentBehavior: "Current behavior is bounded and documented.",
@@ -64,6 +65,7 @@ test("rejects duplicate scope requests for the same implementation task", async 
 
 test("rejects traversal paths, missing evidence and incomplete manifests", async () => {
   const { service } = setup();
+  await assert.rejects(() => service.submit({ taskId: 91, recommendationId, scope: { ...scope, scopeReady: false } }, actor), { code: "AETHER_SCOPE_INCOMPLETE", statusCode: 400 });
   await assert.rejects(() => service.submit({ taskId: 91, recommendationId, scope: { ...scope, affectedFiles: [{ ...scope.affectedFiles[0], path: "../secrets.env" }] } }, actor), { code: "AETHER_SCOPE_INVALID", statusCode: 400 });
   await assert.rejects(() => service.submit({ taskId: 91, recommendationId, scope: { ...scope, affectedFiles: [{ path: "src/file.js", reason: "Need change", evidence: "" }] } }, actor), { code: "AETHER_SCOPE_INVALID", statusCode: 400 });
   await assert.rejects(() => service.submit({ taskId: 91, recommendationId, scope: { ...scope, tests: [] } }, actor), { code: "AETHER_SCOPE_INVALID", statusCode: 400 });
