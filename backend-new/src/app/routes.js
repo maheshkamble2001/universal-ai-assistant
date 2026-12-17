@@ -205,7 +205,7 @@ export function registerRoutes(app,{logger,config,redis,databaseRuntime,identity
     message:"Managed AI Models are temporarily unavailable because Supabase PostgreSQL is not connected."
    }));
   }
-  api.use("/admin/provider-management",createProviderManagementRouter({authenticate:identityRuntime.authenticate}));
+  api.use("/admin/provider-management",createProviderManagementRouter({authenticate:identityRuntime.authenticate,usageTelemetry:providerUsageTelemetry}));
   // Provider Registry uses the shared Supabase PostgreSQL database. It is mounted
   // only when its Supabase model registration is available; other APIs keep running.
   try {
