@@ -64,6 +64,7 @@ function normalizeModel(providerId, providerConfigured, model) {
     tier: model.tier ?? null,
     maxOutputTokens: model.maxOutputTokens ?? null,
     contextWindow: model.contextWindow ?? null,
+    pricing: model.pricing ? Object.freeze({ ...model.pricing }) : null,
     status: model.status ?? "CATALOGUED",
     configured: providerConfigured,
     // A configured credential is not proof that a model connection was tested.
