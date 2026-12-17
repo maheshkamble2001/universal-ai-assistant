@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createMainAIController } from "./createMainAIController.js";
 import { createMainAIService } from "../application/createMainAIService.js";
 
-export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null } = {}) {
+export function createMainAIRouter({ authenticate, mainAIService = createMainAIService(), chatAIUtilityService = null, progressService = null, chatDataService = null, activityService = null, serverStorageRoot = null, providerManager = null, knowledgeAcquisitionAbility = null, knowledgeDraftService = null, ideaGenerationAbility = null, problemSolvingAbility = null, researchAbility = null, criticalThinkingAbility = null } = {}) {
   if (typeof authenticate !== "function") {
     throw new TypeError("Authentication middleware is required.");
   }
@@ -14,6 +14,7 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   const ideaLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "IDEA_GENERATION_RATE_LIMITED", message: "Too many idea generation requests. Please try again later." } });
   const problemLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "PROBLEM_SOLVING_RATE_LIMITED", message: "Too many problem-solving requests. Please try again later." } });
   const researchLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 8, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "RESEARCH_RATE_LIMITED", message: "Too many research requests. Please try again later." } });
+  const decisionLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, code: "DECISION_RATE_LIMITED", message: "Too many decision analysis requests. Please try again later." } });
   const controller = createMainAIController({ mainAIService, chatAIUtilityService, progressService, chatDataService, activityService, serverStorageRoot, providerManager });
 
   // Keep the profile endpoint available under the primary /ai router as well.
@@ -42,6 +43,25 @@ export function createMainAIRouter({ authenticate, mainAIService = createMainAIS
   router.get("/status", authenticate, controller.status);
   router.get("/progress/:progressId", authenticate, controller.progress);
   router.post("/chat", chatLimiter, authenticate, controller.chat);
+  router.post("/decisions/evaluate", decisionLimiter, authenticate, async (req, res) => {
+    if (!criticalThinkingAbility) return res.status(503).json({ success: false, code: "DECISION_UNAVAILABLE", message: "Decision analysis is temporarily unavailable." });
+    try {
+      const data = await criticalThinkingAbility.evaluateDecision({
+        question: req.body?.question, context: req.body?.context, facts: req.body?.facts,
+        assumptions: req.body?.assumptions, options: req.body?.options, criteria: req.body?.criteria,
+        responseLanguage: req.body?.responseLanguage || "auto", requestId: req.requestId || null,
+      });
+      if (activityService?.record) await activityService.record({
+        actorUserId: req.auth?.userId, actorType: "AI", module: "AI",
+        action: "ai.decision_evaluated", entityType: "decision_analysis", outcome: "SUCCESS",
+        requestId: req.requestId || null, details: { optionCount: data.result.options.length, recommendationMade: Boolean(data.result.recommendation) },
+      });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode), safeStatus = status >= 400 && status <= 599 ? status : 502;
+      return res.status(safeStatus).json({ success: false, code: error?.code || "DECISION_ANALYSIS_FAILED", message: safeStatus >= 500 ? "Aether could not evaluate this decision." : error.message });
+    }
+  });
   router.post("/research/investigate", researchLimiter, authenticate, async (req, res) => {
     if (!researchAbility) return res.status(503).json({ success: false, code: "RESEARCH_UNAVAILABLE", message: "Research is temporarily unavailable." });
     try {
