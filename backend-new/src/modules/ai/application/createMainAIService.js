@@ -512,6 +512,7 @@ export function createMainAIService({
         // the original content blocks (including adaptive-thinking blocks) so
         // the next request continues the same conversation safely.
         let continuationCount = 0;
+        let continuationErrorCode = null;
         let totalOutputTokens = Number(response.usage?.outputTokens) || 0;
         let totalInputTokens = Number(response.usage?.inputTokens) || 0;
         const continuationLimit = tokenBudget.modelMaxOutputTokens;
@@ -529,13 +530,19 @@ export function createMainAIService({
             { role: "assistant", content: rawResponse.content },
             { role: "user", content: "Continue exactly where your previous response stopped. Do not repeat completed sections or introductory text. Finish the requested task and clearly complete any unfinished lists, code blocks, tables, or conclusions." },
           );
-          const continuation = await modelSetup.generate({
-            messages: continuationMessages,
-            maxTokens: remainingTokens,
-            thinking: { type: "adaptive" },
-            effort: safeThinkingLevel,
-            signal: controller.signal,
-          });
+          let continuation;
+          try {
+            continuation = await modelSetup.generate({
+              messages: continuationMessages,
+              maxTokens: remainingTokens,
+              thinking: { type: "adaptive" },
+              effort: safeThinkingLevel,
+              signal: controller.signal,
+            });
+          } catch (error) {
+            continuationErrorCode = String(error?.code || error?.status || "CONTINUATION_FAILED").slice(0, 80);
+            break;
+          }
           const next = extractAnthropicResponse(continuation);
           rawResponse = continuation;
           response = {
@@ -571,6 +578,7 @@ export function createMainAIService({
             inputTokenCountMode,
             modelContextWindow,
             continuationCount,
+            ...(continuationErrorCode ? { continuationErrorCode } : {}),
             totalInputTokens: response.usage?.inputTokens ?? estimatedInputTokens,
             totalOutputTokens: response.usage?.outputTokens ?? null,
           },
