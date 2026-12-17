@@ -13,7 +13,24 @@ export function createApprovalService({repository}={}){if(!repository)throw new 
   async list({actor,status,requestType,page=1,limit=20}){if(!actor)fail("Authentication is required.","UNAUTHENTICATED",401);await repository.expireOverdue();if(!Number.isSafeInteger(page)||page<1)fail("page must be a positive integer.","VALIDATION_ERROR",400);if(!Number.isSafeInteger(limit)||limit<1||limit>MAX_PAGE_SIZE)fail("limit must be between 1 and 100.","VALIDATION_ERROR",400);const result=await repository.list({requesterId:actor.userId,isMasterAdmin:isAdmin(actor),status,requestType,limit,offset:(page-1)*limit});return {...result,pagination:{page,limit,total:result.total,totalPages:Math.ceil(result.total/limit)}};},
   async get(requestId,actor){return getOwned(requestId,actor);},
   async events(requestId,actor){const request=await getOwned(requestId,actor);return repository.listEvents(request.requestId);},
-  async decide(requestId,input,actor){if(!isAdmin(actor))fail("Master Admin privileges are required.","FORBIDDEN",403);await repository.expireOverdue();const current=await repository.getById(requestId);if(!current)fail("Approval request not found.","NOT_FOUND",404);if(current.requestType==="RESOURCE_COLLECTION")fail("Resource collection requests must be marked DONE or CANCELLED.","INVALID_REQUEST_TYPE",400);try{const updated=decideApproval(current,{approver:{id:actor.userId,isMasterAdmin:true},decision:input.decision,reason:input.reason??"",decidedAt:new Date()});const saved=await repository.update({request:updated,expectedStatus:"PENDING_APPROVAL",eventType:input.decision==="APPROVE"?"REQUEST_APPROVED":"REQUEST_REJECTED",actorType:"MASTER_ADMIN",actorId:actor.userId,details:{reason:updated.decision.reason,planHash:current.planHash},occurredAt:updated.decision.decidedAt});if(!saved)fail("Approval request was already changed. Refresh and try again.","CONFLICT",409);return repository.getById(requestId);}catch(error){translate(error);}},
+  async decide(requestId,input,actor){if(!isAdmin(actor))fail("Master Admin privileges are required.","FORBIDDEN",403);await repository.expireOverdue();const current=await repository.getById(requestId);if(!current)fail("Approval request not found.","NOT_FOUND",404);if(current.requestType==="RESOURCE_COLLECTION")fail("Resource collection requests must be marked DONE or CANCELLED.","INVALID_REQUEST_TYPE",400);
+   if(current.requestType==="AETHER_PATCH_REVIEW"&&input.decision==="APPROVE"){
+    const requiredTests=Array.isArray(current.plan?.requiredTests)?current.plan.requiredTests:[];
+    if(!requiredTests.length)fail("Patch approval requires at least one approved test command in its scope.","AETHER_TEST_EVIDENCE_REQUIRED",409);
+    const evidenceResult=await repository.list({requesterId:current.requestedBy.id,isMasterAdmin:true,requestType:"AETHER_TEST_EVIDENCE",limit:100,offset:0});
+    const evidence=evidenceResult.data||[];
+    const missing=requiredTests.filter(command=>!evidence.some(item=>
+      item.status==="APPROVED"
+      && item.target?.id===current.target?.id
+      && item.target?.recommendationId===current.target?.recommendationId
+      && String(item.target?.executionId)===String(current.target?.executionId)
+      && item.plan?.patchHash===current.plan?.patchHash
+      && item.plan?.command===command
+      && item.plan?.outcome==="PASS"
+    ));
+    if(missing.length)fail("Patch approval is blocked. Approve PASS test evidence for every required command: "+missing.join(", "),"AETHER_TEST_EVIDENCE_REQUIRED",409);
+   }
+   try{const updated=decideApproval(current,{approver:{id:actor.userId,isMasterAdmin:true},decision:input.decision,reason:input.reason??"",decidedAt:new Date()});const saved=await repository.update({request:updated,expectedStatus:"PENDING_APPROVAL",eventType:input.decision==="APPROVE"?"REQUEST_APPROVED":"REQUEST_REJECTED",actorType:"MASTER_ADMIN",actorId:actor.userId,details:{reason:updated.decision.reason,planHash:current.planHash},occurredAt:updated.decision.decidedAt});if(!saved)fail("Approval request was already changed. Refresh and try again.","CONFLICT",409);return repository.getById(requestId);}catch(error){translate(error);}},
   async defer(requestId,reason="",actor){
    if(!isAdmin(actor))fail("Master Admin privileges are required.","FORBIDDEN",403);
    if(typeof reason!=="string"||reason.length>2000)fail("reason must be a string of at most 2000 characters.","VALIDATION_ERROR",400);
