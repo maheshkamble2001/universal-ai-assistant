@@ -310,6 +310,7 @@ export function createAetherTaskExecutionPipelineService({
             plan,
             resourceResolution: resolution,
             ...(abilityRouting ? { abilityRouting } : {}),
+            ...(optionalAbilityExecution ? { optionalAbilityExecution } : {}),
             ...(postExecution ? { postExecution } : {}),
           }),
         });
