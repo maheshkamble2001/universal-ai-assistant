@@ -492,7 +492,7 @@ export function createMainAIService({
           })
           : modelSetup.generate({
             messages,
-            maxTokens: allocatedOutputTokens,
+            maxTokens: Math.min(allocatedOutputTokens, 16000),
             thinking: { type: "adaptive" },
             effort: safeThinkingLevel,
             signal: controller.signal,
@@ -515,7 +515,7 @@ export function createMainAIService({
         let continuationErrorCode = null;
         let totalOutputTokens = Number(response.usage?.outputTokens) || 0;
         let totalInputTokens = Number(response.usage?.inputTokens) || 0;
-        const continuationLimit = tokenBudget.modelMaxOutputTokens;
+        const continuationLimit = allocatedOutputTokens;
         const continuationMessages = [...messages];
         while (!generateInteraction
           && response.stopReason === "max_tokens"
