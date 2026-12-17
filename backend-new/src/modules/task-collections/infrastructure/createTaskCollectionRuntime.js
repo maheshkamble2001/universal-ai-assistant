@@ -184,7 +184,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
       ...libraryAdapters,
     },
   });
-  const baseTaskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver, taskResourceAssignmentService, taskResourceExecutionRegistry, activityService });
+  const baseTaskExecutionService = createTaskExecutionService({ Task: models.Task, TaskDependency: models.TaskDependency, TaskExecutionPrompt: models.TaskExecutionPrompt, TaskExecutionHistory: models.TaskExecutionHistory, taskService, mainAIService, taskAIResourceResolver, taskResourceAssignmentService, taskResourceExecutionRegistry, activityService, approvalService });
   const taskAnalysisAbility = mainAIService ? createTaskAnalysisAbility({ mainAIService }) : null;
   const taskDecompositionAbility = mainAIService ? createTaskDecompositionAbility({ mainAIService }) : null;
   const executionPlanningAbility = mainAIService ? createExecutionPlanningAbility({ mainAIService }) : null;
