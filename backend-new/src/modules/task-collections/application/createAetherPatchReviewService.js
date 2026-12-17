@@ -30,8 +30,9 @@ function inspectUnifiedPatch(rawPatch, approvedFiles) {
     const oldRaw = oldLine.slice(4).split("\t")[0];
     const newRaw = newLine.slice(4).split("\t")[0];
     if (newRaw === "/dev/null") fail("Deleting files is not allowed in an Aether patch.", "AETHER_PATCH_OPERATION_UNSUPPORTED", 400);
-    const newPath = safeRepositoryPath(newRaw.replace(/^b\//, ""));
-    const oldPath = oldRaw === "/dev/null" ? null : safeRepositoryPath(oldRaw.replace(/^a\//, ""));
+    if (!newRaw.startsWith("b/") || (oldRaw !== "/dev/null" && !oldRaw.startsWith("a/"))) fail("Unified diff paths must use exact a/ and b/ prefixes.", "AETHER_PATCH_FORMAT_INVALID", 400);
+    const newPath = safeRepositoryPath(newRaw.slice(2));
+    const oldPath = oldRaw === "/dev/null" ? null : safeRepositoryPath(oldRaw.slice(2));
     if (oldPath && oldPath !== newPath) fail("Renames and path moves are not supported; old and new paths must match.", "AETHER_PATCH_OPERATION_UNSUPPORTED", 400);
     if (!approved.has(newPath)) fail("Patch targets a file outside the approved change scope: " + newPath, "AETHER_PATCH_OUT_OF_SCOPE", 403);
     if (!lines.some(line => line.startsWith("@@"))) fail("Each file patch must contain at least one unified diff hunk.", "AETHER_PATCH_FORMAT_INVALID", 400);
