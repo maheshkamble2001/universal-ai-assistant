@@ -487,6 +487,7 @@ export function createMainAIService({
         let totalOutputTokens = Number(response.usage?.outputTokens) || 0;
         let totalInputTokens = Number(response.usage?.inputTokens) || 0;
         const continuationLimit = tokenBudget.modelMaxOutputTokens;
+        const continuationMessages = [...messages];
         while (!generateInteraction
           && response.stopReason === "max_tokens"
           && continuationCount < 3
@@ -496,12 +497,12 @@ export function createMainAIService({
           continuationCount += 1;
           const remainingTokens = continuationLimit - totalOutputTokens;
           await reportProgress(78 + continuationCount * 4, "Continuing incomplete response");
+          continuationMessages.push(
+            { role: "assistant", content: rawResponse.content },
+            { role: "user", content: "Continue exactly where your previous response stopped. Do not repeat completed sections or introductory text. Finish the requested task and clearly complete any unfinished lists, code blocks, tables, or conclusions." },
+          );
           const continuation = await modelSetup.generate({
-            messages: [
-              ...messages,
-              { role: "assistant", content: rawResponse.content },
-              { role: "user", content: "Continue exactly where your previous response stopped. Do not repeat completed sections or introductory text. Finish the requested task and clearly complete any unfinished lists, code blocks, tables, or conclusions." },
-            ],
+            messages: continuationMessages,
             maxTokens: remainingTokens,
             thinking: { type: "adaptive" },
             effort: safeThinkingLevel,
