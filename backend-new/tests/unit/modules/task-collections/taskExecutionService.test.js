@@ -13,6 +13,8 @@ function setup({
   resourceOutcomes = null,
   archivedTask = false,
   collectionLinkedTask = false,
+  taskDescription = "Task description",
+  implementationApprovals = [],
 } = {}) {
   const calls = [];
   const Task = {
@@ -92,14 +94,14 @@ function setup({
       return {
         id: 10,
         title: "Current task",
-        description: "Task description",
+        description: taskDescription,
         status: taskStatus,
         priority: "NORMAL",
       };
     },
     async listAll(input) {
       calls.push(["Task.listAll", input]);
-      return { rows: archivedTask ? [] : [{ id: 10, title: "Current task", description: "Task description", status: taskStatus, priority: "NORMAL", collection_id: collectionLinkedTask ? 4 : null }], pagination: { totalPages: 1 } };
+      return { rows: archivedTask ? [] : [{ id: 10, title: "Current task", description: taskDescription, status: taskStatus, priority: "NORMAL", collection_id: collectionLinkedTask ? 4 : null }], pagination: { totalPages: 1 } };
     },
   };
   const mainAIService = {
@@ -108,6 +110,7 @@ function setup({
       return { text: "Completed work product." };
     },
   };
+  const approvalService = { async list(input) { calls.push(["Approval.list", input]); return { data: implementationApprovals }; } };
   const service = createTaskExecutionService({
     Task,
     TaskDependency,
@@ -115,6 +118,7 @@ function setup({
     TaskExecutionHistory,
     taskService,
     mainAIService,
+    approvalService,
     taskResourceAssignmentService: { async list() { return assignedResources; } },
     taskResourceExecutionRegistry: { plan(items) { return items.map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, state: "PENDING_ADAPTER", executionAllowed: false })); }, async executeConfigured(items) { calls.push(["Resource.executeConfigured", items]); return resourceOutcomes || items.filter((item) => item.configuration_json?.execution?.enabled === true).map((item) => ({ assignmentId: item.id, resourceType: item.resource_type, resourceKey: item.resource_key, operation: item.configuration_json.execution.operation, status: "SUCCEEDED", result: { repository: "owner/repo" } })); } },
   });
@@ -311,4 +315,29 @@ test("explicit user-selected model is blocked when the task AI resolver is unava
     error => error.code === "USER_SELECTED_AI_MODEL_ROUTER_UNAVAILABLE" && error.statusCode === 503,
   );
   assert.equal(calls.some(([name]) => name === "History.create" || name === "AI.generate"), false);
+});
+
+
+test("Aether improvement implementation is blocked until its separate Admin approval is approved", async () => {
+  const { service, calls } = setup({
+    taskDescription: "Recommendation: ability-13-failure-rate",
+    implementationApprovals: [{ requestType: "AETHER_IMPLEMENTATION", status: "PENDING_APPROVAL", target: { id: "10", recommendationId: "ability-13-failure-rate" } }],
+  });
+  await assert.rejects(
+    service.execute({ ownerUserId: 7, taskId: 10 }),
+    error => error.code === "AETHER_IMPLEMENTATION_APPROVAL_REQUIRED" && error.statusCode === 409,
+  );
+  assert.equal(calls.some(([name]) => name === "History.create"), false);
+  assert.equal(calls.some(([name]) => name === "AI.generate"), false);
+});
+
+test("Aether improvement implementation proceeds only after separate Admin approval", async () => {
+  const { service, calls } = setup({
+    taskDescription: "Recommendation: ability-13-failure-rate",
+    implementationApprovals: [{ requestType: "AETHER_IMPLEMENTATION", status: "APPROVED", target: { id: "10", recommendationId: "ability-13-failure-rate" } }],
+  });
+  const result = await service.execute({ ownerUserId: 7, taskId: 10 });
+  assert.equal(result.status, "SUCCEEDED");
+  assert.equal(calls.some(([name]) => name === "Approval.list"), true);
+  assert.equal(calls.some(([name]) => name === "AI.generate"), true);
 });
