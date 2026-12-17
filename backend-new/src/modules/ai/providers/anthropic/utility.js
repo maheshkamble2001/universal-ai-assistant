@@ -1,7 +1,7 @@
 import { ANTHROPIC_MODEL_CATALOG } from "./catalog/model-catalog.js";
 import { createProviderModelRegistry, resolveFirstConfiguredEnv, normalizeProviderError, withProviderTimeout } from "../shared/providerUtilities.js";
 
-export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic.com/v1/" } = {}) {
+export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic.com/v1/", timeoutMs = 120_000 } = {}) {
   async function request(path, payload, { signal } = {}) {
     return withProviderTimeout(async ({ signal }) => {
       const response = await fetch(new URL(path, baseUrl.endsWith("/") ? baseUrl : baseUrl + "/"), {
@@ -12,7 +12,7 @@ export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic
       const body = await response.json().catch(() => ({}));
       if (!response.ok) { const error = new Error(body?.error?.message ?? "Anthropic request failed."); error.status = response.status; throw error; }
       return body;
-    }, { timeoutMs: 30000, signal });
+    }, { timeoutMs, signal });
   }
   return Object.freeze({
     listModels: () => request("models"),
