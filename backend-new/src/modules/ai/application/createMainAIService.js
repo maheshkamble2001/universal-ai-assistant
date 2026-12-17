@@ -458,7 +458,7 @@ export function createMainAIService({
             model: config.model,
             input: messages.map((item) => `${item.role}: ${item.content}`).join("\n\n"),
             messages,
-            maxOutputTokens,
+            maxOutputTokens: allocatedOutputTokens,
             thinkingLevel: safeThinkingLevel,
             signal: controller.signal,
           })
