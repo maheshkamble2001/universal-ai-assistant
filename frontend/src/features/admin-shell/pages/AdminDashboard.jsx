@@ -25,6 +25,7 @@ import AdminNotificationsPanel from "../../../components/admin/AdminNotification
 import LoadingProgress from "../../../components/common/LoadingProgress";
 
 const modules = [
+  { title: "Project Workflow Management", description: "Review the central registry of Aether flows, dependencies and affected areas.", path: "/admin/workflow-management", icon: Workflow, category: "Aether workflows", accent: "emerald" },
   { title: "Task Management", description: "Review Aether tasks, task context, assignments and lifecycle.", path: "/admin/human-activity/tasks", icon: Workflow, category: "Aether workflows", accent: "emerald" },
   { title: "Resource Collection Requests", description: "Collect missing providers, models, tools and other task resources.", path: "/admin/human-activity/resource-collection", icon: ClipboardCheck, category: "Aether workflows", accent: "green" },
   { title: "Task Collections", description: "Organize tasks by management area and work context.", path: "/admin/human-activity", icon: Network, category: "Aether workflows", accent: "emerald" },
