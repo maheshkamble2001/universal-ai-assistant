@@ -203,7 +203,10 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   }) : null;
   const taskResultDeliveryAbility = createTaskResultDeliveryAbility();
   const executionLearningAbility = createExecutionLearningAbility();
-  const optionalAbilityExecutor = createAetherOptionalAbilityExecutor({ abilities: optionalAbilities });
+  const optionalAbilityExecutor = createAetherOptionalAbilityExecutor({
+    abilities: optionalAbilities,
+    onEvent: null,
+  });
   const aetherAbilityRouter = createAetherAbilityRouter({ availableAbilityIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...optionalAbilityExecutor.availableAbilityIds] });
   const aetherAbilityInputResolver = createAetherAbilityInputResolver();
   const aetherPipelineService = mainAIService && taskAnalysisAbility && taskDecompositionAbility
