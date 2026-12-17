@@ -73,8 +73,6 @@ test("requires Master Admin", async () => {
 });
 
 test("rejects incomplete approved-file coverage and non-canonical diff path prefixes", async () => {
-  const secondFile = setup();
-  const incomplete = secondFile.service;
   const taskService = { async getIndependent() { return { id: 91, description: "Recommendation: " + recommendationId }; } };
   const approvalService = {
     async submit() { return { requestId: "x", status: "PENDING_APPROVAL" }; },
