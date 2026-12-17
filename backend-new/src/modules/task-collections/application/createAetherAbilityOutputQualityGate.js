@@ -1,13 +1,13 @@
 const OUTPUT_CONTRACTS = Object.freeze({
   11: ["summary"],
-  12: ["ideas"],
+  12: ["summary", "ideas"],
   13: ["problemStatement", "solutions"],
   14: ["researchQuestion", "executiveSummary", "findings"],
   15: ["decisionQuestion", "options"],
-  16: ["goal", "steps"],
+  16: ["steps"],
   17: ["overallStatus", "progressSummary"],
   18: ["draft"],
-  19: ["steps"],
+  19: ["selectedTools"],
   20: ["assessmentSummary", "readiness"],
 });
 
@@ -18,6 +18,7 @@ function invalid(message, code = "AETHER_ABILITY_OUTPUT_INVALID") {
 function unwrap(output) {
   if (!output || typeof output !== "object" || Array.isArray(output)) return output;
   if (output.result && typeof output.result === "object" && !Array.isArray(output.result)) return output.result;
+  if (output.plan && typeof output.plan === "object" && !Array.isArray(output.plan)) return output.plan;
   return output;
 }
 
@@ -50,8 +51,8 @@ function inspect(candidate, output) {
   if (candidate.id === 16 && (!Array.isArray(payload.steps) || payload.steps.length === 0)) {
     return { status: "INVALID", reasons: ["Goal plan must contain at least one step."] };
   }
-  if (candidate.id === 19 && !Array.isArray(payload.steps)) {
-    return { status: "INVALID", reasons: ["Tool usage plan must contain a steps array."] };
+  if (candidate.id === 19 && !Array.isArray(payload.selectedTools)) {
+    return { status: "INVALID", reasons: ["Tool usage plan must contain a selectedTools array."] };
   }
   return { status: "VALID", reasons: [] };
 }
