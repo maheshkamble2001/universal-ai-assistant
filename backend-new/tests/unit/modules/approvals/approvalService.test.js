@@ -43,3 +43,41 @@ test("Master Admin can defer a pending request without changing its status",asyn
  assert.equal(events.at(-1).eventType,"REQUEST_DEFERRED");
  await assert.rejects(service.defer(request.requestId,"",user),{statusCode:403});
 });
+
+test("Aether patch approval requires separately approved PASS evidence for every required command",async()=>{
+ const rows=[];
+ const repository={
+  async create(value){rows.push(value);return value;},
+  async getById(id){return rows.find(row=>row.requestId===id)||null;},
+  async list({requestType}){const data=rows.filter(row=>!requestType||row.requestType===requestType);return {data,total:data.length};},
+  async expireOverdue(){return 0;},
+  async update({request,expectedStatus}){const index=rows.findIndex(row=>row.requestId===request.requestId&&row.status===expectedStatus);if(index<0)return false;rows[index]=request;return true;},
+ };
+ const service=createApprovalService({repository});
+ const patch=await service.submit({
+  requestType:"AETHER_PATCH_REVIEW",
+  target:{id:"91",recommendationId:"ability-13-failure-rate",executionId:"333"},
+  action:{type:"REVIEW_GENERATED_PATCH"},
+  plan:{patchHash:"a".repeat(64),requiredTests:["npm test","npm run lint"]},
+  planVersion:1,riskLevel:"MEDIUM",requiredPermissions:["TASK_EXECUTE"],
+ },user);
+ await assert.rejects(service.decide(patch.requestId,{decision:"APPROVE"},admin),{code:"AETHER_TEST_EVIDENCE_REQUIRED",statusCode:409});
+ const evidence=await service.submit({
+  requestType:"AETHER_TEST_EVIDENCE",
+  target:{id:"91",recommendationId:"ability-13-failure-rate",executionId:"333"},
+  action:{type:"REVIEW_TEST_EVIDENCE"},
+  plan:{patchHash:"a".repeat(64),command:"npm test",outcome:"PASS"},
+  planVersion:1,riskLevel:"MEDIUM",requiredPermissions:["TASK_EXECUTE"],
+ },user);
+ await service.decide(evidence.requestId,{decision:"APPROVE"},admin);
+ await assert.rejects(service.decide(patch.requestId,{decision:"APPROVE"},admin),{code:"AETHER_TEST_EVIDENCE_REQUIRED",statusCode:409});
+ const second=await service.submit({
+  requestType:"AETHER_TEST_EVIDENCE",
+  target:{id:"91",recommendationId:"ability-13-failure-rate",executionId:"333"},
+  action:{type:"REVIEW_TEST_EVIDENCE"},
+  plan:{patchHash:"a".repeat(64),command:"npm run lint",outcome:"PASS"},
+  planVersion:1,riskLevel:"MEDIUM",requiredPermissions:["TASK_EXECUTE"],
+ },user);
+ await service.decide(second.requestId,{decision:"APPROVE"},admin);
+ assert.equal((await service.decide(patch.requestId,{decision:"APPROVE"},admin)).status,"APPROVED");
+});
