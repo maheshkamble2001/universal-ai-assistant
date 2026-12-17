@@ -2,7 +2,7 @@ import React from "react";
 
 function cleanMarkdown(source) {
   return String(source || "")
-    .replace(/\\([#*_|>~`])/g, "$1")
+    .replace(/\\([#*_|>~-`])/g, "$1")
     .replace(/\\\\n/g, "\n");
 }
 
@@ -46,8 +46,7 @@ export default function MarkdownMessage({ content }) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
     if (/^\s*```/.test(line)) {
-      const language = line.trim().slice(3).trim();
-      const code = [];
+          const code = [];
       i++;
       while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
       if (i < lines.length) i++;
