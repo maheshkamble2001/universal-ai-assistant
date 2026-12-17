@@ -152,11 +152,20 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
         if (!approvalService || typeof approvalService.list !== "function") {
           problem("Aether improvement execution requires a separate Admin implementation approval. Approval service is unavailable.","AETHER_IMPLEMENTATION_APPROVAL_REQUIRED",409);
         }
-        const approvals = await approvalService.list({ actor: { userId: owner }, requestType: "AETHER_IMPLEMENTATION", page: 1, limit: 100 });
-        const authorization = (approvals.data || []).find(item =>
+        let authorization = null;
+        const firstPage = await approvalService.list({ actor: { userId: owner }, requestType: "AETHER_IMPLEMENTATION", page: 1, limit: 100 });
+        authorization = (firstPage.data || []).find(item =>
           String(item.target?.id) === String(taskKey)
           && item.target?.recommendationId === recommendationMatch[1]
-        );
+        ) || null;
+        const totalPages = Math.max(1, Number(firstPage.pagination?.totalPages) || 1);
+        for (let page = 2; !authorization && page <= totalPages; page += 1) {
+          const nextPage = await approvalService.list({ actor: { userId: owner }, requestType: "AETHER_IMPLEMENTATION", page, limit: 100 });
+          authorization = (nextPage.data || []).find(item =>
+            String(item.target?.id) === String(taskKey)
+            && item.target?.recommendationId === recommendationMatch[1]
+          ) || null;
+        }
         if (!authorization || authorization.status !== "APPROVED") {
           problem("This Aether improvement task cannot execute until Master Admin separately approves its implementation scope.","AETHER_IMPLEMENTATION_APPROVAL_REQUIRED",409);
         }
