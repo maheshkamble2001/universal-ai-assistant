@@ -42,13 +42,21 @@ export function createAetherAbilityRouter({ availableAbilityIds = [] } = {}) {
         throw Object.assign(new TypeError("Ability routing input is invalid."), { code: "AETHER_ABILITY_ROUTING_INPUT_INVALID", statusCode: 400 });
       }
       const text = (task + "\n" + context).slice(0, 12000);
-      const selected = OPTIONAL_ABILITIES.filter(ability => ability.patterns.some(pattern => pattern.test(text)) || ability.phrases.some(phrase => text.toLocaleLowerCase().includes(phrase.toLocaleLowerCase()))).map(ability => {
+      const selectedDefinitions = OPTIONAL_ABILITIES.filter(ability => ability.patterns.some(pattern => pattern.test(text)) || ability.phrases.some(phrase => text.toLocaleLowerCase().includes(phrase.toLocaleLowerCase())));
+      const selectedIds = new Set(selectedDefinitions.map(ability => ability.id));
+      const dependencyMap = Object.freeze({
+        15: Object.freeze([13]),
+        17: Object.freeze([16]),
+      });
+      const selected = selectedDefinitions.map(ability => {
         const payload = abilityInputs[ability.id] || abilityInputs[String(ability.id)] || abilityInputs;
         const missingInputs = ability.requiredInputs.filter(key => !hasInput(payload, key));
         const connected = available.has(ability.id);
         return Object.freeze({
           id: ability.id,
           name: ability.name,
+          dependsOn: Object.freeze((dependencyMap[ability.id] || []).filter(id => selectedIds.has(id))),
+          dependencyMode: (dependencyMap[ability.id] || []).some(id => selectedIds.has(id)) ? "OPTIONAL_CONTEXT_FROM_PREVIOUS_ABILITY" : "NONE",
           status: !connected ? "NOT_CONNECTED" : missingInputs.length ? "NEEDS_INPUT" : "READY_TO_INVOKE",
           missingInputs: Object.freeze(missingInputs),
           reason: !connected
@@ -63,6 +71,13 @@ export function createAetherAbilityRouter({ availableAbilityIds = [] } = {}) {
         mode: "RULE_BASED_INTENT_ROUTING",
         coreAbilities: CORE_ABILITIES,
         selectedAbilities: Object.freeze(selected),
+        dependencyPlan: Object.freeze(selected.filter(item => item.dependsOn.length).map(item => Object.freeze({
+          abilityId: item.id,
+          dependsOn: item.dependsOn,
+          mode: item.dependencyMode,
+          required: false,
+        }))),
+        executionOrder: Object.freeze(selected.map(item => item.id)),
         unselectedOptionalAbilityIds: Object.freeze(OPTIONAL_ABILITIES.filter(ability => !selected.some(item => item.id === ability.id)).map(ability => ability.id)),
         executionPerformed: false,
         note: "Routing selects candidate abilities only. It does not invoke an ability, grant permissions, or bypass resource and approval gates.",
