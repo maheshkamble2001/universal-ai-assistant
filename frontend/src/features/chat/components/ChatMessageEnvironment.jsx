@@ -1,4 +1,5 @@
 import { useState } from "react";
+import MarkdownMessage from "./MarkdownMessage.jsx";
 
 const ACTION_ICONS = {
   preview: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
@@ -97,7 +98,7 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
             <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
               <section className="rounded-xl border border-gray-800 bg-gray-900/70 p-3">
                 <h4 className="mb-2 text-xs font-semibold text-gray-300">Message content</h4>
-                <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-7">{content || "No text content."}</pre>
+                {isUser ? <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-7">{content || "No text content."}</pre> : <MarkdownMessage content={content || "No text content."} />}
               </section>
               {Array.isArray(message?.imagePreviews) && message.imagePreviews.length > 0 && (
                 <section className="rounded-xl border border-gray-800 bg-gray-900/70 p-3">
