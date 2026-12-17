@@ -24,6 +24,7 @@ import KnowledgeStructuringPanel from "./KnowledgeStructuringPanel.jsx";
 import IdeaGenerationPanel from "./IdeaGenerationPanel.jsx";
 import ProblemSolvingPanel from "./ProblemSolvingPanel.jsx";
 import ResearchPanel from "./ResearchPanel.jsx";
+import DecisionPanel from "./DecisionPanel.jsx";
 
 export default function ChatPage() {
   const { settings, updateSettings } = useTheme();
@@ -54,6 +55,7 @@ export default function ChatPage() {
   const [ideaPanelOpen, setIdeaPanelOpen] = useState(false);
   const [problemSolvingPanelOpen, setProblemSolvingPanelOpen] = useState(false);
   const [researchPanelOpen, setResearchPanelOpen] = useState(false);
+  const [decisionPanelOpen, setDecisionPanelOpen] = useState(false);
   const [activeInputCategory, setActiveInputCategory] = useState("media");
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
@@ -2268,6 +2270,7 @@ export default function ChatPage() {
             <button type="button" onClick={() => { setKnowledgePanelOpen((open) => !open); setIdeaPanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">
               {knowledgePanelOpen ? "Close Knowledge" : "Structure Knowledge"}
             </button>
+            <button type="button" onClick={() => { setDecisionPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{decisionPanelOpen ? "Close Decision" : "Decision"}</button>
             <button type="button" onClick={() => { setResearchPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">{researchPanelOpen ? "Close Research" : "Research"}</button>
             <button type="button" onClick={() => { setIdeaPanelOpen((open) => !open); setKnowledgePanelOpen(false); }} className="rounded-lg border border-emerald-800/70 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-950/40">
               {ideaPanelOpen ? "Close Ideas" : "Generate Ideas"}
@@ -2277,6 +2280,7 @@ export default function ChatPage() {
           {ideaPanelOpen && <IdeaGenerationPanel onClose={() => setIdeaPanelOpen(false)} initialPrompt={input} />}
           {problemSolvingPanelOpen && <ProblemSolvingPanel onClose={() => setProblemSolvingPanelOpen(false)} initialProblem={input} />}
           {researchPanelOpen && <ResearchPanel onClose={() => setResearchPanelOpen(false)} initialQuestion={input} />}
+          {decisionPanelOpen && <DecisionPanel onClose={() => setDecisionPanelOpen(false)} initialQuestion={input} />}
           <form
             onSubmit={handleSendMessage}
             className="chat-composer-wrap mx-auto flex w-full max-w-3xl flex-col gap-1 rounded-2xl border p-3 shadow-lg transition focus-within:border-emerald-600/70 focus-within:ring-2 focus-within:ring-emerald-500/10"
