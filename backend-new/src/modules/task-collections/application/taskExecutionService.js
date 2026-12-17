@@ -1,3 +1,4 @@
+import { resolveAetherImprovementExecutionAuthorization } from "./resolveAetherImprovementExecutionAuthorization.js";
 import { createAetherResourceConfigurationFingerprint } from "./createAetherResourceConfigurationFingerprint.js";
 import { Op } from "sequelize";
 const MODES = new Set(["EXECUTE", "STEP_BY_STEP", "PLAN_ONLY", "CODE_GENERATION", "DEBUG", "REVIEW", "TEST"]);
@@ -32,16 +33,6 @@ function matchesApprovedScopeResource(resource, scopeManifest) {
   const input = execution.input && typeof execution.input === "object" ? execution.input : {};
   const configuredPath = String(input.path || input.filePath || input.repositoryPath || "").replace(/\\/g, "/").replace(/^\//, "");
   return Boolean(configuredPath && (scopeManifest.affectedFiles || []).some(file => file.path === configuredPath));
-}
-async function findApprovalRecord(approvalService, actor, requestType, predicate) {
-  const first = await approvalService.list({ actor, requestType, page: 1, limit: 100 });
-  let found = (first.data || []).find(predicate) || null;
-  const pages = Math.max(1, Number(first.pagination?.totalPages) || 1);
-  for (let page = 2; !found && page <= pages; page += 1) {
-    const next = await approvalService.list({ actor, requestType, page, limit: 100 });
-    found = (next.data || []).find(predicate) || null;
-  }
-  return found;
 }
 function summarizeResourceExecutionResults(results=[]) {
   const summary={total:results.length,succeeded:0,failed:0,rejected:0,skipped:0,other:0};
@@ -172,35 +163,15 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
       ].filter(Boolean).join("\n");
       const retryOfKey=retryOfExecutionId===undefined||retryOfExecutionId===null||retryOfExecutionId===""?null:safeId(retryOfExecutionId,"previous execution id");
       const task=await ownedTask(taskKey,owner);
-      const recommendationMatch = String(task.description || "").match(/Recommendation:\s*(ability-\d+-(?:failure-rate|quality-rejections|retry-rate|dependency-blocks|input-clarity))/i);
-      let approvedChangeScope = null;
-      let changeScopeApproval = null;
-      let scopeDiscoveryPhase = false;
-      if (recommendationMatch) {
-        if (!approvalService || typeof approvalService.list !== "function") {
-          problem("Aether improvement execution requires Admin approval records. Approval service is unavailable.","AETHER_IMPLEMENTATION_APPROVAL_REQUIRED",409);
-        }
-        const approvalActor = { userId: owner };
-        const authorization = await findApprovalRecord(approvalService, approvalActor, "AETHER_IMPLEMENTATION", item =>
-          String(item.target?.id) === String(taskKey) && item.target?.recommendationId === recommendationMatch[1]
-        );
-        if (!authorization || authorization.status !== "APPROVED") {
-          problem("This Aether improvement task cannot execute until Master Admin approves its implementation task.","AETHER_IMPLEMENTATION_APPROVAL_REQUIRED",409);
-        }
-        changeScopeApproval = await findApprovalRecord(approvalService, approvalActor, "AETHER_CHANGE_SCOPE", item =>
-          String(item.target?.id) === String(taskKey) && item.target?.recommendationId === recommendationMatch[1]
-        );
-        if (!changeScopeApproval) {
-          scopeDiscoveryPhase = true;
-        } else if (changeScopeApproval.status !== "APPROVED") {
-          problem("Aether implementation is blocked until the separate AETHER_CHANGE_SCOPE request is approved. Current scope status: " + changeScopeApproval.status + ".","AETHER_CHANGE_SCOPE_APPROVAL_REQUIRED",409);
-        } else {
-          approvedChangeScope = changeScopeApproval.plan?.scopeManifest || null;
-          if (!approvedChangeScope || !Array.isArray(approvedChangeScope.affectedFiles) || !Array.isArray(approvedChangeScope.resources)) {
-            problem("The approved AETHER_CHANGE_SCOPE request has no valid scope manifest. Ask Admin to review and resubmit the scope.","AETHER_CHANGE_SCOPE_INVALID",409);
-          }
-        }
-      }
+      const improvementAuthorization = await resolveAetherImprovementExecutionAuthorization({
+        approvalService,
+        task,
+        ownerUserId: owner,
+      });
+      const recommendationMatch = improvementAuthorization?.recommendationId ? [null, improvementAuthorization.recommendationId] : null;
+      const approvedChangeScope = improvementAuthorization?.scopeManifest || null;
+      const changeScopeApproval = improvementAuthorization?.changeScopeApproval || null;
+      const scopeDiscoveryPhase = improvementAuthorization?.phase === "SCOPE_DISCOVERY";
       const assignedResources=taskResourceAssignmentService
         ? await taskResourceAssignmentService.list({ownerUserId:owner,taskId:taskKey})
         : [];
