@@ -228,6 +228,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
         abilityRouter: aetherAbilityRouter,
         abilityInputResolver: aetherAbilityInputResolver,
         optionalAbilityExecutor,
+        approvalService,
         abilityExecutionAudit: activityService?.record ? async event => activityService.record({
           actorUserId: event.ownerUserId,
           actorType: "AI",
