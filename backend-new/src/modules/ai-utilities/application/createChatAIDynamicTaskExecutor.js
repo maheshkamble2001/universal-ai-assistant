@@ -47,13 +47,14 @@ export function createChatAIDynamicTaskExecutor({ fallbackExecutor, registry, te
   }
 
   return Object.freeze({
-    async execute({ prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = undefined, thinkingLevel = "low", onProgress = null, preferredProviderId = null, preferredModelKey = null, actor = null, requestId = null } = {}) {
+    async execute(input = {}) {
+      const { prompt, conversationMessages = [], responseLanguage = "auto", maxOutputTokens = undefined, thinkingLevel = "low", onProgress = null, preferredProviderId = null, preferredModelKey = null, actor = null, requestId = null } = input;
       const reportProgress = async (progress, stage) => { if (typeof onProgress === "function") { try { await onProgress({ progress, stage }); } catch { /* progress is best-effort */ } } };
       const audit = async (action, outcome, details = {}) => { if (!activityService?.record) return; try { await activityService.record({ actorUserId: actor?.userId ?? null, actorType: "AI", module: "AI", action, entityType: "ai_model_routing", outcome, requestId, details }); } catch { /* audit must not change generation outcome */ } };
       if (!enabled && (preferredProviderId || preferredModelKey)) {
         throw Object.assign(new Error("Selected AI Profiles require Chat AI dynamic model selection to be enabled."), { code: "AI_PROFILE_ROUTING_DISABLED", statusCode: 503 });
       }
-      if (!enabled) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress, chatAIActivity: true, actorUserId: actor?.userId ?? null, requestId });
+      if (!enabled) return fallbackExecutor.execute(input);
 
       const taskPrompt = typeof prompt === "string" ? prompt.trim() : "";
       if (!taskPrompt) return fallbackExecutor.execute({ prompt, conversationMessages, responseLanguage, maxOutputTokens, thinkingLevel, onProgress, chatAIActivity: true, actorUserId: actor?.userId ?? null, requestId });
