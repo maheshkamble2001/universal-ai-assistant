@@ -214,7 +214,7 @@ test("executes a selected optional ability and passes its result to planning and
   });
   const result = await service.execute({ taskId: 22, ownerUserId: 7, abilityInputs: { 18: { purpose: "Customer email" } } });
   assert.deepEqual(calls, [
-    ["compose", "Write an email\n\nEmail the customer with an update"],
+    ["compose", "Customer email"],
     ["decompose", true],
     ["plan", true],
     ["execute", true, true],
