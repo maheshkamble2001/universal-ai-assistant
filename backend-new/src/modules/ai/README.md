@@ -597,3 +597,10 @@ This is a read-only preparation step. It does not apply the patch, inspect or ch
 - A blocked-resource scenario confirms that the base task execution service is not invoked when resource resolution is not READY.
 - The suite is included in `test:main-ai` and `test:aether-integration`.
 - These are deterministic integration tests using test doubles. They validate orchestration contracts and control flow, not live provider behavior, production database connectivity, Admin UI operations or real-world semantic correctness.
+
+
+## Main AI and task-resource routing integration test
+
+Run `npm run test:aether-e2e` to exercise the Aether orchestration test and the service-level Main AI/resource-routing integration suite. The routing suite composes the real task resource assignment service, task AI resource resolver, and Main AI service with deterministic provider adapters. It verifies that an unassigned task uses Main AI (Claude Haiku 5.5), an eligible persisted primary task assignment is used instead, and an explicitly selected unavailable model is never silently substituted.
+
+These tests validate service composition and routing policy without contacting live Anthropic or task-model endpoints or requiring a production database. Live credential, network, database, and Admin UI smoke testing remains a separate deployment-environment check.
