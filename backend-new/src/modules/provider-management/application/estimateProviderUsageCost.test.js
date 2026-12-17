@@ -28,6 +28,22 @@ test("uses the higher prompt pricing tier above the model threshold", () => {
   assert.equal(result.pricingTier, "over-prompt-threshold");
 });
 
+test("applies prompt-length pricing separately to each provider request", () => {
+  const result = estimateProviderUsageCost({
+    usage: { inputTokens: 120000, outputTokens: 20000 },
+    usageSegments: [
+      { inputTokens: 60000, outputTokens: 10000 },
+      { inputTokens: 60000, outputTokens: 10000 },
+    ],
+    pricing,
+  });
+  assert.equal(result.inputCost, 0.012);
+  assert.equal(result.outputCost, 0.01);
+  assert.equal(result.estimatedCost, 0.022);
+  assert.equal(result.pricingTier, "standard");
+  assert.equal(result.pricingBasis, "per-request-usage-segments");
+});
+
 test("does not invent a price when model pricing is unavailable", () => {
   const result = estimateProviderUsageCost({ usage: { inputTokens: 1, outputTokens: 1 } });
   assert.equal(result.available, false);
