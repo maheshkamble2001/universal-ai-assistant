@@ -57,7 +57,7 @@ export function createProviderUsageTrackedRegistry({ registry, telemetry, activi
         const latencyMs = Math.max(0, now() - startedAt);
         const model = registry.listModels({ providerId }).find((item) => item.key === modelKey);
         const estimatedCost = estimateProviderUsageCost({ usage: result?.usage, pricing: model?.pricing });
-        const enrichedResult = Object.freeze({ ...result, estimatedCost });
+        const enrichedResult = estimatedCost.available ? Object.freeze({ ...result, estimatedCost }) : result;
         await recordSafely({
           providerId, modelKey, success: true, latencyMs,
           usage: result?.usage ?? null,
