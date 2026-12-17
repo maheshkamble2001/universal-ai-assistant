@@ -200,7 +200,7 @@ test("registry exposes model token capabilities and continues truncated Anthropi
           generate: async ({ messages, maxTokens }) => {
             calls.push({ messages, maxTokens });
             return calls.length === 1
-              ? { stop_reason: "max_tokens", content: [{ type: "text", text: "Part one" }], usage: { input_tokens: 100, output_tokens: 8000 } }
+              ? { stop_reason: "max_tokens", content: [{ type: "text", text: "Part one" }], usage: { input_tokens: 100, output_tokens: 16000 } }
               : { stop_reason: "end_turn", content: [{ type: "text", text: "Part two" }], usage: { input_tokens: 150, output_tokens: 20 } };
           },
         }),
