@@ -11,6 +11,8 @@ export default function KnowledgeStructuringPanel({ onClose, sources = [] }) {
   const [responseLanguage, setResponseLanguage] = useState("auto");
   const [result, setResult] = useState(EMPTY_RESULT);
   const [loading, setLoading] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftMessage, setDraftMessage] = useState("");
   const [error, setError] = useState("");
 
   async function handleSubmit(event) {
@@ -75,6 +77,23 @@ export default function KnowledgeStructuringPanel({ onClose, sources = [] }) {
         </div>
       </form>
       {error && <p role="alert" className="mt-3 rounded-lg border border-red-800 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</p>}
+      {result && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={async () => {
+            if (savingDraft || !result?.structured) return;
+            setSavingDraft(true); setDraftMessage("");
+            try {
+              const response = await secureApiRequest("/ai/knowledge/drafts", { method: "POST", body: { structuredResult: result } });
+              if (!response?.success) throw new Error(response?.message || "Unable to submit knowledge for review.");
+              setDraftMessage("Submitted to Admin Approval Center for review. Original source text was not saved.");
+            } catch (error) { setDraftMessage(error.message || "Unable to submit knowledge for review."); }
+            finally { setSavingDraft(false); }
+          }} disabled={savingDraft} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-600 disabled:opacity-50">
+            {savingDraft ? "Submitting..." : "Save draft for Admin review"}
+          </button>
+          {draftMessage && <p role="status" className="text-xs text-gray-300">{draftMessage}</p>}
+        </div>
+      )}
       {result && (
         <div className="mt-4 space-y-3 border-t border-gray-800 pt-4">
           <div>
