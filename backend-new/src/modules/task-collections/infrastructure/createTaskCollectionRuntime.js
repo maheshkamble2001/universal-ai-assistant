@@ -73,6 +73,7 @@ import { createAetherAbilityInputResolver } from "../application/createAetherAbi
 import { createAetherOptionalAbilityExecutor } from "../application/createAetherOptionalAbilityExecutor.js";
 import { createAetherAbilityPerformanceEvaluationService } from "../application/createAetherAbilityPerformanceEvaluationService.js";
 import { createAetherAbilityImprovementRecommendationService } from "../application/createAetherAbilityImprovementRecommendationService.js";
+import { createAetherImprovementDecisionService } from "../application/createAetherImprovementDecisionService.js";
 import { createAdminResourceSharingPolicy } from "../application/createAdminResourceSharingPolicy.js";
 import { createTaskAnalysisAbility } from "../../ai/application/createTaskAnalysisAbility.js";
 import { createTaskDecompositionAbility } from "../../ai/application/createTaskDecompositionAbility.js";
@@ -280,6 +281,9 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   const abilityImprovementRecommendationService = abilityPerformanceEvaluationService
     ? createAetherAbilityImprovementRecommendationService({ performanceEvaluationService: abilityPerformanceEvaluationService })
     : null;
+  const aetherImprovementDecisionService = abilityImprovementRecommendationService && approvalService
+    ? createAetherImprovementDecisionService({ recommendationService: abilityImprovementRecommendationService, approvalService, taskService })
+    : null;
   const router = Router();
   router.use(authenticate);
   router.get("/aether/abilities/improvement-recommendations", async (req, res) => {
@@ -298,6 +302,31 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
         success: false,
         code: error?.code || "AETHER_RECOMMENDATIONS_FAILED",
         message: error?.message || "Aether improvement recommendations could not be generated.",
+      });
+    }
+  });
+  router.post("/aether/abilities/improvement-recommendations/:recommendationId/decision", async (req, res) => {
+    if (!requireMasterAdmin(req.auth)) {
+      return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only Master Admin can decide Aether improvement recommendations." });
+    }
+    if (!aetherImprovementDecisionService) {
+      return res.status(503).json({ success: false, code: "AETHER_DECISION_WORKFLOW_UNAVAILABLE", message: "Approval or task services are unavailable." });
+    }
+    try {
+      const data = await aetherImprovementDecisionService.decide({
+        recommendationId: req.params.recommendationId,
+        decision: req.body?.decision,
+        days: req.body?.days ?? 30,
+        reason: req.body?.reason ?? "",
+      }, req.auth);
+      return res.status(200).json({ success: true, data, message: data.decision === "ACCEPT" ? "Recommendation accepted and implementation task created." : data.decision === "REJECT" ? "Recommendation rejected." : "Recommendation deferred for later review." });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 500).json({
+        success: false,
+        code: error?.code || "AETHER_DECISION_FAILED",
+        message: error?.message || "Aether recommendation decision failed.",
+        ...(error?.approvalRequestId ? { approvalRequestId: error.approvalRequestId } : {}),
       });
     }
   });
