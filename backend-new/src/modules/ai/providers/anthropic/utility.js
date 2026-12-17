@@ -6,7 +6,7 @@ export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic
     return withProviderTimeout(async ({ signal }) => {
       const response = await fetch(new URL(path, baseUrl.endsWith("/") ? baseUrl : baseUrl + "/"), {
         method: payload ? "POST" : "GET", signal,
-        headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json", accept: "application/json" },
+        headers: { "x-api-key": apiKey, "anthropic-version": "2026-10-21", "content-type": "application/json", accept: "application/json" },
         ...(payload ? { body: JSON.stringify(payload) } : {}),
       });
       const body = await response.json().catch(() => ({}));
@@ -17,7 +17,7 @@ export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic
   return Object.freeze({
     listModels: () => request("models"),
     countTokens: ({ model, messages, thinking, effort, signal }) => {
-      const system = messages.filter((item) => item.role === "system").map((item) => item.content).join("\\n");
+      const system = messages.filter((item) => item.role === "system").map((item) => item.content).join("\n");
       const conversation = messages.filter((item) => item.role !== "system");
       return request("messages/count_tokens", {
         model,
