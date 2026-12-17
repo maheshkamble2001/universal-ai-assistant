@@ -8,7 +8,7 @@ test("adapts utility tasks to Main AI and returns normalized provider metadata",
     mainAIService: {
       generate: async (args) => {
         received = args;
-        return { reply: "Done", provider: "Provider A", model: "model-a", usage: { totalTokens: 10 }, routing: { mode: "auto", selectedProvider: "provider-a" } };
+        return { reply: "Done", provider: "Provider A", model: "model-a", usage: { totalTokens: 10 }, estimatedCost: { available: true, currency: "USD", estimatedCost: 0.001 }, routing: { mode: "auto", selectedProvider: "provider-a" } };
       },
     },
   });
@@ -23,6 +23,7 @@ test("adapts utility tasks to Main AI and returns normalized provider metadata",
     provider: "Provider A",
     model: "model-a",
     usage: { totalTokens: 10 },
+    estimatedCost: { available: true, currency: "USD", estimatedCost: 0.001 },
     routing: { mode: "auto", selectedProvider: "provider-a" },
   });
 });
