@@ -31,10 +31,9 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
   const [previewOpen, setPreviewOpen] = useState(false);
   const isUser = message?.role === "user";
   const content = String(message?.content || "");
-  const title = "Your message";
+  const title = isUser ? "Your message" : "Aether response";
   const type = formatMessageType(message);
 
-  if (!isUser) return null;
 
   async function copyContent() {
     const parts = [content, message?.markdownAttachment?.textContent].filter(Boolean);
