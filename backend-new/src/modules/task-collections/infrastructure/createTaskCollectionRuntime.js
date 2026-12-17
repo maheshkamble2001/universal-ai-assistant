@@ -71,6 +71,7 @@ import { createAetherTaskExecutionPipelineService } from "../application/createA
 import { createAetherAbilityRouter } from "../application/createAetherAbilityRouter.js";
 import { createAetherAbilityInputResolver } from "../application/createAetherAbilityInputResolver.js";
 import { createAetherOptionalAbilityExecutor } from "../application/createAetherOptionalAbilityExecutor.js";
+import { createAetherAbilityPerformanceEvaluationService } from "../application/createAetherAbilityPerformanceEvaluationService.js";
 import { createAdminResourceSharingPolicy } from "../application/createAdminResourceSharingPolicy.js";
 import { createTaskAnalysisAbility } from "../../ai/application/createTaskAnalysisAbility.js";
 import { createTaskDecompositionAbility } from "../../ai/application/createTaskDecompositionAbility.js";
@@ -272,8 +273,30 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     : null;
 
   // Authenticate once at the module boundary; nested routers only define routes.
+  const abilityPerformanceEvaluationService = activityService?.list
+    ? createAetherAbilityPerformanceEvaluationService({ activityService })
+    : null;
   const router = Router();
   router.use(authenticate);
+  router.get("/aether/abilities/performance", async (req, res) => {
+    if (!requireMasterAdmin(req.auth)) {
+      return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only Master Admin can view Aether performance metrics." });
+    }
+    if (!abilityPerformanceEvaluationService) {
+      return res.status(503).json({ success: false, code: "AETHER_PERFORMANCE_UNAVAILABLE", message: "Existing activity audit storage is unavailable." });
+    }
+    try {
+      const data = await abilityPerformanceEvaluationService.evaluate({ days: req.query.days ?? 30 });
+      return res.status(200).json({ success: true, data });
+    } catch (error) {
+      const status = Number(error?.statusCode);
+      return res.status(status >= 400 && status <= 599 ? status : 500).json({
+        success: false,
+        code: error?.code || "AETHER_PERFORMANCE_FAILED",
+        message: error?.message || "Aether performance metrics could not be calculated.",
+      });
+    }
+  });
   router.post("/resources/discover", async (req, res) => {
     if (!requireMasterAdmin(req.auth)) {
       return res.status(403).json({ success: false, code: "MASTER_ADMIN_REQUIRED", message: "Only Master Admin can initiate global resource discovery." });
