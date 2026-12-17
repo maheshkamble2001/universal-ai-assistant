@@ -34,9 +34,15 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
       (section) =>
         !hiddenIds.includes(section.id) && !customItemIds.has(section.id),
     )
-    .sort((a, b) => hasCustomMenuOrder
-      ? menuOrder.indexOf(a.id) - menuOrder.indexOf(b.id)
-      : groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group) || menuOrder.indexOf(a.id) - menuOrder.indexOf(b.id))
+    .sort((a, b) => {
+      const orderOf = (id) => {
+        const index = menuOrder.indexOf(id);
+        return index < 0 ? Number.MAX_SAFE_INTEGER : index;
+      };
+      return hasCustomMenuOrder
+        ? orderOf(a.id) - orderOf(b.id)
+        : groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group) || orderOf(a.id) - orderOf(b.id);
+    })
     .map((section) => ({
       ...section,
       children: section.children?.filter(
