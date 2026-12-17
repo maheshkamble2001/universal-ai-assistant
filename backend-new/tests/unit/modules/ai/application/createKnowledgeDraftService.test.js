@@ -19,7 +19,7 @@ const structuredResult = {
 
 test("submits a bounded knowledge draft to the existing Admin approval workflow", async () => {
   const { service, calls } = fixture();
-  const result = await service.saveForReview({ structuredResult, actor: { userId: 7 } });
+  const result = await service.saveForReview({ structuredResult, sourceText: "Aether stores reviewed knowledge.", actor: { userId: 7 } });
   assert.equal(result.requestId, "draft-1");
   assert.equal(calls[0].input.requestType, "KNOWLEDGE_REVIEW");
   assert.equal(calls[0].input.plan.structuredKnowledge.facts.length, 1);
@@ -29,14 +29,15 @@ test("submits a bounded knowledge draft to the existing Admin approval workflow"
 
 test("does not persist original source text or accept unstructured output", async () => {
   const { service, calls } = fixture();
-  await service.saveForReview({ structuredResult: { ...structuredResult, sourceText: "PRIVATE ORIGINAL DOCUMENT" }, actor: { userId: 7 } });
+  await service.saveForReview({ structuredResult: { ...structuredResult, sourceText: "PRIVATE ORIGINAL DOCUMENT" }, sourceText: "Aether stores reviewed knowledge.", actor: { userId: 7 } });
   assert.equal(JSON.stringify(calls[0].input).includes("PRIVATE ORIGINAL DOCUMENT"), false);
-  await assert.rejects(() => service.saveForReview({ structuredResult: { summary: "missing marker" }, actor: { userId: 7 } }), { code: "KNOWLEDGE_DRAFT_INVALID" });
+  await assert.rejects(() => service.saveForReview({ structuredResult: { summary: "missing marker" }, sourceText: "Aether stores reviewed knowledge.", actor: { userId: 7 } }), { code: "KNOWLEDGE_DRAFT_INVALID" });
+  await assert.rejects(() => service.saveForReview({ structuredResult: { ...structuredResult, facts: [{ statement: "invented", evidence: "not in source", confidence: "HIGH" }] }, sourceText: "Aether stores reviewed knowledge.", actor: { userId: 7 } }), { code: "KNOWLEDGE_EVIDENCE_INVALID" });
 });
 
 test("requires an authenticated owner and filters list requests by knowledge review type", async () => {
   const { service } = fixture();
-  await assert.rejects(() => service.saveForReview({ structuredResult, actor: null }), { code: "UNAUTHENTICATED" });
+  await assert.rejects(() => service.saveForReview({ structuredResult, sourceText: "Aether stores reviewed knowledge.", actor: null }), { code: "UNAUTHENTICATED" });
   const result = await service.listMine({ actor: { userId: 7 }, page: 2, limit: 10 });
   assert.equal(result.pagination.page, 2);
 });
