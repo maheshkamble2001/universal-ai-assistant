@@ -390,3 +390,16 @@ Implementation: `application/createResearchAbility.js`
 - Important current boundary: this implementation does not fetch URLs or browse the internet. URLs are retained as source labels only; users provide source text. Live web/source discovery requires a separately authorized research connector and is not claimed as implemented.
 - Does not persist source text, publish reports, create Knowledge Store records or execute follow-up actions. No new database table is introduced.
 - Unit coverage: `tests/unit/modules/ai/application/createResearchAbility.test.js`.
+
+
+### Ability 15 — Critical Thinking & Decision Making
+
+Implementation: `application/createCriticalThinkingAbility.js`
+
+- Compares two to eight user-supplied options against supplied facts, assumptions and decision criteria.
+- Separates facts, assumptions and unknowns; assesses benefits, costs, risks, effort, impact, reversibility and second-order consequences.
+- Uses qualitative ratings as decision aids, not objective predictions. It avoids invented numeric scores and may withhold a recommendation when evidence is insufficient.
+- Any recommendation must exactly match one of the user's supplied options. The user retains the final decision.
+- Exposes authenticated `POST /api/ai/decisions/evaluate` and a Chat Decision panel.
+- Uses provider-neutral Main AI in `main` mode; it does not execute actions, persist decisions, grant approvals or change systems.
+- Adds no database table or Knowledge Store dependency. Unit coverage: `tests/unit/modules/ai/application/createCriticalThinkingAbility.test.js`.
