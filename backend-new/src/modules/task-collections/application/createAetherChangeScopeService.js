@@ -45,10 +45,12 @@ function validateScope(input) {
     if (!Number.isSafeInteger(assignmentId) || assignmentId < 1) fail(`resources[${index}].assignmentId must be a positive integer.`, "AETHER_SCOPE_INVALID", 400);
     const operation = nonEmpty(resource.operation, `resources[${index}].operation`, 100).toUpperCase();
     if (!/^[A-Z][A-Z0-9_]{1,99}$/.test(operation)) fail(`resources[${index}].operation is invalid.`, "AETHER_SCOPE_INVALID", 400);
+    const access = resource.access ?? "READ";
+    if (!["READ", "WRITE"].includes(access)) fail(`resources[${index}].access must be READ or WRITE.`, "AETHER_SCOPE_INVALID", 400);
     return Object.freeze({
       assignmentId,
       operation,
-      access: resource.access === "WRITE" ? "WRITE" : "READ",
+      access,
       purpose: nonEmpty(resource.purpose, `resources[${index}].purpose`),
     });
   });
@@ -119,7 +121,9 @@ export function createAetherChangeScopeService({ approvalService, taskService } 
       if (!implementationApproval) fail("The implementation task must have an approved AETHER_IMPLEMENTATION request before submitting its scope.", "AETHER_IMPLEMENTATION_APPROVAL_REQUIRED", 409);
       const existingScopes = await findAll(approvalService, actor, "AETHER_CHANGE_SCOPE");
       const existing = existingScopes.find(item => String(item.target?.id) === String(id) && item.target?.recommendationId === recommendationId);
-      if (existing) fail("A change-scope request already exists for this implementation task. Review its current status instead of creating a duplicate.", "AETHER_SCOPE_ALREADY_SUBMITTED", 409);
+      if (existing && ["PENDING_APPROVAL", "APPROVED", "EXECUTION_AUTHORIZED", "EXECUTING", "SUCCEEDED"].includes(existing.status)) {
+        fail("A change-scope request is already active or approved for this implementation task. Review its current status instead of creating a duplicate.", "AETHER_SCOPE_ALREADY_SUBMITTED", 409);
+      }
       const scopeManifest = validateScope(scope);
       return approvalService.submit({
         requestType: "AETHER_CHANGE_SCOPE",
@@ -138,6 +142,7 @@ export function createAetherChangeScopeService({ approvalService, taskService } 
           recommendationId,
           implementationTaskId: id,
           sourceImplementationApprovalId: implementationApproval.requestId,
+          supersedesScopeApprovalId: existing?.requestId || null,
           scopeManifest,
           executionPolicy: {
             onlyListedFilesAndSteps: true,
@@ -146,7 +151,7 @@ export function createAetherChangeScopeService({ approvalService, taskService } 
             deploymentAuthority: "MANUAL_ADMIN_ONLY",
           },
         },
-        planVersion: 1,
+        planVersion: Number(existing?.planVersion || 0) + 1,
         riskLevel: implementationApproval.riskLevel || "MEDIUM",
         requiredPermissions: ["TASK_EXECUTE"],
         expiresInMinutes: 1440,
