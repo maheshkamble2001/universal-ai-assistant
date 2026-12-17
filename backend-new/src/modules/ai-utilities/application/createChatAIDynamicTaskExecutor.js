@@ -4,8 +4,7 @@ const RESTRICTED = new Set(["RESTRICTED_FOR_NEW_PROJECTS", "VERIFY_API_ID", "NOT
 const TIER_COST = Object.freeze({ free: 0, economy: 1, "low-cost": 1, low_cost: 1, standard: 2, premium: 3 });
 
 function classify(prompt, history) {
-  const text = [prompt, ...history.map((item) => item.content)].join("
-").toLowerCase();
+  const text = [prompt, ...history.map((item) => item.content)].join("\n").toLowerCase();
   const codingIntent = /\b(code|coding|debug|refactor|javascript|typescript|python|sql|api|function|compile)\b/.test(text)
     || ["कोड", "प्रोग्राम", "बग", "दुरुस्त", "फंक्शन", "एपीआय", "एपीआई", "डेटाबेस", "क्वेरी", "डिबग"].some((term) => text.includes(term));
   if (codingIntent) return "coding";
