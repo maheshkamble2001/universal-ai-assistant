@@ -240,7 +240,7 @@ const sourceAdminNavigation = [
   },
   { group: "Platform", id: "workflow-automation", label: "Workflow & Automation Management", icon: "⇄",
     children: [
-      planned("workflow-builder", "Workflow Builder"),
+      { id: "workflow-builder", label: "Project Workflow Management", path: "/admin/workflow-management", pageTitle: "Aether Project Workflow Management", description: "Central inventory of project flows, dependencies and affected management areas." },
       planned("task-management", "Task Management"),
       planned("scheduled-jobs", "Scheduled Jobs"),
       planned("automation-rules", "Automation Rules"),
