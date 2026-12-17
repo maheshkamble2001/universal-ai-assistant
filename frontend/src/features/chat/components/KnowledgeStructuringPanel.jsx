@@ -3,10 +3,11 @@ import { secureApiRequest } from "../../../lib/secureTransport.js";
 
 const EMPTY_RESULT = null;
 
-export default function KnowledgeStructuringPanel({ onClose }) {
+export default function KnowledgeStructuringPanel({ onClose, sources = [] }) {
   const [title, setTitle] = useState("");
   const [sourceType, setSourceType] = useState("TEXT");
   const [sourceText, setSourceText] = useState("");
+  const [selectedSourceId, setSelectedSourceId] = useState("");
   const [responseLanguage, setResponseLanguage] = useState("auto");
   const [result, setResult] = useState(EMPTY_RESULT);
   const [loading, setLoading] = useState(false);
@@ -42,6 +43,12 @@ export default function KnowledgeStructuringPanel({ onClose }) {
         <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-gray-400 hover:bg-gray-800 hover:text-white" aria-label="Close knowledge structuring">×</button>
       </div>
       <form onSubmit={handleSubmit} className="space-y-3">
+        {sources.length > 0 && <label className="block text-xs text-gray-400">Use extracted Chat attachment
+          <select value={selectedSourceId} onChange={(event) => { const source = sources.find((item) => item.id === event.target.value); setSelectedSourceId(event.target.value); if (source) { setTitle(source.title); setSourceType(source.sourceType); setSourceText(source.sourceText); setResult(null); } }} className="mt-1 w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-100">
+            <option value="">Paste text manually</option>
+            {sources.map((source) => <option key={source.id} value={source.id} disabled={!source.supported}>{source.title} · {source.characterCount.toLocaleString()} chars{source.supported ? "" : " · exceeds limit"}</option>)}
+          </select>
+        </label>}
         <div className="grid gap-2 sm:grid-cols-3">
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={240} placeholder="Source title (optional)" className="rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm outline-none focus:border-emerald-500 sm:col-span-2" />
           <select value={sourceType} onChange={(event) => setSourceType(event.target.value)} className="rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-sm">
@@ -62,7 +69,7 @@ export default function KnowledgeStructuringPanel({ onClose }) {
             </select>
           </label>
           <span className="text-xs text-gray-500">{sourceText.length.toLocaleString()} / 60,000</span>
-          <button type="submit" disabled={loading || !sourceText.trim()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="submit" disabled={loading || !sourceText.trim() || sourceText.length > 60000} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50">
             {loading ? "Structuring..." : "Analyze source"}
           </button>
         </div>
