@@ -528,3 +528,22 @@ An accepted improvement creates a TODO task and a separate `AETHER_IMPLEMENTATIO
 ### Aether Change Scope Submission
 
 After the `AETHER_IMPLEMENTATION` request is approved and the implementation task has completed its read-only scope-discovery phase, Master Admin can submit the resulting structured manifest through `POST /api/task-collections/aether/implementations/:taskId/change-scope`. The service validates the recommendation/task relationship, requires the separate implementation approval, rejects duplicate scope requests, and stores the exact manifest in a new `AETHER_CHANGE_SCOPE` approval request using the existing Approval System (no new table). Required fields include `scopeReady: true`, evidence-backed repository-relative file paths, affected modules, current/proposed behavior, tests, resource assignment IDs and exact operations, schema impact, risks, implementation steps, acceptance criteria, rollback and post-change verification. Incomplete scope results are rejected; path traversal and absolute paths are rejected. Each listed resource operation is recorded with READ or WRITE access; this records the proposed scope only and does not itself grant execution. The Master Admin Approval Center displays the exact plan for review. The Approval Center exposes a persistent JSON submission panel on the approved `AETHER_IMPLEMENTATION` request, so the Admin can return after completing the task in Task Management and submit the manifest without relying on transient page state. The AI Operations page also provides a convenience submission panel immediately after task creation. At the Aether pipeline boundary, the same approval guard runs immediately after task lookup and before task understanding, analysis, optional abilities or any Main AI call; the base task execution service repeats the guard before resource execution. A pending/rejected/expired scope approval blocks execution before history, resource operations or Main AI. An approved scope switches the task to implementation phase; only resource assignments with an exact approved assignment ID and operation are eligible, and WRITE operations additionally require a configured target path exactly matching an approved affected file. At scope submission, the server confirms that each resource is actually assigned to the task, enabled with the exact operation and has a matching READ/WRITE access class. It stores a SHA-256 fingerprint of the trusted assignment configuration (without copying credential/configuration contents into the approval plan); execution rejects the assignment if its configuration changes after approval. The approved manifest is included in the execution prompt and history before resource invocation. Deployment remains manual.
+
+
+## Aether scoped patch review (no repository writes)
+
+Aether improvement tasks can expose a patch for Master Admin review only after both the implementation approval and the separate `AETHER_CHANGE_SCOPE` approval are approved. The review endpoint is:
+
+- `POST /api/task-collections/aether/implementations/:taskId/patch-review`
+- Request body: `{ "recommendationId": "ability-13-failure-rate", "executionId": 123 }`
+- The service reads the successful task execution history record and validates its unified diff against the exact approved `affectedFiles` list.
+- Patch size is limited to 200,000 characters. Binary patches, renames, deletions, unsafe paths, duplicate file entries and out-of-scope paths are rejected.
+- The endpoint is Master Admin-only and returns a review artifact with the patch, affected file list and explicit checks.
+
+This is a review-only capability. It does not apply patches, write repository files, create commits, push branches, merge pull requests or deploy. Admin must manually review and apply any accepted patch. Structural path checks do not establish that the patch is semantically correct; the Admin must inspect the diff and require the approved tests before applying it.
+
+Run its focused tests with:
+
+```bash
+npm run test:aether-patch-review
+```
