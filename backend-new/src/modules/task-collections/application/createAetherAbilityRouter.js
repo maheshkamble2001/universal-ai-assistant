@@ -43,7 +43,8 @@ export function createAetherAbilityRouter({ availableAbilityIds = [] } = {}) {
       }
       const text = (task + "\n" + context).slice(0, 12000);
       const selected = OPTIONAL_ABILITIES.filter(ability => ability.patterns.some(pattern => pattern.test(text)) || ability.phrases.some(phrase => text.toLocaleLowerCase().includes(phrase.toLocaleLowerCase()))).map(ability => {
-        const missingInputs = ability.requiredInputs.filter(key => !hasInput(abilityInputs, key));
+        const payload = abilityInputs[ability.id] || abilityInputs[String(ability.id)] || abilityInputs;
+        const missingInputs = ability.requiredInputs.filter(key => !hasInput(payload, key));
         const connected = available.has(ability.id);
         return Object.freeze({
           id: ability.id,
