@@ -34,6 +34,9 @@ export default function ProviderManagementPage() {
   const { moduleId } = useParams();
   const active = sections.some((item) => item.id === moduleId) ? moduleId : "";
   const [providers, setProviders] = useState([]);
+  const [usageSummary, setUsageSummary] = useState(null);
+  const [usageLoading, setUsageLoading] = useState(true);
+  const [usageError, setUsageError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [registeringId, setRegisteringId] = useState("");
@@ -67,7 +70,23 @@ export default function ProviderManagementPage() {
     }
   }, [page, search, providerTypeFilter, lifecycleFilter]);
 
+  const loadUsage = useCallback(async () => {
+    setUsageLoading(true);
+    setUsageError("");
+    try {
+      const result = await apiRequest("/admin/provider-management/usage?days=30");
+      if (!result?.success || !result.data) throw new Error(result?.message || "Could not load provider usage.");
+      setUsageSummary(result.data);
+    } catch (err) {
+      setUsageError(err.message || "Could not load provider usage.");
+      setUsageSummary(null);
+    } finally {
+      setUsageLoading(false);
+    }
+  }, []);
+
   useEffect(() => { loadProviders(); }, [loadProviders]);
+  useEffect(() => { loadUsage(); }, [loadUsage]);
 
   const filtered = providers;
 
@@ -163,7 +182,7 @@ export default function ProviderManagementPage() {
 
   return (
     <AdminPageContainer>
-      <PageHeader title="Provider Management" description="A simple workflow to discover, add, configure and verify AI providers." actions={<button type="button" onClick={loadProviders} disabled={loading || busy} className="rounded-xl border border-border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50">Refresh</button>} />
+      <PageHeader title="Provider Management" description="A simple workflow to discover, add, configure and verify AI providers." actions={<button type="button" onClick={() => { loadProviders(); loadUsage(); }} disabled={loading || busy || usageLoading} className="rounded-xl border border-border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50">Refresh</button>} />
       <SectionNav active={active} />
       {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700">{notice}</div>}
@@ -182,6 +201,29 @@ export default function ProviderManagementPage() {
           <Stat label="Current page results" value={loading ? "—" : filtered.length} />
           <Stat label="Management sections" value={sections.length + 1} />
         </div>
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="font-semibold">AI Usage & Estimated Cost</h2><p className="text-sm text-muted-foreground">Provider usage for the last 30 days, aggregated from runtime telemetry.</p></div>
+            <button type="button" onClick={loadUsage} disabled={usageLoading} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50">{usageLoading ? "Refreshing…" : "Refresh usage"}</button>
+          </div>
+          {usageError && <p role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800">{usageError}</p>}
+          {usageLoading && !usageSummary ? <p className="text-sm text-muted-foreground">Loading usage summary…</p> : usageSummary?.available ? <>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <Stat label="Requests" value={Number(usageSummary.totals?.requests || 0).toLocaleString()} />
+              <Stat label="Input tokens" value={Number(usageSummary.totals?.inputTokens || 0).toLocaleString()} />
+              <Stat label="Output tokens" value={Number(usageSummary.totals?.outputTokens || 0).toLocaleString()} />
+              <Stat label="Estimated API cost (USD)" value={usageSummary.totals?.estimatedCostUsd == null ? "Unavailable" : "$" + Number(usageSummary.totals.estimatedCostUsd).toFixed(6)} />
+            </div>
+            <div className="overflow-x-auto rounded-xl border border-border">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="bg-muted/50 text-xs text-muted-foreground"><tr><th className="px-3 py-2">Provider</th><th className="px-3 py-2">Model</th><th className="px-3 py-2 text-right">Requests</th><th className="px-3 py-2 text-right">Input tokens</th><th className="px-3 py-2 text-right">Output tokens</th><th className="px-3 py-2 text-right">Estimated cost</th></tr></thead>
+                <tbody>{(usageSummary.providers || []).flatMap((provider) => (provider.models || []).map((model) => <tr key={provider.providerId + ":" + model.modelKey} className="border-t border-border"><td className="px-3 py-2 font-medium">{provider.providerId}</td><td className="px-3 py-2">{model.modelKey}</td><td className="px-3 py-2 text-right tabular-nums">{Number(model.requests || 0).toLocaleString()}</td><td className="px-3 py-2 text-right tabular-nums">{Number(model.inputTokens || 0).toLocaleString()}</td><td className="px-3 py-2 text-right tabular-nums">{Number(model.outputTokens || 0).toLocaleString()}</td><td className="px-3 py-2 text-right tabular-nums">{model.estimatedCostUsd == null ? "Pricing unavailable" : "$" + Number(model.estimatedCostUsd).toFixed(6)}</td></tr>))}</tbody>
+              </table>
+              {(usageSummary.providers || []).length === 0 && <p className="p-4 text-sm text-muted-foreground">No provider usage has been recorded in this period.</p>}
+            </div>
+            <p className="text-xs text-muted-foreground">Cost is an estimate based on configured model token rates. It may exclude caching, batch discounts, tool charges, taxes and provider-specific adjustments. Models without configured prices show “Pricing unavailable”, not a guessed cost.</p>
+          </> : <p className="text-sm text-muted-foreground">Usage telemetry is unavailable. Check the Redis connection and provider usage telemetry configuration.</p>}
+        </section>
         <section className="rounded-2xl border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Provider Registry</h2><p className="text-sm text-muted-foreground">Your provider catalogue at a glance.</p></div><Link to="/admin/provider-management/providers" className="text-sm font-semibold text-primary">View providers →</Link></div>
           <div className="mt-4 flex flex-wrap gap-2">{providers.slice(0, 8).map((item) => <span key={item.id} className="rounded-full border border-border px-3 py-1.5 text-sm">{item.name}</span>)}{!loading && providers.length === 0 && <p className="text-sm text-muted-foreground">No provider records yet. Add one manually or use AI Discovery.</p>}</div>
