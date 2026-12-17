@@ -2,27 +2,48 @@
 
 ## Purpose
 
-This module is a code-managed architecture map for Aether. It documents how project workflows, implementation components, architecture dependencies, UI pages and API entrypoints relate to one another.
+This module is a code-managed architecture map for Aether. It documents how project management areas, workflows, AI systems, abilities, modules, components, APIs, UI pages, dependencies and infrastructure boundaries relate to one another.
 
 It is not an operational workflow engine and is not connected to live Tasks, Users, Providers, Models, Resources, Executions or operational database records.
 
 ## Source of truth
 
-- `frontend/src/config/aetherWorkflowRegistry.js` contains the project workflow inventory.
-- `frontend/src/config/aetherProjectMap.js` derives architecture entities and relationships from that inventory.
-- `frontend/src/features/admin-shell/pages/WorkflowManagementPage.jsx` presents the architecture explorer, relationship browser, impact view and copyable change proposal.
+- `frontend/src/config/aetherWorkflowRegistry.js` contains the reviewed workflow inventory.
+- `frontend/src/config/aetherProjectMap.js` derives typed architecture entities and relationships from that inventory.
+- `frontend/src/features/admin-shell/pages/WorkflowManagementPage.jsx` presents the architecture explorer, type filters, relationship browser, impact view and copyable change proposal.
 
-Update the code-managed registry through reviewed source changes. Keep entity IDs stable. Every dependency and entrypoint must describe an architecture concept or code boundary, not a live database row.
+The map version is declared in `aetherProjectMap.js`. Keep entity IDs stable. Update the code-managed registry through reviewed source changes. Every dependency and entrypoint must describe an architecture concept or code boundary, not a live database row.
+
+## Architecture entity types
+
+- Project: Aether root node.
+- Management: static grouping of related Admin entrypoints.
+- Workflow: a registered project flow and its implementation state.
+- AI system: Core AI or the broader AI systems layer.
+- Ability: an AI capability represented by a workflow or ability component.
+- Module: a logical architecture area grouping related workflows.
+- Component: a service, router, executor or other implementation boundary named in the registry.
+- API / UI page: registered application entrypoints.
+- Dependency / Infrastructure: architecture dependencies and platform boundaries referenced by workflows.
+
+These are descriptive architecture entities. They do not assert that every named item has been verified against a live runtime.
 
 ## Relationship model
 
-- `contains`: the project contains a workflow.
-- `implements`: a workflow is implemented by a component.
-- `depends_on`: a workflow depends on an architecture capability or subsystem.
+- `contains`: parent architecture area contains a child.
+- `implements`: a component implements a workflow or ability.
+- `uses`: a workflow uses a component, ability, management or infrastructure boundary.
+- `depends_on`: a workflow depends on an architecture dependency.
 - `exposes`: a workflow is exposed through an application page or route.
-- `calls`: a workflow calls an API entrypoint.
+- `calls`: a workflow calls a registered API entrypoint.
 
-## Change lifecycle
+Other relationship vocabulary such as `triggers`, `connects_to` and `replaces` may be introduced when supported by explicit architecture evidence. Do not infer event or replacement relationships without evidence.
+
+## Change impact and approval
+
+The current impact view uses registered direct relationships. It is an architecture-level aid, not a source-code dependency scanner. A future enhancement may add transitive graph traversal and repository-backed evidence.
+
+The change proposal is a copyable review artifact only. It is not persisted or auto-approved.
 
 1. Update the code-managed architecture registry in a reviewed source change.
 2. Inspect affected entities and connected workflows in the Project Mapping page.
@@ -30,8 +51,8 @@ Update the code-managed registry through reviewed source changes. Keep entity ID
 4. Review and approve implementation manually.
 5. Update source code, tests and documentation in a separate development change.
 
-The Project Mapping page does not persist proposals, mutate runtime workflows, update operational records, apply database migrations or deploy code.
+The Project Mapping page does not mutate runtime workflows, update operational records, apply database migrations or deploy code.
 
 ## Database boundary
 
-No Supabase schema or operational database table is required for this feature. The earlier draft workflow-registry SQL/API was not applied to Supabase and has been removed from the active implementation to preserve the architecture-only boundary.
+No Supabase schema or operational database table is required for this feature. The earlier draft workflow-registry SQL/API was not applied to Supabase and has been removed from the active implementation.
