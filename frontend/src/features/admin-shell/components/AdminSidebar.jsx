@@ -28,7 +28,7 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
   const menuOrder = hasCustomMenuOrder
     ? settings.menuOrder
     : adminNavigation.map((item) => item.id);
-  const groupOrder = ["Workspace", "Aether Workflows", "AI Systems", "Knowledge & Data", "People & Access", "Security & Governance", "Platform & Integrations", "Operations & Insights"];
+  const groupOrder = ["Workspace", "Project Architecture", "Aether Workflows", "AI Systems", "Knowledge & Data", "People & Access", "Security & Governance", "Platform & Integrations", "Operations & Insights"];
   const visibleNavigation = [...adminNavigation]
     .filter(
       (section) =>
