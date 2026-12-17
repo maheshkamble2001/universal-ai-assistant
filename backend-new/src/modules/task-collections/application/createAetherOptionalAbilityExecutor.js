@@ -66,7 +66,7 @@ export function createAetherOptionalAbilityExecutor({ abilities = {}, dependency
     }
     normalized.set(id, service);
   }
-  if (!failureRecoveryManager || typeof failureRecoveryManager.decide !== "function") {
+  if (!failureRecoveryManager || typeof failureRecoveryManager.decide !== "function" || !Number.isInteger(failureRecoveryManager.maxAttempts) || failureRecoveryManager.maxAttempts < 1 || failureRecoveryManager.maxAttempts > 3) {
     throw new TypeError("Aether ability failure recovery manager is invalid.");
   }
   if (!outputQualityGate || typeof outputQualityGate.evaluate !== "function") {
