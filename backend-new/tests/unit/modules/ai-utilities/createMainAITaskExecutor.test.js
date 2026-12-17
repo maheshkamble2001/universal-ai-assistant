@@ -28,7 +28,7 @@ test("adapts utility tasks to Main AI and returns normalized provider metadata",
 });
 
 
-test("uses the supported 4000-token default when no utility token budget is supplied", async () => {
+test("leaves the output token budget to the task-aware Main AI policy when none is supplied", async () => {
   let received;
   const executor = createMainAITaskExecutor({
     mainAIService: {
@@ -36,5 +36,5 @@ test("uses the supported 4000-token default when no utility token budget is supp
     },
   });
   await executor.execute({ prompt: "Prepare a detailed report" });
-  assert.equal(received.maxOutputTokens, 4000);
+  assert.equal(received.maxOutputTokens, undefined);
 });
