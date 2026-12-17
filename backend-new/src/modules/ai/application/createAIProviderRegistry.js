@@ -308,6 +308,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
               : "";
       let reply = readReply(response);
       let continuationCount = 0;
+      let continuationErrorCode = null;
       let totalInputTokens = Number(response?.usage?.input_tokens ?? response?.usage?.prompt_tokens ?? response?.usageMetadata?.promptTokenCount) || 0;
       let totalOutputTokens = Number(response?.usage?.output_tokens ?? response?.usage?.completion_tokens ?? response?.usageMetadata?.candidatesTokenCount) || 0;
       const continuationMessages = [...messages];
@@ -324,14 +325,19 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
           { role: "assistant", content: previousResponse.content },
           { role: "user", content: "Continue exactly where your previous response stopped. Do not repeat completed sections or introductory text. Finish the requested task and clearly complete any unfinished lists, code blocks, tables, or conclusions." },
         );
-        response = await setup.generate({
-          messages: continuationMessages,
-          maxTokens: model.maxOutputTokens - totalOutputTokens,
-          maxOutputTokens: model.maxOutputTokens - totalOutputTokens,
-          thinking: { type: "adaptive" },
-          effort: input.thinkingLevel || "medium",
-          signal: input.signal,
-        });
+        try {
+          response = await setup.generate({
+            messages: continuationMessages,
+            maxTokens: model.maxOutputTokens - totalOutputTokens,
+            maxOutputTokens: model.maxOutputTokens - totalOutputTokens,
+            thinking: { type: "adaptive" },
+            effort: input.thinkingLevel || "medium",
+            signal: input.signal,
+          });
+        } catch (error) {
+          continuationErrorCode = String(error?.code || error?.status || "CONTINUATION_FAILED").slice(0, 80);
+          break;
+        }
         reply = [reply, readReply(response)].filter(Boolean).join("\n");
         totalInputTokens += Number(response?.usage?.input_tokens ?? response?.usage?.prompt_tokens ?? response?.usageMetadata?.promptTokenCount) || 0;
         totalOutputTokens += Number(response?.usage?.output_tokens ?? response?.usage?.completion_tokens ?? response?.usageMetadata?.candidatesTokenCount) || 0;
@@ -353,6 +359,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
           status: response?.stop_reason === "max_tokens" ? "truncated" : response?.stop_reason ? "complete" : "unknown",
           stopReason: response?.stop_reason ?? null,
           continuationCount,
+          ...(continuationErrorCode ? { continuationErrorCode } : {}),
           preflightInputTokens,
           inputTokenCountMode,
           modelContextWindow,
