@@ -251,6 +251,10 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       const messages = Array.isArray(input.messages) ? input.messages : [];
       if (!messages.length) throw registryError("At least one conversation message is required.", "AI_MESSAGES_REQUIRED");
       const maxTokens = Number.isInteger(input.maxOutputTokens) ? input.maxOutputTokens : 2048;
+      if (maxTokens < 64 || (Number.isInteger(model.maxOutputTokens) && maxTokens > model.maxOutputTokens)) {
+        throw registryError("The requested output token budget is outside the selected model limits.", "AI_INVALID_TOKEN_BUDGET");
+      }
+      const perCallMaxTokens = id === "anthropic" ? Math.min(maxTokens, 16000) : maxTokens;
       let preflightInputTokens = null;
       let inputTokenCountMode = "provider-usage-only";
       const modelContextWindow = model.contextWindow ?? null;
@@ -277,8 +281,8 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       if (typeof setup.generate === "function") {
         response = await setup.generate({
           messages,
-          maxTokens,
-          maxOutputTokens: maxTokens,
+          maxTokens: perCallMaxTokens,
+          maxOutputTokens: perCallMaxTokens,
           thinking: id === "anthropic" ? { type: "adaptive" } : undefined,
           effort: input.thinkingLevel || "medium",
           signal: input.signal,
@@ -316,8 +320,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
       while (id === "anthropic"
         && response?.stop_reason === "max_tokens"
         && continuationCount < 3
-        && model.maxOutputTokens
-        && totalOutputTokens < model.maxOutputTokens
+        && totalOutputTokens < maxTokens
         && Array.isArray(response?.content)
         && response.content.length) {
         continuationCount += 1;
@@ -329,8 +332,8 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
         try {
           response = await setup.generate({
             messages: continuationMessages,
-            maxTokens: model.maxOutputTokens - totalOutputTokens,
-            maxOutputTokens: model.maxOutputTokens - totalOutputTokens,
+            maxTokens: maxTokens - totalOutputTokens,
+            maxOutputTokens: maxTokens - totalOutputTokens,
             thinking: { type: "adaptive" },
             effort: input.thinkingLevel || "medium",
             signal: input.signal,
@@ -368,6 +371,7 @@ export function createAIProviderRegistry({ providers = [] } = {}) {
           totalOutputTokens,
           outputTokenBudget: maxTokens,
           modelMaxOutputTokens: model.maxOutputTokens,
+          totalOutputTokenBudget: maxTokens,
         }) } : {}),
       });
     },
