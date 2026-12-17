@@ -9,7 +9,7 @@ It is not an operational workflow engine and is not connected to live Tasks, Use
 ## Source of truth
 
 - `frontend/src/config/aetherWorkflowRegistry.js` contains the reviewed workflow inventory.
-- `frontend/src/config/aetherProjectMap.js` derives typed architecture entities and relationships from that inventory.
+- `frontend/src/config/aetherProjectMap.js` derives typed architecture entities and relationships from that inventory and includes a static transcription of API router mounts from `backend-new/src/app/routes.js`.
 - `frontend/src/features/admin-shell/pages/WorkflowManagementPage.jsx` presents the architecture explorer, type filters, relationship browser, impact view and copyable change proposal.
 
 The map version is declared in `aetherProjectMap.js`. Keep entity IDs stable. Update the code-managed registry through reviewed source changes. Every dependency and entrypoint must describe an architecture concept or code boundary, not a live database row.
@@ -26,7 +26,7 @@ The map version is declared in `aetherProjectMap.js`. Keep entity IDs stable. Up
 - API / UI page: registered application entrypoints.
 - Dependency / Infrastructure: architecture dependencies and platform boundaries referenced by workflows.
 
-These are descriptive architecture entities. They do not assert that every named item has been verified against a live runtime.
+These are descriptive architecture entities. API `USE` records represent router mount prefixes, not every nested endpoint; direct route records are labeled separately. Keep the API mount inventory synchronized with `backend-new/src/app/routes.js`. These records do not assert live runtime availability or health.
 
 ## Relationship model
 
