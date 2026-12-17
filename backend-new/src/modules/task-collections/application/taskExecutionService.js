@@ -29,10 +29,8 @@ function matchesApprovedScopeResource(resource, scopeManifest) {
   );
   if (!approved || !approved.configurationFingerprint) return false;
   if (createAetherResourceConfigurationFingerprint(resource) !== approved.configurationFingerprint) return false;
-  if (approved.access !== "WRITE") return isReadOnlyScopeOperation(resource);
-  const input = execution.input && typeof execution.input === "object" ? execution.input : {};
-  const configuredPath = String(input.path || input.filePath || input.repositoryPath || "").replace(/\\/g, "/").replace(/^\//, "");
-  return Boolean(configuredPath && (scopeManifest.affectedFiles || []).some(file => file.path === configuredPath));
+  if (approved.access !== "READ") return false;
+  return isReadOnlyScopeOperation(resource);
 }
 function summarizeResourceExecutionResults(results=[]) {
   const summary={total:results.length,succeeded:0,failed:0,rejected:0,skipped:0,other:0};
@@ -228,7 +226,7 @@ export function createTaskExecutionService({ Task, TaskDependency, TaskExecution
           const excludedResources = assignedResources.filter(resource => !isReadOnlyScopeOperation(resource));
           finalPrompt += "\n\nAETHER CHANGE-SCOPE DISCOVERY SAFETY: This is read-only scope discovery. Only explicitly configured read-only operations were eligible to run. Write-capable, unknown and unclassified operations were not invoked. Do not infer repository file paths if read-only evidence is unavailable. Excluded assigned resources: " + JSON.stringify(excludedResources.map(resource => ({ assignmentId: resource.id, type: resource.resource_type, name: resource.display_name, operation: resource.configuration_json?.execution?.operation || null })));
         } else if (recommendationMatch && approvedChangeScope) {
-          finalPrompt += "\n\nAETHER APPROVED CHANGE SCOPE (binding allowlist): " + JSON.stringify(approvedChangeScope) + "\nOnly the exact files, implementation steps, tests and assigned resource operations in this manifest are authorized. The server has filtered executable resource assignments against this manifest. Any action outside this scope must be reported as blocked and must not be attempted. Deployment remains manual Admin-only.";
+          finalPrompt += "\n\nAETHER APPROVED CHANGE SCOPE (binding allowlist): " + JSON.stringify(approvedChangeScope) + "\nOnly the exact files, implementation steps and tests in this manifest are authorized. This is PATCH GENERATION ONLY: do not invoke any WRITE resource operation, do not modify repository files and do not attempt commits, pushes, merges or deployment. Only explicitly approved READ resource assignments may be used. Return a complete unified Git diff beginning with diff --git headers for the approved affected files; do not wrap it in Markdown fences or add prose outside the diff. If a correct patch cannot be produced from available evidence, explain the blocker instead of inventing file contents. The server has filtered executable resource assignments against this manifest. Any action outside this scope must be reported as blocked and must not be attempted. Deployment remains manual Admin-only.";
         }
         await history.update({ prompt_snapshot: finalPrompt });
         const resourceExecutionResults = taskResourceExecutionRegistry && typeof taskResourceExecutionRegistry.executeConfigured === "function"
