@@ -63,7 +63,8 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route path="/chat" element={<ChatPage />} />\n      <Route path="/storage" element={<ProtectedRoute><StorageManagementPage /></ProtectedRoute>} />
+      <Route path="/chat" element={<ChatPage />} />
+      <Route path="/storage" element={<ProtectedRoute><StorageManagementPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><UserSettingsPage /></ProtectedRoute>} />
       <Route path="/settings/ai-autonomy" element={<ProtectedRoute><TaskAIAutonomySettingsPage /></ProtectedRoute>} />
       <Route path="/providers" element={<Navigate to="/admin/provider-management/providers" replace />} />
