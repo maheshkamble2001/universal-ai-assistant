@@ -75,6 +75,7 @@ import { createAetherAbilityPerformanceEvaluationService } from "../application/
 import { createAetherAbilityImprovementRecommendationService } from "../application/createAetherAbilityImprovementRecommendationService.js";
 import { createAetherImprovementDecisionService } from "../application/createAetherImprovementDecisionService.js";
 import { createAetherChangeScopeService } from "../application/createAetherChangeScopeService.js";
+import { createAetherPatchReviewService } from "../application/createAetherPatchReviewService.js";
 import { createAdminResourceSharingPolicy } from "../application/createAdminResourceSharingPolicy.js";
 import { createTaskAnalysisAbility } from "../../ai/application/createTaskAnalysisAbility.js";
 import { createTaskDecompositionAbility } from "../../ai/application/createTaskDecompositionAbility.js";
@@ -288,6 +289,9 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     : null;
   const aetherChangeScopeService = approvalService
     ? createAetherChangeScopeService({ approvalService, taskService, taskResourceAssignmentService })
+    : null;
+  const aetherPatchReviewService = approvalService
+    ? createAetherPatchReviewService({ approvalService, taskService, taskExecutionService })
     : null;
   const router = Router();
   router.use(authenticate);
@@ -530,7 +534,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
   // Register the static /tasks endpoints before the collection router's /:id route.
   // Otherwise GET /tasks is consumed as GET /:id with id="tasks".
   router.use("/saved-filter-views", createSavedFilterViewsRouter({ UserSavedFilterView: models.UserSavedFilterView }));
-  router.use(createTaskExecutionRouter({ service: taskExecutionService }));
+  router.use(createTaskExecutionRouter({ service: taskExecutionService, patchReviewService: aetherPatchReviewService }));
   router.use(createTaskResourceAssignmentRouter({ service: taskResourceAssignmentService }));
   router.use("/resources/catalog", createTaskResourceCatalogRouter({ service: taskResourceCatalogService }));
   router.use(createTaskExecutionQueueRouter({ service: taskExecutionQueueService }));
@@ -553,7 +557,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     taxonomyRepository, taxonomyService,
     taskRepository, taskService, taskContextRepository, taskContextService, taskActivityLogRepository, taskActivityLogService, taskTimelineRepository, taskTimelineService, taskHierarchyRepository, taskHierarchyService, classificationModels, taskClassificationLinkRepository, taskClassificationLinkService, taskDependencyRepository, taskDependencyService, taskAssignmentRepository, taskAssignmentService,
     tagRepository, tagService, tagAssignmentRepository, tagAssignmentService,
-    aiAutonomyRepository, autonomySettingsService, taskUnderstandingAbility, taskAnalysisAbility, taskDecompositionAbility, executionPlanningAbility, aetherPipelineService, executionEvidenceAdapter, executionVerificationAbility, taskResultDeliveryAbility, executionLearningAbility, aetherAbilityRouter, aetherAbilityInputResolver, optionalAbilityExecutor, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, resourceDiscoveryAbility, resourceCollectionRequestService, resourceCapabilityResolutionAbility, taskAIResourceResolver, githubAdapter, taskResourceExecutionRegistry, taskExecutionService, taskExecutionQueueService,
+    aiAutonomyRepository, autonomySettingsService, taskUnderstandingAbility, taskAnalysisAbility, taskDecompositionAbility, executionPlanningAbility, aetherPipelineService, executionEvidenceAdapter, executionVerificationAbility, taskResultDeliveryAbility, executionLearningAbility, aetherAbilityRouter, aetherAbilityInputResolver, optionalAbilityExecutor, aiTaskActionExecutor, aiTaskActionPlanner, aiTaskStructurePlanner, aiTaskGenerationPlanner, taskResourceAssignmentService, taskResourceCatalogService, resourceDiscoveryAbility, resourceCollectionRequestService, resourceCapabilityResolutionAbility, taskAIResourceResolver, githubAdapter, taskResourceExecutionRegistry, taskExecutionService, aetherPatchReviewService, taskExecutionQueueService,
     router,
   });
 }
