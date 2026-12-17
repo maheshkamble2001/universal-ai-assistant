@@ -89,6 +89,7 @@ export function createProviderModelRegistry({ providerId, catalog, createSetup }
         modality: Object.freeze([...(model.modality ?? [])]),
         tier: model.tier ?? null,
         status: model.status ?? "CATALOGUED",
+        maxOutputTokens: model.maxOutputTokens ?? null,
       }));
     },
     get(modelKey) {
