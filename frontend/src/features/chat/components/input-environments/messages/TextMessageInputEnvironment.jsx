@@ -28,11 +28,13 @@ export default function TextMessageInputEnvironment({
         maxLength={maxLength}
         disabled={disabled}
         aria-label="Text message"
-        className="chat-composer block max-h-48 min-h-14 w-full min-w-0 resize-none overflow-y-auto bg-transparent px-2 py-3 text-sm leading-6 text-current outline-none placeholder:text-gray-500 disabled:opacity-50"
+        aria-describedby="chat-composer-shortcut-hint"
+        className="chat-composer block max-h-48 min-h-14 w-full min-w-0 resize-none overflow-y-auto rounded-lg bg-transparent px-2 py-3 text-sm leading-6 text-current outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/70 disabled:opacity-50"
       />
 
       <div className="flex min-h-7 items-center justify-between gap-2 px-2 pb-1 text-[10px] text-gray-500">
         <span className="truncate">{wordCount} words · {characterCount}/{maxLength} characters</span>
+        <span id="chat-composer-shortcut-hint" className="sr-only">Press Enter to send. Press Shift and Enter together to start a new line.</span>
         <div className="flex shrink-0 items-center gap-3">
           {message.length > 0 && (
             <button
