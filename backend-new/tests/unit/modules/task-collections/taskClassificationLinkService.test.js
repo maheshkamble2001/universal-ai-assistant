@@ -101,3 +101,27 @@ test("classification relationship update rejects invalid values and missing link
   const missing = setup({ async updateRelationship() { return false; } });
   await assert.rejects(missing.service.updateRelationship({ collectionId: 7, taskId: 8, linkId: 5, ownerUserId: 9, relationshipType: "USES" }), error => error.code === "TASK_CLASSIFICATION_LINK_NOT_FOUND" && error.statusCode === 404);
 });
+
+test("AI context resolves only active visible classifications for the owned task", async () => {
+  const { service, calls } = setup();
+  const result = await service.listForAI({ collectionId: 7, taskId: 8, ownerUserId: 9 });
+  assert.deepEqual(result, [{
+    classificationType: "skills",
+    classificationId: 12,
+    name: "Node.js",
+    slug: "",
+    relationshipType: "RELATED_TO",
+  }]);
+  assert.deepEqual(calls.find(([name]) => name === "findOwnedTask")[1], { collectionId: 7, taskId: 8, ownerUserId: 9 });
+  assert.deepEqual(calls.find(([name]) => name === "findVisibleClassification")[1], { classificationType: "skills", classificationId: 12, ownerUserId: 9 });
+});
+
+test("AI context excludes classifications outside the task domain or no longer visible", async () => {
+  const domainMismatch = setup({
+    async findOwnedCollection(input) { return { id: input.collectionId, domain_key: "it" }; },
+    async findVisibleClassification(input) { return { id: input.classificationId, name: "Personal skill", attributes_json: { domainKey: "personal" } }; },
+  });
+  assert.deepEqual(await domainMismatch.service.listForAI({ collectionId: 7, taskId: 8, ownerUserId: 9 }), []);
+  const hidden = setup({ async findVisibleClassification() { return null; } });
+  assert.deepEqual(await hidden.service.listForAI({ collectionId: 7, taskId: 8, ownerUserId: 9 }), []);
+});
