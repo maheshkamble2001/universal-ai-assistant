@@ -72,6 +72,7 @@ function normalizeModel(providerId, providerConfigured, model) {
     // A configured credential is not proof that a model connection was tested.
     connectionVerified: null,
     note: model.note ?? null,
+    taskUtilities: Object.freeze((Array.isArray(model.taskUtilities) ? model.taskUtilities : []).map((utility) => Object.freeze({ id: utility.id, name: utility.name, instruction: utility.instruction, taskLevel: utility.taskLevel, category: utility.category }))),
   });
 }
 
