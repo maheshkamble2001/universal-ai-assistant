@@ -72,6 +72,11 @@ export default function WorkflowPerspectiveWorkspace({
   const workflowKey = workflow.id.split(":").pop();
   const adminData = entities.filter((item) => item.type === "management" &&
     relationships.some((edge) => (edge.from === workflow.id && edge.to === item.id) || (edge.to === workflow.id && edge.from === item.id)));
+  const adminRoutes = adminData.flatMap((management) => relationships
+    .filter((edge) => edge.from === management.id && edge.type === "contains")
+    .map((edge) => allEntities.find((item) => item.id === edge.to && item.type === "page"))
+    .filter(Boolean)
+    .map((page) => ({ management, page })));
   const adminTasks = adminAiMapping?.adminActions?.length
     ? adminAiMapping.adminActions
     : adminData.length
@@ -155,6 +160,10 @@ export default function WorkflowPerspectiveWorkspace({
             <TaskList items={adminTasks} tone={tone} numbered />
             <div><div className="mb-2"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Project data foundation maintained by Admin</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">These shared data domains give Aether structured context. Each workflow uses only the domains connected to its actual requirements.</p></div><div className="grid gap-2 sm:grid-cols-2">{adminDataDomains.map((domain) => <div key={domain.title} className="rounded-xl border border-teal-500/15 bg-teal-500/[0.035] p-3"><p className="text-xs font-semibold text-foreground">{domain.title}</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">{domain.note}</p><div className="mt-2 flex flex-wrap gap-1">{domain.items.map((item) => <span key={item} className="rounded-md bg-background px-2 py-1 text-[9px] text-muted-foreground">{item}</span>)}</div></div>)}</div></div>
             {adminData.length > 0 && <div><p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Directly connected management areas</p><div className="flex flex-wrap gap-2">{adminData.map((item) => <span key={item.id} className="rounded-lg border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 text-[10px] font-medium text-foreground">{item.name}</span>)}</div></div>}
+            <div>
+              <div className="mb-2"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Admin pages connected to this workflow</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">These page routes are registered under the management areas linked to this workflow. They identify where Admin maintains the related project context.</p></div>
+              {adminRoutes.length > 0 ? <div className="grid gap-2 sm:grid-cols-2">{adminRoutes.map(({ management, page }) => <div key={page.id} className="rounded-xl border border-teal-500/15 bg-background p-3"><p className="text-xs font-semibold text-foreground">{management.name}</p><p className="mt-1 break-all font-mono text-[10px] text-muted-foreground">{page.name}</p></div>)}</div> : <p className="rounded-xl border border-dashed border-border p-3 text-[10px] leading-4 text-muted-foreground">No explicit Admin page route is linked to this workflow in the current architecture registry. The management mapping needs review; this does not mean the Admin capability is unavailable.</p>}
+            </div>
           </div>}
           {activePerspective === "developer" && <div className="space-y-3">
             <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3.5"><p className="text-xs font-semibold text-foreground">Developer creates the capabilities and contracts</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">These proposed work items are derived from registered components and entrypoints. They are a development breakdown, not proof that a component is missing or a persisted Task Management backlog.</p></div>
