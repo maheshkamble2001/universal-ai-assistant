@@ -82,6 +82,66 @@ const GROUPS = [
   { id: "shared", title: "Shared Workflows & Handoffs", description: "Contracts connecting Aether AI, Master Admin, and Developer.", items: SHARED_WORKFLOWS },
 ];
 
+const getPerspectiveProcess = (workflow, perspective) => {
+  if (perspective === "admin") return {
+    title: "Master Admin execution process",
+    steps: [
+      `Open ${workflow.name} and identify its owner, purpose, trigger, and expected result.`,
+      "Review the related project records, classifications, resources, permissions, and current configuration.",
+      "Identify exactly what is missing, outdated, conflicting, or needs an authorized decision.",
+      "Create or update only the relevant project data or configuration; preserve unrelated records.",
+      "Validate required fields, relationships, access rules, and downstream impact.",
+      "Approve or reject protected changes where required, then publish the authorized state and review its audit trail.",
+    ],
+    changes: [
+      "Project knowledge, configuration, resource assignment, or approval state may change.",
+      "The workflow's authorized inputs and availability to Aether or other project areas are updated.",
+      "Related workflows may receive updated data or a handoff; unrelated data should remain unchanged.",
+    ],
+    result: "A governed and validated project state, or a clearly recorded pending / rejected decision.",
+  };
+  if (perspective === "developer") return {
+    title: "Developer implementation process",
+    steps: [
+      `Inspect the existing ${workflow.name} page, route, components, and current behavior before editing.`,
+      "Map the user journey, UI states, permissions, inputs, outputs, and acceptance criteria.",
+      "Trace existing APIs, services, data relationships, integrations, and reusable components.",
+      "Implement the smallest required frontend change; add or modify backend/data contracts only when the workflow genuinely requires it.",
+      "Handle loading, empty, validation, permission-denied, failure, retry, and recovery states.",
+      "Run relevant checks, verify the end-to-end path, and record evidence plus any remaining gaps.",
+    ],
+    changes: [
+      "Application code and user-visible workflow behavior may change.",
+      "Existing API or data behavior changes only when explicitly required and verified.",
+      "Other workflows may be affected through shared components or contracts; identify and test those dependencies.",
+    ],
+    result: "A working, integrated, testable workflow with documented implementation evidence and known limitations.",
+  };
+  return {
+    title: "Aether AI execution process",
+    steps: [
+      `Receive the trigger or request for ${workflow.name}; identify the user's intent, desired outcome, and constraints.`,
+      "Collect the required context, files, classifications, history, and permitted instructions.",
+      ...workflow.journey.map((stage, index) => `Stage ${index + 1}: ${stage}.`),
+      "Check required abilities, providers, tools, permissions, and resource readiness before using them.",
+      "If a required resource or authorization is missing, stop the dependent action and create the appropriate Admin handoff instead of silently substituting.",
+      "Validate the result against the request, capture evidence and limitations, then deliver the result and next-step status.",
+    ],
+    changes: [
+      "The current task's execution state may move through ready, running, blocked, completed, or failed.",
+      "Task outputs, artifacts, verification evidence, and handoff records may be produced.",
+      "Learning or reusable knowledge is proposed only when eligible; it must not silently change protected system configuration.",
+    ],
+    result: "A verified result, a partial result with limitations, or an explicit blocked / Admin handoff state.",
+  };
+};
+
+const PERSPECTIVE_DETAILS = [
+  { id: "admin", title: "Master Admin", color: "blue" },
+  { id: "developer", title: "Developer", color: "emerald" },
+  { id: "aether", title: "Aether AI", color: "violet" },
+];
+
 const DEVELOPER_STEPS = [
   "Workflow brief: purpose, owner, trigger, inputs, and outcomes",
   "UI and route map: entry points, screens, navigation, and permission gates",
@@ -408,24 +468,39 @@ export default function WorkflowManagementPage() {
                         <span className="text-muted-foreground">{isWorkflowOpen ? "−" : "+"}</span>
                       </button>
                       {isWorkflowOpen && <div className="border-t border-border bg-muted/20 p-3 sm:p-4">
-                        <div className="mb-4">
-                          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">What each perspective does in this workflow</p>
-                          <div className={selectedPerspective === "complete" ? "grid grid-cols-1 gap-3 lg:grid-cols-3" : "grid grid-cols-1 gap-3"}>
-                            {(selectedPerspective === "complete" || selectedPerspective === "admin") && <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-3">
-                              <h4 className="text-xs font-semibold text-foreground">01 · Master Admin</h4>
-                              <p className="mt-2 text-xs leading-5 text-muted-foreground">Defines the business rules, owns the required project data and resources, configures access and approvals, and reviews operational outcomes for {workflow.name}.</p>
-                              <p className="mt-2 text-[11px] font-medium text-foreground">Admin outcome: governed, authorized workflow inputs and decisions.</p>
-                            </div>}
-                            {(selectedPerspective === "complete" || selectedPerspective === "developer") && <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
-                              <h4 className="text-xs font-semibold text-foreground">02 · Developer</h4>
-                              <p className="mt-2 text-xs leading-5 text-muted-foreground">Maps the screens and user states for {workflow.name}; implements the required frontend, and connects existing APIs, data, permissions, integrations, and error handling only where needed.</p>
-                              <p className="mt-2 text-[11px] font-medium text-foreground">Developer outcome: working, integrated, testable workflow.</p>
-                            </div>}
-                            {(selectedPerspective === "complete" || selectedPerspective === "aether") && <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
-                              <h4 className="text-xs font-semibold text-foreground">03 · Aether AI</h4>
-                              <p className="mt-2 text-xs leading-5 text-muted-foreground">Uses the workflow to understand the request, process its stages ({workflow.journey.slice(0, 3).join(" → ")}), use authorized capabilities, and produce an outcome with relevant evidence and limitations.</p>
-                              <p className="mt-2 text-[11px] font-medium text-foreground">Aether outcome: completed task result or a clear blocked / handoff state.</p>
-                            </div>}
+                        <div className="mb-4 space-y-3">
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">How to perform this workflow</p>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">Step-by-step process and the resulting project changes, shown for the selected perspective.</p>
+                          </div>
+                          <div className={selectedPerspective === "complete" ? "grid grid-cols-1 gap-3 xl:grid-cols-3" : "grid grid-cols-1 gap-3"}>
+                            {PERSPECTIVE_DETAILS.filter((item) => selectedPerspective === "complete" || selectedPerspective === item.id).map((perspective) => {
+                              const detail = getPerspectiveProcess(workflow, perspective.id);
+                              const borderTone = perspective.id === "admin" ? "border-blue-500/30" : perspective.id === "developer" ? "border-emerald-500/30" : "border-violet-500/30";
+                              return (
+                                <section key={perspective.id} className={["rounded-lg border bg-background p-3", borderTone].join(" ")}>
+                                  <h4 className="text-sm font-semibold text-foreground">{perspective.title}</h4>
+                                  <p className="mt-1 text-xs font-medium text-muted-foreground">{detail.title}</p>
+                                  <p className="mt-4 text-xs font-semibold text-foreground">Process to perform</p>
+                                  <ol className="mt-2 space-y-2">
+                                    {detail.steps.map((step, index) => <li key={index} className="flex items-start gap-2">
+                                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
+                                      <span className="text-xs leading-5 text-muted-foreground">{step}</span>
+                                    </li>)}
+                                  </ol>
+                                  <div className="mt-4 rounded-md bg-muted/40 p-3">
+                                    <p className="text-xs font-semibold text-foreground">What changes because of this?</p>
+                                    <ul className="mt-2 space-y-2">
+                                      {detail.changes.map((change, index) => <li key={index} className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="mt-1 text-emerald-600">•</span><span>{change}</span></li>)}
+                                    </ul>
+                                  </div>
+                                  <div className="mt-3 border-t border-border pt-3">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Expected outcome</p>
+                                    <p className="mt-1 text-xs leading-5 text-foreground">{detail.result}</p>
+                                  </div>
+                                </section>
+                              );
+                            })}
                           </div>
                         </div>
                         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Workflow micro-flow</p>
