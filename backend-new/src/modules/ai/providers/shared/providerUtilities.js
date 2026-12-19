@@ -91,6 +91,7 @@ export function createProviderModelRegistry({ providerId, catalog, createSetup }
         status: model.status ?? "CATALOGUED",
         maxOutputTokens: model.maxOutputTokens ?? null,
         contextWindow: model.contextWindow ?? null,
+        taskUtilities: Object.freeze((Array.isArray(model.taskUtilities) ? model.taskUtilities : []).map((utility) => Object.freeze({ id: utility.id, name: utility.name, instruction: utility.instruction, taskLevel: utility.taskLevel, category: utility.category }))),
       }));
     },
     get(modelKey) {
