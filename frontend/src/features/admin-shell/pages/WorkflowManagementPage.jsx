@@ -27,13 +27,7 @@ const typeStyles = {
   api: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
 };
 const views = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard, hint: "Project at a glance" },
-  { id: "architecture", label: "Architecture", icon: PanelsTopLeft, hint: "Explore the system map" },
-  { id: "workflows", label: "Workflows", icon: Route, hint: "Follow end-to-end flows" },
-  { id: "relationships", label: "Relationships", icon: Link2, hint: "Inspect connected entities" },
-  { id: "experiences", label: "Experiences", icon: Users2, hint: "Keep ownership boundaries clear" },
-  { id: "impact", label: "Impact", icon: Waypoints, hint: "Trace dependency impact" },
-  { id: "audit", label: "Audit", icon: ShieldAlert, hint: "Find mapping gaps" },
+  { id: "architecture", label: "Architecture Pipeline", icon: PanelsTopLeft, hint: "Understand the complete end-to-end system" },
 ];
 
 const getConnectedWorkflowOwners = (entity) => {
@@ -68,7 +62,7 @@ function EntityButton({ entity, selected, onClick, compact = false }) {
 }
 
 export default function WorkflowManagementPage() {
-  const [view, setView] = useState("overview");
+  const [view] = useState("architecture");
   const [search, setSearch] = useState("");
   const [type, setType] = useState("ALL");
   const [experience, setExperience] = useState("ALL");
@@ -165,13 +159,13 @@ export default function WorkflowManagementPage() {
   const selectEntity = (id) => { setSelectedId(id); setView("relationships"); };
 
   return <AdminPageContainer>
-    <PageHeader title="Aether Project Mapping & Relationships" description="A visual intelligence workspace for understanding how Aether is structured, how its workflows connect, and where changes may have an impact." />
+    <PageHeader title="Aether Architecture Pipeline" description="One end-to-end map explaining how Aether, Master Admin, shared contracts, workflows, capabilities, interfaces and platform services fit together." />
 
     <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <div className="flex flex-col gap-4 border-b border-border bg-gradient-to-br from-emerald-500/10 via-card to-cyan-500/5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Project intelligence</span><span className="text-[10px] text-muted-foreground">Map v{AETHER_PROJECT_MAP_VERSION}</span></div>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">See the whole system.<br className="hidden sm:block" /> Understand every connection.</h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Explore architecture, workflows, ownership and dependency paths through one consistent project map.</p>
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">One system. Clear ownership.<br className="hidden sm:block" /> Every pipeline connection.</h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Start from the Aether project, follow the pipeline through its functional areas, and inspect how each workflow connects to AI, UI, APIs, data and platform dependencies.</p>
         </div>
         <div className="flex max-w-sm items-start gap-3 rounded-xl border border-border bg-background/80 p-3"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><div><p className="text-xs font-semibold text-foreground">Architecture registry only</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">{AETHER_PROJECT_MAP_SOURCE}. No operational database records are read or modified.</p></div></div>
       </div>
@@ -183,16 +177,11 @@ export default function WorkflowManagementPage() {
       </div>
     </div>
 
-    <div className="sticky top-0 z-20 -mx-1 rounded-2xl border border-border bg-background/95 p-2 shadow-sm backdrop-blur">
-      <div className="flex gap-1 overflow-x-auto pb-0.5" role="tablist" aria-label="Project mapping views">
-        {views.map(({ id, label, icon: Icon, hint }) => <button key={id} type="button" role="tab" aria-selected={view === id} title={hint} onClick={() => setView(id)}
-          className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${view === id ? "bg-emerald-700 text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}><Icon className="h-4 w-4" />{label}</button>)}
-      </div>
-    </div>
+     
 
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <main className="min-w-0 space-y-4">
-        {view === "overview" && <>
+        {false && view === "overview" && <>
           <section className="grid gap-3 md:grid-cols-3">
             {Object.entries(experienceLabels).map(([owner, label]) => <button key={owner} type="button" onClick={() => { setExperience(owner); setView("experiences"); }} className="rounded-2xl border border-border bg-card p-4 text-left transition hover:border-emerald-500/50 hover:bg-muted/30">
               <p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold text-foreground">{countOwned(owner)}</p><p className="mt-1 text-[11px] text-muted-foreground">Owned workflows</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Explore mapping <ChevronRight className="h-3.5 w-3.5" /></span>
@@ -207,9 +196,23 @@ export default function WorkflowManagementPage() {
         {view === "architecture" && <section className="overflow-hidden rounded-2xl border border-border bg-card">
           <div className="border-b border-border p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h3 className="text-base font-semibold text-foreground">Interactive architecture map</h3><p className="mt-1 text-xs text-muted-foreground">Keep the full map, or zoom into one experience and one architecture area at a time.</p></div>
+              <div><h3 className="text-base font-semibold text-foreground">Interactive end-to-end architecture pipeline</h3><p className="mt-1 text-xs text-muted-foreground">Follow connected layers and inspect each node. Select an experience and functional area to keep the pipeline readable.</p></div>
               <span className="rounded-full bg-muted px-3 py-1 text-[10px] text-muted-foreground">{architectureEntities.length} entities in this view</span>
             </div>
+            <div className="mt-4 rounded-2xl border border-border bg-muted/20 p-4">
+              <div className="mb-3"><h4 className="text-sm font-semibold text-foreground">How to read the pipeline</h4><p className="mt-1 text-xs leading-5 text-muted-foreground">These six logical stages explain an individual workflow. They describe the design lifecycle; they do not claim every stage is already automated or running.</p></div>
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {[
+                  ["01 · Entry","A user, event or connected workflow starts the journey. The entrypoint identifies where the request enters."],
+                  ["02 · Understand & validate","Interpret intent, load permitted context, and validate required inputs, access and constraints."],
+                  ["03 · Prepare & decide","Resolve dependencies, choose the permitted capability/resource path, and prepare the next action."],
+                  ["04 · Perform","The owning workflow carries out the work through its UI, AI ability, API or platform service."],
+                  ["05 · Check & record","Inspect the real outcome, capture evidence, and persist only the state that must be durable."],
+                  ["06 · Exit & recover","Show success, partial completion, waiting, blocked, failure, retry or cancellation with a clear next step."],
+                ].map(([label,description])=><div key={label} className="rounded-xl border border-border bg-card p-3"><p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{label}</p><p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">{description}</p></div>)}
+              </div>
+            </div>
+            <div className="mt-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3"><p className="text-xs font-semibold text-foreground">Experience boundary & handoff</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground"><strong>Aether AI</strong> owns the user's task and assistant journey. <strong>Master Admin</strong> independently owns configuration, governance and resource provisioning. <strong>Shared</strong> nodes represent explicit contracts or handoffs only—not a merged screen or shared navigation. For example, a missing provider/model becomes a Resource Collection Request: Aether waits on its task; Admin provisions or configures the resource in its own workspace; Aether then re-checks readiness.</p></div>
             <div className="mt-4">
               <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">1. Choose an experience boundary</p>
               <div className="flex flex-wrap gap-2">
@@ -275,7 +278,7 @@ function ArchitectureGraph({ entities, relationships, selectedId, onSelect }) {
   const positions = new Map();
   const width=1200, rowHeight=118, top=55;
   grouped.forEach((group,row)=>{
-    const items=group.items.slice(0,12);
+    const items=group.items;
     const gap=width/(items.length+1);
     items.forEach((entity,index)=>{
       const node={entity,x:gap*(index+1),y:top+row*rowHeight};
@@ -283,7 +286,7 @@ function ArchitectureGraph({ entities, relationships, selectedId, onSelect }) {
     });
   });
   const height=Math.max(460,top+grouped.length*rowHeight+35);
-  const edges=relationships.filter((edge)=>positions.has(edge.from)&&positions.has(edge.to)).slice(0,260);
+  const edges=relationships.filter((edge)=>positions.has(edge.from)&&positions.has(edge.to));
   const onPointerDown=(event)=>{if(event.target.closest("button"))return;event.currentTarget.setPointerCapture(event.pointerId);setDrag({x:event.clientX-offset.x,y:event.clientY-offset.y});};
   const onPointerMove=(event)=>{if(drag)setOffset({x:event.clientX-drag.x,y:event.clientY-drag.y});};
   const onPointerUp=()=>setDrag(null);
@@ -296,8 +299,9 @@ function ArchitectureGraph({ entities, relationships, selectedId, onSelect }) {
     </div>
     <div className="h-[560px] cursor-grab overflow-hidden bg-[radial-gradient(circle_at_1px_1px,hsl(var(--border))_1px,transparent_0)] [background-size:22px_22px] active:cursor-grabbing [touch-action:none]" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Interactive Aether architecture relationship graph" className="h-full w-full select-none" preserveAspectRatio="xMidYMin meet">
-        <g transform={`translate(${offset.x} ${offset.y}) translate(${width/2} ${height/2}) scale(${zoom}) translate(-${width/2} -${height/2})`}>
-          {edges.map((edge,index)=>{const from=positions.get(edge.from),to=positions.get(edge.to);return <g key={edge.id||index}><line x1={from.x} y1={from.y+17} x2={to.x} y2={to.y-17} stroke="currentColor" strokeOpacity=".2" strokeWidth="1.3"/><circle cx={(from.x+to.x)/2} cy={(from.y+to.y)/2} r="2" fill="currentColor" opacity=".35"/></g>;})}
+        <defs><marker id="architecture-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="currentColor" strokeOpacity=".5" strokeWidth="1"/></marker></defs>
+          <g transform={`translate(${offset.x} ${offset.y}) translate(${width/2} ${height/2}) scale(${zoom}) translate(-${width/2} -${height/2})`}>
+          {edges.map((edge,index)=>{const from=positions.get(edge.from),to=positions.get(edge.to);const mx=(from.x+to.x)/2,my=(from.y+to.y)/2;return <g key={edge.id||index}><line x1={from.x} y1={from.y+17} x2={to.x} y2={to.y-17} stroke="currentColor" strokeOpacity=".28" strokeWidth="1.3" markerEnd="url(#architecture-arrow)"/><rect x={mx-31} y={my-8} width="62" height="16" rx="5" fill="var(--card)" fillOpacity=".9"/><text x={mx} y={my+2.5} textAnchor="middle" fontSize="7.5" fill="currentColor" opacity=".72">{edge.type.replaceAll("_"," ")}</text></g>;})}
           {nodes.map(({entity,x,y})=><g key={entity.id} role="button" tabIndex="0" aria-label={`Select ${entity.name}`} onClick={()=>onSelect(entity.id)} onKeyDown={(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onSelect(entity.id);}}} className="cursor-pointer">
             <rect x={x-66} y={y-21} width="132" height="42" rx="11" fill={selectedId===entity.id?"#064e3b":"currentColor"} fillOpacity={selectedId===entity.id?1:0.045} stroke={selectedId===entity.id?"#10b981":graphNodeColors[entity.type]||"#64748b"} strokeWidth={selectedId===entity.id?2.8:1.5}/>
             <circle cx={x-53} cy={y} r="4" fill={selectedId===entity.id?"#6ee7b7":graphNodeColors[entity.type]||"#64748b"}/>
@@ -306,7 +310,7 @@ function ArchitectureGraph({ entities, relationships, selectedId, onSelect }) {
         </g>
       </svg>
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5"><p className="text-[10px] text-muted-foreground">Showing up to 12 nodes per category to keep the map readable. Refine filters to focus the graph.</p><p className="text-[10px] text-muted-foreground">{nodes.length} nodes · {edges.length} connections</p></div>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5"><p className="text-[10px] text-muted-foreground">The graph is a code-managed architecture registry. Select a functional area to inspect its registered slice; this is not live execution telemetry.</p><p className="text-[10px] text-muted-foreground">{nodes.length} nodes · {edges.length} labelled connections</p></div>
   </div>;
 }
 
