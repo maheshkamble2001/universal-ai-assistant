@@ -36,9 +36,11 @@ test("preserves caller-provided multimodal parts without asserting file parsing"
   const request = buildGoogleGeminiTaskRequest({ modelKey: "gemini-3-6-flash", taskId: "answer", contents: parts });
   assert.deepEqual(request.contents[0].parts.slice(1), parts);
 });
-test("builds TTS and embedding requests for dedicated capabilities", () => {
+test("builds TTS and text or multimodal embedding requests for dedicated capabilities", () => {
   assert.equal(buildGoogleGeminiTaskRequest({ modelKey: "gemini-3-1-flash-tts", taskId: "text_to_speech", input: "Hello" }).input, "Hello");
   assert.equal(buildGoogleGeminiTaskRequest({ modelKey: "gemini-embedding-2", taskId: "text_embedding", input: "Aether" }).capability, "embeddings");
+  const parts = [{ text: "Describe this image" }, { inlineData: { mimeType: "image/png", data: "aGVsbG8=" } }];
+  assert.deepEqual(buildGoogleGeminiTaskRequest({ modelKey: "gemini-embedding-2", taskId: "multimodal_embedding", contents: parts }).contents, parts);
 });
 test("rejects unknown models, task IDs and invalid payload combinations", () => {
   assert.throws(() => buildGoogleGeminiTaskRequest({ modelKey: "gemini-4-live", taskId: "answer", input: "x" }), /Unknown Google Gemini task utility/);
