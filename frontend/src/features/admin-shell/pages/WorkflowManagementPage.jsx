@@ -697,7 +697,7 @@ export default function WorkflowManagementPage() {
 
       {viewMode === "list" && <section className="mt-7 rounded-xl border border-border bg-card p-4 sm:p-5">
         <button type="button" onClick={() => setShowHandoffs(!showHandoffs)} aria-expanded={showHandoffs} className="flex w-full items-center justify-between text-left">
-          <div><h2 className="text-base font-semibold text-foreground">Cross-Workflow Connections & Handoffs</h2><p className="mt-1 text-xs text-muted-foreground">How ownership, context, and outcomes move between workflows.</p></div>
+          <div><h2 className="text-base font-semibold text-foreground">Relationships & Design Tools</h2><p className="mt-1 text-xs text-muted-foreground">Connections, ownership, dependencies, inputs/outputs, exceptions, and validation.</p></div>
           <span className="text-sm text-muted-foreground">{showHandoffs ? "−" : "+"}</span>
         </button>
         {showHandoffs && <ol className="mt-4 space-y-2">
@@ -709,7 +709,7 @@ export default function WorkflowManagementPage() {
       </section>}
 
 
-      {viewMode === "list" && <section className="mt-7 space-y-4">
+      {viewMode === "list" && showHandoffs && <section className="mt-7 space-y-4">
         <div>
           <h2 className="text-base font-semibold text-foreground">Workflow Relationship & Execution Design</h2>
           <p className="mt-1 text-sm text-muted-foreground">Six connected design layers explain dependencies, ownership, information movement, exceptions, impact, and completion conditions.</p>
