@@ -59,6 +59,7 @@ export default function TaskManagementPage() {
   const [notice, setNotice] = useState("");
   const [classificationTask, setClassificationTask] = useState(null);
   const [classificationLinks, setClassificationLinks] = useState([]);
+  const [classificationSuggestions, setClassificationSuggestions] = useState([]);
   const [classificationLabels, setClassificationLabels] = useState({});
   const [classificationRecords, setClassificationRecords] = useState([]);
   const [classificationType, setClassificationType] = useState("professions");
@@ -173,10 +174,15 @@ export default function TaskManagementPage() {
     setClassificationTask(task);
     setClassificationBusy(true);
     try {
-      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/classifications`);
+      const [result, suggestionResult] = await Promise.all([
+        apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/classifications`),
+        apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/classification-suggestions`),
+      ]);
       if (!result?.success) throw new Error(result?.message || "Unable to load task classifications.");
+      if (!suggestionResult?.success) throw new Error(suggestionResult?.message || "Unable to load classification suggestions.");
       const links = Array.isArray(result.data) ? result.data : [];
       setClassificationLinks(links);
+      setClassificationSuggestions(Array.isArray(suggestionResult.data) ? suggestionResult.data : []);
       setClassificationRelationshipDrafts(Object.fromEntries(links.map(link => [String(link.id), link.relationship_type || "RELATED_TO"])));
       const types = [...new Set(links.map(link => link.classification_type).filter(Boolean))];
       const labelEntries = await Promise.all(types.map(async type => {
@@ -218,6 +224,24 @@ export default function TaskManagementPage() {
       setNotice("Classification linked to task.");
       setClassificationRecordId("");
     } catch (requestError) { setError(requestError.message || "Unable to link classification."); }
+    finally { setClassificationBusy(false); }
+  }
+
+  async function acceptClassificationSuggestion(suggestion) {
+    if (!classificationTask || classificationBusy) return;
+    setClassificationBusy(true);
+    setError("");
+    try {
+      const result = await apiRequest(`/task-collections/${collectionId}/tasks/${classificationTask.id}/classifications`, {
+        method: "POST",
+        body: { classificationType: suggestion.classificationType, classificationId: suggestion.classificationId, relationshipType: classificationRelationship },
+      });
+      if (!result?.success) throw new Error(result?.message || "Unable to link suggested classification.");
+      setClassificationLinks(Array.isArray(result.data) ? result.data : []);
+      setClassificationLabels(current => ({ ...current, [suggestion.classificationType]: { ...(current[suggestion.classificationType] || {}), [String(suggestion.classificationId)]: suggestion.name } }));
+      setClassificationSuggestions(current => current.filter(item => !(item.classificationType === suggestion.classificationType && String(item.classificationId) === String(suggestion.classificationId))));
+      setNotice("Linked " + suggestion.name + " to this task.");
+    } catch (requestError) { setError(requestError.message || "Unable to link suggested classification."); }
     finally { setClassificationBusy(false); }
   }
 
@@ -875,7 +899,7 @@ export default function TaskManagementPage() {
               <h2 className="font-semibold text-foreground">Task Classification Links</h2>
               <p className="mt-1 text-sm text-muted-foreground">Connect “{classificationTask.title}” with Management records in the {collection?.domain_key || "selected"} domain. Only records from this collection domain are shown.</p>
             </div>
-            <button type="button" onClick={() => setClassificationTask(null)} className="text-sm text-muted-foreground hover:text-foreground">Close</button>
+            <button type="button" onClick={() => { setClassificationTask(null); setClassificationSuggestions([]); }} className="text-sm text-muted-foreground hover:text-foreground">Close</button>
           </div>
           <form onSubmit={addClassificationLink} className="grid gap-3 md:grid-cols-[180px_1fr_170px_auto]">
             <label className="space-y-1.5 text-sm font-medium">Management
@@ -897,6 +921,26 @@ export default function TaskManagementPage() {
             <div className="flex items-end"><button type="submit" disabled={classificationBusy || !classificationRecordId} className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">{classificationBusy ? "Saving..." : "Link Record"}</button></div>
           </form>
           {classificationBusy && <p className="text-xs text-muted-foreground">Loading or saving classification links…</p>}
+          <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/[0.025] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Suggested records ({classificationSuggestions.length})</h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">Keyword and domain matches from active, visible Admin records. Review each suggestion before linking.</p>
+              </div>
+              <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">No automatic links</span>
+            </div>
+            {classificationSuggestions.length === 0 ? <p className="text-xs text-muted-foreground">No matching unlinked records found for this task.</p> : classificationSuggestions.map(suggestion => (
+              <div key={`${suggestion.classificationType}:${suggestion.classificationId}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground">{suggestion.name}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{CLASSIFICATION_TYPES.find(([key]) => key === suggestion.classificationType)?.[1] || suggestion.classificationType} · {suggestion.matchStrength === "HIGH" ? "Strong keyword match" : "Possible keyword match"}</p>
+                  {suggestion.matchedTerms?.length > 0 && <p className="mt-1 text-[10px] text-muted-foreground">Matched: {suggestion.matchedTerms.join(", ")}</p>}
+                  {suggestion.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{suggestion.description}</p>}
+                </div>
+                <button type="button" disabled={classificationBusy} onClick={() => acceptClassificationSuggestion(suggestion)} className="rounded-lg border border-primary/30 px-3 py-2 text-xs font-semibold text-primary disabled:opacity-50">Review & link</button>
+              </div>
+            ))}
+          </div>
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-foreground">Linked records ({classificationLinks.length})</h3>
             {classificationLinks.length === 0 ? <p className="text-sm text-muted-foreground">No Classification Management records linked yet.</p> : classificationLinks.map(link => (
