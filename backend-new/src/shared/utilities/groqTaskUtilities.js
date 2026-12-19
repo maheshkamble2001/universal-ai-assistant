@@ -1,4 +1,4 @@
-import { GROQ_MODEL_CATALOG, getGroqModelByKey } from "../modules/ai/providers/groq/catalog/model-catalog.js";
+import { GROQ_MODEL_CATALOG, getGroqModelByKey } from "../../modules/ai/providers/groq/catalog/model-catalog.js";
 
 const CHAT_TASKS = [
   { id: "chat-response", name: "Conversational response", category: "communication", level: "small", instruction: "Generate a direct response to the supplied conversation." },
