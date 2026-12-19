@@ -216,6 +216,7 @@ export function createTaskCollectionRuntime({ supabase, authenticate, userDirect
     ? createAetherTaskExecutionPipelineService({
         taskExecutionService: baseTaskExecutionService,
         taskService,
+        taskClassificationLinkService,
         taskUnderstandingAbility,
         taskAnalysisAbility,
         taskDecompositionAbility,
