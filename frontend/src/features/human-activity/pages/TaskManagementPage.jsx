@@ -179,10 +179,10 @@ export default function TaskManagementPage() {
         apiRequest(`/task-collections/${collectionId}/tasks/${task.id}/classification-suggestions`),
       ]);
       if (!result?.success) throw new Error(result?.message || "Unable to load task classifications.");
-      if (!suggestionResult?.success) throw new Error(suggestionResult?.message || "Unable to load classification suggestions.");
       const links = Array.isArray(result.data) ? result.data : [];
       setClassificationLinks(links);
-      setClassificationSuggestions(Array.isArray(suggestionResult.data) ? suggestionResult.data : []);
+      setClassificationSuggestions(suggestionResult?.success && Array.isArray(suggestionResult.data) ? suggestionResult.data : []);
+      if (!suggestionResult?.success) setNotice("Suggestions are temporarily unavailable; you can still link records manually.");
       setClassificationRelationshipDrafts(Object.fromEntries(links.map(link => [String(link.id), link.relationship_type || "RELATED_TO"])));
       const types = [...new Set(links.map(link => link.classification_type).filter(Boolean))];
       const labelEntries = await Promise.all(types.map(async type => {
