@@ -90,7 +90,19 @@ export default function MarkdownMessage({ content }) {
       i += 2;
       const rows = [];
       while (i < lines.length && lines[i].includes("|") && lines[i].trim()) rows.push(cells(lines[i++]));
-      blocks.push(<div key={blocks.length} className="my-3 max-w-full overflow-x-auto rounded-lg border border-gray-700"><table className="w-full border-collapse text-left text-xs sm:text-sm"><thead className="bg-black/15"><tr>{headers.map((cell, index) => <th key={index} className="border-b border-gray-700 px-3 py-2 font-semibold">{inlineNodes(cell, "h"+index)}</th>)}</tr></thead><tbody>{rows.map((row, ri) => <tr key={ri} className="even:bg-black/5">{headers.map((_, ci) => <td key={ci} className="border-b border-gray-700/60 px-3 py-2 align-top">{inlineNodes(row[ci] || "", "r"+ri+"c"+ci)}</td>)}</tr>)}</tbody></table></div>);
+      blocks.push(
+        <div key={blocks.length} className="my-3 min-w-0 max-w-full overflow-hidden rounded-xl border border-gray-700">
+          <div className="overflow-x-auto overscroll-x-contain" role="region" aria-label="Scrollable response table" tabIndex={0}>
+            <table className="w-full min-w-max border-collapse text-left text-xs sm:text-sm">
+              <thead className="bg-black/15">
+                <tr>{headers.map((cell, index) => <th key={index} scope="col" className="whitespace-nowrap border-b border-gray-700 px-3 py-2.5 font-semibold">{inlineNodes(cell, "h"+index)}</th>)}</tr>
+              </thead>
+              <tbody>{rows.map((row, ri) => <tr key={ri} className="even:bg-black/5 hover:bg-black/[0.03]">{headers.map((_, ci) => <td key={ci} className="max-w-[20rem] border-b border-gray-700/60 px-3 py-2.5 align-top leading-6 [overflow-wrap:anywhere]">{inlineNodes(row[ci] || "", "r"+ri+"c"+ci)}</td>)}</tr>)}</tbody>
+            </table>
+          </div>
+          <p className="border-t border-gray-700/70 bg-black/[0.03] px-3 py-1.5 text-[10px] text-gray-500 sm:hidden">Swipe horizontally to view all columns</p>
+        </div>
+      );
       continue;
     }
     const heading = line.match(/^\s*(#{1,6})\s+(.+)$/);
