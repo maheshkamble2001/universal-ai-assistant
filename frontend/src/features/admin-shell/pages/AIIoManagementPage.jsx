@@ -75,7 +75,7 @@ function Stat({ label, value }) {
 
 const TYPE_RESOURCES = {
   "Text & Language": {
-    providers: ["Anthropic / Claude Haiku 5.5", "Google Gemini (model-specific)", "Groq / GPT OSS 120B, GPT OSS 20B"],
+    providers: ["Anthropic / Claude Haiku 5.5", "Google Gemini: Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B/31B, Gemini 3 Flash (generation)", "Groq: GPT OSS 120B, GPT OSS 20B"],
     functionality: ["Read and understand text", "Question answering and chat", "Summarize, classify and extract information", "Translate and rewrite text", "Generate structured text and code"],
     utilities: ["Claude Haiku: 66 task utility descriptors", "Gemini: model-specific generation utilities", "Groq: chat, summary, extraction, code and analysis utilities"],
     files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js", "backend-new/src/modules/ai/services/universalInputIntake.js"],
@@ -124,7 +124,7 @@ const TYPE_RESOURCES = {
   }
 ,
   "Spreadsheets & Data": {
-    providers: ["Anthropic / Claude Haiku 5.5 (structured data as text; PDF only for document input)", "Google Gemini generation models (text/structured request; model-specific checks apply)", "Groq / GPT OSS 120B and 20B (text-based data tasks)"],
+    providers: ["Anthropic / Claude Haiku 5.5 (structured data as text; PDF only for document input)", "Google Gemini: Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B/31B, Gemini 3 Flash", "Groq: GPT OSS 120B and 20B (text-based data tasks)"],
     functionality: ["Receive CSV/JSON and other structured values as metadata or text", "Extract, classify and transform supplied rows/records", "Validate schemas and identify data-quality issues", "XLS/XLSX/ODS parsing requires a spreadsheet processor"],
     utilities: ["Claude: structured_extract, data_transform, data_quality_review, sql_assistance", "Gemini: structured_extract, data_transform, text generation", "Groq: information-extraction"],
     files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js", "backend-new/src/modules/ai/services/universalInputIntake.js"],
@@ -265,7 +265,7 @@ const OUTPUT_TYPE_RESOURCES = {
   "Actions & Execution": {
     providers: ["Anthropic, Gemini and Groq provider utilities can execute only their registered model operations."],
     functionality: ["Return provider generation, moderation, transcription, translation, TTS or embedding results", "External API/database/file/workflow actions require separately authorized action tools."],
-    utilities: ["Groq: executeGroqTaskUtility invokes a registered setup operation", "Gemini: executeGoogleGeminiTaskUtility invokes a capability-specific setup method", "Claude: provider request utility sends Anthropic API requests"],
+    utilities: ["Groq: executeGroqTaskUtility invokes a registered setup operation", "Gemini: createGoogleGeminiTaskUtilityService(...).execute(request) invokes a capability-specific setup method", "Claude: provider request utility sends Anthropic API requests"],
     files: ["backend-new/src/shared/utilities/groqTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"],
     setup: ["backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js", "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js", "backend-new/src/modules/ai/providers/anthropic/utility.js"],
     status: "Provider model execution is implemented. General Aether task/action orchestration is not established by these utilities alone."
