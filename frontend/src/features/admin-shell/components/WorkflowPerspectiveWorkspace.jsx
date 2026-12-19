@@ -4,6 +4,13 @@ import {
   Database, GitBranch, Layers3, ShieldCheck, Workflow,
 } from "lucide-react";
 
+const adminDataDomains = [
+  { title: "Human identity", items: ["Professions", "Roles", "Designations", "Skills", "Expertise"], note: "Who can perform the work and what they know." },
+  { title: "Work context", items: ["Categories", "Responsibilities", "Departments", "Businesses", "Industries"], note: "Where work belongs and how it is organized." },
+  { title: "Purpose & requirements", items: ["Requirements", "Goals", "Objectives", "Projects", "Clients"], note: "Why the work exists and what outcome is needed." },
+  { title: "Execution context", items: ["Processes", "Workflows", "Locations", "Resources", "Tools"], note: "How, where and with what the work can be performed." },
+];
+
 const perspectives = [
   { id: "admin", label: "Master Admin", eyebrow: "Project data & governance", icon: Database, tone: "teal" },
   { id: "developer", label: "Developer", eyebrow: "Build & maintain the flow", icon: Code2, tone: "blue" },
@@ -143,7 +150,8 @@ export default function WorkflowPerspectiveWorkspace({
           {activePerspective === "admin" && <div className="space-y-4">
             <div className="rounded-xl border border-teal-500/20 bg-teal-500/5 p-3.5"><p className="text-xs font-semibold text-foreground">Master Admin builds the project context Aether relies on</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">Admin maintains management records and the relationships between them—such as professions, skills, goals, projects, requirements, processes, workflows, resources and tools. The exact records shown below are the ones linked to this workflow in the architecture map.</p></div>
             <TaskList items={adminTasks} tone={tone} numbered />
-            {adminData.length > 0 && <div><p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Connected management areas</p><div className="flex flex-wrap gap-2">{adminData.map((item) => <span key={item.id} className="rounded-lg border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 text-[10px] font-medium text-foreground">{item.name}</span>)}</div></div>}
+            <div><div className="mb-2"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Project data foundation maintained by Admin</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">These shared data domains give Aether structured context. Each workflow uses only the domains connected to its actual requirements.</p></div><div className="grid gap-2 sm:grid-cols-2">{adminDataDomains.map((domain) => <div key={domain.title} className="rounded-xl border border-teal-500/15 bg-teal-500/[0.035] p-3"><p className="text-xs font-semibold text-foreground">{domain.title}</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">{domain.note}</p><div className="mt-2 flex flex-wrap gap-1">{domain.items.map((item) => <span key={item} className="rounded-md bg-background px-2 py-1 text-[9px] text-muted-foreground">{item}</span>)}</div></div>)}</div></div>
+            {adminData.length > 0 && <div><p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Directly connected management areas</p><div className="flex flex-wrap gap-2">{adminData.map((item) => <span key={item.id} className="rounded-lg border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 text-[10px] font-medium text-foreground">{item.name}</span>)}</div></div>}
           </div>}
           {activePerspective === "developer" && <div className="space-y-3">
             <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3.5"><p className="text-xs font-semibold text-foreground">Developer creates the capabilities and contracts</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">These proposed work items are derived from registered components and entrypoints. They are a development breakdown, not proof that a component is missing or a persisted Task Management backlog.</p></div>
