@@ -287,10 +287,75 @@ function getTypeResources(category, name, direction) {
 }
 
 const CLAUDE_UTILITY_RECORDS = [
-["answer","communication","micro"],["explain","communication","micro"],["summarize","analysis","small"],["analyze","analysis","medium"],["compare","analysis","small"],["extract","extraction","small"],["classify","classification","small"],["translate","language","micro"],["rewrite","writing","micro"],["proofread","writing","micro"],["brainstorm","ideation","small"],["plan","planning","medium"],["reason","reasoning","medium"],["code_generate","software","medium"],["code_review","software","medium"],["debug","software","medium"],["image_understanding","multimodal","small"],["pdf_analysis","documents","small"],["structured_extract","data","small"],["data_transform","data","small"],["tool_selection","tools","small"],["shorten","writing","micro"],["expand","writing","micro"],["change_tone","writing","micro"],["format_text","writing","micro"],["generate_title","writing","micro"],["extract_keywords","extraction","micro"],["detect_sentiment","classification","micro"],["detect_intent","classification","micro"],["outline","planning","small"],["key_points","extraction","small"],["faq_generate","writing","small"],["email_draft","writing","small"],["meeting_notes","productivity","small"],["action_items","extraction","small"],["generate_test_cases","software","medium"],["requirements_analysis","analysis","medium"],["write_sop","documentation","medium"],["create_proposal","writing","medium"],["decision_matrix","decision","medium"],["risk_assessment","risk","medium"],["research_synthesis","research","medium"],["document_review","documents","medium"],["sql_assistance","data","medium"],["data_quality_review","data","medium"],["presentation_outline","communication","medium"],["learning_plan","learning","medium"],["long_document_synthesis","documents","large"],["project_plan","planning","large"],["technical_architecture","software","large"],["business_strategy","strategy","large"],["comprehensive_report","writing","large"],["workflow_design","workflow","large"],["migration_plan","software","large"],["systematic_code_change","software","large"],["knowledge_synthesis","knowledge","large"],["goal_roadmap","planning","large"],["task_decomposition","orchestration","complex"],["multi_step_solution","reasoning","complex"],["root_cause_analysis","analysis","complex"],["complex_decision_analysis","decision","complex"],["program_roadmap","planning","complex"],["multi_source_consistency","analysis","complex"],["tool_orchestration_plan","tools","complex"],["solution_architecture_review","software","complex"],["execution_blueprint","orchestration","complex"],
+["answer","communication","micro","Answer accurately and directly; state uncertainty when needed."],
+["explain","communication","micro","Explain clearly at the requested level with useful examples."],
+["summarize","analysis","small","Summarize supplied content while preserving important facts and conclusions."],
+["analyze","analysis","medium","Analyze systematically; separate evidence, inference, risks and conclusions."],
+["compare","analysis","small","Compare items using relevant criteria and state similarities and differences."],
+["extract","extraction","small","Extract requested facts faithfully; do not infer missing values."],
+["classify","classification","small","Classify content using requested labels and flag ambiguity."],
+["translate","language","micro","Translate faithfully while preserving meaning, tone, names, numbers and formatting."],
+["rewrite","writing","micro","Rewrite for the requested audience, tone and purpose without changing meaning."],
+["proofread","writing","micro","Correct grammar, spelling, punctuation and clarity while preserving meaning."],
+["brainstorm","ideation","small","Generate diverse relevant ideas, avoid duplicates and briefly explain each."],
+["plan","planning","medium","Create actionable steps, dependencies, risks and completion criteria."],
+["reason","reasoning","medium","Solve carefully and present key reasoning and a verifiable conclusion without hidden chain-of-thought."],
+["code_generate","software","medium","Produce maintainable code following stated language, environment and constraints."],
+["code_review","software","medium","Review correctness, security, maintainability and performance; prioritize actionable findings."],
+["debug","software","medium","Diagnose failures from supplied evidence and provide a minimal fix."],
+["image_understanding","multimodal","small","Analyze supplied images; distinguish visible evidence from uncertain interpretation."],
+["pdf_analysis","documents","small","Analyze supplied PDF text, tables, charts and page visuals; cite page numbers when useful."],
+["structured_extract","data","small","Extract requested information into the exact supplied JSON schema."],
+["data_transform","data","small","Transform supplied data while preserving values and reporting lossy changes."],
+["tool_selection","tools","small","Choose only supplied appropriate tools; otherwise answer directly."],
+["shorten","writing","micro","Shorten supplied text while preserving essential meaning."],
+["expand","writing","micro","Expand supplied points into clear prose without inventing facts."],
+["change_tone","writing","micro","Adjust tone while preserving meaning and facts."],
+["format_text","writing","micro","Format supplied content into a requested readable structure."],
+["generate_title","writing","micro","Create concise relevant titles for supplied content."],
+["extract_keywords","extraction","micro","Extract relevant keywords and phrases from supplied content."],
+["detect_sentiment","classification","micro","Identify expressed sentiment and cite textual signals."],
+["detect_intent","classification","micro","Identify likely communicative intent and flag ambiguity."],
+["outline","planning","small","Create a logical outline with sections and hierarchy."],
+["key_points","extraction","small","Identify central points, supporting details and caveats."],
+["faq_generate","writing","small","Create useful source-grounded questions and answers."],
+["email_draft","writing","small","Draft an email using supplied purpose, facts and tone."],
+["meeting_notes","productivity","small","Turn supplied notes into topics, decisions and action items."],
+["action_items","extraction","small","Extract actions, owners and deadlines only when stated."],
+["generate_test_cases","software","medium","Create positive, negative, boundary and regression test cases."],
+["requirements_analysis","analysis","medium","Derive functional and non-functional requirements and acceptance criteria."],
+["write_sop","documentation","medium","Create repeatable procedures with prerequisites, steps and exceptions."],
+["create_proposal","writing","medium","Prepare a structured proposal grounded in supplied facts and goals."],
+["decision_matrix","decision","medium","Compare options against explicit criteria, weights and evidence."],
+["risk_assessment","risk","medium","Identify risks, likelihood, impact, mitigations and uncertainty."],
+["research_synthesis","research","medium","Synthesize supplied sources only; identify evidence gaps without claiming to browse."],
+["document_review","documents","medium","Review supplied documents for completeness, consistency and clarity."],
+["sql_assistance","data","medium","Draft or review SQL using supplied schema; do not claim execution."],
+["data_quality_review","data","medium","Identify missing, inconsistent, duplicate or invalid supplied data."],
+["presentation_outline","communication","medium","Create slide-by-slide narrative, key messages and evidence suggestions."],
+["learning_plan","learning","medium","Create staged learning objectives, practice and checkpoints."],
+["long_document_synthesis","documents","large","Synthesize supplied document content while retaining source distinctions and conflicts."],
+["project_plan","planning","large","Build scope, phases, deliverables, dependencies, milestones, risks and acceptance criteria."],
+["technical_architecture","software","large","Propose components, boundaries, data flows, interfaces, security and trade-offs from supplied constraints."],
+["business_strategy","strategy","large","Develop strategic options, priorities, risks and measures from supplied context."],
+["comprehensive_report","writing","large","Produce executive summary, evidence, analysis, options and limitations."],
+["workflow_design","workflow","large","Design actors, stages, inputs, outputs, decisions, exceptions and completion conditions."],
+["migration_plan","software","large","Create safe sequencing, compatibility, rollback and validation plans."],
+["systematic_code_change","software","large","Break broad code changes into scoped implementation and verification steps."],
+["knowledge_synthesis","knowledge","large","Combine supplied inputs into a structured brief preserving provenance and uncertainty."],
+["goal_roadmap","planning","large","Translate broad goals into outcomes, milestones and measurable checkpoints."],
+["task_decomposition","orchestration","complex","Break complex objectives into ordered subtasks with dependencies and completion criteria."],
+["multi_step_solution","reasoning","complex","Develop staged solutions with decisions, alternatives, risks and validation gates."],
+["root_cause_analysis","analysis","complex","Analyze supplied evidence, test competing hypotheses and propose corrective actions."],
+["complex_decision_analysis","decision","complex","Structure high-impact decisions around constraints, trade-offs and uncertainty."],
+["program_roadmap","planning","complex","Create multi-workstream roadmaps with governance, dependencies and checkpoints."],
+["multi_source_consistency","analysis","complex","Find contradictions, duplicated claims and gaps across supplied sources."],
+["tool_orchestration_plan","tools","complex","Sequence only supplied tools with validated inputs, outputs and recovery paths."],
+["solution_architecture_review","software","complex","Evaluate architecture against requirements, security and quality attributes."],
+["execution_blueprint","orchestration","complex","Create end-to-end work breakdown, prerequisites, roles, quality gates and acceptance criteria."],
 ];
 const GEMINI_UTILITY_RECORDS = [
-["answer","communication","micro","generation"],["explain","communication","micro","generation"],["summarize","analysis","small","generation"],["analyze","analysis","medium","generation"],["compare","analysis","small","generation"],["extract","extraction","small","generation"],["classify","classification","small","generation"],["translate","language","micro","generation"],["rewrite","writing","micro","generation"],["proofread","writing","micro","generation"],["brainstorm","ideation","small","generation"],["outline","planning","small","generation"],["plan","planning","medium","generation"],["reason","reasoning","medium","generation"],["code_generate","software","medium","generation"],["code_review","software","medium","generation"],["debug","software","medium","generation"],["structured_extract","data","small","generation"],["data_transform","data","small","generation"],["generate_test_cases","software","medium","generation"],["requirements_analysis","analysis","medium","generation"],["risk_assessment","risk","medium","generation"],["project_plan","planning","large","generation"],["technical_architecture","software","large","generation"],["workflow_design","workflow","large","generation"],["task_decomposition","orchestration","complex","generation"],["root_cause_analysis","analysis","complex","generation"],["execution_blueprint","orchestration","complex","generation"],["scene_understanding","robotics","small","robotics"],["spatial_reasoning","robotics","medium","robotics"],["robotics_task_plan","robotics","large","robotics"],["embodied_instruction_analysis","robotics","medium","robotics"],["text_to_speech","audio","small","text-to-speech"],["spoken_content","audio","micro","text-to-speech"],["text_embedding","embeddings","small","embeddings"],["multimodal_embedding","embeddings","medium","embeddings"],["embedding_batch","embeddings","medium","embeddings"],
+,
 ];
 const GEMINI_MODEL_GROUPS = {
   generation:[
@@ -317,6 +382,7 @@ const GROQ_MODEL_TASKS = [
 ["audio-transcription","audio","medium",["whisper-large-v3","whisper-large-v3-turbo"],"transcribeAudio"],
 ["audio-translation","audio","medium",["whisper-large-v3"],"translateAudio"],
 ];
+const GROQ_UTILITY_DESCRIPTIONS = {"chat-response":"Generate a direct response to the supplied conversation.","text-summarization":"Summarize the supplied text while preserving its key facts.","information-extraction":"Extract the requested information and follow the requested output structure.","code-generation":"Generate code for the stated requirements and explain important assumptions.","reasoned-analysis":"Analyze the problem step by step and provide a concise conclusion with supporting points.","safety-review":"Review the supplied content for safety concerns and explain the relevant concern without rewriting the content.","policy-classification":"Classify the supplied content against the provided policy and return the model's textual assessment.","prompt-injection-review":"Assess whether the supplied text attempts to override instructions, reveal secrets, or redirect the system from its authorized task.","untrusted-input-screening":"Screen the supplied untrusted input for instruction-manipulation attempts and explain the model's assessment.","audio-transcription":"Convert supplied audio into text using the configured Groq transcription setup.","audio-translation":"Translate supplied audio speech into English text using the configured Groq translation setup."};
 const GROQ_MODEL_NAMES = {"gpt-oss-120b":"GPT OSS 120B","gpt-oss-20b":"GPT OSS 20B","gpt-oss-safeguard-20b":"GPT OSS Safeguard 20B","llama-prompt-guard-2-22m":"Llama Prompt Guard 2 22M","llama-prompt-guard-2-86m":"Llama Prompt Guard 2 86M","whisper-large-v3":"Whisper Large V3","whisper-large-v3-turbo":"Whisper Large V3 Turbo"};
 const TYPE_UTILITY_CATEGORIES = {
   "Text & Language":["communication","analysis","extraction","classification","language","writing","ideation","planning","reasoning","productivity","risk","research","knowledge"],
@@ -339,17 +405,17 @@ const TYPE_UTILITY_CATEGORIES = {
 function getRegisteredUtilities(category, direction) {
   const allowed = TYPE_UTILITY_CATEGORIES[category] || [];
   const records = [
-    ...CLAUDE_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).map(([id, taskCategory, level]) => ({
-      provider:"Anthropic", model:"Claude Haiku 5.5", id, category:taskCategory, level, method:"modelSetup.generate",
+    ...CLAUDE_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).map(([id, taskCategory, level, description]) => ({
+      provider:"Anthropic", model:"Claude Haiku 5.5", id, category:taskCategory, level, description, method:"modelSetup.generate",
       file:"backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", test:"backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js", setupFile:"backend-new/src/modules/ai/providers/anthropic/utility.js",
     })),
-    ...GEMINI_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).flatMap(([id, taskCategory, level, capability]) => GEMINI_MODEL_GROUPS[capability].map(([modelName, modelKey, apiModelId]) => ({
-      provider:"Google Gemini", model:modelName, modelKey, apiModelId, id, category:taskCategory, level,
+    ...GEMINI_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).flatMap(([id, taskCategory, level, description, capability]) => GEMINI_MODEL_GROUPS[capability].map(([modelName, modelKey, apiModelId]) => ({
+      provider:"Google Gemini", model:modelName, modelKey, apiModelId, id, category:taskCategory, level, description,
       method:capability === "generation" || capability === "robotics" ? "modelSetup.generateContent" : capability === "text-to-speech" ? "modelSetup.generateSpeech" : "modelSetup.embedContent",
       file:"backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", test:"backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js", setupFile:"backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
     }))),
     ...GROQ_MODEL_TASKS.filter(([, taskCategory]) => allowed.includes(taskCategory)).flatMap(([id, taskCategory, level, models, method]) => models.map((modelKey) => ({
-      provider:"Groq", model:GROQ_MODEL_NAMES[modelKey], id:`groq:${modelKey}:${id}`, category:taskCategory, level, method:`setup.${method}`,
+      provider:"Groq", model:GROQ_MODEL_NAMES[modelKey], id:`groq:${modelKey}:${id}`, category:taskCategory, level, description:GROQ_UTILITY_DESCRIPTIONS[id], method:`setup.${method}`,
       file:"backend-new/src/shared/utilities/groqTaskUtilities.js", test:"backend-new/src/shared/utilities/groqTaskUtilities.test.js", setupFile:`backend-new/src/modules/ai/providers/groq/models/${modelKey}/setup.js`,
     }))),
   ];
