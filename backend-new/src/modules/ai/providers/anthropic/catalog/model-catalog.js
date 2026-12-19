@@ -1,3 +1,4 @@
+import { CLAUDE_HAIKU_TASK_UTILITIES } from "../../../../shared/utilities/claudeHaikuTaskUtilities.js";
 // Provider model catalogue. Account availability must be confirmed by a live provider probe.
 export const ANTHROPIC_MODEL_CATALOG = Object.freeze([
   {
@@ -21,6 +22,7 @@ export const ANTHROPIC_MODEL_CATALOG = Object.freeze([
     tier: "fast",
     status: "CONNECTION_TEST_REQUIRED",
     note: "High-volume, latency-sensitive tasks; adaptive thinking is supported by the API.",
+    taskUtilities: CLAUDE_HAIKU_TASK_UTILITIES,
   },
   {
     key: "claude-sonnet-4",
