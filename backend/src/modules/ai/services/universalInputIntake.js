@@ -90,6 +90,7 @@ export function normalizeUniversalAIInput(input, limits = UNIVERSAL_INPUT_LIMITS
   }
 
   const text = input.text === undefined || input.text === null ? "" : input.text;
+  const hasText = typeof text === "string" && text.trim().length > 0;
   if (typeof text !== "string" || text.length > limits.maxTextCharacters) {
     addError(errors, "INVALID_TEXT", "text", `Text must be a string up to ${limits.maxTextCharacters} characters.`);
   }
@@ -170,7 +171,7 @@ export function normalizeUniversalAIInput(input, limits = UNIVERSAL_INPUT_LIMITS
     }
   }
 
-  const itemCount = (text.trim() ? 1 : 0) + safeFiles.length + safeUrls.length +
+  const itemCount = (hasText ? 1 : 0) + safeFiles.length + safeUrls.length +
     (structuredData === null ? 0 : 1);
   if (itemCount === 0) addError(errors, "EMPTY_INPUT", "input", "Provide text, at least one file, a URL, or structured data.");
   if (Array.isArray(files) && Array.isArray(urls) && files.length + urls.length > limits.maxItems) {
@@ -180,7 +181,7 @@ export function normalizeUniversalAIInput(input, limits = UNIVERSAL_INPUT_LIMITS
   if (errors.length) return { success: false, errors };
 
   const modalities = new Set();
-  if (text.trim()) modalities.add("text");
+  if (hasText) modalities.add("text");
   if (structuredData !== null) modalities.add("structured");
   for (const file of safeFiles) modalities.add(file.modality);
   if (safeUrls.length) modalities.add("external_reference");
