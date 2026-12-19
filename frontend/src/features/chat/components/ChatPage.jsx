@@ -33,7 +33,7 @@ import ToolUsagePanel from "./ToolUsagePanel.jsx";
 import SelfImprovementPanel from "./SelfImprovementPanel.jsx";
 
 export default function ChatPage() {
-  const { settings, updateSettings } = useTheme();
+  const { settings, updateSettings } = useTheme("aether");
   const location = useLocation();
   const updateSettingsRef = useRef(updateSettings);
   updateSettingsRef.current = updateSettings;
