@@ -143,6 +143,7 @@ export default function ModelCapabilityDetails({ model }) {
     </div>
 
     {activeTab === "tasks" && <div className="space-y-3">
+      <ResourceFileMapping title="Task source, registration, setup & test files" description="Task types and instructions are defined in the shared utility catalogue, attached to Claude Haiku, and exposed through the provider registry." files={TASK_FILES} note="The current implementation uses a shared task utility file; there is not a separate source file for every individual task." />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {levelCounts.map(({ level, count }) => <div key={level} className="rounded-lg border border-border bg-background p-3">
           <p className="text-xs text-muted-foreground">{label(level)}</p><p className="mt-1 text-xl font-semibold tabular-nums">{count}</p>
