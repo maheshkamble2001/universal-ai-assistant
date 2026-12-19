@@ -214,6 +214,8 @@ export default function WorkflowManagementPage() {
   const [selectedNode, setSelectedNode] = useState("chat-assistant");
   const [completedSteps, setCompletedSteps] = useState({});
   const [progressExpanded, setProgressExpanded] = useState(["chat-assistant"]);
+  const [activeImprovement, setActiveImprovement] = useState("dependencies");
+  const [relationshipWorkflowId, setRelationshipWorkflowId] = useState("chat-assistant");
 
   const activePerspective = PERSPECTIVES.find((item) => item.id === selectedPerspective) ?? PERSPECTIVES[0];
   const visibleGroups = useMemo(() => {
@@ -539,6 +541,111 @@ export default function WorkflowManagementPage() {
             <span className="pt-1 text-xs leading-5 text-foreground">{handoff}</span>
           </li>)}
         </ol>}
+      </section>}
+
+
+      {viewMode === "list" && <section className="mt-7 space-y-4">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Workflow Relationship & Execution Design</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Six connected design layers explain dependencies, ownership, information movement, exceptions, impact, and completion conditions.</p>
+        </div>
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workflow design improvements">
+          {[
+            ["dependencies", "01 · Dependencies"],
+            ["handoffs", "02 · Responsibilities"],
+            ["io", "03 · Inputs & Outputs"],
+            ["exceptions", "04 · Decisions & Exceptions"],
+            ["impact", "05 · Relationship Impact"],
+            ["validation", "06 · Completion Criteria"],
+          ].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={activeImprovement === id} onClick={() => setActiveImprovement(id)} className={["rounded-lg border px-3 py-2 text-xs font-medium transition", activeImprovement === id ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-border bg-card text-muted-foreground hover:bg-muted/40"].join(" ")}>{label}</button>)}
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <label className="text-xs font-medium text-muted-foreground" htmlFor="relationship-workflow">Selected workflow</label>
+            <select id="relationship-workflow" value={relationshipWorkflowId} onChange={(event) => setRelationshipWorkflowId(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground">
+              {GROUPS.flatMap((group) => group.items.map((item) => <option key={item.id} value={item.id}>{group.title.replace(" Workflows", "").replace(" & Handoffs", "")} · {item.name}</option>))}
+            </select>
+          </div>
+          {(() => {
+            const allWorkflows = GROUPS.flatMap((group) => group.items.map((item) => ({ ...item, groupId: group.id, groupTitle: group.title })));
+            const selectedWorkflow = allWorkflows.find((item) => item.id === relationshipWorkflowId) ?? allWorkflows[0];
+            const incoming = NETWORK_EDGES.filter(([, to]) => to === selectedWorkflow.id).map(([from, , code]) => ({ workflow: allWorkflows.find((item) => item.id === from), code }));
+            const outgoing = NETWORK_EDGES.filter(([from]) => from === selectedWorkflow.id).map(([, to, code]) => ({ workflow: allWorkflows.find((item) => item.id === to), code }));
+            const related = [...incoming.map((item) => item.workflow), ...outgoing.map((item) => item.workflow)].filter(Boolean);
+            const owner = selectedWorkflow.groupId === "aether" ? "Aether AI" : selectedWorkflow.groupId === "admin" ? "Master Admin" : "Shared ownership: Aether AI / Master Admin / Developer as applicable";
+            const inputs = selectedWorkflow.groupId === "admin"
+              ? ["Admin-authorized request or operational trigger", "Current project records, classifications, and configuration", "Permission scope, constraints, and relevant audit context"]
+              : selectedWorkflow.groupId === "shared"
+                ? ["Initiating workflow state and handoff payload", "Receiving perspective's permissions and required context", "Resource, approval, or integration readiness information"]
+                : ["User request, task goal, and acceptance expectations", "Relevant conversation, files, classifications, and prior context", "Available abilities, assigned resources, and execution constraints"];
+            const outputs = selectedWorkflow.groupId === "admin"
+              ? ["Updated governed record, configuration, or decision state", "Availability / permission outcome for dependent workflows", "Audit evidence and any pending or rejected decision"]
+              : selectedWorkflow.groupId === "shared"
+                ? ["Accepted, rejected, pending, or completed handoff state", "Context and responsibility transferred to the receiving owner", "Re-check signal or resolution details for the initiating workflow"]
+                : ["Task plan, execution result, or deliverable artifact", "Validation evidence, limitations, and task status", "Admin handoff when a required resource or authority is unavailable"];
+            const scenarios = [
+              { title: "Required input is missing", signal: "A mandatory field, file, context item, or linked record is unavailable.", action: "Pause the dependent step, identify the exact missing input, and route a request to its responsible owner.", recovery: "Resume from the blocked step after the input is supplied and validated." },
+              { title: "Permission or approval is denied", signal: "The actor does not have the required role or protected-change approval.", action: "Do not bypass the control; preserve the current state and show the reason plus authorized next action.", recovery: "Request approval or an authorized actor; retry only after access is confirmed." },
+              { title: "Resource or integration is unavailable", signal: "A required model, provider, utility, tool, setup, or external connection is not ready.", action: "Mark the dependent operation blocked and create the appropriate Admin resource handoff; do not silently substitute.", recovery: "Re-check readiness after Admin marks the request done, then continue." },
+              { title: "Validation or execution fails", signal: "Output does not satisfy acceptance criteria, or an operation returns an error.", action: "Capture error context and evidence; classify as retryable, correctable, or terminal.", recovery: "Correct the cause, retry safely where permitted, or deliver a partial / failed result with limitations." },
+              { title: "Downstream workflow is affected", signal: "A related workflow cannot continue because its prerequisite changed or failed.", action: "Identify affected connections, notify the receiving owner, and prevent stale state from being treated as ready.", recovery: "Revalidate the dependency and release the downstream workflow when its conditions pass." },
+            ];
+            const checks = [
+              "The workflow trigger, owner, scope, and intended outcome are explicit.",
+              "Required inputs are present, valid, and traceable to their source.",
+              "Permissions, approvals, and resource readiness are satisfied.",
+              "All defined workflow stages have a recorded outcome; skipped stages have a reason.",
+              "Output meets the stated acceptance criteria and has supporting evidence.",
+              "Downstream handoffs are accepted or clearly marked pending / blocked.",
+              "Errors, limitations, and remaining actions are visible; no success is claimed without evidence.",
+              "Protected configuration and unrelated records remain unchanged unless explicitly authorized.",
+            ];
+            return (
+              <div>
+                {activeImprovement === "dependencies" && <div className="space-y-4">
+                  <div><h3 className="text-sm font-semibold text-foreground">Workflow Dependency Explorer</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Select any workflow above to inspect its mapped prerequisites and downstream dependants.</p></div>
+                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs font-semibold text-foreground">Prerequisites · flows into this workflow</p>{incoming.length ? <ul className="mt-3 space-y-2">{incoming.map(({ workflow, code }) => <li key={code} className="rounded-md bg-background p-2.5"><p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">{code} · prerequisite</p><p className="mt-1 text-xs font-medium text-foreground">{workflow?.name ?? "Unmapped workflow"}</p><p className="mt-1 text-[11px] text-muted-foreground">{workflow?.groupTitle}</p></li>)}</ul> : <p className="mt-3 text-xs text-muted-foreground">No incoming dependency is mapped for this workflow.</p>}</div>
+                    <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs font-semibold text-foreground">Downstream · workflows this can unlock</p>{outgoing.length ? <ul className="mt-3 space-y-2">{outgoing.map(({ workflow, code }) => <li key={code} className="rounded-md bg-background p-2.5"><p className="text-[10px] font-semibold text-blue-700 dark:text-blue-400">{code} · downstream</p><p className="mt-1 text-xs font-medium text-foreground">{workflow?.name ?? "Unmapped workflow"}</p><p className="mt-1 text-[11px] text-muted-foreground">{workflow?.groupTitle}</p></li>)}</ul> : <p className="mt-3 text-xs text-muted-foreground">No downstream dependency is mapped for this workflow.</p>}</div>
+                  </div>
+                  <p className="text-[11px] leading-5 text-muted-foreground">Dependency direction follows the curated NETWORK_EDGES map. An absent edge means “not currently mapped”, not proof that no dependency exists.</p>
+                </div>}
+                {activeImprovement === "handoffs" && <div className="space-y-4">
+                  <div><h3 className="text-sm font-semibold text-foreground">Responsibility & Handoff Map</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Clarifies who owns the work, who receives it, and what the handoff should contain.</p></div>
+                  <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">Primary owner</p><p className="mt-1 text-sm font-semibold text-foreground">{owner}</p><p className="mt-1 text-xs text-muted-foreground">{selectedWorkflow.groupTitle} · {selectedWorkflow.name}</p></div>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                    {[{name:"Master Admin",role:"Owns project records, resource provisioning, permissions, approvals, and protected governance decisions.",handoff:"Receives missing-resource, access, configuration, or approval requests."},{name:"Developer",role:"Owns technical design and implementation, integration contracts, error handling, and verification evidence.",handoff:"Receives implementation gaps, defects, and required technical changes."},{name:"Aether AI",role:"Owns intent understanding, planning, permitted resource use, task execution, and result delivery.",handoff:"Receives authorized context and ready resources; sends blockers and outcomes to the responsible owner."}].map((item) => <div key={item.name} className="rounded-lg border border-border p-3"><p className="text-xs font-semibold text-foreground">{item.name}</p><p className="mt-2 text-xs leading-5 text-muted-foreground">{item.role}</p><p className="mt-3 border-t border-border pt-2 text-xs leading-5 text-foreground">{item.handoff}</p></div>)}
+                  </div>
+                  <div className="rounded-lg bg-muted/30 p-3"><p className="text-xs font-semibold text-foreground">Handoff contract</p><p className="mt-2 text-xs leading-5 text-muted-foreground">Every handoff should carry: source workflow, target owner, reason, required action, relevant context / references, current status, and a return signal (done, cancelled, rejected, or blocked). The receiving owner acknowledges the handoff before the initiating workflow assumes it is resolved.</p></div>
+                </div>}
+                {activeImprovement === "io" && <div className="space-y-4">
+                  <div><h3 className="text-sm font-semibold text-foreground">Workflow Input → Output Mapping</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">A first-pass contract based on the selected workflow's ownership and micro-flow. Exact field schemas remain to be verified against existing APIs and data.</p></div>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div className="rounded-lg border border-border p-3"><p className="text-xs font-semibold text-foreground">Inputs required</p><ol className="mt-3 space-y-2">{inputs.map((item,index)=><li key={item} className="flex gap-2 text-xs leading-5 text-muted-foreground"><span className="font-semibold text-emerald-700 dark:text-emerald-400">{String(index+1).padStart(2,"0")}</span>{item}</li>)}</ol></div>
+                    <div className="rounded-lg border border-border p-3"><p className="text-xs font-semibold text-foreground">Outputs produced</p><ol className="mt-3 space-y-2">{outputs.map((item,index)=><li key={item} className="flex gap-2 text-xs leading-5 text-muted-foreground"><span className="font-semibold text-blue-700 dark:text-blue-400">{String(index+1).padStart(2,"0")}</span>{item}</li>)}</ol></div>
+                  </div>
+                  <div className="rounded-lg bg-muted/30 p-3"><p className="text-xs font-semibold text-foreground">Information flow</p><p className="mt-2 text-xs leading-5 text-muted-foreground">Source context → input validation → workflow micro-flow → output generation → quality / permission checks → receiving workflow or user. Each output should identify its source, owner, and status.</p></div>
+                </div>}
+                {activeImprovement === "exceptions" && <div className="space-y-4">
+                  <div><h3 className="text-sm font-semibold text-foreground">Decision & Exception Flows</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Defined fallback paths prevent silent failures, unauthorized actions, and false completion claims.</p></div>
+                  <div className="space-y-3">{scenarios.map((item,index)=><article key={item.title} className="rounded-lg border border-border p-3"><div className="flex items-start gap-2"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">{String(index+1).padStart(2,"0")}</span><div className="min-w-0 flex-1"><h4 className="text-xs font-semibold text-foreground">{item.title}</h4><p className="mt-2 text-xs leading-5 text-muted-foreground"><strong>Signal:</strong> {item.signal}</p><p className="mt-1 text-xs leading-5 text-muted-foreground"><strong>Action:</strong> {item.action}</p><p className="mt-1 text-xs leading-5 text-muted-foreground"><strong>Recovery:</strong> {item.recovery}</p></div></div></article>)}</div>
+                </div>}
+                {activeImprovement === "impact" && <div className="space-y-4">
+                  <div><h3 className="text-sm font-semibold text-foreground">Cross-Workflow Relationship & Impact Explorer</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Shows which mapped workflows may need review when the selected workflow changes.</p></div>
+                  <div className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-xs font-semibold text-foreground">Change origin</p><p className="mt-1 text-sm text-foreground">{selectedWorkflow.name}</p><p className="mt-1 text-[11px] text-muted-foreground">Owner: {owner}</p></div>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2"><div><p className="mb-2 text-xs font-semibold text-foreground">Potentially affected workflows</p>{related.length ? <ul className="space-y-2">{related.map((item) => <li key={item.id} className="rounded-md border border-border p-2.5"><p className="text-xs font-medium text-foreground">{item.name}</p><p className="mt-1 text-[11px] text-muted-foreground">{item.groupTitle}</p></li>)}</ul> : <p className="text-xs text-muted-foreground">No mapped relationships found.</p>}</div><div className="rounded-lg bg-muted/30 p-3"><p className="text-xs font-semibold text-foreground">Impact review sequence</p><ol className="mt-2 space-y-2 text-xs leading-5 text-muted-foreground"><li>1. Identify the changed input, output, permission, or resource.</li><li>2. Trace incoming and outgoing mapped relationships.</li><li>3. Check receiving workflow contracts and readiness.</li><li>4. Notify owners and revalidate affected handoffs.</li><li>5. Record unaffected areas and any unresolved impact.</li></ol></div></div>
+                  <p className="text-[11px] leading-5 text-muted-foreground">This is a design-time impact trace based on currently mapped edges, not a live dependency scanner or proof of runtime coupling.</p>
+                </div>}
+                {activeImprovement === "validation" && <div className="space-y-4">
+                  <div><h3 className="text-sm font-semibold text-foreground">Completion & Validation Criteria</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">A workflow is complete only when its outcome is supported by evidence, not merely because its steps were viewed or checked.</p></div>
+                  <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{checks.map((item,index)=><div key={item} className="flex items-start gap-2 rounded-lg border border-border p-3"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">{index+1}</span><p className="text-xs leading-5 text-foreground">{item}</p></div>)}</div>
+                  <div className="rounded-lg bg-muted/30 p-3"><p className="text-xs font-semibold text-foreground">Completion states</p><div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"><div><p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Completed</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">All required criteria pass and evidence is available.</p></div><div><p className="text-xs font-semibold text-amber-700 dark:text-amber-400">Partial / Blocked</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">Some work is done, but a dependency or criterion remains unresolved.</p></div><div><p className="text-xs font-semibold text-red-700 dark:text-red-400">Failed</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">A required operation failed or a criterion cannot be met; reason and recovery path are recorded.</p></div></div></div>
+                </div>}
+              </div>
+            );
+          })()}
+        </div>
+        <p className="text-[11px] leading-5 text-muted-foreground">All six layers are planning/design views. They do not execute workflows, change project records, persist progress, or verify live API / database behavior. Dependency links and input/output contracts must be confirmed during implementation.</p>
       </section>}
 
       {viewMode === "list" && <p className="mt-4 text-xs leading-5 text-muted-foreground">Design-only architecture map. Workflow ownership, screen journeys, and handoffs are documented proposals; actual routes, APIs, database behavior, and live execution status must be verified separately before implementation.</p>}
