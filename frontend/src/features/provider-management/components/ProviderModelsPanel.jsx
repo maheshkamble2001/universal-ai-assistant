@@ -316,14 +316,16 @@ export default function ProviderModelsPanel() {
       </> : <p className="mt-3 text-xs text-amber-700">Runtime mapping diagnostics are unavailable. Check that Prisma PostgreSQL and the runtime provider registry are connected.</p>}
     </section>
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Adapter Runtime Catalogue</h3><p className="text-xs text-muted-foreground">Read-only models discovered from installed provider adapters; these are not database records.</p></div><span className="text-xs text-muted-foreground">{catalogue.length} catalogue entries</span></div>
-      <div className="mt-3 flex flex-wrap gap-2">{catalogue.slice(0, 30).map((item) => {
+      <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{catalogue.map((item) => {
         const runtimeModelId = item.providerId + ":" + item.key;
         const expanded = expandedRuntimeModelId === runtimeModelId;
-        return <button key={runtimeModelId} type="button" onClick={() => setExpandedRuntimeModelId((current) => current === runtimeModelId ? null : runtimeModelId)} aria-expanded={expanded} className={`rounded-lg border px-2.5 py-1.5 text-xs transition ${expanded ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-muted text-foreground hover:border-primary/40"}`}>
-          {item.providerId} / {item.name || item.key}
-        </button>;
+        return <div key={runtimeModelId} className={`flex min-w-0 items-center justify-between gap-2 rounded-lg border p-3 ${expanded ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
+          <div className="min-w-0"><p className="truncate text-sm font-medium">{item.name || item.key}</p><p className="truncate text-xs text-muted-foreground">{item.providerId} / {item.key}</p></div>
+          <button type="button" onClick={() => setExpandedRuntimeModelId((current) => current === runtimeModelId ? null : runtimeModelId)} aria-expanded={expanded} className="shrink-0 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90">
+            {expanded ? "Hide details" : "View details"}
+          </button>
+        </div>;
       })}</div>
-      {catalogue.length > 30 && <p className="mt-2 text-xs text-muted-foreground">Showing first 30 entries.</p>}
       {catalogue.filter((item) => item.providerId + ":" + item.key === expandedRuntimeModelId).map((item) => <div key={expandedRuntimeModelId} className="mt-4"><ModelCapabilityDetails model={item} /></div>)}
     </div>
     <p className="text-xs text-muted-foreground">Provider/model records and test history are stored in Prisma PostgreSQL. Provider activation is Master Admin-only and requires at least one enabled model with a successful connection test. Provider activation and credential save/rotation/clear events are stored in the existing Supabase audit_logs table. Auto / All routing uses only activated providers and enabled, successfully tested models.</p>
