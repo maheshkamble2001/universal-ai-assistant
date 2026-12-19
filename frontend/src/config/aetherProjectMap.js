@@ -5,6 +5,7 @@
  * boundaries, not live users, tasks, providers, resources or database rows.
  */
 import { aetherWorkflowRegistry } from "./aetherWorkflowRegistry.js";
+import { getAetherWorkflowOwner } from "./aetherExperienceOwnership.js";
 
 const slug = (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const titleCase = (value) => String(value).replace(/[-_]+/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
@@ -131,6 +132,7 @@ for (const flow of aetherWorkflowRegistry) {
   addEntity({
     id: workflowId, type: "workflow", name: flow.name, area: flow.area,
     status: flow.status, summary: flow.summary, entrypoints: flow.entrypoints,
+    owner: getAetherWorkflowOwner(flow.id), experience: getAetherWorkflowOwner(flow.id),
     impacts: flow.impacts, sourceId: flow.id,
   });
   addRelationship("project:aether", workflowId, "contains", flow.id);
