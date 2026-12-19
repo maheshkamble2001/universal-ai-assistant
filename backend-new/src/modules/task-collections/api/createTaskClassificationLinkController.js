@@ -9,6 +9,10 @@ export function createTaskClassificationLinkController({ service } = {}) {
       try { return res.status(200).json({ success: true, data: await service.list({ collectionId: req.params.collectionId || null, taskId: req.params.taskId, ownerUserId: req.auth?.userId }) }); }
       catch (error) { return respondError(res, error); }
     },
+    async suggest(req, res) {
+      try { return res.status(200).json({ success: true, data: await service.suggestForTask({ collectionId: req.params.collectionId || null, taskId: req.params.taskId, ownerUserId: req.auth?.userId }) }); }
+      catch (error) { return respondError(res, error); }
+    },
     async create(req, res) {
       try { return res.status(201).json({ success: true, message: "Classification linked to task.", data: await service.create({ collectionId: req.params.collectionId || null, taskId: req.params.taskId, ownerUserId: req.auth?.userId, input: req.body }) }); }
       catch (error) { return respondError(res, error); }
