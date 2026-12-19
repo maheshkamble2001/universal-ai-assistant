@@ -122,7 +122,7 @@ export default function WorkflowManagementPage() {
   const architectureAreas = [...new Set(workflows.map((item) => item.area))].sort();
   const architectureEntities = useMemo(() => {
     const selectedFlows = workflows.filter((flow) =>
-      (architectureOwner === "ALL" || flow.owner === architectureOwner) &&
+      (architectureOwner === "ALL" || architectureOwner === "DEVELOPER" || flow.owner === architectureOwner) &&
       (architectureArea === "ALL" || flow.area === architectureArea)
     );
     const selectedFlowIds = new Set(selectedFlows.map((flow) => flow.id));
@@ -237,19 +237,20 @@ export default function WorkflowManagementPage() {
             </div>
             <div className="mt-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3"><p className="text-xs font-semibold text-foreground">Experience boundary & handoff</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground"><strong>Aether AI</strong> owns the user's task and assistant journey. <strong>Master Admin</strong> independently owns configuration, governance and resource provisioning. <strong>Shared</strong> nodes represent explicit contracts or handoffs only—not a merged screen or shared navigation. For example, a missing provider/model becomes a Resource Collection Request: Aether waits on its task; Admin provisions or configures the resource in its own workspace; Aether then re-checks readiness.</p></div>
             <div className="mt-4">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">1. Choose an experience boundary</p>
-              <div className="flex flex-wrap gap-2">
-                {[["ALL","Whole architecture"],["AETHER_AI","Aether AI"],["MASTER_ADMIN","Master Admin"],["SHARED","Shared contracts"]].map(([value,label]) => <button key={value} type="button" onClick={() => {setArchitectureOwner(value);setArchitectureArea("ALL");}} className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${architectureOwner===value?"border-emerald-600 bg-emerald-700 text-white":"border-border bg-background text-muted-foreground hover:border-emerald-500/50 hover:text-foreground"}`}>{label}</button>)}
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">1. Select your perspective</p>
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                {[["ALL","Complete view","All perspectives and shared connections"],["MASTER_ADMIN","Master Admin","Project data, governance and resource management"],["DEVELOPER","Developer","Implementation, integrations and technical dependencies"],["AETHER_AI","Aether AI","Intent understanding, planning and task execution"]].map(([value,label,hint]) => <button key={value} type="button" aria-pressed={architectureOwner===value} onClick={() => {setArchitectureOwner(value);setArchitectureArea("ALL");}} className={`rounded-xl border p-3 text-left transition ${architectureOwner===value?"border-emerald-600 bg-emerald-700 text-white shadow-sm":"border-border bg-background text-muted-foreground hover:border-emerald-500/50 hover:text-foreground"}`}><span className="block text-xs font-semibold">{label}</span><span className={`mt-1 block text-[10px] leading-4 ${architectureOwner===value?"text-white/80":"text-muted-foreground"}`}>{hint}</span></button>)}
               </div>
+              <p className="mt-2 text-[10px] leading-4 text-muted-foreground">{architectureOwner==="MASTER_ADMIN"?"Showing Admin-owned workflows and their connected architecture dependencies.":architectureOwner==="AETHER_AI"?"Showing Aether AI-owned workflows and their connected architecture dependencies.":architectureOwner==="DEVELOPER"?"Developer is a cross-cutting implementation perspective: all relevant workflows remain visible with their technical dependencies.":"Showing the complete architecture across all three perspectives and shared handoffs."}</p>
             </div>
             <div className="mt-4">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">2. Divide into smaller architecture parts</p><button type="button" onClick={() => setArchitectureArea("ALL")} className="text-[10px] font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Show all parts</button></div>
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 <button type="button" onClick={() => setArchitectureArea("ALL")} className={`rounded-xl border p-3 text-left transition ${architectureArea==="ALL"?"border-emerald-600 bg-emerald-500/5":"border-border hover:border-emerald-500/50"}`}>
-                  <span className="block text-xs font-semibold text-foreground">All areas</span><span className="mt-1 block text-[10px] text-muted-foreground">{workflows.filter((flow)=>(architectureOwner==="ALL"||flow.owner===architectureOwner)).length} workflows</span>
+                  <span className="block text-xs font-semibold text-foreground">All areas</span><span className="mt-1 block text-[10px] text-muted-foreground">{workflows.filter((flow)=>(architectureOwner==="ALL"||architectureOwner==="DEVELOPER"||flow.owner===architectureOwner)).length} workflows</span>
                 </button>
-                {architectureAreas.filter((area) => architectureOwner==="ALL" || workflows.some((flow)=>flow.area===area&&flow.owner===architectureOwner)).map((area) => {
-                  const areaFlows=workflows.filter((flow)=>flow.area===area&&(architectureOwner==="ALL"||flow.owner===architectureOwner));
+                {architectureAreas.filter((area) => architectureOwner==="ALL" || architectureOwner==="DEVELOPER" || workflows.some((flow)=>flow.area===area&&flow.owner===architectureOwner)).map((area) => {
+                  const areaFlows=workflows.filter((flow)=>flow.area===area&&(architectureOwner==="ALL"||architectureOwner==="DEVELOPER"||flow.owner===architectureOwner));
                   return <button key={area} type="button" onClick={() => setArchitectureArea(area)} className={`rounded-xl border p-3 text-left transition ${architectureArea===area?"border-emerald-600 bg-emerald-500/5":"border-border hover:border-emerald-500/50"}`}>
                     <span className="block text-xs font-semibold text-foreground">{area}</span><span className="mt-1 block text-[10px] text-muted-foreground">{areaFlows.length} workflows · {areaFlows.length===1?"small part":"small parts"}</span>
                   </button>;
