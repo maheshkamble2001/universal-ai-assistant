@@ -419,6 +419,7 @@ const GROQ_MODEL_TASKS = [
 ["audio-translation","audio","medium",["whisper-large-v3"],"translateAudio"],
 ];
 const GROQ_UTILITY_DESCRIPTIONS = {"chat-response":"Generate a direct response to the supplied conversation.","text-summarization":"Summarize the supplied text while preserving its key facts.","information-extraction":"Extract the requested information and follow the requested output structure.","code-generation":"Generate code for the stated requirements and explain important assumptions.","reasoned-analysis":"Analyze the problem step by step and provide a concise conclusion with supporting points.","safety-review":"Review the supplied content for safety concerns and explain the relevant concern without rewriting the content.","policy-classification":"Classify the supplied content against the provided policy and return the model's textual assessment.","prompt-injection-review":"Assess whether the supplied text attempts to override instructions, reveal secrets, or redirect the system from its authorized task.","untrusted-input-screening":"Screen the supplied untrusted input for instruction-manipulation attempts and explain the model's assessment.","audio-transcription":"Convert supplied audio into text using the configured Groq transcription setup.","audio-translation":"Translate supplied audio speech into English text using the configured Groq translation setup."};
+const GROQ_MODEL_API_IDS = {"gpt-oss-120b":"openai/gpt-oss-120b","gpt-oss-20b":"openai/gpt-oss-20b","gpt-oss-safeguard-20b":"openai/gpt-oss-safeguard-20b","llama-prompt-guard-2-22m":"meta-llama/llama-prompt-guard-2-22m","llama-prompt-guard-2-86m":"meta-llama/llama-prompt-guard-2-86m","whisper-large-v3":"whisper-large-v3","whisper-large-v3-turbo":"whisper-large-v3-turbo"};
 const GROQ_MODEL_NAMES = {"gpt-oss-120b":"GPT OSS 120B","gpt-oss-20b":"GPT OSS 20B","gpt-oss-safeguard-20b":"GPT OSS Safeguard 20B","llama-prompt-guard-2-22m":"Llama Prompt Guard 2 22M","llama-prompt-guard-2-86m":"Llama Prompt Guard 2 86M","whisper-large-v3":"Whisper Large V3","whisper-large-v3-turbo":"Whisper Large V3 Turbo"};
 const TYPE_UTILITY_CATEGORIES = {
   "Text & Language":["communication","analysis","extraction","classification","language","writing","ideation","planning","reasoning","productivity","risk","research","knowledge"],
@@ -446,12 +447,12 @@ function getRegisteredUtilities(category, direction) {
       file:"backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", test:"backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js", setupFile:"backend-new/src/modules/ai/providers/anthropic/utility.js",
     })),
     ...GEMINI_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).flatMap(([id, taskCategory, level, description, capability]) => GEMINI_MODEL_GROUPS[capability].map(([modelName, modelKey, apiModelId]) => ({
-      provider:"Google Gemini", model:modelName, modelKey, apiModelId, id, category:taskCategory, level, description,
+      provider:"Google Gemini", model:modelName, modelKey, apiModelId, id, category:taskCategory, level, description, capability,
       method:capability === "generation" || capability === "robotics" ? "modelSetup.generateContent" : capability === "text-to-speech" ? "modelSetup.generateSpeech" : "modelSetup.embedContent",
       file:"backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", test:"backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js", setupFile:"backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
     }))),
     ...GROQ_MODEL_TASKS.filter(([, taskCategory]) => allowed.includes(taskCategory)).flatMap(([id, taskCategory, level, models, method]) => models.map((modelKey) => ({
-      provider:"Groq", model:GROQ_MODEL_NAMES[modelKey], id:`groq:${modelKey}:${id}`, category:taskCategory, level, description:GROQ_UTILITY_DESCRIPTIONS[id], method:`setup.${method}`,
+      provider:"Groq", model:GROQ_MODEL_NAMES[modelKey], modelKey, apiModelId:GROQ_MODEL_API_IDS[modelKey], id:`groq:${modelKey}:${id}`, category:taskCategory, level, description:GROQ_UTILITY_DESCRIPTIONS[id], method:`setup.${method}`,
       file:"backend-new/src/shared/utilities/groqTaskUtilities.js", test:"backend-new/src/shared/utilities/groqTaskUtilities.test.js", setupFile:`backend-new/src/modules/ai/providers/groq/models/${modelKey}/setup.js`,
     }))),
   ];
@@ -524,7 +525,7 @@ function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
       <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{direction === "input" ? "Input type details" : "Output type details"} · {selected.category}</p><h2 className="mt-1 text-xl font-semibold">{selected.name}</h2><p className="mt-1 text-sm text-muted-foreground">Provider, functionality, utility, setup and implementation file mapping.</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs">Hard-coded reference</span></div>
       <div className="rounded-lg border border-border bg-muted/20 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Registered Utility IDs & Execution Methods</h3><span className="text-xs text-muted-foreground">{getRegisteredUtilities(selected.category, direction).length} model assignments</span></div>
-        {getRegisteredUtilities(selected.category).length ? <div className="mt-3 max-h-[560px] overflow-auto"><div className="grid gap-2">{getRegisteredUtilities(selected.category, direction).map((utility, index) => {
+        {getRegisteredUtilities(selected.category, direction).length ? <div className="mt-3 max-h-[560px] overflow-auto"><div className="grid gap-2">{getRegisteredUtilities(selected.category, direction).map((utility, index) => {
           const contract = getUtilityContract(utility);
           const utilityKey = utility.provider + utility.model + utility.id + index;
           const isExpanded = expandedUtilityId === utilityKey;
