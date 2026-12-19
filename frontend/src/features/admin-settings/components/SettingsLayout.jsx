@@ -30,10 +30,10 @@ export default function SettingsLayout() {
         <div className="flex items-center gap-3">
           <Link to="/admin" className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-background">← Back to workspace</Link>
           <div className="hidden h-8 w-px bg-border sm:block" />
-          <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Control Center</p><h1 className="text-sm font-bold sm:text-base">Settings</h1></div>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Master Admin</p><h1 className="text-sm font-bold sm:text-base">Settings</h1></div>
         </div>
         <div className="flex items-center gap-2">
-          <Link to="/chat" className="rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary/15">✦ AI Chat</Link>
+          <Link to="/chat" className="rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary/15">✦ Open Aether AI</Link>
           <GlobalMenuSearch />
           <button type="button" onClick={() => setMobileOpen((value) => !value)} className="rounded-lg border border-border px-3 py-2 text-sm md:hidden" aria-expanded={mobileOpen}>Sections</button>
         </div>
