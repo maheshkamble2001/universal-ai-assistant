@@ -2379,15 +2379,15 @@ export default function ChatPage() {
               disabled={loading}
               maxLength={4000}
             />
-            <div className="flex w-full items-center justify-between gap-2 border-t border-gray-700/60 pt-2">
+            <div className="flex w-full flex-wrap items-center gap-2 border-t border-gray-700/60 pt-2">
               <button type="button" onClick={() => setInputPickerOpen((open) => !open)} disabled={loading}
                 aria-expanded={inputPickerOpen} aria-controls="chat-input-options" title="Add an input"
-                aria-label="Add an input" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 disabled:opacity-40">
+                aria-label={inputPickerOpen ? "Close input options" : "Add an input"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-700/70 text-lg text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">
                 {inputPickerOpen ? "×" : "+"}
               </button>
-              <button type="button" onClick={() => setKnowledgePanelOpen((open) => !open)} disabled={loading} aria-expanded={knowledgePanelOpen} aria-label="Structure knowledge from source text" title="Structure knowledge" className="flex h-10 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 disabled:opacity-40">✧ <span>Knowledge</span></button>
-                <button type="button" onClick={() => setProblemSolvingPanelOpen((open) => !open)} disabled={loading} aria-expanded={problemSolvingPanelOpen} aria-label="Analyze a problem" title="Problem solving" className="flex h-10 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 disabled:opacity-40">⚙ <span>Problem</span></button>
-            <div className="ml-auto flex items-center gap-2">
+              <button type="button" onClick={() => setKnowledgePanelOpen((open) => !open)} disabled={loading} aria-expanded={knowledgePanelOpen} aria-label="Structure knowledge from source text" title="Structure knowledge" className="flex h-10 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">✧ <span>Knowledge</span></button>
+              <button type="button" onClick={() => setProblemSolvingPanelOpen((open) => !open)} disabled={loading} aria-expanded={problemSolvingPanelOpen} aria-label="Analyze a problem" title="Problem solving" className="flex h-10 items-center gap-2 rounded-xl border border-emerald-700/70 px-3 text-xs font-medium text-emerald-300 transition hover:bg-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40">⚙ <span>Problem</span></button>
+              <div className="ml-auto flex items-center gap-2">
                 <button
                   type="button"
                   onClick={toggleVoiceInput}
@@ -2395,19 +2395,22 @@ export default function ChatPage() {
                   aria-pressed={voiceListening}
                   title={voiceListening ? "Stop voice input" : "Start voice input"}
                   aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl border text-sm transition disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl border text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 ${voiceListening ? "border-red-500 bg-red-500/15 text-red-300" : "border-gray-700 text-gray-300 hover:bg-gray-800"}`}
                 >
                   {voiceListening ? "■" : "🎙"}
                 </button>
                 <button
                   type="submit"
+                  aria-label={loading ? "Sending message" : "Send message"}
+                  aria-busy={loading}
                   disabled={loading || audioRecording || (!input.trim() && selectedImages.length === 0 && selectedDocuments.length === 0 && !selectedTxt && !selectedMarkdown && !selectedPlainTextDocument && !selectedRtf && !selectedOdt && selectedHtmlDocuments.length === 0 && !selectedEbook && !selectedMhtml && !selectedEmail && !selectedOutlookMsg && !selectedPst && !selectedMbox && selectedSpreadsheets.length === 0 && selectedStructuredData.length === 0 && !selectedPresentation && !selectedDeveloperProject && selectedDeveloperFiles.length === 0 && !selectedAudio && !selectedVideo && !websiteUrl.trim())}
-                  className="chat-send-button min-w-20 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="chat-send-button min-w-20 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {loading ? "Sending…" : "Send"}
                 </button>
               </div>
             </div>
+            <p className="hidden px-2 pb-1 text-[10px] text-gray-500 sm:block">Enter to send · Shift+Enter for a new line</p>
           </form>
 
           {selectedAttachmentPreview && (
