@@ -111,10 +111,11 @@ test("rejects localhost, private-network, credential-bearing, and non-http URLs"
       "http://192.168.1.10/private",
       "https://user:pass@example.com/private",
       "file:///etc/passwd",
+      "not-a-url",
     ],
   });
   assert.equal(result.success, false);
-  assert.equal(result.errors.filter((error) => error.code === "UNSAFE_URL").length, 3);
+  assert.equal(result.errors.filter((error) => error.code === "UNSAFE_URL").length, 4);
   assert.equal(result.errors.filter((error) => error.code === "INVALID_URL").length, 1);
 });
 
@@ -139,4 +140,10 @@ test("does not claim that files or URLs have already been parsed or fetched", ()
   assert.equal(result.success, true);
   assert.equal(result.data.files[0].processingStatus, "PENDING_PROCESSOR");
   assert.equal(result.data.urls[0].processingStatus, "PENDING_FETCH_POLICY");
+});
+
+test("rejects non-string text without throwing", () => {
+  const result = normalizeUniversalAIInput({ text: 42 });
+  assert.equal(result.success, false);
+  assert.ok(result.errors.some((error) => error.code === "INVALID_TEXT"));
 });
