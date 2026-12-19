@@ -172,6 +172,7 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
               )}              {(() => {
                 const files = [
                   ...(Array.isArray(message?.serverStorageAttachments) ? message.serverStorageAttachments.map((file) => ({ ...file, attachmentKind: "Sent attachment" })) : []),
+                  ...(Array.isArray(message?.generatedFiles) ? message.generatedFiles.map((file) => ({ ...file, attachmentKind: "AI generated file" })) : []),
                 ];
                 if (!files.length) return null;
                 return (
