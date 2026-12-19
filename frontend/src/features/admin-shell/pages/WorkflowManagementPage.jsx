@@ -351,6 +351,7 @@ function ArchitectureGraph({ entities, allEntities, relationships, selectedId, o
       adminAiMapping={expandedAdminAiMapping}
       developmentTasks={expandedDevelopmentTasks}
       onSelectWorkflow={onSelect}
+      onClose={onCloseExpanded}
     />}
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5"><p className="text-[10px] text-muted-foreground">The graph is a code-managed architecture registry. Select a functional area to inspect its registered slice; this is not live execution telemetry.</p><p className="text-[10px] text-muted-foreground">{nodes.length} nodes · {edges.length} labelled connections</p></div>
   </div>;
