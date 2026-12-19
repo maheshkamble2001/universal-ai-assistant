@@ -6,9 +6,10 @@ function setup(overrides = {}) {
   const calls = [];
   const repository = {
     async findOwnedCollection(input) { calls.push(["findOwnedCollection", input]); return { id: input.collectionId }; },
-    async findOwnedTask(input) { calls.push(["findOwnedTask", input]); return { id: input.taskId }; },
+    async findOwnedTask(input) { calls.push(["findOwnedTask", input]); return { id: input.taskId, title: "Build Node.js API", description: "Use PostgreSQL database", domain_key: "it" }; },
     async findVisibleClassification(input) { calls.push(["findVisibleClassification", input]); return { id: input.classificationId, name: "Node.js" }; },
     async list(input) { calls.push(["list", input]); return [{ id: 5, classification_type: "skills", classification_id: 12 }]; },
+    async searchVisibleClassifications(input) { calls.push(["searchVisibleClassifications", input]); return []; },
     async create(input) { calls.push(["create", input]); return { id: 5, ...input }; },
     async archive(input) { calls.push(["archive", input]); return true; },
     async updateRelationship(input) { calls.push(["updateRelationship", input]); return true; },
@@ -124,4 +125,37 @@ test("AI context excludes classifications outside the task domain or no longer v
   assert.deepEqual(await domainMismatch.service.listForAI({ collectionId: 7, taskId: 8, ownerUserId: 9 }), []);
   const hidden = setup({ async findVisibleClassification() { return null; } });
   assert.deepEqual(await hidden.service.listForAI({ collectionId: 7, taskId: 8, ownerUserId: 9 }), []);
+});
+
+test("classification suggestions return only matching, unlinked, domain-compatible records", async () => {
+  const { service, calls } = setup({
+    async searchVisibleClassifications(input) {
+      calls.push(["searchVisibleClassifications", input]);
+      return [
+        { classificationType: "skills", id: 12, name: "Node.js", slug: "node-js", description: "Runtime", attributes_json: { domainKey: "it" } },
+        { classificationType: "tools", id: 21, name: "PostgreSQL", slug: "postgresql", description: "Database", attributes_json: { domainKey: "it" } },
+        { classificationType: "tools", id: 22, name: "PostgreSQL for Personal Use", slug: "postgresql-personal", description: "Database", attributes_json: { domainKey: "personal" } },
+      ];
+    },
+  });
+  const suggestions = await service.suggestForTask({ collectionId: 7, taskId: 8, ownerUserId: 9 });
+  assert.equal(suggestions.length, 1);
+  assert.equal(suggestions[0].classificationType, "tools");
+  assert.equal(suggestions[0].classificationId, 21);
+  assert.equal(suggestions[0].matchStrength, "HIGH");
+  assert.ok(suggestions[0].matchedTerms.includes("postgresql"));
+  const search = calls.find(([name]) => name === "searchVisibleClassifications")[1];
+  assert.equal(search.ownerUserId, 9);
+  assert.ok(search.searchTerms.includes("node.js"));
+  assert.ok(search.searchTerms.includes("postgresql"));
+});
+
+test("classification suggestions are empty when task text has no searchable terms", async () => {
+  const { service } = setup({ async findOwnedTask(input) { return { id: input.taskId, title: "Do it", description: "A task" }; } });
+  assert.deepEqual(await service.suggestForTask({ collectionId: 7, taskId: 8, ownerUserId: 9 }), []);
+});
+
+test("classification suggestions reject tasks not owned by the requesting user", async () => {
+  const { service } = setup({ async findOwnedTask() { return null; } });
+  await assert.rejects(service.suggestForTask({ collectionId: 7, taskId: 8, ownerUserId: 9 }), error => error.code === "NOT_FOUND");
 });
