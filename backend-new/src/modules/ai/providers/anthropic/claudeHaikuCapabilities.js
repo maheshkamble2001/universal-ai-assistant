@@ -45,7 +45,7 @@ export const CLAUDE_HAIKU_5_5_CAPABILITIES = Object.freeze({
   output: Object.freeze({
     text: true,
     toolUse: true,
-    structuredJsonSchema: false,
+    structuredJsonSchema: true,
     audio: false,
     video: false,
     generatedFiles: false,
