@@ -408,20 +408,39 @@ export default function WorkflowManagementPage() {
                         <span className="text-muted-foreground">{isWorkflowOpen ? "−" : "+"}</span>
                       </button>
                       {isWorkflowOpen && <div className="border-t border-border bg-muted/20 p-3 sm:p-4">
-                        {selectedPerspective === "developer" ? <>
-                          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Developer implementation flow</p>
+                        <div className="mb-4">
+                          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">What each perspective does in this workflow</p>
+                          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                            <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-3">
+                              <h4 className="text-xs font-semibold text-foreground">01 · Master Admin</h4>
+                              <p className="mt-2 text-xs leading-5 text-muted-foreground">Defines the business rules, owns the required project data and resources, configures access and approvals, and reviews operational outcomes for {workflow.name}.</p>
+                              <p className="mt-2 text-[11px] font-medium text-foreground">Admin outcome: governed, authorized workflow inputs and decisions.</p>
+                            </div>
+                            <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                              <h4 className="text-xs font-semibold text-foreground">02 · Developer</h4>
+                              <p className="mt-2 text-xs leading-5 text-muted-foreground">Maps the screens and user states for {workflow.name}; implements the required frontend, and connects existing APIs, data, permissions, integrations, and error handling only where needed.</p>
+                              <p className="mt-2 text-[11px] font-medium text-foreground">Developer outcome: working, integrated, testable workflow.</p>
+                            </div>
+                            <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
+                              <h4 className="text-xs font-semibold text-foreground">03 · Aether AI</h4>
+                              <p className="mt-2 text-xs leading-5 text-muted-foreground">Uses the workflow to understand the request, process its stages ({workflow.journey.slice(0, 3).join(" → ")}), use authorized capabilities, and produce an outcome with relevant evidence and limitations.</p>
+                              <p className="mt-2 text-[11px] font-medium text-foreground">Aether outcome: completed task result or a clear blocked / handoff state.</p>
+                            </div>
+                          </div>
+                        </div>
+                        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Workflow micro-flow</p>
+                        <ol className="flex flex-col gap-2">
+                          {workflow.journey.map((step, index) => <li key={step} className="flex items-start gap-3">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-600/40 bg-background text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">{String(index + 1).padStart(2, "0")}</span>
+                            <span className="pt-1 text-xs leading-5 text-foreground">{step}</span>
+                          </li>)}
+                        </ol>
+                        {selectedPerspective === "developer" && <div className="mt-4">
+                          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Developer implementation checklist</p>
                           <ol className="grid grid-cols-1 gap-2 md:grid-cols-2">
                             {DEVELOPER_STEPS.map((step, index) => <li key={step} className="flex gap-2 rounded-md bg-background p-2.5"><span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{String(index + 1).padStart(2, "0")}</span><span className="text-xs leading-5 text-foreground">{step}</span></li>)}
                           </ol>
-                        </> : <>
-                          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Workflow micro-flow</p>
-                          <ol className="flex flex-col gap-2">
-                            {workflow.journey.map((step, index) => <li key={step} className="flex items-start gap-3">
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-600/40 bg-background text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">{String(index + 1).padStart(2, "0")}</span>
-                              <span className="pt-1 text-xs leading-5 text-foreground">{step}</span>
-                            </li>)}
-                          </ol>
-                        </>}
+                        </div>}
                         <div className="mt-3 rounded-md border border-dashed border-border px-3 py-2 text-[11px] leading-5 text-muted-foreground">Connected workflow relationships are shown in the shared handoff map below. This is a design map; runtime status and implementation evidence are not assumed.</div>
                       </div>}
                     </article>
