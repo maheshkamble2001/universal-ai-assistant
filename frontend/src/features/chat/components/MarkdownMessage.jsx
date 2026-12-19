@@ -108,7 +108,11 @@ export default function MarkdownMessage({ content }) {
     const heading = line.match(/^\s*(#{1,6})\s+(.+)$/);
     if (heading) {
       const level = heading[1].length;
-      const classes = level === 1 ? "mt-4 mb-2 text-xl font-bold" : level === 2 ? "mt-4 mb-2 text-lg font-semibold" : "mt-3 mb-1 text-base font-semibold";
+      const classes = level === 1
+        ? "mt-6 mb-3 scroll-mt-4 text-xl font-bold leading-tight tracking-tight sm:text-2xl"
+        : level === 2
+          ? "mt-5 mb-2.5 scroll-mt-4 text-lg font-semibold leading-tight tracking-tight sm:text-xl"
+          : "mt-4 mb-2 scroll-mt-4 text-base font-semibold leading-snug sm:text-lg";
       blocks.push(React.createElement("h"+Math.min(level, 6), {key:blocks.length,className:classes}, inlineNodes(heading[2])));
       i++; continue;
     }
@@ -116,25 +120,25 @@ export default function MarkdownMessage({ content }) {
     if (/^\s*>/.test(line)) {
       const quote = [];
       while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ""));
-      blocks.push(<blockquote key={blocks.length} className="my-3 border-l-2 border-emerald-500 pl-3 text-gray-300">{quote.map((q, qi) => <p key={qi}>{inlineNodes(q)}</p>)}</blockquote>);
+      blocks.push(<blockquote key={blocks.length} className="my-4 rounded-r-lg border-l-2 border-emerald-500 bg-emerald-500/[0.05] py-2 pl-4 pr-3 text-gray-300">{quote.map((q, qi) => <p key={qi} className="my-1 leading-7">{inlineNodes(q)}</p>)}</blockquote>);
       continue;
     }
     if (/^\s*[-*+]\s+/.test(line)) {
       const items = [];
       while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*+]\s+/, ""));
-      blocks.push(<ul key={blocks.length} className="my-2 list-disc space-y-1 pl-6">{items.map((item, ix) => <li key={ix}>{inlineNodes(item)}</li>)}</ul>);
+      blocks.push(<ul key={blocks.length} className="my-3 list-disc space-y-2 pl-6 leading-7 marker:text-emerald-500">{items.map((item, ix) => <li key={ix} className="pl-1">{inlineNodes(item)}</li>)}</ul>);
       continue;
     }
     if (/^\s*\d+[.)]\s+/.test(line)) {
       const items = [];
       while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+[.)]\s+/, ""));
-      blocks.push(<ol key={blocks.length} className="my-2 list-decimal space-y-1 pl-6">{items.map((item, ix) => <li key={ix}>{inlineNodes(item)}</li>)}</ol>);
+      blocks.push(<ol key={blocks.length} className="my-3 list-decimal space-y-2 pl-6 leading-7 marker:font-semibold marker:text-emerald-500">{items.map((item, ix) => <li key={ix} className="pl-1">{inlineNodes(item)}</li>)}</ol>);
       continue;
     }
     const paragraph = [line.trim()];
     i++;
     while (i < lines.length && lines[i].trim() && !/^\s*(#{1,6}\s|>|[-*+]\s|\d+[.)]\s|```)/.test(lines[i]) && !(i + 1 < lines.length && lines[i].includes("|") && isTableDivider(lines[i+1]))) paragraph.push(lines[i++].trim());
-    blocks.push(<p key={blocks.length} className="my-2 leading-7">{inlineNodes(paragraph.join(" "))}</p>);
+    blocks.push(<p key={blocks.length} className="my-3 text-[0.9375rem] leading-7 sm:text-base [overflow-wrap:anywhere]">{inlineNodes(paragraph.join(" "))}</p>);
   }
   return <div className="chat-markdown min-w-0 break-words">{blocks}</div>;
 }
