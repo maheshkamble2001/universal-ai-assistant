@@ -8,9 +8,20 @@ function positiveId(value, label) {
 }
 const TYPES = new Set(CLASSIFICATION_TYPES.map(item => item.key));
 const RELATIONSHIPS = new Set(["RELATED_TO", "REQUIRES", "ENABLES", "APPLIES_TO", "SUPPORTS", "DELIVERS", "USES", "PERFORMED_BY"]);
+const STOP_WORDS = new Set(["the","and","for","with","from","into","that","this","then","when","what","how","are","was","were","will","would","could","should","you","your","our","their","task","make","create","build","work","use","using","need","needs","want","please","about","have","has","had","its","not","but","all","any","can","per","via","a","an","to","of","in","on","at","by","as","is","be","or"]);
+function taskTerms(task) {
+  const text = [task?.title, task?.description].filter(Boolean).join(" ").toLocaleLowerCase();
+  return [...new Set(text.match(/[\\p{L}\\p{N}][\\p{L}\\p{N}+#.-]{2,}/gu) || [])]
+    .filter(term => !STOP_WORDS.has(term) && !/^\\d+$/.test(term))
+    .slice(0, 8);
+}
+function parseAttributes(value) {
+  if (typeof value === "string") { try { value = JSON.parse(value); } catch { value = {}; } }
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
 
 export function createTaskClassificationLinkService({ repository } = {}) {
-  const required = ["findOwnedCollection", "findOwnedTask", "findVisibleClassification", "list", "create", "updateRelationship", "archive"];
+  const required = ["findOwnedCollection", "findOwnedTask", "findVisibleClassification", "searchVisibleClassifications", "list", "create", "updateRelationship", "archive"];
   if (!repository || !required.every(key => typeof repository[key] === "function")) throw new TypeError("A complete task classification repository is required.");
   async function assertOwnedTask(collectionId, taskId, ownerUserId) {
     const collection = collectionId == null ? null : await repository.findOwnedCollection({ collectionId, ownerUserId });
@@ -24,6 +35,50 @@ export function createTaskClassificationLinkService({ repository } = {}) {
       const collection = collectionId == null ? null : positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
       await assertOwnedTask(collection, task, owner);
       return repository.list({ collectionId: collection, taskId: task });
+    },
+    async suggestForTask({ collectionId, taskId, ownerUserId } = {}) {
+      const collection = collectionId == null ? null : positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
+      const { collection: collectionRecord, task: taskRecord } = await assertOwnedTask(collection, task, owner);
+      const terms = taskTerms(taskRecord);
+      if (!terms.length) return [];
+      const taskDomain = taskRecord.domain_key || collectionRecord?.domain_key || null;
+      const [linked, candidates] = await Promise.all([
+        repository.list({ collectionId: collection, taskId: task }),
+        repository.searchVisibleClassifications({ ownerUserId: owner, searchTerms: terms, limitPerType: 5 }),
+      ]);
+      const linkedKeys = new Set(linked.map(link => `${String(link.classification_type).toLowerCase()}: ${String(link.classification_id)}`.replace(" ", "")));
+      const ranked = [];
+      for (const candidate of candidates) {
+        const type = String(candidate.classificationType || "").toLowerCase();
+        const id = String(candidate.id);
+        if (!TYPES.has(type) || linkedKeys.has(`${type}:${id}`)) continue;
+        const attrs = parseAttributes(candidate.attributes_json);
+        if (taskDomain && attrs.domainKey !== taskDomain) continue;
+        const name = String(candidate.name || "");
+        const slug = String(candidate.slug || "");
+        const description = String(candidate.description || "");
+        const haystacks = { name: name.toLocaleLowerCase(), slug: slug.toLocaleLowerCase(), description: description.toLocaleLowerCase() };
+        const matchedTerms = terms.filter(term => Object.values(haystacks).some(value => value.includes(term)));
+        if (!matchedTerms.length) continue;
+        const score = matchedTerms.reduce((total, term) => total
+          + (haystacks.name.includes(term) ? 4 : 0)
+          + (haystacks.slug.includes(term) ? 2 : 0)
+          + (haystacks.description.includes(term) ? 1 : 0), 0);
+        ranked.push({
+          classificationType: type,
+          classificationId: Number(candidate.id),
+          name: name.slice(0, 180),
+          slug: slug.slice(0, 180),
+          description: description.slice(0, 240),
+          matchedTerms: matchedTerms.slice(0, 4),
+          matchStrength: score >= 5 ? "HIGH" : "POSSIBLE",
+          _score: score,
+        });
+      }
+      return ranked
+        .sort((a, b) => b._score - a._score || a.name.localeCompare(b.name) || a.classificationType.localeCompare(b.classificationType))
+        .slice(0, 8)
+        .map(({ _score, ...suggestion }) => suggestion);
     },
     async listForAI({ collectionId, taskId, ownerUserId } = {}) {
       const collection = collectionId == null ? null : positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
