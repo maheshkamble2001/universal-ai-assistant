@@ -73,15 +73,91 @@ function Stat({ label, value }) {
   return <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p></div>;
 }
 
-function TypeGroups({ groups, query }) {
+const TYPE_RESOURCES = {
+  "Text & Language": {
+    providers: ["Anthropic / Claude Haiku 5.5", "Google Gemini (model-specific)", "Groq / GPT OSS 120B, GPT OSS 20B"],
+    functionality: ["Read and understand text", "Question answering and chat", "Summarize, classify and extract information", "Translate and rewrite text", "Generate structured text and code"],
+    utilities: ["Claude Haiku: 66 task utility descriptors", "Gemini: model-specific generation utilities", "Groq: chat, summary, extraction, code and analysis utilities"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js", "backend-new/src/modules/ai/services/universalInputIntake.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/utility.js", "backend-new/src/modules/ai/providers/groq/utility.js"],
+    status: "Provider-specific text utilities exist. Utility-to-Aether Task Execution Pipeline integration is not yet complete."
+  },
+  "Images": {
+    providers: ["Anthropic / Claude Haiku 5.5 (JPEG, PNG, GIF, WEBP input)", "Google Gemini (only model-specific capabilities; probe does not certify all image tasks)"],
+    functionality: ["Image input and visual understanding where model supports it", "Multiple-image context forwarding", "Image URL intake as metadata only until a fetch/processor is implemented", "Image generation/editing requires a dedicated image provider or tool"],
+    utilities: ["Universal Input Intake accepts file-reference metadata; it does not decode image bytes.", "No general image-processing utility is registered in this catalogue."],
+    files: ["backend-new/src/modules/ai/services/universalInputIntake.js", "backend-new/src/modules/ai/services/universalInputIntake.test.js", "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/utility.js"],
+    status: "Claude image input formats are documented. Image processing/generation utilities are not established here; Gemini modality support needs task-level verification."
+  },
+  "Audio": {
+    providers: ["Groq / Whisper Large V3", "Groq / Whisper Large V3 Turbo", "Google Gemini TTS models (speech generation only)"],
+    functionality: ["Audio transcription", "Audio-to-English translation (Whisper Large V3)", "Text-to-speech on configured Gemini TTS models", "Live audio is not enabled by the current utility catalogue"],
+    utilities: ["Groq: audio-transcription and audio-translation", "Gemini: text-to-speech utilities on the two configured TTS models"],
+    files: ["backend-new/src/shared/utilities/groqTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.test.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js"],
+    setup: ["backend-new/src/modules/ai/providers/groq/models/whisper-large-v3/setup.js", "backend-new/src/modules/ai/providers/groq/models/whisper-large-v3-turbo/setup.js", "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js"],
+    status: "Audio task utilities exist for the listed configured models. Supported audio containers and size limits must be checked against provider setup."
+  },
+  "Documents": {
+    providers: ["Anthropic / Claude Haiku 5.5 (PDF input)", "Google Gemini (model-specific; file-level support not certified by minimal probe)"],
+    functionality: ["PDF input to Claude", "Text extraction and understanding only where a parser/adapter provides text", "DOC/DOCX/RTF/ODT/EPUB processing requires format-specific processors"],
+    utilities: ["Universal Input Intake records file metadata; it does not parse document contents.", "No general Office-document parser is registered in this management catalogue."],
+    files: ["backend-new/src/modules/ai/services/universalInputIntake.js", "backend-new/src/modules/ai/services/universalInputIntake.test.js", "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js"],
+    status: "PDF input is documented for Claude. DOC, DOCX and other office formats are not claimed as directly supported."
+  },
+  "Code & Development": {
+    providers: ["Anthropic / Claude Haiku 5.5", "Google Gemini generation models", "Groq / GPT OSS 120B and 20B"],
+    functionality: ["Code generation and explanation", "Code review and debugging assistance", "Structured code/config output", "Repository and archive analysis requires file/repository adapters"],
+    utilities: ["Claude: code-generation and development task descriptors", "Gemini: model-specific code/generation task descriptors", "Groq: code-generation utility"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/utility.js", "backend-new/src/modules/ai/providers/groq/utility.js"],
+    status: "Text-based coding utilities are present. Repository access, archive extraction and code execution are separate capabilities."
+  }
+};
+
+function getTypeResources(category, name, direction) {
+  const base = TYPE_RESOURCES[category] || {
+    providers: ["No provider/model mapping registered for this exact type."],
+    functionality: direction === "input"
+      ? ["Receive this type only after a compatible parser, adapter or provider input contract is available."]
+      : ["Create this output only after a compatible generator, renderer or export adapter is available."],
+    utilities: ["No type-specific utility is currently registered in this catalogue."],
+    files: ["backend-new/src/modules/ai/services/universalInputIntake.js", "backend-new/src/modules/ai/services/universalInputIntake.test.js"],
+    setup: ["No type-specific setup file is registered."],
+    status: "Catalogue entry only. Actual processing support is not verified."
+  };
+  return { ...base, name, category, direction };
+}
+
+function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
   const filtered = groups.map((group) => ({ ...group, names: group.names.filter((name) => (group.category + " " + name).toLowerCase().includes(query.toLowerCase())) })).filter((group) => group.names.length);
-  return <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{filtered.map((group) => <section key={group.category} className="rounded-xl border border-border bg-card p-4"><h3 className="font-semibold">{group.category}</h3><div className="mt-3 flex flex-wrap gap-2">{group.names.map((name) => <span key={name} className="rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-xs">{name}</span>)}</div></section>)}{!filtered.length && <p className="text-sm text-muted-foreground">No matching types.</p>}</div>;
+  const selected = selectedType ? getTypeResources(selectedType.category, selectedType.name, direction) : null;
+  return <div className="space-y-4">
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{filtered.map((group) => <section key={group.category} className="rounded-xl border border-border bg-card p-4"><h3 className="font-semibold">{group.category}</h3><div className="mt-3 flex flex-wrap gap-2">{group.names.map((name) => <button key={name} type="button" onClick={() => onSelect({ category: group.category, name })} aria-pressed={selectedType?.name === name && selectedType?.category === group.category} className={`rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${selectedType?.name === name && selectedType?.category === group.category ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/40 hover:bg-muted"}`}>{name}</button>)}</div></section>)}{!filtered.length && <p className="text-sm text-muted-foreground">No matching types.</p>}</div>
+    {selected && <section className="space-y-4 rounded-xl border border-primary/30 bg-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{direction === "input" ? "Input type details" : "Output type details"} · {selected.category}</p><h2 className="mt-1 text-xl font-semibold">{selected.name}</h2><p className="mt-1 text-sm text-muted-foreground">Provider, functionality, utility, setup and implementation file mapping.</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs">Hard-coded reference</span></div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {[
+          ["Providers & Models", selected.providers],
+          ["Functionalities", selected.functionality],
+          ["Utilities", selected.utilities],
+          ["Setup & Integration Files", selected.setup],
+          ["Implementation / Test / Reference Files", selected.files],
+        ].map(([heading, items]) => <div key={heading} className="rounded-lg border border-border bg-muted/20 p-3"><h3 className="text-sm font-semibold">{heading}</h3><ul className="mt-2 space-y-2">{items.map((item) => <li key={item} className="break-words text-xs leading-5 text-muted-foreground">{item}</li>)}</ul></div>)}
+        <div className="rounded-lg border border-border bg-muted/20 p-3"><h3 className="text-sm font-semibold">Processing & Workflow</h3><p className="mt-2 text-xs leading-5 text-muted-foreground">{direction === "input" ? "Receive → validate metadata → identify format → check provider capability → adapt request → process → normalize context." : "Select output format → check model/tool capability → generate → validate → render/convert if required → deliver."}</p><h3 className="mt-3 text-sm font-semibold">Compatibility / Current Status</h3><p className="mt-2 text-xs leading-5 text-muted-foreground">{selected.status}</p></div>
+      </div>
+      <p className="text-xs text-muted-foreground">File paths identify shared implementation/setup files; they are not separate files for every individual type. Unsupported or unverified functionality is labelled rather than assumed.</p>
+    </section>}
+  </div>;
 }
 
 export default function AIIoManagementPage() {
   const [tab, setTab] = useState("overview");
   const [query, setQuery] = useState("");
   const [providerFilter, setProviderFilter] = useState("All");
+  const [selectedInputType, setSelectedInputType] = useState({ category: "Text & Language", name: "Plain text" });
+  const [selectedOutputType, setSelectedOutputType] = useState({ category: "Text & Language", name: "Plain text" });
   const inputCount = INPUT_GROUPS.reduce((sum, group) => sum + group.names.length, 0);
   const outputCount = OUTPUT_GROUPS.reduce((sum, group) => sum + group.names.length, 0);
   const filteredCompatibility = useMemo(() => COMPATIBILITY.filter((item) => (providerFilter === "All" || item.provider === providerFilter) && (Object.values(item).join(" ").toLowerCase().includes(query.toLowerCase()))), [providerFilter, query]);
@@ -92,8 +168,8 @@ export default function AIIoManagementPage() {
     <div className="flex flex-wrap gap-2">{TABS.map(([id,label]) => <button key={id} type="button" onClick={() => { setTab(id); setQuery(""); }} className={`rounded-xl px-3 py-2 text-sm font-medium transition ${tab === id ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}>{label}</button>)}</div>
     {(tab === "input" || tab === "output" || tab === "compatibility" || tab === "utilities") && <div className="flex flex-col gap-2 sm:flex-row"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search types, models, utilities or files…" className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm sm:max-w-md" />{tab === "compatibility" && <select value={providerFilter} onChange={(event) => setProviderFilter(event.target.value)} className="rounded-xl border border-border bg-background px-3 py-2 text-sm"><option>All</option><option>Anthropic</option><option>Google Gemini</option><option>Groq</option></select>}</div>}
     {tab === "overview" && <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Input types" value={inputCount} /><Stat label="Output types" value={outputCount} /><Stat label="Processing groups" value={PROCESSING.length} /><Stat label="Compatibility entries" value={COMPATIBILITY.length} /></div><div className="grid gap-3 lg:grid-cols-2"><section className="rounded-xl border border-border bg-card p-5"><h2 className="font-semibold">Management scope</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">This page is a static reference catalogue. It does not configure providers, execute utilities, parse files, generate media, or claim support merely because a format is listed.</p><p className="mt-3 text-xs text-muted-foreground">All records in this page are hard-coded in the frontend source.</p></section><section className="rounded-xl border border-border bg-card p-5"><h2 className="font-semibold">Capability status definitions</h2><div className="mt-3 space-y-2 text-sm"><p><b>Native supported:</b> provider/model accepts or emits the format directly.</p><p><b>Utility supported:</b> an implemented utility or adapter handles the operation.</p><p><b>Conversion required:</b> a separate converter/processor is required.</p><p><b>Partial / unverified:</b> support is limited or has not been proven by tests.</p><p><b>Not supported:</b> known unsupported by the selected model/setup.</p></div></section></div></div>}
-    {tab === "input" && <TypeGroups groups={INPUT_GROUPS} query={query} />}
-    {tab === "output" && <TypeGroups groups={OUTPUT_GROUPS} query={query} />}
+    {tab === "input" && <TypeGroups groups={INPUT_GROUPS} query={query} direction="input" selectedType={selectedInputType} onSelect={setSelectedInputType} />}
+    {tab === "output" && <TypeGroups groups={OUTPUT_GROUPS} query={query} direction="output" selectedType={selectedOutputType} onSelect={setSelectedOutputType} />}
     {tab === "processing" && <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{PROCESSING.map(([name,operations]) => <section key={name} className="rounded-xl border border-border bg-card p-4"><h3 className="font-semibold">{name}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{operations}</p></section>)}</div>}
     {tab === "compatibility" && <div className="space-y-3">{filteredCompatibility.map((item) => <section key={item.provider + item.model} className="rounded-xl border border-border bg-card p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{item.provider}</p><h3 className="mt-1 font-semibold">{item.model}</h3></div><span className="rounded-full border border-border px-2.5 py-1 text-xs">{item.status}</span></div><div className="mt-3 grid gap-3 md:grid-cols-2"><div><p className="text-xs font-semibold text-muted-foreground">INPUT</p><p className="mt-1 text-sm">{item.input}</p></div><div><p className="text-xs font-semibold text-muted-foreground">OUTPUT</p><p className="mt-1 text-sm">{item.output}</p></div></div><p className="mt-3 text-xs leading-5 text-muted-foreground">Limitations: {item.caveat}</p></section>)}{!filteredCompatibility.length && <p className="text-sm text-muted-foreground">No matching compatibility entries.</p>}</div>}
     {tab === "utilities" && <div className="grid gap-3 lg:grid-cols-2">{filteredUtilities.map((item) => <section key={item.provider} className="rounded-xl border border-border bg-card p-4"><p className="text-xs font-semibold uppercase tracking-wider text-primary">{item.provider}</p><p className="mt-1 text-sm">{item.detail}</p><div className="mt-3 space-y-1 text-xs text-muted-foreground"><p className="break-all"><b>Utility:</b> {item.file}</p><p><b>Test:</b> {item.tests}</p></div></section>)}</div>}
