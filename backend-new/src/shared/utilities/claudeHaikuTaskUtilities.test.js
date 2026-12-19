@@ -45,3 +45,14 @@ test("executes a task and normalizes text, JSON and usage", async () => {
   assert.deepEqual(result.parsed, { title: "Aether" });
   assert.equal(result.usage.output_tokens, 8);
 });
+
+test("covers micro through complex task levels with unique utility identifiers", () => {
+  const ids = CLAUDE_HAIKU_TASK_UTILITIES.map(({ id }) => id);
+  assert.equal(ids.length, 66);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const level of ["micro", "small", "medium", "large", "complex"]) {
+    assert.ok(CLAUDE_HAIKU_TASK_UTILITIES.some((task) => task.taskLevel === level), `Missing task level: ${level}`);
+  }
+  assert.ok(CLAUDE_HAIKU_TASK_UTILITIES.some((task) => task.id === "execution_blueprint" && task.taskLevel === "complex"));
+  assert.ok(CLAUDE_HAIKU_TASK_UTILITIES.some((task) => task.id === "shorten" && task.taskLevel === "micro"));
+});
