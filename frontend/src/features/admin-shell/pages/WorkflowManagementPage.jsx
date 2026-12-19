@@ -12,6 +12,18 @@ import {
 
 const experienceLabels = { AETHER_AI: "Aether AI", MASTER_ADMIN: "Master Admin", SHARED: "Shared capability" };
 const typeLabels = { project: "Project", management: "Management", workflow: "Workflow", ai_system: "AI System", ability: "AI Ability", module: "Module", component: "Component", dependency: "Dependency", page: "UI Page", api: "API Endpoint", infrastructure: "Infrastructure" };
+const getConnectedWorkflowOwners = (entity) => {
+  if (entity.owner) return [entity.owner];
+  const connectedWorkflowIds = new Set();
+  for (const edge of aetherProjectRelationships) {
+    const otherId = edge.from === entity.id ? edge.to : edge.to === entity.id ? edge.from : null;
+    if (!otherId) continue;
+    const relatedEntity = aetherProjectEntities.find((item) => item.id === otherId);
+    if (relatedEntity?.type === "workflow" && relatedEntity.owner) connectedWorkflowIds.add(relatedEntity.owner);
+  }
+  return [...connectedWorkflowIds];
+};
+
 const typeStyles = {
   project: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
   management: "bg-teal-500/10 text-teal-700 dark:text-teal-300",
@@ -39,7 +51,7 @@ export default function WorkflowManagementPage() {
     const query = search.trim().toLowerCase();
     return aetherProjectEntities.filter((entity) => {
       if (type !== "ALL" && entity.type !== type) return false;
-      if (entity.type === "workflow" && experience !== "ALL" && entity.owner !== experience) return false;
+      if (experience !== "ALL" && !getConnectedWorkflowOwners(entity).includes(experience)) return false;
       return !query || [entity.name, entity.area, entity.summary, entity.id]
         .some((value) => String(value || "").toLowerCase().includes(query));
     });
@@ -235,7 +247,7 @@ export default function WorkflowManagementPage() {
               <option value="ALL">All architecture types</option>
               {aetherProjectEntityTypes.filter((item) => item !== "project").map((item) => <option key={item} value={item}>{typeLabels[item]}</option>)}
             </select>
-            <label className="block text-xs font-medium text-muted-foreground">Workflow owner</label>
+            <label className="block text-xs font-medium text-muted-foreground">Experience connection</label>
             <select value={experience} onChange={(event) => setExperience(event.target.value)}
               className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">
               <option value="ALL">All experiences</option>
@@ -250,7 +262,8 @@ export default function WorkflowManagementPage() {
               className={`block w-full px-4 py-3 text-left transition hover:bg-muted/60 ${selected?.id === entity.id ? "bg-emerald-500/5" : ""}`}>
               <div className="flex items-start justify-between gap-2"><span className="font-medium text-foreground">{entity.name}</span>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${typeStyles[entity.type]}`}>{typeLabels[entity.type]}</span></div>
-              <p className="mt-1 text-xs text-muted-foreground">{entity.area} · {entity.status}{entity.owner ? ` · ${experienceLabels[entity.owner] || entity.owner}` : ""}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{entity.area} · {entity.status}</p>
+              {getConnectedWorkflowOwners(entity).length > 0 && <p className="mt-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">{getConnectedWorkflowOwners(entity).map((owner) => experienceLabels[owner] || owner).join(" · ")}</p>}
               <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{entity.summary}</p>
             </button>)}
             {!visible.length && <p className="p-6 text-center text-sm text-muted-foreground">No architecture items match this search.</p>}
