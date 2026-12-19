@@ -221,6 +221,7 @@ export default function TaskManagementPage() {
       });
       if (!result?.success) throw new Error(result?.message || "Unable to link classification.");
       setClassificationLinks(Array.isArray(result.data) ? result.data : []);
+      setClassificationSuggestions(current => current.filter(item => !(item.classificationType === classificationType && String(item.classificationId) === String(classificationRecordId))));
       setNotice("Classification linked to task.");
       setClassificationRecordId("");
     } catch (requestError) { setError(requestError.message || "Unable to link classification."); }
