@@ -10,6 +10,7 @@ import {
   aetherProjectEntities, aetherProjectEntityTypes, aetherProjectRelationships,
 } from "../../../config/aetherProjectMap";
 
+const experienceLabels = { AETHER_AI: "Aether AI", MASTER_ADMIN: "Master Admin", SHARED: "Shared capability" };
 const typeLabels = { project: "Project", management: "Management", workflow: "Workflow", ai_system: "AI System", ability: "AI Ability", module: "Module", component: "Component", dependency: "Dependency", page: "UI Page", api: "API Endpoint", infrastructure: "Infrastructure" };
 const typeStyles = {
   project: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
@@ -28,6 +29,7 @@ const typeStyles = {
 export default function WorkflowManagementPage() {
   const [search, setSearch] = useState("");
   const [type, setType] = useState("ALL");
+  const [experience, setExperience] = useState("ALL");
   const [selectedId, setSelectedId] = useState("project:aether");
   const [proposal, setProposal] = useState("");
   const [reason, setReason] = useState("");
@@ -37,10 +39,11 @@ export default function WorkflowManagementPage() {
     const query = search.trim().toLowerCase();
     return aetherProjectEntities.filter((entity) => {
       if (type !== "ALL" && entity.type !== type) return false;
+      if (entity.type === "workflow" && experience !== "ALL" && entity.owner !== experience) return false;
       return !query || [entity.name, entity.area, entity.summary, entity.id]
         .some((value) => String(value || "").toLowerCase().includes(query));
     });
-  }, [search, type]);
+  }, [search, type, experience]);
 
   const selected = visible.find((item) => item.id === selectedId)
     || aetherProjectEntities.find((item) => item.id === selectedId) || visible[0] || null;
@@ -89,6 +92,7 @@ export default function WorkflowManagementPage() {
   const indirectImpacts = impactAnalysis.filter((item) => item.depth > 1);
 
   const count = (kind) => aetherProjectEntities.filter((item) => item.type === kind).length;
+  const countOwnedWorkflows = (owner) => aetherProjectEntities.filter((item) => item.type === "workflow" && item.owner === owner).length;
   const coverageAudit = useMemo(() => {
     const workflows = aetherProjectEntities.filter((item) => item.type === "workflow");
     const isolatedEntities = aetherProjectEntities.filter((entity) =>
@@ -148,6 +152,14 @@ export default function WorkflowManagementPage() {
         <Metric icon={GitBranch} label="Modules & Components" value={count("module") + count("component")} />
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-3">
+        {Object.entries(experienceLabels).map(([owner, label]) => <div key={owner} className="rounded-xl border border-border bg-card p-4">
+          <p className="text-xs text-muted-foreground">{label}</p>
+          <p className="mt-1 text-2xl font-semibold text-foreground">{countOwnedWorkflows(owner)}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Mapped workflows</p>
+        </div>)}
+      </div>
+
       <div className="rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
         Additional mapped items: {count("dependency")} dependencies · {count("api")} API endpoints · {count("page")} UI pages · {count("infrastructure")} infrastructure boundaries.
       </div>
@@ -202,6 +214,11 @@ export default function WorkflowManagementPage() {
         </div>
       </section>
 
+      <div className="rounded-xl border border-border bg-card p-4 text-sm">
+        <p className="font-semibold text-foreground">Independent experience boundaries</p>
+        <p className="mt-1 leading-6 text-muted-foreground">Aether AI and Master Admin have separate product experiences, navigation and design ownership. “Shared capability” marks a backend or workflow contract used across both; it does not merge their screens or user journeys. The owner filter applies to workflow nodes only.</p>
+      </div>
+
       <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm">
         <p className="font-semibold text-foreground">Architecture-only boundary</p>
         <p className="mt-1 leading-6 text-muted-foreground">This map describes source-code architecture only. It does not read or modify live Tasks, Users, Providers, Models, Resources, Executions or operational database records. Update the code-managed map through reviewed source changes; approval here never deploys code.</p>
@@ -218,6 +235,14 @@ export default function WorkflowManagementPage() {
               <option value="ALL">All architecture types</option>
               {aetherProjectEntityTypes.filter((item) => item !== "project").map((item) => <option key={item} value={item}>{typeLabels[item]}</option>)}
             </select>
+            <label className="block text-xs font-medium text-muted-foreground">Workflow owner</label>
+            <select value={experience} onChange={(event) => setExperience(event.target.value)}
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">
+              <option value="ALL">All experiences</option>
+              <option value="AETHER_AI">Aether AI</option>
+              <option value="MASTER_ADMIN">Master Admin</option>
+              <option value="SHARED">Shared capabilities</option>
+            </select>
             <p className="text-xs text-muted-foreground">{visible.length} of {aetherProjectEntities.length} architecture items</p>
           </div>
           <div className="max-h-[680px] divide-y divide-border overflow-y-auto">
@@ -225,7 +250,7 @@ export default function WorkflowManagementPage() {
               className={`block w-full px-4 py-3 text-left transition hover:bg-muted/60 ${selected?.id === entity.id ? "bg-emerald-500/5" : ""}`}>
               <div className="flex items-start justify-between gap-2"><span className="font-medium text-foreground">{entity.name}</span>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${typeStyles[entity.type]}`}>{typeLabels[entity.type]}</span></div>
-              <p className="mt-1 text-xs text-muted-foreground">{entity.area} · {entity.status}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{entity.area} · {entity.status}{entity.owner ? ` · ${experienceLabels[entity.owner] || entity.owner}` : ""}</p>
               <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{entity.summary}</p>
             </button>)}
             {!visible.length && <p className="p-6 text-center text-sm text-muted-foreground">No architecture items match this search.</p>}
@@ -237,6 +262,7 @@ export default function WorkflowManagementPage() {
             {!selected ? <p className="text-sm text-muted-foreground">Select an architecture item.</p> : <>
               <div className="flex flex-wrap items-start justify-between gap-3"><div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">{typeLabels[selected.type]} · {selected.area}</p>
+                {selected.owner && <p className="mt-1 text-xs text-muted-foreground">Workflow owner: {experienceLabels[selected.owner] || selected.owner}</p>}
                 <h2 className="mt-1 text-xl font-semibold text-foreground">{selected.name}</h2></div>
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${typeStyles[selected.type]}`}>{selected.status}</span></div>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">{selected.summary}</p>
