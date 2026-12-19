@@ -13,6 +13,18 @@ const PROVIDER_SETUP_FILES = Object.freeze({
     exports: "backend-new/src/modules/ai/providers/anthropic/index.js",
     description: "Anthropic provider client, credentials, API request execution and per-model registry setup.",
   },
+  "google-gemini": {
+    providerSetup: "backend-new/src/modules/ai/providers/google-gemini/utility.js",
+    modelCatalogue: "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+    exports: "backend-new/src/modules/ai/providers/google-gemini/index.js",
+    description: "Google GenAI client, credential resolution, model catalogue and model registry setup. Capability-specific setup methods are defined in the setup factory.",
+    additionalFiles: [
+      "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+      "backend-new/src/modules/ai/providers/google-gemini/client/createGoogleGeminiClient.js",
+      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js",
+      "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+    ],
+  },
 });
 
 function ProviderSetupFiles({ provider }) {
@@ -25,6 +37,7 @@ function ProviderSetupFiles({ provider }) {
       <div><p className="font-semibold text-foreground">Provider setup / API execution</p><code className="mt-1 block break-all text-muted-foreground">{setup.providerSetup}</code></div>
       <div><p className="font-semibold text-foreground">Provider model catalogue</p><code className="mt-1 block break-all text-muted-foreground">{setup.modelCatalogue}</code></div>
       <div><p className="font-semibold text-foreground">Provider exports / registration entry</p><code className="mt-1 block break-all text-muted-foreground">{setup.exports}</code></div>
+      {setup.additionalFiles?.length > 0 && <div><p className="font-semibold text-foreground">Additional setup & utility files</p>{setup.additionalFiles.map((file) => <code key={file} className="mt-1 block break-all text-muted-foreground">{file}</code>)}</div>}
     </div>
   </details>;
 }
