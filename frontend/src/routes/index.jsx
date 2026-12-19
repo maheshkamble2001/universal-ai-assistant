@@ -9,6 +9,7 @@ const ChatPage = lazy(() => import("../features/chat"));
 const StorageManagementPage = lazy(() => import("../features/storage/pages/StorageManagementPage.jsx"));
 const AdminDashboard = lazy(() => import("../features/admin-shell/dashboard"));
 const WorkflowManagementPage = lazy(() => import("../features/admin-shell/pages/WorkflowManagementPage"));
+const AIIoManagementPage = lazy(() => import("../features/admin-shell/pages/AIIoManagementPage"));
 const UsersPage = lazy(() => import("../features/users"));
 const WorkspacesPage = lazy(() => import("../features/workspaces"));
 const HumanActivityManagementPage = lazy(() => import("../features/human-activity"));
@@ -76,6 +77,7 @@ export default function AppRoutes() {
         <Route element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="workflow-management" element={<WorkflowManagementPage />} />
+          <Route path="ai-io-management" element={<AIIoManagementPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="workspaces" element={<WorkspacesPage />} />
           <Route path="human-activity" element={<HumanActivityManagementPage />} />
