@@ -173,10 +173,6 @@ function FileSupport({ model }) {
   }
 
   const isGemini = model?.providerId === "google-gemini";
-  const isGroq = model?.providerId === "groq";
-  const groqTaskIds = isGroq ? (GROQ_MODEL_TASK_IDS[model?.key] || []) : [];
-  const groqTasks = GROQ_TASKS.filter((task) => groqTaskIds.includes(task[0]));
-  const groqCategories = [...new Set(groqTasks.map((task) => task[3]))];
   const modalities = Array.isArray(model?.modality) ? model.modality : [];
   return <div className="space-y-2">
     <div className="flex flex-wrap gap-2">{modalities.length ? modalities.map((item) => <span key={item} className="rounded-full border border-border px-3 py-1 text-xs">{label(item)}</span>) : <span className="text-sm text-muted-foreground">No modality metadata is registered for this model.</span>}</div>
@@ -191,6 +187,10 @@ export default function ModelCapabilityDetails({ model }) {
   const [search, setSearch] = useState("");
   const utilities = Array.isArray(model?.taskUtilities) ? model.taskUtilities : [];
   const isGemini = model?.providerId === "google-gemini";
+  const isGroq = model?.providerId === "groq";
+  const groqTaskIds = isGroq ? (GROQ_MODEL_TASK_IDS[model?.key] || []) : [];
+  const groqTasks = GROQ_TASKS.filter((task) => groqTaskIds.includes(task[0]));
+  const groqCategories = [...new Set(groqTasks.map((task) => task[3]))];
   const geminiTaskIds = isGemini ? (GEMINI_MODEL_TASK_IDS[model?.key] || []) : [];
   const geminiTasks = GEMINI_TASKS.filter((task) => geminiTaskIds.includes(task[0]));
   const geminiCategories = [...new Set(geminiTasks.map((task) => task[3]))];
