@@ -203,8 +203,8 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
             }`}
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-700/10 text-lg" aria-hidden="true">✦</span>
-          <span className="flex-1 truncate">AI Chat</span>
-          <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">Open</span>
+          <span className="flex-1 truncate">Aether AI</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">Workspace</span>
         </NavLink>
         {visibleNavigation.map((section, index) => {
           const showGroupHeading = index === 0 || visibleNavigation[index - 1]?.group !== section.group;
