@@ -25,6 +25,31 @@ export function createTaskClassificationLinkService({ repository } = {}) {
       await assertOwnedTask(collection, task, owner);
       return repository.list({ collectionId: collection, taskId: task });
     },
+    async listForAI({ collectionId, taskId, ownerUserId } = {}) {
+      const collection = collectionId == null ? null : positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
+      const { collection: collectionRecord, task: taskRecord } = await assertOwnedTask(collection, task, owner);
+      const taskDomain = taskRecord.domain_key || collectionRecord?.domain_key || null;
+      const links = await repository.list({ collectionId: collection, taskId: task });
+      const resolved = await Promise.all(links.map(async link => {
+        const type = String(link.classification_type || "").trim().toLowerCase();
+        const recordId = positiveId(link.classification_id, "classification id");
+        if (!TYPES.has(type)) return null;
+        const record = await repository.findVisibleClassification({ classificationType: type, classificationId: recordId, ownerUserId: owner });
+        if (!record) return null;
+        let attrs = record.attributes_json || {};
+        if (typeof attrs === "string") { try { attrs = JSON.parse(attrs); } catch { attrs = {}; } }
+        if (!attrs || typeof attrs !== "object" || Array.isArray(attrs)) attrs = {};
+        if (taskDomain && attrs.domainKey !== taskDomain) return null;
+        return {
+          classificationType: type,
+          classificationId: recordId,
+          name: String(record.name || "").slice(0, 180),
+          slug: String(record.slug || "").slice(0, 180),
+          relationshipType: String(link.relationship_type || "RELATED_TO").slice(0, 40),
+        };
+      }));
+      return resolved.filter(Boolean);
+    },
     async create({ collectionId, taskId, ownerUserId, input = {} } = {}) {
       const collection = collectionId == null ? null : positiveId(collectionId, "collection id"), task = positiveId(taskId, "task id"), owner = positiveId(ownerUserId, "user id");
       const { collection: collectionRecord, task: taskRecord } = await assertOwnedTask(collection, task, owner);
