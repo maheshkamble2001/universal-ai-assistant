@@ -293,10 +293,16 @@ const GEMINI_UTILITY_RECORDS = [
 ["answer","communication","micro","generation"],["explain","communication","micro","generation"],["summarize","analysis","small","generation"],["analyze","analysis","medium","generation"],["compare","analysis","small","generation"],["extract","extraction","small","generation"],["classify","classification","small","generation"],["translate","language","micro","generation"],["rewrite","writing","micro","generation"],["proofread","writing","micro","generation"],["brainstorm","ideation","small","generation"],["outline","planning","small","generation"],["plan","planning","medium","generation"],["reason","reasoning","medium","generation"],["code_generate","software","medium","generation"],["code_review","software","medium","generation"],["debug","software","medium","generation"],["structured_extract","data","small","generation"],["data_transform","data","small","generation"],["generate_test_cases","software","medium","generation"],["requirements_analysis","analysis","medium","generation"],["risk_assessment","risk","medium","generation"],["project_plan","planning","large","generation"],["technical_architecture","software","large","generation"],["workflow_design","workflow","large","generation"],["task_decomposition","orchestration","complex","generation"],["root_cause_analysis","analysis","complex","generation"],["execution_blueprint","orchestration","complex","generation"],["scene_understanding","robotics","small","robotics"],["spatial_reasoning","robotics","medium","robotics"],["robotics_task_plan","robotics","large","robotics"],["embodied_instruction_analysis","robotics","medium","robotics"],["text_to_speech","audio","small","text-to-speech"],["spoken_content","audio","micro","text-to-speech"],["text_embedding","embeddings","small","embeddings"],["multimodal_embedding","embeddings","medium","embeddings"],["embedding_batch","embeddings","medium","embeddings"],
 ];
 const GEMINI_MODEL_GROUPS = {
-  generation:["gemini-3-6-flash","gemini-3-1-flash-lite","gemma-4-26b","gemma-4-31b","gemini-3-flash"],
-  robotics:["gemini-robotics-er-2-preview"],
-  "text-to-speech":["gemini-3-1-flash-tts","gemini-2-5-flash-tts"],
-  embeddings:["gemini-embedding-2"],
+  generation:[
+    ["Gemini 3.6 Flash","gemini-3-6-flash","gemini-3.6-flash"],
+    ["Gemini 3.1 Flash Lite","gemini-3-1-flash-lite","gemini-3.1-flash-lite"],
+    ["Gemma 4 26B","gemma-4-26b","gemma-4-26b-a4b-it"],
+    ["Gemma 4 31B","gemma-4-31b","gemma-4-31b-it"],
+    ["Gemini 3 Flash","gemini-3-flash","gemini-3-flash-preview"],
+  ],
+  robotics:[["Gemini Robotics ER 2 Preview","gemini-robotics-er-2-preview","gemini-robotics-er-2-preview"]],
+  "text-to-speech":[["Gemini 3.1 Flash TTS","gemini-3-1-flash-tts","gemini-3.1-flash-tts-preview"],["Gemini 2.5 Flash TTS","gemini-2-5-flash-tts","gemini-2.5-flash-preview-tts"]],
+  embeddings:[["Gemini Embedding 2","gemini-embedding-2","gemini-embedding-2"]],
 };
 const GROQ_MODEL_TASKS = [
 ["chat-response","communication","small",["gpt-oss-120b","gpt-oss-20b"],"generateContent"],
@@ -337,8 +343,8 @@ function getRegisteredUtilities(category) {
       provider:"Anthropic", model:"Claude Haiku 5.5", id, category:taskCategory, level, method:"modelSetup.generate",
       file:"backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", test:"backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
     })),
-    ...GEMINI_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).flatMap(([id, taskCategory, level, capability]) => GEMINI_MODEL_GROUPS[capability].map((modelKey) => ({
-      provider:"Google Gemini", model:modelKey, id, category:taskCategory, level,
+    ...GEMINI_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).flatMap(([id, taskCategory, level, capability]) => GEMINI_MODEL_GROUPS[capability].map(([modelName, modelKey, apiModelId]) => ({
+      provider:"Google Gemini", model:modelName, modelKey, apiModelId, id, category:taskCategory, level,
       method:capability === "generation" || capability === "robotics" ? "modelSetup.generateContent" : capability === "text-to-speech" ? "modelSetup.generateSpeech" : "modelSetup.embedContent",
       file:"backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", test:"backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
     }))),
@@ -359,7 +365,7 @@ function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
       <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{direction === "input" ? "Input type details" : "Output type details"} · {selected.category}</p><h2 className="mt-1 text-xl font-semibold">{selected.name}</h2><p className="mt-1 text-sm text-muted-foreground">Provider, functionality, utility, setup and implementation file mapping.</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs">Hard-coded reference</span></div>
       <div className="rounded-lg border border-border bg-muted/20 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Registered Utility IDs & Execution Methods</h3><span className="text-xs text-muted-foreground">{getRegisteredUtilities(selected.category).length} model assignments</span></div>
-        {getRegisteredUtilities(selected.category).length ? <div className="mt-3 max-h-[560px] overflow-auto"><div className="grid gap-2">{getRegisteredUtilities(selected.category).map((utility, index) => <div key={utility.provider + utility.model + utility.id + index} className="rounded-lg border border-border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold">{utility.provider} · {utility.model}</span><span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase">{utility.level} · {utility.category}</span></div><p className="mt-2 break-all font-mono text-xs">{utility.id}</p><p className="mt-1 text-xs text-muted-foreground">Execution: <code>{utility.method}</code></p><p className="mt-1 break-all text-[11px] text-muted-foreground">Utility: {utility.file}</p><p className="mt-1 break-all text-[11px] text-muted-foreground">Test: {utility.test}</p></div>)}</div></div> : <p className="mt-2 text-xs text-muted-foreground">No registered task utility matches this category. This type currently has no verified utility mapping.</p>}
+        {getRegisteredUtilities(selected.category).length ? <div className="mt-3 max-h-[560px] overflow-auto"><div className="grid gap-2">{getRegisteredUtilities(selected.category).map((utility, index) => <div key={utility.provider + utility.model + utility.id + index} className="rounded-lg border border-border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold">{utility.provider} · {utility.model}</span><span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase">{utility.level} · {utility.category}</span></div><p className="mt-2 break-all font-mono text-xs">{utility.id}</p>{utility.modelKey && <p className="mt-1 break-all text-[11px] text-muted-foreground">Model key: {utility.modelKey} · API ID: {utility.apiModelId}</p>}<p className="mt-1 text-xs text-muted-foreground">Execution: <code>{utility.method}</code></p><p className="mt-1 break-all text-[11px] text-muted-foreground">Utility: {utility.file}</p><p className="mt-1 break-all text-[11px] text-muted-foreground">Test: {utility.test}</p></div>)}</div></div> : <p className="mt-2 text-xs text-muted-foreground">No registered task utility matches this category. This type currently has no verified utility mapping.</p>}
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         {[
