@@ -43,7 +43,7 @@ function TaskList({ items, tone, numbered = false }) {
 }
 
 export default function WorkflowPerspectiveWorkspace({
-  workflow, microFlow, entities, relationships, adminAiMapping, developmentTasks, onSelectWorkflow,
+  workflow, microFlow, entities, allEntities = entities, relationships, adminAiMapping, developmentTasks, onSelectWorkflow,
 }) {
   const [activePerspective, setActivePerspective] = useState("admin");
   const related = useMemo(() => {
@@ -59,10 +59,10 @@ export default function WorkflowPerspectiveWorkspace({
       if (!bridgeIds.has(edge.from) && !bridgeIds.has(edge.to)) return;
       const otherId = bridgeIds.has(edge.from) ? edge.to : edge.from;
       if (!otherId || otherId === workflow.id) return;
-      const other = entities.find((item) => item.id === otherId && item.type === "workflow");
+      const other = allEntities.find((item) => item.id === otherId && item.type === "workflow");
       if (!other) return;
       const bridge = bridgeIds.has(edge.from) ? edge.from : edge.to;
-      const bridgeEntity = entities.find((item) => item.id === bridge);
+      const bridgeEntity = allEntities.find((item) => item.id === bridge);
       if (!linked.has(other.id)) linked.set(other.id, { workflow: other, via: bridgeEntity?.name || "Shared dependency" });
     });
     return [...linked.values()];
