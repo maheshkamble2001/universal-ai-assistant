@@ -11,6 +11,7 @@ import {
   aetherProjectEntities, aetherProjectEntityTypes, aetherProjectRelationships,
 } from "../../../config/aetherProjectMap";
 import { aetherWorkflowMicroFlows } from "../../../config/aetherWorkflowMicroFlows";
+import { masterAdminAiTaskPurposeMap } from "../../../config/masterAdminAiTaskPurposeMap";
 
 const experienceLabels = { AETHER_AI: "Aether AI", MASTER_ADMIN: "Master Admin", SHARED: "Shared capability" };
 const typeLabels = { project: "Project", management: "Management", workflow: "Workflow", ai_system: "AI System", ability: "AI Ability", module: "Module", component: "Component", dependency: "Dependency", page: "UI Page", api: "API Endpoint", infrastructure: "Infrastructure" };
@@ -140,6 +141,9 @@ export default function WorkflowManagementPage() {
   const expandedMicroFlow = expandedWorkflow
     ? aetherWorkflowMicroFlows[expandedWorkflow.id.split(":").pop()] || null
     : null;
+  const expandedAdminAiMapping = expandedWorkflow?.owner === "MASTER_ADMIN"
+    ? masterAdminAiTaskPurposeMap[expandedWorkflow.id.split(":").pop()] || null
+    : null;
   const selectArchitectureEntity = (id) => {
     setSelectedId(id);
     const entity = aetherProjectEntities.find((item) => item.id === id);
@@ -247,7 +251,7 @@ export default function WorkflowManagementPage() {
               </div>
             </div>
           </div>
-          <ArchitectureGraph entities={architectureEntities} relationships={aetherProjectRelationships} selectedId={selectedId} onSelect={selectArchitectureEntity} expandedWorkflow={expandedWorkflow && expandedMicroFlow ? { ...expandedMicroFlow, name: expandedWorkflow.name } : null} onCloseExpanded={() => setExpandedWorkflowId(null)} />
+          <ArchitectureGraph entities={architectureEntities} relationships={aetherProjectRelationships} selectedId={selectedId} onSelect={selectArchitectureEntity} expandedWorkflow={expandedWorkflow && expandedMicroFlow ? { ...expandedMicroFlow, name: expandedWorkflow.name } : null} expandedAdminAiMapping={expandedAdminAiMapping} onCloseExpanded={() => setExpandedWorkflowId(null)} />
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3"><span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Legend</span>{[["project","Project"],["management","Management"],["workflow","Workflow"],["ai_system","AI system"],["component","Component"],["api","API / page"]].map(([kind,label])=><span key={kind} className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"><span className={`h-2.5 w-2.5 rounded-full ${graphDotStyles[kind]}`}/>{label}</span>)}</div>
         </section>}
 
@@ -282,7 +286,7 @@ const graphDotStyles = { project:"bg-emerald-500", management:"bg-teal-500", wor
 const graphTypeOrder = ["project","module","management","ai_system","workflow","ability","component","dependency","infrastructure","api","page"];
 const graphNodeColors = { project:"#059669", module:"#0d9488", management:"#0f766e", ai_system:"#c026d3", workflow:"#2563eb", ability:"#4f46e5", component:"#7c3aed", dependency:"#d97706", infrastructure:"#ea580c", api:"#e11d48", page:"#0284c7" };
 
-function ArchitectureGraph({ entities, relationships, selectedId, onSelect, expandedWorkflow, onCloseExpanded }) {
+function ArchitectureGraph({ entities, relationships, selectedId, onSelect, expandedWorkflow, expandedAdminAiMapping, onCloseExpanded }) {
   const [zoom,setZoom] = useState(1);
   const [offset,setOffset] = useState({x:0,y:0});
   const [drag,setDrag] = useState(null);
@@ -335,6 +339,13 @@ function ArchitectureGraph({ entities, relationships, selectedId, onSelect, expa
     {expandedWorkflow && <div className="border-t border-border bg-gradient-to-r from-emerald-500/5 via-background to-cyan-500/5 p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Workflow micro-pipeline · 6 steps</p><h4 className="mt-1 text-sm font-semibold text-foreground">{expandedWorkflow.name}</h4><p className="mt-1 text-[11px] text-muted-foreground">Select a workflow node to open its detailed sequence here. This is the design decomposition, not a live run.</p></div><button type="button" onClick={onCloseExpanded} className="rounded-lg border border-border px-2.5 py-1.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted">Close detail</button></div>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{expandedWorkflow.steps.map((step,index)=><div key={index} className="relative rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-2"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">{String(index+1).padStart(2,"0")}</span><span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{["Entry","Understand & validate","Prepare & decide","Perform","Check & record","Exit & recovery"][index]}</span></div><p className="mt-2 text-xs leading-5 text-foreground">{step}</p></div>)}</div>
+    </div>}
+    {expandedWorkflow?.owner === "MASTER_ADMIN" && expandedAdminAiMapping && <div className="border-t border-border bg-gradient-to-r from-teal-500/5 via-background to-emerald-500/5 p-4 sm:p-5">
+      <div className="mb-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">Master Admin · AI Task Purpose Mapping</p><h4 className="mt-1 text-sm font-semibold text-foreground">What Admin does · How AI can help · Who authorizes execution</h4><p className="mt-1 text-[11px] leading-5 text-muted-foreground">{expandedAdminAiMapping.purpose} This is a design-level capability map, not proof that every AI action is implemented or enabled.</p></div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {[["Master Admin responsibilities",expandedAdminAiMapping.adminActions],["AI handling methods",expandedAdminAiMapping.aiMethods],["Required AI capabilities",expandedAdminAiMapping.capabilities],["Expected outcomes",expandedAdminAiMapping.outcome]].map(([label,values])=><div key={label} className="rounded-xl border border-border bg-card p-3"><h5 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</h5>{Array.isArray(values)?<ul className="space-y-1.5">{values.map((value,index)=><li key={index} className="flex gap-2 text-xs leading-5 text-foreground"><span className="text-teal-600">•</span><span>{value}</span></li>)}</ul>:<p className="text-xs leading-5 text-foreground">{values}</p>}</div>)}
+      </div>
+      <div className="mt-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3"><h5 className="text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Execution authority & guardrails</h5><p className="mt-1 text-xs leading-5 text-foreground">{expandedAdminAiMapping.authority}</p><ul className="mt-2 space-y-1">{expandedAdminAiMapping.guardrails.map((item,index)=><li key={index} className="text-[11px] leading-5 text-muted-foreground">• {item}</li>)}</ul></div>
     </div>}
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5"><p className="text-[10px] text-muted-foreground">The graph is a code-managed architecture registry. Select a functional area to inspect its registered slice; this is not live execution telemetry.</p><p className="text-[10px] text-muted-foreground">{nodes.length} nodes · {edges.length} labelled connections</p></div>
   </div>;
