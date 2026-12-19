@@ -98,6 +98,14 @@ const TYPE_RESOURCES = {
     setup: ["backend-new/src/modules/ai/providers/groq/models/whisper-large-v3/setup.js", "backend-new/src/modules/ai/providers/groq/models/whisper-large-v3-turbo/setup.js", "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js"],
     status: "Audio task utilities exist for the listed configured models. Supported audio containers and size limits must be checked against provider setup."
   },
+  "Video": {
+    providers: ["No video parser or video-processing adapter is registered in the Universal Input Intake service.", "Google Gemini model catalogue includes video modality on selected models, but the minimal probe does not verify video task compatibility."],
+    functionality: ["Accept video file metadata and references", "Video frame extraction, audio/video synchronization, summarization and transcription require dedicated media processing", "Do not send arbitrary video files to a model based only on modality metadata"],
+    utilities: ["Universal Input Intake: metadata validation only", "No video parsing, frame extraction or video summarization utility is registered in the listed task utility catalogues."],
+    files: ["backend-new/src/modules/ai/services/universalInputIntake.js", "backend-new/src/modules/ai/services/universalInputIntake.test.js", "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"],
+    setup: ["backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js"],
+    status: "Video metadata can be received; video decoding/frame extraction and model-level video processing have not been verified as an end-to-end workflow."
+  },
   "Documents": {
     providers: ["Anthropic / Claude Haiku 5.5 (PDF input)", "Google Gemini (model-specific; file-level support not certified by minimal probe)"],
     functionality: ["PDF input to Claude", "Text extraction and understanding only where a parser/adapter provides text", "DOC/DOCX/RTF/ODT/EPUB processing requires format-specific processors"],
