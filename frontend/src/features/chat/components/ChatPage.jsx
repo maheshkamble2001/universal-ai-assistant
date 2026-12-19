@@ -1965,7 +1965,7 @@ export default function ChatPage() {
             {messages.map((message, index) => (
               <div
                 key={`${index}-${message.role}`}
-                className={`chat-message-row flex gap-3 ${
+                className={`chat-message-row flex min-w-0 gap-3 ${
                   message.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
@@ -1976,7 +1976,9 @@ export default function ChatPage() {
                 )}
 
                 <div
-                  className={`chat-message-bubble max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-7 md:max-w-[80%] ${
+                  role="group"
+                  aria-label={message.role === "user" ? "Your message" : `${assistantName} response`}
+                  className={`chat-message-bubble min-w-0 max-w-[92%] whitespace-pre-wrap break-words rounded-2xl px-3 py-3 text-sm leading-7 sm:max-w-[85%] sm:px-4 md:max-w-[80%] ${
                     message.role === "user"
                       ? "chat-message-user rounded-br-md bg-primary text-white"
                       : "chat-message-assistant rounded-bl-md border border-gray-800 bg-gray-900 text-gray-100"
