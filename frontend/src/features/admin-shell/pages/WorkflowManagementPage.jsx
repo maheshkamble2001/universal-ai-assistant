@@ -119,7 +119,7 @@ export default function WorkflowManagementPage() {
   const workflows = aetherProjectEntities.filter((item) => item.type === "workflow");
   const count = (kind) => aetherProjectEntities.filter((item) => item.type === kind).length;
   const countOwned = (owner) => workflows.filter((item) => item.owner === owner).length;
-  const audit = useMemo(() => {
+  const audit = (() => {
     const isolated = aetherProjectEntities.filter((entity) => !aetherProjectRelationships.some((edge) => edge.from === entity.id || edge.to === entity.id));
     const missingComponents = workflows.filter((flow) => {
       const implementsLink = aetherProjectRelationships.some((edge) => edge.to === flow.id && edge.type === "implements");
@@ -129,7 +129,7 @@ export default function WorkflowManagementPage() {
     const missingEntrypoints = workflows.filter((flow) => !aetherProjectRelationships.some((edge) => edge.from === flow.id && ["exposes", "calls"].includes(edge.type)));
     const broken = aetherProjectRelationships.filter((edge) => !aetherProjectEntities.some((entity) => entity.id === edge.from) || !aetherProjectEntities.some((entity) => entity.id === edge.to));
     return { isolated, missingComponents, missingEntrypoints, broken };
-  }, []);
+  })();
   const proposalText = [
     "# Aether Project Change Proposal", "", `Target: ${selected?.name || "Unselected architecture item"}`,
     `Target ID: ${selected?.id || "N/A"}`, "", "## Proposed change", proposal.trim() || "(Describe the proposed change.)",
