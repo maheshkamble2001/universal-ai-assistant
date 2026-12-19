@@ -302,8 +302,10 @@ export default function WorkflowManagementPage() {
   const [progressExpanded, setProgressExpanded] = useState(["chat-assistant"]);
   const [activeImprovement, setActiveImprovement] = useState("dependencies");
   const [relationshipWorkflowId, setRelationshipWorkflowId] = useState("chat-assistant");
+  const [workflowPerspective, setWorkflowPerspective] = useState("admin");
 
   const activePerspective = PERSPECTIVES.find((item) => item.id === selectedPerspective) ?? PERSPECTIVES[0];
+  const activeWorkflowPerspective = selectedPerspective === "complete" ? workflowPerspective : selectedPerspective;
   const visibleGroups = useMemo(() => {
     let groups = GROUPS;
     if (selectedPerspective === "aether") groups = GROUPS.filter((group) => group.id === "aether" || group.id === "shared");
@@ -555,10 +557,13 @@ export default function WorkflowManagementPage() {
                         <div className="mb-4 space-y-3">
                           <div>
                             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">How to perform this workflow</p>
-                            <p className="mt-1 text-xs leading-5 text-muted-foreground">Step-by-step process and the resulting project changes, shown for the selected perspective.</p>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">Choose a perspective to see its process, responsibilities, and expected changes.</p>
                           </div>
-                          <div className={selectedPerspective === "complete" ? "grid grid-cols-1 gap-3 xl:grid-cols-3" : "grid grid-cols-1 gap-3"}>
-                            {PERSPECTIVE_DETAILS.filter((item) => selectedPerspective === "complete" || selectedPerspective === item.id).map((perspective) => {
+                          {selectedPerspective === "complete" && <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workflow perspectives">
+                            {PERSPECTIVE_DETAILS.map((item) => <button key={item.id} type="button" role="tab" aria-selected={activeWorkflowPerspective === item.id} onClick={() => setWorkflowPerspective(item.id)} className={["rounded-lg border px-3 py-2 text-xs font-medium transition", activeWorkflowPerspective === item.id ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-border bg-background text-muted-foreground hover:bg-muted/40"].join(" ")}>{item.title}</button>)}
+                          </div>}
+                          <div className="grid grid-cols-1 gap-3">
+                            {PERSPECTIVE_DETAILS.filter((item) => item.id === activeWorkflowPerspective).map((perspective) => {
                               const detail = getPerspectiveProcess(workflow, perspective.id);
                               const borderTone = perspective.id === "admin" ? "border-blue-500/30" : perspective.id === "developer" ? "border-emerald-500/30" : "border-violet-500/30";
                               return (
@@ -587,7 +592,7 @@ export default function WorkflowManagementPage() {
                             })}
                           </div>
                         </div>
-                        {group.id === "aether" && (selectedPerspective === "complete" || selectedPerspective === "aether") && (() => {
+                        {group.id === "aether" && activeWorkflowPerspective === "aether" && (() => {
                           const explanation = AETHER_FLOW_EXPLANATIONS[workflow.id];
                           if (!explanation) return null;
                           const sections = [
@@ -619,14 +624,14 @@ export default function WorkflowManagementPage() {
                             </section>
                           );
                         })()}
-                        {group.id !== "aether" && (
+                        {group.id !== "aether" && (activeWorkflowPerspective === "admin" || activeWorkflowPerspective === "developer") && (
                           <section className="mb-4 space-y-3">
                             <div>
                               <p className="text-xs font-semibold uppercase tracking-wide text-foreground">Perspective flow explanations</p>
                               <p className="mt-1 text-xs leading-5 text-muted-foreground">Detailed Master Admin and Developer explanations for this workflow, based on its own journey stages.</p>
                             </div>
                             <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                              {["admin", "developer"].filter((perspectiveId) => selectedPerspective === "complete" || selectedPerspective === perspectiveId).map((perspectiveId) => {
+                              {[activeWorkflowPerspective].filter((perspectiveId) => perspectiveId === "admin" || perspectiveId === "developer").map((perspectiveId) => {
                                 const detail = getAdminDeveloperFlowExplanation(workflow, group.id, perspectiveId);
                                 const tone = perspectiveId === "admin" ? "border-blue-500/30" : "border-emerald-500/30";
                                 const sections = [
@@ -677,7 +682,7 @@ export default function WorkflowManagementPage() {
                             <span className="pt-1 text-xs leading-5 text-foreground">{step}</span>
                           </li>)}
                         </ol>
-                        {selectedPerspective === "developer" && <div className="mt-4">
+                        {activeWorkflowPerspective === "developer" && <div className="mt-4">
                           <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Developer implementation checklist</p>
                           <ol className="grid grid-cols-1 gap-2 md:grid-cols-2">
                             {DEVELOPER_STEPS.map((step, index) => <li key={step} className="flex gap-2 rounded-md bg-background p-2.5"><span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{String(index + 1).padStart(2, "0")}</span><span className="text-xs leading-5 text-foreground">{step}</span></li>)}
