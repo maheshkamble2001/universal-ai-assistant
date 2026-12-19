@@ -300,7 +300,7 @@ export default function WorkflowManagementPage() {
         })()}
       </section>
 
-      <section className="mt-7 space-y-4">
+      {viewMode === "list" && <section className="mt-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-foreground">Project Workflow Architecture</h2>
@@ -373,7 +373,7 @@ export default function WorkflowManagementPage() {
           );
         })}
         {visibleGroups.length === 0 && <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No workflows match this search.</div>}
-      </section>
+      </section>}
 
       {viewMode === "list" && <section className="mt-7 rounded-xl border border-border bg-card p-4 sm:p-5">
         <button type="button" onClick={() => setShowHandoffs(!showHandoffs)} aria-expanded={showHandoffs} className="flex w-full items-center justify-between text-left">
@@ -386,7 +386,7 @@ export default function WorkflowManagementPage() {
             <span className="pt-1 text-xs leading-5 text-foreground">{handoff}</span>
           </li>)}
         </ol>}
-      </section>
+      </section>}
 
       {viewMode === "list" && <p className="mt-4 text-xs leading-5 text-muted-foreground">Design-only architecture map. Workflow ownership, screen journeys, and handoffs are documented proposals; actual routes, APIs, database behavior, and live execution status must be verified separately before implementation.</p>}
     </AdminPageContainer>
