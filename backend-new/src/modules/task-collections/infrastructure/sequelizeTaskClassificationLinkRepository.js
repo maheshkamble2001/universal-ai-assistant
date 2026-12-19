@@ -16,7 +16,7 @@ export function createSequelizeTaskClassificationLinkRepository({ TaskCollection
   return Object.freeze({
     async findOwnedTask({ collectionId, taskId, ownerUserId }) {
       try {
-        const row = await Task.findOne({ where: { id: taskId, collection_id: collectionId ?? null, owner_user_id: ownerUserId, archived_at: null }, attributes: ["id", "collection_id", "domain_key"] });
+        const row = await Task.findOne({ where: { id: taskId, collection_id: collectionId ?? null, owner_user_id: ownerUserId, archived_at: null }, attributes: ["id", "collection_id", "domain_key", "title", "description"] });
         return row ? plain(row) : null;
       } catch (error) { return dbError(error); }
     },
@@ -36,6 +36,38 @@ export function createSequelizeTaskClassificationLinkRepository({ TaskCollection
           [Op.or]: [{ visibility_scope: "SYSTEM" }, { visibility_scope: "PERSONAL", owner_user_id: ownerUserId }],
         }, attributes: ["id", "name", "slug", "status", "visibility_scope", "owner_user_id", "attributes_json"] });
         return row ? plain(row) : null;
+      } catch (error) { return dbError(error); }
+    },
+    async searchVisibleClassifications({ ownerUserId, searchTerms = [], limitPerType = 5 }) {
+      const terms = [...new Set(searchTerms.map(value => String(value || "").trim()).filter(Boolean))].slice(0, 8);
+      if (!terms.length) return [];
+      const visibility = { [Op.or]: [
+        { visibility_scope: "SYSTEM" },
+        { visibility_scope: "PERSONAL", owner_user_id: ownerUserId },
+      ] };
+      const matching = { [Op.or]: terms.flatMap(term => {
+        const pattern = `%${term}%`;
+        return [
+          { name: { [Op.iLike]: pattern } },
+          { slug: { [Op.iLike]: pattern } },
+          { description: { [Op.iLike]: pattern } },
+          { code: { [Op.iLike]: pattern } },
+        ];
+      }) };
+      const where = { status: "ACTIVE", archived_at: null, [Op.and]: [visibility, matching] };
+      try {
+        const groups = await Promise.all(CLASSIFICATION_TYPES.map(async definition => {
+          const Model = classificationModels[definition.key];
+          if (!Model) return [];
+          const rows = await Model.findAll({
+            where,
+            attributes: ["id", "name", "slug", "description", "attributes_json"],
+            order: [["name", "ASC"], ["id", "ASC"]],
+            limit: Math.min(10, Math.max(1, Number(limitPerType) || 5)),
+          });
+          return rows.map(row => ({ classificationType: definition.key, ...plain(row) }));
+        }));
+        return groups.flat();
       } catch (error) { return dbError(error); }
     },
     async list({ collectionId, taskId }) {
