@@ -75,11 +75,21 @@ export function listGoogleGeminiTaskUtilities(modelKey) {
 export function buildGoogleGeminiTaskRequest({ modelKey, taskId, input, contents, generationConfig = {}, voiceName, taskType, outputDimensionality } = {}) {
   const task = TASK_MAPS.get(modelKey)?.get(taskId);
   if (!task) throw new RangeError(`Unknown Google Gemini task utility '${taskId}' for model '${modelKey}'.`);
-  if (task.capability === "text-to-speech" || task.capability === "embeddings") {
+  if (task.capability === "text-to-speech") {
     if (typeof input !== "string" || !input.trim()) throw new TypeError("input must be a non-empty string for this utility.");
-    if (contents !== undefined) throw new TypeError("contents is not accepted for TTS or embedding utilities; use input.");
+    if (contents !== undefined) throw new TypeError("contents is not accepted for TTS utilities; use input.");
     return Object.freeze({ modelKey, taskId, capability: task.capability, instruction: task.instruction, input: input.trim(),
-      ...(voiceName ? { voiceName } : {}), ...(taskType ? { taskType } : {}), ...(outputDimensionality ? { outputDimensionality } : {}) });
+      ...(voiceName ? { voiceName } : {}) });
+  }
+  if (task.capability === "embeddings") {
+    if (input !== undefined && contents !== undefined) throw new TypeError("Provide either input or contents, not both.");
+    const embeddingContents = contents ?? input;
+    if (typeof embeddingContents === "string" && !embeddingContents.trim()) throw new TypeError("input must not be empty.");
+    if (typeof embeddingContents !== "string" && (!Array.isArray(embeddingContents) || embeddingContents.length === 0)) {
+      throw new TypeError("Embedding input must be a non-empty string or non-empty contents array.");
+    }
+    return Object.freeze({ modelKey, taskId, capability: task.capability, instruction: task.instruction, contents: embeddingContents,
+      ...(taskType ? { taskType } : {}), ...(outputDimensionality ? { outputDimensionality } : {}) });
   }
   if (contents !== undefined && input !== undefined) throw new TypeError("Provide either input or contents, not both.");
   const source = contents ?? input;
@@ -113,7 +123,7 @@ export function createGoogleGeminiTaskUtilityService({ modelKey, modelSetup } = 
       if (payload.capability === "text-to-speech") {
         response = await modelSetup.generateSpeech({ text: payload.input, ...(payload.voiceName ? { voiceName: payload.voiceName } : {}) });
       } else if (payload.capability === "embeddings") {
-        response = await modelSetup.embedContent({ contents: payload.input, ...(payload.taskType ? { taskType: payload.taskType } : {}), ...(payload.outputDimensionality ? { outputDimensionality: payload.outputDimensionality } : {}) });
+        response = await modelSetup.embedContent({ contents: payload.contents, ...(payload.taskType ? { taskType: payload.taskType } : {}), ...(payload.outputDimensionality ? { outputDimensionality: payload.outputDimensionality } : {}) });
       } else {
         response = await modelSetup.generateContent({ contents: payload.contents, generationConfig: payload.generationConfig });
       }
