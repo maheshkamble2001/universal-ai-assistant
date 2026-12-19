@@ -6,7 +6,7 @@ import useTheme from "../../../hooks/useTheme";
 import { translate } from "../../../i18n/translations";
 
 export default function AdminSidebar({ mobileOpen = false, onClose }) {
-  const { settings } = useTheme();
+  const { settings } = useTheme("admin");
   const isRight = settings.sidebarPosition === "right";
   const t = (key) => translate(key, settings.language);
   const menuLabel = (id, fallback) => {
@@ -158,14 +158,21 @@ export default function AdminSidebar({ mobileOpen = false, onClose }) {
           className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-emerald-700/10 via-transparent to-transparent"
         />
 
-        {/* Logo mark — fixed square, no flex-shrink, centered content */}
-        <div className="admin-brand-mark flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-emerald-700/20 dark:bg-emerald-950">\n          <img src="/aether-mark.svg" alt="" className="h-full w-full object-contain" />\n        </div>\n\n        {/* Title block — min-w-0 + truncate so it never pushes logo */}
+        {/* Master Admin identity mark */}
+        <div className="admin-brand-mark flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 to-slate-900 text-emerald-300 shadow-sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="1.7">
+            <path d="M12 2.8 20 6v5.4c0 5-3.2 8.1-8 9.8-4.8-1.7-8-4.8-8-9.8V6l8-3.2Z" />
+            <path d="m8.5 12 2.2 2.2 4.8-5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+
+        {/* Title block — min-w-0 + truncate so it never pushes logo */}
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="truncate text-sm font-bold tracking-tight text-foreground">
-            Aether
+            Master Admin
           </h2>
           <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">
-            Control Center
+            Platform Governance
           </p>
         </div>
 
