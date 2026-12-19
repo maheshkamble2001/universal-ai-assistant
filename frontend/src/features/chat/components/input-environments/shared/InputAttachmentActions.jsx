@@ -10,7 +10,7 @@ const icons = {
 
 function ActionButton({ type, label, onClick, disabled = false }) {
   return <button type="button" onClick={onClick} disabled={disabled} title={label} aria-label={label}
-    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-current/15 opacity-80 transition hover:bg-white/10 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30">
+    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-current/15 opacity-80 transition hover:bg-white/10 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 focus-visible:ring-offset-gray-950 disabled:cursor-not-allowed disabled:opacity-30">
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[type]}</svg>
   </button>;
 }
@@ -66,12 +66,12 @@ export default function InputAttachmentActions({ item, onPreview, onRemove, disa
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  return <div className="flex shrink-0 items-center gap-1">
+  return <div className="flex max-w-full flex-wrap items-center gap-1">
     <ActionButton type="preview" label="Preview attachment" onClick={() => onPreview?.(item)} disabled={disabled}/>
     <ActionButton type="copy" label="Copy attachment content" onClick={() => void runAction(copy)} disabled={disabled || (!item?.textContent && !item?.dataUrl)}/>
     <ActionButton type="share" label="Share attachment" onClick={() => void runAction(share)} disabled={disabled}/>
     <ActionButton type="download" label="Download attachment" onClick={() => void runAction(download)} disabled={disabled || !item?.dataUrl}/>
     <ActionButton type="remove" label="Remove attachment" onClick={onRemove} disabled={disabled}/>
-    {actionStatus && <span role="status" className="max-w-40 text-[10px] text-amber-300">{actionStatus}</span>}
+    {actionStatus && <span role="alert" className="max-w-48 break-words text-[10px] leading-4 text-amber-300">{actionStatus}</span>}
   </div>;
 }
