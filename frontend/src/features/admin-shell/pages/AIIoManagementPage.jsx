@@ -519,7 +519,7 @@ function getUtilityExamples(utility) {
   if (utility.provider === "Anthropic") return {
     input: { taskId: utility.id, input: utility.id === "structured_extract" ? "Extract the title from: Aether — Human capability development." : "Summarize this short project update: Aether is adding reusable AI task utilities." },
     output: utility.id === "structured_extract"
-      ? { taskId: utility.id, text: "{\\"title\\":\\"Aether\\"}", parsed: { title: "Aether" }, stopReason: "end_turn", usage: { input_tokens: 12, output_tokens: 8 } }
+      ? { taskId: utility.id, text: JSON.stringify({ title: "Aether" }), parsed: { title: "Aether" }, stopReason: "end_turn", usage: { input_tokens: 12, output_tokens: 8 } }
       : { taskId: utility.id, text: "Aether is adding reusable AI task utilities.", parsed: null, stopReason: "end_turn", usage: { input_tokens: 12, output_tokens: 8 } },
     note: "Illustrative normalized result. The structured_extract response shape is covered by the utility test fixture; other text is an example, not a live provider response.",
   };
