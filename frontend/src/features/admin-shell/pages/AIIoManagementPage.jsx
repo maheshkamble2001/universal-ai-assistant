@@ -515,6 +515,50 @@ function getUtilityContract(utility) {
   return { input: ["See provider utility implementation."], output: ["Provider-specific response."], validation: ["Provider-specific validation."], caveat: "Inspect implementation before use." };
 }
 
+function getUtilityExamples(utility) {
+  if (utility.provider === "Anthropic") return {
+    input: { taskId: utility.id, input: utility.id === "structured_extract" ? "Extract the title from: Aether — Human capability development." : "Summarize this short project update: Aether is adding reusable AI task utilities." },
+    output: utility.id === "structured_extract"
+      ? { taskId: utility.id, text: "{\\"title\\":\\"Aether\\"}", parsed: { title: "Aether" }, stopReason: "end_turn", usage: { input_tokens: 12, output_tokens: 8 } }
+      : { taskId: utility.id, text: "Aether is adding reusable AI task utilities.", parsed: null, stopReason: "end_turn", usage: { input_tokens: 12, output_tokens: 8 } },
+    note: "Illustrative normalized result. The structured_extract response shape is covered by the utility test fixture; other text is an example, not a live provider response.",
+  };
+  if (utility.provider === "Google Gemini") {
+    if (utility.capability === "text-to-speech") return {
+      input: { modelKey: utility.modelKey, taskId: utility.id, input: "Welcome to Aether.", voiceName: "Kore" },
+      output: { modelKey: utility.modelKey, taskId: utility.id, capability: "text-to-speech", response: { candidates: [] }, text: "", candidates: [], embeddings: null },
+      note: "The wrapper shape follows the utility service. Audio payload details depend on the configured model setup and are not fabricated here.",
+    };
+    if (utility.capability === "embeddings") return {
+      input: { modelKey: utility.modelKey, taskId: utility.id, input: "Aether supports human learning." },
+      output: { modelKey: utility.modelKey, taskId: utility.id, capability: "embeddings", response: { embeddings: [{ values: [0.1, 0.2] }] }, embeddings: [{ values: [0.1, 0.2] }] },
+      note: "Illustrative wrapper and shortened vector. Actual embedding dimensions and values come from the configured model response.",
+    };
+    return {
+      input: { modelKey: utility.modelKey, taskId: utility.id, input: "Summarize this project update: Aether is adding reusable AI task utilities." },
+      output: { modelKey: utility.modelKey, taskId: utility.id, capability: utility.capability, response: { text: "Aether is adding reusable AI task utilities." }, text: "Aether is adding reusable AI task utilities.", candidates: [], embeddings: null },
+      note: "Illustrative response wrapper based on the service return shape; provider response content varies by request.",
+    };
+  }
+  if (utility.provider === "Groq") {
+    if (utility.id.includes("audio-")) return {
+      input: { modelKey: utility.modelKey, taskId: utility.id, input: { file: { name: "voice-sample.wav", note: "caller-supplied file/stream" } } },
+      output: "Raw result returned by the configured transcribeAudio / translateAudio setup. Exact response fields depend on that setup.",
+      note: "The sample file object only illustrates the required input.file reference; the utility does not read, fetch, parse or store audio bytes.",
+    };
+    return {
+      input: { modelKey: utility.modelKey, taskId: utility.id, input: { text: "Review this supplied text for the requested task." } },
+      output: "Raw result returned by the configured generateContent / moderateContent setup. Exact response fields depend on that setup.",
+      note: "The input contract and operation routing follow the Groq utility builder; output is delegated unchanged to the configured setup.",
+    };
+  }
+  return {
+    input: { taskId: utility.id, input: "Example input supplied by the caller." },
+    output: "Provider-specific result; inspect the implementation before relying on a response schema.",
+    note: "No verified example fixture is registered for this utility.",
+  };
+}
+
 function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
   const [expandedUtilityId, setExpandedUtilityId] = useState(null);
   const filtered = groups.map((group) => ({ ...group, names: group.names.filter((name) => (group.category + " " + name).toLowerCase().includes(query.toLowerCase())) })).filter((group) => group.names.length);
@@ -541,6 +585,14 @@ function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
               <div className="grid gap-3 md:grid-cols-2">
                 <div><h4 className="text-xs font-semibold">Input Contract</h4><ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-5 text-muted-foreground">{contract.input.map((item) => <li key={item}>{item}</li>)}</ul></div>
                 <div><h4 className="text-xs font-semibold">Output Contract</h4><ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-5 text-muted-foreground">{contract.output.map((item) => <li key={item}>{item}</li>)}</ul></div>
+              </div>
+              <div className="rounded-lg border border-border bg-muted/20 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-xs font-semibold">Sample Input & Output</h4><span className="text-[10px] uppercase tracking-wide text-muted-foreground">Illustrative · not executed</span></div>
+                <div className="mt-2 grid gap-3 md:grid-cols-2">
+                  <div><p className="text-[11px] font-semibold text-muted-foreground">INPUT</p><pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-background p-2 text-[11px] leading-5">{JSON.stringify(getUtilityExamples(utility).input, null, 2)}</pre></div>
+                  <div><p className="text-[11px] font-semibold text-muted-foreground">OUTPUT</p><pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-background p-2 text-[11px] leading-5">{typeof getUtilityExamples(utility).output === "string" ? getUtilityExamples(utility).output : JSON.stringify(getUtilityExamples(utility).output, null, 2)}</pre></div>
+                </div>
+                <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{getUtilityExamples(utility).note}</p>
               </div>
               <div><h4 className="text-xs font-semibold">Validation Rules</h4><ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-5 text-muted-foreground">{contract.validation.map((item) => <li key={item}>{item}</li>)}</ul></div>
               <p className="rounded-md bg-muted/50 p-2 text-xs leading-5 text-muted-foreground">Execution notes: {contract.caveat}</p>
