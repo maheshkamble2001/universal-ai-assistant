@@ -253,7 +253,9 @@ export default function ProviderModelsPanel() {
       <div className="flex gap-2 md:col-span-2"><button disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? "Saving…" : "Save model"}</button><button type="button" onClick={() => { setShowModelForm(false); setEditingId(null); }} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div>
     </form>}
 
-    <section className="rounded-xl border border-border p-4">
+    <details className="rounded-xl border border-border p-4">
+      <summary className="cursor-pointer font-semibold">Provider activation <span className="ml-2 text-xs font-normal text-muted-foreground">Status, setup files and audit history</span></summary>
+      <div className="mt-3">
       <div className="mb-3"><h3 className="font-semibold">Provider activation</h3><p className="text-xs text-muted-foreground">Only activated providers with enabled, successfully tested models can be selected by Auto / All AI modes. Main AI remains independent.</p></div>
       <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
         {providers.map((provider) => {
@@ -279,7 +281,8 @@ export default function ProviderModelsPanel() {
         })}
         {providers.length === 0 && <p className="text-sm text-muted-foreground">Add a provider record to configure activation.</p>}
       </div>
-    </section>
+    </div>
+    </details>
 
     <div className="grid gap-3 md:grid-cols-[1fr_240px]">
       <input aria-label="Search managed models" type="search" value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} placeholder="Search managed models…" className={fieldClass} />
