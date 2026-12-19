@@ -422,10 +422,10 @@ const GROQ_UTILITY_DESCRIPTIONS = {"chat-response":"Generate a direct response t
 const GROQ_MODEL_API_IDS = {"gpt-oss-120b":"openai/gpt-oss-120b","gpt-oss-20b":"openai/gpt-oss-20b","gpt-oss-safeguard-20b":"openai/gpt-oss-safeguard-20b","llama-prompt-guard-2-22m":"meta-llama/llama-prompt-guard-2-22m","llama-prompt-guard-2-86m":"meta-llama/llama-prompt-guard-2-86m","whisper-large-v3":"whisper-large-v3","whisper-large-v3-turbo":"whisper-large-v3-turbo"};
 const GROQ_MODEL_NAMES = {"gpt-oss-120b":"GPT OSS 120B","gpt-oss-20b":"GPT OSS 20B","gpt-oss-safeguard-20b":"GPT OSS Safeguard 20B","llama-prompt-guard-2-22m":"Llama Prompt Guard 2 22M","llama-prompt-guard-2-86m":"Llama Prompt Guard 2 86M","whisper-large-v3":"Whisper Large V3","whisper-large-v3-turbo":"Whisper Large V3 Turbo"};
 const TYPE_UTILITY_CATEGORIES = {
-  "Text & Language":["communication","analysis","extraction","classification","language","writing","ideation","planning","reasoning","productivity","risk","research","knowledge"],
-  Images:["multimodal"],
+  "Text & Language":["communication","understanding","analysis","extraction","classification","language","writing","ideation","planning","reasoning","productivity","risk","research","knowledge","safety","security"],
+  Images:["multimodal","robotics"],
   Audio:["audio"],
-  Video:[],
+  Video:["robotics"],
   Documents:["documents","extraction","analysis"],
   "Spreadsheets & Data":["data"],
   Presentations:["communication","writing","planning"],
