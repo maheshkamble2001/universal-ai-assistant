@@ -125,10 +125,10 @@ export default function WorkflowManagementPage() {
       (architectureOwner === "ALL" || flow.owner === architectureOwner) &&
       (architectureArea === "ALL" || flow.area === architectureArea)
     );
-    const included = new Set(["project:aether"]);
-    selectedFlows.forEach((flow) => included.add(flow.id));
+    const selectedFlowIds = new Set(selectedFlows.map((flow) => flow.id));
+    const included = new Set(["project:aether", ...selectedFlowIds]);
     for (const edge of aetherProjectRelationships) {
-      if (included.has(edge.from) || included.has(edge.to)) {
+      if (selectedFlowIds.has(edge.from) || selectedFlowIds.has(edge.to)) {
         included.add(edge.from);
         included.add(edge.to);
       }
