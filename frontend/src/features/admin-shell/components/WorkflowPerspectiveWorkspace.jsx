@@ -49,9 +49,8 @@ export default function WorkflowPerspectiveWorkspace({
     const linked = new Map();
     relationships.forEach((edge) => {
       if (!["uses", "depends_on"].includes(edge.type)) return;
-      const candidateId = edge.from === workflow.id ? edge.to : edge.to === workflow.id ? edge.from : null;
-      if (candidateId || (!bridgeIds.has(edge.from) && !bridgeIds.has(edge.to))) return;
-      const otherId = candidateId ? null : (bridgeIds.has(edge.from) ? edge.to : edge.from);
+      if (!bridgeIds.has(edge.from) && !bridgeIds.has(edge.to)) return;
+      const otherId = bridgeIds.has(edge.from) ? edge.to : edge.from;
       if (!otherId || otherId === workflow.id) return;
       const other = entities.find((item) => item.id === otherId && item.type === "workflow");
       if (!other) return;
