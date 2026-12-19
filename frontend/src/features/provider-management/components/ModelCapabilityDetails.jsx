@@ -13,6 +13,43 @@ function label(value) {
   return String(value || "").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+const CLAUDE_HAIKU_UTILITY_FILES = Object.freeze({
+  utility: "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+  setup: [
+    "backend-new/src/modules/ai/providers/anthropic/utility.js",
+    "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+    "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js",
+  ],
+  tests: [
+    "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+    "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+  ],
+});
+
+function UtilityFileMapping({ model }) {
+  const isClaudeHaiku = model?.providerId === "anthropic" && model?.key === "claude-haiku-5-5";
+  if (!isClaudeHaiku) return null;
+
+  return <details className="mt-3 rounded-lg border border-border bg-muted/30 p-2.5">
+    <summary className="cursor-pointer text-xs font-semibold text-foreground">Source, setup & test files</summary>
+    <div className="mt-3 space-y-2 text-xs">
+      <div>
+        <p className="font-semibold text-foreground">Utility definition file</p>
+        <code className="mt-1 block break-all text-muted-foreground">{CLAUDE_HAIKU_UTILITY_FILES.utility}</code>
+        <p className="mt-1 text-muted-foreground">All currently registered Claude Haiku task utility definitions are maintained in this shared file.</p>
+      </div>
+      <div>
+        <p className="font-semibold text-foreground">Setup & registration files</p>
+        {CLAUDE_HAIKU_UTILITY_FILES.setup.map((file) => <code key={file} className="mt-1 block break-all text-muted-foreground">{file}</code>)}
+      </div>
+      <div>
+        <p className="font-semibold text-foreground">Test files</p>
+        {CLAUDE_HAIKU_UTILITY_FILES.tests.map((file) => <code key={file} className="mt-1 block break-all text-muted-foreground">{file}</code>)}
+      </div>
+    </div>
+  </details>;
+}
+
 function FileSupport({ model }) {
   const isClaudeHaiku = model?.providerId === "anthropic" && model?.key === "claude-haiku-5-5";
   if (isClaudeHaiku) {
@@ -91,6 +128,7 @@ export default function ModelCapabilityDetails({ model }) {
             <div><p className="text-sm font-medium">{item.name || label(item.id)}</p><p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{item.id}</p></div>
             <div className="flex gap-1.5"><span className="rounded-full bg-muted px-2 py-1 text-[11px]">{label(item.taskLevel)}</span><span className="rounded-full border border-border px-2 py-1 text-[11px]">{label(item.category)}</span></div>
           </div>
+          <UtilityFileMapping model={model} />
         </article>)}
         {!filteredUtilities.length && <p className="p-4 text-center text-sm text-muted-foreground">No matching utilities.</p>}
       </div>
