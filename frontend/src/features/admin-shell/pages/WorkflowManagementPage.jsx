@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bot, Boxes, CheckCircle2, Code2,
+  Activity, ArrowDownRight, ArrowUpRight, Bot, Boxes, Code2,
   Database, GitBranch, Layers3, Network, Search, ShieldAlert, Workflow,
 } from "lucide-react";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import {
   AETHER_PROJECT_MAP_SOURCE, AETHER_PROJECT_MAP_VERSION,
-  aetherProjectEntities, aetherProjectEntityTypes, aetherProjectRelationships,
+  aetherProjectEntities, aetherProjectRelationships,
 } from "../../../config/aetherProjectMap";
 import { aetherWorkflowMicroFlows } from "../../../config/aetherWorkflowMicroFlows";
 import { masterAdminAiTaskPurposeMap } from "../../../config/masterAdminAiTaskPurposeMap";
@@ -22,7 +22,6 @@ const owners = [
 ];
 const typeLabels = { project: "Project", management: "Management", workflow: "Workflow", ai_system: "AI system", ability: "Ability", module: "Module", component: "Component", dependency: "Dependency", page: "UI page", api: "API", infrastructure: "Infrastructure" };
 const ownerLabel = (owner) => owner === "MASTER_ADMIN" ? "Master Admin" : owner === "AETHER_AI" ? "Aether AI" : owner === "SHARED" ? "Shared contract" : "Unassigned";
-const ownerFor = (entity) => entity.owner || (entity.type === "management" ? "MASTER_ADMIN" : null);
 const cx = (...values) => values.filter(Boolean).join(" ");
 
 function Metric({ icon: Icon, label, value, note }) {
@@ -71,7 +70,6 @@ export default function WorkflowManagementPage() {
     const otherId = edge.from === selected.id ? edge.to : edge.from;
     return { edge, entity: aetherProjectEntities.find((item) => item.id === otherId), outgoing: edge.from === selected.id };
   }).filter((item) => item.entity) : [], [selected]);
-  const entityTypes = aetherProjectEntityTypes.filter((item) => item !== "project");
   const counts = {
     management: aetherProjectEntities.filter((item) => item.type === "management").length,
     workflows: workflows.length,
