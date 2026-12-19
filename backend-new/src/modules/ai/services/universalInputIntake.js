@@ -113,7 +113,7 @@ export function normalizeUniversalAIInput(input, limits = UNIVERSAL_INPUT_LIMITS
       if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
         addError(errors, "INVALID_FILE_ID", `${path}.id`, "File ID must be an opaque identifier.");
       }
-      if (typeof name !== "string" || !name.trim() || name.length > 255 || /[\\/\\0-\\x1f]/.test(name)) {
+      if (typeof name !== "string" || !name.trim() || name.length > 255 || /[\\/\0-\x1f]/.test(name)) {
         addError(errors, "INVALID_FILE_NAME", `${path}.name`, "File name must be a safe name up to 255 characters.");
       }
       const normalizedMime = typeof mimeType === "string" ? mimeType.trim().toLowerCase() : "";
