@@ -167,6 +167,61 @@ const getPerspectiveProcess = (workflow, perspective) => {
   };
 };
 
+
+const getAdminDeveloperFlowExplanation = (workflow, groupId, perspectiveId) => {
+  const stages = workflow.journey;
+  const isAdmin = perspectiveId === "admin";
+  const perspective = isAdmin ? "Master Admin" : "Developer";
+  const owner = groupId === "admin" ? "Master Admin" : "Shared workflow owners";
+  const purpose = isAdmin
+    ? groupId === "admin"
+      ? `Govern the ${workflow.name} workflow by maintaining authorized project state, resources, access, and operational decisions.`
+      : `Handle the Master Admin responsibilities and governance checkpoints in the shared ${workflow.name} workflow.`
+    : groupId === "admin"
+      ? `Design, implement, integrate, and verify the technical support required by ${workflow.name} without bypassing Admin governance.`
+      : `Implement and maintain the technical handoff and integration behavior for ${workflow.name} across its participating owners.`;
+  const trigger = isAdmin
+    ? groupId === "admin"
+      ? `An authorized Admin action, configuration need, operational signal, or governance request starts ${workflow.name}.`
+      : `A shared workflow raises a provisioning, approval, access, review, or governance action for Master Admin.`
+    : groupId === "admin"
+      ? `A technical requirement, defect, integration gap, or approved change is identified in ${workflow.name}.`
+      : `A shared handoff requires a UI, service, integration, data-contract, or recovery implementation.`;
+  const inputs = isAdmin
+    ? ["Authorized request or operational trigger and its owner", "Current project records, configuration, resource and permission context", "Risk, impact, approval scope, and relevant audit history"]
+    : ["Workflow purpose, user journey, and acceptance criteria", "Existing routes, components, APIs, services, data contracts, and integrations", "Permission rules, failure cases, dependencies, and test evidence"];
+  const decisions = isAdmin
+    ? ["Is the requested action within the Admin authority and scope?", "What records, resources, permissions, or approvals need attention?", "Can the change be safely applied, or must it remain pending/rejected?"]
+    : ["Can existing components, APIs, and data contracts be reused?", "What is the smallest safe implementation that satisfies the workflow?", "Which loading, empty, denied, failure, retry, and recovery paths must be handled?"];
+  const outputs = isAdmin
+    ? ["Updated governed record, resource/configuration state, or recorded decision", "Availability, approval, access, or handoff status for dependent workflows", "Audit context, unresolved gaps, and next responsible action"]
+    : ["Implemented UI/service/integration behavior or a documented technical gap", "Validation results, test evidence, and known limitations", "Release-ready handoff or a clear blocker for the responsible owner"];
+  const dependencies = isAdmin
+    ? ["Role and permission policy for the requested action", "Relevant project records, provider/resource catalogues, and system configuration", "Approval, audit, and monitoring workflows where applicable"]
+    : ["Existing frontend routes, shared components, and application architecture", "Existing backend APIs/services and database contracts where required", "Test environment, integration credentials/scopes, and acceptance criteria"];
+  const completion = isAdmin
+    ? "The authorized Admin action is completed and validated, or its pending/rejected/cancelled state and reason are clearly recorded; unrelated data remains unchanged."
+    : "The required technical path is implemented or explicitly marked blocked, relevant checks are recorded, and no unsupported runtime capability is claimed.";
+  return {
+    perspective,
+    purpose,
+    trigger,
+    inputs,
+    decisions,
+    outputs,
+    dependencies,
+    completion,
+    stages,
+    role: isAdmin
+      ? "Owns governance, configuration, resource provisioning, permissions, and protected decisions."
+      : "Owns technical analysis, implementation, integration, error handling, and verification evidence.",
+    impact: isAdmin
+      ? "May change authorized project records, configuration, resource readiness, approval state, or downstream availability."
+      : "May change application code and workflow behavior; API/data changes are made only when required and explicitly verified.",
+    owner,
+  };
+};
+
 const PERSPECTIVE_DETAILS = [
   { id: "admin", title: "Master Admin", color: "blue" },
   { id: "developer", title: "Developer", color: "emerald" },
@@ -568,6 +623,57 @@ export default function WorkflowManagementPage() {
                             </section>
                           );
                         })()}
+                        {group.id !== "aether" && (
+                          <section className="mb-4 space-y-3">
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-wide text-foreground">Perspective flow explanations</p>
+                              <p className="mt-1 text-xs leading-5 text-muted-foreground">Detailed Master Admin and Developer explanations for this workflow, based on its own journey stages.</p>
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                              {["admin", "developer"].filter((perspectiveId) => selectedPerspective === "complete" || selectedPerspective === perspectiveId || (group.id === "shared" && selectedPerspective === "aether")).map((perspectiveId) => {
+                                const detail = getAdminDeveloperFlowExplanation(workflow, group.id, perspectiveId);
+                                const tone = perspectiveId === "admin" ? "border-blue-500/30" : "border-emerald-500/30";
+                                const sections = [
+                                  ["When this flow starts", [detail.trigger]],
+                                  ["Required inputs", detail.inputs],
+                                  ["Decisions & controls", detail.decisions],
+                                  ["Outputs produced", detail.outputs],
+                                  ["Dependencies", detail.dependencies],
+                                  ["Completion criteria", [detail.completion]],
+                                ];
+                                return (
+                                  <section key={perspectiveId} className={["rounded-xl border bg-background p-3 sm:p-4", tone].join(" ")}>
+                                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{detail.perspective} · Flow explanation</p>
+                                    <h4 className="mt-1 text-sm font-semibold text-foreground">{workflow.name}</h4>
+                                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail.purpose}</p>
+                                    <div className="mt-3 rounded-lg bg-muted/30 p-3">
+                                      <p className="text-xs font-semibold text-foreground">Perspective responsibility</p>
+                                      <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail.role}</p>
+                                      <p className="mt-2 text-xs leading-5 text-muted-foreground"><strong>Potential impact:</strong> {detail.impact}</p>
+                                    </div>
+                                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                      {sections.map(([title, items]) => (
+                                        <div key={title} className="rounded-lg border border-border p-3">
+                                          <h5 className="text-xs font-semibold text-foreground">{title}</h5>
+                                          <ul className="mt-2 space-y-1.5">
+                                            {items.map((item, index) => <li key={index} className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"><span className="mt-0.5">•</span><span>{item}</span></li>)}
+                                          </ul>
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <div className="mt-3 rounded-lg border border-dashed border-border p-3">
+                                      <p className="text-xs font-semibold text-foreground">Workflow-specific stages</p>
+                                      <ol className="mt-2 space-y-1.5">
+                                        {detail.stages.map((stage, index) => <li key={index} className="flex gap-2 text-xs leading-5 text-muted-foreground"><span className="font-semibold tabular-nums">{String(index + 1).padStart(2, "0")}</span><span>{stage}</span></li>)}
+                                      </ol>
+                                    </div>
+                                  </section>
+                                );
+                              })}
+                            </div>
+                            <p className="text-[10px] leading-4 text-muted-foreground">Design-level explanation, not a claim that these operations are already implemented. Verify actual permissions, routes, APIs, data contracts, and runtime behavior during implementation.</p>
+                          </section>
+                        )}
                         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Workflow micro-flow</p>
                         <ol className="flex flex-col gap-2">
                           {workflow.journey.map((step, index) => <li key={step} className="flex items-start gap-3">
