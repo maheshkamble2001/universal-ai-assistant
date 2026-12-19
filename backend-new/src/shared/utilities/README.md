@@ -19,3 +19,7 @@ Each catalog entry includes a stable ID, instruction, task level and category. T
 These helpers prepare requests for Claude Haiku; they do not themselves execute external tools, browse the web, run code, fetch URLs, transcribe audio/video, or parse unsupported file formats. Complex task entries describe reasoning/planning capabilities, not autonomous multi-step execution. Actual execution requires Aether's task pipeline and explicitly available tools. Unsupported modalities must remain unsupported rather than being silently routed to another provider.
 
 Keep provider-specific API adapters and model capability definitions in their provider modules. Shared utilities may depend on provider-neutral contracts; Claude Haiku-specific task helpers belong here when reusable across Aether modules.
+
+## Provider/model attachment
+
+The 66 Claude Haiku task utilities are attached to the `anthropic:claude-haiku-5-5` model entry in the Anthropic provider catalogue. The provider model registry and aggregate AI provider registry expose those utility descriptors on that model's metadata. Other models receive an empty utility list unless their own provider catalogue explicitly assigns compatible utilities; no cross-model inheritance is assumed.
