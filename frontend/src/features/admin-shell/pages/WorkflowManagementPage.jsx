@@ -410,22 +410,22 @@ export default function WorkflowManagementPage() {
                       {isWorkflowOpen && <div className="border-t border-border bg-muted/20 p-3 sm:p-4">
                         <div className="mb-4">
                           <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">What each perspective does in this workflow</p>
-                          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                            <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-3">
+                          <div className={selectedPerspective === "complete" ? "grid grid-cols-1 gap-3 lg:grid-cols-3" : "grid grid-cols-1 gap-3"}>
+                            {(selectedPerspective === "complete" || selectedPerspective === "admin") && <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-3">
                               <h4 className="text-xs font-semibold text-foreground">01 · Master Admin</h4>
                               <p className="mt-2 text-xs leading-5 text-muted-foreground">Defines the business rules, owns the required project data and resources, configures access and approvals, and reviews operational outcomes for {workflow.name}.</p>
                               <p className="mt-2 text-[11px] font-medium text-foreground">Admin outcome: governed, authorized workflow inputs and decisions.</p>
-                            </div>
-                            <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                            </div>}
+                            {(selectedPerspective === "complete" || selectedPerspective === "developer") && <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
                               <h4 className="text-xs font-semibold text-foreground">02 · Developer</h4>
                               <p className="mt-2 text-xs leading-5 text-muted-foreground">Maps the screens and user states for {workflow.name}; implements the required frontend, and connects existing APIs, data, permissions, integrations, and error handling only where needed.</p>
                               <p className="mt-2 text-[11px] font-medium text-foreground">Developer outcome: working, integrated, testable workflow.</p>
-                            </div>
-                            <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
+                            </div>}
+                            {(selectedPerspective === "complete" || selectedPerspective === "aether") && <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
                               <h4 className="text-xs font-semibold text-foreground">03 · Aether AI</h4>
                               <p className="mt-2 text-xs leading-5 text-muted-foreground">Uses the workflow to understand the request, process its stages ({workflow.journey.slice(0, 3).join(" → ")}), use authorized capabilities, and produce an outcome with relevant evidence and limitations.</p>
                               <p className="mt-2 text-[11px] font-medium text-foreground">Aether outcome: completed task result or a clear blocked / handoff state.</p>
-                            </div>
+                            </div>}
                           </div>
                         </div>
                         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Workflow micro-flow</p>
