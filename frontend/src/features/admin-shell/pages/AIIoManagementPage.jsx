@@ -286,6 +286,70 @@ function getTypeResources(category, name, direction) {
   return { ...base, name, category, direction };
 }
 
+const CLAUDE_UTILITY_RECORDS = [
+["answer","communication","micro"],["explain","communication","micro"],["summarize","analysis","small"],["analyze","analysis","medium"],["compare","analysis","small"],["extract","extraction","small"],["classify","classification","small"],["translate","language","micro"],["rewrite","writing","micro"],["proofread","writing","micro"],["brainstorm","ideation","small"],["plan","planning","medium"],["reason","reasoning","medium"],["code_generate","software","medium"],["code_review","software","medium"],["debug","software","medium"],["image_understanding","multimodal","small"],["pdf_analysis","documents","small"],["structured_extract","data","small"],["data_transform","data","small"],["tool_selection","tools","small"],["shorten","writing","micro"],["expand","writing","micro"],["change_tone","writing","micro"],["format_text","writing","micro"],["generate_title","writing","micro"],["extract_keywords","extraction","micro"],["detect_sentiment","classification","micro"],["detect_intent","classification","micro"],["outline","planning","small"],["key_points","extraction","small"],["faq_generate","writing","small"],["email_draft","writing","small"],["meeting_notes","productivity","small"],["action_items","extraction","small"],["generate_test_cases","software","medium"],["requirements_analysis","analysis","medium"],["write_sop","documentation","medium"],["create_proposal","writing","medium"],["decision_matrix","decision","medium"],["risk_assessment","risk","medium"],["research_synthesis","research","medium"],["document_review","documents","medium"],["sql_assistance","data","medium"],["data_quality_review","data","medium"],["presentation_outline","communication","medium"],["learning_plan","learning","medium"],["long_document_synthesis","documents","large"],["project_plan","planning","large"],["technical_architecture","software","large"],["business_strategy","strategy","large"],["comprehensive_report","writing","large"],["workflow_design","workflow","large"],["migration_plan","software","large"],["systematic_code_change","software","large"],["knowledge_synthesis","knowledge","large"],["goal_roadmap","planning","large"],["task_decomposition","orchestration","complex"],["multi_step_solution","reasoning","complex"],["root_cause_analysis","analysis","complex"],["complex_decision_analysis","decision","complex"],["program_roadmap","planning","complex"],["multi_source_consistency","analysis","complex"],["tool_orchestration_plan","tools","complex"],["solution_architecture_review","software","complex"],["execution_blueprint","orchestration","complex"],
+];
+const GEMINI_UTILITY_RECORDS = [
+["answer","communication","micro","generation"],["explain","communication","micro","generation"],["summarize","analysis","small","generation"],["analyze","analysis","medium","generation"],["compare","analysis","small","generation"],["extract","extraction","small","generation"],["classify","classification","small","generation"],["translate","language","micro","generation"],["rewrite","writing","micro","generation"],["proofread","writing","micro","generation"],["brainstorm","ideation","small","generation"],["outline","planning","small","generation"],["plan","planning","medium","generation"],["reason","reasoning","medium","generation"],["code_generate","software","medium","generation"],["code_review","software","medium","generation"],["debug","software","medium","generation"],["structured_extract","data","small","generation"],["data_transform","data","small","generation"],["generate_test_cases","software","medium","generation"],["requirements_analysis","analysis","medium","generation"],["risk_assessment","risk","medium","generation"],["project_plan","planning","large","generation"],["technical_architecture","software","large","generation"],["workflow_design","workflow","large","generation"],["task_decomposition","orchestration","complex","generation"],["root_cause_analysis","analysis","complex","generation"],["execution_blueprint","orchestration","complex","generation"],["scene_understanding","robotics","small","robotics"],["spatial_reasoning","robotics","medium","robotics"],["robotics_task_plan","robotics","large","robotics"],["embodied_instruction_analysis","robotics","medium","robotics"],["text_to_speech","audio","small","text-to-speech"],["spoken_content","audio","micro","text-to-speech"],["text_embedding","embeddings","small","embeddings"],["multimodal_embedding","embeddings","medium","embeddings"],["embedding_batch","embeddings","medium","embeddings"],
+];
+const GEMINI_MODEL_GROUPS = {
+  generation:["gemini-3-6-flash","gemini-3-1-flash-lite","gemma-4-26b","gemma-4-31b","gemini-3-flash"],
+  robotics:["gemini-robotics-er-2-preview"],
+  "text-to-speech":["gemini-3-1-flash-tts","gemini-2-5-flash-tts"],
+  embeddings:["gemini-embedding-2"],
+};
+const GROQ_MODEL_TASKS = [
+["chat-response","communication","small",["gpt-oss-120b","gpt-oss-20b"],"generateContent"],
+["text-summarization","understanding","small",["gpt-oss-120b","gpt-oss-20b"],"generateContent"],
+["information-extraction","data","medium",["gpt-oss-120b","gpt-oss-20b"],"generateContent"],
+["code-generation","development","medium",["gpt-oss-120b","gpt-oss-20b"],"generateContent"],
+["reasoned-analysis","reasoning","large",["gpt-oss-120b","gpt-oss-20b"],"generateContent"],
+["safety-review","safety","small",["gpt-oss-safeguard-20b"],"moderateContent"],
+["policy-classification","classification","small",["gpt-oss-safeguard-20b"],"moderateContent"],
+["prompt-injection-review","security","small",["llama-prompt-guard-2-22m","llama-prompt-guard-2-86m"],"moderateContent"],
+["untrusted-input-screening","security","small",["llama-prompt-guard-2-22m","llama-prompt-guard-2-86m"],"moderateContent"],
+["audio-transcription","audio","medium",["whisper-large-v3","whisper-large-v3-turbo"],"transcribeAudio"],
+["audio-translation","audio","medium",["whisper-large-v3"],"translateAudio"],
+];
+const GROQ_MODEL_NAMES = {"gpt-oss-120b":"GPT OSS 120B","gpt-oss-20b":"GPT OSS 20B","gpt-oss-safeguard-20b":"GPT OSS Safeguard 20B","llama-prompt-guard-2-22m":"Llama Prompt Guard 2 22M","llama-prompt-guard-2-86m":"Llama Prompt Guard 2 86M","whisper-large-v3":"Whisper Large V3","whisper-large-v3-turbo":"Whisper Large V3 Turbo"};
+const TYPE_UTILITY_CATEGORIES = {
+  "Text & Language":["communication","analysis","extraction","classification","language","writing","ideation","planning","reasoning","productivity","risk","research","knowledge"],
+  Images:["multimodal","robotics"],
+  Audio:["audio"],
+  Video:["multimodal","robotics"],
+  Documents:["documents","extraction","analysis"],
+  "Spreadsheets & Data":["data"],
+  Presentations:["communication","writing","planning"],
+  "Code & Development":["software","development"],
+  "Web & External Data":["research","extraction","analysis"],
+  Archives:["documents"],
+  "Structured & Specialized":["data","embeddings","robotics"],
+  "Structured Data":["data"],
+  Spreadsheets:["data"],
+  Development:["software","development"],
+  "Visual & Analytical":["analysis","workflow","robotics"],
+  "Actions & Execution":["tools","orchestration","workflow"],
+};
+function getRegisteredUtilities(category) {
+  const allowed = TYPE_UTILITY_CATEGORIES[category] || [];
+  const records = [
+    ...CLAUDE_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).map(([id, taskCategory, level]) => ({
+      provider:"Anthropic", model:"Claude Haiku 5.5", id, category:taskCategory, level, method:"modelSetup.generate",
+      file:"backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", test:"backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+    })),
+    ...GEMINI_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).flatMap(([id, taskCategory, level, capability]) => GEMINI_MODEL_GROUPS[capability].map((modelKey) => ({
+      provider:"Google Gemini", model:modelKey, id, category:taskCategory, level,
+      method:capability === "generation" || capability === "robotics" ? "modelSetup.generateContent" : capability === "text-to-speech" ? "modelSetup.generateSpeech" : "modelSetup.embedContent",
+      file:"backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", test:"backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js",
+    }))),
+    ...GROQ_MODEL_TASKS.filter(([, taskCategory]) => allowed.includes(taskCategory)).flatMap(([id, taskCategory, level, models, method]) => models.map((modelKey) => ({
+      provider:"Groq", model:GROQ_MODEL_NAMES[modelKey], id:`groq:${modelKey}:${id}`, category:taskCategory, level, method:`setup.${method}`,
+      file:"backend-new/src/shared/utilities/groqTaskUtilities.js", test:"backend-new/src/shared/utilities/groqTaskUtilities.test.js",
+    }))),
+  ];
+  return records;
+}
+
 function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
   const filtered = groups.map((group) => ({ ...group, names: group.names.filter((name) => (group.category + " " + name).toLowerCase().includes(query.toLowerCase())) })).filter((group) => group.names.length);
   const selected = selectedType ? getTypeResources(selectedType.category, selectedType.name, direction) : null;
@@ -293,6 +357,10 @@ function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{filtered.map((group) => <section key={group.category} className="rounded-xl border border-border bg-card p-4"><h3 className="font-semibold">{group.category}</h3><div className="mt-3 flex flex-wrap gap-2">{group.names.map((name) => <button key={name} type="button" onClick={() => onSelect({ category: group.category, name })} aria-pressed={selectedType?.name === name && selectedType?.category === group.category} className={`rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${selectedType?.name === name && selectedType?.category === group.category ? "border-primary bg-primary/10 text-foreground" : "border-border bg-muted/40 hover:bg-muted"}`}>{name}</button>)}</div></section>)}{!filtered.length && <p className="text-sm text-muted-foreground">No matching types.</p>}</div>
     {selected && <section className="space-y-4 rounded-xl border border-primary/30 bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{direction === "input" ? "Input type details" : "Output type details"} · {selected.category}</p><h2 className="mt-1 text-xl font-semibold">{selected.name}</h2><p className="mt-1 text-sm text-muted-foreground">Provider, functionality, utility, setup and implementation file mapping.</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs">Hard-coded reference</span></div>
+      <div className="rounded-lg border border-border bg-muted/20 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Registered Utility IDs & Execution Methods</h3><span className="text-xs text-muted-foreground">{getRegisteredUtilities(selected.category).length} model assignments</span></div>
+        {getRegisteredUtilities(selected.category).length ? <div className="mt-3 max-h-[560px] overflow-auto"><div className="grid gap-2">{getRegisteredUtilities(selected.category).map((utility, index) => <div key={utility.provider + utility.model + utility.id + index} className="rounded-lg border border-border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold">{utility.provider} · {utility.model}</span><span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase">{utility.level} · {utility.category}</span></div><p className="mt-2 break-all font-mono text-xs">{utility.id}</p><p className="mt-1 text-xs text-muted-foreground">Execution: <code>{utility.method}</code></p><p className="mt-1 break-all text-[11px] text-muted-foreground">Utility: {utility.file}</p><p className="mt-1 break-all text-[11px] text-muted-foreground">Test: {utility.test}</p></div>)}</div></div> : <p className="mt-2 text-xs text-muted-foreground">No registered task utility matches this category. This type currently has no verified utility mapping.</p>}
+      </div>
       <div className="grid gap-3 lg:grid-cols-2">
         {[
           ["Providers & Models", selected.providers],
