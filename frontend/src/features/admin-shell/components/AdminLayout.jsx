@@ -14,7 +14,7 @@ export default function AdminLayout() {
   const [signingOut, setSigningOut] = useState(false);
   const navigate = useNavigate();
   const { user, logout } = useAuthSession();
-  const { theme, toggleTheme, settings } = useTheme();
+  const { theme, toggleTheme, settings } = useTheme("admin");
   const location = useLocation();
   const pageInfo = findAdminPage(location.pathname);
   const menuLabels = settings.menuLabels || {};
@@ -48,7 +48,7 @@ export default function AdminLayout() {
   const avatarLetter = displayName.trim().charAt(0).toUpperCase() || "A";
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div data-experience="master-admin" className="master-admin-shell min-h-screen bg-background text-foreground">
       {mobileOpen && (
         <button type="button" onClick={closeMobileMenu}
           className="fixed inset-0 z-40 bg-foreground/40 md:hidden"
