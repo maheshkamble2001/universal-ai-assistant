@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "../../../lib/apiClient";
+import ModelCapabilityDetails from "./ModelCapabilityDetails";
 
 const fieldClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
 const emptyProvider = { name: "", slug: "", providerType: "external", baseUrl: "", defaultModel: "" };
@@ -28,6 +29,7 @@ export default function ProviderModelsPanel() {
   const [showModelForm, setShowModelForm] = useState(false);
   const [testLogs, setTestLogs] = useState({});
   const [activationLogs, setActivationLogs] = useState({});
+  const [expandedModelId, setExpandedModelId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,6 +60,11 @@ export default function ProviderModelsPanel() {
   useEffect(() => { load(); }, [load]);
 
   const filtered = useMemo(() => models, [models]);
+
+  function getRuntimeModel(managedModel) {
+    const provider = providers.find((item) => Number(item.id) === Number(managedModel.providerId));
+    return catalogue.find((item) => item.providerId === provider?.slug && item.key === managedModel.modelKey) || null;
+  }
 
   async function saveProvider(event) {
     event.preventDefault();
@@ -256,13 +263,15 @@ export default function ProviderModelsPanel() {
       <table className="w-full min-w-[850px] text-left text-sm">
         <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">Model</th><th className="px-4 py-3">Provider</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Last test</th><th className="px-4 py-3">Actions</th></tr></thead>
         <tbody className="divide-y divide-border">
-          {loading ? <tr><td colSpan="5" className="px-4 py-8 text-center text-muted-foreground">Loading managed models…</td></tr> : filtered.length === 0 ? <tr><td colSpan="5" className="px-4 py-8 text-center text-muted-foreground">No managed models found. Add a provider record, then add its models.</td></tr> : filtered.map((model) => <tr key={model.id} className="hover:bg-muted/30">
+          {loading ? <tr><td colSpan="5" className="px-4 py-8 text-center text-muted-foreground">Loading managed models…</td></tr> : filtered.length === 0 ? <tr><td colSpan="5" className="px-4 py-8 text-center text-muted-foreground">No managed models found. Add a provider record, then add its models.</td></tr> : filtered.map((model) => <Fragment key={model.id}><tr className="hover:bg-muted/30">
             <td className="px-4 py-3"><p className="font-medium">{model.displayName}</p><p className="mt-0.5 font-mono text-xs text-muted-foreground">{model.modelKey}</p></td>
             <td className="px-4 py-3">{model.providerName || model.providerSlug || model.providerId}</td>
             <td className="px-4 py-3"><span className={model.enabled ? "text-emerald-700" : "text-muted-foreground"}>{model.enabled ? "Enabled" : "Disabled"}</span></td>
             <td className="px-4 py-3 text-xs text-muted-foreground">{model.lastTestStatus || "Not tested"}{model.lastTestedAt ? " · " + new Date(model.lastTestedAt).toLocaleString() : ""}</td>
-            <td className="px-4 py-3"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => testModelConnection(model)} disabled={Boolean(testingModelId)} className="rounded-md border border-primary/40 px-2.5 py-1.5 text-xs text-primary disabled:opacity-50">{testingModelId === model.id ? "Testing…" : "Test connection"}</button><button type="button" onClick={() => editModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Edit</button><button type="button" onClick={() => toggleModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">{model.enabled ? "Disable" : "Enable"}</button><button type="button" onClick={() => loadLogs(model.id)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Test history</button></div>{testLogs[model.id] && <div className="mt-2 max-w-sm space-y-1 text-xs text-muted-foreground">{testLogs[model.id].length ? testLogs[model.id].map((log) => <p key={log.id}>{log.success ? "Passed" : "Failed"} · {log.response_ms ?? "—"} ms · {log.tested_at}</p>) : <p>No persisted test history.</p>}</div>}</td>
-          </tr>)}
+            <td className="px-4 py-3"><div className="flex flex-wrap gap-2"><button type="button" onClick={() => testModelConnection(model)} disabled={Boolean(testingModelId)} className="rounded-md border border-primary/40 px-2.5 py-1.5 text-xs text-primary disabled:opacity-50">{testingModelId === model.id ? "Testing…" : "Test connection"}</button><button type="button" onClick={() => editModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Edit</button><button type="button" onClick={() => toggleModel(model)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">{model.enabled ? "Disable" : "Enable"}</button><button type="button" onClick={() => loadLogs(model.id)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Test history</button><button type="button" onClick={() => setExpandedModelId((current) => current === model.id ? null : model.id)} className="rounded-md border border-primary/40 px-2.5 py-1.5 text-xs text-primary">{expandedModelId === model.id ? "Hide details" : "Tasks & files"}</button></div>{testLogs[model.id] && <div className="mt-2 max-w-sm space-y-1 text-xs text-muted-foreground">{testLogs[model.id].length ? testLogs[model.id].map((log) => <p key={log.id}>{log.success ? "Passed" : "Failed"} · {log.response_ms ?? "—"} ms · {log.tested_at}</p>) : <p>No persisted test history.</p>}</div>}</td>
+          </tr>
+          {expandedModelId === model.id && <tr><td colSpan="5" className="bg-muted/20 px-4 py-4">{getRuntimeModel(model) ? <ModelCapabilityDetails model={getRuntimeModel(model)} /> : <p className="text-sm text-muted-foreground">No runtime capability metadata is available for this managed model. Sync or register the matching provider model catalogue first.</p>}</td></tr>}
+          </Fragment>)}
         </tbody>
       </table>
     </div>
