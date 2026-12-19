@@ -77,6 +77,22 @@ export default function WorkflowPerspectiveWorkspace({
     .map((edge) => allEntities.find((item) => item.id === edge.to && item.type === "page"))
     .filter(Boolean)
     .map((page) => ({ management, page })));
+  const workflowEntityId = workflow.id.startsWith("workflow:") ? workflow.id : `workflow:${workflow.id}`;
+  const developerPipeline = useMemo(() => {
+    const linkedEdges = relationships.filter((edge) =>
+      edge.from === workflowEntityId || edge.to === workflowEntityId
+    );
+    const linkedItems = linkedEdges.map((edge) => {
+      const entityId = edge.from === workflowEntityId ? edge.to : edge.from;
+      const entity = allEntities.find((item) => item.id === entityId);
+      return entity ? { entity, relation: edge.type } : null;
+    }).filter(Boolean);
+    return {
+      entrypoints: linkedItems.filter(({ entity }) => ["page", "api"].includes(entity.type)),
+      components: linkedItems.filter(({ entity }) => ["component", "ability", "module"].includes(entity.type) && ["uses", "implements"].includes(linkedItems.find((item) => item.entity.id === entity.id)?.relation)),
+      dependencies: linkedItems.filter(({ entity, relation }) => ["dependency", "infrastructure"].includes(entity.type) && relation === "depends_on"),
+    };
+  }, [workflowEntityId, relationships, allEntities]);
   const adminTasks = adminAiMapping?.adminActions?.length
     ? adminAiMapping.adminActions
     : adminData.length
@@ -167,6 +183,17 @@ export default function WorkflowPerspectiveWorkspace({
           </div>}
           {activePerspective === "developer" && <div className="space-y-3">
             <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3.5"><p className="text-xs font-semibold text-foreground">Developer creates the capabilities and contracts</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">These proposed work items are derived from registered components and entrypoints. They are a development breakdown, not proof that a component is missing or a persisted Task Management backlog.</p></div>
+            <div className="rounded-xl border border-blue-500/20 bg-background p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Registered implementation pipeline</p><span className="rounded-full bg-blue-500/10 px-2 py-1 text-[9px] font-semibold text-blue-700 dark:text-blue-300">{workflow.status || "STATUS NOT REGISTERED"}</span></div>
+              <p className="mt-1 text-[10px] leading-4 text-muted-foreground">This trace follows the current architecture registry relationships. It shows registered boundaries, not verified source-code execution or runtime health.</p>
+              <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-xl border border-border bg-muted/20 p-3"><p className="text-[10px] font-semibold text-foreground">01 · Entry points</p><p className="mt-1 text-[9px] text-muted-foreground">Where the flow enters</p>{developerPipeline.entrypoints.length ? developerPipeline.entrypoints.map(({ entity }) => <p key={entity.id} className="mt-2 break-all font-mono text-[10px] text-foreground">{entity.name}</p>) : <p className="mt-2 text-[10px] text-muted-foreground">No linked page/API node</p>}</div>
+                <div className="rounded-xl border border-border bg-muted/20 p-3"><p className="text-[10px] font-semibold text-foreground">02 · Components</p><p className="mt-1 text-[9px] text-muted-foreground">Registered implementation units</p>{developerPipeline.components.length ? developerPipeline.components.map(({ entity, relation }) => <p key={entity.id} className="mt-2 text-[10px] text-foreground">{entity.name} <span className="text-[9px] text-muted-foreground">· {relation}</span></p>) : <p className="mt-2 text-[10px] text-muted-foreground">No linked component nodes</p>}</div>
+                <div className="rounded-xl border border-border bg-muted/20 p-3"><p className="text-[10px] font-semibold text-foreground">03 · Dependencies</p><p className="mt-1 text-[9px] text-muted-foreground">What the flow relies on</p>{developerPipeline.dependencies.length ? developerPipeline.dependencies.map(({ entity }) => <p key={entity.id} className="mt-2 text-[10px] text-foreground">{entity.name}</p>) : <p className="mt-2 text-[10px] text-muted-foreground">No linked dependency nodes</p>}</div>
+                <div className="rounded-xl border border-border bg-muted/20 p-3"><p className="text-[10px] font-semibold text-foreground">04 · Expected impact</p><p className="mt-1 text-[9px] text-muted-foreground">Registered downstream areas</p>{(workflow.impacts || []).length ? workflow.impacts.map((impact) => <p key={impact} className="mt-2 text-[10px] text-foreground">{impact}</p>) : <p className="mt-2 text-[10px] text-muted-foreground">No impact mapping registered</p>}</div>
+              </div>
+              <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-2 text-[10px] leading-4 text-muted-foreground">Source file → function/service → database table mappings are not yet registered per workflow. We should add those only after tracing the real implementation, rather than guessing from component labels.</p>
+            </div>
             <TaskList items={developerTasks} tone={tone} numbered />
           </div>}
           {activePerspective === "ai" && <div className="space-y-3">
