@@ -77,7 +77,7 @@ export function buildClaudeHaikuTaskRequest({
   const userContent = contentBlocks === undefined
     ? [{ type: "text", text: input }]
     : validateContentBlocks(contentBlocks);
-  if (typeof input === "string" && input.trim()) userContent.unshift({ type: "text", text: input });
+  if (contentBlocks !== undefined && typeof input === "string" && input.trim()) userContent.unshift({ type: "text", text: input });
   const systemParts = [task.instruction, system].filter(Boolean);
   const messages = [
     ...context.map((item) => ({ role: item.role, content: item.content })),
