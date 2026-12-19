@@ -183,10 +183,10 @@ export default function WorkflowManagementPage() {
           <section className="rounded-2xl border border-border bg-card p-4"><h3 className="text-sm font-semibold text-foreground">Recently useful starting points</h3><div className="mt-3 grid gap-2 sm:grid-cols-2">{aetherProjectEntities.filter((item) => item.type === "workflow").slice(0, 6).map((entity) => <EntityButton key={entity.id} entity={entity} selected={selectedId === entity.id} compact onClick={() => selectEntity(entity.id)} />)}</div></section>
         </>}
 
-        {view === "architecture" && <section className="rounded-2xl border border-border bg-card p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-base font-semibold text-foreground">Architecture explorer</h3><p className="mt-1 text-xs text-muted-foreground">Browse project structure from modules down to implementation components.</p></div><span className="rounded-full bg-muted px-3 py-1 text-[10px] text-muted-foreground">{visible.length} nodes</span></div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 sm:col-span-2"><p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Root project</p><p className="mt-1 text-lg font-semibold text-foreground">Aether</p><p className="mt-1 text-xs text-muted-foreground">Human knowledge, skills, capabilities and development.</p></div>
-            {visible.filter((item) => ["module", "ai_system", "management"].includes(item.type)).map((entity) => <EntityButton key={entity.id} entity={entity} selected={selectedId === entity.id} onClick={() => setSelectedId(entity.id)} />)}</div>
-          <div className="mt-4 border-t border-border pt-4"><h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Implementation inventory</h4><div className="grid gap-2 sm:grid-cols-2">{visible.filter((item) => ["workflow", "ability", "component", "dependency", "infrastructure", "api", "page"].includes(item.type)).map((entity) => <EntityButton key={entity.id} entity={entity} selected={selectedId === entity.id} compact onClick={() => setSelectedId(entity.id)} />)}</div></div>
+        {view === "architecture" && <section className="overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5"><div><h3 className="text-base font-semibold text-foreground">Interactive architecture map</h3><p className="mt-1 text-xs text-muted-foreground">Select a node to inspect it. Drag the canvas to pan and use zoom controls to explore connections.</p></div><span className="rounded-full bg-muted px-3 py-1 text-[10px] text-muted-foreground">{visible.length} filtered entities</span></div>
+          <ArchitectureGraph entities={visible} relationships={aetherProjectRelationships} selectedId={selectedId} onSelect={setSelectedId} />
+          <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3"><span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Legend</span>{[["project","Project"],["management","Management"],["workflow","Workflow"],["ai_system","AI system"],["component","Component"],["api","API / page"]].map(([kind,label])=><span key={kind} className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"><span className={`h-2.5 w-2.5 rounded-full ${graphDotStyles[kind]}`}/>{label}</span>)}</div>
         </section>}
 
         {view === "workflows" && <section className="rounded-2xl border border-border bg-card p-4 sm:p-5"><div><h3 className="text-base font-semibold text-foreground">Workflow catalogue</h3><p className="mt-1 text-xs text-muted-foreground">End-to-end capabilities registered in the architecture map, with their entrypoints and component links.</p></div><div className="mt-4 space-y-2">{visible.filter((item) => item.type === "workflow").map((entity) => <EntityButton key={entity.id} entity={entity} selected={selectedId === entity.id} onClick={() => setSelectedId(entity.id)} />)}{!visible.some((item) => item.type === "workflow") && <EmptyState />}</div></section>}
@@ -214,6 +214,54 @@ export default function WorkflowManagementPage() {
     </div>
     <div className="rounded-xl border border-border bg-muted/30 p-3 text-[11px] leading-5 text-muted-foreground"><strong className="text-foreground">Data boundary:</strong> This page visualizes code-managed architecture metadata. It does not read or modify live Tasks, Users, Providers, Models, Resources, Executions or operational database records. The map is a reviewed source registry, not a live runtime scanner.</div>
   </AdminPageContainer>;
+}
+
+const graphDotStyles = { project:"bg-emerald-500", management:"bg-teal-500", workflow:"bg-blue-500", ai_system:"bg-fuchsia-500", component:"bg-violet-500", api:"bg-rose-500" };
+const graphTypeOrder = ["project","module","management","ai_system","workflow","ability","component","dependency","infrastructure","api","page"];
+const graphNodeColors = { project:"#059669", module:"#0d9488", management:"#0f766e", ai_system:"#c026d3", workflow:"#2563eb", ability:"#4f46e5", component:"#7c3aed", dependency:"#d97706", infrastructure:"#ea580c", api:"#e11d48", page:"#0284c7" };
+
+function ArchitectureGraph({ entities, relationships, selectedId, onSelect }) {
+  const [zoom,setZoom] = useState(1);
+  const [offset,setOffset] = useState({x:0,y:0});
+  const [drag,setDrag] = useState(null);
+  const grouped = graphTypeOrder.map((kind)=>({kind,items:entities.filter((entity)=>entity.type===kind)})).filter((group)=>group.items.length);
+  const nodes = [];
+  const positions = new Map();
+  const width=1200, rowHeight=118, top=55;
+  grouped.forEach((group,row)=>{
+    const items=group.items.slice(0,12);
+    const gap=width/(items.length+1);
+    items.forEach((entity,index)=>{
+      const node={entity,x:gap*(index+1),y:top+row*rowHeight};
+      nodes.push(node); positions.set(entity.id,node);
+    });
+  });
+  const height=Math.max(460,top+grouped.length*rowHeight+35);
+  const edges=relationships.filter((edge)=>positions.has(edge.from)&&positions.has(edge.to)).slice(0,260);
+  const onPointerDown=(event)=>{if(event.target.closest("button"))return;event.currentTarget.setPointerCapture(event.pointerId);setDrag({x:event.clientX-offset.x,y:event.clientY-offset.y});};
+  const onPointerMove=(event)=>{if(drag)setOffset({x:event.clientX-drag.x,y:event.clientY-drag.y});};
+  const onPointerUp=()=>setDrag(null);
+  return <div className="relative">
+    <div className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-xl border border-border bg-background/95 p-1 shadow-sm">
+      <button type="button" aria-label="Zoom out" onClick={()=>setZoom((value)=>Math.max(.65,Number((value-.15).toFixed(2))))} className="rounded-lg px-2.5 py-1.5 text-sm text-foreground hover:bg-muted">−</button>
+      <span className="min-w-12 text-center text-[10px] tabular-nums text-muted-foreground">{Math.round(zoom*100)}%</span>
+      <button type="button" aria-label="Zoom in" onClick={()=>setZoom((value)=>Math.min(1.8,Number((value+.15).toFixed(2))))} className="rounded-lg px-2.5 py-1.5 text-sm text-foreground hover:bg-muted">+</button>
+      <button type="button" onClick={()=>{setZoom(1);setOffset({x:0,y:0});}} className="rounded-lg px-2 py-1.5 text-[10px] text-muted-foreground hover:bg-muted">Reset</button>
+    </div>
+    <div className="h-[560px] cursor-grab overflow-hidden bg-[radial-gradient(circle_at_1px_1px,hsl(var(--border))_1px,transparent_0)] [background-size:22px_22px] active:cursor-grabbing" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Interactive Aether architecture relationship graph" className="h-full w-full select-none" preserveAspectRatio="xMidYMin meet">
+        <g transform={`translate(${offset.x} ${offset.y}) translate(${width/2} ${height/2}) scale(${zoom}) translate(-${width/2} -${height/2})`}>
+          {edges.map((edge,index)=>{const from=positions.get(edge.from),to=positions.get(edge.to);return <g key={edge.id||index}><line x1={from.x} y1={from.y+17} x2={to.x} y2={to.y-17} stroke="currentColor" strokeOpacity=".2" strokeWidth="1.3"/><circle cx={(from.x+to.x)/2} cy={(from.y+to.y)/2} r="2" fill="currentColor" opacity=".35"/></g>;})}
+          {nodes.map(({entity,x,y})=><g key={entity.id} role="button" tabIndex="0" aria-label={`Select ${entity.name}`} onClick={()=>onSelect(entity.id)} onKeyDown={(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onSelect(entity.id);}}} className="cursor-pointer">
+            <rect x={x-66} y={y-21} width="132" height="42" rx="11" fill={selectedId===entity.id?"#064e3b":"var(--graph-node-bg, #ffffff)"} stroke={selectedId===entity.id?"#10b981":graphNodeColors[entity.type]||"#64748b"} strokeWidth={selectedId===entity.id?2.8:1.5}/>
+            <circle cx={x-53} cy={y} r="4" fill={selectedId===entity.id?"#6ee7b7":graphNodeColors[entity.type]||"#64748b"}/>
+            <text x={x-43} y={y+3.5} fontSize="10" fontWeight="600" fill={selectedId===entity.id?"#ffffff":"currentColor"}>{entity.name.length>17?entity.name.slice(0,16)+"…":entity.name}</text>
+          </g>)}
+        </g>
+      </svg>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5"><p className="text-[10px] text-muted-foreground">Showing up to 12 nodes per category to keep the map readable. Refine filters to focus the graph.</p><p className="text-[10px] text-muted-foreground">{nodes.length} nodes · {edges.length} connections</p></div>
+  </div>;
 }
 
 function Detail({ title, values }) {
