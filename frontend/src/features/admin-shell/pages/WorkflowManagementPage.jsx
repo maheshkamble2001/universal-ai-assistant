@@ -99,6 +99,40 @@ const PIPELINE = [
   "Resource Readiness", "Execution", "Quality Gate", "Evidence Verification", "Result Delivery",
 ];
 
+
+const NETWORK_EDGES = [
+  ["chat-assistant", "task-intake", "H01"],
+  ["task-intake", "task-analysis-decomposition", "H02"],
+  ["task-analysis-decomposition", "execution-planning", "H03"],
+  ["execution-planning", "resource-discovery", "H04"],
+  ["resource-resolution", "resource-collection", "H05"],
+  ["resource-collection", "resource-resolution", "H06"],
+  ["classification-management", "task-intake", "H07"],
+  ["provider-model-lifecycle", "resource-discovery", "H08"],
+  ["task-execution", "output-quality", "H09"],
+  ["output-quality", "execution-verification", "H10"],
+  ["execution-verification", "result-delivery", "H11"],
+  ["execution-learning", "self-improvement", "H12"],
+  ["ai-evaluation", "self-improvement", "H12"],
+  ["self-improvement", "approval-governance", "H13"],
+  ["identity-access", "task-intake", "H14"],
+  ["audit-activity", "approval-governance", "H15"],
+  ["storage-file-attachments", "chat-assistant", "H16"],
+  ["knowledge-acquisition", "research", "H17"],
+  ["knowledge-store", "task-intake", "H17"],
+  ["diagnostics", "task-execution", "H18"],
+  ["task-dependencies-queue", "execution-planning", "D01"],
+  ["execution-planning", "ability-routing", "D02"],
+  ["ability-routing", "task-execution", "D03"],
+  ["task-execution", "execution-learning", "D04"],
+  ["provider-setup", "provider-model-lifecycle", "A01"],
+  ["plugin-integration", "tool-usage", "A02"],
+  ["system-monitoring", "diagnostics", "A03"],
+  ["feature-management", "ai-profile-configuration", "A04"],
+  ["admin-settings", "security-management", "A05"],
+  ["software-development", "advanced-aether", "D05"],
+];
+
 const HANDOFFS = [
   "Chat → Task Intake → Analysis → Planning",
   "Planning → Resource Discovery → Resource Readiness",
@@ -116,6 +150,8 @@ export default function WorkflowManagementPage() {
   const [showPipeline, setShowPipeline] = useState(true);
   const [showHandoffs, setShowHandoffs] = useState(true);
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState("network");
+  const [selectedNode, setSelectedNode] = useState("chat-assistant");
 
   const activePerspective = PERSPECTIVES.find((item) => item.id === selectedPerspective) ?? PERSPECTIVES[0];
   const visibleGroups = useMemo(() => {
@@ -172,6 +208,96 @@ export default function WorkflowManagementPage() {
           </div>
           <p className="mt-3 text-sm leading-6 text-foreground">{activePerspective.description}</p>
         </div>
+      </section>
+
+
+      {viewMode === "list" && <section className="mt-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-foreground">Architecture View</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Switch between the connected workflow network and the arranged workflow catalogue.</p>
+          </div>
+          <div className="inline-flex rounded-lg border border-border bg-muted/40 p-1">
+            <button type="button" onClick={() => setViewMode("network")} aria-pressed={viewMode === "network"} className={["rounded-md px-3 py-2 text-xs font-medium transition", viewMode === "network" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"].join(" ")}>Network View</button>
+            <button type="button" onClick={() => setViewMode("list")} aria-pressed={viewMode === "list"} className={["rounded-md px-3 py-2 text-xs font-medium transition", viewMode === "list" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"].join(" ")}>Arranged View</button>
+          </div>
+        </div>
+
+        {viewMode === "network" && (() => {
+          const laneX = { aether: 190, shared: 570, admin: 950 };
+          const laneWidth = 310;
+          const rowGap = 62;
+          const top = 92;
+          const nodePositions = new Map();
+          GROUPS.forEach((group) => group.items.forEach((item, index) => {
+            nodePositions.set(item.id, { x: laneX[group.id], y: top + index * rowGap, group: group.id, item });
+          }));
+          const graphHeight = top + Math.max(...GROUPS.map((group) => group.items.length)) * rowGap + 40;
+          const visibleIds = new Set(visibleGroups.flatMap((group) => group.items.map((item) => item.id)));
+          const visibleEdges = NETWORK_EDGES.filter(([from, to]) => visibleIds.has(from) && visibleIds.has(to));
+          const activeNode = [...GROUPS.flatMap((group) => group.items)].find((item) => item.id === selectedNode);
+          const groupColors = { aether: "#0f9f6e", shared: "#64748b", admin: "#2563eb" };
+          return (
+            <div className="overflow-hidden rounded-xl border border-border bg-card">
+              <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
+                <span className="text-xs font-medium text-muted-foreground">{visibleIds.size} workflow nodes</span>
+                <span className="text-xs text-muted-foreground">{visibleEdges.length} mapped connections</span>
+                <div className="ml-auto flex flex-wrap gap-3">
+                  {GROUPS.map((group) => <span key={group.id} className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: groupColors[group.id] }} />{group.title.replace(" Workflows", "").replace(" & Handoffs", "")}</span>)}
+                </div>
+              </div>
+              <div className="max-h-[720px] overflow-auto bg-[radial-gradient(circle_at_1px_1px,hsl(var(--border))_1px,transparent_0)] [background-size:22px_22px]">
+                <svg viewBox={`0 0 1140 ${graphHeight}`} className="block min-w-[900px] w-full" role="img" aria-label="Connected map of project workflows">
+                  <defs>
+                    <marker id="workflow-network-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#94a3b8" /></marker>
+                  </defs>
+                  {GROUPS.filter((group) => visibleGroups.some((visible) => visible.id === group.id)).map((group) => (
+                    <g key={group.id}>
+                      <rect x={laneX[group.id] - laneWidth / 2} y="18" width={laneWidth} height={graphHeight - 34} rx="16" fill="currentColor" opacity="0.025" />
+                      <text x={laneX[group.id]} y="48" textAnchor="middle" fill="currentColor" fontSize="14" fontWeight="700">{group.title}</text>
+                      <text x={laneX[group.id]} y="67" textAnchor="middle" fill="currentColor" opacity="0.55" fontSize="10">{group.items.length} workflows</text>
+                    </g>
+                  ))}
+                  {visibleEdges.map(([from, to, label], index) => {
+                    const a = nodePositions.get(from);
+                    const b = nodePositions.get(to);
+                    if (!a || !b) return null;
+                    const startX = a.x + (b.x > a.x ? 145 : b.x < a.x ? -145 : 0);
+                    const endX = b.x + (a.x > b.x ? 145 : a.x < b.x ? -145 : 0);
+                    const bend = Math.max(28, Math.abs(endX - startX) * 0.38);
+                    const control1 = startX + (endX >= startX ? bend : -bend);
+                    const control2 = endX - (endX >= startX ? bend : -bend);
+                    const path = `M ${startX} ${a.y} C ${control1} ${a.y}, ${control2} ${b.y}, ${endX} ${b.y}`;
+                    return <g key={`${from}-${to}-${index}`}><path d={path} fill="none" stroke="#94a3b8" strokeWidth="1.5" opacity="0.68" markerEnd="url(#workflow-network-arrow)" /><text x={(startX + endX) / 2} y={(a.y + b.y) / 2 - 5} fill="currentColor" opacity="0.62" fontSize="9" textAnchor="middle">{label}</text></g>;
+                  })}
+                  {visibleGroups.flatMap((group) => group.items.map((item) => {
+                    const point = nodePositions.get(item.id);
+                    const selected = selectedNode === item.id;
+                    return (
+                      <g key={item.id} role="button" tabIndex="0" aria-label={item.name} onClick={() => setSelectedNode(item.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setSelectedNode(item.id); }} style={{ cursor: "pointer" }}>
+                        <rect x={point.x - 145} y={point.y - 19} width="290" height="38" rx="9" fill={selected ? groupColors[group.id] : "hsl(var(--card))"} stroke={groupColors[group.id]} strokeWidth={selected ? 2.5 : 1.2} />
+                        <text x={point.x} y={point.y + 4} textAnchor="middle" fontSize="10.5" fontWeight={selected ? "700" : "500"} fill={selected ? "#ffffff" : "currentColor"}>{item.name.length > 39 ? item.name.slice(0, 36) + "…" : item.name}</text>
+                      </g>
+                    );
+                  }))}
+                </svg>
+              </div>
+              <div className="border-t border-border bg-muted/20 p-4">
+                {activeNode && visibleIds.has(activeNode.id) ? (
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Selected workflow</p>
+                      <h3 className="mt-1 text-sm font-semibold text-foreground">{activeNode.name}</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">{activeNode.id} · {activeNode.journey.length} micro-flow stages</p>
+                      <p className="mt-2 text-xs leading-5 text-foreground">{activeNode.journey.join(" → ")}</p>
+                    </div>
+                    <button type="button" onClick={() => { setViewMode("list"); setExpandedWorkflows((current) => current.includes(activeNode.id) ? current : [...current, activeNode.id]); }} className="rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground hover:bg-muted">Open workflow details</button>
+                  </div>
+                ) : <p className="text-xs text-muted-foreground">Select a workflow node to inspect its micro-flow.</p>}
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       <section className="mt-7 space-y-4">
@@ -249,7 +375,7 @@ export default function WorkflowManagementPage() {
         {visibleGroups.length === 0 && <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No workflows match this search.</div>}
       </section>
 
-      <section className="mt-7 rounded-xl border border-border bg-card p-4 sm:p-5">
+      {viewMode === "list" && <section className="mt-7 rounded-xl border border-border bg-card p-4 sm:p-5">
         <button type="button" onClick={() => setShowHandoffs(!showHandoffs)} aria-expanded={showHandoffs} className="flex w-full items-center justify-between text-left">
           <div><h2 className="text-base font-semibold text-foreground">Cross-Workflow Connections & Handoffs</h2><p className="mt-1 text-xs text-muted-foreground">How ownership, context, and outcomes move between workflows.</p></div>
           <span className="text-sm text-muted-foreground">{showHandoffs ? "−" : "+"}</span>
@@ -262,7 +388,7 @@ export default function WorkflowManagementPage() {
         </ol>}
       </section>
 
-      <p className="mt-4 text-xs leading-5 text-muted-foreground">Design-only architecture map. Workflow ownership, screen journeys, and handoffs are documented proposals; actual routes, APIs, database behavior, and live execution status must be verified separately before implementation.</p>
+      {viewMode === "list" && <p className="mt-4 text-xs leading-5 text-muted-foreground">Design-only architecture map. Workflow ownership, screen journeys, and handoffs are documented proposals; actual routes, APIs, database behavior, and live execution status must be verified separately before implementation.</p>}
     </AdminPageContainer>
   );
 }
