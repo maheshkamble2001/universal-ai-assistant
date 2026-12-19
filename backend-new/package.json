@@ -94,7 +94,8 @@
     "test:aether-patch-review": "node --test tests/unit/modules/task-collections/application/createAetherPatchReviewService.test.js",
     "test:aether-e2e": "node --test tests/integration/aether-end-to-end.execution.test.js tests/integration/aether-main-ai-resource-routing.integration.test.js tests/integration/aether-task-execution-routing.integration.test.js",
     "preflight:aether": "node scripts/aether-runtime-preflight.mjs",
-    "test:ai-input-intake": "node --test src/modules/ai/services/universalInputIntake.test.js"
+    "test:ai-input-intake": "node --test src/modules/ai/services/universalInputIntake.test.js",
+    "test:claude-haiku-capabilities": "node --test src/modules/ai/providers/anthropic/claudeHaikuCapabilities.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
