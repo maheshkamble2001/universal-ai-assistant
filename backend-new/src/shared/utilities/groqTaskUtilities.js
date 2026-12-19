@@ -23,16 +23,19 @@ const TRANSLATION_TASKS = [
   { id: "audio-translation", name: "Audio translation", category: "audio", level: "medium", instruction: "Translate supplied audio speech into English text using the configured Groq translation setup." },
 ];
 
-const TASKS_BY_CAPABILITY = Object.freeze({
-  "chat-completion": CHAT_TASKS,
-  moderation: SAFETY_TASKS,
-  transcription: AUDIO_TASKS,
-  "transcription-and-translation": TRANSLATION_TASKS,
+const TASKS_BY_MODEL_KEY = Object.freeze({
+  "gpt-oss-120b": CHAT_TASKS,
+  "gpt-oss-20b": CHAT_TASKS,
+  "gpt-oss-safeguard-20b": SAFETY_TASKS,
+  "llama-prompt-guard-2-22m": PROMPT_GUARD_TASKS,
+  "llama-prompt-guard-2-86m": PROMPT_GUARD_TASKS,
+  "whisper-large-v3": TRANSLATION_TASKS,
+  "whisper-large-v3-turbo": AUDIO_TASKS,
 });
 
 export const GROQ_MODEL_TASK_UTILITIES = Object.freeze(
   GROQ_MODEL_CATALOG.flatMap((model) =>
-    (TASKS_BY_CAPABILITY[model.capability] ?? []).map((task) =>
+    (TASKS_BY_MODEL_KEY[model.key] ?? []).map((task) =>
       Object.freeze({
         ...task,
         utilityId: `groq:${model.key}:${task.id}`,
