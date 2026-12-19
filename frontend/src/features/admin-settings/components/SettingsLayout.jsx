@@ -25,7 +25,7 @@ export default function SettingsLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div data-experience="master-admin" className="master-admin-shell min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6">
         <div className="flex items-center gap-3">
           <Link to="/admin" className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-background">← Back to workspace</Link>
