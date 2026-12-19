@@ -291,12 +291,12 @@ const HANDOFFS = [
 
 export default function WorkflowManagementPage() {
   const [selectedPerspective, setSelectedPerspective] = useState("complete");
-  const [expandedWorkflows, setExpandedWorkflows] = useState(["chat-assistant"]);
-  const [expandedGroups, setExpandedGroups] = useState(["aether", "admin", "shared"]);
-  const [showPipeline, setShowPipeline] = useState(true);
-  const [showHandoffs, setShowHandoffs] = useState(true);
+  const [expandedWorkflows, setExpandedWorkflows] = useState([]);
+  const [expandedGroups, setExpandedGroups] = useState([]);
+  const [showPipeline, setShowPipeline] = useState(false);
+  const [showHandoffs, setShowHandoffs] = useState(false);
   const [search, setSearch] = useState("");
-  const [viewMode, setViewMode] = useState("network");
+  const [viewMode, setViewMode] = useState("list");
   const [selectedNode, setSelectedNode] = useState("chat-assistant");
   const [completedSteps, setCompletedSteps] = useState({});
   const [progressExpanded, setProgressExpanded] = useState(["chat-assistant"]);
@@ -333,30 +333,26 @@ export default function WorkflowManagementPage() {
           <span className="rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground">4 perspectives · 53 workflows</span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex flex-wrap gap-2">
           {PERSPECTIVES.map((perspective) => {
             const isSelected = selectedPerspective === perspective.id;
             return (
               <button key={perspective.id} type="button" onClick={() => setSelectedPerspective(perspective.id)} aria-pressed={isSelected}
-                className={["rounded-xl border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2", isSelected ? "border-emerald-600 bg-emerald-50/70 shadow-sm dark:bg-emerald-950/25" : "border-border bg-card hover:border-emerald-500/60 hover:bg-muted/40"].join(" ")}>
-                <div className="flex items-center justify-between gap-3">
-                  <span className={["text-xs font-semibold tracking-wider", isSelected ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"].join(" ")}>{perspective.marker}</span>
-                  <span className={["flex h-5 w-5 items-center justify-center rounded-full border text-xs", isSelected ? "border-emerald-600 bg-emerald-600 text-white" : "border-border text-transparent"].join(" ")} aria-hidden="true">✓</span>
+                className={["rounded-lg border px-3 py-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2", isSelected ? "border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/25" : "border-border bg-card hover:border-emerald-500/60 hover:bg-muted/40"].join(" ")}>
+                <div className="flex items-center gap-2">
+                  <span className={["text-[10px] font-semibold", isSelected ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"].join(" ")}>{perspective.marker}</span>
+                  <h3 className="text-xs font-semibold text-foreground">{perspective.title}</h3>
+                  {isSelected && <span className="text-[10px] text-emerald-700 dark:text-emerald-400">Selected</span>}
                 </div>
-                <h3 className="mt-4 text-sm font-semibold text-foreground">{perspective.title}</h3>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">{perspective.subtitle}</p>
+                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{perspective.subtitle}</p>
               </button>
             );
           })}
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Active perspective</span>
-            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">{activePerspective.title}</span>
-            <span className="ml-auto text-xs text-muted-foreground">{totalVisible} workflows shown</span>
-          </div>
-          <p className="mt-3 text-sm leading-6 text-foreground">{activePerspective.description}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 py-2">
+          <p className="text-xs leading-5 text-muted-foreground">{activePerspective.description}</p>
+          <span className="shrink-0 text-[11px] font-medium text-foreground">{totalVisible} workflows</span>
         </div>
       </section>
 
@@ -630,7 +626,7 @@ export default function WorkflowManagementPage() {
                               <p className="mt-1 text-xs leading-5 text-muted-foreground">Detailed Master Admin and Developer explanations for this workflow, based on its own journey stages.</p>
                             </div>
                             <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                              {["admin", "developer"].filter((perspectiveId) => selectedPerspective === "complete" || selectedPerspective === perspectiveId || (group.id === "shared" && selectedPerspective === "aether")).map((perspectiveId) => {
+                              {["admin", "developer"].filter((perspectiveId) => selectedPerspective === "complete" || selectedPerspective === perspectiveId).map((perspectiveId) => {
                                 const detail = getAdminDeveloperFlowExplanation(workflow, group.id, perspectiveId);
                                 const tone = perspectiveId === "admin" ? "border-blue-500/30" : "border-emerald-500/30";
                                 const sections = [
