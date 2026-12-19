@@ -89,10 +89,12 @@ test("enforces per-file and aggregate file size limits", () => {
   assert.ok(tooLarge.errors.some((error) => error.code === "INVALID_FILE_SIZE"));
 
   const totalTooLarge = normalizeUniversalAIInput({
-    files: [
-      validFile({ id: "one", storageRef: "one", sizeBytes: 60 * 1024 * 1024 }),
-      validFile({ id: "two", storageRef: "two", sizeBytes: 50 * 1024 * 1024 }),
-    ],
+    files: Array.from({ length: 5 }, (_, index) =>
+      validFile({
+        id: `large_${index}`,
+        storageRef: `large_storage_${index}`,
+        sizeBytes: UNIVERSAL_INPUT_LIMITS.maxFileBytes,
+      })),
   });
   assert.ok(totalTooLarge.errors.some((error) => error.code === "TOTAL_FILE_SIZE_EXCEEDED"));
 });
