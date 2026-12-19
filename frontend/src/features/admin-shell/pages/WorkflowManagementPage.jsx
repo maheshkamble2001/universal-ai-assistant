@@ -211,7 +211,7 @@ export default function WorkflowManagementPage() {
       </section>
 
 
-      {viewMode === "list" && <section className="mt-7 space-y-4">
+      <section className="mt-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-foreground">Architecture View</h2>
