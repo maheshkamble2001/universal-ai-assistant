@@ -50,6 +50,41 @@ function UtilityFileMapping({ model }) {
   </details>;
 }
 
+
+function ResourceFileMapping({ title, description, files, note }) {
+  return <details className="mt-3 rounded-lg border border-border bg-muted/30 p-2.5">
+    <summary className="cursor-pointer text-xs font-semibold text-foreground">{title}</summary>
+    <div className="mt-2 space-y-2 text-xs">
+      {description && <p className="text-muted-foreground">{description}</p>}
+      {files.map((file) => <code key={file} className="block break-all text-muted-foreground">{file}</code>)}
+      {note && <p className="text-muted-foreground">{note}</p>}
+    </div>
+  </details>;
+}
+
+const TASK_FILES = [
+  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js",
+  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+  "backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+];
+
+const FILE_CAPABILITY_FILES = [
+  "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js",
+];
+
+const USAGE_FLOW_FILES = [
+  "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js",
+  "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js",
+  "backend-new/src/modules/ai/providers/anthropic/utility.js",
+  "backend-new/src/modules/ai/providers/shared/providerUtilities.js",
+  "backend-new/src/modules/ai/application/createAIProviderRegistry.js",
+];
+
 function FileSupport({ model }) {
   const isClaudeHaiku = model?.providerId === "anthropic" && model?.key === "claude-haiku-5-5";
   if (isClaudeHaiku) {
@@ -134,9 +169,9 @@ export default function ModelCapabilityDetails({ model }) {
       </div>
     </div>}
 
-    {activeTab === "files" && <FileSupport model={model} />}
+    {activeTab === "files" && <div className="space-y-3">\n      <FileSupport model={model} />\n      <ResourceFileMapping title="File capability, processing setup & test files" description="These files define accepted input formats, validate supported image/PDF content blocks, and connect requests to the Anthropic API." files={FILE_CAPABILITY_FILES} note="Audio, video and Office documents are not presented as direct Claude Haiku inputs; no unsupported file conversion is implied." />\n    </div>}
 
-    {activeTab === "uses" && <div className="space-y-3">
+    {activeTab === "uses" && <div className="space-y-3">\n      <ResourceFileMapping title="Utility usage & execution flow files" description="The request builder creates a model-ready task request; the model catalogue attaches utilities to Haiku; the provider registry exposes model setup; the Anthropic adapter sends the request." files={USAGE_FLOW_FILES} note="This documents the current utility-to-provider path; it does not claim every utility is integrated into every Aether task workflow." />
       <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search utility instructions…" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
       <div className="max-h-[28rem] space-y-2 overflow-y-auto">
         {filteredUtilities.map((item) => <article key={item.id} className="rounded-lg border border-border bg-background p-3">
