@@ -313,7 +313,9 @@ export default function ProviderModelsPanel() {
         <button type="button" onClick={() => setPage((value) => value + 1)} disabled={!pageMeta.hasNextPage || loading} className="rounded-lg border border-border px-3 py-2 disabled:opacity-40">Next</button>
       </div>
     </div>
-    <div className="rounded-xl border border-border p-4">
+    <details className="rounded-xl border border-border p-4">
+      <summary className="cursor-pointer font-semibold">Advanced diagnostics <span className="ml-2 text-xs font-normal text-muted-foreground">Runtime mapping and adapter catalogue</span></summary>
+      <div className="mt-3">
       <section className="rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><h3 className="font-semibold">Database ↔ Runtime model mapping</h3><p className="text-xs text-muted-foreground">Shows whether each managed model key is backed by an installed runtime adapter and eligible for Main AI Auto / All routing.</p></div>
@@ -355,7 +357,8 @@ export default function ProviderModelsPanel() {
         </div>;
       })}</div>
       {catalogue.filter((item) => item.providerId + ":" + item.key === expandedRuntimeModelId).map((item) => <div key={expandedRuntimeModelId} className="mt-4"><ModelCapabilityDetails model={item} /></div>)}
-    </div>
+      </div>
+    </details>
     <p className="text-xs text-muted-foreground">Provider/model records and test history are stored in Prisma PostgreSQL. Provider activation is Master Admin-only and requires at least one enabled model with a successful connection test. Provider activation and credential save/rotation/clear events are stored in the existing Supabase audit_logs table. Auto / All routing uses only activated providers and enabled, successfully tested models.</p>
   </section>;
 }
