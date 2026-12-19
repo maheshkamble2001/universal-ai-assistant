@@ -45,7 +45,9 @@ test("builds chat and analysis requests for GPT OSS models", () => {
     options: { temperature: 0.2 },
   });
   assert.equal(request.operation, "generateContent");
-  assert.equal(request.payload.messages[0].content, "Compare two approaches.");
+  assert.equal(request.payload.messages[0].role, "system");
+  assert.match(request.payload.messages[0].content, /step by step/);
+  assert.equal(request.payload.messages[1].content, "Compare two approaches.");
   assert.equal(request.payload.temperature, 0.2);
 });
 
