@@ -76,6 +76,8 @@ export default function WorkflowManagementPage() {
   const [proposal, setProposal] = useState("");
   const [reason, setReason] = useState("");
   const [copied, setCopied] = useState(false);
+  const [architectureOwner, setArchitectureOwner] = useState("ALL");
+  const [architectureArea, setArchitectureArea] = useState("ALL");
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -117,6 +119,25 @@ export default function WorkflowManagementPage() {
   }, [selected]);
 
   const workflows = aetherProjectEntities.filter((item) => item.type === "workflow");
+  const architectureAreas = [...new Set(workflows.map((item) => item.area))].sort();
+  const architectureEntities = useMemo(() => {
+    const selectedFlows = workflows.filter((flow) =>
+      (architectureOwner === "ALL" || flow.owner === architectureOwner) &&
+      (architectureArea === "ALL" || flow.area === architectureArea)
+    );
+    const included = new Set(["project:aether"]);
+    selectedFlows.forEach((flow) => included.add(flow.id));
+    for (const edge of aetherProjectRelationships) {
+      if (included.has(edge.from) || included.has(edge.to)) {
+        included.add(edge.from);
+        included.add(edge.to);
+      }
+    }
+    return aetherProjectEntities.filter((entity) =>
+      included.has(entity.id) &&
+      visible.some((candidate) => candidate.id === entity.id)
+    );
+  }, [architectureOwner, architectureArea, visible, workflows]);
   const count = (kind) => aetherProjectEntities.filter((item) => item.type === kind).length;
   const countOwned = (owner) => workflows.filter((item) => item.owner === owner).length;
   const audit = (() => {
@@ -184,8 +205,33 @@ export default function WorkflowManagementPage() {
         </>}
 
         {view === "architecture" && <section className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5"><div><h3 className="text-base font-semibold text-foreground">Interactive architecture map</h3><p className="mt-1 text-xs text-muted-foreground">Select a node to inspect it. Drag the canvas to pan and use zoom controls to explore connections.</p></div><span className="rounded-full bg-muted px-3 py-1 text-[10px] text-muted-foreground">{visible.length} filtered entities</span></div>
-          <ArchitectureGraph entities={visible} relationships={aetherProjectRelationships} selectedId={selectedId} onSelect={setSelectedId} />
+          <div className="border-b border-border p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><h3 className="text-base font-semibold text-foreground">Interactive architecture map</h3><p className="mt-1 text-xs text-muted-foreground">Keep the full map, or zoom into one experience and one architecture area at a time.</p></div>
+              <span className="rounded-full bg-muted px-3 py-1 text-[10px] text-muted-foreground">{architectureEntities.length} entities in this view</span>
+            </div>
+            <div className="mt-4">
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">1. Choose an experience boundary</p>
+              <div className="flex flex-wrap gap-2">
+                {[["ALL","Whole architecture"],["AETHER_AI","Aether AI"],["MASTER_ADMIN","Master Admin"],["SHARED","Shared contracts"]].map(([value,label]) => <button key={value} type="button" onClick={() => {setArchitectureOwner(value);setArchitectureArea("ALL");}} className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${architectureOwner===value?"border-emerald-600 bg-emerald-700 text-white":"border-border bg-background text-muted-foreground hover:border-emerald-500/50 hover:text-foreground"}`}>{label}</button>)}
+              </div>
+            </div>
+            <div className="mt-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">2. Divide into smaller architecture parts</p><button type="button" onClick={() => setArchitectureArea("ALL")} className="text-[10px] font-semibold text-emerald-700 hover:underline dark:text-emerald-300">Show all parts</button></div>
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                <button type="button" onClick={() => setArchitectureArea("ALL")} className={`rounded-xl border p-3 text-left transition ${architectureArea==="ALL"?"border-emerald-600 bg-emerald-500/5":"border-border hover:border-emerald-500/50"}`}>
+                  <span className="block text-xs font-semibold text-foreground">All areas</span><span className="mt-1 block text-[10px] text-muted-foreground">{workflows.filter((flow)=>(architectureOwner==="ALL"||flow.owner===architectureOwner)).length} workflows</span>
+                </button>
+                {architectureAreas.filter((area) => architectureOwner==="ALL" || workflows.some((flow)=>flow.area===area&&flow.owner===architectureOwner)).map((area) => {
+                  const areaFlows=workflows.filter((flow)=>flow.area===area&&(architectureOwner==="ALL"||flow.owner===architectureOwner));
+                  return <button key={area} type="button" onClick={() => setArchitectureArea(area)} className={`rounded-xl border p-3 text-left transition ${architectureArea===area?"border-emerald-600 bg-emerald-500/5":"border-border hover:border-emerald-500/50"}`}>
+                    <span className="block text-xs font-semibold text-foreground">{area}</span><span className="mt-1 block text-[10px] text-muted-foreground">{areaFlows.length} workflows · {areaFlows.length===1?"small part":"small parts"}</span>
+                  </button>;
+                })}
+              </div>
+            </div>
+          </div>
+          <ArchitectureGraph entities={architectureEntities} relationships={aetherProjectRelationships} selectedId={selectedId} onSelect={setSelectedId} />
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3"><span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Legend</span>{[["project","Project"],["management","Management"],["workflow","Workflow"],["ai_system","AI system"],["component","Component"],["api","API / page"]].map(([kind,label])=><span key={kind} className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"><span className={`h-2.5 w-2.5 rounded-full ${graphDotStyles[kind]}`}/>{label}</span>)}</div>
         </section>}
 
