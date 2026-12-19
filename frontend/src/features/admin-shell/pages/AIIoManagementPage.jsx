@@ -320,15 +320,15 @@ const GROQ_MODEL_TASKS = [
 const GROQ_MODEL_NAMES = {"gpt-oss-120b":"GPT OSS 120B","gpt-oss-20b":"GPT OSS 20B","gpt-oss-safeguard-20b":"GPT OSS Safeguard 20B","llama-prompt-guard-2-22m":"Llama Prompt Guard 2 22M","llama-prompt-guard-2-86m":"Llama Prompt Guard 2 86M","whisper-large-v3":"Whisper Large V3","whisper-large-v3-turbo":"Whisper Large V3 Turbo"};
 const TYPE_UTILITY_CATEGORIES = {
   "Text & Language":["communication","analysis","extraction","classification","language","writing","ideation","planning","reasoning","productivity","risk","research","knowledge"],
-  Images:["multimodal","robotics"],
+  Images:["multimodal"],
   Audio:["audio"],
-  Video:["multimodal","robotics"],
+  Video:[],
   Documents:["documents","extraction","analysis"],
   "Spreadsheets & Data":["data"],
   Presentations:["communication","writing","planning"],
   "Code & Development":["software","development"],
   "Web & External Data":["research","extraction","analysis"],
-  Archives:["documents"],
+  Archives:[],
   "Structured & Specialized":["data","embeddings","robotics"],
   "Structured Data":["data"],
   Spreadsheets:["data"],
@@ -336,7 +336,7 @@ const TYPE_UTILITY_CATEGORIES = {
   "Visual & Analytical":["analysis","workflow","robotics"],
   "Actions & Execution":["tools","orchestration","workflow"],
 };
-function getRegisteredUtilities(category) {
+function getRegisteredUtilities(category, direction) {
   const allowed = TYPE_UTILITY_CATEGORIES[category] || [];
   const records = [
     ...CLAUDE_UTILITY_RECORDS.filter(([, taskCategory]) => allowed.includes(taskCategory)).map(([id, taskCategory, level]) => ({
@@ -353,7 +353,13 @@ function getRegisteredUtilities(category) {
       file:"backend-new/src/shared/utilities/groqTaskUtilities.js", test:"backend-new/src/shared/utilities/groqTaskUtilities.test.js",
     }))),
   ];
-  return records;
+  return records.filter((utility) => {
+    if (category === "Audio" && direction === "input") return utility.id === "audio-transcription" || utility.id === "audio-translation";
+    if (category === "Audio" && direction === "output") return utility.id === "text_to_speech" || utility.id === "spoken_content";
+    if (direction === "output" && category === "Images") return false;
+    if (direction === "output" && category === "Video") return false;
+    return true;
+  });
 }
 
 function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
@@ -364,8 +370,8 @@ function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
     {selected && <section className="space-y-4 rounded-xl border border-primary/30 bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{direction === "input" ? "Input type details" : "Output type details"} · {selected.category}</p><h2 className="mt-1 text-xl font-semibold">{selected.name}</h2><p className="mt-1 text-sm text-muted-foreground">Provider, functionality, utility, setup and implementation file mapping.</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs">Hard-coded reference</span></div>
       <div className="rounded-lg border border-border bg-muted/20 p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Registered Utility IDs & Execution Methods</h3><span className="text-xs text-muted-foreground">{getRegisteredUtilities(selected.category).length} model assignments</span></div>
-        {getRegisteredUtilities(selected.category).length ? <div className="mt-3 max-h-[560px] overflow-auto"><div className="grid gap-2">{getRegisteredUtilities(selected.category).map((utility, index) => <div key={utility.provider + utility.model + utility.id + index} className="rounded-lg border border-border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold">{utility.provider} · {utility.model}</span><span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase">{utility.level} · {utility.category}</span></div><p className="mt-2 break-all font-mono text-xs">{utility.id}</p>{utility.modelKey && <p className="mt-1 break-all text-[11px] text-muted-foreground">Model key: {utility.modelKey} · API ID: {utility.apiModelId}</p>}<p className="mt-1 text-xs text-muted-foreground">Execution: <code>{utility.method}</code></p><p className="mt-1 break-all text-[11px] text-muted-foreground">Utility: {utility.file}</p><p className="mt-1 break-all text-[11px] text-muted-foreground">Test: {utility.test}</p></div>)}</div></div> : <p className="mt-2 text-xs text-muted-foreground">No registered task utility matches this category. This type currently has no verified utility mapping.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Registered Utility IDs & Execution Methods</h3><span className="text-xs text-muted-foreground">{getRegisteredUtilities(selected.category, direction).length} model assignments</span></div>
+        {getRegisteredUtilities(selected.category).length ? <div className="mt-3 max-h-[560px] overflow-auto"><div className="grid gap-2">{getRegisteredUtilities(selected.category, direction).map((utility, index) => <div key={utility.provider + utility.model + utility.id + index} className="rounded-lg border border-border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold">{utility.provider} · {utility.model}</span><span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase">{utility.level} · {utility.category}</span></div><p className="mt-2 break-all font-mono text-xs">{utility.id}</p>{utility.modelKey && <p className="mt-1 break-all text-[11px] text-muted-foreground">Model key: {utility.modelKey} · API ID: {utility.apiModelId}</p>}<p className="mt-1 text-xs text-muted-foreground">Execution: <code>{utility.method}</code></p><p className="mt-1 break-all text-[11px] text-muted-foreground">Utility: {utility.file}</p><p className="mt-1 break-all text-[11px] text-muted-foreground">Test: {utility.test}</p></div>)}</div></div> : <p className="mt-2 text-xs text-muted-foreground">No registered task utility matches this category. This type currently has no verified utility mapping.</p>}
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         {[
