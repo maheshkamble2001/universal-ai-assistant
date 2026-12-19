@@ -170,7 +170,7 @@ export default function ModelCapabilityDetails({ model }) {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h4 className="font-semibold text-foreground">Model capabilities & task utilities</h4>
-        <p className="mt-1 text-xs text-muted-foreground">{model.name || model.key} · {utilities.length} assigned utility(ies) · model-specific catalogue data</p>
+        <p className="mt-1 text-xs text-muted-foreground">{model.name || model.key} · {isGemini ? geminiGroups.length + " utility groups documented" : utilities.length + " assigned utilities"} · model-specific catalogue data</p>
       </div>
       <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground">{model.providerId} / {model.key}</span>
     </div>
@@ -178,7 +178,7 @@ export default function ModelCapabilityDetails({ model }) {
       {tabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id}
         onClick={() => setActiveTab(tab.id)}
         className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${activeTab === tab.id ? "bg-primary text-primary-foreground" : "border border-border bg-background text-muted-foreground hover:bg-muted"}`}>
-        {tab.label}{tab.id === "utilities" || tab.id === "uses" ? ` (${utilities.length})` : ""}
+        {tab.label}{(tab.id === "utilities" || tab.id === "uses") ? ` (${isGemini ? geminiGroups.length : utilities.length})` : ""}
       </button>)}
     </div>
 
@@ -223,14 +223,18 @@ export default function ModelCapabilityDetails({ model }) {
       {isGemini
         ? <ResourceFileMapping title="Utility usage & execution flow files" description="The Gemini utility service builds a model-specific request and routes it to generateContent, generateSpeech or embedContent on the matching setup." files={[GEMINI_UTILITY_FILES.utility, ...GEMINI_UTILITY_FILES.setup, ...GEMINI_UTILITY_FILES.tests]} note="Utilities return provider responses; this does not claim full integration into the Aether Task Execution Pipeline." />
         : <ResourceFileMapping title="Utility usage & execution flow files" description="The request builder creates a model-ready task request; the model catalogue attaches utilities to Haiku; the provider registry exposes model setup; the Anthropic adapter sends the request." files={USAGE_FLOW_FILES} note="This documents the current utility-to-provider path; it does not claim every utility is integrated into every Aether task workflow." />}
-      <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search utility instructions…" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
-      <div className="max-h-[28rem] space-y-2 overflow-y-auto">
-        {filteredUtilities.map((item) => <article key={item.id} className="rounded-lg border border-border bg-background p-3">
-          <p className="text-sm font-semibold">{item.name || label(item.id)}</p>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.instruction || "No usage instructions are registered for this utility."}</p>
-        </article>)}
-        {!filteredUtilities.length && <p className="p-4 text-center text-sm text-muted-foreground">No matching usage instructions.</p>}
-      </div>
+      {isGemini
+        ? <div className="rounded-lg border border-border bg-background p-3"><p className="text-sm font-medium">How this model's utilities are used</p><p className="mt-1 text-xs text-muted-foreground">The utility service validates the task and builds a provider request, then calls the capability-specific model setup method. The returned provider response is normalized by the utility service.</p><p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Registered task groups</p><div className="mt-2 flex flex-wrap gap-2">{geminiGroups.map((item) => <span key={item} className="rounded-lg bg-muted px-2.5 py-1 text-xs">{label(item)}</span>)}</div><UtilityFileMapping model={model} /></div>
+        : <>
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search utility instructions…" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
+          <div className="max-h-[28rem] space-y-2 overflow-y-auto">
+            {filteredUtilities.map((item) => <article key={item.id} className="rounded-lg border border-border bg-background p-3">
+              <p className="text-sm font-semibold">{item.name || label(item.id)}</p>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.instruction || "No usage instructions are registered for this utility."}</p>
+            </article>)}
+            {!filteredUtilities.length && <p className="p-4 text-center text-sm text-muted-foreground">No matching usage instructions.</p>}
+          </div>
+        </>}
     </div>}
   </div>;
 }
