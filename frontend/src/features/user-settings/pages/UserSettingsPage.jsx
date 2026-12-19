@@ -132,7 +132,7 @@ function AdminApprovalRequest({ category, settingLabel }) {
 }
 
 export default function UserSettingsPage() {
-  const { settings, updateSettings } = useTheme();
+  const { settings, updateSettings } = useTheme("aether");
   const updateSettingsRef = useRef(updateSettings);
   updateSettingsRef.current = updateSettings;
   const localPreferencesRef = useRef(settings.userPreferences);
