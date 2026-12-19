@@ -276,16 +276,24 @@ function ArchitectureGraph({ entities, relationships, selectedId, onSelect }) {
   const grouped = graphTypeOrder.map((kind)=>({kind,items:entities.filter((entity)=>entity.type===kind)})).filter((group)=>group.items.length);
   const nodes = [];
   const positions = new Map();
-  const width=1200, rowHeight=118, top=55;
-  grouped.forEach((group,row)=>{
-    const items=group.items;
-    const gap=width/(items.length+1);
-    items.forEach((entity,index)=>{
-      const node={entity,x:gap*(index+1),y:top+row*rowHeight};
-      nodes.push(node); positions.set(entity.id,node);
+  const groupLabels = [];
+  const width=1200, rowHeight=118, top=70, maxNodesPerRow=7;
+  let rowCursor=0;
+  grouped.forEach((group)=>{
+    const chunks=[];
+    for(let index=0;index<group.items.length;index+=maxNodesPerRow) chunks.push(group.items.slice(index,index+maxNodesPerRow));
+    chunks.forEach((items,chunkIndex)=>{
+      const y=top+rowCursor*rowHeight;
+      if(chunkIndex===0) groupLabels.push({label:typeLabels[group.kind]||group.kind,y:y-35});
+      const gap=width/(items.length+1);
+      items.forEach((entity,index)=>{
+        const node={entity,x:gap*(index+1),y};
+        nodes.push(node); positions.set(entity.id,node);
+      });
+      rowCursor+=1;
     });
   });
-  const height=Math.max(460,top+grouped.length*rowHeight+35);
+  const height=Math.max(460,top+rowCursor*rowHeight+35);
   const edges=relationships.filter((edge)=>positions.has(edge.from)&&positions.has(edge.to));
   const onPointerDown=(event)=>{if(event.target.closest("button"))return;event.currentTarget.setPointerCapture(event.pointerId);setDrag({x:event.clientX-offset.x,y:event.clientY-offset.y});};
   const onPointerMove=(event)=>{if(drag)setOffset({x:event.clientX-drag.x,y:event.clientY-drag.y});};
@@ -301,6 +309,7 @@ function ArchitectureGraph({ entities, relationships, selectedId, onSelect }) {
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Interactive Aether architecture relationship graph" className="h-full w-full select-none" preserveAspectRatio="xMidYMin meet">
         <defs><marker id="architecture-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="currentColor" strokeOpacity=".5" strokeWidth="1"/></marker></defs>
           <g transform={`translate(${offset.x} ${offset.y}) translate(${width/2} ${height/2}) scale(${zoom}) translate(-${width/2} -${height/2})`}>
+          {groupLabels.map((item,index)=><text key={`${item.label}-${index}`} x="14" y={item.y} fontSize="11" fontWeight="700" fill="currentColor" opacity=".55">{item.label.toUpperCase()}</text>)}
           {edges.map((edge,index)=>{const from=positions.get(edge.from),to=positions.get(edge.to);const mx=(from.x+to.x)/2,my=(from.y+to.y)/2;return <g key={edge.id||index}><line x1={from.x} y1={from.y+17} x2={to.x} y2={to.y-17} stroke="currentColor" strokeOpacity=".28" strokeWidth="1.3" markerEnd="url(#architecture-arrow)"/><rect x={mx-31} y={my-8} width="62" height="16" rx="5" fill="var(--card)" fillOpacity=".9"/><text x={mx} y={my+2.5} textAnchor="middle" fontSize="7.5" fill="currentColor" opacity=".72">{edge.type.replaceAll("_"," ")}</text></g>;})}
           {nodes.map(({entity,x,y})=><g key={entity.id} role="button" tabIndex="0" aria-label={`Select ${entity.name}`} onClick={()=>onSelect(entity.id)} onKeyDown={(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onSelect(entity.id);}}} className="cursor-pointer">
             <rect x={x-66} y={y-21} width="132" height="42" rx="11" fill={selectedId===entity.id?"#064e3b":"currentColor"} fillOpacity={selectedId===entity.id?1:0.045} stroke={selectedId===entity.id?"#10b981":graphNodeColors[entity.type]||"#64748b"} strokeWidth={selectedId===entity.id?2.8:1.5}/>
