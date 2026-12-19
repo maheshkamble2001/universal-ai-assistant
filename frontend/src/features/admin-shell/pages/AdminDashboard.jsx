@@ -25,17 +25,17 @@ import AdminNotificationsPanel from "../../../components/admin/AdminNotification
 import LoadingProgress from "../../../components/common/LoadingProgress";
 
 const modules = [
-  { title: "Project Workflow Management", description: "Review the central registry of Aether flows, dependencies and affected areas.", path: "/admin/workflow-management", icon: Workflow, category: "Aether workflows", accent: "emerald" },
-  { title: "Task Management", description: "Review Aether tasks, task context, assignments and lifecycle.", path: "/admin/human-activity/tasks", icon: Workflow, category: "Aether workflows", accent: "emerald" },
-  { title: "Resource Collection Requests", description: "Collect missing providers, models, tools and other task resources.", path: "/admin/human-activity/resource-collection", icon: ClipboardCheck, category: "Aether workflows", accent: "green" },
-  { title: "Task Collections", description: "Organize tasks by management area and work context.", path: "/admin/human-activity", icon: Network, category: "Aether workflows", accent: "emerald" },
-  { title: "AI Task Generation", description: "Manage task understanding, analysis and AI-generated task plans.", path: "/admin/human-activity/task-ai/generation", icon: Sparkles, category: "Aether workflows", accent: "green" },
-  { title: "Execution Prompt Management", description: "Manage the prompts and instructions used by task execution.", path: "/admin/human-activity/task-ai/prompts", icon: BookOpen, category: "Aether workflows", accent: "emerald" },
-  { title: "AI Task Execution", description: "Manage execution plans, resource resolution and task execution.", path: "/admin/human-activity/task-ai/execution", icon: BrainCircuit, category: "Aether workflows", accent: "emerald" },
-  { title: "Execution History", description: "Inspect previous task runs, outcomes and failures.", path: "/admin/human-activity/task-ai/history", icon: Activity, category: "Aether workflows", accent: "green" },
+  { title: "Project Workflow Management", description: "Review platform workflow ownership, dependencies and affected areas.", path: "/admin/workflow-management", icon: Workflow, category: "Workflow governance", accent: "emerald" },
+  { title: "Task Management", description: "Review Aether tasks, task context, assignments and lifecycle.", path: "/admin/human-activity/tasks", icon: Workflow, category: "Workflow governance", accent: "emerald" },
+  { title: "Resource Collection Requests", description: "Collect missing providers, models, tools and other task resources.", path: "/admin/human-activity/resource-collection", icon: ClipboardCheck, category: "Workflow governance", accent: "green" },
+  { title: "Task Collections", description: "Organize tasks by management area and work context.", path: "/admin/human-activity", icon: Network, category: "Workflow governance", accent: "emerald" },
+  { title: "AI Task Generation", description: "Manage task understanding, analysis and AI-generated task plans.", path: "/admin/human-activity/task-ai/generation", icon: Sparkles, category: "Workflow governance", accent: "green" },
+  { title: "Execution Prompt Management", description: "Manage the prompts and instructions used by task execution.", path: "/admin/human-activity/task-ai/prompts", icon: BookOpen, category: "Workflow governance", accent: "emerald" },
+  { title: "AI Task Execution", description: "Manage execution plans, resource resolution and task execution.", path: "/admin/human-activity/task-ai/execution", icon: BrainCircuit, category: "Workflow governance", accent: "emerald" },
+  { title: "Execution History", description: "Inspect previous task runs, outcomes and failures.", path: "/admin/human-activity/task-ai/history", icon: Activity, category: "Workflow governance", accent: "green" },
   { title: "Provider Management", description: "Configure AI providers, credentials and availability.", path: "/admin/provider-management", icon: BrainCircuit, category: "AI systems", accent: "emerald" },
   { title: "Models", description: "Manage provider models and their task assignments.", path: "/admin/provider-management/models", icon: Settings2, category: "AI systems", accent: "green" },
-  { title: "AI Profiles", description: "Configure Aether assistant profiles and default behavior.", path: "/admin/ai-profiles", icon: Sparkles, category: "AI systems", accent: "emerald" },
+  { title: "AI Profiles", description: "Configure the Aether assistant profiles and default behavior.", path: "/admin/ai-profiles", icon: Sparkles, category: "AI systems", accent: "emerald" },
   { title: "AI Operations Center", description: "Monitor AI traffic, provider health, latency and usage.", path: "/admin/ai-operations", icon: Gauge, category: "AI systems", accent: "emerald" },
   { title: "AI Evaluation", description: "Evaluate response quality, model performance and reliability.", path: "/admin/ai-evaluation", icon: ClipboardCheck, category: "AI systems", accent: "green" },
   { title: "Human Activity & Classifications", description: "Manage professions, roles, skills, goals and work classifications.", path: "/admin/human-activity/classifications", icon: Users, category: "Human activity", accent: "emerald" },
@@ -108,7 +108,7 @@ export default function AdminDashboard() {
         <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-green-200/20 bg-green-200/[0.08] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-green-100">
-              <Sparkles className="h-3.5 w-3.5" /> Aether · Master Console
+              <Sparkles className="h-3.5 w-3.5" /> Master Admin · Governance
             </div>
             <h1 className="mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl lg:text-[2.7rem]">
               Your platform, <span className="bg-gradient-to-r from-emerald-300 via-green-200 to-emerald-200 bg-clip-text text-transparent">under control.</span>
@@ -126,7 +126,7 @@ export default function AdminDashboard() {
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <div className="hidden h-20 w-20 items-center justify-center rounded-3xl border border-white/10 bg-white/[0.06] shadow-inner shadow-white/5 sm:flex">
-              <img src="/aether-mark.svg" alt="Aether logo" className="h-16 w-16 object-contain" />
+              <ShieldCheck className="h-14 w-14 text-emerald-200" aria-hidden="true" />
             </div>
             <button
               type="button"
