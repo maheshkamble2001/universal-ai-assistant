@@ -170,9 +170,13 @@ export default function ModelCapabilityDetails({ model }) {
       </div>
     </div>}
 
-    {activeTab === "files" && <div className="space-y-3">\n      <FileSupport model={model} />\n      <ResourceFileMapping title="File capability, processing setup & test files" description="These files define accepted input formats, validate supported image/PDF content blocks, and connect requests to the Anthropic API." files={FILE_CAPABILITY_FILES} note="Audio, video and Office documents are not presented as direct Claude Haiku inputs; no unsupported file conversion is implied." />\n    </div>}
+    {activeTab === "files" && <div className="space-y-3">
+      <FileSupport model={model} />
+      <ResourceFileMapping title="File capability, processing setup & test files" description="These files define accepted input formats, validate supported image/PDF content blocks, and connect requests to the Anthropic API." files={FILE_CAPABILITY_FILES} note="Audio, video and Office documents are not presented as direct Claude Haiku inputs; no unsupported file conversion is implied." />
+    </div>}
 
-    {activeTab === "uses" && <div className="space-y-3">\n      <ResourceFileMapping title="Utility usage & execution flow files" description="The request builder creates a model-ready task request; the model catalogue attaches utilities to Haiku; the provider registry exposes model setup; the Anthropic adapter sends the request." files={USAGE_FLOW_FILES} note="This documents the current utility-to-provider path; it does not claim every utility is integrated into every Aether task workflow." />
+    {activeTab === "uses" && <div className="space-y-3">
+      <ResourceFileMapping title="Utility usage & execution flow files" description="The request builder creates a model-ready task request; the model catalogue attaches utilities to Haiku; the provider registry exposes model setup; the Anthropic adapter sends the request." files={USAGE_FLOW_FILES} note="This documents the current utility-to-provider path; it does not claim every utility is integrated into every Aether task workflow." />
       <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search utility instructions…" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
       <div className="max-h-[28rem] space-y-2 overflow-y-auto">
         {filteredUtilities.map((item) => <article key={item.id} className="rounded-lg border border-border bg-background p-3">
