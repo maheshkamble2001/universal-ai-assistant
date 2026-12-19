@@ -74,7 +74,8 @@ export function buildGroqTaskRequest({ modelKey, taskId, input, options = {} }) 
         ? [{ role: "user", content: input.text }]
         : null;
     if (!messages) throw new Error("Provide non-empty input.messages or input.text.");
-    return Object.freeze({ modelKey, taskId, operation: model.capability === "chat-completion" ? "generateContent" : "moderateContent", payload: { messages, ...options } });
+    const instructedMessages = [{ role: "system", content: task.instruction }, ...messages];
+    return Object.freeze({ modelKey, taskId, operation: model.capability === "chat-completion" ? "generateContent" : "moderateContent", payload: { messages: instructedMessages, ...options } });
   }
 
   if (model.capability === "transcription" || model.capability === "transcription-and-translation") {
