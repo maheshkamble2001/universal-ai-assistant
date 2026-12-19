@@ -166,3 +166,21 @@ test("Anthropic adapter picks up a rotated managed credential without restarting
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Claude Haiku model registry attaches all task utilities to the matching model only", async () => {
+  const { createAIProviderRegistry } = await import("../../../application/createAIProviderRegistry.js");
+  const anthropicModels = createAnthropicModelRegistry({ env: {} });
+  const registry = createAIProviderRegistry({
+    providers: [{
+      id: "anthropic",
+      name: "Anthropic Claude",
+      modelRegistry: anthropicModels,
+      getCredentials: () => ({ configured: false }),
+    }],
+  });
+  const haiku = registry.getModel("anthropic", "claude-haiku-5-5");
+  assert.equal(haiku.taskUtilities.length, 66);
+  assert.ok(haiku.taskUtilities.some((utility) => utility.id === "execution_blueprint" && utility.taskLevel === "complex"));
+  assert.ok(haiku.taskUtilities.every((utility) => utility.id && utility.name && utility.instruction));
+  assert.deepEqual(registry.getModel("anthropic", "claude-sonnet-4").taskUtilities, []);
+});
