@@ -43,7 +43,7 @@ function TaskList({ items, tone, numbered = false }) {
 }
 
 export default function WorkflowPerspectiveWorkspace({
-  workflow, microFlow, entities, allEntities = entities, relationships, adminAiMapping, developmentTasks, onSelectWorkflow,
+  workflow, microFlow, entities, allEntities = entities, relationships, adminAiMapping, developmentTasks, onSelectWorkflow, onClose,
 }) {
   const [activePerspective, setActivePerspective] = useState("admin");
   const related = useMemo(() => {
@@ -66,7 +66,7 @@ export default function WorkflowPerspectiveWorkspace({
       if (!linked.has(other.id)) linked.set(other.id, { workflow: other, via: bridgeEntity?.name || "Shared dependency" });
     });
     return [...linked.values()];
-  }, [workflow, entities, relationships]);
+  }, [workflow, entities, allEntities, relationships]);
 
   if (!workflow) return null;
   const workflowKey = workflow.id.split(":").pop();
@@ -115,9 +115,12 @@ export default function WorkflowPerspectiveWorkspace({
         <h3 className="mt-2 text-lg font-semibold tracking-tight text-foreground">{workflow.name}</h3>
         <p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">{workflow.summary}</p>
       </div>
-      <div className="rounded-xl border border-border bg-card px-3 py-2 text-right">
-        <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Workflow owner</p>
-        <p className="mt-0.5 text-xs font-semibold text-foreground">{workflow.owner === "AETHER_AI" ? "Aether AI" : workflow.owner === "MASTER_ADMIN" ? "Master Admin" : "Shared contract"}</p>
+      <div className="flex items-start gap-2">
+        <div className="rounded-xl border border-border bg-card px-3 py-2 text-right">
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Workflow owner</p>
+          <p className="mt-0.5 text-xs font-semibold text-foreground">{workflow.owner === "AETHER_AI" ? "Aether AI" : workflow.owner === "MASTER_ADMIN" ? "Master Admin" : "Shared contract"}</p>
+        </div>
+        <button type="button" onClick={onClose} className="rounded-xl border border-border bg-card px-3 py-2 text-[10px] font-semibold text-muted-foreground transition hover:bg-muted">Close detail</button>
       </div>
     </div>
 
