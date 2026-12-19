@@ -114,6 +114,63 @@ const TYPE_RESOURCES = {
     setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/utility.js", "backend-new/src/modules/ai/providers/groq/utility.js"],
     status: "Text-based coding utilities are present. Repository access, archive extraction and code execution are separate capabilities."
   }
+,
+  "Spreadsheets & Data": {
+    providers: ["Anthropic / Claude Haiku 5.5 (structured data as text; PDF only for document input)", "Google Gemini generation models (text/structured request; model-specific checks apply)", "Groq / GPT OSS 120B and 20B (text-based data tasks)"],
+    functionality: ["Receive CSV/JSON and other structured values as metadata or text", "Extract, classify and transform supplied rows/records", "Validate schemas and identify data-quality issues", "XLS/XLSX/ODS parsing requires a spreadsheet processor"],
+    utilities: ["Claude: structured_extract, data_transform, data_quality_review, sql_assistance", "Gemini: structured_extract, data_transform, text generation", "Groq: information-extraction"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js", "backend-new/src/modules/ai/services/universalInputIntake.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js", "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js"],
+    status: "Text/JSON/CSV metadata intake and text-based reasoning exist. Spreadsheet workbook parsing, formula calculation and XLSX creation are not established by these utilities."
+  },
+  "Structured & Specialized": {
+    providers: ["Anthropic / Claude Haiku 5.5 (structured text/JSON)", "Google Gemini Embedding 2 (embedding capability; supported modality must be checked per request)", "Google Gemini generation models", "Groq / GPT OSS text models"],
+    functionality: ["Normalize JSON and structured text", "Extract entities and classify records", "Create text or multimodal embeddings using the configured embedding model", "Coordinates, sensor streams, graph and robotics payloads need domain-specific validation"],
+    utilities: ["Claude: structured_extract and data_transform", "Gemini Embedding 2: text_embedding, multimodal_embedding, embedding_batch", "Gemini generation: structured_extract and data_transform"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js", "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"],
+    setup: ["backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js", "backend-new/src/modules/ai/providers/anthropic/utility.js"],
+    status: "Text/JSON and embedding utilities are registered. Domain-specific geospatial, sensor, graph and robotics execution must not be inferred from generic structured-data support."
+  },
+  "Web & External Data": {
+    providers: ["No automatic web-fetch provider is registered by the Universal Input Intake service.", "Claude, Gemini and Groq can process caller-supplied text after a separate trusted fetch/connector supplies it."],
+    functionality: ["Validate public HTTP/HTTPS URL metadata", "Reject local/private hosts and embedded URL credentials", "Strip URL fragments and normalize URL strings", "Fetch, crawl, authenticate or execute API calls only through a separately authorized connector/service"],
+    utilities: ["Universal Input Intake: URL validation and normalization only", "Claude/Gemini/Groq text utilities can analyze supplied fetched content, not fetch it themselves."],
+    files: ["backend-new/src/modules/ai/services/universalInputIntake.js", "backend-new/src/modules/ai/services/universalInputIntake.test.js"],
+    setup: ["No URL-fetch or browser execution setup is registered in this intake service."],
+    status: "URL metadata validation is implemented. The service does not fetch URLs, crawl websites, call arbitrary APIs or read cloud storage."
+  },
+  "Archives": {
+    providers: ["No archive extraction provider or archive utility is registered in this catalogue."],
+    functionality: ["Identify an archive reference and its metadata", "ZIP/TAR/GZ/7Z/RAR extraction and malware scanning require dedicated processors", "Files inside an archive must be individually validated before AI processing"],
+    utilities: ["No archive-specific utility is registered."],
+    files: ["backend-new/src/modules/ai/services/universalInputIntake.js", "backend-new/src/modules/ai/services/universalInputIntake.test.js"],
+    setup: ["No archive parser/extractor setup file is registered."],
+    status: "Metadata intake only. Archive extraction, inspection and repackaging are not implemented by the listed intake service."
+  },
+  "Presentations": {
+    providers: ["Anthropic / Claude Haiku 5.5 can help draft slide text; it does not natively emit PPTX files.", "Google Gemini and Groq text models can draft presentation content."],
+    functionality: ["Create slide outlines and speaker notes as text", "Summarize supplied slide text", "PPT/PPTX/ODP parsing, rendering and export require presentation-file processors"],
+    utilities: ["Claude: presentation_outline, summarize, rewrite", "Gemini: outline, summarize, plan", "Groq: text-summarization"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/utility.js", "backend-new/src/modules/ai/providers/groq/utility.js"],
+    status: "Text planning utilities exist. Presentation file parsing, slide rendering and PPTX/ODP creation are not verified."
+  },
+  "Visual & Analytical": {
+    providers: ["Anthropic / Claude Haiku 5.5 can produce textual descriptions/specifications.", "Google Gemini generation models can produce textual analysis; image output is not registered here."],
+    functionality: ["Describe a chart or diagram from supplied text/context", "Generate Mermaid/diagram source as text where requested", "Render charts, diagrams and dashboards through a separate visualization layer", "Image/chart generation is not implied by text response capability"],
+    utilities: ["Claude: analyze, summarize, data_transform, presentation_outline", "Gemini: analyze, data_transform, explain"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/utility.js"],
+    status: "Textual analysis and specifications are supported by task utilities. Rendering/export of charts, diagrams and dashboards needs a separate frontend or file-generation implementation."
+  },
+  "Actions & Execution": {
+    providers: ["Groq, Gemini and Anthropic expose model request utilities; none of these task utility catalogues alone grants permission to execute arbitrary actions."],
+    functionality: ["Build and validate provider requests", "Invoke only registered provider setup operations", "Return provider responses", "External API, database, file and workflow actions require separately authorized tools and execution services"],
+    utilities: ["Claude: tool_selection utility plans tool choice; it does not itself authorize or execute arbitrary tools.", "Gemini: model-specific generation/TTS/embedding request utilities.", "Groq: executeGroqTaskUtility routes to registered setup methods."],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/utility.js", "backend-new/src/modules/ai/providers/groq/utility.js"],
+    status: "Provider utility execution exists. General Aether task orchestration and arbitrary external action execution are separate and must not be represented as implemented here."
+  }
 };
 
 function getTypeResources(category, name, direction) {
