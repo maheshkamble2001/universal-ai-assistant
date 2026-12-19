@@ -5,7 +5,7 @@ import useTheme from "../../../hooks/useTheme";
 import { translate } from "../../../i18n/translations";
 
 export default function AdminTopNavigation() {
-  const { settings } = useTheme();
+  const { settings } = useTheme("admin");
   const t = (key) => translate(key, settings.language);
   const location = useLocation();
 
