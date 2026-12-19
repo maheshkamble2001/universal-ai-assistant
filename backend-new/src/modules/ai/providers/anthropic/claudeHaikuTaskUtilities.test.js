@@ -4,7 +4,7 @@ import {
   buildClaudeHaikuTaskRequest,
   createClaudeHaikuTaskUtilityService,
   CLAUDE_HAIKU_TASK_UTILITIES,
-} from "./claudeHaikuTaskUtilities.js";
+} from "../../../shared/utilities/claudeHaikuTaskUtilities.js";
 
 test("exposes reusable task utilities for common Claude-native work", () => {
   const ids = CLAUDE_HAIKU_TASK_UTILITIES.map((item) => item.id);
