@@ -50,6 +50,9 @@ export default function ChatPage() {
   const versionActionRequestRef = useRef(0);
   const attachmentPreviewBusyIdRef = useRef("");
   const versionActionBusyIdRef = useRef("");
+  const attachmentPreviewDialogRef = useRef(null);
+  const attachmentPreviewCloseButtonRef = useRef(null);
+  const attachmentPreviewReturnFocusRef = useRef(null);
   useEffect(() => () => {
     for (const url of restoredAttachmentUrlsRef.current) URL.revokeObjectURL(url);
     restoredAttachmentUrlsRef.current.clear();
@@ -72,6 +75,26 @@ export default function ChatPage() {
   const [selectedInputOption, setSelectedInputOption] = useState(null);
   const [inputOptionSearch, setInputOptionSearch] = useState("");
   const [selectedAttachmentPreview, setSelectedAttachmentPreview] = useState(null);
+  useEffect(() => {
+    if (!selectedAttachmentPreview) return undefined;
+    attachmentPreviewReturnFocusRef.current = document.activeElement;
+    attachmentPreviewCloseButtonRef.current?.focus();
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeSelectedAttachmentPreview();
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+      const returnTarget = attachmentPreviewReturnFocusRef.current;
+      if (returnTarget && typeof returnTarget.focus === "function" && document.contains(returnTarget)) {
+        returnTarget.focus();
+      }
+      attachmentPreviewReturnFocusRef.current = null;
+    };
+  }, [selectedAttachmentPreview]);
   useEffect(() => {
     const objectUrl = selectedAttachmentPreview?.objectUrl ? selectedAttachmentPreview.dataUrl : null;
     return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
@@ -2439,11 +2462,28 @@ export default function ChatPage() {
           </form>
 
           {selectedAttachmentPreview && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Attachment preview" onClick={(event) => { if (event.target === event.currentTarget) closeSelectedAttachmentPreview(); }}>
-              <section className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-950 shadow-2xl">
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="attachment-preview-title" onClick={(event) => { if (event.target === event.currentTarget) closeSelectedAttachmentPreview(); }}>
+              <section
+                ref={attachmentPreviewDialogRef}
+                onKeyDown={(event) => {
+                  if (event.key !== "Tab") return;
+                  const focusable = attachmentPreviewDialogRef.current?.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])');
+                  if (!focusable?.length) return;
+                  const first = focusable[0];
+                  const last = focusable[focusable.length - 1];
+                  if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                  } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                  }
+                }}
+                className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-950 shadow-2xl sm:max-h-[90vh]"
+              >
                 <header className="flex items-center justify-between gap-3 border-b border-gray-800 p-3">
-                  <p className="min-w-0 truncate text-sm font-medium text-gray-200">{selectedAttachmentPreview.fileName || "Attachment preview"}</p>
-                  <button type="button" onClick={closeSelectedAttachmentPreview} aria-label="Close preview" className="rounded-md px-2 py-1 text-gray-400 hover:bg-gray-800">×</button>
+                  <h2 id="attachment-preview-title" className="min-w-0 truncate text-sm font-medium text-gray-200">{selectedAttachmentPreview.fileName || "Attachment preview"}</h2>
+                  <button ref={attachmentPreviewCloseButtonRef} type="button" onClick={closeSelectedAttachmentPreview} aria-label="Close preview" className="rounded-md px-3 py-2 text-lg leading-none text-gray-400 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">×</button>
                 </header>
                 <div className="min-h-0 flex-1 overflow-auto p-3">
                   {Array.isArray(selectedAttachmentPreview.availableVersions) && selectedAttachmentPreview.availableVersions.length > 1 && (
