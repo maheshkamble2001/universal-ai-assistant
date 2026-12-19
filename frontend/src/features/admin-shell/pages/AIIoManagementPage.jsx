@@ -464,7 +464,58 @@ function getRegisteredUtilities(category, direction) {
   });
 }
 
+function getUtilityContract(utility) {
+  if (utility.provider === "Anthropic") return {
+    input: [
+      "input: string (required unless contentBlocks are supplied)",
+      "contentBlocks?: non-empty array of text, supported base64 image (JPEG/PNG/GIF/WEBP), or base64 PDF blocks",
+      "context?: array of user/assistant messages",
+      "outputSchema?: JSON Schema object; tools?: array; toolChoice?: provider tool choice",
+      "maxTokens?: integer 1–128000 (default 4096); effort?: low | medium | high | max (default medium); system?: string",
+    ],
+    output: ["taskId", "text", "parsed (JSON only when schema parsing succeeds at end_turn)", "content", "stopReason", "usage", "interactionId"],
+    validation: ["Unknown task IDs rejected", "Context roles restricted to user/assistant", "Content blocks restricted to text, supported base64 images and base64 PDF", "maxTokens and effort validated before provider call"],
+    caveat: "Utility builds a Messages API request and calls modelSetup.generate; it does not parse arbitrary office files, fetch URLs, or directly accept audio/video.",
+  };
+  if (utility.provider === "Google Gemini") {
+    if (utility.capability === "text-to-speech") return {
+      input: ["input: non-empty text string (required)", "voiceName?: configured voice name", "contents is not accepted for TTS utilities"],
+      output: ["modelKey", "taskId", "capability", "response", "text (when supplied by setup response)", "candidates", "embeddings (null for TTS)"],
+      validation: ["Input must be a non-empty string", "contents parameter is rejected for TTS"],
+      caveat: "Executes modelSetup.generateSpeech; audio bytes/format are determined by the configured setup response.",
+    };
+    if (utility.capability === "embeddings") return {
+      input: ["Either input: non-empty string OR contents: non-empty content array (not both)", "taskType?: embedding task type", "outputDimensionality?: requested embedding dimension"],
+      output: ["modelKey", "taskId", "capability", "response", "embeddings (response.embeddings or response.embedding)"],
+      validation: ["Exactly one of input or contents", "String input cannot be empty", "Contents array cannot be empty"],
+      caveat: "Executes modelSetup.embedContent; accepted multimodal parts depend on the model setup and upstream API.",
+    };
+    return {
+      input: ["Either input: non-empty string OR contents: non-empty Gemini contents array (not both)", "generationConfig?: object"],
+      output: ["modelKey", "taskId", "capability", "response", "text", "candidates"],
+      validation: ["Exactly one of input or contents", "Input string and contents array cannot be empty", "generationConfig must be an object"],
+      caveat: "Executes modelSetup.generateContent. This utility passes supplied content parts through; it does not fetch URLs or parse local files.",
+    };
+  }
+  if (utility.provider === "Groq") {
+    if (utility.method.includes("transcribeAudio") || utility.method.includes("translateAudio")) return {
+      input: ["input.file: caller-supplied audio file or stream (required)", "options?: provider operation options"],
+      output: ["Raw result returned by setup.transcribeAudio or setup.translateAudio"],
+      validation: ["Model key and task ID must be registered", "Audio file/stream is required", "Translation only allowed for Whisper Large V3"],
+      caveat: "Audio bytes are supplied by the caller; this utility does not read, parse, store, or fetch audio itself.",
+    };
+    return {
+      input: ["Provide either input.text: non-empty string OR input.messages: non-empty message array", "options?: provider operation options"],
+      output: ["Raw result returned by setup.generateContent or setup.moderateContent"],
+      validation: ["Input must be an object", "Non-empty text or messages required", "Model and task combination must be registered"],
+      caveat: "The utility prepends its task instruction as a system message and delegates execution to the configured model setup.",
+    };
+  }
+  return { input: ["See provider utility implementation."], output: ["Provider-specific response."], validation: ["Provider-specific validation."], caveat: "Inspect implementation before use." };
+}
+
 function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
+  const [expandedUtilityId, setExpandedUtilityId] = useState(null);
   const filtered = groups.map((group) => ({ ...group, names: group.names.filter((name) => (group.category + " " + name).toLowerCase().includes(query.toLowerCase())) })).filter((group) => group.names.length);
   const selected = selectedType ? getTypeResources(selectedType.category, selectedType.name, direction) : null;
   return <div className="space-y-4">
@@ -473,7 +524,29 @@ function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
       <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{direction === "input" ? "Input type details" : "Output type details"} · {selected.category}</p><h2 className="mt-1 text-xl font-semibold">{selected.name}</h2><p className="mt-1 text-sm text-muted-foreground">Provider, functionality, utility, setup and implementation file mapping.</p></div><span className="rounded-full border border-border px-2.5 py-1 text-xs">Hard-coded reference</span></div>
       <div className="rounded-lg border border-border bg-muted/20 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Registered Utility IDs & Execution Methods</h3><span className="text-xs text-muted-foreground">{getRegisteredUtilities(selected.category, direction).length} model assignments</span></div>
-        {getRegisteredUtilities(selected.category).length ? <div className="mt-3 max-h-[560px] overflow-auto"><div className="grid gap-2">{getRegisteredUtilities(selected.category, direction).map((utility, index) => <div key={utility.provider + utility.model + utility.id + index} className="rounded-lg border border-border bg-background p-3"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold">{utility.provider} · {utility.model}</span><span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase">{utility.level} · {utility.category}</span></div><p className="mt-2 break-all font-mono text-xs">{utility.id}</p>{utility.modelKey && <p className="mt-1 break-all text-[11px] text-muted-foreground">Model key: {utility.modelKey} · API ID: {utility.apiModelId}</p>}<p className="mt-1 text-xs text-muted-foreground">Execution: <code>{utility.method}</code></p><p className="mt-1 break-all text-[11px] text-muted-foreground">Utility: {utility.file}</p><p className="mt-1 break-all text-[11px] text-muted-foreground">Setup: {utility.setupFile}</p><p className="mt-1 break-all text-[11px] text-muted-foreground">Test: {utility.test}</p></div>)}</div></div> : <p className="mt-2 text-xs text-muted-foreground">No registered task utility matches this category. This type currently has no verified utility mapping.</p>}
+        {getRegisteredUtilities(selected.category).length ? <div className="mt-3 max-h-[560px] overflow-auto"><div className="grid gap-2">{getRegisteredUtilities(selected.category, direction).map((utility, index) => {
+          const contract = getUtilityContract(utility);
+          const utilityKey = utility.provider + utility.model + utility.id + index;
+          const isExpanded = expandedUtilityId === utilityKey;
+          return <div key={utilityKey} className="rounded-lg border border-border bg-background">
+            <button type="button" onClick={() => setExpandedUtilityId(isExpanded ? null : utilityKey)} aria-expanded={isExpanded} className="w-full p-3 text-left">
+              <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold">{utility.provider} · {utility.model}</span><span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase">{utility.level} · {utility.category}</span></div>
+              <p className="mt-2 break-all font-mono text-xs">{utility.id}</p>
+              {utility.modelKey && <p className="mt-1 break-all text-[11px] text-muted-foreground">Model key: {utility.modelKey} · API ID: {utility.apiModelId}</p>}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Execution: <code>{utility.method}</code></span><span className="text-xs font-medium text-primary">{isExpanded ? "Hide details −" : "View details +"}</span></div>
+            </button>
+            {isExpanded && <div className="space-y-3 border-t border-border px-3 py-3">
+              <div><h4 className="text-xs font-semibold">Description / Task Instruction</h4><p className="mt-1 text-xs leading-5 text-muted-foreground">{utility.description || "Description is not registered in the source catalogue."}</p></div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <div><h4 className="text-xs font-semibold">Input Contract</h4><ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-5 text-muted-foreground">{contract.input.map((item) => <li key={item}>{item}</li>)}</ul></div>
+                <div><h4 className="text-xs font-semibold">Output Contract</h4><ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-5 text-muted-foreground">{contract.output.map((item) => <li key={item}>{item}</li>)}</ul></div>
+              </div>
+              <div><h4 className="text-xs font-semibold">Validation Rules</h4><ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-5 text-muted-foreground">{contract.validation.map((item) => <li key={item}>{item}</li>)}</ul></div>
+              <p className="rounded-md bg-muted/50 p-2 text-xs leading-5 text-muted-foreground">Execution notes: {contract.caveat}</p>
+              <div className="space-y-1"><p className="break-all text-[11px] text-muted-foreground">Utility file: {utility.file}</p><p className="break-all text-[11px] text-muted-foreground">Setup file: {utility.setupFile}</p><p className="break-all text-[11px] text-muted-foreground">Test file: {utility.test}</p></div>
+            </div>}
+          </div>;
+        })}</div></div> : <p className="mt-2 text-xs text-muted-foreground">No registered task utility matches this category. This type currently has no verified utility mapping.</p>}
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         {[
