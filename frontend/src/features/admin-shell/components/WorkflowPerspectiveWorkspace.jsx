@@ -1,0 +1,182 @@
+import { useMemo, useState } from "react";
+import {
+  ArrowLeftRight, Bot, Braces, CheckCircle2, ChevronRight, Code2,
+  Database, GitBranch, Layers3, ShieldCheck, Workflow,
+} from "lucide-react";
+
+const perspectives = [
+  { id: "admin", label: "Master Admin", eyebrow: "Project data & governance", icon: Database, tone: "teal" },
+  { id: "developer", label: "Developer", eyebrow: "Build & maintain the flow", icon: Code2, tone: "blue" },
+  { id: "ai", label: "Aether AI", eyebrow: "Understand, plan & execute", icon: Bot, tone: "violet" },
+];
+
+const toneStyles = {
+  teal: { icon: "bg-teal-500/10 text-teal-700 dark:text-teal-300", border: "border-teal-500/25", marker: "bg-teal-500", wash: "from-teal-500/10" },
+  blue: { icon: "bg-blue-500/10 text-blue-700 dark:text-blue-300", border: "border-blue-500/25", marker: "bg-blue-500", wash: "from-blue-500/10" },
+  violet: { icon: "bg-violet-500/10 text-violet-700 dark:text-violet-300", border: "border-violet-500/25", marker: "bg-violet-500", wash: "from-violet-500/10" },
+};
+
+function unique(values) {
+  return [...new Set(values.filter(Boolean))];
+}
+
+function TaskList({ items, tone, numbered = false }) {
+  if (!items.length) return <p className="text-xs text-muted-foreground">No mapped items are registered for this workflow yet.</p>;
+  return <ol className="space-y-2">
+    {items.map((item, index) => <li key={typeof item === "string" ? item : item.title || index} className="flex gap-2.5 rounded-xl border border-border/80 bg-background/75 p-3">
+      <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ${tone.icon}`}>{numbered ? String(index + 1).padStart(2, "0") : <CheckCircle2 className="h-3.5 w-3.5" />}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold leading-5 text-foreground">{typeof item === "string" ? item : item.title}</p>
+        {item?.objective && <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{item.objective}</p>}
+        {item?.deliverables?.length > 0 && <p className="mt-1 text-[10px] leading-4 text-muted-foreground">Deliverables: {item.deliverables.join(" · ")}</p>}
+        {item?.acceptanceCriteria?.length > 0 && <p className="mt-1 text-[10px] leading-4 text-muted-foreground">Done when: {item.acceptanceCriteria.join(" · ")}</p>}
+      </div>
+    </li>)}
+  </ol>;
+}
+
+export default function WorkflowPerspectiveWorkspace({
+  workflow, microFlow, entities, relationships, adminAiMapping, developmentTasks, onSelectWorkflow,
+}) {
+  const [activePerspective, setActivePerspective] = useState("admin");
+  const related = useMemo(() => {
+    if (!workflow) return [];
+    const shared = relationships.filter((edge) =>
+      (edge.type === "uses" || edge.type === "depends_on") &&
+      (edge.from === workflow.id || edge.to === workflow.id)
+    );
+    const bridgeIds = new Set(shared.map((edge) => edge.from === workflow.id ? edge.to : edge.from));
+    const linked = new Map();
+    relationships.forEach((edge) => {
+      if (!["uses", "depends_on"].includes(edge.type)) return;
+      const candidateId = edge.from === workflow.id ? edge.to : edge.to === workflow.id ? edge.from : null;
+      if (candidateId || (!bridgeIds.has(edge.from) && !bridgeIds.has(edge.to))) return;
+      const otherId = candidateId ? null : (bridgeIds.has(edge.from) ? edge.to : edge.from);
+      if (!otherId || otherId === workflow.id) return;
+      const other = entities.find((item) => item.id === otherId && item.type === "workflow");
+      if (!other) return;
+      const bridge = bridgeIds.has(edge.from) ? edge.from : edge.to;
+      const bridgeEntity = entities.find((item) => item.id === bridge);
+      if (!linked.has(other.id)) linked.set(other.id, { workflow: other, via: bridgeEntity?.name || "Shared dependency" });
+    });
+    return [...linked.values()];
+  }, [workflow, entities, relationships]);
+
+  if (!workflow) return null;
+  const workflowKey = workflow.id.split(":").pop();
+  const adminData = entities.filter((item) => item.type === "management" &&
+    relationships.some((edge) => (edge.from === workflow.id && edge.to === item.id) || (edge.to === workflow.id && edge.from === item.id)));
+  const adminTasks = adminAiMapping?.adminActions?.length
+    ? adminAiMapping.adminActions
+    : adminData.length
+      ? adminData.map((item) => `Create, maintain and relate records in ${item.name} so connected Aether workflows can use consistent project context.`)
+      : [
+          `Maintain the project data, configuration and approved resources required by the ${workflow.name} workflow.`,
+          "Review related data quality, ownership and access boundaries.",
+          "Keep relevant management records and relationships current for downstream workflows.",
+        ];
+  const developerTasks = [
+    ...(developmentTasks || []),
+    ...(workflow.components || []).map((component) => ({
+      title: `Build and maintain: ${component}`,
+      objective: `Implement and integrate this component as part of the ${workflow.name} workflow.`,
+      deliverables: ["Component implementation", "Integration with the workflow contract"],
+      acceptanceCriteria: ["Works with the registered workflow entrypoint", "Errors and unsupported states are handled explicitly"],
+    })),
+    ...(workflow.entrypoints || []).map((entrypoint) => ({
+      title: `Connect and validate ${entrypoint}`,
+      objective: "Ensure the page or API entrypoint routes into the correct workflow and respects its access boundary.",
+      deliverables: ["Entrypoint integration", "Input and permission validation"],
+      acceptanceCriteria: ["Valid requests reach the intended workflow", "Invalid or unauthorized requests fail safely"],
+    })),
+  ];
+  const aiTasks = microFlow?.steps?.length
+    ? microFlow.steps
+    : adminAiMapping?.aiMethods || [
+        "Understand the request and determine the relevant workflow context.",
+        "Inspect available data, relationships, capabilities and resource constraints.",
+        "Prepare a plan, execute only through authorized capabilities, and validate the result.",
+      ];
+  const tone = toneStyles[perspectives.find((item) => item.id === activePerspective)?.tone || "teal"];
+
+  return <section className="border-t border-border bg-gradient-to-br from-muted/30 via-background to-muted/10 p-4 sm:p-6">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"><Workflow className="h-3 w-3" /> Workflow workspace</span>
+          <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground">{workflow.area}</span>
+        </div>
+        <h3 className="mt-2 text-lg font-semibold tracking-tight text-foreground">{workflow.name}</h3>
+        <p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">{workflow.summary}</p>
+      </div>
+      <div className="rounded-xl border border-border bg-card px-3 py-2 text-right">
+        <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Workflow owner</p>
+        <p className="mt-0.5 text-xs font-semibold text-foreground">{workflow.owner === "AETHER_AI" ? "Aether AI" : workflow.owner === "MASTER_ADMIN" ? "Master Admin" : "Shared contract"}</p>
+      </div>
+    </div>
+
+    <div className="mt-5 grid gap-2 md:grid-cols-3">
+      {perspectives.map(({ id, label, eyebrow, icon: Icon, tone: color }) => {
+        const style = toneStyles[color];
+        const active = activePerspective === id;
+        return <button key={id} type="button" onClick={() => setActivePerspective(id)} aria-pressed={active}
+          className={`group rounded-2xl border p-3.5 text-left transition-all ${active ? `${style.border} bg-gradient-to-br ${style.wash} via-card to-card shadow-sm ring-1 ring-inset ring-current/5` : "border-border bg-card hover:border-foreground/20 hover:bg-muted/30"}`}>
+          <div className="flex items-center gap-3">
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${style.icon}`}><Icon className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-foreground">{label}</span><span className="mt-0.5 block text-[10px] text-muted-foreground">{eyebrow}</span></span>
+            <ChevronRight className={`h-4 w-4 transition-transform ${active ? "translate-x-0.5 text-foreground" : "text-muted-foreground"}`} />
+          </div>
+          <span className="mt-3 block text-[10px] leading-4 text-muted-foreground">{id === "admin" ? "What project information and controls must Admin manage?" : id === "developer" ? "What must be built to make this workflow work?" : "How will Aether understand and handle the work?"}</span>
+        </button>;
+      })}
+    </div>
+
+    <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+        <div className="flex items-center gap-2.5">
+          <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${tone.icon}`}>{activePerspective === "admin" ? <Database className="h-4 w-4" /> : activePerspective === "developer" ? <Code2 className="h-4 w-4" /> : <Bot className="h-4 w-4" />}</span>
+          <div><p className="text-xs font-semibold text-foreground">{perspectives.find((item) => item.id === activePerspective)?.label} work breakdown</p><p className="text-[10px] text-muted-foreground">{activePerspective === "admin" ? "Project data, relationships, configuration and governance" : activePerspective === "developer" ? "Frontend, backend, integration and quality work" : "Intent, context, planning, execution and validation"}</p></div>
+        </div>
+        <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium text-muted-foreground">{activePerspective === "admin" ? adminTasks.length : activePerspective === "developer" ? developerTasks.length : aiTasks.length} mapped actions</span>
+      </div>
+      <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0">
+          {activePerspective === "admin" && <div className="space-y-4">
+            <div className="rounded-xl border border-teal-500/20 bg-teal-500/5 p-3.5"><p className="text-xs font-semibold text-foreground">Master Admin builds the project context Aether relies on</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">Admin maintains management records and the relationships between them—such as professions, skills, goals, projects, requirements, processes, workflows, resources and tools. The exact records shown below are the ones linked to this workflow in the architecture map.</p></div>
+            <TaskList items={adminTasks} tone={tone} numbered />
+            {adminData.length > 0 && <div><p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Connected management areas</p><div className="flex flex-wrap gap-2">{adminData.map((item) => <span key={item.id} className="rounded-lg border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 text-[10px] font-medium text-foreground">{item.name}</span>)}</div></div>}
+          </div>}
+          {activePerspective === "developer" && <div className="space-y-3">
+            <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3.5"><p className="text-xs font-semibold text-foreground">Developer creates the capabilities and contracts</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">These proposed work items are derived from registered components and entrypoints. They are a development breakdown, not proof that a component is missing or a persisted Task Management backlog.</p></div>
+            <TaskList items={developerTasks} tone={tone} numbered />
+          </div>}
+          {activePerspective === "ai" && <div className="space-y-3">
+            <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3.5"><p className="text-xs font-semibold text-foreground">Aether uses Admin's data through connected capabilities</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">The sequence below describes how Aether handles this workflow. It does not imply that every step is autonomous or currently enabled; execution still depends on real APIs, permissions and assigned resources.</p></div>
+            <TaskList items={aiTasks} tone={tone} numbered />
+            {adminAiMapping?.authority && <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">Authority & approval boundary</p><p className="mt-1 text-[11px] leading-5 text-foreground">{adminAiMapping.authority}</p></div>}
+          </div>}
+        </div>
+        <aside className="space-y-3">
+          <div className="rounded-xl border border-border bg-muted/25 p-3.5">
+            <div className="flex items-center gap-2"><Layers3 className="h-4 w-4 text-muted-foreground" /><p className="text-xs font-semibold text-foreground">Workflow foundations</p></div>
+            <div className="mt-3 space-y-2">
+              <div><p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Components</p><p className="mt-1 text-[10px] leading-4 text-foreground">{(workflow.components || []).join(" · ") || "Not listed"}</p></div>
+              <div><p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Entrypoints</p><p className="mt-1 break-all text-[10px] leading-4 text-foreground">{(workflow.entrypoints || []).join(" · ") || "Not listed"}</p></div>
+              <div><p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Dependencies</p><p className="mt-1 text-[10px] leading-4 text-foreground">{(workflow.dependencies || []).join(" · ") || "Not listed"}</p></div>
+            </div>
+          </div>
+          {activePerspective === "developer" && developmentTasks?.length > 0 && <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Existing proposed backlog</p><p className="mt-1 text-xs text-foreground">{developmentTasks.length} development proposals already mapped for this workflow.</p></div>}
+          {activePerspective === "admin" && <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-teal-600" /><p className="text-xs font-semibold text-foreground">Admin responsibility</p></div><p className="mt-1.5 text-[10px] leading-5 text-muted-foreground">Maintain correct project data and its relationships. Admin data is a knowledge/context source for Aether—not a replacement for Aether's own execution flow.</p></div>}
+          {activePerspective === "ai" && <div className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-2"><Braces className="h-4 w-4 text-violet-600" /><p className="text-xs font-semibold text-foreground">Resource resolution</p></div><p className="mt-1.5 text-[10px] leading-5 text-muted-foreground">If a required model, provider, utility, tool or setup is missing, Aether raises a Resource Collection Request for Admin and resumes only after the resource is actually available and authorized.</p></div>}
+        </aside>
+      </div>
+    </div>
+
+    <div className="mt-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Interconnected architecture</p><h4 className="mt-1 text-sm font-semibold text-foreground">This workflow does not work alone</h4></div><span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground"><ArrowLeftRight className="h-3 w-3" /> Shared dependencies</span></div>
+      <p className="mt-1 text-[11px] leading-5 text-muted-foreground">Connections below are derived from shared registered components and dependencies. Select another workflow to follow the connection.</p>
+      {related.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{related.slice(0, 9).map(({ workflow: item, via }) => <button key={item.id} type="button" onClick={() => onSelectWorkflow?.(item.id)} className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-background p-3 text-left transition hover:border-emerald-500/40 hover:bg-muted/30"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><GitBranch className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-foreground">{item.name}</span><span className="mt-0.5 block truncate text-[10px] text-muted-foreground">Connected via {via}</span></span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></button>)}</div> : <p className="mt-3 rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">No direct shared component/dependency links are registered yet. This is an architecture mapping gap, not proof that the workflows are unrelated.</p>}
+    </div>
+    <p className="mt-3 text-[10px] leading-4 text-muted-foreground">Design mapping · Workflow key: {workflowKey}. Proposed actions are not persisted Task Management records and do not grant execution permissions.</p>
+  </section>;
+}
