@@ -11,8 +11,8 @@ const RELATIONSHIPS = new Set(["RELATED_TO", "REQUIRES", "ENABLES", "APPLIES_TO"
 const STOP_WORDS = new Set(["the","and","for","with","from","into","that","this","then","when","what","how","are","was","were","will","would","could","should","you","your","our","their","task","make","create","build","work","use","using","need","needs","want","please","about","have","has","had","its","not","but","all","any","can","per","via","a","an","to","of","in","on","at","by","as","is","be","or"]);
 function taskTerms(task) {
   const text = [task?.title, task?.description].filter(Boolean).join(" ").toLocaleLowerCase();
-  return [...new Set(text.match(/[\\p{L}\\p{N}][\\p{L}\\p{N}+#.-]{2,}/gu) || [])]
-    .filter(term => !STOP_WORDS.has(term) && !/^\\d+$/.test(term))
+  return [...new Set(text.match(/[\p{L}\p{N}][\p{L}\p{N}+#.-]{2,}/gu) || [])]
+    .filter(term => !STOP_WORDS.has(term) && !/^\d+$/.test(term))
     .slice(0, 8);
 }
 function parseAttributes(value) {
@@ -46,7 +46,7 @@ export function createTaskClassificationLinkService({ repository } = {}) {
         repository.list({ collectionId: collection, taskId: task }),
         repository.searchVisibleClassifications({ ownerUserId: owner, searchTerms: terms, limitPerType: 5 }),
       ]);
-      const linkedKeys = new Set(linked.map(link => `${String(link.classification_type).toLowerCase()}: ${String(link.classification_id)}`.replace(" ", "")));
+      const linkedKeys = new Set(linked.map(link => `${String(link.classification_type).toLowerCase()}:${String(link.classification_id)}`));
       const ranked = [];
       for (const candidate of candidates) {
         const type = String(candidate.classificationType || "").toLowerCase();
