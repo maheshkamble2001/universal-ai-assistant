@@ -173,8 +173,99 @@ const TYPE_RESOURCES = {
   }
 };
 
+const OUTPUT_TYPE_RESOURCES = {
+  "Text & Language": {
+    providers: ["Anthropic / Claude Haiku 5.5 (text response)", "Google Gemini generation models", "Groq / GPT OSS 120B and 20B"],
+    functionality: ["Generate chat responses, summaries, translations, rewrites and reports", "Return structured text or JSON when requested", "Draft code, documentation and plans"],
+    utilities: ["Claude: answer, summarize, translate, rewrite, email_draft, comprehensive_report and other task utilities", "Gemini: model-specific generation task utilities", "Groq: chat-response, text-summarization, information-extraction, code-generation and reasoned-analysis"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/utility.js", "backend-new/src/modules/ai/providers/groq/utility.js"],
+    status: "Text output utilities are registered for configured models. Final delivery/rendering is handled outside the model utility."
+  },
+  "Structured Data": {
+    providers: ["Anthropic / Claude Haiku 5.5 (structured JSON output)", "Google Gemini generation models", "Groq / GPT OSS text models (text-encoded structured output)"],
+    functionality: ["Generate JSON and structured text", "Format extracted records to a requested schema", "Prepare CSV/YAML/XML/SQL as text; file export requires a serializer"],
+    utilities: ["Claude: structured_extract, data_transform, sql_assistance", "Gemini: structured_extract, data_transform", "Groq: information-extraction"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js", "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js"],
+    status: "Structured text/JSON generation is available through model utilities. CSV/XLSX/XML file writing and schema validation require format-specific serializers/validators."
+  },
+  "Spreadsheets": {
+    providers: ["Anthropic, Gemini and Groq text models can draft tabular data as text; none is a spreadsheet-file exporter in this catalogue."],
+    functionality: ["Generate CSV-like text or tabular records", "Explain formulas and analyze supplied data", "XLSX/ODS workbook creation, formatting and formula calculation require a spreadsheet writer."],
+    utilities: ["Claude: data_transform, structured_extract, data_quality_review", "Gemini: data_transform, structured_extract", "Groq: information-extraction"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["Provider setup files generate text/model responses; no spreadsheet writer setup is registered."],
+    status: "Tabular text generation only. XLSX/ODS file creation and workbook editing are not implemented by these model utilities."
+  },
+  "Images": {
+    providers: ["No configured image-generation provider is registered in the current AI I/O utility catalogue."],
+    functionality: ["Image generation, editing and variation require a dedicated image-generation adapter.", "Text models may return image descriptions or prompts as text, not image files."],
+    utilities: ["No image-generation or image-editing utility is registered in the current Claude/Gemini/Groq task utility catalogues."],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["No image-generation model setup file is registered in this catalogue."],
+    status: "Image output generation/editing is not implemented by the listed providers/utilities. Do not confuse image input understanding with image output generation."
+  },
+  "Audio": {
+    providers: ["Google Gemini 3.1 Flash TTS", "Google Gemini 2.5 Flash TTS"],
+    functionality: ["Convert text to speech audio using configured Gemini TTS model setup", "Prepare pronunciation-friendly spoken wording", "Audio translation output from Groq Whisper is text, not generated audio"],
+    utilities: ["Gemini: text_to_speech and spoken_content on the two configured TTS models", "Groq Whisper: audio-transcription/audio-translation return text, not audio files"],
+    files: ["backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js", "backend-new/src/shared/utilities/groqTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.test.js"],
+    setup: ["backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js", "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js"],
+    status: "Gemini TTS utilities are registered for two configured models. Other audio generation/music generation is not included."
+  },
+  "Video": {
+    providers: ["No video-generation or video-editing model setup is registered in the current task utility catalogue."],
+    functionality: ["Text-based video scripts/storyboards can be drafted by text models", "Video generation, editing, encoding and rendering require dedicated media tools."],
+    utilities: ["No video-generation, video-editing or video-rendering utility is registered."],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"],
+    setup: ["No video-generation setup is registered in the current utility files."],
+    status: "Video file output is not implemented. Gemini model input modality metadata is not evidence of video generation output."
+  },
+  "Documents": {
+    providers: ["Anthropic, Gemini and Groq text models can draft document content as text."],
+    functionality: ["Generate document text/Markdown", "Create structured reports and procedures", "PDF/DOCX/RTF/ODT file export requires a document renderer/writer."],
+    utilities: ["Claude: comprehensive_report, write_sop, create_proposal, document_review", "Gemini: summarize, explain, plan", "Groq: text-summarization"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["Provider setup files return model responses; no document export adapter is registered in these utility files."],
+    status: "Document content generation as text is available. PDF/DOCX file creation and layout rendering are not verified here."
+  },
+  "Presentations": {
+    providers: ["Anthropic / Claude Haiku 5.5", "Google Gemini generation models", "Groq text models"],
+    functionality: ["Create slide outlines, titles, bullet content and speaker notes", "PPTX/ODP file generation and slide rendering require a presentation writer."],
+    utilities: ["Claude: presentation_outline, comprehensive_report, summarize", "Gemini: outline, plan, summarize", "Groq: text-summarization"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["Provider setup files produce text responses; no PPTX/ODP writer is registered here."],
+    status: "Slide content planning only. Downloadable presentation file generation is not implemented by these utilities."
+  },
+  "Development": {
+    providers: ["Anthropic / Claude Haiku 5.5", "Google Gemini generation models", "Groq / GPT OSS 120B and 20B"],
+    functionality: ["Generate source code and scripts as text", "Generate configuration snippets and API examples", "Build actual project files, run code and package software only through separate developer tools."],
+    utilities: ["Claude: code_generate, code_review, debug, generate_test_cases, systematic_code_change", "Gemini: code_generate, code_review, debug, generate_test_cases", "Groq: code-generation"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/groqTaskUtilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/anthropic/utility.js", "backend-new/src/modules/ai/providers/google-gemini/utility.js", "backend-new/src/modules/ai/providers/groq/utility.js"],
+    status: "Code text generation utilities exist. File writing, repository modification and command execution are not provided by these utility catalogues alone."
+  },
+  "Visual & Analytical": {
+    providers: ["Anthropic / Claude Haiku 5.5 and Google Gemini generation models can produce diagram/chart specifications as text."],
+    functionality: ["Generate Mermaid flowchart/diagram source and chart specifications", "Render visual assets through a separate renderer", "Create dashboard or chart images only through a dedicated visualization/image pipeline."],
+    utilities: ["Claude: workflow_design, analyze, presentation_outline", "Gemini: workflow_design, analyze, explain"],
+    files: ["backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js"],
+    setup: ["Model provider setup files return text; rendering is not part of these model setups."],
+    status: "Textual diagram/chart specifications only. Visual rendering/export needs a separate renderer."
+  },
+  "Actions & Execution": {
+    providers: ["Anthropic, Gemini and Groq provider utilities can execute only their registered model operations."],
+    functionality: ["Return provider generation, moderation, transcription, translation, TTS or embedding results", "External API/database/file/workflow actions require separately authorized action tools."],
+    utilities: ["Groq: executeGroqTaskUtility invokes a registered setup operation", "Gemini: executeGoogleGeminiTaskUtility invokes a capability-specific setup method", "Claude: provider request utility sends Anthropic API requests"],
+    files: ["backend-new/src/shared/utilities/groqTaskUtilities.js", "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js", "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js"],
+    setup: ["backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js", "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js", "backend-new/src/modules/ai/providers/anthropic/utility.js"],
+    status: "Provider model execution is implemented. General Aether task/action orchestration is not established by these utilities alone."
+  }
+};
+
 function getTypeResources(category, name, direction) {
-  const base = TYPE_RESOURCES[category] || {
+  const base = (direction === "output" ? OUTPUT_TYPE_RESOURCES[category] : null) || TYPE_RESOURCES[category] || {
     providers: ["No provider/model mapping registered for this exact type."],
     functionality: direction === "input"
       ? ["Receive this type only after a compatible parser, adapter or provider input contract is available."]
