@@ -1646,6 +1646,13 @@ export default function ChatPage() {
   const selectedProfile = profiles.find(
     (profile) => String(profile.id) === selectedProfileId,
   );
+  const selectedAttachmentCount =
+    selectedImages.length + selectedDocuments.length + selectedHtmlDocuments.length +
+    selectedSpreadsheets.length + selectedStructuredData.length + selectedDeveloperFiles.length +
+    [selectedTxt, selectedMarkdown, selectedPlainTextDocument, selectedRtf, selectedOdt,
+      selectedEbook, selectedMhtml, selectedEmail, selectedOutlookMsg, selectedPst,
+      selectedMbox, selectedPresentation, selectedDeveloperProject, selectedAudio, selectedVideo]
+      .filter(Boolean).length;
 
   return (
     <div data-experience="aether-ai" className="aether-ai-shell chat-shell chat-workspace flex h-screen overflow-hidden" data-design-template={settings.designTemplate} data-user-dashboard-design={settings.userDashboardDesign || "cards"} style={{ "--chat-primary": settings.primary, "--chat-accent": settings.accent, "--chat-background": settings.background, "--chat-card": settings.card || "var(--card)", "--chat-border": settings.border || "var(--border)" }}>
@@ -2030,6 +2037,16 @@ export default function ChatPage() {
 
         {/* Input */}
         <footer className="chat-divider chat-footer border-t p-4 md:px-8">
+          {selectedAttachmentCount > 0 && (
+            <div className="mx-auto mb-3 flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/20 px-3 py-2.5">
+              <div className="flex min-w-0 items-center gap-2 text-xs text-emerald-100">
+                <span aria-hidden="true" className="text-base">📎</span>
+                <span className="font-semibold">{selectedAttachmentCount} {selectedAttachmentCount === 1 ? "attachment" : "attachments"} ready</span>
+                <span className="hidden text-emerald-200/60 sm:inline">· Preview or remove files below</span>
+              </div>
+              <span className="text-[10px] text-emerald-200/60">Review before sending</span>
+            </div>
+          )}
           {selectedVideo && (
             <div className="mx-auto mb-3 flex max-w-3xl items-center justify-between gap-3 rounded-xl border border-violet-700/60 bg-violet-950/20 p-3 text-sm text-violet-200">
               <span className="truncate">🎬 {selectedVideo.fileName} · {(selectedVideo.sizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
@@ -2154,7 +2171,7 @@ export default function ChatPage() {
                 <p className="text-xs font-semibold text-gray-300">Choose input type</p>
                 <button type="button" onClick={() => setInputPickerOpen(false)} className="rounded-md px-2 py-1 text-xs text-gray-400 hover:bg-gray-800 hover:text-white">Close ×</button>
               </div>
-              <div className="flex gap-1.5 overflow-x-auto pb-2" role="tablist" aria-label="Input categories">
+              <div className="flex flex-wrap gap-1.5 pb-2" role="group" aria-label="Input categories">
                 {[
                   { id: "media", label: "Media" },
                   { id: "documents", label: "Documents" },
@@ -2162,9 +2179,9 @@ export default function ChatPage() {
                   { id: "external", label: "External" },
                   { id: "data", label: "Data" },
                 ].map((category) => (
-                  <button key={category.id} type="button" role="tab" aria-selected={activeInputCategory === category.id}
+                  <button key={category.id} type="button" aria-pressed={activeInputCategory === category.id}
                     onClick={() => setActiveInputCategory(category.id)}
-                    className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${activeInputCategory === category.id ? "bg-emerald-700 text-white" : "bg-gray-800 text-gray-400 hover:text-white"}`}>
+                    className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${activeInputCategory === category.id ? "bg-emerald-700 text-white" : "bg-gray-800 text-gray-400 hover:text-white"}`}>
                     {category.label}
                   </button>
                 ))}
@@ -2214,9 +2231,17 @@ export default function ChatPage() {
                   <>
                     <label className="mb-2 block">
                       <span className="sr-only">Search input types</span>
-                      <input type="search" value={inputOptionSearch} onChange={(event) => setInputOptionSearch(event.target.value)}
-                        placeholder="Search input types..." aria-label="Search input types"
-                        className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-gray-200 outline-none placeholder:text-gray-500 focus:border-emerald-600" />
+                      <div className="flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-950 px-3 focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-500/20">
+                        <span aria-hidden="true" className="text-gray-500">⌕</span>
+                        <input type="search" value={inputOptionSearch} onChange={(event) => setInputOptionSearch(event.target.value)}
+                          placeholder="Search input types..." aria-label="Search input types"
+                          className="min-w-0 flex-1 bg-transparent py-2 text-xs text-gray-200 outline-none placeholder:text-gray-500" />
+                        {inputOptionSearch && (
+                          <button type="button" onClick={() => setInputOptionSearch("")}
+                            className="rounded px-2 py-1 text-xs text-gray-400 hover:bg-gray-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                            aria-label="Clear input type search">Clear</button>
+                        )}
+                      </div>
                     </label>
                     <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                     {visibleOptions.map(([label, description]) => {
@@ -2265,7 +2290,7 @@ export default function ChatPage() {
                               setSelectedInputOption(label);
                             }
                           }}
-                          className={`min-w-0 rounded-lg border px-2 py-2 text-left text-xs transition ${selected ? "border-emerald-500 bg-emerald-950/40 text-emerald-200" : "border-gray-700 bg-gray-950/40 text-gray-300 hover:border-gray-500 hover:bg-gray-800"}`}>
+                          className={`min-w-0 rounded-lg border px-2.5 py-2.5 text-left text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${selected ? "border-emerald-500 bg-emerald-950/40 text-emerald-200" : "border-gray-700 bg-gray-950/40 text-gray-300 hover:border-gray-500 hover:bg-gray-800"}`}>
                           <span className="block truncate font-medium">{label}</span>
                           <span className="mt-0.5 block truncate text-[10px] text-gray-500">{description}</span>
                         </button>
