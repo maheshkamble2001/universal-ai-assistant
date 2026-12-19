@@ -1,4 +1,4 @@
-import { CLAUDE_HAIKU_TASK_UTILITIES } from "../../../../shared/utilities/claudeHaikuTaskUtilities.js";
+import { CLAUDE_HAIKU_TASK_UTILITIES } from "../../../../../shared/utilities/claudeHaikuTaskUtilities.js";
 // Provider model catalogue. Account availability must be confirmed by a live provider probe.
 export const ANTHROPIC_MODEL_CATALOG = Object.freeze([
   {
