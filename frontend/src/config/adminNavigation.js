@@ -72,6 +72,11 @@ const sourceAdminNavigation = [
       { id: "provider-operations", label: "Testing & Health", path: "/admin/provider-management/operations", pageTitle: "Provider Testing & Health" },
     ],
   },
+  { group: "AI & Intelligence", id: "aether-management-catalogue", label: "Aether Management Catalogue", icon: "▦",
+    children: [
+      { id: "aether-management-catalogue-home", label: "All Management Areas", path: "/admin/aether-management", pageTitle: "Aether Management Catalogue", description: "Hard-coded directory of Aether management areas and their responsibilities." },
+    ],
+  },
   { group: "AI & Intelligence", id: "ai-io-management", label: "AI Input & Output Management", icon: "⇄",
     children: [
       { id: "ai-io-management-home", label: "Input & Output Catalogue", path: "/admin/ai-io-management", pageTitle: "AI Input & Output Management", description: "Hard-coded catalogue of AI input/output types, processing, compatibility, utilities and workflows." },
