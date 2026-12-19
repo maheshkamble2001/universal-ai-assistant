@@ -30,6 +30,7 @@ export default function ProviderModelsPanel() {
   const [testLogs, setTestLogs] = useState({});
   const [activationLogs, setActivationLogs] = useState({});
   const [expandedModelId, setExpandedModelId] = useState(null);
+  const [expandedRuntimeModelId, setExpandedRuntimeModelId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -315,8 +316,15 @@ export default function ProviderModelsPanel() {
       </> : <p className="mt-3 text-xs text-amber-700">Runtime mapping diagnostics are unavailable. Check that Prisma PostgreSQL and the runtime provider registry are connected.</p>}
     </section>
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">Adapter Runtime Catalogue</h3><p className="text-xs text-muted-foreground">Read-only models discovered from installed provider adapters; these are not database records.</p></div><span className="text-xs text-muted-foreground">{catalogue.length} catalogue entries</span></div>
-      <div className="mt-3 flex flex-wrap gap-2">{catalogue.slice(0, 30).map((item) => <span key={item.providerId + ":" + item.key} className="rounded-lg bg-muted px-2.5 py-1.5 text-xs">{item.providerId} / {item.name}</span>)}</div>
+      <div className="mt-3 flex flex-wrap gap-2">{catalogue.slice(0, 30).map((item) => {
+        const runtimeModelId = item.providerId + ":" + item.key;
+        const expanded = expandedRuntimeModelId === runtimeModelId;
+        return <button key={runtimeModelId} type="button" onClick={() => setExpandedRuntimeModelId((current) => current === runtimeModelId ? null : runtimeModelId)} aria-expanded={expanded} className={`rounded-lg border px-2.5 py-1.5 text-xs transition ${expanded ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-muted text-foreground hover:border-primary/40"}`}>
+          {item.providerId} / {item.name || item.key}
+        </button>;
+      })}</div>
       {catalogue.length > 30 && <p className="mt-2 text-xs text-muted-foreground">Showing first 30 entries.</p>}
+      {catalogue.filter((item) => item.providerId + ":" + item.key === expandedRuntimeModelId).map((item) => <div key={expandedRuntimeModelId} className="mt-4"><ModelCapabilityDetails model={item} /></div>)}
     </div>
     <p className="text-xs text-muted-foreground">Provider/model records and test history are stored in Prisma PostgreSQL. Provider activation is Master Admin-only and requires at least one enabled model with a successful connection test. Provider activation and credential save/rotation/clear events are stored in the existing Supabase audit_logs table. Auto / All routing uses only activated providers and enabled, successfully tested models.</p>
   </section>;
