@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 function cleanMarkdown(source) {
   return String(source || "")
@@ -40,17 +40,49 @@ function cells(line) {
 
 export default function MarkdownMessage({ content }) {
   const lines = cleanMarkdown(content).replace(/\r\n?/g, "\n").split("\n");
+  const [codeCopyState, setCodeCopyState] = useState({});
+  const copyCode = async (code, blockId) => {
+    try {
+      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+        throw new Error("Clipboard access is unavailable");
+      }
+      await navigator.clipboard.writeText(code);
+      setCodeCopyState(current => ({ ...current, [blockId]: "Copied" }));
+    } catch {
+      setCodeCopyState(current => ({ ...current, [blockId]: "Copy failed" }));
+    }
+  };
   const blocks = [];
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
     if (/^\s*```/.test(line)) {
-          const code = [];
+      const language = line.replace(/^\s*```/, "").trim().split(/\s+/)[0] || "Code";
+      const code = [];
       i++;
       while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
       if (i < lines.length) i++;
-      blocks.push(<pre key={blocks.length} className="my-3 overflow-x-auto rounded-xl border border-gray-700 bg-black/25 p-3 text-xs leading-6"><code className="font-mono">{code.join("\n")}</code></pre>);
+      const codeText = code.join("\n");
+      const blockId = `code-${blocks.length}`;
+      const copyState = codeCopyState[blockId];
+      blocks.push(
+        <div key={blockId} className="my-3 min-w-0 overflow-hidden rounded-xl border border-gray-700 bg-gray-950/80">
+          <div className="flex items-center justify-between gap-3 border-b border-gray-700/80 bg-white/[0.04] px-3 py-2">
+            <span className="min-w-0 truncate text-[11px] font-medium uppercase tracking-wider text-gray-400">{language}</span>
+            <button
+              type="button"
+              onClick={() => copyCode(codeText, blockId)}
+              className="shrink-0 rounded-md border border-gray-600 px-2.5 py-1 text-xs font-medium text-gray-200 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              aria-label={copyState === "Copied" ? "Code copied" : "Copy code"}
+              title={copyState === "Copy failed" ? "Clipboard access unavailable" : "Copy code"}
+            >
+              {copyState || "Copy code"}
+            </button>
+          </div>
+          <pre className="max-w-full overflow-x-auto p-3 text-xs leading-6 text-gray-100 sm:p-4"><code className="font-mono">{codeText}</code></pre>
+        </div>
+      );
       continue;
     }
     if (i + 1 < lines.length && line.includes("|") && isTableDivider(lines[i + 1])) {
