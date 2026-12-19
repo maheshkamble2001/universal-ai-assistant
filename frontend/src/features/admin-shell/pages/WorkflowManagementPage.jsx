@@ -152,6 +152,8 @@ export default function WorkflowManagementPage() {
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState("network");
   const [selectedNode, setSelectedNode] = useState("chat-assistant");
+  const [completedSteps, setCompletedSteps] = useState({});
+  const [progressExpanded, setProgressExpanded] = useState(["chat-assistant"]);
 
   const activePerspective = PERSPECTIVES.find((item) => item.id === selectedPerspective) ?? PERSPECTIVES[0];
   const visibleGroups = useMemo(() => {
@@ -220,6 +222,7 @@ export default function WorkflowManagementPage() {
           <div className="inline-flex rounded-lg border border-border bg-muted/40 p-1">
             <button type="button" onClick={() => setViewMode("network")} aria-pressed={viewMode === "network"} className={["rounded-md px-3 py-2 text-xs font-medium transition", viewMode === "network" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"].join(" ")}>Network View</button>
             <button type="button" onClick={() => setViewMode("list")} aria-pressed={viewMode === "list"} className={["rounded-md px-3 py-2 text-xs font-medium transition", viewMode === "list" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"].join(" ")}>Arranged View</button>
+            <button type="button" onClick={() => setViewMode("progress")} aria-pressed={viewMode === "progress"} className={["rounded-md px-3 py-2 text-xs font-medium transition", viewMode === "progress" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"].join(" ")}>Progress View</button>
           </div>
         </div>
 
@@ -299,6 +302,62 @@ export default function WorkflowManagementPage() {
           );
         })()}
       </section>
+
+      {viewMode === "progress" && <section className="mt-7 space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-foreground">Workflow Completion Progress</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Track every workflow and each micro-flow stage, filtered by the selected perspective.</p>
+          </div>
+          <label className="w-full sm:w-72">
+            <span className="sr-only">Search workflows</span>
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search workflows or steps…" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20" />
+          </label>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Visible workflows</p><p className="mt-1 text-2xl font-semibold text-foreground">{totalVisible}</p></div>
+          <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Completed micro-steps</p><p className="mt-1 text-2xl font-semibold text-foreground">{visibleGroups.reduce((sum, group) => sum + group.items.reduce((n, item) => n + item.journey.filter((_, index) => completedSteps[item.id + ":" + index]).length, 0), 0)}</p></div>
+          <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Total micro-steps</p><p className="mt-1 text-2xl font-semibold text-foreground">{visibleGroups.reduce((sum, group) => sum + group.items.reduce((n, item) => n + item.journey.length, 0), 0)}</p></div>
+        </div>
+        {visibleGroups.map((group) => (
+          <div key={group.id} className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-4">
+              <div><h3 className="text-sm font-semibold text-foreground">{group.title}</h3><p className="mt-1 text-xs text-muted-foreground">{group.description}</p></div>
+              <span className="text-xs text-muted-foreground">{group.items.length} workflows</span>
+            </div>
+            <div className="space-y-2 p-3 sm:p-4">
+              {group.items.map((workflow) => {
+                const done = workflow.journey.filter((_, index) => completedSteps[workflow.id + ":" + index]).length;
+                const percent = Math.round((done / workflow.journey.length) * 100);
+                const isOpen = progressExpanded.includes(workflow.id);
+                return (
+                  <article key={workflow.id} className="rounded-lg border border-border">
+                    <button type="button" onClick={() => toggleValue(setProgressExpanded, progressExpanded, workflow.id)} aria-expanded={isOpen} className="w-full p-3 text-left hover:bg-muted/30">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-foreground">{workflow.name}</span>
+                        <span className="text-xs font-semibold tabular-nums text-muted-foreground">{done}/{workflow.journey.length} · {percent}%</span>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: percent + "%" }} /></div>
+                      <div className="mt-2 flex items-center justify-between gap-2"><span className="text-[11px] text-muted-foreground">{percent === 100 ? "All stages completed" : done === 0 ? "Not started" : "In progress"}</span><span className="text-xs text-muted-foreground">{isOpen ? "Hide stages −" : "Show stages +"}</span></div>
+                    </button>
+                    {isOpen && <ol className="space-y-2 border-t border-border bg-muted/20 p-3">
+                      {workflow.journey.map((step, index) => {
+                        const key = workflow.id + ":" + index;
+                        return <li key={key} className="flex items-start gap-3 rounded-md bg-background p-2.5">
+                          <input type="checkbox" checked={Boolean(completedSteps[key])} onChange={(event) => setCompletedSteps((current) => ({ ...current, [key]: event.target.checked }))} className="mt-0.5 h-4 w-4 accent-emerald-600" />
+                          <span className={["text-xs leading-5", completedSteps[key] ? "text-muted-foreground line-through" : "text-foreground"].join(" ")}>{String(index + 1).padStart(2, "0")} · {step}</span>
+                        </li>;
+                      })}
+                    </ol>}
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        {visibleGroups.length === 0 && <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No workflows match this search.</div>}
+        <p className="text-xs leading-5 text-muted-foreground">Progress view is currently a frontend-only planning tracker. Checkmarks are temporary in-page state and reset on refresh; they do not represent verified implementation or persist to the database.</p>
+      </section>}
 
       {viewMode === "list" && <section className="mt-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
