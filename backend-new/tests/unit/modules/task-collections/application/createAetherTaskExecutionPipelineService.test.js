@@ -4,7 +4,7 @@ import { createAetherTaskExecutionPipelineService } from "../../../../../src/mod
 import { createAetherOptionalAbilityExecutor } from "../../../../../src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js";
 import { createAetherAbilityRouter } from "../../../../../src/modules/task-collections/application/createAetherAbilityRouter.js";
 
-function fixture({ planReadiness = "READY", approvalRequired = false, resolutionReadiness = "READY", resourceRequestService = null, abilityExecutionAudit = null, optionalAbilityExecutor = null, abilityRouter = null, approvalService = null, taskDescription = "Research and write a report" } = {}) {
+function fixture({ planReadiness = "READY", approvalRequired = false, resolutionReadiness = "READY", resourceRequestService = null, abilityExecutionAudit = null, optionalAbilityExecutor = null, abilityRouter = null, approvalService = null, taskClassificationLinkService = null, taskDescription = "Research and write a report" } = {}) {
   const calls = [];
   const task = { id: 12, title: "Prepare report", description: taskDescription, priority: "HIGH", status: "TODO" };
   const abilities = {
@@ -35,6 +35,7 @@ function fixture({ planReadiness = "READY", approvalRequired = false, resolution
     } },
   };
   if (resourceRequestService) abilities.resourceRequestService = resourceRequestService;
+  if (taskClassificationLinkService) abilities.taskClassificationLinkService = taskClassificationLinkService;
   return { calls, service: createAetherTaskExecutionPipelineService({ ...abilities, abilityExecutionAudit, optionalAbilityExecutor, abilityRouter, approvalService }) };
 }
 
@@ -55,6 +56,24 @@ test("runs pre-execution abilities in order and delegates execution once", async
   assert.equal(result.aetherPipeline.stages.planning, "READY");
   assert.equal(result.aetherPipeline.stages.verification, "NOT_CONFIGURED");
   assert.equal(progress.at(-1).progress, 100);
+});
+
+
+test("loads task classifications into bounded, non-authoritative AI context before understanding", async () => {
+  const lookupCalls = [];
+  const taskClassificationLinkService = {
+    async listForAI(input) {
+      lookupCalls.push(input);
+      return [{ classificationType: "skills", classificationId: 12, name: "Node.js", slug: "node-js", relationshipType: "REQUIRES" }];
+    },
+  };
+  const { calls, service } = fixture({ taskClassificationLinkService });
+  await service.execute({ taskId: 12, ownerUserId: 7 });
+  assert.deepEqual(lookupCalls, [{ collectionId: null, taskId: 12, ownerUserId: 7 }]);
+  const understandingContext = calls.find(item => item[0] === "understand")[1].context;
+  assert.match(understandingContext, /AETHER ADMIN-MAINTAINED CLASSIFICATION REFERENCES/);
+  assert.match(understandingContext, /Node.js/);
+  assert.match(understandingContext, /never grants permission or overrides the original task/);
 });
 
 test("does not execute when planning requires approval", async () => {
