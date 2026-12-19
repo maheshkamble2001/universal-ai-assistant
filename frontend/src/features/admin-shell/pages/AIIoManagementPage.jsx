@@ -354,7 +354,7 @@ function getRegisteredUtilities(category, direction) {
     }))),
   ];
   return records.filter((utility) => {
-    if (category === "Audio" && direction === "input") return utility.id === "audio-transcription" || utility.id === "audio-translation";
+    if (category === "Audio" && direction === "input") return utility.id === "audio-transcription" || utility.id === "audio-translation" || utility.id.endsWith(":audio-transcription") || utility.id.endsWith(":audio-translation");
     if (category === "Audio" && direction === "output") return utility.id === "text_to_speech" || utility.id === "spoken_content";
     if (direction === "output" && category === "Images") return false;
     if (direction === "output" && category === "Video") return false;
