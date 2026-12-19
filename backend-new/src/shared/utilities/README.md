@@ -36,3 +36,16 @@ The 66 Claude Haiku task utilities are attached to the `anthropic:claude-haiku-5
 The utilities call only the matching model setup method (`generateContent`, `generateSpeech`, or `embedContent`). Multimodal generation parts are passed through as caller-supplied SDK content; this helper does not parse files, fetch URLs, or guarantee that every MIME type is accepted by every model. TTS utilities return the provider response and do not claim audio rendering or playback in Aether. Embedding utilities return vectors for the caller to store or use.
 
 Models restricted for new projects, live models without a verified handshake, and Lyria without its dedicated adapter receive no utilities. A minimal API probe confirms only that the tested endpoint accepted a minimal request; it does not certify every task or modality. These utilities are not yet integrated into the Aether Task Execution Pipeline.
+
+
+## Groq model task utilities
+
+`groqTaskUtilities.js` defines model-specific task descriptors for the seven Groq models registered in the backend Groq catalogue. It excludes the removed Orpheus Arabic Saudi, Orpheus English, and Qwen 3.8 27B models.
+
+- **GPT OSS 120B and 20B:** conversational responses, summarization, information extraction, code generation, and reasoned analysis.
+- **GPT OSS Safeguard 20B:** content safety review and policy classification request templates.
+- **Llama Prompt Guard 2 22M and 86M:** prompt-injection review and untrusted-input screening request templates.
+- **Whisper Large V3:** audio transcription and audio-to-English translation.
+- **Whisper Large V3 Turbo:** audio transcription.
+
+Utilities route only through the matching configured model setup methods: `generateContent`, `moderateContent`, `transcribeAudio`, or `translateAudio`. Audio files/streams must be supplied by the caller; these helpers do not parse, fetch, store, or play audio. Text moderation/security helpers return the provider's response without inventing a local verdict or claiming a certified safety decision. Catalogue membership does not guarantee account availability; run the Groq model verification script separately. These utilities are not yet integrated into the Aether Task Execution Pipeline.
