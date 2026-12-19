@@ -77,7 +77,10 @@ test("executes utilities through the matching configured model setup", async () 
   let received;
   const setup = { key: "gpt-oss-20b", generateContent: async (payload) => (received = payload) };
   const result = await executeGroqTaskUtility({ setup, modelKey: "gpt-oss-20b", taskId: "chat-response", input: { text: "Hello" } });
-  assert.equal(result.messages[0].content, "Hello");
+  assert.equal(result.messages[0].role, "system");
+  assert.match(result.messages[0].content, /direct response/);
+  assert.equal(result.messages[1].role, "user");
+  assert.equal(result.messages[1].content, "Hello");
   assert.equal(received, result);
 });
 
