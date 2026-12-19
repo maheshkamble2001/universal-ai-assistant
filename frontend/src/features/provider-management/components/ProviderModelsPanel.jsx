@@ -6,6 +6,30 @@ const fieldClass = "w-full rounded-xl border border-border bg-background px-3 py
 const emptyProvider = { name: "", slug: "", providerType: "external", baseUrl: "", defaultModel: "" };
 const emptyModel = { providerId: "", modelKey: "", displayName: "", versionLabel: "", configuration: "{\n  \n}" };
 
+const PROVIDER_SETUP_FILES = Object.freeze({
+  anthropic: {
+    providerSetup: "backend-new/src/modules/ai/providers/anthropic/utility.js",
+    modelCatalogue: "backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js",
+    exports: "backend-new/src/modules/ai/providers/anthropic/index.js",
+    description: "Anthropic provider client, credentials, API request execution and per-model registry setup.",
+  },
+});
+
+function ProviderSetupFiles({ provider }) {
+  const setup = PROVIDER_SETUP_FILES[String(provider.slug || "").toLowerCase()];
+  if (!setup) return <p className="text-[11px] text-muted-foreground">Runtime setup file mapping is not registered in this UI for this provider.</p>;
+  return <details className="rounded-lg border border-border bg-muted/20 p-2.5">
+    <summary className="cursor-pointer text-xs font-semibold text-foreground">Provider & model setup files</summary>
+    <div className="mt-2 space-y-2 text-xs">
+      <p className="text-muted-foreground">{setup.description}</p>
+      <div><p className="font-semibold text-foreground">Provider setup / API execution</p><code className="mt-1 block break-all text-muted-foreground">{setup.providerSetup}</code></div>
+      <div><p className="font-semibold text-foreground">Provider model catalogue</p><code className="mt-1 block break-all text-muted-foreground">{setup.modelCatalogue}</code></div>
+      <div><p className="font-semibold text-foreground">Provider exports / registration entry</p><code className="mt-1 block break-all text-muted-foreground">{setup.exports}</code></div>
+    </div>
+  </details>;
+}
+
+
 export default function ProviderModelsPanel() {
   const [providers, setProviders] = useState([]);
   const [models, setModels] = useState([]);
@@ -244,6 +268,7 @@ export default function ProviderModelsPanel() {
                 <button type="button" onClick={() => loadProviderActivationHistory(provider.id)} className="rounded-md border border-border px-2.5 py-1.5 text-xs">Audit history</button>
               </div>
             </div>
+            <ProviderSetupFiles provider={provider} />
             {runtimeInstalled && <button type="button" onClick={() => syncRuntimeModels(provider)} disabled={Boolean(syncingProviderId)} className="w-full rounded-md border border-primary/40 px-3 py-2 text-xs font-semibold text-primary disabled:opacity-50">{syncingProviderId === provider.id ? "Syncing runtime catalogue…" : "Sync runtime model catalogue"}</button>}
             <p className="text-[11px] text-muted-foreground">Newly synchronized models stay disabled and untested. Existing model configuration is preserved.</p>
             {activationLogs[provider.id] && <div className="border-t border-border pt-2 text-xs">
