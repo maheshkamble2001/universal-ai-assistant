@@ -17,6 +17,30 @@ const perspectives = [
   { id: "ai", label: "Aether AI", eyebrow: "Understand, plan & execute", icon: Bot, tone: "violet" },
 ];
 
+const verifiedImplementationTraces = {
+  "classification-management": {
+    label: "Classification Management · verified source trace",
+    note: "Backend wiring and model-to-table names below were checked in the current branch. The Admin page component file is not yet traced here; the registered page path is shown separately from verified backend code.",
+    stages: [
+      { title: "API mount", detail: "backend-new/src/app/routes.js", evidence: "createClassificationRuntime({ supabase, authenticate, mainAIService, ... }) → api.use(\"/classifications\", classification.router)", kind: "API prefix: /api/classifications" },
+      { title: "Runtime composition", detail: "backend-new/src/modules/classification-management/infrastructure/createClassificationRuntime.js", evidence: "Registers models, creates repositories and application services, then composes type-registry, management and classification routers.", kind: "Composition root" },
+      { title: "HTTP router + auth", detail: "backend-new/src/modules/classification-management/api/createClassificationRouter.js", evidence: "Applies authenticate middleware; mounts /types and /managements; exposes record CRUD and task-link routes.", kind: "Authenticated router" },
+      { title: "Controller", detail: "backend-new/src/modules/classification-management/api/createClassificationController.js", evidence: "Resolves classification type, reads req.auth.userId, validates pagination inputs and maps service results/errors to HTTP responses.", kind: "Request/response boundary" },
+      { title: "Application service", detail: "backend-new/src/modules/classification-management/application/classificationService.js", evidence: "Enforces ownership/authentication, input validation, parent hierarchy, duplicate prevention and protects referenced records.", kind: "Business rules" },
+      { title: "Repository", detail: "backend-new/src/modules/classification-management/infrastructure/createClassificationRepository.js", evidence: "Queries classification models and resolves relationships, aliases, child records and optional task links.", kind: "Persistence adapter" },
+      { title: "Supabase models", detail: "backend-new/src/database/models/registerClassificationModels.js", evidence: "Defines Sequelize models on the Supabase connection; model registration does not run sync/alter.", kind: "Database model mapping" },
+    ],
+    tables: [
+      "classification_professions · classification_roles · classification_designations · classification_skills · classification_expertise",
+      "classification_categories · classification_responsibilities · classification_departments · classification_businesses · classification_industries",
+      "classification_requirements · classification_goals · classification_objectives · classification_projects · classification_clients",
+      "classification_processes · classification_workflows · classification_locations · classification_resources · classification_tools",
+      "classification_relationships · classification_aliases · classification_generation_runs",
+      "classification_type_registry · classification_type_candidates · classification_type_values · classification_management_registry",
+    ],
+  },
+};
+
 const toneStyles = {
   teal: { icon: "bg-teal-500/10 text-teal-700 dark:text-teal-300", border: "border-teal-500/25", marker: "bg-teal-500", wash: "from-teal-500/10" },
   blue: { icon: "bg-blue-500/10 text-blue-700 dark:text-blue-300", border: "border-blue-500/25", marker: "bg-blue-500", wash: "from-blue-500/10" },
@@ -192,7 +216,19 @@ export default function WorkflowPerspectiveWorkspace({
                 <div className="rounded-xl border border-border bg-muted/20 p-3"><p className="text-[10px] font-semibold text-foreground">03 · Dependencies</p><p className="mt-1 text-[9px] text-muted-foreground">What the flow relies on</p>{developerPipeline.dependencies.length ? developerPipeline.dependencies.map(({ entity }) => <p key={entity.id} className="mt-2 text-[10px] text-foreground">{entity.name}</p>) : <p className="mt-2 text-[10px] text-muted-foreground">No linked dependency nodes</p>}</div>
                 <div className="rounded-xl border border-border bg-muted/20 p-3"><p className="text-[10px] font-semibold text-foreground">04 · Expected impact</p><p className="mt-1 text-[9px] text-muted-foreground">Registered downstream areas</p>{(workflow.impacts || []).length ? workflow.impacts.map((impact) => <p key={impact} className="mt-2 text-[10px] text-foreground">{impact}</p>) : <p className="mt-2 text-[10px] text-muted-foreground">No impact mapping registered</p>}</div>
               </div>
-              <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-2 text-[10px] leading-4 text-muted-foreground">Source file → function/service → database table mappings are not yet registered per workflow. We should add those only after tracing the real implementation, rather than guessing from component labels.</p>
+              {verifiedImplementationTraces[workflowKey] && <div className="mt-4 rounded-xl border border-blue-500/20 bg-blue-500/[0.035] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">{verifiedImplementationTraces[workflowKey].label}</p><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-semibold text-emerald-700 dark:text-emerald-300">SOURCE CHECKED</span></div>
+                <p className="mt-1 text-[10px] leading-4 text-muted-foreground">{verifiedImplementationTraces[workflowKey].note}</p>
+                <div className="mt-3 space-y-2">
+                  {verifiedImplementationTraces[workflowKey].stages.map((stage, index) => <div key={stage.title} className="flex gap-2.5 rounded-lg border border-border bg-background p-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-[10px] font-bold text-blue-700 dark:text-blue-300">{String(index + 1).padStart(2, "0")}</span>
+                    <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="text-[11px] font-semibold text-foreground">{stage.title}</p><span className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground">{stage.kind}</span></div><p className="mt-1 break-all font-mono text-[9px] text-muted-foreground">{stage.detail}</p><p className="mt-1 text-[10px] leading-4 text-foreground">{stage.evidence}</p></div>
+                  </div>)}
+                </div>
+                <div className="mt-3 rounded-lg border border-border bg-background p-3"><p className="text-[10px] font-semibold text-foreground">Registered database tables</p><div className="mt-2 space-y-1">{verifiedImplementationTraces[workflowKey].tables.map((group) => <p key={group} className="break-words font-mono text-[9px] leading-4 text-muted-foreground">{group}</p>)}</div></div>
+              </div>}
+              {!verifiedImplementationTraces[workflowKey] && <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-2 text-[10px] leading-4 text-muted-foreground">Source file → function/service → database table mappings are not yet registered per workflow. We should add those only after tracing the real implementation, rather than guessing from component labels.</p>}
+
             </div>
             <TaskList items={developerTasks} tone={tone} numbered />
           </div>}
