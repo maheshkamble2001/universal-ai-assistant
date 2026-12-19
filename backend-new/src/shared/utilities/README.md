@@ -2,5 +2,20 @@
 
 Reusable utilities intended to be consumed across Aether modules belong here.
 
-Keep provider-specific API adapters and model capability definitions in their provider modules. Shared utilities may depend on provider-neutral contracts; Claude Haiku-specific task helpers should be placed here only when they are reusable application utilities rather than Anthropic transport or provider configuration code.
+## Claude Haiku task utilities
 
+`claudeHaikuTaskUtilities.js` provides a reusable catalog of 66 Claude Haiku 5.5 task utilities, grouped by task size:
+
+- **Micro:** single-step text, language and communication tasks.
+- **Small:** focused extraction, classification, summarization and document tasks.
+- **Medium:** structured analysis, planning, software and data tasks.
+- **Large:** broad reports, project plans, architecture and workflow design.
+- **Complex:** task decomposition, multi-step solution design, root-cause analysis and execution blueprints.
+
+Each catalog entry includes a stable ID, instruction, task level and category. The request builder validates supported text, image and PDF content blocks, context, token budget, effort, tools and optional JSON Schema output.
+
+### Capability boundary
+
+These helpers prepare requests for Claude Haiku; they do not themselves execute external tools, browse the web, run code, fetch URLs, transcribe audio/video, or parse unsupported file formats. Complex task entries describe reasoning/planning capabilities, not autonomous multi-step execution. Actual execution requires Aether's task pipeline and explicitly available tools. Unsupported modalities must remain unsupported rather than being silently routed to another provider.
+
+Keep provider-specific API adapters and model capability definitions in their provider modules. Shared utilities may depend on provider-neutral contracts; Claude Haiku-specific task helpers belong here when reusable across Aether modules.
