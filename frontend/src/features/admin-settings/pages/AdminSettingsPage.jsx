@@ -16,7 +16,7 @@ const presets = [
 ];
 
 export default function AdminSettingsPage() {
-  const { settings, updateSettings, resetSettings: resetGlobalSettings } = useTheme();
+  const { settings, updateSettings, resetSettings: resetGlobalSettings } = useTheme("admin");
   const [saved, setSaved] = useState(true);
   const [feedback, setFeedback] = useState("");
 
