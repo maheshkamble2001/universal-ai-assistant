@@ -7,7 +7,7 @@ function setup(overrides = {}) {
   const repository = {
     async findOwnedCollection(input) { calls.push(["findOwnedCollection", input]); return { id: input.collectionId }; },
     async findOwnedTask(input) { calls.push(["findOwnedTask", input]); return { id: input.taskId, title: "Build Node.js API", description: "Use PostgreSQL database", domain_key: "it" }; },
-    async findVisibleClassification(input) { calls.push(["findVisibleClassification", input]); return { id: input.classificationId, name: "Node.js" }; },
+    async findVisibleClassification(input) { calls.push(["findVisibleClassification", input]); return { id: input.classificationId, name: "Node.js", attributes_json: { domainKey: "it" } }; },
     async list(input) { calls.push(["list", input]); return [{ id: 5, classification_type: "skills", classification_id: 12 }]; },
     async searchVisibleClassifications(input) { calls.push(["searchVisibleClassifications", input]); return []; },
     async create(input) { calls.push(["create", input]); return { id: 5, ...input }; },
