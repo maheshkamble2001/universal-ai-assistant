@@ -27,10 +27,10 @@ export function createAnthropicClient({ apiKey, baseUrl = "https://api.anthropic
         ...(effort ? { output_config: { effort } } : {}),
       }, { signal });
     },
-    generate: ({ model, messages, maxTokens = 1024, thinking, effort, signal }) => {
+    generate: ({ model, messages, maxTokens = 1024, thinking, effort, outputConfig, tools, toolChoice, metadata, stopSequences, signal }) => {
       const system = messages.filter((item) => item.role === "system").map((item) => item.content).join("\n");
       const conversation = messages.filter((item) => item.role !== "system");
-      return request("messages", { model, max_tokens: maxTokens, ...(system ? { system } : {}), messages: conversation, ...(thinking ? { thinking } : {}), ...(effort ? { output_config: { effort } } : {}) }, { signal });
+      return request("messages", { model, max_tokens: maxTokens, ...(system ? { system } : {}), messages: conversation, ...(thinking ? { thinking } : {}), ...((effort || outputConfig) ? { output_config: { ...(effort ? { effort } : {}), ...(outputConfig ?? {}) } } : {}), ...(Array.isArray(tools) && tools.length ? { tools } : {}), ...(toolChoice ? { tool_choice: toolChoice } : {}), ...(metadata ? { metadata } : {}), ...(Array.isArray(stopSequences) && stopSequences.length ? { stop_sequences: stopSequences } : {}) }, { signal });
     },
   });
 }
