@@ -1725,33 +1725,43 @@ export default function ChatPage() {
             </p>
           ) : (
             <div className="space-y-1">
-              {conversations.map((conversation) => (
-                <div
-                  key={conversation.id}
-                  onClick={() => openConversation(conversation.id)}
-                  className={`group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-3 transition hover:bg-gray-800 ${
-                    conversationId === conversation.id ? "bg-gray-800" : ""
-                  }`}
-                >
-                  <span className="shrink-0">💬</span>
-
-                  <span className="min-w-0 flex-1 truncate text-sm">
-                    {conversation.title || t("chat-new")}
-                  </span>
-
-                  <button
-                    type="button"
-                    title={t("chat-delete")}
-                    aria-label={t("chat-delete")}
-                    onClick={(event) =>
-                      handleDeleteConversation(event, conversation.id)
-                    }
-                    className="rounded px-2 py-1 text-gray-500 hover:bg-red-950 hover:text-red-400"
+              {conversations.map((conversation) => {
+                const isActiveConversation = conversationId === conversation.id;
+                return (
+                  <div
+                    key={conversation.id}
+                    role="group"
+                    aria-label={conversation.title || t("chat-new")}
+                    className={`group flex items-center gap-1 rounded-lg transition hover:bg-gray-800 ${
+                      isActiveConversation ? "bg-gray-800" : ""
+                    }`}
                   >
-                    ×
-                  </button>
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => openConversation(conversation.id)}
+                      aria-current={isActiveConversation ? "true" : undefined}
+                      aria-label={`Open conversation: ${conversation.title || t("chat-new")}`}
+                      className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <span className="shrink-0" aria-hidden="true">💬</span>
+                      <span className="min-w-0 flex-1 truncate text-sm">
+                        {conversation.title || t("chat-new")}
+                      </span>
+                      {isActiveConversation && <span className="sr-only">Current conversation</span>}
+                    </button>
+
+                    <button
+                      type="button"
+                      title={t("chat-delete")}
+                      aria-label={`Delete conversation: ${conversation.title || t("chat-new")}`}
+                      onClick={(event) => handleDeleteConversation(event, conversation.id)}
+                      className="mr-1 rounded px-2 py-1 text-gray-500 hover:bg-red-950 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
