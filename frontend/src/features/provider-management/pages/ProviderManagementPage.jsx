@@ -20,9 +20,19 @@ const emptyForm = { name: "", slug: "", company: "", providerType: "cloud", desc
 const inputClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 function SectionNav({ active }) {
-  return <nav className="flex flex-wrap gap-2" aria-label="Provider management sections">
-    <Link to="/admin/provider-management" className={`rounded-lg px-3 py-2 text-sm font-medium ${!active ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}>Overview</Link>
-    {sections.map((item) => <Link key={item.id} to={`/admin/provider-management/${item.id}`} className={`rounded-lg px-3 py-2 text-sm font-medium ${active === item.id ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`}>{item.label}</Link>)}
+  const primary = sections.filter((item) => ["providers", "models"].includes(item.id));
+  const tools = sections.filter((item) => ["discovery", "integration", "operations"].includes(item.id));
+  const linkClass = (id) => `rounded-lg px-3 py-2 text-sm font-medium transition ${active === id ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-muted"}`;
+  return <nav className="flex flex-wrap items-center gap-3" aria-label="Provider management sections">
+    <Link to="/admin/provider-management" className={linkClass("")}>Overview</Link>
+    <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-muted/40 p-1" aria-label="Manage">
+      <span className="px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Manage</span>
+      {primary.map((item) => <Link key={item.id} to={`/admin/provider-management/${item.id}`} className={linkClass(item.id)}>{item.label}</Link>)}
+    </div>
+    <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-muted/40 p-1" aria-label="Tools">
+      <span className="px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Tools</span>
+      {tools.map((item) => <Link key={item.id} to={`/admin/provider-management/${item.id}`} className={linkClass(item.id)}>{item.label}</Link>)}
+    </div>
   </nav>;
 }
 
@@ -192,9 +202,10 @@ export default function ProviderManagementPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">Simple provider workflow</p>
           <h2 className="mt-2 text-xl font-semibold text-foreground">One place to manage every AI provider</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Start with an AI suggestion or add a provider yourself. Then configure its models and integration, test it, and activate it only after verification.</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[["01", "Discover or Add", "AI discovery or manual provider entry.", "discovery"], ["02", "Review Providers", "Keep provider details in one registry.", "providers"], ["03", "Configure", "Models, SDK, API and credentials.", "integration"], ["04", "Test & Activate", "Verify health before protected activation.", "operations"]].map(([number, title, description, target]) => <Link key={number} to={`/admin/provider-management/${target}`} className="rounded-xl border border-border bg-background p-4 transition hover:border-primary/50 hover:bg-muted/40"><span className="text-xs font-bold text-primary">{number}</span><h3 className="mt-2 font-semibold text-foreground">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{description}</p><span className="mt-3 inline-flex text-xs font-semibold text-primary">Open →</span></Link>)}
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            {[["Providers", "Add, review and maintain provider records.", "providers"], ["Models", "Manage model availability, capabilities and utilities.", "models"], ["Setup & testing", "Configure integrations, verify connections and health.", "integration"]].map(([title, description, target]) => <Link key={target} to={`/admin/provider-management/${target}`} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background p-4 transition hover:border-primary/50 hover:bg-muted/40"><div><h3 className="font-semibold text-foreground">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{description}</p></div><span className="text-primary">→</span></Link>)}
           </div>
+          <p className="mt-3 text-xs text-muted-foreground">AI Discovery is available from Tools when you need provider suggestions.</p>
         </section>
         <div className="grid gap-3 sm:grid-cols-3">
           <Stat label="Registered providers" value={loading ? "—" : pageMeta.total} />
