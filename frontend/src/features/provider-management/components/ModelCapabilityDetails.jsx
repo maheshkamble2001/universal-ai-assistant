@@ -54,7 +54,7 @@ const GEMINI_MODEL_TASK_IDS = Object.freeze({
 
 function UtilityFileMapping({ model }) {
   const isClaudeHaiku = model?.providerId === "anthropic" && model?.key === "claude-haiku-5-5";
-  const isGemini = model?.providerId === "google-gemini" && Boolean(GEMINI_UTILITY_GROUPS[model?.capability]);
+  const isGemini = model?.providerId === "google-gemini" && Boolean(GEMINI_MODEL_TASK_IDS[model?.key]?.length);
   if (isGemini) {
     return <details className="mt-3 rounded-lg border border-border bg-muted/30 p-2.5">
       <summary className="cursor-pointer text-xs font-semibold text-foreground">Source, setup & test files</summary>
