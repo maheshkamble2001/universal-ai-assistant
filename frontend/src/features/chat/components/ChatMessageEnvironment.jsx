@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import MarkdownMessage from "./MarkdownMessage.jsx";
 
 const ACTION_ICONS = {
@@ -67,6 +67,26 @@ async function writeClipboardText(text) {
 export default function ChatMessageEnvironment({ message, onRetry, onPreviewAttachment, retryDisabled = false, retryTitle = "Retry this message" }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
+  const previewCloseButtonRef = useRef(null);
+  const returnFocusRef = useRef(null);
+  useEffect(() => {
+    if (!previewOpen) return undefined;
+    returnFocusRef.current = document.activeElement;
+    previewCloseButtonRef.current?.focus();
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setPreviewOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+      const target = returnFocusRef.current;
+      if (target && typeof target.focus === "function" && document.contains(target)) target.focus();
+      returnFocusRef.current = null;
+    };
+  }, [previewOpen]);
   const isUser = message?.role === "user";
   const content = String(message?.content || "");
   const title = isUser ? "Your message" : "Aether response";
@@ -121,7 +141,7 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
         {copyStatus && <span role="status" aria-live="polite" className="text-xs opacity-80">{copyStatus}</span>}
       </div>
       {previewOpen && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`${title} preview`}>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={title + " preview"}>
           <section className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-gray-700 bg-gray-950 text-gray-100 shadow-2xl">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 p-4">
               <div><h3 className="text-sm font-semibold">{title} Environment</h3><p className="mt-1 text-[11px] text-gray-400">{type}{message?.attachmentNames?.length ? ` · ${message.attachmentNames.length} attachment(s)` : ""}</p></div>
@@ -129,7 +149,7 @@ export default function ChatMessageEnvironment({ message, onRetry, onPreviewAtta
                 <IconAction icon="copy" label={copyStatus === "Message copied." ? "Copied" : "Copy message"} onClick={() => void copyContent()} />
                 <IconAction icon="share" label="Share message" onClick={() => void shareContent()} />
                 <IconAction icon="download" label="Download message" onClick={downloadContent} />
-                <button type="button" onClick={() => setPreviewOpen(false)} className="rounded-lg bg-gray-800 px-3 py-1.5 text-xs">Close ×</button>
+                <button ref={previewCloseButtonRef} type="button" onClick={() => setPreviewOpen(false)} className="rounded-lg bg-gray-800 px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">Close ×</button>
                 {copyStatus && <span role="status" aria-live="polite" className="self-center text-xs text-gray-300">{copyStatus}</span>}
               </div>
             </header>
