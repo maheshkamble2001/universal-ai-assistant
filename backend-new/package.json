@@ -96,7 +96,8 @@
     "preflight:aether": "node scripts/aether-runtime-preflight.mjs",
     "test:ai-input-intake": "node --test src/modules/ai/services/universalInputIntake.test.js",
     "test:claude-haiku-capabilities": "node --test src/modules/ai/providers/anthropic/claudeHaikuCapabilities.test.js src/shared/utilities/claudeHaikuTaskUtilities.test.js src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
-    "test:google-gemini-task-utilities": "node --test src/shared/utilities/googleGeminiTaskUtilities.test.js"
+    "test:google-gemini-task-utilities": "node --test src/shared/utilities/googleGeminiTaskUtilities.test.js",
+    "test:groq-task-utilities": "node --test src/shared/utilities/groqTaskUtilities.test.js"
   },
   "engines": {
     "node": ">=20.9.0"
