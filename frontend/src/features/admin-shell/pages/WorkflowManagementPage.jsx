@@ -1,117 +1,164 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 
 const PERSPECTIVES = [
-  {
-    id: "complete",
-    title: "Complete View",
-    subtitle: "See the overall project from every perspective.",
-    description:
-      "A unified perspective that brings together administration, development, and Aether AI.",
-    marker: "01",
-  },
-  {
-    id: "admin",
-    title: "Master Admin",
-    subtitle: "Project ownership, governance, and management.",
-    description:
-      "Focus on the work and decisions managed by the Master Admin.",
-    marker: "02",
-  },
-  {
-    id: "developer",
-    title: "Developer",
-    subtitle: "Architecture, development, and implementation.",
-    description:
-      "Focus on the work required to design, build, integrate, and maintain the project.",
-    marker: "03",
-  },
-  {
-    id: "aether",
-    title: "Aether AI",
-    subtitle: "AI understanding, planning, and execution.",
-    description:
-      "Focus on how Aether understands the project, uses its available context, plans, and performs tasks.",
-    marker: "04",
-  },
+  { id: "complete", title: "Complete View", subtitle: "All project workflows together.", marker: "01", description: "The complete project architecture: Aether AI, Master Admin, Developer implementation, and shared handoffs." },
+  { id: "admin", title: "Master Admin", subtitle: "Project data, resources, and governance.", marker: "02", description: "Admin-owned workflows for maintaining project knowledge, configuring resources, monitoring operations, and governing protected changes." },
+  { id: "developer", title: "Developer", subtitle: "Architecture, engineering, and integration.", marker: "03", description: "Technical implementation view across all workflows: UI, routes, services, data, integrations, validation, and recovery." },
+  { id: "aether", title: "Aether AI", subtitle: "Understanding, planning, and task execution.", marker: "04", description: "Aether-owned workflows for understanding user intent, planning and executing tasks, using abilities, validating results, and learning." },
+];
+
+const parseWorkflows = (source) => source.trim().split("\n").map((line) => {
+  const [name, id, journey] = line.split("|");
+  return { name, id, journey: journey.split(" > ") };
+});
+
+const AETHER_WORKFLOWS = parseWorkflows(`
+Core AI Assistant / Chat|chat-assistant|Chat Workspace > Message / Attachment Composer > Response & Artifact View > Message Actions / Retry > Conversation History
+Task Intake & Understanding|task-intake|Task Request Preview > Intent & Constraints Review > Context / Attachment Review > Missing Information or Ready State > Continue to Analysis
+AI Task Generation|task-generation|Generation Workspace > Context & Instructions > Generation Options > Candidate Task Tree Preview > Validate / Edit > Save Confirmation
+Task Result Delivery|result-delivery|Result Overview > Deliverable Preview > Evidence & Limitations > Copy / Export / Follow-up > Delivery History
+Task Dependencies & Execution Queue|task-dependencies-queue|Task Tree > Dependency Map > Readiness & Blockers > Queue Order Review > Queue Activity / Recovery
+Task Analysis & Decomposition|task-analysis-decomposition|Analysis Overview > Goal & Acceptance Criteria > Proposed Steps > Dependency / Risk Review > Decomposition Result
+Execution Planning|execution-planning|Plan Overview > Step & Ability Mapping > Resource / Constraint Review > Order Review > Plan Confirmation
+Task Execution|task-execution|Execution Overview > Live Step Workbench > Step Detail / Output > Pause / Retry / Stop Controls > Execution Summary
+Output Quality Gate|output-quality|Quality Review Overview > Requirement Checklist > Findings & Corrections > Pass / Limited / Fail Decision > Rework Handoff
+Execution Evidence & Verification|execution-verification|Verification Overview > Evidence Collection > Claim-to-Evidence Map > Verification Findings > Verified / Partial / Unverified Result
+Resource Discovery|resource-discovery|Required Capabilities > Resource Catalogue Search > Candidate Capability Detail > Compatibility Comparison > Discovery Summary
+Resource Resolution & Readiness|resource-resolution|Readiness Overview > Assigned / Default Resource Review > Constraint Conflict Detail > Ready or Blocked Decision > Resource Request Handoff
+Aether Ability Routing|ability-routing|Ability Routing Overview > Task Step Capability Map > Eligible Ability Comparison > Dependency Check > Routing Plan
+Optional AI Abilities|optional-abilities|Ability Suggestions > Ability Detail / Relevance > Input Context Preview > Run / Skip Decision > Ability Output Review
+Execution Learning|execution-learning|Learning Inbox > Signal / Feedback Detail > Fact vs Assumption Review > Retention Eligibility > Learning Record / Deferred State
+Knowledge Acquisition & Drafting|knowledge-acquisition|Knowledge Goal > Source Scope > Research / Extraction Workbench > Draft & Provenance Review > Submit / Revise
+Idea Generation Ability|idea-generation|Idea Brief > Constraint & Audience Context > Idea Board > Compare / Group > Selected Ideas & Next Steps
+Problem Solving Ability|problem-solving|Problem Brief > Facts & Unknowns > Root-Cause Map > Solution Comparison > Recommendation & Risks
+Research Ability|research|Research Brief > Source Strategy > Research Workbench > Findings & Citation Review > Research Report / Gaps
+Critical Thinking Ability|critical-thinking|Claim / Decision Brief > Fact & Assumption Split > Evidence / Logic Review > Counterargument Panel > Balanced Assessment
+Goal Planning Ability|goal-planning|Goal Brief > Scope & Timeframe > Milestone Builder > Dependency / Resource Review > Plan Acceptance
+Progress Tracking Ability|progress-tracking|Goal / Task Overview > Actual Progress Timeline > Planned vs Actual Comparison > Blocker Detail > Next Actions
+Communication Ability|communication|Communication Brief > Recipient / Tone / Channel > Draft Editor > Clarity & Safety Review > Draft / Authorized Send Outcome
+Tool Usage Ability|tool-usage|Tool Requirement > Eligible Tool Catalogue > Permission / Input Review > Tool Run Workbench > Output & Provenance Review
+Content Creation Capability|content-creation|Creative Brief > References & Constraints > Content Structure > Creation Workbench > Quality / Format Review > Editable Deliverable
+Professional Capabilities|professional-capabilities|Profession & Outcome Brief > Standards / Skills Context > Professional Workflow Plan > Deliverable Workbench > Domain Quality Review
+Universal File Processing|file-processing|File Intake > Type / Safety / Limit Review > Operation Selection > Processing Workbench > Preview / Integrity Check > Artifact or Unsupported Result
+`);
+
+const ADMIN_WORKFLOWS = parseWorkflows(`
+AI Provider & Model Lifecycle|provider-model-lifecycle|Provider / Model Overview > Provider Detail > Model Catalogue > Capability & Health Review > Activate / Deactivate Confirmation > Usage / Health Detail
+Provider Setup & Integration|provider-setup|Setup Catalogue > Provider Setup Form > Secure Credential Entry > Connection Test > Save / Activation Review > Setup Health Detail
+Human Activity & Classification Management|classification-management|Classification Workspace > Domain / Type Selector > Records Catalogue > Record Editor > Alias & Relationship Manager > Usage / Impact Detail
+AI Profiles & Assistant Configuration|ai-profile-configuration|Profile Overview > Profile Detail > Behavior / Defaults Editor > Provider Compatibility Review > Save / Activation Confirmation > Effective Configuration
+AI Operations & Usage Monitoring|ai-operations-monitoring|Operations Overview > Time / Scope Filters > Usage & Health Dashboard > Execution / Activity Drill-down > Anomaly Detail > Related Workflow
+Approvals & Protected Change Governance|approval-governance|Approval Inbox > Request Detail > Scope / Risk / Evidence Review > Approve / Reject / Revise Decision > Decision History
+Audit & Activity Recording|audit-activity|Audit Overview > Search / Filter > Event Detail > Actor / Target / Correlation Trace > Export / Retention Information
+Admin Notifications|notifications|Notification Centre > Notification Detail > Related Request / Workflow > Read / Unread State > Delivery / Empty / Error State
+Database Connectivity & Operations|database-operations|Database Health Overview > Connection Detail > Permitted Schema / Operation Inspection > Risk Preview > Authorization Gate > Operation Outcome / Audit
+Application Diagnostics|diagnostics|Diagnostics Overview > Scope / Time Selection > Diagnostic Signals > Error / Dependency Correlation > Troubleshooting Detail > Verification Outcome
+System Monitoring & Recovery|system-monitoring|System Health Overview > Service Detail > Dependency Impact Map > Recovery Procedure Review > Authorized Action > Health Re-check
+Security & Encryption Management|security-management|Security Overview > Control Detail > Impact / Prerequisite Review > Protected Configuration Editor > Authorization / Audit > Effective State
+Admin System Configuration|admin-settings|Settings Categories > Setting Detail > Configuration Editor > Validation / Dependency Review > Save Confirmation > Effective State
+Feature & Capability Management|feature-management|Capability Catalogue > Capability Detail > Dependency / Impact View > Supported Configuration > Change Confirmation > Effective Availability
+Admin Page & Navigation Management|page-navigation-management|Page Catalogue > Page Detail > Ownership / Permission Review > Navigation Proposal > Route / Access Validation > Supported Save or Planned-State Explanation
+Plugins & External Integrations|plugin-integration|Integration Catalogue > Integration Detail / Scopes > Authorization > Connection Test > Capability Assignment > Disconnect / Recovery
+Workflow Automation & Scheduled Operations|workflow-automation|Automation Overview > Trigger & Goal Builder > Workflow Step Selector > Conditions / Permissions Review > Enable Confirmation > Run History / Pause / Recovery
+`);
+
+const SHARED_WORKFLOWS = parseWorkflows(`
+Resource Collection Requests|resource-collection|Aether: Blocked Task > Request Summary > Waiting State > Readiness Re-check / Admin: Request Queue > Request Detail > Provision Resource > Done or Cancel > Request History
+Aether Self-improvement & Evolution|self-improvement|Aether: Learning Signals > Improvement Candidate > Benefit / Risk Proposal > Proposal Status / Admin: Review Queue > Proposal Detail > Approve / Reject / Revise > Manual Deployment Governance
+AI Evaluation & Performance Review|ai-evaluation|Aether: Evaluation Result / Feedback > Learning Signal Summary / Admin: Evaluation Dashboard > Evaluation Detail > Trend / Operational Context
+Advanced Aether Evolution|advanced-aether|Aether: Approved Change Status > Capability Impact / Admin: Protected Change Review > Manual Release Authorization > Rollout / Rollback Review
+Execution Prompts & History|execution-prompts-history|Aether: Task Execution Prompt Context > Run Detail / Result History / Admin: Authorized Prompt Governance > Shared History Review
+Identity, Roles & Workspace Access|identity-access|Aether: Sign-in / Session > Aether Workspace Access > Access Denied / Expired Recovery / Admin: Admin Session > Workspace Authorization > Role / Permission Detail
+Storage & Chat File Attachments|storage-file-attachments|Aether: Attachment Composer > Upload / Validation > File Preview / Reference > Use in Task / Admin: Authorized Storage Configuration > Operational Detail
+Knowledge Store & Retrieval|knowledge-store|Aether: Knowledge Search > Context Preview > Source Detail / Provenance > Use in Task / Admin: Knowledge Governance > Catalogue Review
+Software & Development Capability Area|software-development|Developer: Software Task Brief > Scope / Repository Constraints > Change Plan > Patch Review > Checks / Admin: Approval or Governance View when protected authority is required
+`);
+
+const GROUPS = [
+  { id: "aether", title: "Aether AI Workflows", description: "User intent, task lifecycle, abilities, knowledge, and execution.", items: AETHER_WORKFLOWS },
+  { id: "admin", title: "Master Admin Workflows", description: "Project knowledge, providers, resources, operations, and governance.", items: ADMIN_WORKFLOWS },
+  { id: "shared", title: "Shared Workflows & Handoffs", description: "Contracts connecting Aether AI, Master Admin, and Developer.", items: SHARED_WORKFLOWS },
+];
+
+const DEVELOPER_STEPS = [
+  "Workflow brief: purpose, owner, trigger, inputs, and outcomes",
+  "UI and route map: entry points, screens, navigation, and permission gates",
+  "Frontend map: pages, components, state, and UI states",
+  "Backend map: routes, services, repositories, and adapters (where present)",
+  "Data map: existing records, relationships, ownership, and lifecycle",
+  "Integration map: contracts, providers, tools, events, and dependencies",
+  "Validation map: acceptance criteria, tests, and evidence",
+  "Gap and risk review: existing, partial, missing, unverified, or not applicable",
+];
+
+const PIPELINE = [
+  "User Request", "Chat & Intake", "Understanding", "Analysis & Decomposition",
+  "Dependency Queue", "Execution Planning", "Ability Routing", "Resource Discovery",
+  "Resource Readiness", "Execution", "Quality Gate", "Evidence Verification", "Result Delivery",
+];
+
+const HANDOFFS = [
+  "Chat → Task Intake → Analysis → Planning",
+  "Planning → Resource Discovery → Resource Readiness",
+  "Missing resource → Shared Request → Master Admin → Aether readiness re-check",
+  "Admin classifications → permitted task context for Aether",
+  "Provider setup & model lifecycle → capability availability for Aether",
+  "Execution → Quality Gate → Verification → Result Delivery",
+  "Learning & Evaluation → Evolution Proposal → Admin Review → Manual Deployment",
 ];
 
 export default function WorkflowManagementPage() {
   const [selectedPerspective, setSelectedPerspective] = useState("complete");
-  const activePerspective =
-    PERSPECTIVES.find((item) => item.id === selectedPerspective) ??
-    PERSPECTIVES[0];
+  const [expandedWorkflows, setExpandedWorkflows] = useState(["chat-assistant"]);
+  const [expandedGroups, setExpandedGroups] = useState(["aether", "admin", "shared"]);
+  const [showPipeline, setShowPipeline] = useState(true);
+  const [showHandoffs, setShowHandoffs] = useState(true);
+  const [search, setSearch] = useState("");
+
+  const activePerspective = PERSPECTIVES.find((item) => item.id === selectedPerspective) ?? PERSPECTIVES[0];
+  const visibleGroups = useMemo(() => {
+    let groups = GROUPS;
+    if (selectedPerspective === "aether") groups = GROUPS.filter((group) => group.id === "aether" || group.id === "shared");
+    if (selectedPerspective === "admin") groups = GROUPS.filter((group) => group.id === "admin" || group.id === "shared");
+    if (selectedPerspective === "developer") groups = GROUPS;
+    const term = search.trim().toLowerCase();
+    if (!term) return groups;
+    return groups.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => item.name.toLowerCase().includes(term) || item.id.includes(term) || item.journey.join(" ").toLowerCase().includes(term)),
+    })).filter((group) => group.items.length > 0);
+  }, [selectedPerspective, search]);
+
+  const totalVisible = visibleGroups.reduce((sum, group) => sum + group.items.length, 0);
+  const toggleValue = (setter, values, value) => setter(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
 
   return (
     <AdminPageContainer>
-      <PageHeader
-        title="Project Mapping & Relationships"
-        description="Choose a perspective to define how this project should be viewed."
-      />
+      <PageHeader title="Project Mapping & Relationships" description="Explore all project workflows, their micro-steps, ownership, and cross-workflow connections." />
 
-      <section className="mt-6 space-y-4">
+      <section className="mt-6 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-foreground">
-              Select Perspective
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Switch between the overall view and each project's key role.
-            </p>
+            <h2 className="text-base font-semibold text-foreground">Select Perspective</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Each perspective shows its owned workflows and the shared handoffs it depends on.</p>
           </div>
-          <span className="rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground">
-            {PERSPECTIVES.length} perspectives
-          </span>
+          <span className="rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground">4 perspectives · 53 workflows</span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {PERSPECTIVES.map((perspective) => {
             const isSelected = selectedPerspective === perspective.id;
-
             return (
-              <button
-                key={perspective.id}
-                type="button"
-                onClick={() => setSelectedPerspective(perspective.id)}
-                aria-pressed={isSelected}
-                className={[
-                  "group rounded-xl border p-4 text-left transition-all",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2",
-                  isSelected
-                    ? "border-emerald-600 bg-emerald-50/70 shadow-sm dark:bg-emerald-950/25"
-                    : "border-border bg-card hover:border-emerald-500/60 hover:bg-muted/40",
-                ].join(" ")}
-              >
+              <button key={perspective.id} type="button" onClick={() => setSelectedPerspective(perspective.id)} aria-pressed={isSelected}
+                className={["rounded-xl border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2", isSelected ? "border-emerald-600 bg-emerald-50/70 shadow-sm dark:bg-emerald-950/25" : "border-border bg-card hover:border-emerald-500/60 hover:bg-muted/40"].join(" ")}>
                 <div className="flex items-center justify-between gap-3">
-                  <span
-                    className={[
-                      "text-xs font-semibold tracking-wider",
-                      isSelected
-                        ? "text-emerald-700 dark:text-emerald-400"
-                        : "text-muted-foreground",
-                    ].join(" ")}
-                  >
-                    {perspective.marker}
-                  </span>
-                  <span
-                    className={[
-                      "flex h-5 w-5 items-center justify-center rounded-full border text-xs",
-                      isSelected
-                        ? "border-emerald-600 bg-emerald-600 text-white"
-                        : "border-border text-transparent",
-                    ].join(" ")}
-                    aria-hidden="true"
-                  >
-                    ✓
-                  </span>
+                  <span className={["text-xs font-semibold tracking-wider", isSelected ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"].join(" ")}>{perspective.marker}</span>
+                  <span className={["flex h-5 w-5 items-center justify-center rounded-full border text-xs", isSelected ? "border-emerald-600 bg-emerald-600 text-white" : "border-border text-transparent"].join(" ")} aria-hidden="true">✓</span>
                 </div>
-                <h3 className="mt-4 text-sm font-semibold text-foreground">
-                  {perspective.title}
-                </h3>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  {perspective.subtitle}
-                </p>
+                <h3 className="mt-4 text-sm font-semibold text-foreground">{perspective.title}</h3>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">{perspective.subtitle}</p>
               </button>
             );
           })}
@@ -119,18 +166,103 @@ export default function WorkflowManagementPage() {
 
         <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Active perspective
-            </span>
-            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-              {activePerspective.title}
-            </span>
+            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Active perspective</span>
+            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">{activePerspective.title}</span>
+            <span className="ml-auto text-xs text-muted-foreground">{totalVisible} workflows shown</span>
           </div>
-          <p className="mt-3 text-sm leading-6 text-foreground">
-            {activePerspective.description}
-          </p>
+          <p className="mt-3 text-sm leading-6 text-foreground">{activePerspective.description}</p>
         </div>
       </section>
+
+      <section className="mt-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-foreground">Project Workflow Architecture</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Project → Perspective → Workflow Group → Workflow → Micro-flow → Handoff</p>
+          </div>
+          <label className="w-full sm:w-72">
+            <span className="sr-only">Search workflows</span>
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search workflows or steps…" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20" />
+          </label>
+        </div>
+
+        {selectedPerspective === "complete" && (
+          <div className="rounded-xl border border-border bg-card p-4">
+            <button type="button" onClick={() => setShowPipeline(!showPipeline)} aria-expanded={showPipeline} className="flex w-full items-center justify-between text-left">
+              <div><h3 className="text-sm font-semibold text-foreground">End-to-End Project Pipeline</h3><p className="mt-1 text-xs text-muted-foreground">The main Aether task journey from request to verified result.</p></div>
+              <span className="text-sm text-muted-foreground">{showPipeline ? "−" : "+"}</span>
+            </button>
+            {showPipeline && <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {PIPELINE.map((step, index) => <li key={step} className="flex items-center gap-3 rounded-lg bg-muted/40 p-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">{String(index + 1).padStart(2, "0")}</span>
+                <span className="text-xs font-medium text-foreground">{step}</span>
+              </li>)}
+            </ol>}
+          </div>
+        )}
+
+        {visibleGroups.map((group, groupIndex) => {
+          const isGroupOpen = search.trim() || expandedGroups.includes(group.id);
+          return (
+            <div key={group.id} className="overflow-hidden rounded-xl border border-border bg-card">
+              <button type="button" onClick={() => toggleValue(setExpandedGroups, expandedGroups, group.id)} aria-expanded={Boolean(isGroupOpen)} className="flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-muted/30">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-xs font-semibold text-muted-foreground">0{groupIndex + 1}</span>
+                  <div><h3 className="text-sm font-semibold text-foreground">{group.title}</h3><p className="mt-1 text-xs text-muted-foreground">{group.description}</p></div>
+                </div>
+                <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">{group.items.length} workflows</span>
+              </button>
+              {isGroupOpen && <div className="space-y-2 border-t border-border p-3 sm:p-4">
+                {group.items.map((workflow, workflowIndex) => {
+                  const isWorkflowOpen = expandedWorkflows.includes(workflow.id);
+                  return (
+                    <article key={workflow.id} className="rounded-lg border border-border">
+                      <button type="button" onClick={() => toggleValue(setExpandedWorkflows, expandedWorkflows, workflow.id)} aria-expanded={isWorkflowOpen} className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted/30">
+                        <span className="w-7 shrink-0 text-[11px] font-semibold tabular-nums text-muted-foreground">{String(workflowIndex + 1).padStart(2, "0")}</span>
+                        <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-foreground">{workflow.name}</span><span className="mt-0.5 block text-[11px] text-muted-foreground">{workflow.id}</span></span>
+                        <span className="text-muted-foreground">{isWorkflowOpen ? "−" : "+"}</span>
+                      </button>
+                      {isWorkflowOpen && <div className="border-t border-border bg-muted/20 p-3 sm:p-4">
+                        {selectedPerspective === "developer" ? <>
+                          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Developer implementation flow</p>
+                          <ol className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                            {DEVELOPER_STEPS.map((step, index) => <li key={step} className="flex gap-2 rounded-md bg-background p-2.5"><span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{String(index + 1).padStart(2, "0")}</span><span className="text-xs leading-5 text-foreground">{step}</span></li>)}
+                          </ol>
+                        </> : <>
+                          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Workflow micro-flow</p>
+                          <ol className="flex flex-col gap-2">
+                            {workflow.journey.map((step, index) => <li key={step} className="flex items-start gap-3">
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-600/40 bg-background text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">{String(index + 1).padStart(2, "0")}</span>
+                              <span className="pt-1 text-xs leading-5 text-foreground">{step}</span>
+                            </li>)}
+                          </ol>
+                        </>}
+                        <div className="mt-3 rounded-md border border-dashed border-border px-3 py-2 text-[11px] leading-5 text-muted-foreground">Connected workflow relationships are shown in the shared handoff map below. This is a design map; runtime status and implementation evidence are not assumed.</div>
+                      </div>}
+                    </article>
+                  );
+                })}
+              </div>}
+            </div>
+          );
+        })}
+        {visibleGroups.length === 0 && <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No workflows match this search.</div>}
+      </section>
+
+      <section className="mt-7 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <button type="button" onClick={() => setShowHandoffs(!showHandoffs)} aria-expanded={showHandoffs} className="flex w-full items-center justify-between text-left">
+          <div><h2 className="text-base font-semibold text-foreground">Cross-Workflow Connections & Handoffs</h2><p className="mt-1 text-xs text-muted-foreground">How ownership, context, and outcomes move between workflows.</p></div>
+          <span className="text-sm text-muted-foreground">{showHandoffs ? "−" : "+"}</span>
+        </button>
+        {showHandoffs && <ol className="mt-4 space-y-2">
+          {HANDOFFS.map((handoff, index) => <li key={handoff} className="flex items-start gap-3 rounded-lg bg-muted/40 p-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">{String(index + 1).padStart(2, "0")}</span>
+            <span className="pt-1 text-xs leading-5 text-foreground">{handoff}</span>
+          </li>)}
+        </ol>}
+      </section>
+
+      <p className="mt-4 text-xs leading-5 text-muted-foreground">Design-only architecture map. Workflow ownership, screen journeys, and handoffs are documented proposals; actual routes, APIs, database behavior, and live execution status must be verified separately before implementation.</p>
     </AdminPageContainer>
   );
 }
