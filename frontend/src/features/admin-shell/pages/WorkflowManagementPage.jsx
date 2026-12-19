@@ -257,7 +257,7 @@ export default function WorkflowManagementPage() {
               </div>
             </div>
           </div>
-          <ArchitectureGraph entities={architectureEntities} relationships={aetherProjectRelationships} selectedId={selectedId} onSelect={selectArchitectureEntity} expandedWorkflow={expandedWorkflow ? { ...(aetherWorkflowRegistry.find((flow) => flow.id === expandedWorkflow.id.split(":").pop()) || {}), ...expandedWorkflow } : null} expandedMicroFlow={expandedMicroFlow} expandedAdminAiMapping={expandedAdminAiMapping} expandedDevelopmentTasks={expandedDevelopmentTasks} onCloseExpanded={() => setExpandedWorkflowId(null)} />
+          <ArchitectureGraph entities={architectureEntities} allEntities={aetherProjectEntities} relationships={aetherProjectRelationships} selectedId={selectedId} onSelect={selectArchitectureEntity} expandedWorkflow={expandedWorkflow ? { ...(aetherWorkflowRegistry.find((flow) => flow.id === expandedWorkflow.id.split(":").pop()) || {}), ...expandedWorkflow } : null} expandedMicroFlow={expandedMicroFlow} expandedAdminAiMapping={expandedAdminAiMapping} expandedDevelopmentTasks={expandedDevelopmentTasks} onCloseExpanded={() => setExpandedWorkflowId(null)} />
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3"><span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Legend</span>{[["project","Project"],["management","Management"],["workflow","Workflow"],["ai_system","AI system"],["component","Component"],["api","API / page"]].map(([kind,label])=><span key={kind} className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"><span className={`h-2.5 w-2.5 rounded-full ${graphDotStyles[kind]}`}/>{label}</span>)}</div>
         </section>}
 
@@ -292,7 +292,7 @@ const graphDotStyles = { project:"bg-emerald-500", management:"bg-teal-500", wor
 const graphTypeOrder = ["project","module","management","ai_system","workflow","ability","component","dependency","infrastructure","api","page"];
 const graphNodeColors = { project:"#059669", module:"#0d9488", management:"#0f766e", ai_system:"#c026d3", workflow:"#2563eb", ability:"#4f46e5", component:"#7c3aed", dependency:"#d97706", infrastructure:"#ea580c", api:"#e11d48", page:"#0284c7" };
 
-function ArchitectureGraph({ entities, relationships, selectedId, onSelect, expandedWorkflow, expandedMicroFlow, expandedAdminAiMapping, expandedDevelopmentTasks, onCloseExpanded }) {
+function ArchitectureGraph({ entities, allEntities, relationships, selectedId, onSelect, expandedWorkflow, expandedMicroFlow, expandedAdminAiMapping, expandedDevelopmentTasks, onCloseExpanded }) {
   const [zoom,setZoom] = useState(1);
   const [offset,setOffset] = useState({x:0,y:0});
   const [drag,setDrag] = useState(null);
@@ -346,6 +346,7 @@ function ArchitectureGraph({ entities, relationships, selectedId, onSelect, expa
       workflow={expandedWorkflow}
       microFlow={expandedMicroFlow}
       entities={entities}
+      allEntities={allEntities}
       relationships={relationships}
       adminAiMapping={expandedAdminAiMapping}
       developmentTasks={expandedDevelopmentTasks}
