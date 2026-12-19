@@ -23,3 +23,16 @@ Keep provider-specific API adapters and model capability definitions in their pr
 ## Provider/model attachment
 
 The 66 Claude Haiku task utilities are attached to the `anthropic:claude-haiku-5-5` model entry in the Anthropic provider catalogue. The provider model registry and aggregate AI provider registry expose those utility descriptors on that model's metadata. Other models receive an empty utility list unless their own provider catalogue explicitly assigns compatible utilities; no cross-model inheritance is assumed.
+
+## Google Gemini task utilities
+
+`googleGeminiTaskUtilities.js` provides model-specific reusable task descriptors and request helpers only for the nine Google AI Studio models whose minimal API probes passed in the current project verification.
+
+- **Generation:** Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemini 3 Flash, Gemma 4 26B and Gemma 4 31B.
+- **Robotics:** Gemini Robotics ER 2 Preview has the generation tasks plus robotics-oriented planning and spatial-reasoning descriptors.
+- **Text-to-speech:** Gemini 3.1 Flash TTS and Gemini 2.5 Flash TTS use the configured speech-generation setup.
+- **Embeddings:** Gemini Embedding 2 uses the configured embedding setup.
+
+The utilities call only the matching model setup method (`generateContent`, `generateSpeech`, or `embedContent`). Multimodal generation parts are passed through as caller-supplied SDK content; this helper does not parse files, fetch URLs, or guarantee that every MIME type is accepted by every model. TTS utilities return the provider response and do not claim audio rendering or playback in Aether. Embedding utilities return vectors for the caller to store or use.
+
+Models restricted for new projects, live models without a verified handshake, and Lyria without its dedicated adapter receive no utilities. A minimal API probe confirms only that the tested endpoint accepted a minimal request; it does not certify every task or modality. These utilities are not yet integrated into the Aether Task Execution Pipeline.
