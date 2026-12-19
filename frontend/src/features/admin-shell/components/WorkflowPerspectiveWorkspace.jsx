@@ -20,7 +20,7 @@ const perspectives = [
 const verifiedImplementationTraces = {
   "classification-management": {
     label: "Classification Management · verified source trace",
-    note: "Backend wiring and model-to-table names below were checked in the current branch. The Admin page component file is not yet traced here; the registered page path is shown separately from verified backend code.",
+    note: "Verified chain below covers the core classification-record CRUD path. The runtime also composes separate /types and /managements subrouters/services. The Admin page component file is not yet traced; its registered path is not treated as verified frontend source.",
     stages: [
       { title: "API mount", detail: "backend-new/src/app/routes.js", evidence: "createClassificationRuntime({ supabase, authenticate, mainAIService, ... }) → api.use(\"/classifications\", classification.router)", kind: "API prefix: /api/classifications" },
       { title: "Runtime composition", detail: "backend-new/src/modules/classification-management/infrastructure/createClassificationRuntime.js", evidence: "Registers models, creates repositories and application services, then composes type-registry, management and classification routers.", kind: "Composition root" },
