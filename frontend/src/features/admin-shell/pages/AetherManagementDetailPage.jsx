@@ -112,10 +112,10 @@ export default function AetherManagementDetailPage() {
               <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
                 <div><dt className="font-semibold">Inputs</dt><dd className="mt-1 text-muted-foreground">{record.inputs.join(", ")}</dd></div>
                 <div><dt className="font-semibold">Expected outputs</dt><dd className="mt-1 text-muted-foreground">{record.outputs.join(", ")}</dd></div>
-                {(management.id === "utilities" || management.id === "functionality") && record.uses && <div className="sm:col-span-2"><dt className="font-semibold">Uses</dt><dd className="mt-1 text-muted-foreground">{record.uses}</dd></div>}
-                {(management.id === "utilities" || management.id === "functionality") && <div className="sm:col-span-2"><dt className="font-semibold">Provider / Models</dt><dd className="mt-1 break-words text-muted-foreground">{record.provider || "Not provider-specific"}: {record.models?.join(", ") || "Uses injected application services"}</dd></div>}
+                {(management.id === "utilities" || management.id === "functionality" || management.id === "tools") && record.uses && <div className="sm:col-span-2"><dt className="font-semibold">Uses</dt><dd className="mt-1 text-muted-foreground">{record.uses}</dd></div>}
+                {(management.id === "utilities" || management.id === "functionality" || management.id === "tools") && <div className="sm:col-span-2"><dt className="font-semibold">Provider / Models</dt><dd className="mt-1 break-words text-muted-foreground">{record.provider || "Not provider-specific"}: {record.models?.join(", ") || "Uses injected application services"}</dd></div>}
                 <div><dt className="font-semibold">Related resources</dt><dd className="mt-1 break-words text-muted-foreground">{record.related}</dd></div>
-                {(management.id === "utilities" || management.id === "functionality") ? <>
+                {(management.id === "utilities" || management.id === "functionality" || management.id === "tools") ? <>
                   <div><dt className="font-semibold">Implementation files</dt><dd className="mt-1 break-all text-muted-foreground">{record.implementationFiles?.join(" · ") || "—"}</dd></div>
                   <div><dt className="font-semibold">{management.id === "utilities" ? "Provider setup files" : "Setup / dependency files"}</dt><dd className="mt-1 break-all text-muted-foreground">{record.setupFiles?.join(" · ") || record.setupNotes || "No separate setup file identified."}</dd></div>
                   <div><dt className="font-semibold">Test files</dt><dd className="mt-1 break-all text-muted-foreground">{record.testFiles?.join(" · ") || "No dedicated test file listed"}</dd></div>
