@@ -40,9 +40,10 @@ export default function AetherManagementDetailPage() {
     return targetManagement && targetRecord ? { management: targetManagement, record: targetRecord, href: `/admin/aether-management/${targetManagement.id}#record-${recordId}` } : null;
   };
   const getRecordConnections = (recordId) => AETHER_RECORD_FLOWS.flatMap((flow) => [
-    ...flow.edges,
-    ...flow.branches.flatMap((branch) => branch.edges),
-  ]).flatMap((edge) => {
+    ...(Array.isArray(flow.edges) ? flow.edges : []),
+    ...(Array.isArray(flow.branches) ? flow.branches.flatMap((branch) => Array.isArray(branch.edges) ? branch.edges : []) : []),
+  ]).filter((edge) => Array.isArray(edge?.from) && edge.from.length >= 2 && Array.isArray(edge?.to) && edge.to.length >= 2)
+    .flatMap((edge) => {
     if (edge.from[0] === management.id && edge.from[1] === recordId) {
       const target = getRecordTarget(edge.to);
       return target ? [{ ...target, label: edge.label, direction: "outgoing" }] : [];
@@ -155,7 +156,7 @@ export default function AetherManagementDetailPage() {
       <div className="mt-3 space-y-4">
         {AETHER_RECORD_FLOWS.map((flow) => <div key={flow.id} className="space-y-2">
           <h3 className="text-xs font-semibold">{flow.title}</h3>
-          {flow.edges.map((edge, index) => {
+          {(flow.edges || []).filter((edge) => Array.isArray(edge?.from) && Array.isArray(edge?.to)).map((edge, index) => {
             const from = getRecordTarget(edge.from);
             const to = getRecordTarget(edge.to);
             if (!from || !to) return null;
@@ -167,7 +168,7 @@ export default function AetherManagementDetailPage() {
           })}
           {flow.branches.map((branch) => <div key={branch.id} className="ml-3 space-y-2 border-l-2 border-border pl-3">
             <p className="text-xs font-medium">{branch.condition}</p>
-            {branch.edges.map((edge, index) => {
+            {(branch.edges || []).filter((edge) => Array.isArray(edge?.from) && Array.isArray(edge?.to)).map((edge, index) => {
               const from = getRecordTarget(edge.from);
               const to = getRecordTarget(edge.to);
               if (!from || !to) return null;
