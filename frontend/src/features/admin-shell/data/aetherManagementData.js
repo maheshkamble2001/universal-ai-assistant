@@ -1052,72 +1052,1835 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "intelligence",
     "groupTitle": "AI & Intelligence Management",
     "title": "AI Utilities Management",
-    "description": "Reusable utility contracts, inputs, outputs, implementation and test files.",
-    "examples": [
-      "summarizeText",
-      " extractStructuredData",
-      " transcribeAudio"
-    ],
-    "fields": [
-      "ID",
-      "Name",
-      "Description",
-      "Category / Type",
-      "Required inputs",
-      "Expected outputs",
-      "Related provider / model",
-      "Utilities / tools",
-      "Setup / source files",
-      "Compatibility / limitations",
-      "Reference status"
-    ],
+    "description": "Implemented task utilities with their real project use cases, provider/model coverage, implementation, setup, tests and documentation.",
+    "examples": ["Claude Haiku task utilities", "Google Gemini task utilities", "Groq task utilities"],
+    "fields": ["ID","Name","Description","Category / Type","Uses","Required inputs","Expected outputs","Provider / Models","Implementation file","Provider setup files","Test files","Documentation","Integration / verification status"],
     "records": [
       {
-        "id": "UTILITIES-001",
-        "name": "summarizeText",
-        "category": "AI & Intelligence",
-        "description": "summarizeText — Reusable utility contracts, inputs, outputs, implementation and test files.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+            "id": "UTIL-CLAUDE-answer",
+            "name": "Answer",
+            "category": "communication",
+            "description": "Answer utility for communication tasks.",
+            "uses": "Answer accurately and directly; state uncertainty when needed.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
       },
       {
-        "id": "UTILITIES-002",
-        "name": " extractStructuredData",
-        "category": "AI & Intelligence",
-        "description": " extractStructuredData — Reusable utility contracts, inputs, outputs, implementation and test files.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+            "id": "UTIL-CLAUDE-explain",
+            "name": "Explain",
+            "category": "communication",
+            "description": "Explain utility for communication tasks.",
+            "uses": "Explain clearly at the requested level with useful examples.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
       },
       {
-        "id": "UTILITIES-003",
-        "name": " transcribeAudio",
-        "category": "AI & Intelligence",
-        "description": " transcribeAudio — Reusable utility contracts, inputs, outputs, implementation and test files.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+            "id": "UTIL-CLAUDE-summarize",
+            "name": "Summarize",
+            "category": "analysis",
+            "description": "Summarize utility for analysis tasks.",
+            "uses": "Summarize supplied content while preserving important facts and conclusions.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-analyze",
+            "name": "Analyze",
+            "category": "analysis",
+            "description": "Analyze utility for analysis tasks.",
+            "uses": "Analyze systematically; separate evidence, inference, risks and conclusions.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-compare",
+            "name": "Compare",
+            "category": "analysis",
+            "description": "Compare utility for analysis tasks.",
+            "uses": "Compare items using relevant criteria and state similarities and differences.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-extract",
+            "name": "Extract information",
+            "category": "extraction",
+            "description": "Extract information utility for extraction tasks.",
+            "uses": "Extract requested facts faithfully; do not infer missing values.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-classify",
+            "name": "Classify",
+            "category": "classification",
+            "description": "Classify utility for classification tasks.",
+            "uses": "Classify content using requested labels and flag ambiguity.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-translate",
+            "name": "Translate",
+            "category": "language",
+            "description": "Translate utility for language tasks.",
+            "uses": "Translate faithfully while preserving meaning, tone, names, numbers and formatting.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-rewrite",
+            "name": "Rewrite",
+            "category": "writing",
+            "description": "Rewrite utility for writing tasks.",
+            "uses": "Rewrite for the requested audience, tone and purpose without changing meaning.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-proofread",
+            "name": "Proofread",
+            "category": "writing",
+            "description": "Proofread utility for writing tasks.",
+            "uses": "Correct grammar, spelling, punctuation and clarity while preserving meaning.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-brainstorm",
+            "name": "Brainstorm",
+            "category": "ideation",
+            "description": "Brainstorm utility for ideation tasks.",
+            "uses": "Generate diverse relevant ideas, avoid duplicates and briefly explain each.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-plan",
+            "name": "Plan",
+            "category": "planning",
+            "description": "Plan utility for planning tasks.",
+            "uses": "Create actionable steps, dependencies, risks and completion criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-reason",
+            "name": "Reason through a problem",
+            "category": "reasoning",
+            "description": "Reason through a problem utility for reasoning tasks.",
+            "uses": "Solve carefully and present key reasoning and a verifiable conclusion without hidden chain-of-thought.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-code_generate",
+            "name": "Generate code",
+            "category": "software",
+            "description": "Generate code utility for software tasks.",
+            "uses": "Produce maintainable code following stated language, environment and constraints.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-code_review",
+            "name": "Review code",
+            "category": "software",
+            "description": "Review code utility for software tasks.",
+            "uses": "Review correctness, security, maintainability and performance; prioritize actionable findings.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-debug",
+            "name": "Debug code",
+            "category": "software",
+            "description": "Debug code utility for software tasks.",
+            "uses": "Diagnose failures from supplied evidence and provide a minimal fix.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-image_understanding",
+            "name": "Understand images",
+            "category": "multimodal",
+            "description": "Understand images utility for multimodal tasks.",
+            "uses": "Analyze supplied images; distinguish visible evidence from uncertain interpretation.",
+            "inputs": [
+                  "Text instruction and supported image / scene context"
+            ],
+            "outputs": [
+                  "Textual scene interpretation or robotics-oriented analysis; no physical robot action"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-pdf_analysis",
+            "name": "Analyze PDF",
+            "category": "documents",
+            "description": "Analyze PDF utility for documents tasks.",
+            "uses": "Analyze supplied PDF text, tables, charts and page visuals; cite page numbers when useful.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-structured_extract",
+            "name": "Structured extraction",
+            "category": "data",
+            "description": "Structured extraction utility for data tasks.",
+            "uses": "Extract requested information into the exact supplied JSON schema.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-data_transform",
+            "name": "Transform data",
+            "category": "data",
+            "description": "Transform data utility for data tasks.",
+            "uses": "Transform supplied data while preserving values and reporting lossy changes.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-tool_selection",
+            "name": "Select tools",
+            "category": "tools",
+            "description": "Select tools utility for tools tasks.",
+            "uses": "Choose only supplied appropriate tools; otherwise answer directly.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-shorten",
+            "name": "Shorten text",
+            "category": "writing",
+            "description": "Shorten text utility for writing tasks.",
+            "uses": "Shorten supplied text while preserving essential meaning.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-expand",
+            "name": "Expand text",
+            "category": "writing",
+            "description": "Expand text utility for writing tasks.",
+            "uses": "Expand supplied points into clear prose without inventing facts.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-change_tone",
+            "name": "Change tone",
+            "category": "writing",
+            "description": "Change tone utility for writing tasks.",
+            "uses": "Adjust tone while preserving meaning and facts.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-format_text",
+            "name": "Format text",
+            "category": "writing",
+            "description": "Format text utility for writing tasks.",
+            "uses": "Format supplied content into a requested readable structure.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-generate_title",
+            "name": "Generate title",
+            "category": "writing",
+            "description": "Generate title utility for writing tasks.",
+            "uses": "Create concise relevant titles for supplied content.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-extract_keywords",
+            "name": "Extract keywords",
+            "category": "extraction",
+            "description": "Extract keywords utility for extraction tasks.",
+            "uses": "Extract relevant keywords and phrases from supplied content.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-detect_sentiment",
+            "name": "Detect sentiment",
+            "category": "classification",
+            "description": "Detect sentiment utility for classification tasks.",
+            "uses": "Identify expressed sentiment and cite textual signals.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-detect_intent",
+            "name": "Detect intent",
+            "category": "classification",
+            "description": "Detect intent utility for classification tasks.",
+            "uses": "Identify likely communicative intent and flag ambiguity.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-outline",
+            "name": "Create outline",
+            "category": "planning",
+            "description": "Create outline utility for planning tasks.",
+            "uses": "Create a logical outline with sections and hierarchy.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-key_points",
+            "name": "Identify key points",
+            "category": "extraction",
+            "description": "Identify key points utility for extraction tasks.",
+            "uses": "Identify central points, supporting details and caveats.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-faq_generate",
+            "name": "Generate FAQs",
+            "category": "writing",
+            "description": "Generate FAQs utility for writing tasks.",
+            "uses": "Create useful source-grounded questions and answers.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-email_draft",
+            "name": "Draft email",
+            "category": "writing",
+            "description": "Draft email utility for writing tasks.",
+            "uses": "Draft an email using supplied purpose, facts and tone.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-meeting_notes",
+            "name": "Structure meeting notes",
+            "category": "productivity",
+            "description": "Structure meeting notes utility for productivity tasks.",
+            "uses": "Turn supplied notes into topics, decisions and action items.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-action_items",
+            "name": "Extract action items",
+            "category": "extraction",
+            "description": "Extract action items utility for extraction tasks.",
+            "uses": "Extract actions, owners and deadlines only when stated.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-generate_test_cases",
+            "name": "Generate test cases",
+            "category": "software",
+            "description": "Generate test cases utility for software tasks.",
+            "uses": "Create positive, negative, boundary and regression test cases.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-requirements_analysis",
+            "name": "Analyze requirements",
+            "category": "analysis",
+            "description": "Analyze requirements utility for analysis tasks.",
+            "uses": "Derive functional and non-functional requirements and acceptance criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-write_sop",
+            "name": "Write procedure",
+            "category": "documentation",
+            "description": "Write procedure utility for documentation tasks.",
+            "uses": "Create repeatable procedures with prerequisites, steps and exceptions.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-create_proposal",
+            "name": "Create proposal",
+            "category": "writing",
+            "description": "Create proposal utility for writing tasks.",
+            "uses": "Prepare a structured proposal grounded in supplied facts and goals.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-decision_matrix",
+            "name": "Build decision matrix",
+            "category": "decision",
+            "description": "Build decision matrix utility for decision tasks.",
+            "uses": "Compare options against explicit criteria, weights and evidence.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-risk_assessment",
+            "name": "Assess risks",
+            "category": "risk",
+            "description": "Assess risks utility for risk tasks.",
+            "uses": "Identify risks, likelihood, impact, mitigations and uncertainty.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-research_synthesis",
+            "name": "Synthesize research",
+            "category": "research",
+            "description": "Synthesize research utility for research tasks.",
+            "uses": "Synthesize supplied sources only; identify evidence gaps without claiming to browse.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-document_review",
+            "name": "Review document",
+            "category": "documents",
+            "description": "Review document utility for documents tasks.",
+            "uses": "Review supplied documents for completeness, consistency and clarity.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-sql_assistance",
+            "name": "Assist with SQL",
+            "category": "data",
+            "description": "Assist with SQL utility for data tasks.",
+            "uses": "Draft or review SQL using supplied schema; do not claim execution.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-data_quality_review",
+            "name": "Review data quality",
+            "category": "data",
+            "description": "Review data quality utility for data tasks.",
+            "uses": "Identify missing, inconsistent, duplicate or invalid supplied data.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-presentation_outline",
+            "name": "Plan presentation",
+            "category": "communication",
+            "description": "Plan presentation utility for communication tasks.",
+            "uses": "Create slide-by-slide narrative, key messages and evidence suggestions.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-learning_plan",
+            "name": "Create learning plan",
+            "category": "learning",
+            "description": "Create learning plan utility for learning tasks.",
+            "uses": "Create staged learning objectives, practice and checkpoints.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-long_document_synthesis",
+            "name": "Synthesize long documents",
+            "category": "documents",
+            "description": "Synthesize long documents utility for documents tasks.",
+            "uses": "Synthesize supplied document content while retaining source distinctions and conflicts.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-project_plan",
+            "name": "Create project plan",
+            "category": "planning",
+            "description": "Create project plan utility for planning tasks.",
+            "uses": "Build scope, phases, deliverables, dependencies, milestones, risks and acceptance criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-technical_architecture",
+            "name": "Design technical architecture",
+            "category": "software",
+            "description": "Design technical architecture utility for software tasks.",
+            "uses": "Propose components, boundaries, data flows, interfaces, security and trade-offs from supplied constraints.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-business_strategy",
+            "name": "Develop strategy",
+            "category": "strategy",
+            "description": "Develop strategy utility for strategy tasks.",
+            "uses": "Develop strategic options, priorities, risks and measures from supplied context.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-comprehensive_report",
+            "name": "Create comprehensive report",
+            "category": "writing",
+            "description": "Create comprehensive report utility for writing tasks.",
+            "uses": "Produce executive summary, evidence, analysis, options and limitations.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-workflow_design",
+            "name": "Design workflow",
+            "category": "workflow",
+            "description": "Design workflow utility for workflow tasks.",
+            "uses": "Design actors, stages, inputs, outputs, decisions, exceptions and completion conditions.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-migration_plan",
+            "name": "Plan migration",
+            "category": "software",
+            "description": "Plan migration utility for software tasks.",
+            "uses": "Create safe sequencing, compatibility, rollback and validation plans.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-systematic_code_change",
+            "name": "Plan code change",
+            "category": "software",
+            "description": "Plan code change utility for software tasks.",
+            "uses": "Break broad code changes into scoped implementation and verification steps.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-knowledge_synthesis",
+            "name": "Synthesize knowledge",
+            "category": "knowledge",
+            "description": "Synthesize knowledge utility for knowledge tasks.",
+            "uses": "Combine supplied inputs into a structured brief preserving provenance and uncertainty.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-goal_roadmap",
+            "name": "Create goal roadmap",
+            "category": "planning",
+            "description": "Create goal roadmap utility for planning tasks.",
+            "uses": "Translate broad goals into outcomes, milestones and measurable checkpoints.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-task_decomposition",
+            "name": "Decompose complex task",
+            "category": "orchestration",
+            "description": "Decompose complex task utility for orchestration tasks.",
+            "uses": "Break complex objectives into ordered subtasks with dependencies and completion criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-multi_step_solution",
+            "name": "Design multi-step solution",
+            "category": "reasoning",
+            "description": "Design multi-step solution utility for reasoning tasks.",
+            "uses": "Develop staged solutions with decisions, alternatives, risks and validation gates.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-root_cause_analysis",
+            "name": "Perform root-cause analysis",
+            "category": "analysis",
+            "description": "Perform root-cause analysis utility for analysis tasks.",
+            "uses": "Analyze supplied evidence, test competing hypotheses and propose corrective actions.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-complex_decision_analysis",
+            "name": "Analyze complex decision",
+            "category": "decision",
+            "description": "Analyze complex decision utility for decision tasks.",
+            "uses": "Structure high-impact decisions around constraints, trade-offs and uncertainty.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-program_roadmap",
+            "name": "Create program roadmap",
+            "category": "planning",
+            "description": "Create program roadmap utility for planning tasks.",
+            "uses": "Create multi-workstream roadmaps with governance, dependencies and checkpoints.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-multi_source_consistency",
+            "name": "Check cross-source consistency",
+            "category": "analysis",
+            "description": "Check cross-source consistency utility for analysis tasks.",
+            "uses": "Find contradictions, duplicated claims and gaps across supplied sources.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-tool_orchestration_plan",
+            "name": "Plan tool orchestration",
+            "category": "tools",
+            "description": "Plan tool orchestration utility for tools tasks.",
+            "uses": "Sequence only supplied tools with validated inputs, outputs and recovery paths.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-solution_architecture_review",
+            "name": "Review solution architecture",
+            "category": "software",
+            "description": "Review solution architecture utility for software tasks.",
+            "uses": "Evaluate architecture against requirements, security and quality attributes.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-CLAUDE-execution_blueprint",
+            "name": "Create execution blueprint",
+            "category": "orchestration",
+            "description": "Create execution blueprint utility for orchestration tasks.",
+            "uses": "Create end-to-end work breakdown, prerequisites, roles, quality gates and acceptance criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Anthropic; Models: Claude Haiku 5.5",
+            "files": "backend-new/src/shared/utilities/claudeHaikuTaskUtilities.js · backend-new/src/shared/utilities/claudeHaikuTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/anthropic/utility.js · backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js · backend-new/src/modules/ai/providers/anthropic/catalog/model-catalog.js · backend-new/src/modules/ai/providers/anthropic/tests/providerSetup.test.js",
+            "status": "Implemented in shared utility service; provider setup and test references are present. Prior Claude capability test run passed."
+      },
+      {
+            "id": "UTIL-GEMINI-answer",
+            "name": "Answer",
+            "category": "communication",
+            "description": "Answer utility for communication tasks.",
+            "uses": "Answer directly and accurately; distinguish known facts from uncertainty.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-explain",
+            "name": "Explain",
+            "category": "communication",
+            "description": "Explain utility for communication tasks.",
+            "uses": "Explain the supplied topic at the requested level with useful examples.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-summarize",
+            "name": "Summarize",
+            "category": "analysis",
+            "description": "Summarize utility for analysis tasks.",
+            "uses": "Summarize supplied content while preserving key facts and caveats.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-analyze",
+            "name": "Analyze",
+            "category": "analysis",
+            "description": "Analyze utility for analysis tasks.",
+            "uses": "Analyze supplied information; separate evidence, assumptions, risks and conclusions.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-compare",
+            "name": "Compare",
+            "category": "analysis",
+            "description": "Compare utility for analysis tasks.",
+            "uses": "Compare the supplied options against relevant criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-extract",
+            "name": "Extract information",
+            "category": "extraction",
+            "description": "Extract information utility for extraction tasks.",
+            "uses": "Extract requested facts without inventing missing values.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-classify",
+            "name": "Classify",
+            "category": "classification",
+            "description": "Classify utility for classification tasks.",
+            "uses": "Classify the supplied content using the requested labels and explain ambiguity.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-translate",
+            "name": "Translate",
+            "category": "language",
+            "description": "Translate utility for language tasks.",
+            "uses": "Translate faithfully while preserving meaning, names, numbers and tone.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-rewrite",
+            "name": "Rewrite",
+            "category": "writing",
+            "description": "Rewrite utility for writing tasks.",
+            "uses": "Rewrite for the requested audience and tone without changing the facts.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-proofread",
+            "name": "Proofread",
+            "category": "writing",
+            "description": "Proofread utility for writing tasks.",
+            "uses": "Correct language and clarity while preserving the author's meaning.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-brainstorm",
+            "name": "Brainstorm",
+            "category": "ideation",
+            "description": "Brainstorm utility for ideation tasks.",
+            "uses": "Generate diverse, relevant ideas and avoid duplicates.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-outline",
+            "name": "Create outline",
+            "category": "planning",
+            "description": "Create outline utility for planning tasks.",
+            "uses": "Create a logical outline with clear hierarchy.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-plan",
+            "name": "Plan",
+            "category": "planning",
+            "description": "Plan utility for planning tasks.",
+            "uses": "Create actionable steps, dependencies, risks and completion criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-reason",
+            "name": "Reason through a problem",
+            "category": "reasoning",
+            "description": "Reason through a problem utility for reasoning tasks.",
+            "uses": "Solve the supplied problem and present a concise, verifiable rationale.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-code_generate",
+            "name": "Generate code",
+            "category": "software",
+            "description": "Generate code utility for software tasks.",
+            "uses": "Generate maintainable code for the specified language, runtime and constraints.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-code_review",
+            "name": "Review code",
+            "category": "software",
+            "description": "Review code utility for software tasks.",
+            "uses": "Review supplied code for correctness, security, maintainability and performance.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-debug",
+            "name": "Debug code",
+            "category": "software",
+            "description": "Debug code utility for software tasks.",
+            "uses": "Diagnose the supplied failure from evidence and propose a minimal fix.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-structured_extract",
+            "name": "Structured extraction",
+            "category": "data",
+            "description": "Structured extraction utility for data tasks.",
+            "uses": "Return the requested information in the supplied JSON structure.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-data_transform",
+            "name": "Transform data",
+            "category": "data",
+            "description": "Transform data utility for data tasks.",
+            "uses": "Transform supplied data while preserving values and identifying lossy changes.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-generate_test_cases",
+            "name": "Generate test cases",
+            "category": "software",
+            "description": "Generate test cases utility for software tasks.",
+            "uses": "Create positive, negative, boundary and regression test cases.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-requirements_analysis",
+            "name": "Analyze requirements",
+            "category": "analysis",
+            "description": "Analyze requirements utility for analysis tasks.",
+            "uses": "Derive requirements and acceptance criteria from supplied context.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-risk_assessment",
+            "name": "Assess risks",
+            "category": "risk",
+            "description": "Assess risks utility for risk tasks.",
+            "uses": "Identify risks, likelihood, impact, mitigations and unknowns.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-project_plan",
+            "name": "Create project plan",
+            "category": "planning",
+            "description": "Create project plan utility for planning tasks.",
+            "uses": "Create scope, phases, deliverables, dependencies, milestones and acceptance criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-technical_architecture",
+            "name": "Design technical architecture",
+            "category": "software",
+            "description": "Design technical architecture utility for software tasks.",
+            "uses": "Propose components, boundaries, data flows, interfaces, security and trade-offs.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-workflow_design",
+            "name": "Design workflow",
+            "category": "workflow",
+            "description": "Design workflow utility for workflow tasks.",
+            "uses": "Define actors, stages, inputs, outputs, decisions, exceptions and completion criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-task_decomposition",
+            "name": "Decompose complex task",
+            "category": "orchestration",
+            "description": "Decompose complex task utility for orchestration tasks.",
+            "uses": "Break the objective into ordered subtasks with dependencies and completion criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-root_cause_analysis",
+            "name": "Perform root-cause analysis",
+            "category": "analysis",
+            "description": "Perform root-cause analysis utility for analysis tasks.",
+            "uses": "Evaluate competing hypotheses against supplied evidence and propose corrective actions.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-execution_blueprint",
+            "name": "Create execution blueprint",
+            "category": "orchestration",
+            "description": "Create execution blueprint utility for orchestration tasks.",
+            "uses": "Create an end-to-end work breakdown with prerequisites, roles, quality gates and acceptance criteria.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview, Gemini 3.6 Flash, Gemini 3.1 Flash Lite, Gemma 4 26B, Gemma 4 31B, Gemini 3 Flash",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-6-flash/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-lite/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-26b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemma-4-31b/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-flash/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-scene_understanding",
+            "name": "Understand a scene",
+            "category": "robotics",
+            "description": "Understand a scene utility for robotics tasks.",
+            "uses": "Describe relevant objects, spatial relationships and visible state from supplied scene input.",
+            "inputs": [
+                  "Text instruction and supported image / scene context"
+            ],
+            "outputs": [
+                  "Textual scene interpretation or robotics-oriented analysis; no physical robot action"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-spatial_reasoning",
+            "name": "Reason about spatial relationships",
+            "category": "robotics",
+            "description": "Reason about spatial relationships utility for robotics tasks.",
+            "uses": "Reason about positions, distances, orientations and spatial constraints using only supplied evidence.",
+            "inputs": [
+                  "Text instruction and supported image / scene context"
+            ],
+            "outputs": [
+                  "Textual scene interpretation or robotics-oriented analysis; no physical robot action"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-robotics_task_plan",
+            "name": "Plan a robotics task",
+            "category": "robotics",
+            "description": "Plan a robotics task utility for robotics tasks.",
+            "uses": "Produce a high-level task plan with preconditions, ordered actions, safety checks and completion criteria. Do not claim physical execution.",
+            "inputs": [
+                  "Text instruction and supported image / scene context"
+            ],
+            "outputs": [
+                  "Textual scene interpretation or robotics-oriented analysis; no physical robot action"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-embodied_instruction_analysis",
+            "name": "Analyze embodied instructions",
+            "category": "robotics",
+            "description": "Analyze embodied instructions utility for robotics tasks.",
+            "uses": "Convert natural-language instructions into explicit goals, constraints and unresolved ambiguities.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Robotics ER 2 Preview",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-robotics-er-2-preview/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-text_to_speech",
+            "name": "Generate speech",
+            "category": "audio",
+            "description": "Generate speech utility for audio tasks.",
+            "uses": "Convert supplied text into speech audio using the configured model's speech generation capability.",
+            "inputs": [
+                  "Text or caller-supplied audio file, depending on the model"
+            ],
+            "outputs": [
+                  "Generated audio or transcription / translated text, depending on the model"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini 3.1 Flash TTS, Gemini 2.5 Flash TTS",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-tts/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-2-5-flash-tts/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-spoken_content",
+            "name": "Prepare spoken content",
+            "category": "audio",
+            "description": "Prepare spoken content utility for audio tasks.",
+            "uses": "Prepare clean spoken wording with pronunciation-friendly punctuation while preserving meaning.",
+            "inputs": [
+                  "Text or caller-supplied audio file, depending on the model"
+            ],
+            "outputs": [
+                  "Generated audio or transcription / translated text, depending on the model"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini 3.1 Flash TTS, Gemini 2.5 Flash TTS",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-3-1-flash-tts/setup.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-2-5-flash-tts/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-text_embedding",
+            "name": "Create text embedding",
+            "category": "embeddings",
+            "description": "Create text embedding utility for embeddings tasks.",
+            "uses": "Create an embedding for supplied text for semantic similarity or retrieval.",
+            "inputs": [
+                  "Text or supported multimodal content"
+            ],
+            "outputs": [
+                  "Embedding vector(s)"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Embedding 2",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-embedding-2/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-multimodal_embedding",
+            "name": "Create multimodal embedding",
+            "category": "embeddings",
+            "description": "Create multimodal embedding utility for embeddings tasks.",
+            "uses": "Create an embedding from supported content supplied to the model setup; do not assume unsupported file formats.",
+            "inputs": [
+                  "Text or supported multimodal content"
+            ],
+            "outputs": [
+                  "Embedding vector(s)"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Embedding 2",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-embedding-2/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GEMINI-embedding_batch",
+            "name": "Prepare embedding batch",
+            "category": "embeddings",
+            "description": "Prepare embedding batch utility for embeddings tasks.",
+            "uses": "Prepare a validated collection of independent inputs for embedding and preserve input order.",
+            "inputs": [
+                  "Text or supported multimodal content"
+            ],
+            "outputs": [
+                  "Embedding vector(s)"
+            ],
+            "related": "Provider: Google Gemini; Models: Gemini Embedding 2",
+            "files": "backend-new/src/shared/utilities/googleGeminiTaskUtilities.js · backend-new/src/shared/utilities/googleGeminiTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js · backend-new/src/modules/ai/providers/google-gemini/utility.js · backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js · backend-new/src/modules/ai/providers/google-gemini/models/gemini-embedding-2/setup.js",
+            "status": "Registered in per-model utility catalogue; matching model setup and tests are present. Prior Gemini utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-chat-response",
+            "name": "Conversational response",
+            "category": "communication",
+            "description": "Conversational response utility for communication tasks.",
+            "uses": "Generate a direct response to the supplied conversation.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-text-summarization",
+            "name": "Text summarization",
+            "category": "understanding",
+            "description": "Text summarization utility for understanding tasks.",
+            "uses": "Summarize the supplied text while preserving its key facts.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-information-extraction",
+            "name": "Information extraction",
+            "category": "data",
+            "description": "Information extraction utility for data tasks.",
+            "uses": "Extract the requested information and follow the requested output structure.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-code-generation",
+            "name": "Code generation",
+            "category": "development",
+            "description": "Code generation utility for development tasks.",
+            "uses": "Generate code for the stated requirements and explain important assumptions.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-reasoned-analysis",
+            "name": "Reasoned analysis",
+            "category": "reasoning",
+            "description": "Reasoned analysis utility for reasoning tasks.",
+            "uses": "Analyze the problem step by step and provide a concise conclusion with supporting points.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Groq; Models: GPT OSS 120B, GPT OSS 20B",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-120b/setup.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-20b/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-safety-review",
+            "name": "Content safety review",
+            "category": "safety",
+            "description": "Content safety review utility for safety tasks.",
+            "uses": "Review the supplied content for safety concerns and explain the relevant concern without rewriting the content.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Groq; Models: GPT OSS Safeguard 20B",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-safeguard-20b/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-policy-classification",
+            "name": "Policy classification",
+            "category": "classification",
+            "description": "Policy classification utility for classification tasks.",
+            "uses": "Classify the supplied content against the provided policy and return the model's textual assessment.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Extracted fields, classification or structured response"
+            ],
+            "related": "Provider: Groq; Models: GPT OSS Safeguard 20B",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/gpt-oss-safeguard-20b/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-prompt-injection-review",
+            "name": "Prompt injection review",
+            "category": "security",
+            "description": "Prompt injection review utility for security tasks.",
+            "uses": "Assess whether the supplied text attempts to override instructions, reveal secrets, or redirect the system from its authorized task.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Groq; Models: Llama Prompt Guard 2 22M, Llama Prompt Guard 2 86M",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-22m/setup.js · backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-86m/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-untrusted-input-screening",
+            "name": "Untrusted input screening",
+            "category": "security",
+            "description": "Untrusted input screening utility for security tasks.",
+            "uses": "Screen the supplied untrusted input for instruction-manipulation attempts and explain the model's assessment.",
+            "inputs": [
+                  "Task text and relevant context supplied by caller"
+            ],
+            "outputs": [
+                  "Model response returned by the provider integration"
+            ],
+            "related": "Provider: Groq; Models: Llama Prompt Guard 2 22M, Llama Prompt Guard 2 86M",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-22m/setup.js · backend-new/src/modules/ai/providers/groq/models/llama-prompt-guard-2-86m/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-audio-transcription",
+            "name": "Audio transcription",
+            "category": "audio",
+            "description": "Audio transcription utility for audio tasks.",
+            "uses": "Convert supplied audio into text using the configured Groq transcription setup.",
+            "inputs": [
+                  "Text or caller-supplied audio file, depending on the model"
+            ],
+            "outputs": [
+                  "Generated audio or transcription / translated text, depending on the model"
+            ],
+            "related": "Provider: Groq; Models: Whisper Large V3, Whisper Large V3 Turbo",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/whisper-large-v3/setup.js · backend-new/src/modules/ai/providers/groq/models/whisper-large-v3-turbo/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
+      },
+      {
+            "id": "UTIL-GROQ-audio-translation",
+            "name": "Audio translation",
+            "category": "audio",
+            "description": "Audio translation utility for audio tasks.",
+            "uses": "Translate supplied audio speech into English text using the configured Groq translation setup.",
+            "inputs": [
+                  "Text or caller-supplied audio file, depending on the model"
+            ],
+            "outputs": [
+                  "Generated audio or transcription / translated text, depending on the model"
+            ],
+            "related": "Provider: Groq; Models: Whisper Large V3",
+            "files": "backend-new/src/shared/utilities/groqTaskUtilities.js · backend-new/src/shared/utilities/groqTaskUtilities.test.js · backend-new/src/shared/utilities/README.md · backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js · backend-new/src/modules/ai/providers/groq/utility.js · backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js · backend-new/src/modules/ai/providers/groq/models/whisper-large-v3/setup.js",
+            "status": "Registered only for the listed configured model setup(s); utility and model-setup test files are present. Prior Groq utility tests passed."
       }
-    ]
+]
   },
   {
     "id": "functionality",
