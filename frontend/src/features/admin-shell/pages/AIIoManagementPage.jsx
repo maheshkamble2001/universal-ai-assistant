@@ -602,7 +602,7 @@ function TypeResourceSelection({ selectedType, direction }) {
       <summary className="cursor-pointer text-xs font-semibold">Models ({models.length} catalogue records)</summary>
       <div className="mt-2 space-y-2">
         {providers.map((provider) => {
-          const providerModels = models.filter((model) => model.providerId === provider.id || model.provider === provider.name || (model.providers || []).includes(provider.name));
+          const providerModels = models.filter((model) => model.providerId === provider.id || model.provider === provider.name || (model.providers || []).includes(provider.name) || (model.related || "").includes(provider.name) || (model.description || "").includes("Provider: " + provider.name));
           const related = providerModels.filter((model) => relevantModelNames.includes(model.name));
           const others = providerModels.filter((model) => !relevantModelNames.includes(model.name));
           if (!providerModels.length) return null;
@@ -613,7 +613,7 @@ function TypeResourceSelection({ selectedType, direction }) {
             </div>
           </div>;
         })}
-        {models.filter((model) => !providers.some((provider) => model.providerId === provider.id || model.provider === provider.name || (model.providers || []).includes(provider.name))).map((model) => <div key={model.id} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1">{model.name}</span>{controls("models", model.name, "Model")}</div>)}
+        {models.filter((model) => !providers.some((provider) => model.providerId === provider.id || model.provider === provider.name || (model.providers || []).includes(provider.name) || (model.related || "").includes(provider.name) || (model.description || "").includes("Provider: " + provider.name))).map((model) => <div key={model.id} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1">{model.name}</span>{controls("models", model.name, "Model")}</div>)}
       </div>
       <p className="mt-2 text-[10px] text-muted-foreground">Only models with registered utility mappings for this type have selection controls.</p>
     </details>
