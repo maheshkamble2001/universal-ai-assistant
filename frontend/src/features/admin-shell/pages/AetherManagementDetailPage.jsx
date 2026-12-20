@@ -4,6 +4,63 @@ import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import { AETHER_MANAGEMENTS, AETHER_MANAGEMENT_RELATIONSHIPS, AETHER_RECORD_FLOWS, getAetherManagement } from "../data/aetherManagementData";
 
+
+const RESOURCE_GROUPS = [
+  ["utilities", "Utilities"], ["functionality", "Functionalities"], ["provider", "Providers"],
+  ["model", "Models"], ["tools", "Tools"], ["prompts", "Prompts"],
+  ["processing", "Processing",], ["compatibility", "Compatibility"],
+  ["input-formats", "Input formats"], ["output-formats", "Output formats"],
+];
+
+function TaskResourceSelection({ task }) {
+  const [configuration, setConfiguration] = useState(() => {
+    const catalogue = Object.fromEntries(RESOURCE_GROUPS.map(([id]) => {
+      const source = AETHER_MANAGEMENTS.find((item) => item.id === id)?.records || [];
+      let options = source;
+      if (id === "provider") options = source.filter((item) => (task.providers || [task.provider]).filter(Boolean).some((name) => name.toLowerCase() === item.name.toLowerCase()));
+      if (id === "model") options = source.filter((item) => (task.models || []).includes(item.name));
+      if (id === "utilities") options = source.filter((item) => (task.providers || [task.provider]).filter(Boolean).some((name) => [item.provider, ...(item.providers || [])].filter(Boolean).some((value) => value.toLowerCase() === name.toLowerCase())) && (task.models || []).some((name) => (item.models || []).includes(name)));
+      if (id === "functionality" || id === "prompts" || id === "processing" || id === "compatibility") {
+        const terms = [task.name, task.category, task.taskKey, ...(task.uses ? [task.uses] : [])].join(" ").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3);
+        const matched = source.filter((item) => terms.some((word) => [item.name, item.description, item.uses, item.category].filter(Boolean).join(" ").toLowerCase().includes(word)));
+        options = matched.length ? matched : source;
+      }
+      return [id, options.map((item) => ({ id: item.id, name: item.name }))];
+    }));
+    return Object.fromEntries(Object.entries(catalogue).map(([group, options]) => [group, Object.fromEntries(options.map((option, index) => [option.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }]))]));
+  });
+  const update = (group, optionId, status) => setConfiguration((current) => {
+    const next = { ...current, [group]: { ...current[group] } };
+    if (status === "DEFAULT") Object.keys(next[group]).forEach((id) => { next[group][id] = { ...next[group][id], status: id === optionId ? "DEFAULT" : next[group][id].status === "DEFAULT" ? "UNSELECTED" : next[group][id].status }; });
+    next[group][optionId] = { ...next[group][optionId], status };
+    return next;
+  });
+  const updatePriority = (group, optionId, priority) => setConfiguration((current) => ({ ...current, [group]: { ...current[group], [optionId]: { ...current[group][optionId], priority: Math.max(2, Number(priority) || 2) } } }));
+  return <details className="mt-3 rounded-lg border border-border bg-muted/20 p-3">
+    <summary className="cursor-pointer text-xs font-semibold text-primary">Configure task resources · Default / Priority / Unselected</summary>
+    <p className="mt-2 text-[11px] text-muted-foreground">Each task has its own hard-coded selection state. The first compatible option starts as Default; change selections and priority order below. Changes are local to this page and are not saved to the database.</p>
+    <div className="mt-3 space-y-3">
+      {RESOURCE_GROUPS.map(([group, label]) => {
+        const options = AETHER_MANAGEMENTS.find((item) => item.id === group)?.records || [];
+        const visible = options.filter((option) => configuration[group]?.[option.id]);
+        return <section key={group} className="rounded-md border border-border p-2">
+          <h4 className="mb-2 text-xs font-semibold">{label} <span className="font-normal text-muted-foreground">({visible.length} options)</span></h4>
+          {visible.length ? <div className="space-y-2">{visible.map((option) => {
+            const selection = configuration[group][option.id];
+            return <div key={option.id} className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="min-w-0 flex-1">{option.name}</span>
+              <select aria-label={label + " selection for " + option.name} className="rounded-md border border-border bg-background px-2 py-1" value={selection.status} onChange={(event) => update(group, option.id, event.target.value)}>
+                <option value="DEFAULT">Default</option><option value="PRIORITY">Selected / Priority</option><option value="UNSELECTED">Unselected</option>
+              </select>
+              {selection.status === "PRIORITY" && <input aria-label={"Priority for " + option.name} type="number" min="2" value={selection.priority} onChange={(event) => updatePriority(group, option.id, event.target.value)} className="w-16 rounded-md border border-border bg-background px-2 py-1" />}
+            </div>;
+          })}</div> : <p className="text-[11px] text-muted-foreground">No compatible catalogue options mapped for this task.</p>}
+        </section>;
+      })}
+    </div>
+  </details>;
+}
+
 export default function AetherManagementDetailPage() {
   const { managementId } = useParams();
   const [searchParams] = useSearchParams();
@@ -98,6 +155,7 @@ export default function AetherManagementDetailPage() {
               <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[10px] text-muted-foreground">Reference</span>
             </div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">{record.description}</p>
+            {management.id === "tasks" && <TaskResourceSelection task={record} />}
             {(management.id === "model" || management.id === "provider") && <div className="mt-3 flex flex-wrap items-center gap-2">
               {management.id === "model" && <Link to={`/admin/aether-management/capability?modelId=${encodeURIComponent(record.id)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
                 View related capabilities <span aria-hidden="true">→</span>
