@@ -8,8 +8,15 @@ export default function AetherManagementDetailPage() {
   const { managementId } = useParams();
   const [searchParams] = useSearchParams();
   const providerId = searchParams.get("providerId");
+  const modelId = searchParams.get("modelId");
   const management = getAetherManagement(managementId);
   const [query, setQuery] = useState("");
+  const modelCapabilityIds = useMemo(() => {
+    if (managementId !== "capability" || !modelId) return null;
+    return new Set(AETHER_RECORD_FLOWS.flatMap((flow) => flow.edges)
+      .filter((edge) => edge.from[0] === "model" && edge.from[1] === modelId && edge.to[0] === "capability")
+      .map((edge) => edge.to[1]));
+  }, [managementId, modelId]);
   const providerModelIds = useMemo(() => {
     if (managementId !== "model" || !providerId) return null;
     return new Set(AETHER_RECORD_FLOWS.flatMap((flow) => flow.edges)
@@ -18,8 +25,9 @@ export default function AetherManagementDetailPage() {
   }, [managementId, providerId]);
   const records = useMemo(() => (management?.records || []).filter((record) =>
     (!providerModelIds || providerModelIds.has(record.id)) &&
+    (!modelCapabilityIds || modelCapabilityIds.has(record.id)) &&
     (record.name + record.description + record.category + record.related + record.status).toLowerCase().includes(query.toLowerCase())
-  ), [management, query, providerModelIds]);
+  ), [management, query, providerModelIds, modelCapabilityIds]);
 
   if (!management) return <AdminPageContainer><PageHeader title="Management not found" description="Select a management area from the Aether Management menu." /><Link className="text-sm text-primary underline" to="/admin/aether-management">View all management areas</Link></AdminPageContainer>;
 
@@ -66,6 +74,10 @@ export default function AetherManagementDetailPage() {
         </div>
         <input aria-label="Search records" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search records…" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm sm:max-w-xs" />
       </div>
+      {modelId && management.id === "capability" && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs">
+        <span>Model filter: <strong>{modelId}</strong></span>
+        <Link to="/admin/aether-management/capability" className="text-primary underline">Clear filter</Link>
+      </div>}
       {providerId && management.id === "model" && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs">
         <span>Provider filter: <strong>{providerId}</strong></span>
         <Link to="/admin/aether-management/model" className="text-primary underline">Clear filter</Link>
@@ -82,6 +94,11 @@ export default function AetherManagementDetailPage() {
               <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[10px] text-muted-foreground">Reference</span>
             </div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">{record.description}</p>
+            {management.id === "model" && <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Link to={`/admin/aether-management/capability?modelId=${encodeURIComponent(record.id)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
+                View related capabilities <span aria-hidden="true">→</span>
+              </Link>
+            </div>}
             {connections.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">
               {connections.map((connection, index) => <Link key={index} to={management.id === "provider" && connection.management.id === "model" && connection.direction === "outgoing" ? connection.href.replace("#", `?providerId=${encodeURIComponent(record.id)}#`) : connection.href} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
                 <span>{connection.direction === "incoming" ? "←" : "→"}</span><span className="truncate">{connection.record.name}</span>
@@ -102,7 +119,7 @@ export default function AetherManagementDetailPage() {
             </details>
           </article>;
         })}
-        {!records.length && <p className="p-6 text-center text-sm text-muted-foreground">No matching records.</p>}
+        {!records.length && <p className="p-6 text-center text-sm text-muted-foreground">{modelId && management.id === "capability" ? "No capability relationship is mapped for this model yet." : "No matching records."}</p>}
       </div>
     </section>
 
