@@ -576,8 +576,8 @@ function TypeResourceSelection({ selectedType, direction }) {
   const relatedModelSet = new Set(relevantModelNames);
   const relatedFunctionalitySet = new Set(relevantFunctionalities.map((item) => item.id));
   const [choices, setChoices] = useState(() => ({
-    models: Object.fromEntries(models.map((item) => [item.name, { status: relatedModelSet.has(item.name) && !models.slice(0, models.indexOf(item)).some((prior) => relatedModelSet.has(prior.name)) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
-    functionalities: Object.fromEntries(functionalities.map((item) => [item.id, { status: relatedFunctionalitySet.has(item.id) && !functionalities.slice(0, functionalities.indexOf(item)).some((prior) => relatedFunctionalitySet.has(prior.id)) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
+    models: Object.fromEntries(models.map((item) => [item.name, { status: (relatedModelSet.has(item.name) && !models.slice(0, models.indexOf(item)).some((prior) => relatedModelSet.has(prior.name))) || (!relatedModelSet.size && models.indexOf(item) === 0) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
+    functionalities: Object.fromEntries(functionalities.map((item) => [item.id, { status: (relatedFunctionalitySet.has(item.id) && !functionalities.slice(0, functionalities.indexOf(item)).some((prior) => relatedFunctionalitySet.has(prior.id))) || (!relatedFunctionalitySet.size && functionalities.indexOf(item) === 0) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
   }));
   const update = (group, id, status, priority) => setChoices((current) => {
     const next = { ...current[group] };
