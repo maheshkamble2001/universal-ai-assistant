@@ -7852,54 +7852,488 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "intelligence",
     "groupTitle": "AI & Intelligence Management",
     "title": "AI Compatibility Management",
-    "description": "Provider/model/utility/format compatibility and known restrictions.",
+    "description": "Source-backed compatibility reference for provider adapters, model capabilities, input/output modalities, operation guards, restrictions and runtime readiness.",
     "examples": [
-      "Claude + PDF input",
-      " Gemini + embeddings"
+      "Claude Haiku + PDF/image/text",
+      "Gemini + embeddings/live/TTS",
+      "Groq + chat/moderation/Whisper",
+      "Input modality → model capability → processor requirement"
     ],
     "fields": [
       "ID",
       "Name",
+      "Compatibility category",
       "Description",
-      "Category / Type",
+      "Uses",
       "Required inputs",
       "Expected outputs",
       "Related provider / model",
-      "Utilities / tools",
-      "Setup / source files",
+      "Implementation files",
+      "Setup / dependency files",
+      "Test files",
       "Compatibility / limitations",
-      "Reference status"
+      "Integration / verification status"
     ],
     "records": [
       {
         "id": "COMPATIBILITY-001",
-        "name": "Claude + PDF input",
-        "category": "AI & Intelligence",
-        "description": "Claude + PDF input — Provider/model/utility/format compatibility and known restrictions.",
+        "name": "Provider adapter protocol compatibility",
+        "category": "Provider adapters",
+        "description": "Checks whether a model setup exposes the operation required by a task rather than assuming every provider/model supports generic chat.",
+        "uses": "Checks whether a model setup exposes the operation required by a task rather than assuming every provider/model supports generic chat.",
         "inputs": [
-          "Request / configuration details"
+          "Provider ID",
+          "model key",
+          "requested operation"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Adapter method and capability match or a capability mismatch"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "The adapter API differs by provider. A registered model is not proof of account access or a successful live connection.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/shared/providerUtilities.js",
+          "backend-new/src/modules/ai/providers/shared/httpProviderClient.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Provider adapter implementations identified; per-model access still requires a live probe."
       },
       {
         "id": "COMPATIBILITY-002",
-        "name": " Gemini + embeddings",
-        "category": "AI & Intelligence",
-        "description": " Gemini + embeddings — Provider/model/utility/format compatibility and known restrictions.",
+        "name": "Claude Haiku 5.5 direct input and output compatibility",
+        "category": "Model modality",
+        "description": "Supports text, JSON-serialized structured text, JPEG/PNG/GIF/WebP images, PDF, tool use and structured JSON schema output; does not directly accept audio, video, Office documents or arbitrary URL fetching.",
+        "uses": "Supports text, JSON-serialized structured text, JPEG/PNG/GIF/WebP images, PDF, tool use and structured JSON schema output; does not directly accept audio, video, Office documents or arbitrary URL fetching.",
         "inputs": [
-          "Request / configuration details"
+          "Text",
+          "supported image MIME",
+          "PDF",
+          "tool definitions"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Text response or tool-use blocks",
+          "structured JSON output"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Audio/video/Office files need a separate processor or conversion before this model. Output audio/video/generated files are not supported by this adapter capability contract.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+          "backend-new/src/modules/ai/providers/anthropic/utility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Explicit capability contract and unit tests identified; connection status is separate."
+      },
+      {
+        "id": "COMPATIBILITY-003",
+        "name": "Gemini generation model compatibility",
+        "category": "Model modality",
+        "description": "Generation-capable Gemini and Gemma entries route through models.generateContent; catalogued modalities include text, image and video, but the exact supported payload and endpoint must be checked per model.",
+        "uses": "Generation-capable Gemini and Gemma entries route through models.generateContent; catalogued modalities include text, image and video, but the exact supported payload and endpoint must be checked per model.",
+        "inputs": [
+          "Model key",
+          "text and model-supported media payload"
+        ],
+        "outputs": [
+          "Generated content response"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Only generation/robotics capabilities may call generateContent. A catalogue modality label is not an exhaustive MIME or payload guarantee.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Setup factory and model catalogue exist; endpoint/account test required for each model."
+      },
+      {
+        "id": "COMPATIBILITY-004",
+        "name": "Gemini Embedding 2 input compatibility",
+        "category": "Embedding operation",
+        "description": "Routes embedding requests through models.embedContent and declares text, image, audio, video and PDF modalities in the model catalogue.",
+        "uses": "Routes embedding requests through models.embedContent and declares text, image, audio, video and PDF modalities in the model catalogue.",
+        "inputs": [
+          "Embedding-compatible content and optional task type / output dimensionality"
+        ],
+        "outputs": [
+          "Embedding response"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Embedding is not chat generation. Do not route it through generateContent; actual input constraints must follow the model endpoint documentation and live tests.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Dedicated embedContent adapter method identified; account/model connection still needs verification."
+      },
+      {
+        "id": "COMPATIBILITY-005",
+        "name": "Gemini Live and realtime session compatibility",
+        "category": "Realtime audio/video",
+        "description": "Live-capability models use live.connect and a wrapped session exposing realtime input, client content, tool responses and close lifecycle.",
+        "uses": "Live-capability models use live.connect and a wrapped session exposing realtime input, client content, tool responses and close lifecycle.",
+        "inputs": [
+          "Realtime session configuration, callbacks and supported realtime input"
+        ],
+        "outputs": [
+          "Live session events and realtime responses"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Only models in the live capability set can connect. SDK live.connect support and model endpoint availability are runtime requirements.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+          "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Live adapter and session lifecycle are implemented; model-specific live endpoint test remains required."
+      },
+      {
+        "id": "COMPATIBILITY-006",
+        "name": "Gemini text-to-speech compatibility",
+        "category": "Audio generation",
+        "description": "Text-to-speech models use generateContent with AUDIO response modality and a speech voice configuration; this is distinct from general text generation.",
+        "uses": "Text-to-speech models use generateContent with AUDIO response modality and a speech voice configuration; this is distinct from general text generation.",
+        "inputs": [
+          "Non-empty text",
+          "optional voice name"
+        ],
+        "outputs": [
+          "Generated audio payload"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Only text-to-speech capability models can call generateSpeech; do not infer that all Gemini generation models can produce audio.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+          "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Dedicated capability guard and adapter method identified; live audio endpoint test required."
+      },
+      {
+        "id": "COMPATIBILITY-007",
+        "name": "Lyria Realtime music adapter requirement",
+        "category": "Audio / music generation",
+        "description": "Lyria is catalogued as music-generation and has a separate optional setup path, but its catalogue explicitly marks a dedicated music-generation adapter as required.",
+        "uses": "Lyria is catalogued as music-generation and has a separate optional setup path, but its catalogue explicitly marks a dedicated music-generation adapter as required.",
+        "inputs": [
+          "Music-generation request and realtime session configuration"
+        ],
+        "outputs": [
+          "Music-generation stream or audio output after adapter implementation"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Do not treat Lyria as ordinary generateContent, speech synthesis or a ready task utility.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+          "backend-new/src/modules/ai/providers/google-gemini/models/lyria-realtime/setup.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Adapter-required catalogue status; not verified as a completed music-generation integration."
+      },
+      {
+        "id": "COMPATIBILITY-008",
+        "name": "Restricted Gemini 2.5 Flash Lite compatibility",
+        "category": "Model availability restriction",
+        "description": "Keeps the legacy model entry visible for compatibility but blocks calls when the catalogue status is RESTRICTED_FOR_NEW_PROJECTS and identifies Gemini 3.1 Flash Lite as replacement.",
+        "uses": "Keeps the legacy model entry visible for compatibility but blocks calls when the catalogue status is RESTRICTED_FOR_NEW_PROJECTS and identifies Gemini 3.1 Flash Lite as replacement.",
+        "inputs": [
+          "Model key and provider setup status"
+        ],
+        "outputs": [
+          "Blocked compatibility result or replacement reference"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "A configured API key does not bypass the restricted model status; setup rejects before client creation.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Restriction and blocked-call behavior covered by setup tests."
+      },
+      {
+        "id": "COMPATIBILITY-009",
+        "name": "Groq chat completion model compatibility",
+        "category": "Text generation",
+        "description": "GPT OSS 120B and GPT OSS 20B expose chat completion; the setup guards operation type before calling chat.completions.create.",
+        "uses": "GPT OSS 120B and GPT OSS 20B expose chat completion; the setup guards operation type before calling chat.completions.create.",
+        "inputs": [
+          "Non-empty chat messages and generation options"
+        ],
+        "outputs": [
+          "Chat completion response"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Model access is account-specific. Setup readiness remains false until a successful testConnection.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Operation guard and mocked adapter test identified; account probe required."
+      },
+      {
+        "id": "COMPATIBILITY-010",
+        "name": "Groq moderation model compatibility",
+        "category": "Prompt safety / moderation",
+        "description": "GPT OSS Safeguard 20B and Llama Prompt Guard 2 entries are catalogued with moderation capability and route through moderateContent rather than general chat utility selection.",
+        "uses": "GPT OSS Safeguard 20B and Llama Prompt Guard 2 entries are catalogued with moderation capability and route through moderateContent rather than general chat utility selection.",
+        "inputs": [
+          "Text messages for moderation"
+        ],
+        "outputs": [
+          "Moderation/completion response from the selected moderation model"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "The adapter method uses the chat completions endpoint behind a moderation capability guard; this does not itself establish a complete safety policy.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Capability-specific method and model catalogue identified; live access still requires testing."
+      },
+      {
+        "id": "COMPATIBILITY-011",
+        "name": "Groq Whisper transcription and translation compatibility",
+        "category": "Audio input",
+        "description": "Whisper Large V3 supports transcription and translation; Whisper Large V3 Turbo supports transcription only. The setup rejects unsupported chat or translation operations.",
+        "uses": "Whisper Large V3 supports transcription and translation; Whisper Large V3 Turbo supports transcription only. The setup rejects unsupported chat or translation operations.",
+        "inputs": [
+          "Audio file and operation-specific options"
+        ],
+        "outputs": [
+          "Transcribed text or translated text"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Turbo translation is explicitly rejected. Input audio encoding, size and account limits must be checked against the provider endpoint.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/groq/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Operation restrictions covered by adapter tests; actual provider access is account-specific."
+      },
+      {
+        "id": "COMPATIBILITY-012",
+        "name": "DeepSeek text model adapter compatibility",
+        "category": "Text generation / reasoning",
+        "description": "DeepSeek provider registry exposes catalogue entries for chat and reasoning models through a provider-specific OpenAI-compatible HTTP client; catalogue status requires connection testing.",
+        "uses": "DeepSeek provider registry exposes catalogue entries for chat and reasoning models through a provider-specific OpenAI-compatible HTTP client; catalogue status requires connection testing.",
+        "inputs": [
+          "Text chat messages and provider-supported generation options"
+        ],
+        "outputs": [
+          "Text completion response"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Registry presence and credential detection do not prove a particular model is available to the account; reasoning-specific response semantics require model-aware handling.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/deepseek/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/deepseek/utility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/deepseek/tests/providerSetup.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Provider adapter and setup tests identified; model connection test required."
+      },
+      {
+        "id": "COMPATIBILITY-013",
+        "name": "NVIDIA NIM text model adapter compatibility",
+        "category": "Text generation",
+        "description": "NVIDIA NIM catalogue entries expose text chat-completion capability through the provider-specific OpenAI-compatible HTTP client.",
+        "uses": "NVIDIA NIM catalogue entries expose text chat-completion capability through the provider-specific OpenAI-compatible HTTP client.",
+        "inputs": [
+          "Text chat messages and generation options"
+        ],
+        "outputs": [
+          "Text completion response"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Only catalogue entries are described here. API key detection and model registry existence are not proof of endpoint availability or successful generation.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/nvidia-nim/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/nvidia-nim/utility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/nvidia-nim/tests/providerSetup.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Provider adapter and setup tests identified; per-model connection test required."
+      },
+      {
+        "id": "COMPATIBILITY-014",
+        "name": "OpenAI chat, image and embedding operation compatibility",
+        "category": "Text / image / embedding",
+        "description": "GPT-4.1 and GPT-4.1 mini are catalogued for text and image chat; Text Embedding 3 Small is a separate embedding capability and must not be routed as chat completion.",
+        "uses": "GPT-4.1 and GPT-4.1 mini are catalogued for text and image chat; Text Embedding 3 Small is a separate embedding capability and must not be routed as chat completion.",
+        "inputs": [
+          "Chat messages with model-supported image content, or embedding input depending on model"
+        ],
+        "outputs": [
+          "Chat completion or embedding vector depending on operation"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "The shared HTTP provider client is OpenAI-compatible; this source set does not prove the complete image payload or embedding method contract for every model.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/openai/catalog/model-catalog.js",
+          "backend-new/src/modules/ai/providers/openai/utility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/openai/tests/providerSetup.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Model capability catalogue and provider registry identified; per-operation adapter support needs verification."
+      },
+      {
+        "id": "COMPATIBILITY-015",
+        "name": "Universal input to model modality compatibility gate",
+        "category": "Cross-provider input routing",
+        "description": "Separates accepted input metadata from actual model support. Intake labels modalities and leaves file processing pending; provider/model capability checks must decide direct support versus required conversion or collection request.",
+        "uses": "Separates accepted input metadata from actual model support. Intake labels modalities and leaves file processing pending; provider/model capability checks must decide direct support versus required conversion or collection request.",
+        "inputs": [
+          "Normalized text, structured data, file MIME/modality and URL references",
+          "target provider/model capability contract"
+        ],
+        "outputs": [
+          "DIRECT_SUPPORTED, REQUIRES_PROCESSOR, UNSUPPORTED or NEEDS_RESOURCE decision"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Universal intake does not parse files, fetch URLs or prove a model can consume a modality. Conversion/processor availability must be resolved separately.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.js",
+          "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.js",
+          "backend-new/src/modules/ai/application/createResourceCapabilityResolutionAbility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.test.js",
+          "backend-new/src/modules/ai/providers/anthropic/claudeHaikuCapabilities.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Intake and Claude modality contract are implemented; do not represent this record as a universal live compatibility engine."
+      },
+      {
+        "id": "COMPATIBILITY-016",
+        "name": "Credential, endpoint and runtime readiness compatibility",
+        "category": "Runtime readiness",
+        "description": "Separates catalogue registration, credential configured, endpoint callable, connection verified and runtime ready. Google and Groq setup status explicitly avoid marking a model ready before a successful probe.",
+        "uses": "Separates catalogue registration, credential configured, endpoint callable, connection verified and runtime ready. Google and Groq setup status explicitly avoid marking a model ready before a successful probe.",
+        "inputs": [
+          "Provider/model setup status, credential availability and connection-test result"
+        ],
+        "outputs": [
+          "Configured / available / connectionVerified / ready status"
+        ],
+        "provider": "Provider/model-specific compatibility",
+        "models": [
+          "See record scope and implementation catalogue"
+        ],
+        "related": "Prompt setup scanner is read-only and explicitly does not test network connectivity. Never label configured credentials as verified connectivity.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/core/googleAIModelSetupFactory.js",
+          "backend-new/src/modules/ai/providers/groq/core/groqModelSetupFactory.js",
+          "backend-new/src/modules/ai/infrastructure/promptProviderSetupScanner.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/tests/googleAIModelSetupFactory.test.js",
+          "backend-new/src/modules/ai/providers/groq/tests/groqModelSetupFactory.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Readiness-state separation is implemented and partially covered by setup tests."
       }
     ]
   },
