@@ -5353,88 +5353,1330 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "intelligence",
     "groupTitle": "AI & Intelligence Management",
     "title": "AI Functionality Management",
-    "description": "User-facing abilities grouped by purpose and expected outcome.",
-    "examples": [
-      "Writing",
-      " analysis",
-      " extraction",
-      " planning"
-    ],
-    "fields": [
-      "ID",
-      "Name",
-      "Description",
-      "Category / Type",
-      "Required inputs",
-      "Expected outputs",
-      "Related provider / model",
-      "Utilities / tools",
-      "Setup / source files",
-      "Compatibility / limitations",
-      "Reference status"
-    ],
+    "description": "Implemented Aether task abilities, optional ability catalogue, orchestration services and Main AI application functions with source, setup and test references.",
+    "examples": ["Task Understanding", "Task Analysis", "Task Decomposition", "Resource Resolution", "Ability Routing", "Problem Solving", "Research & Investigation", "Prompt Optimizer"],
+    "fields": ["ID","Name","Description","Category","Uses","Inputs","Outputs","Provider / Models","Implementation files","Setup / dependency files","Test files","Documentation","Runtime / integration status"],
     "records": [
       {
-        "id": "FUNCTIONALITY-001",
-        "name": "Writing",
-        "category": "AI & Intelligence",
-        "description": "Writing — User-facing abilities grouped by purpose and expected outcome.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+            "id": "FUNCTIONALITY-001",
+            "name": "Task Understanding",
+            "category": "Task lifecycle",
+            "description": "Understand user intent, goal, scope, requirements, constraints, missing information and risk before execution.",
+            "uses": "Understand user intent, goal, scope, requirements, constraints, missing information and risk before execution.",
+            "inputs": [
+                  "User task, context and preferences"
+            ],
+            "outputs": [
+                  "Structured task understanding, assumptions, clarification request and risk level"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Task lifecycle",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai/application/createTaskUnderstandingAbility.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai-utilities/application/createMainAITaskExecutor.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai/application/createTaskUnderstandingAbility.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented core ability with a dedicated unit test. Runtime dependencies are injected; provider-independent.",
+            "setupNotes": "See setup/dependency files above."
       },
       {
-        "id": "FUNCTIONALITY-002",
-        "name": " analysis",
-        "category": "AI & Intelligence",
-        "description": " analysis — User-facing abilities grouped by purpose and expected outcome.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+            "id": "FUNCTIONALITY-002",
+            "name": "Task Analysis",
+            "category": "Task lifecycle",
+            "description": "Assess complexity, effort, dependencies, risks, required abilities/resources and success criteria.",
+            "uses": "Assess complexity, effort, dependencies, risks, required abilities/resources and success criteria.",
+            "inputs": [
+                  "Structured task understanding and context"
+            ],
+            "outputs": [
+                  "Analysis summary, execution stages, risk and resource requirements"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Task lifecycle",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai/application/createTaskAnalysisAbility.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai-utilities/application/createMainAITaskExecutor.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai/application/createTaskAnalysisAbility.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented core ability with a dedicated unit test. Runtime dependencies are injected; provider-independent.",
+            "setupNotes": "See setup/dependency files above."
       },
       {
-        "id": "FUNCTIONALITY-003",
-        "name": " extraction",
-        "category": "AI & Intelligence",
-        "description": " extraction — User-facing abilities grouped by purpose and expected outcome.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+            "id": "FUNCTIONALITY-003",
+            "name": "Task Decomposition",
+            "category": "Task lifecycle",
+            "description": "Break an analyzed task into ordered subtasks with dependencies, priorities and acceptance criteria.",
+            "uses": "Break an analyzed task into ordered subtasks with dependencies, priorities and acceptance criteria.",
+            "inputs": [
+                  "Task understanding, task analysis and context"
+            ],
+            "outputs": [
+                  "Dependency-aware subtasks and completion criteria"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Task lifecycle",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai/application/createTaskDecompositionAbility.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai-utilities/application/createMainAITaskExecutor.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai/application/createTaskDecompositionAbility.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented core ability with a dedicated unit test. Runtime dependencies are injected; provider-independent.",
+            "setupNotes": "See setup/dependency files above."
       },
       {
-        "id": "FUNCTIONALITY-004",
-        "name": " planning",
-        "category": "AI & Intelligence",
-        "description": " planning — User-facing abilities grouped by purpose and expected outcome.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+            "id": "FUNCTIONALITY-004",
+            "name": "Execution Planning",
+            "category": "Task lifecycle",
+            "description": "Prepare a validated execution plan with ordered waves and parallelizable steps.",
+            "uses": "Prepare a validated execution plan with ordered waves and parallelizable steps.",
+            "inputs": [
+                  "Subtasks, dependencies and available execution context"
+            ],
+            "outputs": [
+                  "Execution plan, steps, waves and readiness"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Task lifecycle",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai/application/createTaskExecutionAbility.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented core ability with a dedicated unit test. Runtime dependencies are injected; provider-independent.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-005",
+            "name": "Resource & Capability Resolution",
+            "category": "Resource management",
+            "description": "Match required resource, tool and utility capabilities against internal Main AI capabilities and assigned resources; identify missing resources.",
+            "uses": "Match required resource, tool and utility capabilities against internal Main AI capabilities and assigned resources; identify missing resources.",
+            "inputs": [
+                  "Task analysis, decomposition, user resource preferences and available resource catalogue"
+            ],
+            "outputs": [
+                  "Resolved capabilities, resource gaps and collection-request descriptors"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Resource management",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai/application/createResourceCapabilityResolutionAbility.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/application/createResourceCapabilityResolutionAbility.js",
+                  "backend-new/src/modules/task-collections/application/createResourceCollectionRequestService.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai/application/createResourceCapabilityResolutionAbility.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented core ability with a dedicated unit test. Runtime dependencies are injected; provider-independent.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-006",
+            "name": "Guarded Task Execution",
+            "category": "Task lifecycle",
+            "description": "Execute only a READY plan with resolved resources and required approval; respect dependency order and optional verification.",
+            "uses": "Execute only a READY plan with resolved resources and required approval; respect dependency order and optional verification.",
+            "inputs": [
+                  "Task, ready execution plan, resolved resources, decomposition and authorization"
+            ],
+            "outputs": [
+                  "Step execution results, statuses and verification results"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Task lifecycle",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai/application/createTaskExecutionAbility.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented core ability with a dedicated unit test. Runtime dependencies are injected; provider-independent.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-007",
+            "name": "Execution Verification & Result Evaluation",
+            "category": "Quality & verification",
+            "description": "Check execution results against supplied verification criteria and preserve verified, failed or review-required states.",
+            "uses": "Check execution results against supplied verification criteria and preserve verified, failed or review-required states.",
+            "inputs": [
+                  "Execution results and verification criteria"
+            ],
+            "outputs": [
+                  "Verification status, criterion results and evidence"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Quality & verification",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai/application/createTaskExecutionAbility.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented core ability with a dedicated unit test. Runtime dependencies are injected; provider-independent.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-008",
+            "name": "Result Delivery & Reporting",
+            "category": "Output management",
+            "description": "Prepare safe user-facing task reports in Markdown, text or JSON; remove secret-like fields and distinguish verified from unverified results.",
+            "uses": "Prepare safe user-facing task reports in Markdown, text or JSON; remove secret-like fields and distinguish verified from unverified results.",
+            "inputs": [
+                  "Task, execution result, verification result and output format"
+            ],
+            "outputs": [
+                  "Sanitized report and truthful completion status"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Output management",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai/application/createTaskResultDeliveryAbility.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/application/createTaskResultDeliveryAbility.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai/application/createTaskResultDeliveryAbility.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented core ability with a dedicated unit test. Runtime dependencies are injected; provider-independent.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-009",
+            "name": "Execution History & Learning",
+            "category": "Observability",
+            "description": "Collect task/ability execution events and use available activity records for performance evaluation; does not imply autonomous model training.",
+            "uses": "Collect task/ability execution events and use available activity records for performance evaluation; does not imply autonomous model training.",
+            "inputs": [
+                  "Ability/task activity events and stored execution history"
+            ],
+            "outputs": [
+                  "Activity records and performance metrics"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Observability",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityPerformanceEvaluationService.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/taskActivityLogService.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityPerformanceEvaluationService.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented application service with dedicated unit test.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-010",
+            "name": "Global Resource Ecosystem Discovery",
+            "category": "Resource management",
+            "description": "Resolve resource availability from configured internal catalogues and sources; identify missing provider/model/tool/utility resources.",
+            "uses": "Resolve resource availability from configured internal catalogues and sources; identify missing provider/model/tool/utility resources.",
+            "inputs": [
+                  "Resource requirements and available resource sources"
+            ],
+            "outputs": [
+                  "Available resources and missing-resource descriptors"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Resource management",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai/application/createResourceCapabilityResolutionAbility.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/ai/application/createResourceCapabilityResolutionAbility.js",
+                  "backend-new/src/modules/task-collections/application/createResourceCollectionRequestService.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai/application/createResourceCapabilityResolutionAbility.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented core ability with a dedicated unit test. Runtime dependencies are injected; provider-independent.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-011",
+            "name": "Knowledge Acquisition & Structuring",
+            "category": "Knowledge",
+            "description": "Summarize supplied source content and organize knowledge into a structured summary.",
+            "uses": "Summarize supplied source content and organize knowledge into a structured summary.",
+            "inputs": [
+                  "Source text or document content and context"
+            ],
+            "outputs": [
+                  "Structured summary"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Knowledge",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-012",
+            "name": "Idea Generation",
+            "category": "Creativity",
+            "description": "Generate ideas and brainstorming options from a prompt and context.",
+            "uses": "Generate ideas and brainstorming options from a prompt and context.",
+            "inputs": [
+                  "Prompt and context"
+            ],
+            "outputs": [
+                  "Summary and ideas"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Creativity",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-013",
+            "name": "Problem Solving",
+            "category": "Reasoning",
+            "description": "Analyze a stated problem and propose one or more solutions.",
+            "uses": "Analyze a stated problem and propose one or more solutions.",
+            "inputs": [
+                  "Problem statement and context"
+            ],
+            "outputs": [
+                  "Problem statement and solutions"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Reasoning",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-014",
+            "name": "Research & Investigation",
+            "category": "Research",
+            "description": "Investigate a question using supplied sources and retain source references for findings.",
+            "uses": "Investigate a question using supplied sources and retain source references for findings.",
+            "inputs": [
+                  "Research question, supplied sources and context"
+            ],
+            "outputs": [
+                  "Executive summary and source-linked findings"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Research",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-015",
+            "name": "Critical Thinking & Decision Making",
+            "category": "Reasoning",
+            "description": "Compare at least two options and assess trade-offs to support a decision.",
+            "uses": "Compare at least two options and assess trade-offs to support a decision.",
+            "inputs": [
+                  "Decision question, options and context"
+            ],
+            "outputs": [
+                  "Decision analysis and compared options"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Reasoning",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-016",
+            "name": "Planning & Goal Management",
+            "category": "Planning",
+            "description": "Create an actionable goal plan with steps.",
+            "uses": "Create an actionable goal plan with steps.",
+            "inputs": [
+                  "Goal and context"
+            ],
+            "outputs": [
+                  "Step-by-step goal plan"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Planning",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-017",
+            "name": "Progress Tracking & Adaptive Improvement",
+            "category": "Planning",
+            "description": "Assess actual progress against a supplied plan and summarize current status.",
+            "uses": "Assess actual progress against a supplied plan and summarize current status.",
+            "inputs": [
+                  "Plan and actual progress updates"
+            ],
+            "outputs": [
+                  "Overall status and progress summary"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Planning",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-018",
+            "name": "Communication & Expression",
+            "category": "Communication",
+            "description": "Compose communication drafts for the requested purpose.",
+            "uses": "Compose communication drafts for the requested purpose.",
+            "inputs": [
+                  "Purpose, instructions and context"
+            ],
+            "outputs": [
+                  "Communication draft"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Communication",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-019",
+            "name": "Tool Usage & Planning",
+            "category": "Tool orchestration",
+            "description": "Plan use of tools that are actually assigned to the task; does not itself invoke external tools.",
+            "uses": "Plan use of tools that are actually assigned to the task; does not itself invoke external tools.",
+            "inputs": [
+                  "Task, assigned tools and constraints"
+            ],
+            "outputs": [
+                  "Selected tool plan"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Tool orchestration",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-020",
+            "name": "Self-Improvement & Evolution",
+            "category": "Aether evolution",
+            "description": "Assess Aether against a specified improvement objective and identify maturity or improvement gaps.",
+            "uses": "Assess Aether against a specified improvement objective and identify maturity or improvement gaps.",
+            "inputs": [
+                  "Evolution objective and constraints"
+            ],
+            "outputs": [
+                  "Assessment summary and maturity level"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Aether evolution",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-021",
+            "name": "Ability Intent Routing",
+            "category": "Ability orchestration",
+            "description": "Select candidate optional abilities from task intent using configured rules; routing alone does not execute them.",
+            "uses": "Select candidate optional abilities from task intent using configured rules; routing alone does not execute them.",
+            "inputs": [
+                  "Task, context and structured ability inputs"
+            ],
+            "outputs": [
+                  "Selected ability candidates, dependencies and routing status"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Ability orchestration",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented application service with dedicated unit test.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-022",
+            "name": "Ability Input Resolution",
+            "category": "Ability orchestration",
+            "description": "Check explicit structured inputs for each selected ability and request missing inputs without inventing them.",
+            "uses": "Check explicit structured inputs for each selected ability and request missing inputs without inventing them.",
+            "inputs": [
+                  "Ability routing result and structured inputs"
+            ],
+            "outputs": [
+                  "Ready abilities, missing input list and clarification request"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Ability orchestration",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityInputResolver.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented application service with dedicated unit test.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-023",
+            "name": "Ability Dependency Planning",
+            "category": "Ability orchestration",
+            "description": "Order selected abilities and determine whether dependencies are satisfied before invocation.",
+            "uses": "Order selected abilities and determine whether dependencies are satisfied before invocation.",
+            "inputs": [
+                  "Selected abilities and dependency metadata"
+            ],
+            "outputs": [
+                  "Ordered candidates and dependency readiness"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Ability orchestration",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityDependencyManager.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented application service with dedicated unit test.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-024",
+            "name": "Chained Ability Execution",
+            "category": "Ability orchestration",
+            "description": "Invoke connected optional ability services in dependency order and pass bounded prior outputs as context.",
+            "uses": "Invoke connected optional ability services in dependency order and pass bounded prior outputs as context.",
+            "inputs": [
+                  "Routing, ready ability inputs, task and connected ability services"
+            ],
+            "outputs": [
+                  "Ability results, execution summary and chaining metadata"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Ability orchestration",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityRouter.js",
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityDependencyManager.js",
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityRouter.test.js",
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherOptionalAbilityExecutor.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Ability is present in the routing catalogue. Actual execution requires its service to be connected; routing alone does not prove runtime connectivity.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-025",
+            "name": "Ability Output Quality Gate",
+            "category": "Quality & verification",
+            "description": "Validate required output structure for optional abilities before forwarding results.",
+            "uses": "Validate required output structure for optional abilities before forwarding results.",
+            "inputs": [
+                  "Ability candidate and generated output"
+            ],
+            "outputs": [
+                  "Valid/invalid status, missing fields and forwarding decision"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Quality & verification",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityOutputQualityGate.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented application service with dedicated unit test.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-026",
+            "name": "Ability Failure Recovery",
+            "category": "Reliability",
+            "description": "Classify retryable ability failures and decide bounded retry or human review.",
+            "uses": "Classify retryable ability failures and decide bounded retry or human review.",
+            "inputs": [
+                  "Ability error and attempt number"
+            ],
+            "outputs": [
+                  "Retry decision, recovery category and review requirement"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Reliability",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityFailureRecoveryManager.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherOptionalAbilityExecutor.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityFailureRecoveryManager.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented application service with dedicated unit test.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-027",
+            "name": "Ability Performance Evaluation",
+            "category": "Observability",
+            "description": "Evaluate ability execution activity over supported time windows to produce performance metrics.",
+            "uses": "Evaluate ability execution activity over supported time windows to produce performance metrics.",
+            "inputs": [
+                  "Stored activity records and evaluation window"
+            ],
+            "outputs": [
+                  "Ability performance metrics"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Observability",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityPerformanceEvaluationService.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/taskActivityLogService.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityPerformanceEvaluationService.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented application service with dedicated unit test.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-028",
+            "name": "Ability Improvement Recommendations",
+            "category": "Aether evolution",
+            "description": "Generate improvement recommendations from sufficiently sampled ability performance data.",
+            "uses": "Generate improvement recommendations from sufficiently sampled ability performance data.",
+            "inputs": [
+                  "Performance evaluation results"
+            ],
+            "outputs": [
+                  "Ranked improvement recommendations"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Aether evolution",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityImprovementRecommendationService.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherAbilityPerformanceEvaluationService.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherAbilityImprovementRecommendationService.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented application service with dedicated unit test.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-029",
+            "name": "End-to-End Task Execution Pipeline",
+            "category": "Task orchestration",
+            "description": "Coordinate task understanding, analysis, decomposition, resource resolution, planning, execution, verification and delivery.",
+            "uses": "Coordinate task understanding, analysis, decomposition, resource resolution, planning, execution, verification and delivery.",
+            "inputs": [
+                  "Task request, context, preferences and configured pipeline services"
+            ],
+            "outputs": [
+                  "Pipeline stage results and final task status"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Task orchestration",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAetherTaskExecutionPipelineService.js"
+            ],
+            "setupFiles": [
+                  "backend-new/src/modules/task-collections/application/createTaskUnderstandingExecutionService.js"
+            ],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/task-collections/application/createAetherTaskExecutionPipelineService.test.js"
+            ],
+            "documentationFiles": [],
+            "status": "Implemented application service with dedicated unit test.",
+            "setupNotes": "See setup/dependency files above."
+      },
+      {
+            "id": "FUNCTIONALITY-030",
+            "name": "AI Task Action Planning & Execution",
+            "category": "Task management",
+            "description": "Interpret task-management requests and plan safe task create/update/delete actions; require clarification for ambiguous targets.",
+            "uses": "Interpret task-management requests and plan safe task create/update/delete actions; require clarification for ambiguous targets.",
+            "inputs": [
+                  "User task-management request and matching task context"
+            ],
+            "outputs": [
+                  "Proposed task action or clarification; executed action result when authorized"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Task management",
+            "implementationFiles": [
+                  "backend-new/src/modules/task-collections/application/createAITaskActionPlanner.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [],
+            "documentationFiles": [],
+            "status": "Implemented application service; no dedicated unit test file was found in the repository tree.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-031",
+            "name": "Project Analysis",
+            "category": "Admin AI utility",
+            "description": "Analyze supplied project context, progress, dependencies, risks and gaps.",
+            "uses": "Analyze supplied project context, progress, dependencies, risks and gaps.",
+            "inputs": [
+                  "Supplied project context"
+            ],
+            "outputs": [
+                  "Project analysis and next steps"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Admin AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-032",
+            "name": "Development Planning",
+            "category": "Admin AI utility",
+            "description": "Create phased, dependency-aware development plans with acceptance criteria and safe checkpoints.",
+            "uses": "Create phased, dependency-aware development plans with acceptance criteria and safe checkpoints.",
+            "inputs": [
+                  "Development request and project constraints"
+            ],
+            "outputs": [
+                  "Ordered implementation plan and acceptance criteria"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Admin AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-033",
+            "name": "Code Review",
+            "category": "Admin AI utility",
+            "description": "Review supplied code for correctness, security, maintainability, regressions and missing tests.",
+            "uses": "Review supplied code for correctness, security, maintainability, regressions and missing tests.",
+            "inputs": [
+                  "Supplied source code and review context"
+            ],
+            "outputs": [
+                  "Findings, severity and actionable fixes"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Admin AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-034",
+            "name": "Architecture Review",
+            "category": "Admin AI utility",
+            "description": "Evaluate modularity, integrations, scalability, boundaries and reuse opportunities.",
+            "uses": "Evaluate modularity, integrations, scalability, boundaries and reuse opportunities.",
+            "inputs": [
+                  "Supplied architecture and code context"
+            ],
+            "outputs": [
+                  "Architecture findings and recommendations"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Admin AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-035",
+            "name": "Security Review",
+            "category": "Admin AI utility",
+            "description": "Review supplied implementation for authentication, authorization, secret exposure, validation and data leakage risks.",
+            "uses": "Review supplied implementation for authentication, authorization, secret exposure, validation and data leakage risks.",
+            "inputs": [
+                  "Supplied code/configuration and security context"
+            ],
+            "outputs": [
+                  "Security findings, severity and remediation"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Admin AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-036",
+            "name": "Provider & Model Planning",
+            "category": "Admin AI utility",
+            "description": "Plan provider/model additions and capability-based assignments without inventing availability, pricing or quotas.",
+            "uses": "Plan provider/model additions and capability-based assignments without inventing availability, pricing or quotas.",
+            "inputs": [
+                  "Project requirements and provider/model context"
+            ],
+            "outputs": [
+                  "Provider/model integration plan"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Admin AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-037",
+            "name": "Technical Research",
+            "category": "Admin AI utility",
+            "description": "Compare technical options against compatibility, maintenance, security, cost and complexity.",
+            "uses": "Compare technical options against compatibility, maintenance, security, cost and complexity.",
+            "inputs": [
+                  "Options and supplied evidence"
+            ],
+            "outputs": [
+                  "Comparison and verification gaps"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Admin AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-038",
+            "name": "Prompt Optimizer",
+            "category": "Chat AI utility",
+            "description": "Use Main AI to produce a compact prompt while preserving requirements, constraints and acceptance criteria.",
+            "uses": "Use Main AI to produce a compact prompt while preserving requirements, constraints and acceptance criteria.",
+            "inputs": [
+                  "Original prompt and conversation context"
+            ],
+            "outputs": [
+                  "Optimized prompt"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Chat AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-039",
+            "name": "Intent Understanding",
+            "category": "Chat AI utility",
+            "description": "Understand user intent and constraints silently to guide a direct, relevant response.",
+            "uses": "Understand user intent and constraints silently to guide a direct, relevant response.",
+            "inputs": [
+                  "User message and conversation context"
+            ],
+            "outputs": [
+                  "Internal intent-oriented guidance; clarification only when materially needed"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Chat AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-040",
+            "name": "Task Planning",
+            "category": "Chat AI utility",
+            "description": "Break a request into actionable steps, dependencies, parallel work and completion criteria.",
+            "uses": "Break a request into actionable steps, dependencies, parallel work and completion criteria.",
+            "inputs": [
+                  "User request and context"
+            ],
+            "outputs": [
+                  "Action plan"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Chat AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-041",
+            "name": "Research Assistance",
+            "category": "Chat AI utility",
+            "description": "Structure research, compare supplied evidence and identify information gaps.",
+            "uses": "Structure research, compare supplied evidence and identify information gaps.",
+            "inputs": [
+                  "Research question and supplied evidence"
+            ],
+            "outputs": [
+                  "Research outline, evidence comparison and gaps"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Chat AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-042",
+            "name": "Answer Review",
+            "category": "Chat AI utility",
+            "description": "Evaluate a proposed answer for accuracy, relevance, completeness, unsupported claims and uncertainty.",
+            "uses": "Evaluate a proposed answer for accuracy, relevance, completeness, unsupported claims and uncertainty.",
+            "inputs": [
+                  "Question, draft answer and supplied evidence"
+            ],
+            "outputs": [
+                  "Review findings and suggested corrections"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Chat AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
+      },
+      {
+            "id": "FUNCTIONALITY-043",
+            "name": "Knowledge Assistance",
+            "category": "Chat AI utility",
+            "description": "Organize supplied context into clear explanations, summaries and action points.",
+            "uses": "Organize supplied context into clear explanations, summaries and action points.",
+            "inputs": [
+                  "Question and supplied context"
+            ],
+            "outputs": [
+                  "Explanation, summary and action points"
+            ],
+            "provider": "Main AI (provider-independent orchestration)",
+            "models": [
+                  "Main AI"
+            ],
+            "related": "Application functionality · Chat AI utility",
+            "implementationFiles": [
+                  "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js"
+            ],
+            "setupFiles": [],
+            "testFiles": [
+                  "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js",
+                  "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+            ],
+            "documentationFiles": [],
+            "status": "Prompt-based Main AI utility registered in the application utility catalogue; actual response is generated by Main AI.",
+            "setupNotes": "No separate setup file identified; this functionality is wired through injected services or the application utility catalogue."
       }
-    ]
+]
   },
   {
     "id": "tools",
