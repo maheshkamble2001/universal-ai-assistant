@@ -387,6 +387,7 @@ export const adminNavigation = [
     humanActivityClassifications,
   ].filter(Boolean),
   takeAll("provider-management", "AI Systems", "AI Providers & Models"),
+  takeAll("aether-management-catalogue", "AI Systems", "Aether Management"),
   takeAll("ai-management", "AI Systems", "AI Configuration & Intelligence"),
   takeAll("ai-operations", "AI Systems", "AI Operations & Monitoring"),
   takeAll("diagnostics-evaluation", "AI Systems", "AI Diagnostics & Evaluation"),
