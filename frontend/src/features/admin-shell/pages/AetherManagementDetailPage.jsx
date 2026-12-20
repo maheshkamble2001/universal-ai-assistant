@@ -67,7 +67,68 @@ const PROVIDER_RECORD_IDS = {
   openai: "PROVIDER-006",
 };
 
-function TaskResourceSelection({ task }) {
+const FORMAT_TASK_KEYS = {
+  Input: {
+    "Text & Language": ["answer", "summarize", "translate", "create-text-embedding", "content-safety-review", "prompt-injection-review"],
+    Images: ["understand-images", "create-multimodal-embedding"],
+    Audio: ["audio-transcription", "audio-translation"],
+    Video: [],
+    Documents: ["analyze-pdf", "summarize"],
+    "Spreadsheets & Data": ["answer", "summarize", "create-text-embedding"],
+    Presentations: ["analyze-pdf", "summarize"],
+    "Code & Development": ["generate-code", "review-code", "debug-code"],
+    "Web & External Data": ["answer", "summarize"],
+    Archives: [],
+    "Structured & Specialized": ["answer", "create-multimodal-embedding"],
+  },
+  Output: {
+    "Text & Language": ["answer", "summarize", "translate"],
+    "Structured Data": ["answer", "summarize"],
+    Images: [],
+    Audio: ["generate-speech", "audio-translation"],
+    Video: [],
+    Documents: ["summarize", "answer"],
+    Spreadsheets: ["answer", "summarize"],
+    Presentations: ["answer", "summarize"],
+    Development: ["generate-code", "review-code", "debug-code"],
+    "Visual & Analytical": ["answer"],
+    "Actions & Execution": ["answer"],
+  },
+};
+
+const FORMAT_FUNCTIONALITY_IDS = {
+  "Text & Language": FUNCTIONALITY_IDS_BY_TASK_CATEGORY.communication,
+  Images: FUNCTIONALITY_IDS_BY_TASK_CATEGORY.multimodal,
+  Audio: FUNCTIONALITY_IDS_BY_TASK_CATEGORY.audio,
+  Video: FUNCTIONALITY_IDS_BY_TASK_CATEGORY.multimodal,
+  Documents: FUNCTIONALITY_IDS_BY_TASK_CATEGORY.documents,
+  "Spreadsheets & Data": FUNCTIONALITY_IDS_BY_TASK_CATEGORY.data,
+  Presentations: FUNCTIONALITY_IDS_BY_TASK_CATEGORY.documents,
+  "Code & Development": FUNCTIONALITY_IDS_BY_TASK_CATEGORY.software,
+  "Web & External Data": FUNCTIONALITY_IDS_BY_TASK_CATEGORY.research,
+  Archives: FUNCTIONALITY_IDS_BY_TASK_CATEGORY.documents,
+  "Structured & Specialized": FUNCTIONALITY_IDS_BY_TASK_CATEGORY.data,
+  "Structured Data": FUNCTIONALITY_IDS_BY_TASK_CATEGORY.data,
+  Spreadsheets: FUNCTIONALITY_IDS_BY_TASK_CATEGORY.data,
+  Development: FUNCTIONALITY_IDS_BY_TASK_CATEGORY.software,
+  "Visual & Analytical": FUNCTIONALITY_IDS_BY_TASK_CATEGORY.analysis,
+  "Actions & Execution": FUNCTIONALITY_IDS_BY_TASK_CATEGORY.workflow,
+};
+
+function getFormatResourceTask(record) {
+  const taskRecords = AETHER_MANAGEMENTS.find((item) => item.id === "tasks")?.records || [];
+  const taskKeys = FORMAT_TASK_KEYS[record.direction]?.[record.category] || [];
+  const relatedTasks = taskRecords.filter((task) => taskKeys.includes(task.taskKey));
+  const modelRefs = [...new Map(relatedTasks.flatMap((task) => task.modelRefs || [])
+    .map((ref) => [ref.providerId + ":" + ref.modelKey, ref])).values()];
+  const functionalityIds = [...new Set(relatedTasks.flatMap((task) => FUNCTIONALITY_IDS_BY_TASK_KEY[task.taskKey] || []))];
+  return {
+    modelRefs,
+    functionalityIds: functionalityIds.length ? functionalityIds : (FORMAT_FUNCTIONALITY_IDS[record.category] || []),
+  };
+}
+
+function TaskResourceSelection({ task, resourceTitle = "Task resources" }) {
   const getRecords = (id) => AETHER_MANAGEMENTS.find((item) => item.id === id)?.records || [];
   const providers = getRecords("provider");
   const models = getRecords("model");
@@ -79,7 +140,7 @@ function TaskResourceSelection({ task }) {
   ];
   const providerIds = [...new Set((task.modelRefs || []).map((ref) => PROVIDER_RECORD_IDS[ref.providerId]).filter(Boolean))];
   const modelIds = [...new Set((task.modelRefs || []).map((ref) => models.find((model) => model.name === ref.modelName)?.id).filter(Boolean))];
-  const relevantFunctionalityIds = FUNCTIONALITY_IDS_BY_TASK_KEY[task.taskKey] || FUNCTIONALITY_IDS_BY_TASK_CATEGORY[task.category] || [];
+  const relevantFunctionalityIds = task.functionalityIds || FUNCTIONALITY_IDS_BY_TASK_KEY[task.taskKey] || FUNCTIONALITY_IDS_BY_TASK_CATEGORY[task.category] || [];
   const relevantFunctionalities = functionalities.filter((item) => relevantFunctionalityIds.includes(item.id));
   const [selection, setSelection] = useState(() => ({
     providers: Object.fromEntries(providerIds.map((id, index) => [id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
@@ -136,10 +197,11 @@ function TaskResourceSelection({ task }) {
   const viewOnlyCount = providers.length - providerIds.length + functionalities.length - relevantFunctionalities.length + otherGroups.reduce((sum, [id]) => sum + getRecords(id).length, 0);
   return <details className="mt-3 rounded-lg border border-border bg-muted/20 p-2.5">
     <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-xs font-semibold">
-      <span className="flex-1 text-primary">Task resources</span>
+      <span className="flex-1 text-primary">{resourceTitle}</span>
       <span className="font-normal text-muted-foreground">{selectableCount} selectable · {viewOnlyCount} view-only</span>
     </summary>
-    <p className="mt-2 text-[10px] text-muted-foreground">Related resources can be selected. Other resources are available to inspect. Changes are temporary and not saved or applied to execution.</p>
+    <p className="mt-2 text-[10px] text-muted-foreground">Only resources mapped to integrated Aether task utilities or related functionality are selectable. Other catalogue entries are view-only. Changes are temporary and not saved or applied to execution.</p>
+    {modelIds.length === 0 && <p className="mt-2 rounded-md border border-dashed border-border px-2.5 py-2 text-[11px] text-muted-foreground">No integrated model-to-task mapping is currently registered for this format. Models are not offered as selectable until an actual task utility mapping exists.</p>}
 
     <details className="mt-2 rounded-md border border-border bg-background/50 p-2">
       <summary className="cursor-pointer text-xs font-medium">Providers & Models ({providers.length} providers)</summary>
@@ -285,6 +347,13 @@ export default function AetherManagementDetailPage() {
             </div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">{record.description}</p>
             {management.id === "tasks" && <TaskResourceSelection task={record} />}
+            {management.id === "io" && <div className="mt-3 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md border border-border bg-muted px-2 py-1 text-[10px] font-medium">{record.direction || "Format"}</span>
+                <span className="text-[10px] text-muted-foreground">{record.category}</span>
+              </div>
+              <TaskResourceSelection task={getFormatResourceTask(record)} resourceTitle="Format resource selection" />
+            </div>}
             {(management.id === "model" || management.id === "provider") && <div className="mt-3 flex flex-wrap items-center gap-2">
               {management.id === "model" && <Link to={`/admin/aether-management/capability?modelId=${encodeURIComponent(record.id)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
                 View related capabilities <span aria-hidden="true">→</span>
