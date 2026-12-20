@@ -69,150 +69,124 @@ const PROVIDER_RECORD_IDS = {
 
 function TaskResourceSelection({ task }) {
   const getRecords = (id) => AETHER_MANAGEMENTS.find((item) => item.id === id)?.records || [];
-  const providerRecords = getRecords("provider");
-  const modelRecords = getRecords("model");
-  const functionalityRecords = getRecords("functionality");
-  const resourceCatalogues = [
-    ["utilities", "Utilities"],
-    ["tools", "Tools"],
-    ["prompts", "Prompts"],
-    ["processing", "Processing"],
-    ["compatibility", "Compatibility"],
-    ["input-formats", "Input formats"],
-    ["output-formats", "Output formats"],
-    ["capability", "Capabilities"],
+  const providers = getRecords("provider");
+  const models = getRecords("model");
+  const functionalities = getRecords("functionality");
+  const otherGroups = [
+    ["utilities", "Utilities"], ["tools", "Tools"], ["prompts", "Prompts"],
+    ["processing", "Processing"], ["compatibility", "Compatibility"],
+    ["input-formats", "Input formats"], ["output-formats", "Output formats"], ["capability", "Capabilities"],
   ];
-
-  const taskProviderIds = [...new Set((task.modelRefs || []).map((ref) => PROVIDER_RECORD_IDS[ref.providerId]).filter(Boolean))];
-  const taskModelIds = [...new Set((task.modelRefs || []).map((ref) => modelRecords.find((model) => model.name === ref.modelName)?.id).filter(Boolean))];
-  const providerOptions = providerRecords;
-  const mappedFunctionalityIds = FUNCTIONALITY_IDS_BY_TASK_KEY[task.taskKey] || FUNCTIONALITY_IDS_BY_TASK_CATEGORY[task.category] || [];
-  const selectableFunctionalities = functionalityRecords.filter((item) => mappedFunctionalityIds.includes(item.id));
-
-  const [configuration, setConfiguration] = useState(() => {
-    const providerState = Object.fromEntries(taskProviderIds.map((id) => {
-      const index = taskProviderIds.indexOf(id);
-      return [id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }];
-    }));
-    const modelState = Object.fromEntries(taskModelIds.map((id, index) => [
-      id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 },
-    ]));
-    const functionalityState = Object.fromEntries(selectableFunctionalities.map((item, index) => [
-      item.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 },
-    ]));
-    return { providers: providerState, models: modelState, functionality: functionalityState };
-  });
-
-  const updateSelection = (group, optionId, status) => setConfiguration((current) => {
-    const nextGroup = { ...current[group] };
-    if (status === "DEFAULT") {
-      Object.keys(nextGroup).forEach((id) => {
-        nextGroup[id] = { ...nextGroup[id], status: id === optionId ? "DEFAULT" : nextGroup[id].status === "DEFAULT" ? "UNSELECTED" : nextGroup[id].status };
-      });
-    }
-    nextGroup[optionId] = { ...nextGroup[optionId], status };
-    return { ...current, [group]: nextGroup };
-  });
-
-  const updatePriority = (group, optionId, priority) => setConfiguration((current) => ({
-    ...current,
-    [group]: {
-      ...current[group],
-      [optionId]: { ...current[group][optionId], priority: Math.max(2, Number(priority) || 2) },
-    },
+  const providerIds = [...new Set((task.modelRefs || []).map((ref) => PROVIDER_RECORD_IDS[ref.providerId]).filter(Boolean))];
+  const modelIds = [...new Set((task.modelRefs || []).map((ref) => models.find((model) => model.name === ref.modelName)?.id).filter(Boolean))];
+  const relevantFunctionalityIds = FUNCTIONALITY_IDS_BY_TASK_KEY[task.taskKey] || FUNCTIONALITY_IDS_BY_TASK_CATEGORY[task.category] || [];
+  const relevantFunctionalities = functionalities.filter((item) => relevantFunctionalityIds.includes(item.id));
+  const [selection, setSelection] = useState(() => ({
+    providers: Object.fromEntries(providerIds.map((id, index) => [id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
+    models: Object.fromEntries(modelIds.map((id, index) => [id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
+    functionality: Object.fromEntries(relevantFunctionalities.map((item, index) => [item.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
   }));
 
-  const renderSelector = (group, label, option) => {
-    const selection = configuration[group]?.[option.id];
-    if (!selection) return null;
-    return <div key={option.id} className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="min-w-0 flex-1">{option.name}</span>
-      <select aria-label={label + " selection for " + option.name} className="rounded-md border border-border bg-background px-2 py-1" value={selection.status} onChange={(event) => updateSelection(group, option.id, event.target.value)}>
-        <option value="DEFAULT">Default</option><option value="PRIORITY">Selected / Priority</option><option value="UNSELECTED">Unselected</option>
+  const update = (group, id, status, priority) => setSelection((current) => {
+    const next = { ...current[group] };
+    if (status === "DEFAULT") Object.keys(next).forEach((key) => {
+      next[key] = { ...next[key], status: key === id ? "DEFAULT" : next[key].status === "DEFAULT" ? "UNSELECTED" : next[key].status };
+    });
+    next[id] = { ...next[id], ...(status ? { status } : {}), ...(priority ? { priority: Math.max(2, Number(priority) || 2) } : {}) };
+    return { ...current, [group]: next };
+  });
+
+  const selector = (group, record, label) => {
+    const value = selection[group]?.[record.id];
+    if (!value) return <span className="text-[10px] text-muted-foreground">View only</span>;
+    return <div className="flex items-center gap-2">
+      <select aria-label={label + " " + record.name} value={value.status} onChange={(event) => update(group, record.id, event.target.value)} className="rounded border border-border bg-background px-2 py-1 text-[11px]">
+        <option value="DEFAULT">Default</option><option value="PRIORITY">Priority</option><option value="UNSELECTED">Unselected</option>
       </select>
-      {selection.status === "PRIORITY" && <input aria-label={"Priority for " + option.name} type="number" min="2" value={selection.priority} onChange={(event) => updatePriority(group, option.id, event.target.value)} className="w-16 rounded-md border border-border bg-background px-2 py-1" />}
+      {value.status === "PRIORITY" && <input aria-label={"Priority " + record.name} type="number" min="2" value={value.priority} onChange={(event) => update(group, record.id, null, event.target.value)} className="w-14 rounded border border-border bg-background px-2 py-1 text-[11px]" />}
     </div>;
   };
 
-  const renderViewOnlyRecord = (record, managementId) => (
-    <details key={record.id} className="rounded-md bg-background/60 px-2 py-1.5">
-      <summary className="cursor-pointer text-xs">
-        <span className="font-medium">{record.name}</span>
-        <span className="ml-2 text-[10px] text-muted-foreground">{record.category || record.id}</span>
-        {configuration.providers?.[record.id]?.status === "UNSELECTED" && <span className="ml-2 text-[10px] text-muted-foreground">Not selected</span>}
-      </summary>
-      <div className="mt-2 space-y-1 pl-4 text-[11px] text-muted-foreground">
-        {record.description && <p>{record.description}</p>}
-        {record.uses && <p><strong>Uses:</strong> {record.uses}</p>}
-        {record.provider && <p><strong>Provider:</strong> {record.provider}</p>}
-        {record.providers?.length > 0 && <p><strong>Providers:</strong> {record.providers.join(", ")}</p>}
-        {record.models?.length > 0 && <p><strong>Models:</strong> {record.models.join(", ")}</p>}
-        {record.inputs?.length > 0 && <p><strong>Inputs:</strong> {record.inputs.join(", ")}</p>}
-        {record.outputs?.length > 0 && <p><strong>Outputs:</strong> {record.outputs.join(", ")}</p>}
-        {record.implementationFiles?.length > 0 && <p className="break-all"><strong>Implementation:</strong> {record.implementationFiles.join(" · ")}</p>}
-        {record.setupFiles?.length > 0 && <p className="break-all"><strong>Setup:</strong> {record.setupFiles.join(" · ")}</p>}
-        {record.testFiles?.length > 0 && <p className="break-all"><strong>Tests:</strong> {record.testFiles.join(" · ")}</p>}
-        {record.documentationFiles?.length > 0 && <p className="break-all"><strong>Documentation:</strong> {record.documentationFiles.join(" · ")}</p>}
-        {record.status && <p><strong>Status:</strong> {record.status}</p>}
+  const resourceDetails = (record) => <details key={record.id} className="border-b border-border/60 py-2 last:border-0">
+    <summary className="flex cursor-pointer list-none items-center gap-2 text-xs">
+      <span className="min-w-0 flex-1 font-medium">{record.name}</span>
+      <span className="text-[10px] text-muted-foreground">{record.category || record.id}</span>
+    </summary>
+    <div className="mt-2 space-y-1 pl-3 text-[11px] text-muted-foreground">
+      {record.description && <p>{record.description}</p>}
+      {record.uses && <p><strong>Uses:</strong> {record.uses}</p>}
+      {(record.provider || record.providers?.length) && <p><strong>Provider:</strong> {record.providers?.join(", ") || record.provider}</p>}
+      {record.models?.length > 0 && <p><strong>Models:</strong> {record.models.join(", ")}</p>}
+      {record.inputs?.length > 0 && <p><strong>Inputs:</strong> {record.inputs.join(", ")}</p>}
+      {record.outputs?.length > 0 && <p><strong>Outputs:</strong> {record.outputs.join(", ")}</p>}
+      {record.implementationFiles?.length > 0 && <p className="break-all"><strong>Files:</strong> {record.implementationFiles.join(" · ")}</p>}
+      {record.setupFiles?.length > 0 && <p className="break-all"><strong>Setup:</strong> {record.setupFiles.join(" · ")}</p>}
+      {record.testFiles?.length > 0 && <p className="break-all"><strong>Tests:</strong> {record.testFiles.join(" · ")}</p>}
+      {record.documentationFiles?.length > 0 && <p className="break-all"><strong>Docs:</strong> {record.documentationFiles.join(" · ")}</p>}
+      {record.status && <p><strong>Status:</strong> {record.status}</p>}
+    </div>
+  </details>;
+
+  const modelsForProvider = (provider) => {
+    const providerKey = Object.entries(PROVIDER_RECORD_IDS).find(([, id]) => id === provider.id)?.[0];
+    return models.filter((model) => (task.modelRefs || []).some((ref) => ref.providerId === providerKey && ref.modelName === model.name));
+  };
+
+  const selectableCount = providerIds.length + modelIds.length + relevantFunctionalities.length;
+  const viewOnlyCount = providers.length - providerIds.length + functionalities.length - relevantFunctionalities.length + otherGroups.reduce((sum, [id]) => sum + getRecords(id).length, 0);
+  return <details className="mt-3 rounded-lg border border-border bg-muted/20 p-2.5">
+    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-xs font-semibold">
+      <span className="flex-1 text-primary">Task resources</span>
+      <span className="font-normal text-muted-foreground">{selectableCount} selectable · {viewOnlyCount} view-only</span>
+    </summary>
+    <p className="mt-2 text-[10px] text-muted-foreground">Related resources can be selected. Other resources are available to inspect. Changes are temporary and not saved or applied to execution.</p>
+
+    <details className="mt-2 rounded-md border border-border bg-background/50 p-2">
+      <summary className="cursor-pointer text-xs font-medium">Providers & Models ({providers.length} providers)</summary>
+      <div className="mt-2 divide-y divide-border/60">
+        {providers.map((provider) => {
+          const providerModels = modelsForProvider(provider);
+          return <div key={provider.id} className="py-2 first:pt-0 last:pb-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-1 text-xs font-medium">{provider.name}</span>
+              {selector("providers", provider, "Provider")}
+            </div>
+            {providerModels.length > 0 && <div className="ml-3 mt-2 space-y-2 border-l border-border pl-3">
+              {providerModels.map((model) => <div key={model.id} className="flex flex-wrap items-center gap-2">
+                <span className="min-w-0 flex-1 text-xs">{model.name}</span>
+                {selector("models", model, "Model")}
+              </div>)}
+            </div>}
+          </div>;
+        })}
       </div>
     </details>
-  );
 
-  const allModelsByProvider = providerRecords.map((provider) => {
-    const providerKey = Object.entries(PROVIDER_RECORD_IDS).find(([, recordId]) => recordId === provider.id)?.[0];
-    const models = modelRecords.filter((model) => (task.modelRefs || []).some((ref) => ref.providerId === providerKey && ref.modelName === model.name));
-    return { provider, models, providerKey };
-  });
+    <details className="mt-2 rounded-md border border-border bg-background/50 p-2">
+      <summary className="cursor-pointer text-xs font-medium">Functionalities ({functionalities.length})</summary>
+      <div className="mt-2 divide-y divide-border/60">
+        {functionalities.map((item) => <div key={item.id} className="py-2 first:pt-0 last:pb-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 flex-1 text-xs font-medium">{item.name}</span>
+            {selector("functionality", item, "Functionality")}
+          </div>
+          <p className="mt-1 text-[10px] text-muted-foreground">{item.description}</p>
+        </div>)}
+      </div>
+    </details>
 
-  return <details className="mt-3 rounded-lg border border-border bg-muted/20 p-3">
-    <summary className="cursor-pointer text-xs font-semibold text-primary">Task resources · Selectable and view-only catalogues</summary>
-    <p className="mt-2 text-[11px] text-muted-foreground">Selectable entries can be set to Default, Priority or Unselected. Other catalogue entries remain visible in read-only mode so you can inspect their descriptions, uses, models and implementation files. These hard-coded selections are local to this page and are not saved or applied to live execution.</p>
-    <div className="mt-3 space-y-3">
-      <section className="rounded-md border border-border p-2">
-        <h4 className="mb-2 text-xs font-semibold">Providers <span className="font-normal text-muted-foreground">({providerOptions.length} total)</span></h4>
-        <div className="space-y-2">
-          {providerOptions.map((provider) => {
-            const selectable = Boolean(configuration.providers[provider.id]);
-            const selection = configuration.providers[provider.id];
-            const providerModels = allModelsByProvider.find((item) => item.provider.id === provider.id)?.models || [];
-            return <div key={provider.id} className="rounded-md bg-background/60 p-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="min-w-0 flex-1 font-medium">{provider.name}</span>
-                {selectable ? <select aria-label={"Provider selection for " + provider.name} className="rounded-md border border-border bg-background px-2 py-1" value={selection.status} onChange={(event) => updateSelection("providers", provider.id, event.target.value)}>
-                  <option value="DEFAULT">Default</option><option value="PRIORITY">Selected / Priority</option><option value="UNSELECTED">Unselected</option>
-                </select> : <span className="text-[10px] text-muted-foreground">View only · not mapped to this task</span>}
-                {selection?.status === "PRIORITY" && <input aria-label={"Provider priority for " + provider.name} type="number" min="2" value={selection.priority} onChange={(event) => updatePriority("providers", provider.id, event.target.value)} className="w-16 rounded-md border border-border bg-background px-2 py-1" />}
-              </div>
-              {providerModels.length > 0 && <div className="ml-3 mt-2 space-y-2 border-l border-border pl-3">
-                <p className="text-[10px] font-semibold text-muted-foreground">Task-mapped models ({providerModels.length})</p>
-                {providerModels.map((model) => <div key={model.id} className={selection?.status === "UNSELECTED" ? "opacity-50" : ""}>
-                  {renderSelector("models", "Model", model)}
-                  {selection?.status === "UNSELECTED" && <p className="text-[10px] text-muted-foreground">Provider unselected — its models will not be used.</p>}
-                </div>)}
-              </div>}
-            </div>;
-          })}
-        </div>
-      </section>
-
-      <section className="rounded-md border border-border p-2">
-        <h4 className="mb-2 text-xs font-semibold">Functionalities <span className="font-normal text-muted-foreground">({functionalityRecords.length} total)</span></h4>
-        <p className="mb-2 text-[10px] text-muted-foreground">Task-related entries have selection controls. Other functionality records are view-only.</p>
-        <div className="space-y-2">
-          {functionalityRecords.map((record) => configuration.functionality[record.id]
-            ? <div key={record.id} className="rounded-md bg-background/60 p-2">{renderSelector("functionality", "Functionality", record)}<p className="mt-1 text-[10px] text-muted-foreground">{record.category} · {record.description}</p></div>
-            : renderViewOnlyRecord(record, "functionality"))}
-        </div>
-      </section>
-
-      {resourceCatalogues.map(([managementId, label]) => {
-        const records = getRecords(managementId);
-        return <section key={managementId} className="rounded-md border border-border p-2">
-          <h4 className="mb-2 text-xs font-semibold">{label} <span className="font-normal text-muted-foreground">({records.length})</span></h4>
-          {records.length ? <div className="space-y-2">{records.map((record) => renderViewOnlyRecord(record, managementId))}</div> : <p className="text-[11px] text-muted-foreground">No catalogue records available.</p>}
-        </section>;
-      })}
-    </div>
+    <details className="mt-2 rounded-md border border-border bg-background/50 p-2">
+      <summary className="cursor-pointer text-xs font-medium">Other resources ({viewOnlyCount - (providers.length - providerIds.length) - (functionalities.length - relevantFunctionalities.length)})</summary>
+      <div className="mt-2 space-y-2">
+        {otherGroups.map(([id, label]) => {
+          const records = getRecords(id);
+          return <details key={id} className="rounded border border-border/60 px-2 py-1.5">
+            <summary className="cursor-pointer text-xs">{label} <span className="text-muted-foreground">({records.length})</span></summary>
+            <div className="mt-1">{records.length ? records.map(resourceDetails) : <p className="py-2 text-[11px] text-muted-foreground">No records available.</p>}</div>
+          </details>;
+        })}
+      </div>
+    </details>
   </details>;
 }
 
