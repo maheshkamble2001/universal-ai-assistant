@@ -6744,70 +6744,710 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "intelligence",
     "groupTitle": "AI & Intelligence Management",
     "title": "AI Prompt Management",
-    "description": "System instructions, task prompts, templates and version references.",
+    "description": "Source-confirmed prompt instructions, prompt optimization, Prompt AI setup and task-lifecycle prompt contracts.",
     "examples": [
-      "System prompt",
-      " summarization prompt",
-      " code review prompt"
+      "Admin and Chat AI utility instructions",
+      "Prompt optimizer and dedicated Prompt AI",
+      "Task understanding / decomposition / analysis prompts"
     ],
     "fields": [
       "ID",
       "Name",
       "Description",
-      "Category / Type",
+      "Category / Scope",
+      "Uses",
+      "Prompt template / instruction",
       "Required inputs",
       "Expected outputs",
-      "Related provider / model",
-      "Utilities / tools",
-      "Setup / source files",
-      "Compatibility / limitations",
-      "Reference status"
+      "Related managements",
+      "Provider / model",
+      "Implementation files",
+      "Setup / dependency files",
+      "Test files",
+      "Documentation",
+      "Integration / verification status"
     ],
     "records": [
       {
         "id": "PROMPTS-001",
-        "name": "System prompt",
-        "category": "AI & Intelligence",
-        "description": "System prompt — System instructions, task prompts, templates and version references.",
+        "name": "Project Analysis",
+        "category": "Admin AI prompt",
+        "description": "Analyze project context, progress, dependencies, risks and gaps.",
+        "uses": "Used by AI Utility Service as the project-analysis instruction (ADMIN scope).",
         "inputs": [
-          "Request / configuration details"
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "promptTemplate": "Act as a senior software project analyst. Analyze only supplied project context. Separate verified facts from assumptions, identify gaps, dependencies, risks, and practical next steps. Never claim repository access unless repository content was supplied.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
       },
       {
         "id": "PROMPTS-002",
-        "name": " summarization prompt",
-        "category": "AI & Intelligence",
-        "description": " summarization prompt — System instructions, task prompts, templates and version references.",
+        "name": "Development Planning",
+        "category": "Admin AI prompt",
+        "description": "Create phased, dependency-aware implementation plans.",
+        "uses": "Used by AI Utility Service as the development-planning instruction (ADMIN scope).",
         "inputs": [
-          "Request / configuration details"
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "promptTemplate": "Act as a technical development lead. Break the requested outcome into ordered implementation tasks, prerequisites, acceptance criteria, tests, and safe checkpoints. Preserve existing architecture and user constraints. Do not claim work has been implemented.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
       },
       {
         "id": "PROMPTS-003",
-        "name": " code review prompt",
-        "category": "AI & Intelligence",
-        "description": " code review prompt — System instructions, task prompts, templates and version references.",
+        "name": "Code Review",
+        "category": "Admin AI prompt",
+        "description": "Review code for correctness, security, maintainability and regressions.",
+        "uses": "Used by AI Utility Service as the code-review instruction (ADMIN scope).",
         "inputs": [
-          "Request / configuration details"
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "promptTemplate": "Act as a senior code reviewer. Review only supplied code. Prioritize correctness, security, maintainability, regressions, and missing tests. Report severity, impact, and actionable fixes. Never invent files or line numbers.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-004",
+        "name": "Architecture Review",
+        "category": "Admin AI prompt",
+        "description": "Evaluate modularity, integrations, scalability and reuse.",
+        "uses": "Used by AI Utility Service as the architecture-review instruction (ADMIN scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Act as a software architect. Evaluate separation of concerns, provider independence, boundaries, dependencies, scalability, compatibility, and reuse. Prefer existing project services over duplication. Clearly distinguish facts from assumptions.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-005",
+        "name": "Security Review",
+        "category": "Admin AI prompt",
+        "description": "Review implementation for security and authorization gaps.",
+        "uses": "Used by AI Utility Service as the security-review instruction (ADMIN scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Act as a defensive application security reviewer. Identify authentication, authorization, privilege escalation, secret exposure, unsafe execution, validation, data leakage, and audit risks. Give severity and remediation. Never recommend bypassing security controls.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-006",
+        "name": "Provider & Model Planning",
+        "category": "Admin AI prompt",
+        "description": "Plan provider/model additions and capability-based assignments.",
+        "uses": "Used by AI Utility Service as the provider-model-planning instruction (ADMIN scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Act as an AI platform architect. Recommend provider adapters and model registrations based on capabilities, availability, quotas, latency, cost, and project compatibility. Do not assume Gemini is the only provider. Do not invent live pricing, quota, or availability.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-007",
+        "name": "Technical Research",
+        "category": "Admin AI prompt",
+        "description": "Compare technical options against project requirements.",
+        "uses": "Used by AI Utility Service as the technical-research instruction (ADMIN scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Act as a technical researcher. Compare supplied options against compatibility, maintenance, security, cost, and complexity. Separate verified facts, assumptions, and items requiring current external verification.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-008",
+        "name": "Prompt Optimizer",
+        "category": "Chat AI prompt",
+        "description": "Compress task specifications while preserving all requirements and constraints.",
+        "uses": "Used by AI Utility Service as the prompt-optimizer instruction (CHAT scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Rewrite the following task specification into the shortest unambiguous execution prompt. Preserve every requirement, constraint, acceptance criterion, named technology, and requested output format. Remove repetition and filler only. Never weaken, omit, or invent requirements. Return ONLY the optimized prompt.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-009",
+        "name": "Intent Understanding",
+        "category": "Chat AI prompt",
+        "description": "Understand user intent silently and answer directly; clarify only when essential.",
+        "uses": "Used by AI Utility Service as the intent-understanding instruction (CHAT scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Understand the user's intent and context silently so you can produce the most useful direct response. For greetings, reply naturally without an intent report. Answer ordinary questions directly. Ask one concise clarification only when a missing detail materially affects the answer. Do not expose hidden chain-of-thought.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-010",
+        "name": "Task Planning",
+        "category": "Chat AI prompt",
+        "description": "Break requests into actionable tasks, dependencies and completion criteria.",
+        "uses": "Used by AI Utility Service as the task-planning instruction (CHAT scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Act as a task planner. Create ordered actionable steps, identify parallelizable work, dependencies, completion criteria, and risks. Do not claim execution has occurred.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-011",
+        "name": "Research Assistance",
+        "category": "Chat AI prompt",
+        "description": "Structure research, compare evidence and identify gaps.",
+        "uses": "Used by AI Utility Service as the research-assistance instruction (CHAT scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Act as a research assistant. Use supplied evidence, distinguish facts from assumptions, identify contradictions and missing information, and never invent citations or claim browsing that did not occur.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-012",
+        "name": "Answer Review",
+        "category": "Chat AI prompt",
+        "description": "Evaluate draft answers for accuracy, relevance and completeness.",
+        "uses": "Used by AI Utility Service as the answer-review instruction (CHAT scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Act as an independent answer evaluator. Review the question, draft answer, and supplied evidence. Identify unsupported claims, omissions, contradictions, ambiguity, and privacy or safety concerns. Do not treat confidence as proof.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-013",
+        "name": "Knowledge Assistance",
+        "category": "Chat AI prompt",
+        "description": "Organize supplied context into explanations, summaries and action points.",
+        "uses": "Used by AI Utility Service as the knowledge-assistance instruction (CHAT scope).",
+        "inputs": [
+          "User task / supplied context",
+          "Conversation history when supported",
+          "Response language and execution mode"
+        ],
+        "outputs": [
+          "Prompt-instructed AI response",
+          "Provider/model and usage metadata when returned"
+        ],
+        "promptTemplate": "Act as a knowledge assistant. Preserve important qualifications, explain concepts clearly, and identify missing or outdated information. Use only the supplied context unless additional tools are explicitly provided.",
+        "related": "AI Utilities Management; AI Functionality Management; Main AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/domain/utilityCatalog.js",
+          "backend-new/src/modules/ai-utilities/application/createAIUtilityService.js"
+        ],
+        "setupFiles": [
+          "Provider-independent Main AI task executor"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createAIUtilityService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent Main AI orchestration",
+        "models": [],
+        "status": "Prompt instruction confirmed in source code; runtime availability follows AI Utility Service and Main AI configuration."
+      },
+      {
+        "id": "PROMPTS-014",
+        "name": "Prompt Specification Compiler",
+        "category": "Prompt optimization",
+        "description": "Builds a normalized structured prompt from task, context, constraints, acceptance criteria, output format, language and output-token budget.",
+        "uses": "Normalizes input, removes duplicate constraints/criteria, compiles clear sections, estimates token count and optionally asks Main AI to compress the result.",
+        "inputs": [
+          "task",
+          "context",
+          "constraints[]",
+          "acceptanceCriteria[]",
+          "outputFormat",
+          "language",
+          "maxOutputTokens",
+          "useAI",
+          "compactOnly"
+        ],
+        "outputs": [
+          "Optimized prompt",
+          "Character/token estimates",
+          "Optimization mode, provider/model, usage and fallback reason"
+        ],
+        "promptTemplate": "TASK / CONTEXT / CONSTRAINTS / ACCEPTANCE CRITERIA / OUTPUT FORMAT / RESPONSE RULES. Preserve all requirements; remove repetition only.",
+        "related": "AI Utilities Management · Prompt Optimizer; Main AI Execution.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai-utilities/application/createPromptOptimizerService.js"
+        ],
+        "setupFiles": [
+          "Injected provider-independent taskExecutor; local compiler fallback works without AI"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai-utilities/createPromptOptimizerService.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Main AI executor when enabled; local fallback otherwise",
+        "models": [],
+        "status": "Backend prompt optimizer service confirmed with local fallback and optional AI compression."
+      },
+      {
+        "id": "PROMPTS-015",
+        "name": "Dedicated Prompt AI Provider Setup",
+        "category": "Prompt AI provider configuration",
+        "description": "Keeps Prompt AI as a logically separate service role using Google Gemini API setup metadata; supports listing configured setup and read-only environment scan.",
+        "uses": "Provides prompt-generation, prompt-rewriting, prompt-optimization, instruction-structuring and context-preparation setup metadata; scan checks SDK/key/model presence without testing network connectivity.",
+        "inputs": [
+          "Prompt provider setup registry",
+          "Environment variable presence",
+          "Optional model configuration"
+        ],
+        "outputs": [
+          "Setup metadata",
+          "SDK/API-key/model configured flags",
+          "Read-only scan summary"
+        ],
+        "promptTemplate": "Dedicated Prompt AI role. Keep Prompt AI logically separate from Main AI; provider/model configuration can be changed independently.",
+        "related": "AI Provider Management; AI Model Management; AI Prompt Optimization.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/infrastructure/promptProviderSetupRegistry.js",
+          "backend-new/src/modules/ai/infrastructure/promptProviderSetupScanner.js",
+          "backend-new/src/modules/ai/api/createPromptProviderSetupController.js",
+          "backend-new/src/modules/ai/api/createPromptProviderSetupRouter.js"
+        ],
+        "setupFiles": [
+          "@google/genai",
+          "GEMINI_API_KEY / GOOGLE_API_KEY / GOOGLE_GENAI_API_KEY",
+          "GEMINI_PROMPT_MODEL / GEMINI_MODEL"
+        ],
+        "testFiles": [],
+        "documentationFiles": [],
+        "provider": "Google Gemini",
+        "models": [
+          "Environment-configured model; no default model in registry"
+        ],
+        "status": "Setup registry and read-only scanner confirmed. Scanner does not test API connectivity; do not interpret configured=true as connection verified."
+      },
+      {
+        "id": "PROMPTS-016",
+        "name": "Gemini Prompt Optimizer Executor",
+        "category": "Prompt AI execution",
+        "description": "Dedicated low-thinking Gemini executor for prompt compression, separate from Main AI task-model resolution.",
+        "uses": "Sends the compiled optimization instruction to the configured Gemini prompt optimizer model with bounded output tokens, timeout and abort signal.",
+        "inputs": [
+          "prompt",
+          "maxOutputTokens",
+          "thinkingLevel",
+          "Gemini API key",
+          "optional GEMINI_PROMPT_OPTIMIZER_MODEL"
+        ],
+        "outputs": [
+          "Optimized reply",
+          "Provider/model metadata",
+          "Usage metadata"
+        ],
+        "promptTemplate": "Rewrite the task specification compactly. Preserve every requirement, constraint and acceptance criterion. Return only the optimized prompt.",
+        "related": "Prompt Specification Compiler; Prompt AI Provider Setup; AI Model Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createGeminiPromptOptimizerExecutor.js"
+        ],
+        "setupFiles": [
+          "backend-new/src/modules/ai/providers/google-gemini/client/createGoogleGeminiClient.js",
+          "backend-new/src/modules/ai/providers/google-gemini/client/generateGoogleGeminiInteraction.js",
+          "GEMINI_API_KEY or supported Google API key environment variable"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai/application/createGeminiPromptOptimizerExecutor.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Google Gemini",
+        "models": [
+          "GEMINI_PROMPT_OPTIMIZER_MODEL (default gemini-3.8-flash)"
+        ],
+        "status": "Dedicated Gemini executor and unit tests confirmed; actual live model access depends on credentials and account availability."
+      },
+      {
+        "id": "PROMPTS-017",
+        "name": "Task Understanding Structured Prompt",
+        "category": "Task lifecycle prompt",
+        "description": "Guides Main AI to interpret a task request and produce validated structured understanding.",
+        "uses": "Extracts intent, task objective, constraints, expected outcome and related structured fields before task decomposition.",
+        "inputs": [
+          "Task description",
+          "Optional context"
+        ],
+        "outputs": [
+          "Validated structured task understanding"
+        ],
+        "promptTemplate": "Understand the task request and return the required structured fields. Validate response shape and bounded lists; do not invent missing user requirements.",
+        "related": "AI Functionality Management · Task Understanding; Task Decomposition.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createTaskUnderstandingAbility.js"
+        ],
+        "setupFiles": [
+          "Injected Main AI service"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai/application/createTaskUnderstandingAbility.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Main AI service",
+        "models": [],
+        "status": "Task understanding ability and dedicated unit test confirmed; prompt construction is embedded in the ability implementation."
+      },
+      {
+        "id": "PROMPTS-018",
+        "name": "Task Decomposition Structured Prompt",
+        "category": "Task lifecycle prompt",
+        "description": "Guides Main AI to split a task into a bounded, structured set of subtasks.",
+        "uses": "Produces task subtasks and structured fields for later analysis and execution planning.",
+        "inputs": [
+          "Task understanding",
+          "Task context"
+        ],
+        "outputs": [
+          "Validated subtask list (bounded by ability rules)"
+        ],
+        "promptTemplate": "Decompose the understood task into actionable subtasks. Return the required structured JSON shape and keep dependencies and acceptance details explicit.",
+        "related": "Task Understanding; Task Analysis; Task Execution.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createTaskDecompositionAbility.js"
+        ],
+        "setupFiles": [
+          "Injected Main AI service"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai/application/createTaskDecompositionAbility.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Main AI service",
+        "models": [],
+        "status": "Task decomposition ability and dedicated unit test confirmed; prompt construction is embedded in the ability implementation."
+      },
+      {
+        "id": "PROMPTS-019",
+        "name": "Task Analysis Structured Prompt",
+        "category": "Task lifecycle prompt",
+        "description": "Guides Main AI to analyze complexity, risk, effort and task requirements.",
+        "uses": "Creates structured task analysis to inform resource resolution and execution planning.",
+        "inputs": [
+          "Task and decomposition data",
+          "Available context"
+        ],
+        "outputs": [
+          "Validated complexity, risk, effort and analysis fields"
+        ],
+        "promptTemplate": "Analyze the task and subtasks. Return only the expected structured fields for complexity, risks, effort and dependencies; distinguish unknowns from facts.",
+        "related": "Task Understanding; Task Decomposition; Resource Capability Resolution.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createTaskAnalysisAbility.js"
+        ],
+        "setupFiles": [
+          "Injected Main AI service"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai/application/createTaskAnalysisAbility.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Main AI service",
+        "models": [],
+        "status": "Task analysis ability and dedicated unit test confirmed; prompt construction is embedded in the ability implementation."
+      },
+      {
+        "id": "PROMPTS-020",
+        "name": "Task Execution Plan Validation Prompt Contract",
+        "category": "Task execution prompt contract",
+        "description": "Defines the structured execution-plan contract consumed by the task execution ability; execution itself delegates approved steps to an injected executor.",
+        "uses": "Requires a READY plan whose steps cover each decomposed subtask exactly once and whose waves map valid dependencies.",
+        "inputs": [
+          "Validated decomposition",
+          "Execution plan",
+          "Resource resolution",
+          "Approval authorization"
+        ],
+        "outputs": [
+          "Execution results per subtask",
+          "Execution status and progress"
+        ],
+        "promptTemplate": "Execution plan must cover each subtask exactly once. Only execute a READY plan through the injected approved step executor; never discover or invent tools.",
+        "related": "Task Decomposition; Resource Capability Resolution; AI Tools Management; AI Execution Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+        ],
+        "setupFiles": [
+          "Injected approved executeStep function; optional verifyStep"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai/application/createTaskExecutionAbility.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Plan generation is upstream; execution uses injected executor",
+        "models": [],
+        "status": "Execution contract and ability confirmed. This is not a general-purpose tool-calling integration."
+      },
+      {
+        "id": "PROMPTS-021",
+        "name": "Task Result Delivery Formatting Rules",
+        "category": "Output prompt / formatting rules",
+        "description": "Prepares a truthful user-facing task report from execution and verification results.",
+        "uses": "Formats result as Markdown, text or JSON; preserves verified/failed/review status and redacts secret-like object keys.",
+        "inputs": [
+          "Task",
+          "Execution result",
+          "Verification result",
+          "Response language",
+          "Output format"
+        ],
+        "outputs": [
+          "Sanitized user-facing report",
+          "Truthful completion status"
+        ],
+        "promptTemplate": "Report only supplied execution and verification facts. Do not change execution state or claim verification unless verification status is VERIFIED.",
+        "related": "AI Input & Output Management; Validation Management; AI Evaluation Management.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createTaskResultDeliveryAbility.js"
+        ],
+        "setupFiles": [
+          "No separate provider setup; pure result preparation ability"
+        ],
+        "testFiles": [
+          "backend-new/tests/unit/modules/ai/application/createTaskResultDeliveryAbility.test.js"
+        ],
+        "documentationFiles": [],
+        "provider": "Provider-independent formatting",
+        "models": [],
+        "status": "Result delivery and dedicated unit tests confirmed; formatting rules are embedded in application code."
       }
     ]
   },
