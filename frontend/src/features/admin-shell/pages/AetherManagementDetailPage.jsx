@@ -10,7 +10,12 @@ export default function AetherManagementDetailPage() {
   const [query, setQuery] = useState("");
   const records = useMemo(() => (management?.records || []).filter((record) => (record.name + record.description + record.category).toLowerCase().includes(query.toLowerCase())), [management, query]);
   if (!management) return <AdminPageContainer><PageHeader title="Management not found" description="Select a management area from the Aether Management menu." /><Link className="text-sm text-primary underline" to="/admin/aether-management">View all management areas</Link></AdminPageContainer>;
-  const getRecordTarget = ([targetManagementId, recordId]) => {\n    const targetManagement = getAetherManagement(targetManagementId);\n    const targetRecord = targetManagement?.records?.find((item) => item.id === recordId);\n    return targetManagement && targetRecord ? { management: targetManagement, record: targetRecord, href: `/admin/aether-management/${targetManagement.id}#record-${recordId}` } : null;\n  };\n  const relatedManagements = AETHER_MANAGEMENT_RELATIONSHIPS.flatMap(([from, to, relationship]) => {
+  const getRecordTarget = ([targetManagementId, recordId]) => {
+    const targetManagement = getAetherManagement(targetManagementId);
+    const targetRecord = targetManagement?.records?.find((item) => item.id === recordId);
+    return targetManagement && targetRecord ? { management: targetManagement, record: targetRecord, href: `/admin/aether-management/${targetManagement.id}#record-${recordId}` } : null;
+  };
+  const relatedManagements = AETHER_MANAGEMENT_RELATIONSHIPS.flatMap(([from, to, relationship]) => {
     if (from === management.id) {
       const item = AETHER_MANAGEMENTS.find((entry) => entry.id === to);
       return item ? [{ ...item, relationship }] : [];
