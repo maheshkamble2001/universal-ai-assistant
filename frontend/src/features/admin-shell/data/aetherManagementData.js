@@ -8554,7 +8554,8 @@ export const AETHER_MANAGEMENTS = [
           }
     ]
   },
-  "id": "workflow",
+  {
+    "id": "workflow",
     "groupId": "execution",
     "groupTitle": "AI Execution Management",
     "title": "AI Workflow Management",
