@@ -6683,11 +6683,11 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "intelligence",
     "groupTitle": "AI & Intelligence Management",
     "title": "AI Tools Management",
-    "description": "Callable tools, schemas, permissions and execution boundaries.",
+    "description": "Project tool resources, tool classification records, registration metadata and execution-readiness boundaries. Only repository-confirmed integrations are listed as implemented.",
     "examples": [
-      "Calculator",
-      " file reader",
-      " web search"
+      "Task Resource Catalog · TOOL resource type",
+      "Classification Management · Tool records",
+      "Authorized tool execution · planned, not integrated"
     ],
     "fields": [
       "ID",
@@ -6705,48 +6705,37 @@ export const AETHER_MANAGEMENTS = [
     "records": [
       {
         "id": "TOOLS-001",
-        "name": "Calculator",
-        "category": "AI & Intelligence",
-        "description": "Calculator — Callable tools, schemas, permissions and execution boundaries.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "name": "Task Resource Catalog · TOOL Resource",
+        "category": "Resource registration",
+        "description": "Registers reusable owner-scoped task resources with resourceType TOOL. Stores resource key, display name, description, capability metadata, configuration metadata and lifecycle status. This is a tool-resource registry, not a callable tool execution engine.",
+        "uses": "Create, list, search, update, disable and archive owner-scoped TOOL resources for later task resource selection.",
+        "inputs": ["ownerUserId", "resourceType=TOOL", "resourceKey", "displayName", "description", "capabilities[]", "configuration{}"],
+        "outputs": ["Persisted task resource record", "resource status ACTIVE / DISABLED / ARCHIVED"],
+        "related": "Task Resource Assignment Management; Resource Collection Management; Resource Registry Management.",
+        "implementationFiles": ["backend-new/src/modules/task-collections/application/taskResourceCatalogService.js"],
+        "setupFiles": ["TaskResource Sequelize model and task resource database table (existing application setup)"],
+        "testFiles": ["backend-new/tests/unit/modules/task-collections/taskResourceCatalogService.test.js"],
+        "documentationFiles": [],
+        "provider": "Provider-independent resource catalogue",
+        "models": [],
+        "status": "Backend service confirmed. Supports TOOL resource metadata lifecycle; does not execute the registered tool."
       },
       {
         "id": "TOOLS-002",
-        "name": " file reader",
-        "category": "AI & Intelligence",
-        "description": " file reader — Callable tools, schemas, permissions and execution boundaries.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
-      },
-      {
-        "id": "TOOLS-003",
-        "name": " web search",
-        "category": "AI & Intelligence",
-        "description": " web search — Callable tools, schemas, permissions and execution boundaries.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "name": "Classification Management · Tool Records",
+        "category": "Classification / master data",
+        "description": "Manages Tool as one of the existing Execution Classification definitions and its records. Records can be listed, created, updated and soft-archived through the classification type records API subject to ownership and authorization rules.",
+        "uses": "Classify and maintain reusable tool reference records for Human Activity / task context. This is master data, not a callable AI tool.",
+        "inputs": ["typeKey=tools", "Tool record attributes", "Authenticated user and ownership context"],
+        "outputs": ["Tool classification records", "Record status and ownership metadata"],
+        "related": "Execution Classification; Resource Management; Task Management.",
+        "implementationFiles": ["backend-new/src/modules/classification-management/"],
+        "setupFiles": ["backend-new/src/database/schema/classification_type_registry.sql", "backend-new/src/database/schema/classification_management_registry_v2.sql"],
+        "testFiles": ["backend-new/src/modules/classification-management/ (module test suite; dedicated Tool-only test not confirmed)"],
+        "documentationFiles": ["backend-new/src/modules/classification-management/README.md"],
+        "provider": "Main AI may generate classification definitions; record CRUD is application-managed",
+        "models": [],
+        "status": "Classification Tool type and generic type-record APIs documented. Not a callable tool execution integration."
       }
     ]
   },
