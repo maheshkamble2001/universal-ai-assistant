@@ -6,54 +6,115 @@ import { AETHER_MANAGEMENTS, AETHER_MANAGEMENT_RELATIONSHIPS, AETHER_RECORD_FLOW
 
 
 const RESOURCE_GROUPS = [
-  ["provider", "Providers"],
-  ["model", "Models"],
   ["functionality", "Functionalities"],
 ];
 
+const PROVIDER_RECORD_IDS = {
+  anthropic: "PROVIDER-001",
+  "google-gemini": "PROVIDER-002",
+  groq: "PROVIDER-003",
+  "nvidia-nim": "PROVIDER-004",
+  deepseek: "PROVIDER-005",
+  openai: "PROVIDER-006",
+};
+
 function TaskResourceSelection({ task }) {
+  const providerRecords = AETHER_MANAGEMENTS.find((item) => item.id === "provider")?.records || [];
+  const modelRecords = AETHER_MANAGEMENTS.find((item) => item.id === "model")?.records || [];
+  const functionalityRecords = AETHER_MANAGEMENTS.find((item) => item.id === "functionality")?.records || [];
+
+  const taskProviders = (task.modelRefs || []).reduce((groups, ref) => {
+    const providerRecordId = PROVIDER_RECORD_IDS[ref.providerId];
+    const provider = providerRecords.find((item) => item.id === providerRecordId);
+    const model = modelRecords.find((item) => item.name === ref.modelName);
+    if (!provider || !model) return groups;
+    if (!groups[provider.id]) groups[provider.id] = { provider, models: [] };
+    if (!groups[provider.id].models.some((item) => item.id === model.id)) groups[provider.id].models.push(model);
+    return groups;
+  }, {});
+  const providerOptions = Object.values(taskProviders);
+
   const [configuration, setConfiguration] = useState(() => {
-    const catalogue = Object.fromEntries(RESOURCE_GROUPS.map(([id]) => {
-      const source = AETHER_MANAGEMENTS.find((item) => item.id === id)?.records || [];
-      let options = source;
-      if (id === "provider") options = source.filter((item) => (task.providers || [task.provider]).filter(Boolean).some((name) => name.toLowerCase() === item.name.toLowerCase()));
-      if (id === "model") options = source.filter((item) => (task.models || []).includes(item.name));
-      if (id === "utilities") options = source.filter((item) => (task.providers || [task.provider]).filter(Boolean).some((name) => [item.provider, ...(item.providers || [])].filter(Boolean).some((value) => value.toLowerCase() === name.toLowerCase())) && (task.models || []).some((name) => (item.models || []).includes(name)));
-      if (id === "functionality" || id === "prompts" || id === "processing" || id === "compatibility") {
-        const terms = [task.name, task.category, task.taskKey, ...(task.uses ? [task.uses] : [])].join(" ").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3);
-        const matched = source.filter((item) => terms.some((word) => [item.name, item.description, item.uses, item.category].filter(Boolean).join(" ").toLowerCase().includes(word)));
-        options = matched.length ? matched : source;
-      }
-      return [id, options.map((item) => ({ id: item.id, name: item.name }))];
-    }));
-    return Object.fromEntries(Object.entries(catalogue).map(([group, options]) => [group, Object.fromEntries(options.map((option, index) => [option.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }]))]));
+    const providerState = Object.fromEntries(providerOptions.map(({ provider }, index) => [
+      provider.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 },
+    ]));
+    const allModels = providerOptions.flatMap(({ provider, models }) => models.map((model) => ({ providerId: provider.id, model })));
+    const modelState = Object.fromEntries(allModels.map(({ model }, index) => [
+      model.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 },
+    ]));
+    const terms = [task.name, task.category, task.taskKey, task.uses].filter(Boolean).join(" ").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3);
+    const matchedFunctionalities = functionalityRecords.filter((item) =>
+      terms.some((word) => [item.name, item.description, item.uses, item.category].filter(Boolean).join(" ").toLowerCase().includes(word))
+    );
+    const selectedFunctionalities = matchedFunctionalities.length ? matchedFunctionalities : functionalityRecords;
+    const functionalityState = Object.fromEntries(selectedFunctionalities.map((item, index) => [
+      item.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 },
+    ]));
+    return { providers: providerState, models: modelState, functionality: functionalityState };
   });
-  const update = (group, optionId, status) => setConfiguration((current) => {
-    const next = { ...current, [group]: { ...current[group] } };
-    if (status === "DEFAULT") Object.keys(next[group]).forEach((id) => { next[group][id] = { ...next[group][id], status: id === optionId ? "DEFAULT" : next[group][id].status === "DEFAULT" ? "UNSELECTED" : next[group][id].status }; });
-    next[group][optionId] = { ...next[group][optionId], status };
-    return next;
+
+  const updateSelection = (group, optionId, status) => setConfiguration((current) => {
+    const nextGroup = { ...current[group] };
+    if (status === "DEFAULT") {
+      Object.keys(nextGroup).forEach((id) => {
+        nextGroup[id] = { ...nextGroup[id], status: id === optionId ? "DEFAULT" : nextGroup[id].status === "DEFAULT" ? "UNSELECTED" : nextGroup[id].status };
+      });
+    }
+    nextGroup[optionId] = { ...nextGroup[optionId], status };
+    return { ...current, [group]: nextGroup };
   });
-  const updatePriority = (group, optionId, priority) => setConfiguration((current) => ({ ...current, [group]: { ...current[group], [optionId]: { ...current[group][optionId], priority: Math.max(2, Number(priority) || 2) } } }));
+
+  const updatePriority = (group, optionId, priority) => setConfiguration((current) => ({
+    ...current,
+    [group]: {
+      ...current[group],
+      [optionId]: { ...current[group][optionId], priority: Math.max(2, Number(priority) || 2) },
+    },
+  }));
+
+  const renderSelector = (group, label, option) => {
+    const selection = configuration[group]?.[option.id];
+    if (!selection) return null;
+    return <div key={option.id} className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="min-w-0 flex-1">{option.name}</span>
+      <select aria-label={label + " selection for " + option.name} className="rounded-md border border-border bg-background px-2 py-1" value={selection.status} onChange={(event) => updateSelection(group, option.id, event.target.value)}>
+        <option value="DEFAULT">Default</option><option value="PRIORITY">Selected / Priority</option><option value="UNSELECTED">Unselected</option>
+      </select>
+      {selection.status === "PRIORITY" && <input aria-label={"Priority for " + option.name} type="number" min="2" value={selection.priority} onChange={(event) => updatePriority(group, option.id, event.target.value)} className="w-16 rounded-md border border-border bg-background px-2 py-1" />}
+    </div>;
+  };
+
   return <details className="mt-3 rounded-lg border border-border bg-muted/20 p-3">
-    <summary className="cursor-pointer text-xs font-semibold text-primary">Configure task resources · Default / Priority / Unselected</summary>
-    <p className="mt-2 text-[11px] text-muted-foreground">Each task has its own hard-coded selection state. The first compatible option starts as Default; change selections and priority order below. Changes are local to this page and are not saved to the database.</p>
+    <summary className="cursor-pointer text-xs font-semibold text-primary">Configure task resources · Provider → Models → Functionalities</summary>
+    <p className="mt-2 text-[11px] text-muted-foreground">Provider selection controls which provider's models are eligible. Each task has its own hard-coded selection. Default is tried first, followed by selected priority options; Unselected options are excluded. Changes remain local to this page and are not saved to the database.</p>
     <div className="mt-3 space-y-3">
-      {RESOURCE_GROUPS.map(([group, label]) => {
-        const options = AETHER_MANAGEMENTS.find((item) => item.id === group)?.records || [];
-        const visible = options.filter((option) => configuration[group]?.[option.id]);
-        return <section key={group} className="rounded-md border border-border p-2">
-          <h4 className="mb-2 text-xs font-semibold">{label} <span className="font-normal text-muted-foreground">({visible.length} options)</span></h4>
-          {visible.length ? <div className="space-y-2">{visible.map((option) => {
-            const selection = configuration[group][option.id];
-            return <div key={option.id} className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="min-w-0 flex-1">{option.name}</span>
-              <select aria-label={label + " selection for " + option.name} className="rounded-md border border-border bg-background px-2 py-1" value={selection.status} onChange={(event) => update(group, option.id, event.target.value)}>
+      <section className="rounded-md border border-border p-2">
+        <h4 className="mb-2 text-xs font-semibold">Providers <span className="font-normal text-muted-foreground">({providerOptions.length})</span></h4>
+        {providerOptions.length ? <div className="space-y-3">{providerOptions.map(({ provider, models }) => {
+          const selection = configuration.providers[provider.id];
+          return <div key={provider.id} className="rounded-md bg-background/60 p-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="min-w-0 flex-1 font-medium">{provider.name}</span>
+              <select aria-label={"Provider selection for " + provider.name} className="rounded-md border border-border bg-background px-2 py-1" value={selection.status} onChange={(event) => updateSelection("providers", provider.id, event.target.value)}>
                 <option value="DEFAULT">Default</option><option value="PRIORITY">Selected / Priority</option><option value="UNSELECTED">Unselected</option>
               </select>
-              {selection.status === "PRIORITY" && <input aria-label={"Priority for " + option.name} type="number" min="2" value={selection.priority} onChange={(event) => updatePriority(group, option.id, event.target.value)} className="w-16 rounded-md border border-border bg-background px-2 py-1" />}
-            </div>;
-          })}</div> : <p className="text-[11px] text-muted-foreground">No compatible catalogue options mapped for this task.</p>}
+              {selection.status === "PRIORITY" && <input aria-label={"Provider priority for " + provider.name} type="number" min="2" value={selection.priority} onChange={(event) => updatePriority("providers", provider.id, event.target.value)} className="w-16 rounded-md border border-border bg-background px-2 py-1" />}
+            </div>
+            <div className="ml-3 mt-2 space-y-2 border-l border-border pl-3">
+              <p className="text-[10px] font-semibold text-muted-foreground">Models ({models.length})</p>
+              {models.map((model) => <div key={model.id} className={selection.status === "UNSELECTED" ? "opacity-50" : ""}>
+                {renderSelector("models", "Model", model)}
+                {selection.status === "UNSELECTED" && <p className="text-[10px] text-muted-foreground">Provider unselected — its models will not be used.</p>}
+              </div>)}
+            </div>
+          </div>;
+        })}</div> : <p className="text-[11px] text-muted-foreground">No provider/model mapping is available for this task.</p>}
+      </section>
+      {RESOURCE_GROUPS.map(([group, label]) => {
+        const options = functionalityRecords.filter((option) => configuration[group]?.[option.id]);
+        return <section key={group} className="rounded-md border border-border p-2">
+          <h4 className="mb-2 text-xs font-semibold">{label} <span className="font-normal text-muted-foreground">({options.length} options)</span></h4>
+          {options.length ? <div className="space-y-2">{options.map((option) => renderSelector(group, label, option))}</div> : <p className="text-[11px] text-muted-foreground">No functionality catalogue options mapped.</p>}
         </section>;
       })}
     </div>
