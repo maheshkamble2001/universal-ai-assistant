@@ -9,6 +9,7 @@ export default function AetherManagementDetailPage() {
   const [searchParams] = useSearchParams();
   const providerId = searchParams.get("providerId");
   const modelId = searchParams.get("modelId");
+  const taskModelName = searchParams.get("modelName");
   const management = getAetherManagement(managementId);
   const [query, setQuery] = useState("");
   const modelCapabilityIds = useMemo(() => {
@@ -26,8 +27,10 @@ export default function AetherManagementDetailPage() {
   const records = useMemo(() => (management?.records || []).filter((record) =>
     (!providerModelIds || providerModelIds.has(record.id)) &&
     (!modelCapabilityIds || modelCapabilityIds.has(record.id)) &&
-    (record.name + record.description + record.category + record.uses + record.promptTemplate + record.related + record.files + record.status).toLowerCase().includes(query.toLowerCase())
-  ), [management, query, providerModelIds, modelCapabilityIds]);
+    (managementId !== "tasks" || !providerId || record.modelRefs?.some((item) => item.providerId === providerId)) &&
+    (managementId !== "tasks" || !taskModelName || record.models?.includes(taskModelName)) &&
+    (record.name + record.description + record.category + record.uses + record.promptTemplate + record.related + record.files + record.status + (record.models || []).join(" ") + (record.providers || []).join(" ")).toLowerCase().includes(query.toLowerCase())
+  ), [management, managementId, query, providerId, taskModelName, providerModelIds, modelCapabilityIds]);
 
   if (!management) return <AdminPageContainer><PageHeader title="Management not found" description="Select a management area from the Aether Management menu." /><Link className="text-sm text-primary underline" to="/admin/aether-management">View all management areas</Link></AdminPageContainer>;
 
@@ -94,10 +97,16 @@ export default function AetherManagementDetailPage() {
               <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[10px] text-muted-foreground">Reference</span>
             </div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">{record.description}</p>
-            {management.id === "model" && <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Link to={`/admin/aether-management/capability?modelId=${encodeURIComponent(record.id)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
+            {(management.id === "model" || management.id === "provider") && <div className="mt-3 flex flex-wrap items-center gap-2">
+              {management.id === "model" && <Link to={`/admin/aether-management/capability?modelId=${encodeURIComponent(record.id)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
                 View related capabilities <span aria-hidden="true">→</span>
-              </Link>
+              </Link>}
+              {management.id === "model" && <Link to={`/admin/aether-management/tasks?modelName=${encodeURIComponent(record.name)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
+                View integrated tasks <span aria-hidden="true">→</span>
+              </Link>}
+              {management.id === "provider" && <Link to={`/admin/aether-management/tasks?providerId=${({ "PROVIDER-001": "anthropic", "PROVIDER-002": "google-gemini", "PROVIDER-003": "groq" })[record.id] || ""}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
+                View integrated tasks <span aria-hidden="true">→</span>
+              </Link>}
             </div>}
             {connections.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">
               {connections.map((connection, index) => <Link key={index} to={management.id === "provider" && connection.management.id === "model" && connection.direction === "outgoing" ? connection.href.replace("#", `?providerId=${encodeURIComponent(record.id)}#`) : connection.href} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
@@ -114,7 +123,7 @@ export default function AetherManagementDetailPage() {
                 <div><dt className="font-semibold">Expected outputs</dt><dd className="mt-1 text-muted-foreground">{record.outputs.join(", ")}</dd></div>
                 {management.id === "prompts" && record.promptTemplate && <div className="sm:col-span-2"><dt className="font-semibold">Prompt template / instruction</dt><dd className="mt-1 whitespace-pre-wrap rounded-md bg-muted/50 p-3 text-muted-foreground">{record.promptTemplate}</dd></div>}
                 {(management.id === "utilities" || management.id === "functionality" || management.id === "tools" || management.id === "prompts" || management.id === "processing" || management.id === "compatibility" || management.id === "tasks") && record.uses && <div className="sm:col-span-2"><dt className="font-semibold">Uses</dt><dd className="mt-1 text-muted-foreground">{record.uses}</dd></div>}
-                {(management.id === "utilities" || management.id === "functionality" || management.id === "tools" || management.id === "prompts" || management.id === "processing" || management.id === "compatibility" || management.id === "tasks") && <div className="sm:col-span-2"><dt className="font-semibold">Provider / Models</dt><dd className="mt-1 break-words text-muted-foreground">{record.provider || "Not provider-specific"}: {record.models?.join(", ") || "Uses injected application services"}</dd></div>}
+                {(management.id === "utilities" || management.id === "functionality" || management.id === "tools" || management.id === "prompts" || management.id === "processing" || management.id === "compatibility" || management.id === "tasks") && <div className="sm:col-span-2"><dt className="font-semibold">Provider / Models</dt><dd className="mt-1 break-words text-muted-foreground">{record.providers?.join(", ") || record.provider || "Not provider-specific"}: {record.models?.join(", ") || "Uses injected application services"}</dd></div>}
                 <div><dt className="font-semibold">Related resources</dt><dd className="mt-1 break-words text-muted-foreground">{record.related}</dd></div>
                 {(management.id === "utilities" || management.id === "functionality" || management.id === "tools" || management.id === "prompts" || management.id === "processing" || management.id === "compatibility" || management.id === "tasks") ? <>
                   <div><dt className="font-semibold">Implementation files</dt><dd className="mt-1 break-all text-muted-foreground">{record.implementationFiles?.join(" · ") || "—"}</dd></div>
