@@ -8342,75 +8342,219 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "execution",
     "groupTitle": "AI Execution Management",
     "title": "AI Task Management",
-    "description": "Task definitions, required inputs, expected outputs and completion criteria.",
-    "examples": [
-      "Document summary",
-      " code generation",
-      " data analysis"
-    ],
-    "fields": [
-      "ID",
-      "Name",
-      "Description",
-      "Category / Type",
-      "Required inputs",
-      "Expected outputs",
-      "Related provider / model",
-      "Utilities / tools",
-      "Setup / source files",
-      "Compatibility / limitations",
-      "Reference status"
-    ],
-    "records": [
-      {
-        "id": "TASKS-001",
-        "name": "Document summary",
-        "category": "AI Execution",
-        "description": "Document summary — Task definitions, required inputs, expected outputs and completion criteria.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
-      },
-      {
-        "id": "TASKS-002",
-        "name": " code generation",
-        "category": "AI Execution",
-        "description": " code generation — Task definitions, required inputs, expected outputs and completion criteria.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
-      },
-      {
-        "id": "TASKS-003",
-        "name": " data analysis",
-        "category": "AI Execution",
-        "description": " data analysis — Task definitions, required inputs, expected outputs and completion criteria.",
-        "inputs": [
-          "Request / configuration details"
-        ],
-        "outputs": [
-          "Documented result / reference"
-        ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
-      }
+    "description": "Backend-confirmed task lifecycle abilities from understanding and analysis through resource readiness, planning, execution coordination and pipeline orchestration.",
+    "examples": ["Task Understanding", "Task Analysis", "Task Decomposition", "Resource Resolution", "Execution Planning", "Task Execution"],
+    "fields": ["ID","Name","Description","Category / Type","Uses","Required inputs","Expected outputs","Related managements","Implementation files","Setup / dependency files","Test files","Documentation","Integration / verification status"],
+    "records":     [
+          {
+                "id": "TASKS-001",
+                "name": "Task Understanding & Intent Analysis",
+                "category": "Task Lifecycle",
+                "description": "Understands a user's task, extracts intent and structured requirements, identifies ambiguity and clarification needs, and preserves explicit provider/model preferences as routing hints. It does not execute work or mutate application data.",
+                "uses": "Convert the user request into a structured understanding result before analysis and planning.",
+                "inputs": [
+                      "User task text (maximum 8,000 characters)",
+                      "Optional context (maximum 6,000 characters)",
+                      "Response language: auto, en, mr or hi",
+                      "Optional user-selected provider/model routing hints"
+                ],
+                "outputs": [
+                      "Task summary and goal",
+                      "Structured requirements and constraints",
+                      "Clarification / open-question indicators",
+                      "Explicit provider/model preferences preserved for later routing"
+                ],
+                "related": "Task Analysis (TASKS-002); Main AI service; Task Execution Pipeline; Prompt Management → Task Understanding Structured Prompt.",
+                "implementationFiles": [
+                      "backend-new/src/modules/ai/application/createTaskUnderstandingAbility.js"
+                ],
+                "setupFiles": [
+                      "Injected Main AI service (main mode); default Main AI configured as Anthropic Claude Haiku 5.5."
+                ],
+                "testFiles": [],
+                "documentationFiles": [],
+                "status": "Backend ability confirmed. Uses injected Main AI; no execution or persistence. A dedicated colocated test file was not identified in the inspected paths."
+          },
+          {
+                "id": "TASKS-002",
+                "name": "Task Analysis & Risk Assessment",
+                "category": "Task Analysis",
+                "description": "Analyzes an already-understood task for complexity, effort, dependencies, required abilities/resources/tools/utilities, risks, mitigations, execution stages and success criteria. Does not execute, choose providers/models or mutate data.",
+                "uses": "Prepare a safe, evidence-aware task analysis for decomposition and planning.",
+                "inputs": [
+                      "Original task text",
+                      "Validated Task Understanding result",
+                      "Optional context",
+                      "Response language"
+                ],
+                "outputs": [
+                      "Complexity and defensible effort estimate",
+                      "Dependencies and execution stages",
+                      "Required abilities, resources, tools and utilities",
+                      "Risks, mitigations, success criteria and open questions",
+                      "Confidence score"
+                ],
+                "related": "Task Understanding (TASKS-001); Task Decomposition (TASKS-003); Execution Planning (TASKS-004); Main AI service.",
+                "implementationFiles": [
+                      "backend-new/src/modules/ai/application/createTaskAnalysisAbility.js"
+                ],
+                "setupFiles": [
+                      "Injected Main AI service (main mode)."
+                ],
+                "testFiles": [],
+                "documentationFiles": [],
+                "status": "Backend ability confirmed. Requires a valid Task Understanding result; it does not resolve resource availability or execute tasks. Dedicated test file not identified in inspected paths."
+          },
+          {
+                "id": "TASKS-003",
+                "name": "Task Decomposition & Dependency Ordering",
+                "category": "Task Planning",
+                "description": "Converts validated Task Analysis into ordered, dependency-aware subtasks. It prepares a decomposition only; it does not execute or schedule work.",
+                "uses": "Break a complex task into bounded, independently understandable subtasks with explicit dependencies and priorities.",
+                "inputs": [
+                      "Original task text",
+                      "Validated Task Analysis",
+                      "Optional context"
+                ],
+                "outputs": [
+                      "Ordered subtasks (bounded to 20)",
+                      "Subtask objectives and priorities",
+                      "Dependency references between subtasks",
+                      "Validated decomposition structure"
+                ],
+                "related": "Task Analysis (TASKS-002); Execution Planning (TASKS-004); Task Execution Ability (TASKS-006).",
+                "implementationFiles": [
+                      "backend-new/src/modules/ai/application/createTaskDecompositionAbility.js"
+                ],
+                "setupFiles": [
+                      "Injected Main AI service."
+                ],
+                "testFiles": [],
+                "documentationFiles": [],
+                "status": "Backend ability confirmed. Maximum 20 subtasks; dependency-aware preparation only. Dedicated test file not identified in inspected paths."
+          },
+          {
+                "id": "TASKS-004",
+                "name": "Execution Plan Preparation & Readiness",
+                "category": "Execution Planning",
+                "description": "Builds and validates an execution plan from earlier task abilities, including ordered waves, step mapping, dependencies, execution mode and readiness state. It does not execute, dispatch, authorize or select providers/models.",
+                "uses": "Determine whether a task can proceed, is blocked by resources, or requires approval before execution.",
+                "inputs": [
+                      "Task Understanding and Analysis results",
+                      "Task Decomposition",
+                      "Resolved resource readiness",
+                      "Execution constraints and approval requirements"
+                ],
+                "outputs": [
+                      "Validated execution steps and waves",
+                      "Sequential/parallel execution modes",
+                      "Readiness: READY, BLOCKED or NEEDS_APPROVAL",
+                      "Approval-required indicator and plan validation errors"
+                ],
+                "related": "Task Decomposition (TASKS-003); Resource Capability Resolution (TASKS-005); Task Execution (TASKS-006); Approval authorization service.",
+                "implementationFiles": [
+                      "backend-new/src/modules/ai/application/createExecutionPlanningAbility.js"
+                ],
+                "setupFiles": [
+                      "Injected Main AI service and resource-resolution result; approval is handled by separate authorization services."
+                ],
+                "testFiles": [],
+                "documentationFiles": [],
+                "status": "Backend ability confirmed. Planning is separate from execution and authorization; provider/model selection is not performed here. Dedicated test file not identified in inspected paths."
+          },
+          {
+                "id": "TASKS-005",
+                "name": "Resource & Capability Resolution",
+                "category": "Resource Readiness",
+                "description": "Separates built-in Main AI capabilities from additional task resources and resolves declared resource needs. Produces request descriptors for missing resources; persistence and execution remain with their respective application services.",
+                "uses": "Check required provider/model/tool/utility and other resource needs before planning and execution; preserve the Hybrid Policy without silent provider substitution.",
+                "inputs": [
+                      "Task resource requirements",
+                      "Available Main AI capability inventory",
+                      "Admin/user/task resource assignments",
+                      "Resource type and source metadata"
+                ],
+                "outputs": [
+                      "Resolved resource readiness",
+                      "Available vs missing resource results",
+                      "Missing-resource request descriptors",
+                      "Main AI capability availability separated from task-assigned resources"
+                ],
+                "related": "AI Provider / Model / Utility / Tool Management; Resource Collection Management; Resource Registry Management; Execution Planning (TASKS-004).",
+                "implementationFiles": [
+                      "backend-new/src/modules/ai/application/createResourceCapabilityResolutionAbility.js"
+                ],
+                "setupFiles": [
+                      "Injected resource inventory and assignment data; resource request persistence is delegated to application services."
+                ],
+                "testFiles": [],
+                "documentationFiles": [],
+                "status": "Backend ability confirmed. Resource types include AI_PROVIDER, AI_MODEL, TOOL, UTILITY, KNOWLEDGE, STORAGE, DATA, HUMAN and OTHER. This ability creates descriptors; it does not itself persist requests or provision resources."
+          },
+          {
+                "id": "TASKS-006",
+                "name": "Validated Task Plan Execution Coordinator",
+                "category": "Task Execution",
+                "description": "Coordinates execution of a previously validated plan through an injected step executor. Checks plan/resource readiness and required approval, enforces dependency waves, bounds results and optionally verifies each step. It never discovers or invents tools.",
+                "uses": "Run only approved, ready execution steps using explicitly injected execution adapters and collect per-step outcomes.",
+                "inputs": [
+                      "Task definition",
+                      "Validated READY execution plan",
+                      "Resolved READY resources",
+                      "Task decomposition",
+                      "Approval authorization when required",
+                      "Injected step executor and optional verification callback"
+                ],
+                "outputs": [
+                      "Per-step SUCCEEDED / FAILED / BLOCKED / SKIPPED outcomes",
+                      "Optional step verification details",
+                      "Execution summary and progress updates",
+                      "Execution policy metadata"
+                ],
+                "related": "Execution Planning (TASKS-004); Resource Capability Resolution (TASKS-005); Task Execution service; Execution History and Verification.",
+                "implementationFiles": [
+                      "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+                ],
+                "setupFiles": [
+                      "Approved injected executeStep adapter; optional verifyStep callback; approval authorization supplied by caller."
+                ],
+                "testFiles": [],
+                "documentationFiles": [],
+                "status": "Backend coordinator confirmed. Actual tool access depends on injected executor; no general tool discovery engine. Automatic provider fallback is explicitly false. Dedicated test file not identified in inspected paths."
+          },
+          {
+                "id": "TASKS-007",
+                "name": "Aether Task Execution Pipeline Orchestration",
+                "category": "Pipeline Orchestration",
+                "description": "Coordinates Aether's pre-execution abilities before handing work to the existing task execution service. Optional post-execution abilities consume the persisted execution record and do not alter it or invent evidence.",
+                "uses": "Orchestrate the pre-execution ability sequence and optional post-execution evaluation while reusing existing persistence, resource adapters, execution history and approval lifecycle.",
+                "inputs": [
+                      "Task and execution context",
+                      "Injected task understanding/analysis/decomposition/planning/resource-resolution abilities",
+                      "Existing task execution service",
+                      "Optional post-execution abilities and persisted execution record"
+                ],
+                "outputs": [
+                      "Pre-execution readiness and orchestration result",
+                      "Delegation to existing task execution service",
+                      "Optional post-execution assessment based on persisted execution record"
+                ],
+                "related": "Task Understanding (TASKS-001) → Analysis (TASKS-002) → Decomposition (TASKS-003) → Resource Resolution (TASKS-005) → Execution Planning (TASKS-004) → Task Execution (TASKS-006); Evaluation and Execution History Management.",
+                "implementationFiles": [
+                      "backend-new/src/modules/task-collections/application/createAetherTaskExecutionPipelineService.js",
+                      "backend-new/src/modules/task-collections/application/createAetherAbilityInputResolver.js",
+                      "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+                ],
+                "setupFiles": [
+                      "Existing task execution service; injected ability services; approval authorization resolver; persistence and history adapters."
+                ],
+                "testFiles": [],
+                "documentationFiles": [],
+                "status": "Backend orchestration service confirmed. It deliberately reuses existing execution/persistence/approval services; optional post-execution abilities do not mutate execution records. Dedicated service test file not identified in inspected paths."
+          }
     ]
   },
-  {
-    "id": "workflow",
+  "id": "workflow",
     "groupId": "execution",
     "groupTitle": "AI Execution Management",
     "title": "AI Workflow Management",
