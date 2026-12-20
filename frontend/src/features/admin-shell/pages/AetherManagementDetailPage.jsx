@@ -269,6 +269,14 @@ function TaskResourceSelection({ task, resourceTitle = "Task resources" }) {
   </details>;
 }
 
+function ExpandableTaskResourceSelection({ task, resourceTitle }) {
+  const [open, setOpen] = useState(false);
+  return <details className="mt-3 rounded-lg border border-border bg-muted/20 p-2.5" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary className="cursor-pointer text-xs font-semibold text-primary">{resourceTitle || "Task resources"} · Configure selections</summary>
+    {open && <TaskResourceSelection task={task} resourceTitle={resourceTitle} />}
+  </details>;
+}
+
 export default function AetherManagementDetailPage() {
   const { managementId } = useParams();
   const [searchParams] = useSearchParams();
@@ -363,13 +371,13 @@ export default function AetherManagementDetailPage() {
               <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[10px] text-muted-foreground">Reference</span>
             </div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">{record.description}</p>
-            {management.id === "tasks" && <TaskResourceSelection task={record} />}
+            {management.id === "tasks" && <ExpandableTaskResourceSelection task={record} resourceTitle="Task resource selection" />}
             {management.id === "io" && <div className="mt-3 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-md border border-border bg-muted px-2 py-1 text-[10px] font-medium">{record.direction || "Format"}</span>
                 <span className="text-[10px] text-muted-foreground">{record.category}</span>
               </div>
-              <TaskResourceSelection task={getFormatResourceTask(record)} resourceTitle="Format resource selection" />
+              <ExpandableTaskResourceSelection task={getFormatResourceTask(record)} resourceTitle="Format resource selection" />
             </div>}
             {(management.id === "model" || management.id === "provider") && <div className="mt-3 flex flex-wrap items-center gap-2">
               {management.id === "model" && <Link to={`/admin/aether-management/capability?modelId=${encodeURIComponent(record.id)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
