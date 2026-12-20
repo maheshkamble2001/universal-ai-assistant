@@ -21,7 +21,7 @@ export const AETHER_MANAGEMENT_GROUPS = [
   }
 ];
 
-export const AETHER_MANAGEMENTS = export const AETHER_MANAGEMENTS = [
+export const AETHER_MANAGEMENTS = [
   {
     "id": "provider",
     "groupId": "intelligence",
@@ -15410,7 +15410,7 @@ export const AETHER_MANAGEMENTS = export const AETHER_MANAGEMENTS = [
       }
     ]
   }
-];;
+];
 
 export function getAetherManagement(id) {
   return AETHER_MANAGEMENTS.find((item) => item.id === id) || null;
