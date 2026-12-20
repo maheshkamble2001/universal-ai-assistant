@@ -6,10 +6,9 @@ import { AETHER_MANAGEMENTS, AETHER_MANAGEMENT_RELATIONSHIPS, AETHER_RECORD_FLOW
 
 
 const RESOURCE_GROUPS = [
-  ["utilities", "Utilities"], ["functionality", "Functionalities"], ["provider", "Providers"],
-  ["model", "Models"], ["tools", "Tools"], ["prompts", "Prompts"],
-  ["processing", "Processing",], ["compatibility", "Compatibility"],
-  ["input-formats", "Input formats"], ["output-formats", "Output formats"],
+  ["provider", "Providers"],
+  ["model", "Models"],
+  ["functionality", "Functionalities"],
 ];
 
 function TaskResourceSelection({ task }) {
