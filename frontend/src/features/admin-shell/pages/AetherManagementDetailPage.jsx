@@ -26,7 +26,7 @@ export default function AetherManagementDetailPage() {
   const records = useMemo(() => (management?.records || []).filter((record) =>
     (!providerModelIds || providerModelIds.has(record.id)) &&
     (!modelCapabilityIds || modelCapabilityIds.has(record.id)) &&
-    (record.name + record.description + record.category + record.related + record.status).toLowerCase().includes(query.toLowerCase())
+    (record.name + record.description + record.category + record.uses + record.related + record.files + record.status).toLowerCase().includes(query.toLowerCase())
   ), [management, query, providerModelIds, modelCapabilityIds]);
 
   if (!management) return <AdminPageContainer><PageHeader title="Management not found" description="Select a management area from the Aether Management menu." /><Link className="text-sm text-primary underline" to="/admin/aether-management">View all management areas</Link></AdminPageContainer>;
@@ -112,8 +112,15 @@ export default function AetherManagementDetailPage() {
               <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
                 <div><dt className="font-semibold">Inputs</dt><dd className="mt-1 text-muted-foreground">{record.inputs.join(", ")}</dd></div>
                 <div><dt className="font-semibold">Expected outputs</dt><dd className="mt-1 text-muted-foreground">{record.outputs.join(", ")}</dd></div>
+                {management.id === "utilities" && record.uses && <div className="sm:col-span-2"><dt className="font-semibold">Uses</dt><dd className="mt-1 text-muted-foreground">{record.uses}</dd></div>}
+                {management.id === "utilities" && <div className="sm:col-span-2"><dt className="font-semibold">Provider / Models</dt><dd className="mt-1 break-words text-muted-foreground">{record.provider}: {record.models?.join(", ")}</dd></div>}
                 <div><dt className="font-semibold">Related resources</dt><dd className="mt-1 break-words text-muted-foreground">{record.related}</dd></div>
-                <div><dt className="font-semibold">Files / setup</dt><dd className="mt-1 break-words text-muted-foreground">{record.files}</dd></div>
+                {management.id === "utilities" ? <>
+                  <div><dt className="font-semibold">Implementation files</dt><dd className="mt-1 break-all text-muted-foreground">{record.implementationFiles?.join(" · ") || "—"}</dd></div>
+                  <div><dt className="font-semibold">Provider setup files</dt><dd className="mt-1 break-all text-muted-foreground">{record.setupFiles?.join(" · ") || "—"}</dd></div>
+                  <div><dt className="font-semibold">Test files</dt><dd className="mt-1 break-all text-muted-foreground">{record.testFiles?.join(" · ") || "—"}</dd></div>
+                  <div><dt className="font-semibold">Documentation</dt><dd className="mt-1 break-all text-muted-foreground">{record.documentationFiles?.join(" · ") || "—"}</dd></div>
+                </> : <div><dt className="font-semibold">Files / setup</dt><dd className="mt-1 break-words text-muted-foreground">{record.files}</dd></div>}
                 <div className="sm:col-span-2"><dt className="font-semibold">Integration / verification status</dt><dd className="mt-1 text-muted-foreground">{record.status}</dd></div>
               </dl>
             </details>
