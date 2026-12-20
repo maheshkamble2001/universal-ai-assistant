@@ -715,7 +715,7 @@ function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
 }
 
 export default function AIIoManagementPage() {
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState("formats");
   const [query, setQuery] = useState("");
   const [providerFilter, setProviderFilter] = useState("All");
   const [selectedInputType, setSelectedInputType] = useState({ category: "Text & Language", name: "Plain text" });
