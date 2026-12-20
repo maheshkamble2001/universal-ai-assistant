@@ -573,9 +573,11 @@ function TypeResourceSelection({ selectedType, direction }) {
     const searchable = (item.name + " " + item.category + " " + (item.uses || "") + " " + item.description).toLowerCase();
     return terms.some((term) => searchable.includes(term));
   });
+  const relatedModelSet = new Set(relevantModelNames);
+  const relatedFunctionalitySet = new Set(relevantFunctionalities.map((item) => item.id));
   const [choices, setChoices] = useState(() => ({
-    models: Object.fromEntries(relevantModelNames.map((name, index) => [name, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
-    functionalities: Object.fromEntries(relevantFunctionalities.map((item, index) => [item.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
+    models: Object.fromEntries(models.map((item) => [item.name, { status: relatedModelSet.has(item.name) && !models.slice(0, models.indexOf(item)).some((prior) => relatedModelSet.has(prior.name)) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
+    functionalities: Object.fromEntries(functionalities.map((item) => [item.id, { status: relatedFunctionalitySet.has(item.id) && !functionalities.slice(0, functionalities.indexOf(item)).some((prior) => relatedFunctionalitySet.has(prior.id)) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
   }));
   const update = (group, id, status, priority) => setChoices((current) => {
     const next = { ...current[group] };
@@ -597,7 +599,7 @@ function TypeResourceSelection({ selectedType, direction }) {
   };
   return <section className="rounded-xl border border-primary/20 bg-muted/10 p-3">
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Model & Functionality Selection</h3><span className="text-[10px] text-muted-foreground">Related: {relevantModelNames.length} models · {relevantFunctionalities.length} functionalities</span></div>
-    <p className="mt-1 text-[11px] text-muted-foreground">Related entries can be set to Default or Priority. Other catalogue entries remain visible as view-only. Selection is temporary and does not change live execution.</p>
+    <p className="mt-1 text-[11px] text-muted-foreground">Every model and functionality can be set to Default, Priority or Unselected for each input/output type. Related catalogue matches are identified separately; selecting an unrelated or unverified entry does not prove compatibility. Selection is temporary and does not change live execution.</p>
     <details className="mt-3 rounded-lg border border-border bg-background p-3" open>
       <summary className="cursor-pointer text-xs font-semibold">Models ({models.length} catalogue records)</summary>
       <div className="mt-2 space-y-2">
@@ -615,10 +617,10 @@ function TypeResourceSelection({ selectedType, direction }) {
         })}
         {models.filter((model) => !providers.some((provider) => model.providerId === provider.id || model.provider === provider.name || (model.providers || []).includes(provider.name) || (model.related || "").includes(provider.name) || (model.description || "").includes("Provider: " + provider.name))).map((model) => <div key={model.id} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1">{model.name}</span>{controls("models", model.name, "Model")}</div>)}
       </div>
-      <p className="mt-2 text-[10px] text-muted-foreground">Only models with registered utility mappings for this type have selection controls.</p>
+      <p className="mt-2 text-[10px] text-muted-foreground">Every model has a selection control for this type. Related models are shown first; other catalogue models are selectable too, but must be compatibility-checked before execution.</p>
     </details>
     <details className="mt-2 rounded-lg border border-border bg-background p-3">
-      <summary className="cursor-pointer text-xs font-semibold">Functionalities ({functionalities.length} catalogue records)</summary>
+      <summary className="cursor-pointer text-xs font-semibold">Functionalities ({functionalities.length} catalogue records · all selectable)</summary>
       <div className="mt-2 divide-y divide-border/60">
         {functionalities.map((item) => <div key={item.id} className="py-2 first:pt-0 last:pb-0"><div className="flex flex-wrap items-center gap-2"><span className="min-w-0 flex-1 text-xs font-medium">{item.name}</span>{controls("functionalities", item.id, "Functionality")}</div><p className="mt-1 text-[10px] text-muted-foreground">{item.category} · {item.description}</p></div>)}
       </div>
