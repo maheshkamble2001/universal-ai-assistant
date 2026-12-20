@@ -2861,3 +2861,38 @@ export const AETHER_MANAGEMENT_RELATIONSHIPS = [
   ["evolution", "audit", "Evolution activity is audited"],
   ["knowledge", "audit", "Knowledge changes are auditable"],
 ];
+
+
+// Record-level flow edges for the illustrative document-summary scenario.
+// These links are explicit data references; they do not claim live provider execution.
+export const AETHER_RECORD_FLOWS = [
+  {
+    id: "document-summary-main",
+    title: "Document summary — reference flow",
+    description: "Illustrative path from provider selection through output evaluation. Records remain hard-coded examples, not verified runtime state.",
+    edges: [
+      { from: ["provider", "PROVIDER-001"], to: ["model", "MODEL-001"], label: "provides model" },
+      { from: ["model", "MODEL-001"], to: ["capability", "CAPABILITY-001"], label: "supports capability" },
+      { from: ["capability", "CAPABILITY-001"], to: ["utilities", "UTILITIES-001"], label: "enables utility" },
+      { from: ["utilities", "UTILITIES-001"], to: ["tasks", "TASKS-001"], label: "used for task" },
+      { from: ["tasks", "TASKS-001"], to: ["workflow", "WORKFLOW-001"], label: "enters workflow" },
+      { from: ["workflow", "WORKFLOW-001"], to: ["assignment", "ASSIGNMENT-001"], label: "resource selection" },
+      { from: ["assignment", "ASSIGNMENT-001"], to: ["execution", "EXECUTION-001"], label: "queues execution" },
+      { from: ["execution", "EXECUTION-002"], to: ["io", "IO-001"], label: "produces text output" },
+      { from: ["io", "IO-001"], to: ["output-formats", "OUTPUT-FORMATS-001"], label: "formats output" },
+      { from: ["output-formats", "OUTPUT-FORMATS-001"], to: ["evaluation", "EVALUATION-001"], label: "evaluated for accuracy" }
+    ],
+    branches: [
+      {
+        id: "missing-resource",
+        condition: "When the required model or utility is unavailable",
+        edges: [
+          { from: ["assignment", "ASSIGNMENT-001"], to: ["collection", "COLLECTION-002"], label: "create Admin resource request" },
+          { from: ["collection", "COLLECTION-002"], to: ["setup", "SETUP-001"], label: "configure required setup" },
+          { from: ["setup", "SETUP-001"], to: ["registry", "REGISTRY-001"], label: "register collected resource" },
+          { from: ["registry", "REGISTRY-001"], to: ["execution", "EXECUTION-001"], label: "retry queued execution" }
+        ]
+      }
+    ]
+  }
+];
