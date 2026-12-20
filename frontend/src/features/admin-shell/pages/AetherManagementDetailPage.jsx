@@ -101,10 +101,10 @@ export default function AetherManagementDetailPage() {
               {management.id === "model" && <Link to={`/admin/aether-management/capability?modelId=${encodeURIComponent(record.id)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
                 View related capabilities <span aria-hidden="true">→</span>
               </Link>}
-              {management.id === "model" && <Link to={`/admin/aether-management/tasks?modelName=${encodeURIComponent(record.name)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
+              {management.id === "model" && AETHER_MANAGEMENTS.find((item) => item.id === "tasks")?.records.some((task) => task.models?.includes(record.name)) && <Link to={`/admin/aether-management/tasks?modelName=${encodeURIComponent(record.name)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
                 View integrated tasks <span aria-hidden="true">→</span>
               </Link>}
-              {management.id === "provider" && <Link to={`/admin/aether-management/tasks?providerId=${({ "PROVIDER-001": "anthropic", "PROVIDER-002": "google-gemini", "PROVIDER-003": "groq" })[record.id] || ""}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
+              {management.id === "provider" && ({ "PROVIDER-001": "anthropic", "PROVIDER-002": "google-gemini", "PROVIDER-003": "groq" })[record.id] && <Link to={`/admin/aether-management/tasks?providerId=${({ "PROVIDER-001": "anthropic", "PROVIDER-002": "google-gemini", "PROVIDER-003": "groq" })[record.id]}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-muted">
                 View integrated tasks <span aria-hidden="true">→</span>
               </Link>}
             </div>}
