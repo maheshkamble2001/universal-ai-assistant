@@ -6,8 +6,57 @@ import { AETHER_MANAGEMENTS, AETHER_MANAGEMENT_RELATIONSHIPS, AETHER_RECORD_FLOW
 
 
 const RESOURCE_GROUPS = [
-  ["functionality", "Functionalities"],
+  ["functionality", "Related Functionalities"],
 ];
+
+const FUNCTIONALITY_IDS_BY_TASK_CATEGORY = {
+  communication: ["FUNCTIONALITY-018", "FUNCTIONALITY-039", "FUNCTIONALITY-042"],
+  analysis: ["FUNCTIONALITY-013", "FUNCTIONALITY-014", "FUNCTIONALITY-015", "FUNCTIONALITY-007"],
+  extraction: ["FUNCTIONALITY-011", "FUNCTIONALITY-014", "FUNCTIONALITY-018"],
+  classification: ["FUNCTIONALITY-015", "FUNCTIONALITY-018", "FUNCTIONALITY-007"],
+  language: ["FUNCTIONALITY-018", "FUNCTIONALITY-011"],
+  writing: ["FUNCTIONALITY-018", "FUNCTIONALITY-012", "FUNCTIONALITY-008"],
+  ideation: ["FUNCTIONALITY-012", "FUNCTIONALITY-013", "FUNCTIONALITY-015"],
+  planning: ["FUNCTIONALITY-016", "FUNCTIONALITY-017", "FUNCTIONALITY-003", "FUNCTIONALITY-004"],
+  reasoning: ["FUNCTIONALITY-013", "FUNCTIONALITY-015", "FUNCTIONALITY-014"],
+  software: ["FUNCTIONALITY-013", "FUNCTIONALITY-015", "FUNCTIONALITY-019", "FUNCTIONALITY-033", "FUNCTIONALITY-034"],
+  multimodal: ["FUNCTIONALITY-011", "FUNCTIONALITY-014", "FUNCTIONALITY-018"],
+  documents: ["FUNCTIONALITY-011", "FUNCTIONALITY-014", "FUNCTIONALITY-018", "FUNCTIONALITY-008"],
+  data: ["FUNCTIONALITY-011", "FUNCTIONALITY-014", "FUNCTIONALITY-015", "FUNCTIONALITY-007"],
+  tools: ["FUNCTIONALITY-019", "FUNCTIONALITY-005", "FUNCTIONALITY-010"],
+  productivity: ["FUNCTIONALITY-018", "FUNCTIONALITY-016", "FUNCTIONALITY-017"],
+  documentation: ["FUNCTIONALITY-018", "FUNCTIONALITY-016", "FUNCTIONALITY-008"],
+  decision: ["FUNCTIONALITY-015", "FUNCTIONALITY-013", "FUNCTIONALITY-016"],
+  risk: ["FUNCTIONALITY-015", "FUNCTIONALITY-005", "FUNCTIONALITY-007"],
+  research: ["FUNCTIONALITY-014", "FUNCTIONALITY-011", "FUNCTIONALITY-013"],
+  learning: ["FUNCTIONALITY-011", "FUNCTIONALITY-016", "FUNCTIONALITY-017"],
+  strategy: ["FUNCTIONALITY-015", "FUNCTIONALITY-016", "FUNCTIONALITY-013"],
+  workflow: ["FUNCTIONALITY-016", "FUNCTIONALITY-019", "FUNCTIONALITY-023", "FUNCTIONALITY-029"],
+  knowledge: ["FUNCTIONALITY-011", "FUNCTIONALITY-014", "FUNCTIONALITY-043"],
+  orchestration: ["FUNCTIONALITY-021", "FUNCTIONALITY-022", "FUNCTIONALITY-023", "FUNCTIONALITY-024", "FUNCTIONALITY-029", "FUNCTIONALITY-030"],
+  robotics: ["FUNCTIONALITY-013", "FUNCTIONALITY-014", "FUNCTIONALITY-016", "FUNCTIONALITY-019"],
+  audio: ["FUNCTIONALITY-018", "FUNCTIONALITY-014"],
+  embeddings: ["FUNCTIONALITY-011", "FUNCTIONALITY-014"],
+  safety: ["FUNCTIONALITY-015", "FUNCTIONALITY-007", "FUNCTIONALITY-025"],
+  security: ["FUNCTIONALITY-015", "FUNCTIONALITY-005", "FUNCTIONALITY-007"],
+};
+
+const FUNCTIONALITY_IDS_BY_TASK_KEY = {
+  summarize: ["FUNCTIONALITY-011", "FUNCTIONALITY-014", "FUNCTIONALITY-018", "FUNCTIONALITY-008"],
+  translate: ["FUNCTIONALITY-018", "FUNCTIONALITY-011"],
+  "generate-code": ["FUNCTIONALITY-013", "FUNCTIONALITY-019", "FUNCTIONALITY-030"],
+  "review-code": ["FUNCTIONALITY-015", "FUNCTIONALITY-033", "FUNCTIONALITY-007"],
+  "debug-code": ["FUNCTIONALITY-013", "FUNCTIONALITY-015", "FUNCTIONALITY-026"],
+  "understand-images": ["FUNCTIONALITY-011", "FUNCTIONALITY-014"],
+  "analyze-pdf": ["FUNCTIONALITY-011", "FUNCTIONALITY-014", "FUNCTIONALITY-008"],
+  "audio-transcription": ["FUNCTIONALITY-018", "FUNCTIONALITY-014"],
+  "audio-translation": ["FUNCTIONALITY-018", "FUNCTIONALITY-014"],
+  "generate-speech": ["FUNCTIONALITY-018", "FUNCTIONALITY-008"],
+  "create-text-embedding": ["FUNCTIONALITY-011", "FUNCTIONALITY-014"],
+  "create-multimodal-embedding": ["FUNCTIONALITY-011", "FUNCTIONALITY-014"],
+  "content-safety-review": ["FUNCTIONALITY-015", "FUNCTIONALITY-007", "FUNCTIONALITY-025"],
+  "prompt-injection-review": ["FUNCTIONALITY-015", "FUNCTIONALITY-005", "FUNCTIONALITY-007"],
+};
 
 const PROVIDER_RECORD_IDS = {
   anthropic: "PROVIDER-001",
@@ -42,11 +91,8 @@ function TaskResourceSelection({ task }) {
     const modelState = Object.fromEntries(allModels.map(({ model }, index) => [
       model.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 },
     ]));
-    const terms = [task.name, task.category, task.taskKey, task.uses].filter(Boolean).join(" ").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3);
-    const matchedFunctionalities = functionalityRecords.filter((item) =>
-      terms.some((word) => [item.name, item.description, item.uses, item.category].filter(Boolean).join(" ").toLowerCase().includes(word))
-    );
-    const selectedFunctionalities = matchedFunctionalities.length ? matchedFunctionalities : functionalityRecords;
+    const mappedFunctionalityIds = FUNCTIONALITY_IDS_BY_TASK_KEY[task.taskKey] || FUNCTIONALITY_IDS_BY_TASK_CATEGORY[task.category] || [];
+    const selectedFunctionalities = functionalityRecords.filter((item) => mappedFunctionalityIds.includes(item.id));
     const functionalityState = Object.fromEntries(selectedFunctionalities.map((item, index) => [
       item.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 },
     ]));
