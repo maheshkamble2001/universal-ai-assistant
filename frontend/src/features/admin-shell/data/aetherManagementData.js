@@ -3457,7 +3457,6 @@ export const AETHER_RECORD_FLOWS = [
       { from: ["provider", "PROVIDER-006"], to: ["model", "MODEL-035"], label: "provides model" },
       { from: ["provider", "PROVIDER-006"], to: ["model", "MODEL-036"], label: "provides model" },
       { from: ["provider", "PROVIDER-006"], to: ["model", "MODEL-037"], label: "provides model" },
-{ from: ["provider", "PROVIDER-001"], to: ["model", "MODEL-001"], label: "provides model" },
       { from: ["provider", "PROVIDER-002"], to: ["model", "MODEL-002"], label: "provides model" },
       { from: ["provider", "PROVIDER-003"], to: ["model", "MODEL-003"], label: "provides model" },
       { from: ["model", "MODEL-001"], to: ["capability", "CAPABILITY-001"], label: "supports capability" },
