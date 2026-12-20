@@ -138,14 +138,19 @@ function TaskResourceSelection({ task, resourceTitle = "Task resources" }) {
     ["processing", "Processing"], ["compatibility", "Compatibility"],
     ["input-formats", "Input formats"], ["output-formats", "Output formats"], ["capability", "Capabilities"],
   ];
-  const providerIds = [...new Set((task.modelRefs || []).map((ref) => PROVIDER_RECORD_IDS[ref.providerId]).filter(Boolean))];
-  const modelIds = [...new Set((task.modelRefs || []).map((ref) => models.find((model) => model.name === ref.modelName)?.id).filter(Boolean))];
+  const relatedProviderIds = [...new Set((task.modelRefs || []).map((ref) => PROVIDER_RECORD_IDS[ref.providerId]).filter(Boolean))];
+  const relatedModelIds = [...new Set((task.modelRefs || []).map((ref) => models.find((model) => model.name === ref.modelName)?.id).filter(Boolean))];
   const relevantFunctionalityIds = task.functionalityIds || FUNCTIONALITY_IDS_BY_TASK_KEY[task.taskKey] || FUNCTIONALITY_IDS_BY_TASK_CATEGORY[task.category] || [];
-  const relevantFunctionalities = functionalities.filter((item) => relevantFunctionalityIds.includes(item.id));
+  const relatedFunctionalities = functionalities.filter((item) => relevantFunctionalityIds.includes(item.id));
+  const relatedProviders = providers.filter((item) => relatedProviderIds.includes(item.id));
+  const otherProviders = providers.filter((item) => !relatedProviderIds.includes(item.id));
+  const relatedModels = models.filter((item) => relatedModelIds.includes(item.id));
+  const otherModels = models.filter((item) => !relatedModelIds.includes(item.id));
+  const otherFunctionalities = functionalities.filter((item) => !relevantFunctionalityIds.includes(item.id));
   const [selection, setSelection] = useState(() => ({
-    providers: Object.fromEntries(providerIds.map((id, index) => [id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
-    models: Object.fromEntries(modelIds.map((id, index) => [id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
-    functionality: Object.fromEntries(relevantFunctionalities.map((item, index) => [item.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
+    providers: Object.fromEntries(providers.map((item) => [item.id, { status: relatedProviderIds.includes(item.id) && relatedProviderIds[0] === item.id ? "DEFAULT" : "UNSELECTED", priority: Math.max(2, relatedProviderIds.indexOf(item.id) + 1) }])),
+    models: Object.fromEntries(models.map((item) => [item.id, { status: relatedModelIds.includes(item.id) && relatedModelIds[0] === item.id ? "DEFAULT" : "UNSELECTED", priority: Math.max(2, relatedModelIds.indexOf(item.id) + 1) }])),
+    functionality: Object.fromEntries(functionalities.map((item) => [item.id, { status: relevantFunctionalityIds.includes(item.id) && relevantFunctionalityIds[0] === item.id ? "DEFAULT" : "UNSELECTED", priority: Math.max(2, relevantFunctionalityIds.indexOf(item.id) + 1) }])),
   }));
 
   const update = (group, id, status, priority) => setSelection((current) => {
@@ -188,52 +193,64 @@ function TaskResourceSelection({ task, resourceTitle = "Task resources" }) {
     </div>
   </details>;
 
-  const modelsForProvider = (provider) => {
-    const providerKey = Object.entries(PROVIDER_RECORD_IDS).find(([, id]) => id === provider.id)?.[0];
-    return models.filter((model) => (task.modelRefs || []).some((ref) => ref.providerId === providerKey && ref.modelName === model.name));
-  };
+  const modelsForProvider = (provider, pool) => pool.filter((model) => model.related?.includes(provider.name) || model.description?.includes("Provider: " + provider.name));
 
-  const selectableCount = providerIds.length + modelIds.length + relevantFunctionalities.length;
-  const viewOnlyCount = providers.length - providerIds.length + functionalities.length - relevantFunctionalities.length + otherGroups.reduce((sum, [id]) => sum + getRecords(id).length, 0);
+  const selectableCount = providers.length + models.length + functionalities.length;
+  const viewOnlyCount = otherGroups.reduce((sum, [id]) => sum + getRecords(id).length, 0);
   return <details className="mt-3 rounded-lg border border-border bg-muted/20 p-2.5">
     <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-xs font-semibold">
       <span className="flex-1 text-primary">{resourceTitle}</span>
-      <span className="font-normal text-muted-foreground">{selectableCount} selectable · {viewOnlyCount} view-only</span>
+      <span className="font-normal text-muted-foreground">{selectableCount} selectable · {viewOnlyCount} other resources</span>
     </summary>
-    <p className="mt-2 text-[10px] text-muted-foreground">Only resources mapped to integrated Aether task utilities or related functionality are selectable. Other catalogue entries are view-only. Changes are temporary and not saved or applied to execution.</p>
-    {modelIds.length === 0 && <p className="mt-2 rounded-md border border-dashed border-border px-2.5 py-2 text-[11px] text-muted-foreground">No integrated model-to-task mapping is currently registered for this format. Models are not offered as selectable until an actual task utility mapping exists.</p>}
+    <p className="mt-2 text-[10px] text-muted-foreground">All models and functionalities in the Aether catalogue can be selected for every format. Related resources are shown separately from other available catalogue resources. Selection is a local UI configuration only; it does not confirm runtime compatibility or save/apply resources to execution.</p>
 
     <details className="mt-2 rounded-md border border-border bg-background/50 p-2">
-      <summary className="cursor-pointer text-xs font-medium">Providers & Models ({providers.length} providers)</summary>
-      <div className="mt-2 divide-y divide-border/60">
-        {providers.map((provider) => {
-          const providerModels = modelsForProvider(provider);
-          return <div key={provider.id} className="py-2 first:pt-0 last:pb-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 flex-1 text-xs font-medium">{provider.name}</span>
-              {selector("providers", provider, "Provider")}
-            </div>
-            {providerModels.length > 0 && <div className="ml-3 mt-2 space-y-2 border-l border-border pl-3">
-              {providerModels.map((model) => <div key={model.id} className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 flex-1 text-xs">{model.name}</span>
-                {selector("models", model, "Model")}
-              </div>)}
-            </div>}
-          </div>;
-        })}
+      <summary className="cursor-pointer text-xs font-medium">Providers & Models ({providers.length} providers · {models.length} models)</summary>
+      <div className="mt-2 space-y-3">
+        {[[ "Related providers & models", relatedProviders, relatedModels ], [ "Other available providers & models", otherProviders, otherModels ]].map(([groupLabel, providerGroup, modelGroup]) => <section key={groupLabel} className="rounded-md border border-border/60 p-2">
+          <h4 className="text-[11px] font-semibold">{groupLabel}</h4>
+          <div className="mt-2 divide-y divide-border/60">
+            {providerGroup.map((provider) => {
+              const providerModels = modelsForProvider(provider, modelGroup);
+              return <div key={provider.id} className="py-2 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 text-xs font-medium">{provider.name}</span>
+                  {selector("providers", provider, "Provider")}
+                </div>
+                {providerModels.map((model) => <div key={model.id} className="ml-3 mt-2 flex flex-wrap items-center gap-2 border-l border-border pl-3">
+                  <span className="min-w-0 flex-1 text-xs">{model.name}</span>
+                  {selector("models", model, "Model")}
+                </div>)}
+              </div>;
+            })}
+            {providerGroup.length === 0 && <p className="py-2 text-[10px] text-muted-foreground">No providers in this group.</p>}
+          </div>
+          {modelGroup.filter((model) => !providerGroup.some((provider) => modelsForProvider(provider, [model]).length)).length > 0 && <div className="mt-2 border-t border-border/60 pt-2">
+            <p className="text-[10px] font-medium text-muted-foreground">Models without a matching provider record</p>
+            {modelGroup.filter((model) => !providerGroup.some((provider) => modelsForProvider(provider, [model]).length)).map((model) => <div key={model.id} className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-1 text-xs">{model.name}</span>{selector("models", model, "Model")}
+            </div>)}
+          </div>}
+        </section>)}
       </div>
     </details>
 
     <details className="mt-2 rounded-md border border-border bg-background/50 p-2">
       <summary className="cursor-pointer text-xs font-medium">Functionalities ({functionalities.length})</summary>
-      <div className="mt-2 divide-y divide-border/60">
-        {functionalities.map((item) => <div key={item.id} className="py-2 first:pt-0 last:pb-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="min-w-0 flex-1 text-xs font-medium">{item.name}</span>
-            {selector("functionality", item, "Functionality")}
+      <div className="mt-2 space-y-3">
+        {[[ "Related functionalities", relatedFunctionalities ], [ "Other available functionalities", otherFunctionalities ]].map(([groupLabel, items]) => <section key={groupLabel} className="rounded-md border border-border/60 p-2">
+          <h4 className="text-[11px] font-semibold">{groupLabel}</h4>
+          <div className="mt-2 divide-y divide-border/60">
+            {items.map((item) => <div key={item.id} className="py-2 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="min-w-0 flex-1 text-xs font-medium">{item.name}</span>
+                {selector("functionality", item, "Functionality")}
+              </div>
+              <p className="mt-1 text-[10px] text-muted-foreground">{item.description}</p>
+            </div>)}
+            {items.length === 0 && <p className="py-2 text-[10px] text-muted-foreground">No resources in this group.</p>}
           </div>
-          <p className="mt-1 text-[10px] text-muted-foreground">{item.description}</p>
-        </div>)}
+        </section>)}
       </div>
     </details>
 
