@@ -3,33 +3,18 @@ import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
 import { AETHER_MANAGEMENTS } from "../data/aetherManagementData";
 
-const INPUT_GROUPS = [
-  ["Text & Language", ["Plain text","Rich text","Markdown","HTML","XML","Natural-language prompt","Chat conversation","System instructions","Multilingual text"]],
-  ["Images", ["JPEG / JPG","PNG","GIF","WEBP","BMP","TIFF","SVG","Image URL","Multiple images","Image sequence"]],
-  ["Audio", ["MP3","WAV","AAC","M4A","FLAC","OGG","OPUS","Audio URL","Live audio stream","Speech input"]],
-  ["Video", ["MP4","MOV","AVI","MKV","WEBM","Video URL","Live video stream","Video frames"]],
-  ["Documents", ["PDF","DOC","DOCX","TXT","RTF","ODT","EPUB"]],
-  ["Spreadsheets & Data", ["CSV","XLS","XLSX","ODS","JSON","JSONL","YAML","TOML","SQL data"]],
-  ["Presentations", ["PPT","PPTX","ODP","Presentation slides"]],
-  ["Code & Development", ["JavaScript","TypeScript","Python","Java","C / C++","C#","PHP","Go","Rust","HTML / CSS","SQL","Source repository","Code archive"]],
-  ["Web & External Data", ["HTTP / HTTPS URL","Website content","API response","Webhook payload","RSS / Atom","Database records","Cloud storage reference"]],
-  ["Archives", ["ZIP","TAR","GZ","7Z","RAR"]],
-  ["Structured & Specialized", ["Coordinates / GPS","Geospatial data","Sensor data","Time series","Tabular data","Graph data","Knowledge graph","Binary data","Robotics / motion data"]],
-].map(([category, names]) => ({ category, names }));
+const getFormatGroupsFromAether = (managementId) => {
+  const management = AETHER_MANAGEMENTS.find((item) => item.id === managementId);
+  const grouped = new Map();
+  (management?.records || []).forEach((record) => {
+    if (!grouped.has(record.category)) grouped.set(record.category, []);
+    grouped.get(record.category).push(record.name);
+  });
+  return Array.from(grouped, ([category, names]) => ({ category, names }));
+};
 
-const OUTPUT_GROUPS = [
-  ["Text & Language", ["Plain text","Rich text","Markdown","HTML","XML","Multilingual response","Chat response","Summary","Translation"]],
-  ["Structured Data", ["JSON","JSON Schema","JSONL","CSV","YAML","XML","SQL","Tabular data"]],
-  ["Images", ["PNG","JPEG","WEBP","SVG","Image generation","Image editing","Image variation"]],
-  ["Audio", ["MP3","WAV","Speech","Text-to-speech","Audio generation","Audio translation"]],
-  ["Video", ["MP4","WEBM","Video generation","Video editing","Video summary"]],
-  ["Documents", ["PDF","DOCX","TXT","RTF","Markdown","EPUB"]],
-  ["Spreadsheets", ["XLSX","CSV","ODS"]],
-  ["Presentations", ["PPTX","ODP","PDF slides"]],
-  ["Development", ["Source code","Scripts","Configuration files","API definitions","SQL scripts","Project structures","Software packages"]],
-  ["Visual & Analytical", ["Charts","Graphs","Diagrams","Flowcharts","Reports","Dashboards","Data visualizations"]],
-  ["Actions & Execution", ["API call result","Tool execution result","Database operation result","File operation result","Workflow result","Automation result"]],
-].map(([category, names]) => ({ category, names }));
+const INPUT_GROUPS = getFormatGroupsFromAether("input-formats");
+const OUTPUT_GROUPS = getFormatGroupsFromAether("output-formats");
 
 const PROCESSING = [
   ["Read & understand", "Read, parse, understand, inspect, extract, analyze"],
