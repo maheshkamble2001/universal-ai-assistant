@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import AdminPageContainer from "../../../components/common/AdminPageContainer";
 import PageHeader from "../../../components/common/PageHeader";
+import { AETHER_MANAGEMENTS } from "../data/aetherManagementData";
 
 const INPUT_GROUPS = [
   ["Text & Language", ["Plain text","Rich text","Markdown","HTML","XML","Natural-language prompt","Chat conversation","System instructions","Multilingual text"]],
@@ -559,6 +560,72 @@ function getUtilityExamples(utility) {
   };
 }
 
+
+function TypeResourceSelection({ selectedType, direction }) {
+  const getRecords = (id) => AETHER_MANAGEMENTS.find((item) => item.id === id)?.records || [];
+  const providers = getRecords("provider");
+  const models = getRecords("model");
+  const functionalities = getRecords("functionality");
+  const registered = getRegisteredUtilities(selectedType.category, direction);
+  const relevantModelNames = [...new Set(registered.map((item) => item.model))];
+  const terms = (selectedType.category + " " + selectedType.name + " " + getTypeResources(selectedType.category, selectedType.name, direction).functionality.join(" ")).toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3);
+  const relevantFunctionalities = functionalities.filter((item) => {
+    const searchable = (item.name + " " + item.category + " " + (item.uses || "") + " " + item.description).toLowerCase();
+    return terms.some((term) => searchable.includes(term));
+  });
+  const [choices, setChoices] = useState(() => ({
+    models: Object.fromEntries(relevantModelNames.map((name, index) => [name, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
+    functionalities: Object.fromEntries(relevantFunctionalities.map((item, index) => [item.id, { status: index === 0 ? "DEFAULT" : "UNSELECTED", priority: index + 1 }])),
+  }));
+  const update = (group, id, status, priority) => setChoices((current) => {
+    const next = { ...current[group] };
+    if (status === "DEFAULT") Object.keys(next).forEach((key) => {
+      next[key] = { ...next[key], status: key === id ? "DEFAULT" : next[key].status === "DEFAULT" ? "UNSELECTED" : next[key].status };
+    });
+    next[id] = { ...next[id], ...(status ? { status } : {}), ...(priority ? { priority: Math.max(2, Number(priority) || 2) } : {}) };
+    return { ...current, [group]: next };
+  });
+  const controls = (group, id, label) => {
+    const value = choices[group]?.[id];
+    if (!value) return <span className="text-[10px] text-muted-foreground">View only</span>;
+    return <div className="flex items-center gap-1.5">
+      <select aria-label={label + " selection " + id} value={value.status} onChange={(event) => update(group, id, event.target.value)} className="rounded border border-border bg-background px-2 py-1 text-[11px]">
+        <option value="DEFAULT">Default</option><option value="PRIORITY">Priority</option><option value="UNSELECTED">Unselected</option>
+      </select>
+      {value.status === "PRIORITY" && <input type="number" min="2" aria-label={"Priority " + id} value={value.priority} onChange={(event) => update(group, id, null, event.target.value)} className="w-14 rounded border border-border bg-background px-2 py-1 text-[11px]" />}
+    </div>;
+  };
+  return <section className="rounded-xl border border-primary/20 bg-muted/10 p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Model & Functionality Selection</h3><span className="text-[10px] text-muted-foreground">Related: {relevantModelNames.length} models · {relevantFunctionalities.length} functionalities</span></div>
+    <p className="mt-1 text-[11px] text-muted-foreground">Related entries can be set to Default or Priority. Other catalogue entries remain visible as view-only. Selection is temporary and does not change live execution.</p>
+    <details className="mt-3 rounded-lg border border-border bg-background p-3" open>
+      <summary className="cursor-pointer text-xs font-semibold">Models ({models.length} catalogue records)</summary>
+      <div className="mt-2 space-y-2">
+        {providers.map((provider) => {
+          const providerModels = models.filter((model) => model.providerId === provider.id || model.provider === provider.name || (model.providers || []).includes(provider.name));
+          const related = providerModels.filter((model) => relevantModelNames.includes(model.name));
+          const others = providerModels.filter((model) => !relevantModelNames.includes(model.name));
+          if (!providerModels.length) return null;
+          return <div key={provider.id} className="rounded-md border border-border/70 p-2">
+            <p className="text-xs font-medium">{provider.name}</p>
+            <div className="mt-1 divide-y divide-border/60">
+              {[...related, ...others].map((model) => <div key={model.id} className="flex flex-wrap items-center gap-2 py-2 first:pt-1 last:pb-1"><span className="min-w-0 flex-1 text-xs">{model.name}</span>{controls("models", model.name, "Model")}</div>)}
+            </div>
+          </div>;
+        })}
+        {models.filter((model) => !providers.some((provider) => model.providerId === provider.id || model.provider === provider.name || (model.providers || []).includes(provider.name))).map((model) => <div key={model.id} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1">{model.name}</span>{controls("models", model.name, "Model")}</div>)}
+      </div>
+      <p className="mt-2 text-[10px] text-muted-foreground">Only models with registered utility mappings for this type have selection controls.</p>
+    </details>
+    <details className="mt-2 rounded-lg border border-border bg-background p-3">
+      <summary className="cursor-pointer text-xs font-semibold">Functionalities ({functionalities.length} catalogue records)</summary>
+      <div className="mt-2 divide-y divide-border/60">
+        {functionalities.map((item) => <div key={item.id} className="py-2 first:pt-0 last:pb-0"><div className="flex flex-wrap items-center gap-2"><span className="min-w-0 flex-1 text-xs font-medium">{item.name}</span>{controls("functionalities", item.id, "Functionality")}</div><p className="mt-1 text-[10px] text-muted-foreground">{item.category} · {item.description}</p></div>)}
+      </div>
+    </details>
+  </section>;
+}
+
 function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
   const [expandedUtilityId, setExpandedUtilityId] = useState(null);
   const filtered = groups.map((group) => ({ ...group, names: group.names.filter((name) => (group.category + " " + name).toLowerCase().includes(query.toLowerCase())) })).filter((group) => group.names.length);
@@ -601,6 +668,7 @@ function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
           </div>;
         })}</div></div> : <p className="mt-2 text-xs text-muted-foreground">No registered task utility matches this category. This type currently has no verified utility mapping.</p>}
       </div>
+      <TypeResourceSelection key={direction + ":" + selected.category + ":" + selected.name} selectedType={selected} direction={direction} />
       <div className="grid gap-3 lg:grid-cols-2">
         {[
           ["Providers & Models", selected.providers],
