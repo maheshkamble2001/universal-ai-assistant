@@ -46,7 +46,7 @@ export default function AetherManagementDetailPage() {
       {!relatedManagements.length && <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">No linked managements defined yet.</p>}
     </section>
 
-    <section className="space-y-4 rounded-xl border border-border bg-card p-4">
+    <section id="record-flow" className="space-y-4 rounded-xl border border-border bg-card p-4">
       <div>
         <h2 className="text-sm font-semibold">Data-driven record flow</h2>
         <p className="mt-1 text-xs text-muted-foreground">The flow is assembled from explicit record-to-record references in the hard-coded catalogue. Select any record to open its management and jump to that record. This is an illustrative reference path, not a live execution trace.</p>
