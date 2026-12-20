@@ -15585,15 +15585,6 @@ export const AETHER_RECORD_FLOWS = [
       { from: ["model", "MODEL-036"], to: ["capability", "CAPABILITY-001"], label: "catalogue mapping · verify model setup" },
       { from: ["model", "MODEL-036"], to: ["capability", "CAPABILITY-002"], label: "catalogue mapping · verify model setup" },
       { from: ["model", "MODEL-037"], to: ["capability", "CAPABILITY-003"], label: "catalogue mapping · verify model setup" },
-
-
-
-
-
-
-
-
-,
       { from: ["workflow", "WORKFLOW-001"], to: ["assignment", "ASSIGNMENT-001"], label: "resource selection" },
       { from: ["assignment", "ASSIGNMENT-001"], to: ["execution", "EXECUTION-001"], label: "queues execution" },
       { from: ["execution", "EXECUTION-002"], to: ["io", "IO-001"], label: "produces text output" },
