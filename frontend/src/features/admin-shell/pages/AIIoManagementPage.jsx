@@ -561,7 +561,7 @@ function getUtilityExamples(utility) {
 }
 
 
-function TypeResourceSelection({ selectedType, direction }) {
+function TypeResourceSelection({ selectedType, direction, selection, onSelectionChange }) {
   const getRecords = (id) => AETHER_MANAGEMENTS.find((item) => item.id === id)?.records || [];
   const providers = getRecords("provider");
   const models = getRecords("model");
@@ -575,18 +575,19 @@ function TypeResourceSelection({ selectedType, direction }) {
   });
   const relatedModelSet = new Set(relevantModelNames);
   const relatedFunctionalitySet = new Set(relevantFunctionalities.map((item) => item.id));
-  const [choices, setChoices] = useState(() => ({
-    models: Object.fromEntries(models.map((item) => [item.name, { status: (relatedModelSet.has(item.name) && !models.slice(0, models.indexOf(item)).some((prior) => relatedModelSet.has(prior.name))) || (!relatedModelSet.size && models.indexOf(item) === 0) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
-    functionalities: Object.fromEntries(functionalities.map((item) => [item.id, { status: (relatedFunctionalitySet.has(item.id) && !functionalities.slice(0, functionalities.indexOf(item)).some((prior) => relatedFunctionalitySet.has(prior.id))) || (!relatedFunctionalitySet.size && functionalities.indexOf(item) === 0) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
-  }));
-  const update = (group, id, status, priority) => setChoices((current) => {
-    const next = { ...current[group] };
+  const initialChoices = {
+    models: Object.fromEntries(models.map((item, index) => [item.name, { status: (relatedModelSet.has(item.name) && !models.slice(0, index).some((prior) => relatedModelSet.has(prior.name))) || (!relatedModelSet.size && index === 0) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
+    functionalities: Object.fromEntries(functionalities.map((item, index) => [item.id, { status: (relatedFunctionalitySet.has(item.id) && !functionalities.slice(0, index).some((prior) => relatedFunctionalitySet.has(prior.id))) || (!relatedFunctionalitySet.size && index === 0) ? "DEFAULT" : "UNSELECTED", priority: 2 }])),
+  };
+  const choices = selection || initialChoices;
+  const update = (group, id, status, priority) => {
+    const next = { ...choices[group] };
     if (status === "DEFAULT") Object.keys(next).forEach((key) => {
       next[key] = { ...next[key], status: key === id ? "DEFAULT" : next[key].status === "DEFAULT" ? "UNSELECTED" : next[key].status };
     });
     next[id] = { ...next[id], ...(status ? { status } : {}), ...(priority ? { priority: Math.max(2, Number(priority) || 2) } : {}) };
-    return { ...current, [group]: next };
-  });
+    onSelectionChange({ ...choices, [group]: next });
+  };
   const controls = (group, id, label) => {
     const value = choices[group]?.[id];
     if (!value) return <span className="text-[10px] text-muted-foreground">View only</span>;
@@ -599,7 +600,7 @@ function TypeResourceSelection({ selectedType, direction }) {
   };
   return <section className="rounded-xl border border-primary/20 bg-muted/10 p-3">
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Model & Functionality Selection</h3><span className="text-[10px] text-muted-foreground">Related: {relevantModelNames.length} models · {relevantFunctionalities.length} functionalities</span></div>
-    <p className="mt-1 text-[11px] text-muted-foreground">Every model and functionality can be set to Default, Priority or Unselected for each input/output type. Related catalogue matches are identified separately; selecting an unrelated or unverified entry does not prove compatibility. Selection is temporary and does not change live execution.</p>
+    <p className="mt-1 text-[11px] text-muted-foreground">Selection is maintained independently for each input/output type while switching between types. Related catalogue matches appear first; all other catalogue models and functionalities remain available separately. Unverified selections do not prove compatibility, and these temporary selections do not change live execution.</p>
     <details className="mt-3 rounded-lg border border-border bg-background p-3" open>
       <summary className="cursor-pointer text-xs font-semibold">Models ({models.length} catalogue records)</summary>
       <div className="mt-2 space-y-2">
@@ -610,25 +611,24 @@ function TypeResourceSelection({ selectedType, direction }) {
           if (!providerModels.length) return null;
           return <div key={provider.id} className="rounded-md border border-border/70 p-2">
             <p className="text-xs font-medium">{provider.name}</p>
-            <div className="mt-1 divide-y divide-border/60">
-              {[...related, ...others].map((model) => <div key={model.id} className="flex flex-wrap items-center gap-2 py-2 first:pt-1 last:pb-1"><span className="min-w-0 flex-1 text-xs">{model.name}</span>{controls("models", model.name, "Model")}</div>)}
-            </div>
+            {related.length > 0 && <><p className="mt-2 text-[10px] font-semibold uppercase tracking-wide text-primary">Related to this type</p><div className="divide-y divide-border/60">{related.map((model) => <div key={model.id} className="flex flex-wrap items-center gap-2 py-2"><span className="min-w-0 flex-1 text-xs">{model.name}</span>{controls("models", model.name, "Model")}</div>)}</div></>}
+            {others.length > 0 && <details className="mt-2 rounded border border-border/60 p-2"><summary className="cursor-pointer text-[10px] font-medium text-muted-foreground">Other available models ({others.length})</summary><div className="mt-1 divide-y divide-border/60">{others.map((model) => <div key={model.id} className="flex flex-wrap items-center gap-2 py-2"><span className="min-w-0 flex-1 text-xs">{model.name}</span>{controls("models", model.name, "Model")}</div>)}</div></details>}
           </div>;
         })}
         {models.filter((model) => !providers.some((provider) => model.providerId === provider.id || model.provider === provider.name || (model.providers || []).includes(provider.name) || (model.related || "").includes(provider.name) || (model.description || "").includes("Provider: " + provider.name))).map((model) => <div key={model.id} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1">{model.name}</span>{controls("models", model.name, "Model")}</div>)}
       </div>
-      <p className="mt-2 text-[10px] text-muted-foreground">Every model has a selection control for this type. Related models are shown first; other catalogue models are selectable too, but must be compatibility-checked before execution.</p>
     </details>
     <details className="mt-2 rounded-lg border border-border bg-background p-3">
-      <summary className="cursor-pointer text-xs font-semibold">Functionalities ({functionalities.length} catalogue records · all selectable)</summary>
-      <div className="mt-2 divide-y divide-border/60">
-        {functionalities.map((item) => <div key={item.id} className="py-2 first:pt-0 last:pb-0"><div className="flex flex-wrap items-center gap-2"><span className="min-w-0 flex-1 text-xs font-medium">{item.name}</span>{controls("functionalities", item.id, "Functionality")}</div><p className="mt-1 text-[10px] text-muted-foreground">{item.category} · {item.description}</p></div>)}
+      <summary className="cursor-pointer text-xs font-semibold">Functionalities ({functionalities.length} catalogue records)</summary>
+      <div className="mt-2">
+        {relevantFunctionalities.length > 0 && <><p className="text-[10px] font-semibold uppercase tracking-wide text-primary">Related to this type</p><div className="divide-y divide-border/60">{relevantFunctionalities.map((item) => <div key={item.id} className="py-2"><div className="flex flex-wrap items-center gap-2"><span className="min-w-0 flex-1 text-xs font-medium">{item.name}</span>{controls("functionalities", item.id, "Functionality")}</div><p className="mt-1 text-[10px] text-muted-foreground">{item.category} · {item.description}</p></div>)}</div></>}
+        {functionalities.some((item) => !relatedFunctionalitySet.has(item.id)) && <details className="mt-2 rounded border border-border/60 p-2"><summary className="cursor-pointer text-[10px] font-medium text-muted-foreground">Other available functionalities ({functionalities.filter((item) => !relatedFunctionalitySet.has(item.id)).length})</summary><div className="mt-1 divide-y divide-border/60">{functionalities.filter((item) => !relatedFunctionalitySet.has(item.id)).map((item) => <div key={item.id} className="py-2"><div className="flex flex-wrap items-center gap-2"><span className="min-w-0 flex-1 text-xs font-medium">{item.name}</span>{controls("functionalities", item.id, "Functionality")}</div><p className="mt-1 text-[10px] text-muted-foreground">{item.category} · {item.description}</p></div>)}</div></details>}
       </div>
     </details>
   </section>;
 }
-
 function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
+  const [typeSelections, setTypeSelections] = useState({});
   const [expandedUtilityId, setExpandedUtilityId] = useState(null);
   const filtered = groups.map((group) => ({ ...group, names: group.names.filter((name) => (group.category + " " + name).toLowerCase().includes(query.toLowerCase())) })).filter((group) => group.names.length);
   const selected = selectedType ? getTypeResources(selectedType.category, selectedType.name, direction) : null;
@@ -670,7 +670,7 @@ function TypeGroups({ groups, query, selectedType, onSelect, direction }) {
           </div>;
         })}</div></div> : <p className="mt-2 text-xs text-muted-foreground">No registered task utility matches this category. This type currently has no verified utility mapping.</p>}
       </div>
-      <TypeResourceSelection key={direction + ":" + selected.category + ":" + selected.name} selectedType={selected} direction={direction} />
+      <TypeResourceSelection selectedType={selected} direction={direction} selection={typeSelections[direction + ":" + selected.category + ":" + selected.name]} onSelectionChange={(next) => setTypeSelections((current) => ({ ...current, [direction + ":" + selected.category + ":" + selected.name]: next }))} />
       <div className="grid gap-3 lg:grid-cols-2">
         {[
           ["Providers & Models", selected.providers],
