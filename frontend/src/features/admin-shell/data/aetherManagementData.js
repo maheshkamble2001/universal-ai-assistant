@@ -7456,70 +7456,394 @@ export const AETHER_MANAGEMENTS = [
     "groupId": "intelligence",
     "groupTitle": "AI & Intelligence Management",
     "title": "AI Processing Management",
-    "description": "Input preparation, model adaptation, output normalization and delivery.",
+    "description": "Source-backed processing stages across input intake, task preparation, planning, resource resolution, execution, verification and output delivery.",
     "examples": [
-      "Normalize input",
-      " construct request",
-      " normalize output"
+      "Normalize heterogeneous inputs",
+      "Validate MIME and safe file references",
+      "Analyze and decompose tasks",
+      "Resolve capabilities and resources",
+      "Execute and verify plans",
+      "Sanitize and prepare outputs"
     ],
     "fields": [
       "ID",
       "Name",
+      "Processing stage",
       "Description",
-      "Category / Type",
+      "Uses",
       "Required inputs",
       "Expected outputs",
       "Related provider / model",
-      "Utilities / tools",
-      "Setup / source files",
+      "Implementation files",
+      "Setup / dependency files",
+      "Test files",
       "Compatibility / limitations",
-      "Reference status"
+      "Integration / verification status"
     ],
     "records": [
       {
         "id": "PROCESSING-001",
-        "name": "Normalize input",
-        "category": "AI & Intelligence",
-        "description": "Normalize input — Input preparation, model adaptation, output normalization and delivery.",
+        "name": "Provider-neutral input normalization",
+        "category": "Input intake",
+        "description": "Converts text, structured data, file references and public URLs into a normalized provider-neutral contract.",
+        "uses": "Converts text, structured data, file references and public URLs into a normalized provider-neutral contract.",
         "inputs": [
-          "Request / configuration details"
+          "Text",
+          "structured JSON",
+          "file metadata",
+          "URLs"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Normalized text, structured data, modality labels and processing flags"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Accepts up to 20 file/URL references; text up to 100,000 characters; individual file up to 25 MB and aggregate files up to 100 MB; structured data up to 64 KB.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Implemented source and dedicated unit tests identified. File bytes are not parsed here."
       },
       {
         "id": "PROCESSING-002",
-        "name": " construct request",
-        "category": "AI & Intelligence",
-        "description": " construct request — Input preparation, model adaptation, output normalization and delivery.",
+        "name": "MIME and modality classification",
+        "category": "Input intake",
+        "description": "Classifies supported MIME types into text, structured, document, image, audio and video modalities. Unsupported MIME types are rejected rather than guessed from filenames.",
+        "uses": "Classifies supported MIME types into text, structured, document, image, audio and video modalities. Unsupported MIME types are rejected rather than guessed from filenames.",
         "inputs": [
-          "Request / configuration details"
+          "File MIME type"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Normalized MIME type and modality or validation error"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Supported MIME list is explicitly allow-listed in the intake service.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Implemented source and dedicated unit tests identified."
       },
       {
         "id": "PROCESSING-003",
-        "name": " normalize output",
-        "category": "AI & Intelligence",
-        "description": " normalize output — Input preparation, model adaptation, output normalization and delivery.",
+        "name": "Safe file descriptor validation",
+        "category": "Input intake",
+        "description": "Validates opaque file IDs, safe filenames, MIME type, file size and opaque storage references before downstream processing.",
+        "uses": "Validates opaque file IDs, safe filenames, MIME type, file size and opaque storage references before downstream processing.",
         "inputs": [
-          "Request / configuration details"
+          "File descriptor metadata"
         ],
         "outputs": [
-          "Documented result / reference"
+          "Safe file reference with PENDING_PROCESSOR status, or validation errors"
         ],
-        "related": "See linked provider, model and utility references",
-        "files": "Implementation / setup / test references to be confirmed",
-        "status": "Illustrative hard-coded reference"
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "This validates metadata only; it does not read file bytes or parse document contents.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Implemented source and dedicated unit tests identified."
+      },
+      {
+        "id": "PROCESSING-004",
+        "name": "Public URL safety normalization",
+        "category": "Input intake",
+        "description": "Accepts absolute public HTTP/HTTPS URLs, removes fragments and rejects credentials, localhost and private/local network targets.",
+        "uses": "Accepts absolute public HTTP/HTTPS URLs, removes fragments and rejects credentials, localhost and private/local network targets.",
+        "inputs": [
+          "URL strings"
+        ],
+        "outputs": [
+          "Normalized URL references with PENDING_FETCH_POLICY status, or validation errors"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "URL fetching is not performed by this service. A separate fetch policy/processor is required.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Implemented source and dedicated unit tests identified."
+      },
+      {
+        "id": "PROCESSING-005",
+        "name": "Structured data normalization",
+        "category": "Input intake",
+        "description": "Checks structured input is a plain object or array, JSON-serializable and within the configured byte limit; clones it into the normalized contract.",
+        "uses": "Checks structured input is a plain object or array, JSON-serializable and within the configured byte limit; clones it into the normalized contract.",
+        "inputs": [
+          "JSON object or array"
+        ],
+        "outputs": [
+          "Normalized structured data and structured modality"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "64 KB maximum structured-data payload in the current intake limits.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [
+          "backend-new/src/modules/ai/services/universalInputIntake.test.js"
+        ],
+        "documentationFiles": [],
+        "status": "Implemented source and dedicated unit tests identified."
+      },
+      {
+        "id": "PROCESSING-006",
+        "name": "Task understanding and clarification gate",
+        "category": "Task preparation",
+        "description": "Understands task intent before execution and blocks the pipeline with a clarification question when required information is missing.",
+        "uses": "Understands task intent before execution and blocks the pipeline with a clarification question when required information is missing.",
+        "inputs": [
+          "Task text, context, preferences, response language and request ID"
+        ],
+        "outputs": [
+          "Structured understanding or clarification-required result"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Called by the Aether task execution pipeline before task analysis and planning.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createTaskUnderstandingAbility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Implemented ability source identified; dedicated test reference not confirmed here."
+      },
+      {
+        "id": "PROCESSING-007",
+        "name": "Task analysis and decomposition",
+        "category": "Task preparation",
+        "description": "Analyzes task complexity, risks and resource needs, then decomposes the request into dependent subtasks for planning.",
+        "uses": "Analyzes task complexity, risks and resource needs, then decomposes the request into dependent subtasks for planning.",
+        "inputs": [
+          "Task, understanding result, context and response language"
+        ],
+        "outputs": [
+          "Analysis and structured subtasks with dependency relationships"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Pipeline runs analysis before decomposition; subtasks are later matched one-to-one with execution-plan steps.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createTaskAnalysisAbility.js",
+          "backend-new/src/modules/ai/application/createTaskDecompositionAbility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Implemented ability sources identified; dedicated test references not confirmed here."
+      },
+      {
+        "id": "PROCESSING-008",
+        "name": "Execution plan validation",
+        "category": "Planning",
+        "description": "Normalizes and validates Main AI's execution plan, including readiness, subtask coverage, execution mode, priority, waves, dependencies and completion checks.",
+        "uses": "Normalizes and validates Main AI's execution plan, including readiness, subtask coverage, execution mode, priority, waves, dependencies and completion checks.",
+        "inputs": [
+          "Task, understanding, analysis, decomposition and context"
+        ],
+        "outputs": [
+          "Validated READY/BLOCKED/NEEDS_APPROVAL plan"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Limits plan size to 20 steps; rejects unknown/duplicate subtasks and invalid dependency ordering.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createExecutionPlanningAbility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Implemented ability source identified; dedicated test reference not confirmed here."
+      },
+      {
+        "id": "PROCESSING-009",
+        "name": "Resource capability resolution",
+        "category": "Resource resolution",
+        "description": "Separates built-in Main AI capabilities from additional task resources and resolves provider/model, tool and utility capability requirements against available resources.",
+        "uses": "Separates built-in Main AI capabilities from additional task resources and resolves provider/model, tool and utility capability requirements against available resources.",
+        "inputs": [
+          "Analysis requirements, decomposition, task/admin/user resource catalogue and user preferences"
+        ],
+        "outputs": [
+          "Resolved resources, readiness state and missing-resource request descriptors"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Missing-resource persistence is delegated to the resource request application service; this ability does not create database records itself.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createResourceCapabilityResolutionAbility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Implemented ability source identified; runtime resource catalogue is injected."
+      },
+      {
+        "id": "PROCESSING-010",
+        "name": "Task execution coordination",
+        "category": "Execution",
+        "description": "Coordinates validated execution-plan steps, dependencies, sequential/parallel waves, progress reporting, result size limits and optional per-step verification.",
+        "uses": "Coordinates validated execution-plan steps, dependencies, sequential/parallel waves, progress reporting, result size limits and optional per-step verification.",
+        "inputs": [
+          "Task, READY plan, READY resource resolution, decomposition and injected step executor"
+        ],
+        "outputs": [
+          "Ordered step outcomes and execution summary"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Tools are invoked only through an injected executor; the ability does not discover or invent tools. Parallelism follows declared waves.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createTaskExecutionAbility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Implemented ability source identified; actual tool access depends on injected executor."
+      },
+      {
+        "id": "PROCESSING-011",
+        "name": "Execution evidence and acceptance verification",
+        "category": "Verification",
+        "description": "Evaluates execution evidence against task success criteria and plan completion checks; each criterion must be PASS, FAIL or UNCERTAIN.",
+        "uses": "Evaluates execution evidence against task success criteria and plan completion checks; each criterion must be PASS, FAIL or UNCERTAIN.",
+        "inputs": [
+          "Task, execution plan, execution results and injected criteria evaluator"
+        ],
+        "outputs": [
+          "Verification status, criterion explanations and evidence"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Requires at least one criterion; evaluator is injected; the verifier does not execute tasks or fabricate evidence.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createExecutionVerificationAbility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Implemented ability source identified; actual evaluation depends on injected evaluator."
+      },
+      {
+        "id": "PROCESSING-012",
+        "name": "Output sanitization and delivery preparation",
+        "category": "Output delivery",
+        "description": "Prepares truthful Markdown, text or JSON task reports, bounds output size and removes sensitive fields by key before presenting the report.",
+        "uses": "Prepares truthful Markdown, text or JSON task reports, bounds output size and removes sensitive fields by key before presenting the report.",
+        "inputs": [
+          "Task, execution summary, verification result and output-format preference"
+        ],
+        "outputs": [
+          "Sanitized report content and delivery status"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Supports markdown, text and JSON; preparation itself does not persist or externally transmit the report.",
+        "implementationFiles": [
+          "backend-new/src/modules/ai/application/createTaskResultDeliveryAbility.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Implemented ability source identified; dedicated test reference not confirmed here."
+      },
+      {
+        "id": "PROCESSING-013",
+        "name": "Optional ability output quality gate",
+        "category": "Output quality",
+        "description": "Checks selected optional ability outputs against ability-specific required fields and structural contracts before forwarding them.",
+        "uses": "Checks selected optional ability outputs against ability-specific required fields and structural contracts before forwarding them.",
+        "inputs": [
+          "Ability candidate and ability output"
+        ],
+        "outputs": [
+          "VALID/INVALID structural assessment and human-review signal"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Structural validation only; a VALID result is not proof of factual accuracy.",
+        "implementationFiles": [
+          "backend-new/src/modules/task-collections/application/createAetherAbilityOutputQualityGate.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Implemented source identified; dedicated test reference not confirmed here."
+      },
+      {
+        "id": "PROCESSING-014",
+        "name": "Aether processing pipeline orchestration",
+        "category": "Pipeline orchestration",
+        "description": "Coordinates task understanding, analysis, optional abilities, decomposition, planning, resource resolution, execution, verification and result delivery without duplicating persistence or adapter responsibilities.",
+        "uses": "Coordinates task understanding, analysis, optional abilities, decomposition, planning, resource resolution, execution, verification and result delivery without duplicating persistence or adapter responsibilities.",
+        "inputs": [
+          "Task ID, owner, instructions, preferences, classifications and injected ability/service dependencies"
+        ],
+        "outputs": [
+          "Progress events, execution lifecycle result, verification and prepared delivery output"
+        ],
+        "provider": "Main AI / provider-neutral application layer",
+        "models": [
+          "Configured Main AI and injected task resources where applicable"
+        ],
+        "related": "Approval checks run before Main AI calls; optional post-execution abilities consume persisted execution records; actual stage wiring depends on injected services.",
+        "implementationFiles": [
+          "backend-new/src/modules/task-collections/application/createAetherTaskExecutionPipelineService.js"
+        ],
+        "setupFiles": [],
+        "testFiles": [],
+        "documentationFiles": [],
+        "status": "Implemented orchestration source identified; dedicated test reference not confirmed here."
       }
     ]
   },
